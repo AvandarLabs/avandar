@@ -1,42 +1,41 @@
+import { getOrInsertCacheEntry } from "../../stock/caching/getOrInsertCacheEntry";
+
+/** A declared slot's font-bearing identity. */
+type FontSignatureSlot = {
+  slotId: string;
+  tokenPath: string;
+  purpose?: string;
+  role: object;
+};
+
+type Options = {
+  source: object;
+  preset: string;
+  slots: ReadonlyArray<Readonly<FontSignatureSlot>>;
+  calculate: () => string;
+};
+
 const SIGNATURES = new WeakMap<object, Map<string, string>>();
 
 /** Reuses dependency signatures when the declared font-bearing slots match. */
-export function getCachedStockFontSignature(
-  options: Readonly<{
-    source: object;
-    preset: string;
-    slots: ReadonlyArray<
-      Readonly<{
-        slotId: string;
-        tokenPath: string;
-        purpose?: string;
-        role: object;
-      }>
-    >;
-    calculate: () => string;
-  }>,
-): string {
-  let signatures = SIGNATURES.get(options.source);
-  if (!signatures) {
-    signatures = new Map();
-    SIGNATURES.set(options.source, signatures);
-  }
+export function getCachedStockFontSignature({
+  source,
+  preset,
+  slots,
+  calculate,
+}: Readonly<Options>): string {
+  const signatures = getOrInsertCacheEntry({
+    cache: SIGNATURES,
+    key: source,
+    create: () => {
+      return new Map<string, string>();
+    },
+  });
   const key = JSON.stringify([
-    options.preset,
-    options.slots.map(({ slotId, tokenPath, purpose, role }) => {
-      return {
-        slotId,
-        tokenPath,
-        purpose,
-        role,
-      };
+    preset,
+    slots.map(({ slotId, tokenPath, purpose, role }) => {
+      return { slotId, tokenPath, purpose, role };
     }),
   ]);
-  const cached = signatures.get(key);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const signature = options.calculate();
-  signatures.set(key, signature);
-  return signature;
+  return getOrInsertCacheEntry({ cache: signatures, key, create: calculate });
 }

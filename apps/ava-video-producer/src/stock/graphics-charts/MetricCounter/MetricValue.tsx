@@ -3,16 +3,22 @@ import { FIGURE_SIZE } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
-/** Renders the metric value. */
+type Props = {
+  options: MetricFigureData;
+  /** Every counter state the figure passes through, for the fit check. */
+  envelopeTexts: readonly string[] | undefined;
+  roughness: "rough-pill" | undefined;
+};
+
+/**
+ * Draws the counting figure with its unit. The fit check measures every
+ * counter state against the figure band and keeps the classic width rule.
+ */
 export function MetricValue({
   options,
   envelopeTexts,
   roughness,
-}: Readonly<{
-  options: MetricFigureData;
-  envelopeTexts: readonly string[] | undefined;
-  roughness: "rough-pill" | undefined;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const unit = options.input.unit;
   return (
     <Text

@@ -11,12 +11,34 @@ import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; frame: number; accent: string };
+
+type AssignmentSlotOptions = {
+  team: Input["teams"][number];
+  index: number;
+  frame: number;
+};
+
+/** A team that changes place shows its first assignment until the switch. */
+function _buildAssignmentSlotId({
+  team,
+  index,
+  frame,
+}: Readonly<AssignmentSlotOptions>): string {
+  return team.initialPlaceId !== team.agreedPlaceId && frame < 108
+    ? `teams.${index}.initialAssignmentKey`
+    : `teams.${index}.assignmentKey`;
+}
+
 /**
  * A token number and destination letter make each named team's assignment
  * explicit.
  */
-export function CoordinationTeamCopy(props: Readonly<Props>): ReactNode {
-  const { input, index, frame, accent } = props;
+export function CoordinationTeamCopy({
+  input,
+  index,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const team = input.teams[index],
@@ -28,10 +50,6 @@ export function CoordinationTeamCopy(props: Readonly<Props>): ReactNode {
       color: tokens.color,
     });
   const y = 130 + 100 * index;
-  const assignmentSlotId =
-    team.initialPlaceId !== team.agreedPlaceId && frame < 108
-      ? `teams.${index}.initialAssignmentKey`
-      : `teams.${index}.assignmentKey`;
   return (
     <g data-team-legend={team.id} data-assignment-place={reference}>
       <CoordinationTeamLegendMarker
@@ -48,7 +66,7 @@ export function CoordinationTeamCopy(props: Readonly<Props>): ReactNode {
       />
       <CoordinationAssignmentConnector tokens={tokens} color={color} y={y} />
       <CoordinationTeamCopyAssignmentKey
-        slotId={assignmentSlotId}
+        slotId={_buildAssignmentSlotId({ team, index, frame })}
         teamIndex={index}
         placeIndex={placeIndex}
         color={color}

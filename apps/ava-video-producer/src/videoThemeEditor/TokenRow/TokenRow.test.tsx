@@ -11,7 +11,7 @@ import { TokenEditorContext } from "../TokenEditorContext";
 import { TokenRows } from "../TokenRows/TokenRows";
 
 registerHooks({
-  load(url, context, next) {
+  load(url, context, nextLoad) {
     if (url.endsWith(".css")) {
       return {
         format: "module",
@@ -19,7 +19,7 @@ registerHooks({
         source: "export default {}",
       };
     }
-    return next(url, context);
+    return nextLoad(url, context);
   },
 });
 test("catalog failure highlights its token row and names its example", async () => {

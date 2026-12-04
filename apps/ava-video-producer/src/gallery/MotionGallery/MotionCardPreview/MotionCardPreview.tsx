@@ -1,5 +1,6 @@
 import { useId, useMemo, type ReactNode, type Ref } from "react";
 import { Icon } from "../Icon";
+import { CatalogErrorBadge } from "./CatalogErrorBadge";
 import { LiveMotionCardGraphic } from "./LiveMotionCardGraphic";
 import css from "./MotionCardPreview.module.css";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
@@ -61,18 +62,7 @@ export function MotionCardPreview({
           <Icon name="pause" size={24} />
         </span>
       )}
-      {hasCatalogError ? (
-        <span
-          className={css.motionCardPreviewCatalogError}
-          id={errorId}
-          title="A built-in example has a text fit error"
-        >
-          <Icon name="close" size={16} />
-          <span className="sr-only">
-            A built-in example has a text fit error
-          </span>
-        </span>
-      ) : null}
+      {hasCatalogError ? <CatalogErrorBadge id={errorId} /> : null}
       <span className={css.motionCardPreviewPreviewOpen}>
         <Icon name="arrow" size={21} />
       </span>

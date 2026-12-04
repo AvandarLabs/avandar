@@ -1,4 +1,4 @@
-import { TextFitObstacles } from "../../textFit/TextFitObstacles";
+import { TextFitObstacles } from "../../textFit/TextFitObstacles/TextFitObstacles";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DEFAULT_INPUT } from "./CommunityCoordinationTable.fixtures";
 import { CommunityCoordinationTableRequestTag } from "./CommunityCoordinationTableRequestTag/CommunityCoordinationTableRequestTag";

@@ -1,9 +1,9 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
-import { StockRect } from "../primitives/StockRect";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { TextFitSlot } from "../textFit/TextFitSlot";
+import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
+import { PillShape } from "./PillShape";
 import { Text } from "./Text";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../textFit/textFit.types";
@@ -20,12 +20,30 @@ type Props = {
   /** Identity for the collector. The pill derives its own bounds. */
   fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
-const PILL_PROPS = { name: "Pill", props: {} } as const;
+type CheckedSlotOptions = {
+  slot: SingleLineTextSlot;
+  context?: SingleLineTextSlot;
+};
 
-function _getCheckedSlot(
-  slot: SingleLineTextSlot,
-  context?: SingleLineTextSlot,
-): SingleLineTextSlot | undefined {
+type PillSlotOptions = Pick<
+  Props,
+  "x" | "y" | "text" | "width" | "alignment" | "fit"
+> & {
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+  collector: ReturnType<typeof useTextFitCollector>;
+};
+
+type ReportedSlotOptions = {
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  text: string;
+  item: string;
+};
+
+function _getCheckedSlot({
+  slot,
+  context,
+}: Readonly<CheckedSlotOptions>): SingleLineTextSlot | undefined {
   if (context) {
     return {
       ...context,
@@ -40,12 +58,16 @@ function _getCheckedSlot(
     : undefined;
 }
 
-function _getPillSlot(
-  props: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-  collector: ReturnType<typeof useTextFitCollector>,
-) {
-  const { x, y, text, width, alignment, fit } = props;
+function _getPillSlot({
+  x,
+  y,
+  text,
+  width,
+  alignment,
+  fit,
+  theme,
+  collector,
+}: Readonly<PillSlotOptions>): SingleLineTextSlot {
   return getPillTextSlot({
     theme,
     x,
@@ -69,12 +91,7 @@ function _getReportedSlot({
   fit,
   text,
   item,
-}: Readonly<{
-  slot: SingleLineTextSlot;
-  fit: Props["fit"];
-  text: string;
-  item: string;
-}>): SingleLineTextSlot {
+}: Readonly<ReportedSlotOptions>): SingleLineTextSlot {
   return {
     ...slot,
     item,
@@ -84,30 +101,22 @@ function _getReportedSlot({
 }
 
 /** A themed pill-shaped tag in the caller's colour and width. */
-export function Pill(props: Readonly<Props>): ReactNode {
-  const { x, y, text, color, width, slotContext, fit } = props;
+export function Pill({
+  color,
+  slotContext,
+  ...slotProps
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getPillSlot(props, theme, collector);
+  const slot = _getPillSlot({ ...slotProps, theme, collector });
   const isCollecting = collector !== undefined && slotContext === undefined;
   const checkedSlot = isCollecting
     ? undefined
-    : _getCheckedSlot(slot, slotContext);
-  const pill = GraphicThemeHooks.useGraphicProps(PILL_PROPS);
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+    : _getCheckedSlot({ slot, context: slotContext });
+  const { x, y, width, text, fit } = slotProps;
   return (
     <g>
-      <StockRect
-        x={x}
-        y={y}
-        width={width}
-        height={pill.height}
-        rx={scales.corner(Math.min(pill.radius, pill.height / 2))}
-        fill={color}
-        fillOpacity={scales.wash(pill.fillAlpha)}
-        stroke={color}
-        strokeOpacity={pill.strokeAlpha}
-      />
+      <PillShape x={x} y={y} width={width} color={color} />
       {isCollecting ? (
         <TextFitSlot
           slot={_getReportedSlot({ slot, fit, text, item: collector.item })}

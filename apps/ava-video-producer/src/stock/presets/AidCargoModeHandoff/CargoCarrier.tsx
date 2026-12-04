@@ -1,4 +1,4 @@
-import { TextFitTranslate } from "../../textFit/TextFitTranslate";
+import { TextFitTranslate } from "../../textFit/TextFitTranslate/TextFitTranslate";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrierShape } from "./CargoCarrierShape/CargoCarrierShape";
 import { getCarrierPositionFromInputAndFrame } from "./getCarrierPositionFromInputAndFrame";

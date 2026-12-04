@@ -1,6 +1,6 @@
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getWrappedSlotFromHint } from "../../textFit/getSlotFromFitHint";
-import { useTextFitCollector } from "../../textFit/TextFitCollectorContext";
+import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicFitText } from "./ClassicFitText";
 import { GenericFitText } from "./GenericFitText";
@@ -17,13 +17,31 @@ type PropsResult = {
   anchor?: "start" | "middle" | "end";
 };
 type Props = Omit<TextBounds, "role"> & PropsResult;
-function _getFitTextSlot(
-  props: Readonly<Props>,
-  data: ReturnType<
-    typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-  item: string,
-) {
+
+/** Everything a fitted layout depends on: all props but the colour. */
+type LayoutProps = Omit<Props, "color">;
+
+type DataRole = ReturnType<
+  typeof GraphicThemeHooks.useGraphicTokens
+>["text"]["graphic"]["data"];
+
+type FitTextSlotOptions = {
+  props: Readonly<LayoutProps>;
+  data: DataRole;
+  item: string;
+};
+
+type FitTextLayoutOptions = {
+  props: Readonly<LayoutProps>;
+  data: DataRole;
+  collector: ReturnType<typeof useTextFitCollector>;
+};
+
+function _getFitTextSlot({
+  props,
+  data,
+  item,
+}: Readonly<FitTextSlotOptions>): ReturnType<typeof getWrappedSlotFromHint> {
   const { text, fontSize, x, y, width, maxLines, fit } = props;
   return getWrappedSlotFromHint({
     item,
@@ -55,25 +73,23 @@ function _checkHintedSlot(
   }
 }
 
-function _getFitTextLayout(
-  props: Readonly<Props>,
-  data: ReturnType<
-    typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"],
-  collector: ReturnType<typeof useTextFitCollector>,
-) {
+function _getFitTextLayout({
+  props,
+  data,
+  collector,
+}: Readonly<FitTextLayoutOptions>) {
   const { slotContext, fit } = props;
   if (
     collector &&
     !slotContext &&
     !fit?.skip &&
-    !collector.report(_getFitTextSlot(props, data, collector.item)).ok
+    !collector.report(_getFitTextSlot({ props, data, item: collector.item })).ok
   ) {
     return undefined;
   }
   const hintedSlot =
     !collector && !slotContext && fit && !fit.skip
-      ? _getFitTextSlot(props, data, "stock-graphic")
+      ? _getFitTextSlot({ props, data, item: "stock-graphic" })
       : undefined;
   if (hintedSlot) {
     _checkHintedSlot(hintedSlot);
@@ -96,16 +112,15 @@ function _getFitTextLayout(
 
 /**
  * Renders every authored word at one fixed size or fails before drawing.
- * The size is content, validated against measured widths; the family,
+ * The size is content, validated against measured widths. The family,
  * weight, tracking, colour, and line spacing come from the
- * `text.graphic.data` role. Generic roles paint exact measured source spans;
- * classic roles retain their frozen wrapping and SVG markup.
+ * `text.graphic.data` role. Generic roles paint exact measured source spans.
+ * Classic roles retain their frozen wrapping and SVG markup.
  */
-export function FitText(props: Readonly<Props>): ReactNode {
-  const { slotContext, fit, color } = props;
+export function FitText({ color, ...layoutProps }: Readonly<Props>): ReactNode {
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const fitted = _getFitTextLayout(props, data, collector);
+  const fitted = _getFitTextLayout({ props: layoutProps, data, collector });
   if (!fitted) {
     return null;
   }
@@ -114,7 +129,7 @@ export function FitText(props: Readonly<Props>): ReactNode {
       <GenericFitText
         fitted={fitted}
         color={color ?? data.color}
-        slotId={slotContext?.slotId ?? fit?.slotId}
+        slotId={layoutProps.slotContext?.slotId ?? layoutProps.fit?.slotId}
       />
     );
   }

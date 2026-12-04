@@ -13,7 +13,7 @@ import type { StockObstacleBox } from "../primitives/getBoundsClearedOfObstacles
  * allowed rectangle is the box inside its stroke and, for rounded corners,
  * inside the inset the measured text needs to clear the corner arcs.
  */
-export type TextFitContainer = Readonly<{
+export type TextFitContainer = {
   left: number;
   top: number;
   width: number;
@@ -21,14 +21,17 @@ export type TextFitContainer = Readonly<{
   radius: number;
   /** Half the stroke width. */
   stroke: number;
-}>;
+};
+
+/** Marks a hint whose classic admission checks only the width budget. */
+export type TextFitWidthOnlyValidation = { policy: "width-only" };
 
 /**
  * Optional facts a drawing site adds to a text primitive so the measurement it
  * reports to the collector can check more than the run's own width. Every
  * field is local geometry or identity the call site already knows.
  */
-export type TextFitHint = Readonly<{
+export type TextFitHint = {
   /** The preset the text belongs to, for drawing-time failure messages. */
   item?: string;
   /** Stable identity across frames. Defaults to the role and the text. */
@@ -43,15 +46,20 @@ export type TextFitHint = Readonly<{
   /** Legal animation witnesses, for example every counter state. */
   envelopeTexts?: readonly string[];
   classicReference?: ClassicTextSlotReference;
-  /** `null` states that classic has no validation rule beyond the width. */
-  classicValidation?: SingleLineTextSlot["classicValidation"] | null;
+  /**
+   * The classic admission rule. `width-only` states that classic has no rule
+   * beyond the width budget.
+   */
+  classicValidation?:
+    | SingleLineTextSlot["classicValidation"]
+    | TextFitWidthOnlyValidation;
   unsupportedGeometry?: TextSlot["unsupportedGeometry"];
   /** A parent primitive already reported this line under its own slot. */
   skip?: boolean;
-}>;
+};
 
 /** Collects the measurements of every text primitive that renders under it. */
-export type TextFitCollector = Readonly<{
+export type TextFitCollector = {
   item: string;
   /** Marks which sampled frame the following reports belong to. */
   setFrame: (frame: number) => void;
@@ -75,4 +83,4 @@ export type TextFitCollector = Readonly<{
   /** Issue frames keyed `slotId|reason`, in sampled order. */
   getIssueFrames: () => ReadonlyMap<string, readonly number[]>;
   toReport: (revision: string | number) => TextFitReport;
-}>;
+};

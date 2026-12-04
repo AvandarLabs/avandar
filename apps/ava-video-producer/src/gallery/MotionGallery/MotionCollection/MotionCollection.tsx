@@ -14,6 +14,12 @@ type Props = {
   savedIds: ReadonlySet<string>;
   catalogReport: CatalogFitSnapshot;
 };
+function _getFailedPresetIds(
+  catalogReport: Readonly<CatalogFitSnapshot>,
+): ReadonlySet<string> {
+  return new Set(catalogReport.failedExamples.map(prop("presetId")));
+}
+
 /** Combines MotionLibrary filters, results, and empty-state actions. */
 export function MotionCollection({
   state,
@@ -35,23 +41,14 @@ export function MotionCollection({
     onSave,
     selectCategory,
   } = state;
-  const failedPresetIds = new Set(
-    catalogReport.failedExamples.map(prop("presetId")),
-  );
   return (
     <section
       className={css.motionCollectionCollection}
       aria-labelledby="collection-title"
     >
       <GalleryToolbar
-        category={category}
-        results={results}
-        collection={collection}
-        setCollection={setCollection}
-        query={query}
-        setQuery={setQuery}
-        playing={playing}
-        setPlaying={setPlaying}
+        {...{ category, results, collection, setCollection }}
+        {...{ query, setQuery, playing, setPlaying }}
       />
       <MotionCatalogErrors
         report={catalogReport}
@@ -61,7 +58,7 @@ export function MotionCollection({
       {results.length ? (
         <MotionResultGrid
           {...{ results, playing, selected, drafts, savedIds, onOpen, onSave }}
-          failedPresetIds={failedPresetIds}
+          failedPresetIds={_getFailedPresetIds(catalogReport)}
         />
       ) : (
         <MotionLibraryEmptyState {...{ category, query, selectCategory }} />

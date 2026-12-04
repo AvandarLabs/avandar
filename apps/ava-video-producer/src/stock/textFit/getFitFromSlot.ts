@@ -18,7 +18,7 @@ export function getFitFromSlot(slot: TextSlot): TextFitHint {
     ...(slot.policy === "single-line"
       ? {
           classicReference: slot.classicReference,
-          classicValidation: slot.classicValidation ?? null,
+          classicValidation: slot.classicValidation ?? { policy: "width-only" },
         }
       : {}),
   };

@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationLegendKeyFit } from "../getCoordinationTextFit";
+import { getCoordinationLegendKeyFit } from "../coordinationTextFitHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 

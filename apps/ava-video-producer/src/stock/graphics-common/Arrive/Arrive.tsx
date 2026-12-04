@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { TextFitVisible } from "../../textFit/TextFitVisible";
+import { TextFitVisible } from "../../textFit/TextFitVisible/TextFitVisible";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { Arrival } from "./Arrival";
 import type { ReactNode } from "react";

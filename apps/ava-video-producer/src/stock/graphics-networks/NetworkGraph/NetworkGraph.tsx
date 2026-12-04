@@ -40,11 +40,11 @@ export function NetworkGraph({
           />
         );
       })}
-      {nodes.map((node, i) => {
+      {nodes.map((node, nodeIndex) => {
         return (
           <NetworkNode
             key={node.label}
-            {...{ frame, accent, style, node, i }}
+            {...{ frame, accent, style, node, nodeIndex }}
           />
         );
       })}

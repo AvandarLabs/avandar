@@ -26,7 +26,7 @@ export type NetworkNodeData = {
   accent: Props["accent"];
   style: ResolvedVideoComponents["NetworkGraph"];
   node: Props["input"]["nodes"][number];
-  i: number;
+  nodeIndex: number;
 };
 /** Rendering data shared within NetworkGraph. */
 export type NetworkHeadingData = {

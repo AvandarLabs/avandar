@@ -1,6 +1,6 @@
 import { StockLabel } from "../../../primitives/StockLabel";
 import { CARGO_LABEL_SIZE } from "../AidCargoModeHandoff.constants";
-import { getCargoLabelFit } from "../getCargoTextFit";
+import { getCargoLabelFit } from "../cargoTextFitHelpers";
 import { CargoParcelLegendOrdinal } from "./CargoParcelLegendOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
@@ -36,11 +36,7 @@ export function CargoParcelLabels({
                   width={195}
                   fontSize={CARGO_LABEL_SIZE}
                   maxLines={4}
-                  fit={getCargoLabelFit(`parcels.${index}.label`, [
-                    "parcels",
-                    index,
-                    "label",
-                  ])}
+                  fit={getCargoLabelFit(["parcels", index, "label"])}
                 />
               </g>
             );

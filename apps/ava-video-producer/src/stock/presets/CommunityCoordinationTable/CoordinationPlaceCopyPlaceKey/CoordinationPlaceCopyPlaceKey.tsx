@@ -1,6 +1,7 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
 import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationRingFit } from "../getCoordinationTextFit";
+import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
@@ -21,7 +22,7 @@ export function CoordinationPlaceCopyPlaceKey({
   const rowY = 120 + 108 * index;
   return (
     <CoordinationKey
-      text={String.fromCharCode(65 + index)}
+      text={buildPlaceKeyLetter(index)}
       x={25}
       y={rowY}
       dataAttribute="place-key"

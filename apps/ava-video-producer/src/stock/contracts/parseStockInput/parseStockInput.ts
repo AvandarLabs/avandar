@@ -1,3 +1,4 @@
+import { getOrInsertCacheEntry } from "../../caching/getOrInsertCacheEntry";
 import { stockContracts } from "../../registry/stockContracts";
 import { makeStockDataFromContract } from "../makeStockDataFromContract/makeStockDataFromContract";
 import { getTextFitReportFromContent } from "../stockTextLayout/getTextFitReportFromContent";
@@ -10,10 +11,49 @@ import type {
 import type { StockTextCanvas } from "../stockTextLayout/StockTextLayoutContract.types";
 import type { z } from "zod";
 
+type TextFitReportResult = ReturnType<typeof getTextFitReportFromContent>;
+
+type CachedReportOptions = {
+  theme: ResolvedVideoTheme;
+  rawInput: unknown;
+  key: string;
+  create: () => TextFitReportResult;
+};
+
 const REPORT_CACHE = new WeakMap<
   ResolvedVideoTheme,
-  WeakMap<object, Map<string, ReturnType<typeof getTextFitReportFromContent>>>
+  WeakMap<object, Map<string, TextFitReportResult>>
 >();
+
+/**
+ * Reuses a text-fit report for the same theme, raw input object and parsed
+ * content. A primitive input has no identity to key on and is not cached.
+ */
+function _getCachedReport({
+  theme,
+  rawInput,
+  key,
+  create,
+}: Readonly<CachedReportOptions>): TextFitReportResult {
+  if (rawInput === null || typeof rawInput !== "object") {
+    return create();
+  }
+  const inputs = getOrInsertCacheEntry({
+    cache: REPORT_CACHE,
+    key: theme,
+    create: () => {
+      return new WeakMap<object, Map<string, TextFitReportResult>>();
+    },
+  });
+  const reports = getOrInsertCacheEntry({
+    cache: inputs,
+    key: rawInput,
+    create: () => {
+      return new Map<string, TextFitReportResult>();
+    },
+  });
+  return getOrInsertCacheEntry({ cache: reports, key, create });
+}
 
 /** Complete input plus the effective resolved theme for migrated geometry. */
 export type ParseStockInputOptions<Id extends StockPresetId> = Readonly<{
@@ -73,28 +113,18 @@ export function parseStockInput({
     );
   }
   if (capability && theme) {
-    const isCacheable = rawInput !== null && typeof rawInput === "object";
-    let inputs = REPORT_CACHE.get(theme);
-    if (!inputs) {
-      inputs = new WeakMap();
-      REPORT_CACHE.set(theme, inputs);
-    }
-    let reports = isCacheable ? inputs.get(rawInput) : undefined;
-    if (isCacheable && !reports) {
-      reports = new Map();
-      inputs.set(rawInput, reports);
-    }
-    const canvasSize = [canvas.width, canvas.height];
-    const key = JSON.stringify([preset, canvasSize, parsed.data]);
-    let report = reports?.get(key);
-    if (!report) {
-      report = getTextFitReportFromContent({
-        item: preset,
-        revision: 0,
-        slots: capability.getSlots({ input: parsed.data, theme, canvas }),
-      });
-      reports?.set(key, report);
-    }
+    const report = _getCachedReport({
+      theme,
+      rawInput,
+      key: JSON.stringify([preset, [canvas.width, canvas.height], parsed.data]),
+      create: () => {
+        return getTextFitReportFromContent({
+          item: preset,
+          revision: 0,
+          slots: capability.getSlots({ input: parsed.data, theme, canvas }),
+        });
+      },
+    });
     if (!report.ok) {
       throw new Error(
         report.issues

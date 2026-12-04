@@ -2,12 +2,13 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import { getCatalogFailuresFromFixtures } from "./catalogFixtureHelpers";
 import {
   buildIncrementalCatalogSnapshot,
   getChangedOverrideItemIds,
   selectChangedStockContracts,
 } from "./catalogIncrementalHelpers";
-import { createCatalogWorkerRunner } from "./createCatalogWorkerRunner";
+import { createCatalogWorkerRunner } from "./createCatalogWorkerRunner/createCatalogWorkerRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type {
@@ -32,6 +33,22 @@ type CompletedCatalogRun = Readonly<{
   overrides: ThemeDraft["overrides"];
   snapshot: CatalogFitSnapshot;
 }>;
+
+type ActiveRunMeta = {
+  themeBaseKey: string;
+  overrides: ThemeDraft["overrides"];
+};
+
+type CatalogCheckPassOptions = {
+  runner: CatalogFitRunner;
+  completedRef: { current: CompletedCatalogRun | undefined };
+  activeRunMetaRef: { current: ActiveRunMeta | undefined };
+  revisionInfo: RevisionInfo;
+  library: VideoThemeLibrary;
+  themeId: string;
+  draft: ThemeDraft;
+  onSnapshot: (next: CatalogFitSnapshot) => void;
+};
 
 const CATALOG_CHECK_DEBOUNCE_MS = 250;
 
@@ -111,47 +128,24 @@ function _tryIncrementalSnapshot(
     excludeLegacyScriptStressFixtures: true,
     contracts,
   });
-  const updatedFailures = fixtures.flatMap(({ check, ...fixture }) => {
-    const issues = check().slice(0, 3);
-    return issues.length ? [{ ...fixture, issues }] : [];
-  });
   return buildIncrementalCatalogSnapshot({
     previousSnapshot: completed.snapshot,
     updatedPresetIds: changedIds,
-    updatedFailures,
+    updatedFailures: getCatalogFailuresFromFixtures(fixtures),
     revision: revisionInfo.revision,
   });
 }
 
-function _runCatalogCheckPass(
-  options: Readonly<{
-    runner: CatalogFitRunner;
-    completedRef: { current: CompletedCatalogRun | undefined };
-    activeRunMetaRef: {
-      current:
-        | Readonly<{
-            themeBaseKey: string;
-            overrides: ThemeDraft["overrides"];
-          }>
-        | undefined;
-    };
-    revisionInfo: RevisionInfo;
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    onSnapshot: (next: CatalogFitSnapshot) => void;
-  }>,
-): void {
-  const {
-    runner,
-    completedRef,
-    activeRunMetaRef,
-    revisionInfo,
-    library,
-    themeId,
-    draft,
-    onSnapshot,
-  } = options;
+function _runCatalogCheckPass({
+  runner,
+  completedRef,
+  activeRunMetaRef,
+  revisionInfo,
+  library,
+  themeId,
+  draft,
+  onSnapshot,
+}: Readonly<CatalogCheckPassOptions>): void {
   const meta = {
     themeBaseKey: revisionInfo.themeBaseKey,
     overrides: draft.overrides,
@@ -203,10 +197,7 @@ export function useCatalogFitReport(
   const [snapshot, setSnapshot] = useState<CatalogFitSnapshot>(IDLE_SNAPSHOT);
   const runnerRef = useRef<CatalogFitRunner | undefined>(undefined);
   const completedRef = useRef<CompletedCatalogRun | undefined>(undefined);
-  const activeRunMetaRef = useRef<
-    | Readonly<{ themeBaseKey: string; overrides: ThemeDraft["overrides"] }>
-    | undefined
-  >(undefined);
+  const activeRunMetaRef = useRef<ActiveRunMeta | undefined>(undefined);
   useEffect(
     function runCatalogFitChecks() {
       runnerRef.current ??= createCatalogWorkerRunner({

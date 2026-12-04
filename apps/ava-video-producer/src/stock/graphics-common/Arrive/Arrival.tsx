@@ -4,6 +4,14 @@ import { ScaleArrive } from "./ScaleArrive";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
+type Props = {
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  frame: number;
+  start: number;
+  progress: number;
+  children: ReactNode;
+};
+
 /** Renders the entrance style for Arrive. */
 export function Arrival({
   motion,
@@ -11,13 +19,7 @@ export function Arrival({
   start,
   progress,
   children,
-}: Readonly<{
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  frame: number;
-  start: number;
-  progress: number;
-  children: ReactNode;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   return match(motion.entranceStyle)
     .with("none", () => {
       return <g opacity={frame >= start ? 1 : 0}>{children}</g>;

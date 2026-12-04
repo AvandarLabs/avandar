@@ -27,7 +27,10 @@ type Props = Readonly<{
   showPackets: boolean;
 }>;
 
-function useSourceRowDrawing(source: Source, index: number) {
+function useSourceRowDrawing({
+  source,
+  index,
+}: Readonly<{ source: Source; index: number }>) {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
@@ -52,10 +55,10 @@ export function SourceRow({
   color,
   showPackets,
 }: Props): ReactNode {
-  const { style, x, y, chip, name, kind, from } = useSourceRowDrawing(
+  const { style, x, y, chip, name, kind, from } = useSourceRowDrawing({
     source,
     index,
-  );
+  });
   return (
     <g>
       <DrawPath

@@ -13,15 +13,15 @@ export function NetworkNode(options: Readonly<Props>): ReactNode {
       key={options.node.label}
       {...options.node}
       frame={options.frame}
-      index={options.i}
+      index={options.nodeIndex}
       accent={options.accent}
-      size={options.i === 0 ? "xl" : "sm"}
+      size={options.nodeIndex === 0 ? "xl" : "sm"}
       fit={{
-        slotIdPrefix: `nodes.${options.i}`,
-        fieldPrefix: ["nodes", options.i],
+        slotIdPrefix: `nodes.${options.nodeIndex}`,
+        fieldPrefix: ["nodes", options.nodeIndex],
       }}
       active={
-        options.i === 0
+        options.nodeIndex === 0
           ? options.style.hubPulseFloor +
             Motion.wave({
               frame: options.frame,
@@ -31,7 +31,7 @@ export function NetworkNode(options: Readonly<Props>): ReactNode {
           : Motion.wave({
               frame: options.frame,
               period: options.style.nodePulsePeriod,
-              offset: options.i * NODE_PHASE_STEP,
+              offset: options.nodeIndex * NODE_PHASE_STEP,
             }) * options.style.nodePulseSwing
       }
     />

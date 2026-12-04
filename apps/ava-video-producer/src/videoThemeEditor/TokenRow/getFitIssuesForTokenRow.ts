@@ -72,6 +72,14 @@ function _buildRowFixHint(
   return "Lower the font size or tighten letter spacing here, or shorten the text in Details.";
 }
 
+/** The catalog name of an animation, or its id when it is not listed. */
+function _getAnimationName(itemId: string): string {
+  return (
+    STOCK_CATALOG.find(propEq<{ id: string }, "id", string>("id", itemId))
+      ?.name ?? itemId
+  );
+}
+
 /**
  * Returns plain-English text-fit error guidance when `row` is directly cited
  * by `fitIssues` or supplies the font family used by an offending text style.
@@ -88,21 +96,19 @@ export function getFitIssuesForTokenRow(
   if (matching.length === 0) {
     return undefined;
   }
-  const formatted = FontFitStatus.formatFitDiagnostic(matching[0]);
+  const firstIssue = matching[0];
+  const formatted = FontFitStatus.formatFitDiagnostic(firstIssue);
   const isFontFamilyRow = options.row.path.startsWith("atomic.fontFamily.");
+  const isOtherAnimation =
+    Boolean(options.currentItemId) && firstIssue.item !== options.currentItemId;
   return {
     issueCount: matching.length,
-    summary:
-      options.currentItemId && matching[0].item !== options.currentItemId
-        ? `${
-            STOCK_CATALOG.find(
-              propEq<{ id: string }, "id", string>("id", matching[0].item),
-            )?.name ?? matching[0].item
-          }: ${formatted.why.replace(/this animation/gi, "the animation")}`
-        : formatted.why,
+    summary: isOtherAnimation
+      ? `${_getAnimationName(firstIssue.item)}: ${formatted.why.replace(/this animation/gi, "the animation")}`
+      : formatted.why,
     howToFix: _buildRowFixHint({
       isFontFamilyRow,
-      reason: matching[0].reason,
+      reason: firstIssue.reason,
     }),
   };
 }

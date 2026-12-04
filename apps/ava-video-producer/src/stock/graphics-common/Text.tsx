@@ -1,7 +1,8 @@
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getSingleLineSlotFromHint } from "../textFit/getSlotFromFitHint";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
+import { buildSlotIssuesMessage } from "../textFit/buildSlotIssuesMessage";
+import { getSingleLineSlotFromHint } from "../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicText } from "./ClassicText";
 import { GenericText } from "./GenericText";
@@ -28,6 +29,28 @@ type Props = {
   slotContext?: SingleLineTextSlot;
   /** Local geometry for the collector measurement. Ignored while drawing. */
   fit?: TextFitHint;
+};
+
+type EffectiveStyle = ReturnType<typeof getEffectiveStockTextStyle>;
+
+type FitLayoutOptions = {
+  props: Readonly<Props>;
+  effective: EffectiveStyle;
+  isDrawing: boolean;
+};
+
+type MetricStyleOptions = {
+  effective: EffectiveStyle;
+  checkedLayout: StockTextLayout | undefined;
+  props: Pick<Props, "fit">;
+};
+
+type ReportFitOptions = {
+  props: Readonly<Props>;
+  effective: EffectiveStyle;
+  collector: ReturnType<typeof useTextFitCollector>;
+  role: GraphicTextRole;
+  anchor: NonNullable<Props["anchor"]>;
 };
 
 function _doesContextMatch(
@@ -82,23 +105,17 @@ function _getCheckedLayout(
     anchor: props.anchor,
   });
   if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
+    throw new Error(buildSlotIssuesMessage(measured.issues));
   }
   return measured.value;
 }
 
 /** Checks hinted text during drawing when no collector is active. */
-function _getFitLayout(
-  props: Readonly<Props>,
-  effective: ReturnType<typeof getEffectiveStockTextStyle>,
-  { isDrawing }: Readonly<{ isDrawing: boolean }>,
-): StockTextLayout | undefined {
+function _getFitLayout({
+  props,
+  effective,
+  isDrawing,
+}: Readonly<FitLayoutOptions>): StockTextLayout | undefined {
   if (!isDrawing || !props.fit || props.fit.skip || props.slotContext) {
     return undefined;
   }
@@ -116,29 +133,23 @@ function _getFitLayout(
     }),
   );
   if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
+    throw new Error(buildSlotIssuesMessage(measured.issues));
   }
   return measured.value;
 }
 
-function _getMetricStyle(
-  effective: ReturnType<typeof getEffectiveStockTextStyle>,
-  checkedLayout: StockTextLayout | undefined,
-  { fit }: Pick<Props, "fit">,
-) {
+function _getMetricStyle({
+  effective,
+  checkedLayout,
+  props,
+}: Readonly<MetricStyleOptions>) {
   if (checkedLayout) {
     return checkedLayout.style;
   }
   const metricStyle = getTextStyleFromTypeStyle({
     role: effective.role,
     sizePx: effective.fontSize,
-    defaultLineHeight: fit ? 1.3 : 1,
+    defaultLineHeight: props.fit ? 1.3 : 1,
   });
   if (!metricStyle.ok) {
     throw new Error(
@@ -147,19 +158,14 @@ function _getMetricStyle(
   }
   return metricStyle.value;
 }
+
 function _reportFit({
   props,
   effective,
   collector,
   role,
   anchor,
-}: Readonly<{
-  props: Readonly<Props>;
-  effective: ReturnType<typeof getEffectiveStockTextStyle>;
-  collector: ReturnType<typeof useTextFitCollector>;
-  role: GraphicTextRole;
-  anchor: NonNullable<Props["anchor"]>;
-}>): boolean {
+}: Readonly<ReportFitOptions>): boolean {
   if (collector && !props.slotContext && !props.fit?.skip) {
     const reported = collector.report(
       getSingleLineSlotFromHint({
@@ -207,8 +213,8 @@ export function Text(props: Readonly<Props>): ReactNode {
   }
   const checkedLayout =
     _getCheckedLayout(props, effective) ??
-    _getFitLayout(props, effective, { isDrawing: collector === undefined });
-  const metricStyle = _getMetricStyle(effective, checkedLayout, props);
+    _getFitLayout({ props, effective, isDrawing: collector === undefined });
+  const metricStyle = _getMetricStyle({ effective, checkedLayout, props });
   if (metricStyle.profile === "generic") {
     return (
       <GenericText

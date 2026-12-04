@@ -10,14 +10,20 @@ type Props = Pick<
   "x" | "y" | "label" | "detail" | "textSlots" | "fit"
 > &
   Pick<NodeRingsData, "nodeRadius" | "node">;
-function _getFit(
-  props: Readonly<Props>,
-  roleName: "label" | "detail",
-): TextFitHint | undefined {
-  return props.fit
+
+type FitOptions = {
+  fit: Props["fit"];
+  roleName: "label" | "detail";
+};
+
+function _getFit({
+  fit,
+  roleName,
+}: Readonly<FitOptions>): TextFitHint | undefined {
+  return fit
     ? {
-        slotId: `${props.fit.slotIdPrefix}.${roleName}`,
-        fieldPath: [...props.fit.fieldPrefix, roleName],
+        slotId: `${fit.slotIdPrefix}.${roleName}`,
+        fieldPath: [...fit.fieldPrefix, roleName],
         width: roleName === "label" ? 150 : 170,
         classicReference: {
           fontId: "arial",
@@ -39,7 +45,7 @@ export function NodeLabels(props: Readonly<Props>): ReactNode {
         fit={
           props.textSlots?.label
             ? getFitFromSlot(props.textSlots.label)
-            : _getFit(props, "label")
+            : _getFit({ fit: props.fit, roleName: "label" })
         }
       >
         {props.label}
@@ -53,7 +59,7 @@ export function NodeLabels(props: Readonly<Props>): ReactNode {
           fit={
             props.textSlots?.detail
               ? getFitFromSlot(props.textSlots.detail)
-              : _getFit(props, "detail")
+              : _getFit({ fit: props.fit, roleName: "detail" })
           }
         >
           {props.detail}

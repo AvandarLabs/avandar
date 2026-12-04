@@ -1,9 +1,9 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { TextFitObstacle } from "../../../textFit/TextFitObstacle";
-import { TextFitTranslate } from "../../../textFit/TextFitTranslate";
+import { TextFitTranslate } from "../../../textFit/TextFitTranslate/TextFitTranslate";
+import { CARGO_SYMBOL_BOXES } from "../AidCargoModeHandoff.constants";
 import { CargoParcelOrdinal } from "../CargoParcelOrdinal/CargoParcelOrdinal";
-import { CARGO_SYMBOL_BOXES } from "../getCargoTextFit";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
 import type { CargoParcelSymbolsValue } from "../CargoParcel";

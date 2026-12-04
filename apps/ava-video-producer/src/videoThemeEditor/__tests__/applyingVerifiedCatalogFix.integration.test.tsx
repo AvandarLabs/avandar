@@ -7,12 +7,12 @@ import { createRoot } from "react-dom/client";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { makeCatalogFitFixturesFromContracts } from "../catalogFitReport/makeCatalogFitFixturesFromContracts";
-import { useCatalogProposedFitFixes } from "../catalogFitReport/useCatalogProposedFitFixes/useCatalogProposedFitFixes";
+import { useCatalogProposedFitFixes } from "../catalogFitReport/useCatalogProposedFitFixes";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
 import type { ProposedFitFix } from "../FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 
 registerHooks({
-  load(url, context, next) {
+  load(url, context, nextLoad) {
     if (url.endsWith(".css")) {
       return {
         format: "module",
@@ -20,7 +20,7 @@ registerHooks({
         source: "export default {}",
       };
     }
-    return next(url, context);
+    return nextLoad(url, context);
   },
 });
 

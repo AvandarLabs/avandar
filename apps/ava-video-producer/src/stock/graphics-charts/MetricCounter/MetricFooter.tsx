@@ -3,7 +3,7 @@ import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import type { ReactNode } from "react";
 
-/** Renders the metric footer. */
+/** Draws the caption under the figure, kept inside the bottom band. */
 export function MetricFooter(): ReactNode {
   return (
     <Text

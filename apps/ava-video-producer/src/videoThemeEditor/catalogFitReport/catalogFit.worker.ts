@@ -1,6 +1,6 @@
+import { makeCatalogFixtureCheck } from "./catalogFixtureHelpers";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
-import { makeCatalogFixtureCheck } from "./makeCatalogFitFixturesFromContracts";
-import type { StockFixtureCheckOptions } from "./makeCatalogFitFixturesFromContracts";
+import type { StockFixtureCheckOptions } from "./catalogFixtureHelpers";
 
 self.onmessage = (
   event: MessageEvent<{

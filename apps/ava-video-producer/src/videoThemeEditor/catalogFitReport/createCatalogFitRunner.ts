@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { getCatalogFailuresFromFixtures } from "./catalogFixtureHelpers";
 import type {
   CatalogFitFixture,
   CatalogFitRunner,
@@ -78,10 +79,7 @@ function _evaluateChunk(
     remainingCount: number;
   }>,
 ): CatalogFitSnapshot {
-  const newFailures = options.batch.flatMap(({ check, ...fixture }) => {
-    const issues = check().slice(0, 3);
-    return issues.length ? [{ ...fixture, issues }] : [];
-  });
+  const newFailures = getCatalogFailuresFromFixtures(options.batch);
   const checked = options.snapshot.checked + options.batch.length;
   const failedExamples = [...options.snapshot.failedExamples, ...newFailures];
   const failedIds = failedExamples.map(prop("id"));

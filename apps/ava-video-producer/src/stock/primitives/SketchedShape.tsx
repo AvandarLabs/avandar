@@ -3,8 +3,8 @@ import {
   getSketchPathsFromShape,
   type SketchShape,
 } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
+import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape/getObstacleBoxesFromShape";
+import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import type { ResolvedSketchProfile } from "../../videoTheme/videoTheme.types";
 import type { ReactNode, SVGProps } from "react";
 
@@ -71,13 +71,20 @@ function _plainShape({ shape: form, profile: _profile, ...attributes }: Props) {
     })
     .exhaustive();
 }
-function _reportObstacle(
-  props: Props,
-  collector: ReturnType<typeof useTextFitCollector>,
-): void {
+type ReportObstacleOptions = {
+  props: Readonly<Props>;
+  collector: ReturnType<typeof useTextFitCollector>;
+};
+
+function _reportObstacle({
+  props,
+  collector,
+}: Readonly<ReportObstacleOptions>): void {
   const { shape, stroke, strokeWidth, fill, fillOpacity } = props;
   if (collector && stroke && stroke !== "none") {
-    getObstacleBoxesFromShape(shape, (strokeWidth ?? 1) / 2, {
+    getObstacleBoxesFromShape({
+      shape,
+      halfStroke: (strokeWidth ?? 1) / 2,
       isOpaquelyFilled:
         fill !== undefined &&
         fill !== "none" &&
@@ -106,7 +113,7 @@ export function SketchedShape(props: Props): ReactNode {
     ...pathAttributes
   } = props;
   const collector = useTextFitCollector();
-  _reportObstacle(props, collector);
+  _reportObstacle({ props, collector });
   const paths =
     stroke && stroke !== "none"
       ? getSketchPathsFromShape({

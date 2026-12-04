@@ -1,8 +1,8 @@
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
-import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCargoRawSlot } from "../cargoTextFitHelpers";
 import { GenericCargoRawText } from "../GenericCargoRawText";
-import { getCargoRawSlot } from "../getCargoTextFit";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -32,7 +32,7 @@ export function CargoParcelLegendOrdinal({
     y: 505,
     anchor: "start",
   });
-  const measured = measureSlotForPaint(collector, slot);
+  const measured = measureSlotForPaint({ collector, slot });
   if (!measured) {
     return null;
   }

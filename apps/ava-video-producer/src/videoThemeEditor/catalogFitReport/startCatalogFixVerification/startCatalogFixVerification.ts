@@ -1,4 +1,4 @@
-import { createCatalogWorkerRunner } from "../createCatalogWorkerRunner";
+import { createCatalogWorkerRunner } from "../createCatalogWorkerRunner/createCatalogWorkerRunner";
 import type {
   CatalogFitFixture,
   CatalogFitScheduler,

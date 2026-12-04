@@ -8,6 +8,34 @@ import type {
   StockRequestTextFitOptions,
 } from "./filmTextFit.types";
 
+type FontSignatureOptions = {
+  outerSource: ReturnType<typeof VideoThemeSnapshots.toSource>;
+  request: StockRequestTextFitOptions["request"];
+  evaluation: ReturnType<typeof evaluateStockRequestTextFit>;
+};
+
+/** The film font signature, empty when the input itself is invalid. */
+function _getFilmFontSignature({
+  outerSource,
+  request,
+  evaluation,
+}: Readonly<FontSignatureOptions>): string {
+  if (evaluation.issues.some(propEq("reason", "invalid-input"))) {
+    return "";
+  }
+  return getCachedStockFontSignature({
+    source: outerSource,
+    preset: request.preset,
+    slots: evaluation.fontSlots ?? [],
+    calculate: () => {
+      return getFontDependenciesFromStockSource({
+        source: outerSource,
+        request: evaluation.normalizedRequest ?? request,
+      }).filmFontSignature;
+    },
+  });
+}
+
 /**
  * Computes a deterministic text-fit report for a standalone stock request
  * under an explicit theme snapshot (defaulting to `classic` when omitted).
@@ -35,20 +63,11 @@ export function getStockRequestTextFitReport(
     scopePath: `stock:${request.preset}`,
     fieldPrefix: ["input"],
   });
-  const hasInvalid = evaluation.issues.some(propEq("reason", "invalid-input"));
-  const filmFontSignature = hasInvalid
-    ? ""
-    : getCachedStockFontSignature({
-        source: outerSource,
-        preset: request.preset,
-        slots: evaluation.fontSlots ?? [],
-        calculate: () => {
-          return getFontDependenciesFromStockSource({
-            source: outerSource,
-            request: evaluation.normalizedRequest ?? request,
-          }).filmFontSignature;
-        },
-      });
+  const filmFontSignature = _getFilmFontSignature({
+    outerSource,
+    request,
+    evaluation,
+  });
   return {
     ok: evaluation.issues.length === 0,
     revision,

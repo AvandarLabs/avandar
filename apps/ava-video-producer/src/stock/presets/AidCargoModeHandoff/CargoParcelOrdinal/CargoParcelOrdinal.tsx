@@ -1,9 +1,11 @@
-import { withContainer } from "../../../textFit/getSlotFromFitHint";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
-import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
+import { withContainer } from "../../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCargoOrdinalFit, getCargoRawSlot } from "../cargoTextFitHelpers";
 import { GenericCargoRawText } from "../GenericCargoRawText";
-import { getCargoOrdinalFit, getCargoRawSlot } from "../getCargoTextFit";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -11,24 +13,37 @@ type Props = {
   parcelIndex: number;
 };
 
-/** Renders the parcel's number inside its box, in the parcel's coordinates. */
-export function CargoParcelOrdinal(props: Readonly<Props>): ReactNode {
-  const { tokens, parcelIndex } = props;
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const collector = useTextFitCollector();
-  const fit = getCargoOrdinalFit(theme, parcelIndex);
+/** The ordinal's numeral, narrowed to the inside of the parcel's box. */
+function _getOrdinalSlot({
+  theme,
+  parcelIndex,
+}: Readonly<{
+  theme: ResolvedVideoTheme;
+  parcelIndex: number;
+}>): SingleLineTextSlot {
+  const fit = getCargoOrdinalFit({ theme, parcelIndex });
   const base = getCargoRawSlot({
     theme,
-    slotId: fit.slotId ?? "ordinal",
-    fieldPath: fit.fieldPath ?? [],
+    slotId: fit.slotId,
+    fieldPath: fit.fieldPath,
     roleName: "value",
     text: String(parcelIndex + 1),
     x: 6,
     y: 10,
     anchor: "middle",
   });
-  const slot = withContainer(base, fit.container!);
-  const measured = measureSlotForPaint(collector, slot);
+  return withContainer({ slot: base, container: fit.container });
+}
+
+/** Renders the parcel's number inside its box, in the parcel's coordinates. */
+export function CargoParcelOrdinal({
+  tokens,
+  parcelIndex,
+}: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const slot = _getOrdinalSlot({ theme, parcelIndex });
+  const measured = measureSlotForPaint({ collector, slot });
   if (!measured) {
     return null;
   }

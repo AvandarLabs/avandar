@@ -10,11 +10,11 @@ export type NodeLabelTextSlots = Readonly<{
 }>;
 
 /** Identity of a node's labels for the text-fit collector. */
-export type NodeFitIdentity = Readonly<{
+export type NodeFitIdentity = {
   /** Slot id prefix, for example `nodes.2`. */
   slotIdPrefix: string;
   fieldPrefix: ReadonlyArray<string | number>;
-}>;
+};
 
 /** Rendering data shared within CircleNode. */
 export type Props = {

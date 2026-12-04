@@ -5,10 +5,10 @@ import { PILL_AT } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
-/** Renders the metric sample pill. */
-export function MetricSamplePill({
-  options,
-}: Readonly<{ options: MetricFigureData }>): ReactNode {
+type Props = { options: MetricFigureData };
+
+/** Fades in the "sample total" pill beside the figure once it settles. */
+export function MetricSamplePill({ options }: Readonly<Props>): ReactNode {
   return (
     <g
       opacity={options.motion.ramp(

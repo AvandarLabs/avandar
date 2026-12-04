@@ -26,10 +26,22 @@ type MotionSelection = {
   clearExampleContent: () => void;
 };
 
-function _getExampleContent(
-  preset: Preset,
-  fixtureId: string,
-): ContentDraft | undefined {
+type ExampleContentOptions = {
+  preset: Preset;
+  fixtureId: string;
+};
+
+type OpenExampleOptions = {
+  presetId: string;
+  fixtureId: string;
+  setNotice: Options["setNotice"];
+  setSelection: Dispatch<SetStateAction<Selection>>;
+};
+
+function _getExampleContent({
+  preset,
+  fixtureId,
+}: Readonly<ExampleContentOptions>): ContentDraft | undefined {
   const initial = ContentDraftModule.fromPreset(preset.id);
   if (fixtureId === "default") {
     return initial;
@@ -61,8 +73,36 @@ function _restoreSelection(preset: Preset | undefined): Selection {
   return {
     preset,
     exampleContent:
-      preset && fixtureId ? _getExampleContent(preset, fixtureId) : undefined,
+      preset && fixtureId
+        ? _getExampleContent({ preset, fixtureId })
+        : undefined,
   };
+}
+
+/** Opens a preset with one of its declared examples loaded as content. */
+function _openExample({
+  presetId,
+  fixtureId,
+  setNotice,
+  setSelection,
+}: Readonly<OpenExampleOptions>): void {
+  const preset = findMotionPreset(presetId);
+  const exampleContent = preset && _getExampleContent({ preset, fixtureId });
+  if (preset && exampleContent) {
+    setNotice("");
+    setSelection({ preset, exampleContent });
+    window.history.pushState({ presetId, fixtureId }, "", `#${preset.id}`);
+  }
+}
+
+/** Drops the loaded example while keeping the preset open. */
+function _clearExampleContent(
+  setSelection: Dispatch<SetStateAction<Selection>>,
+): void {
+  window.history.replaceState(null, "");
+  setSelection((currentSelection) => {
+    return { preset: currentSelection.preset };
+  });
 }
 
 /**
@@ -88,13 +128,7 @@ export function useMotionSelection({
     [setNotice],
   );
   const onOpenExample = (presetId: string, fixtureId: string) => {
-    const preset = findMotionPreset(presetId);
-    const exampleContent = preset && _getExampleContent(preset, fixtureId);
-    if (preset && exampleContent) {
-      setNotice("");
-      setSelection({ preset, exampleContent });
-      window.history.pushState({ presetId, fixtureId }, "", `#${preset.id}`);
-    }
+    _openExample({ presetId, fixtureId, setNotice, setSelection });
   };
   const onClose = useCallback(() => {
     setSelection({});
@@ -112,10 +146,7 @@ export function useMotionSelection({
     onOpenExample,
     onClose,
     clearExampleContent: (): void => {
-      window.history.replaceState(null, "");
-      setSelection((currentSelection) => {
-        return { preset: currentSelection.preset };
-      });
+      _clearExampleContent(setSelection);
     },
   };
 }

@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationOrdinalFit } from "../getCoordinationTextFit";
+import { getCoordinationOrdinalFit } from "../coordinationTextFitHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getTeamMarkerPoseFromInputAndFrame } from "../getTeamMarkerPoseFromInputAndFrame";
 import type { ReactNode } from "react";

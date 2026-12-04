@@ -1,13 +1,18 @@
 import { getSketchPathsFromShape } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
+import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape/getObstacleBoxesFromShape";
+import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode, SVGProps as Props } from "react";
 
-function _reportObstacle(
-  props: Props<SVGRectElement>,
-  collector: ReturnType<typeof useTextFitCollector>,
-): void {
+type ReportObstacleOptions = {
+  props: Props<SVGRectElement>;
+  collector: ReturnType<typeof useTextFitCollector>;
+};
+
+function _reportObstacle({
+  props,
+  collector,
+}: Readonly<ReportObstacleOptions>): void {
   const {
     x = 0,
     y = 0,
@@ -26,16 +31,13 @@ function _reportObstacle(
     typeof width === "number" &&
     typeof height === "number"
   ) {
-    getObstacleBoxesFromShape(
-      { kind: "rect", x, y, width, height },
-      Number(strokeWidth) / 2,
-      {
-        isOpaquelyFilled:
-          fill !== "none" &&
-          (props.fillOpacity === undefined ||
-            Number(props.fillOpacity) >= 0.95),
-      },
-    ).forEach((box) => {
+    getObstacleBoxesFromShape({
+      shape: { kind: "rect", x, y, width, height },
+      halfStroke: Number(strokeWidth) / 2,
+      isOpaquelyFilled:
+        fill !== "none" &&
+        (props.fillOpacity === undefined || Number(props.fillOpacity) >= 0.95),
+    }).forEach((box) => {
       collector.reportObstacle(box);
     });
   }
@@ -62,7 +64,7 @@ export function StockRect(props: Props<SVGRectElement>): ReactNode {
     children,
     ...attributes
   } = props;
-  _reportObstacle(props, collector);
+  _reportObstacle({ props, collector });
   if (
     !profile.roughness ||
     !stroke ||

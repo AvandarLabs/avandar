@@ -11,63 +11,100 @@ const globals = globalThis as typeof globalThis & {
   catalogTestProgress?: number[];
 };
 
-const hooks = registerHooks({
-  load(url, context, nextLoad) {
-    let source: string | undefined;
-    if (url.endsWith(".css")) {
-      source = "export default {}";
-    } else if (url.includes("/createCatalogWorkerRunner.")) {
-      source = `
+/** Modules replaced by a fixed source, matched by a part of their URL. */
+const MODULE_STUBS: ReadonlyArray<{ urlPart: string; source: string }> = [
+  {
+    urlPart: "/createCatalogWorkerRunner.",
+    source: `
       export function createCatalogWorkerRunner({ onUpdate }) {
         globalThis.catalogTestUpdate = onUpdate;
         return { cancel() {}, start({ revision }) {
           return { revision, total: 4, checked: 0, pending: 4, failed: 0,
             failedIds: [], failedExamples: [], isComplete: false };
         } };
-      }`;
-    } else if (url.includes("/makeCatalogFitFixturesFromContracts.")) {
-      source =
-        "export function makeCatalogFitFixturesFromContracts() { return []; }";
-    } else if (url.includes("/makeVideoThemeLibraryFromDocuments.")) {
-      source = "export const BUILT_IN_VIDEO_THEMES = {};";
-    } else if (url.includes("/DraftThemeResolution.")) {
-      source =
-        'export const DraftThemeResolution = { makeDraftThemeResultFromDraft() { return { ok: true, theme: { hash: "hash" } }; } };';
-    } else if (url.includes("/ThemeDrafts.")) {
-      source =
-        "export const ThemeDrafts = { isThemeDraftEmpty() { return true; } };";
-    } else if (url.includes("/useGalleryVideoTheme.")) {
-      source =
-        'const value = { galleryTheme: { semantic: { color: { accent: "red", ground: "white" } } }, library: {}, themeId: "theme", draft: { overrides: {} }, validDraft: { overrides: {} }, hasIssues: false }; export function useGalleryVideoTheme() { return value; }';
-    } else if (url.includes("/useMotionGalleryState.")) {
-      source =
-        "const state = { saved: [], selected: undefined }; export function useMotionGalleryState() { return state; }";
-    } else if (url.includes("/MotionLibraryPreview.")) {
-      source = `import React from "react"; import { VideoThemeEditor } from "../../../videoThemeEditor/VideoThemeEditor/VideoThemeEditor"; export function MotionLibraryPreview() { return React.createElement(VideoThemeEditor); }`;
-    } else if (url.includes("/VideoThemeEditor/VideoThemeEditor.")) {
-      source =
-        "export function VideoThemeEditor() { globalThis.catalogTestEditorRenders++; return null; }";
-    } else if (url.includes("/MotionCollection/MotionCollection.")) {
-      source =
-        "export function MotionCollection({ catalogReport }) { globalThis.catalogTestProgress.push(catalogReport.checked); return null; }";
-    } else {
-      const stubs: Record<string, string> = {
-        AtlasSections: "AtlasSections",
-        GalleryHeader: "GalleryHeader",
-        MotionNotice: "MotionNotice",
-        ReferenceTray: "ReferenceTray",
-        GalleryIntroduction: "GalleryIntroduction",
-        GalleryNavigation: "GalleryNavigation",
-        MotionCollection: "MotionCollection",
-        MotionLibraryFooter: "MotionLibraryFooter",
-      };
-      const name = Object.keys(stubs).find((part) => {
-        return url.includes(`/${part}.`) || url.includes(`/${part}/${part}.`);
-      });
-      if (name) {
-        source = `export function ${stubs[name]}() { return null; }`;
-      }
-    }
+      }`,
+  },
+  {
+    urlPart: "/makeCatalogFitFixturesFromContracts.",
+    source:
+      "export function makeCatalogFitFixturesFromContracts() { return []; }",
+  },
+  {
+    urlPart: "/catalogFixtureHelpers.",
+    source: "export function getCatalogFailuresFromFixtures() { return []; }",
+  },
+  {
+    urlPart: "/makeVideoThemeLibraryFromDocuments.",
+    source: "export const BUILT_IN_VIDEO_THEMES = {};",
+  },
+  {
+    urlPart: "/DraftThemeResolution.",
+    source:
+      'export const DraftThemeResolution = { makeDraftThemeResultFromDraft() { return { ok: true, theme: { hash: "hash" } }; } };',
+  },
+  {
+    urlPart: "/ThemeDrafts.",
+    source:
+      "export const ThemeDrafts = { isThemeDraftEmpty() { return true; } };",
+  },
+  {
+    urlPart: "/useGalleryVideoTheme.",
+    source:
+      'const value = { galleryTheme: { semantic: { color: { accent: "red", ground: "white" } } }, library: {}, themeId: "theme", draft: { overrides: {} }, validDraft: { overrides: {} }, hasIssues: false }; export function useGalleryVideoTheme() { return value; }',
+  },
+  {
+    urlPart: "/useMotionGalleryState.",
+    source:
+      "const state = { saved: [], selected: undefined }; export function useMotionGalleryState() { return state; }",
+  },
+  {
+    urlPart: "/MotionLibraryPreview.",
+    source: `import React from "react"; import { VideoThemeEditor } from "../../../videoThemeEditor/VideoThemeEditor/VideoThemeEditor"; export function MotionLibraryPreview() { return React.createElement(VideoThemeEditor); }`,
+  },
+  {
+    urlPart: "/VideoThemeEditor/VideoThemeEditor.",
+    source:
+      "export function VideoThemeEditor() { globalThis.catalogTestEditorRenders++; return null; }",
+  },
+  {
+    urlPart: "/MotionCollection/MotionCollection.",
+    source:
+      "export function MotionCollection({ catalogReport }) { globalThis.catalogTestProgress.push(catalogReport.checked); return null; }",
+  },
+];
+
+/** Components the page renders that this test replaces with nothing. */
+const EMPTY_COMPONENTS = [
+  "AtlasSections",
+  "GalleryHeader",
+  "MotionNotice",
+  "ReferenceTray",
+  "GalleryIntroduction",
+  "GalleryNavigation",
+  "MotionLibraryFooter",
+] as const;
+
+function _getStubSource(url: string): string | undefined {
+  if (url.endsWith(".css")) {
+    return "export default {}";
+  }
+  const stub = MODULE_STUBS.find(({ urlPart }) => {
+    return url.includes(urlPart);
+  });
+  if (stub) {
+    return stub.source;
+  }
+  const componentName = EMPTY_COMPONENTS.find((name) => {
+    return url.includes(`/${name}.`) || url.includes(`/${name}/${name}.`);
+  });
+  return componentName
+    ? `export function ${componentName}() { return null; }`
+    : undefined;
+}
+
+const hooks = registerHooks({
+  load(url, context, nextLoad) {
+    const source = _getStubSource(url);
     return source === undefined
       ? nextLoad(url, context)
       : { format: "module", shortCircuit: true, source };
@@ -101,6 +138,7 @@ test("catalog progress leaves the preview token editor unrendered", async () => 
       });
     });
     assert.ok(globals.catalogTestUpdate);
+    // Each progress update must settle before the next one is sent.
     for (const checked of [1, 2, 3]) {
       await act(async () => {
         globals.catalogTestUpdate!({

@@ -1,13 +1,14 @@
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getStockRawSlot } from "../../primitives/stockTextSlots";
-import { withContainer } from "../../textFit/getSlotFromFitHint";
-import { useTextFitCollector } from "../../textFit/TextFitCollectorContext";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { withContainer } from "../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicCoordinationKey } from "./ClassicCoordinationKey";
 import {
   GenericCoordinationKey,
   type CoordinationKeyDataAttribute,
 } from "./GenericCoordinationKey";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -22,16 +23,21 @@ type Props = {
   fit: TextFitHint;
 };
 
-const ITEM = "community-coordination-table";
+type CoordinationSlotOptions = Pick<Props, "text" | "x" | "y" | "fit"> & {
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+  collector: ReturnType<typeof useTextFitCollector>;
+};
 
-function _getCoordinationSlot(
-  props: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-  collector: ReturnType<typeof useTextFitCollector>,
-) {
-  const { text, x, y, fit } = props;
+function _getCoordinationSlot({
+  text,
+  x,
+  y,
+  fit,
+  theme,
+  collector,
+}: Readonly<CoordinationSlotOptions>): SingleLineTextSlot {
   const base = getStockRawSlot(theme, {
-    item: collector?.item ?? ITEM,
+    item: collector?.item ?? "community-coordination-table",
     slotId: fit.slotId ?? "key",
     fieldPath: fit.fieldPath ?? [],
     text,
@@ -45,7 +51,7 @@ function _getCoordinationSlot(
     throw new Error(`${fit.slotId}: a coordination key needs a container`);
   }
   return {
-    ...withContainer(base, fit.container),
+    ...withContainer({ slot: base, container: fit.container }),
     unsupportedGeometry: fit.unsupportedGeometry,
   };
 }
@@ -54,28 +60,31 @@ function _getCoordinationSlot(
  * Renders one coordination key or token ordinal centred at its point,
  * preserving exact Classic SVG attributes on legacy themes.
  */
-export function CoordinationKey(props: Readonly<Props>): ReactNode {
-  const { text, x, y, fill, dataAttribute, dataValue } = props;
+export function CoordinationKey({
+  text,
+  x,
+  y,
+  fill,
+  dataAttribute,
+  dataValue,
+  fit,
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const slotWithGeometry = _getCoordinationSlot(props, theme, collector);
-  const measured = collector
-    ? collector.report(slotWithGeometry)
-    : getStockTextLayoutFromSlot(slotWithGeometry);
-  if (!measured.ok) {
-    if (collector) {
-      return null;
-    }
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
+  const slotWithGeometry = _getCoordinationSlot({
+    text,
+    x,
+    y,
+    fit,
+    theme,
+    collector,
+  });
+  const measured = measureSlotForPaint({ collector, slot: slotWithGeometry });
+  if (!measured) {
+    return null;
   }
-  if (measured.value.profile === "generic") {
+  if (measured.profile === "generic") {
     return (
       <GenericCoordinationKey
         slot={slotWithGeometry}
@@ -84,8 +93,8 @@ export function CoordinationKey(props: Readonly<Props>): ReactNode {
         fill={fill}
         dataAttribute={dataAttribute}
         dataValue={dataValue}
-        style={measured.value.style}
-        run={measured.value.layout.lines[0]?.run}
+        style={measured.style}
+        run={measured.layout.lines[0]?.run}
       />
     );
   }

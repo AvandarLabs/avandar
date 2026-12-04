@@ -1,6 +1,6 @@
 /**
  * Behavioral tests for draft font-fit diagnostics, out-of-order reply gating,
- * save eligibility policy, and revision-keyed background catalog reporting.
+ * and save eligibility policy.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -8,28 +8,18 @@ import { noop } from "@avandar/utils";
 import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
 import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { createCatalogFitRunner } from "../catalogFitReport/createCatalogFitRunner";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
 import { getFitIssuesForTokenRow } from "../TokenRow/getFitIssuesForTokenRow";
 import { TokenRows } from "../TokenRows/TokenRows";
+import { OVERFLOW_ISSUE } from "./fontFitTestHelpers";
 import type { ReceivedThemeAcknowledgement } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import type {
   DraftRevisionIdentity,
   PlayerReplies,
 } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/useCompositionTheme.types";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
-import type {
-  CatalogFitFixture,
-  CatalogFitScheduler,
-} from "../catalogFitReport/catalogFitReport.types";
-
-type ManualScheduler = {
-  queue: Map<number, () => void>;
-  scheduler: CatalogFitScheduler;
-  flushNext: () => boolean;
-};
 
 const REV_A: DraftRevisionIdentity = {
   requestKey: "film:r1:hashA:0",
@@ -45,21 +35,6 @@ const REV_B_FIXED: DraftRevisionIdentity = {
   requestKey: "film:r3:hashB2:0",
   themeHash: "hashB2",
   filmFontSignature: "sigB2",
-};
-
-const OVERFLOW_ISSUE: FilmTextFitIssue = {
-  item: "shared-object-handoff",
-  scopePath: "stock:decision-fork",
-  slotId: "branches.0.condition",
-  field: "input.branches.0.condition",
-  fieldPath: ["input", "branches", 0, "condition"],
-  tokenPath: "text.graphic.choice",
-  fontId: "jetbrainsMono",
-  instanceId: "400",
-  reason: "word-overflow",
-  message: "Text exceeds slot width",
-  required: 148.5,
-  available: 120,
 };
 
 const COVERAGE_ISSUE: FilmTextFitIssue = {
@@ -88,50 +63,6 @@ function _makeReadyAcknowledgement(
     fitOk: true,
     fontsReady: true,
     ...overrides,
-  };
-}
-
-function _makeFixture(
-  options: Readonly<{ id: string; passes: boolean; onCheck?: () => void }>,
-): CatalogFitFixture {
-  return {
-    id: options.id,
-    label: options.id.toUpperCase(),
-    presetId: options.id,
-    fixtureId: "default",
-    check: () => {
-      options.onCheck?.();
-      return options.passes ? [] : [OVERFLOW_ISSUE];
-    },
-  };
-}
-
-function _makeManualScheduler(): ManualScheduler {
-  const queue = new Map<number, () => void>();
-  let nextHandle = 1;
-  return {
-    queue,
-    scheduler: {
-      schedule: (run: () => void): number => {
-        const handle = nextHandle;
-        nextHandle += 1;
-        queue.set(handle, run);
-        return handle;
-      },
-      cancel: (handle: number): void => {
-        queue.delete(handle);
-      },
-    },
-    flushNext: (): boolean => {
-      const first = queue.entries().next();
-      if (first.done) {
-        return false;
-      }
-      const [handle, run] = first.value;
-      queue.delete(handle);
-      run();
-      return true;
-    },
   };
 }
 
@@ -283,79 +214,6 @@ test("a preview fit failure warns about the open animation while allowing save",
   assert.doesNotMatch(fitWarned.warningMessage ?? "", /built-in/i);
 });
 
-test("background catalog report tracks checked, pending, and failed fixture counts", () => {
-  const manual = _makeManualScheduler();
-  const updates: Array<{ checked: number; pending: number; failed: number }> =
-    [];
-  const runner = createCatalogFitRunner({
-    chunkSize: 2,
-    scheduler: manual.scheduler,
-    onUpdate: (snapshot) => {
-      updates.push({
-        checked: snapshot.checked,
-        pending: snapshot.pending,
-        failed: snapshot.failed,
-      });
-    },
-  });
-  const started = runner.start({
-    revision: "rev-1",
-    fixtures: [
-      _makeFixture({ id: "a", passes: true }),
-      _makeFixture({ id: "b", passes: false }),
-      _makeFixture({ id: "c", passes: true }),
-    ],
-  });
-  assert.deepEqual(
-    {
-      checked: started.checked,
-      pending: started.pending,
-      failed: started.failed,
-    },
-    { checked: 0, pending: 3, failed: 0 },
-  );
-  assert.equal(manual.flushNext(), true);
-  assert.deepEqual(updates.at(-1), { checked: 2, pending: 1, failed: 1 });
-  assert.equal(manual.flushNext(), true);
-  assert.deepEqual(updates.at(-1), { checked: 3, pending: 0, failed: 1 });
-  assert.equal(runner.getSnapshot().isComplete, true);
-});
-
-test("background catalog report cancels superseded revisions and removes stale jobs", () => {
-  const manual = _makeManualScheduler();
-  const seenRevisions: string[] = [];
-  let staleChecksRun = 0;
-  const onStale = () => {
-    staleChecksRun += 1;
-  };
-  const runner = createCatalogFitRunner({
-    chunkSize: 1,
-    scheduler: manual.scheduler,
-    onUpdate: (snapshot) => {
-      seenRevisions.push(snapshot.revision);
-    },
-  });
-  runner.start({
-    revision: "rev-old",
-    fixtures: [
-      _makeFixture({ id: "old-1", passes: false, onCheck: onStale }),
-      _makeFixture({ id: "old-2", passes: false, onCheck: onStale }),
-    ],
-  });
-  assert.equal(manual.queue.size, 1);
-  runner.start({
-    revision: "rev-new",
-    fixtures: [_makeFixture({ id: "new-1", passes: true })],
-  });
-  assert.equal(manual.queue.size, 1);
-  assert.equal(runner.getPendingJobCount(), 1);
-  assert.equal(manual.flushNext(), true);
-  assert.equal(staleChecksRun, 0);
-  assert.deepEqual(seenRevisions, ["rev-new"]);
-  assert.equal(runner.getSnapshot().failed, 0);
-  assert.equal(runner.getPendingJobCount(), 0);
-});
-
 test("formatFitDiagnostic explains what went wrong, why, and how to fix line-overlap, overflow, and missing characters in plain language", () => {
   const lineOverlap = FontFitStatus.formatFitDiagnostic({
     ...OVERFLOW_ISSUE,
@@ -493,35 +351,6 @@ test("getFitIssuesForTokenRow highlights both the offending text style and its l
   assert.ok(labelGuidance);
   assert.equal(labelGuidance.issueCount, 1);
   assert.match(labelGuidance.howToFix, /line height|font/i);
-});
-
-test("catalog snapshot retains at most three issues per failing example", () => {
-  const manual = _makeManualScheduler();
-  const runner = createCatalogFitRunner({
-    scheduler: manual.scheduler,
-    onUpdate: () => {},
-  });
-  runner.start({
-    revision: "evidence",
-    fixtures: [
-      {
-        id: "motion:default",
-        presetId: "motion",
-        fixtureId: "default",
-        label: "Motion (default)",
-        check: () => {
-          return [
-            OVERFLOW_ISSUE,
-            OVERFLOW_ISSUE,
-            OVERFLOW_ISSUE,
-            OVERFLOW_ISSUE,
-          ];
-        },
-      },
-    ],
-  });
-  manual.flushNext();
-  assert.equal(runner.getSnapshot().failedExamples[0]?.issues.length, 3);
 });
 
 test("a fitting preview has no save warning", () => {

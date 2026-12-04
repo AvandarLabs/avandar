@@ -1,6 +1,6 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { TextFitObstacles } from "../../textFit/TextFitObstacles";
+import { TextFitObstacles } from "../../textFit/TextFitObstacles/TextFitObstacles";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrier } from "./CargoCarrier";
 import { CargoLabels } from "./CargoLabels";

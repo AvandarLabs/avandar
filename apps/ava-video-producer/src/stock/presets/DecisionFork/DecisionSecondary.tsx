@@ -1,7 +1,7 @@
 import { Text } from "../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DECISION_GEOMETRY } from "./decisionGeometry";
-import { getDecisionSecondaryFit } from "./getDecisionTextFit";
+import { getDecisionSecondaryFit } from "./decisionTextFitHelpers";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -21,7 +21,7 @@ export function DecisionSecondary({ field, text }: Readonly<Props>): ReactNode {
       role="secondary"
       {...point}
       anchor="middle"
-      fit={getDecisionSecondaryFit(theme, field)}
+      fit={getDecisionSecondaryFit({ theme, field })}
     >
       {text}
     </Text>

@@ -4,7 +4,7 @@ import { CoordinationContextLabels } from "./CoordinationContextLabels/Coordinat
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
 import { CoordinationOpenRequests } from "./CoordinationOpenRequests/CoordinationOpenRequests";
-import { getCoordinationLabelFit } from "./getCoordinationTextFit";
+import { getCoordinationLabelFit } from "./coordinationTextFitHelpers";
 import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
@@ -24,10 +24,10 @@ export function CoordinationLabels({
         width={860}
         fontSize={COORDINATION_HEADING_SIZE}
         maxLines={2}
-        fit={getCoordinationLabelFit(
-          frame >= 108 ? "planLabels.agreed" : "planLabels.initial",
-          ["planLabels", frame >= 108 ? "agreed" : "initial"],
-        )}
+        fit={getCoordinationLabelFit({
+          slotId: frame >= 108 ? "planLabels.agreed" : "planLabels.initial",
+          fieldPath: ["planLabels", frame >= 108 ? "agreed" : "initial"],
+        })}
       />
       <CoordinationLabelsPlacesLayer
         input={input}

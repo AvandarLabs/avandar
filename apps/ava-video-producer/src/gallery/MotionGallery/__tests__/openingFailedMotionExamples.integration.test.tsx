@@ -9,7 +9,7 @@ import { useMotionGalleryState } from "../useMotionGalleryState/useMotionGallery
 import type { Props as PreviewProps } from "../PreviewDialog/PreviewDialogContent/PreviewDialogContent";
 
 registerHooks({
-  resolve(specifier, context, next) {
+  resolve(specifier, context, nextResolve) {
     if (
       specifier === "../PreviewDialog/PreviewDialog" &&
       context.parentURL?.includes("MotionLibraryPreview.tsx")
@@ -19,7 +19,7 @@ registerHooks({
         shortCircuit: true,
       };
     }
-    return next(specifier, context);
+    return nextResolve(specifier, context);
   },
 });
 test("opening an example selects its preset and loads its fixture input", async () => {

@@ -2,8 +2,8 @@ import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DECISION_GEOMETRY, DECISION_TIMING } from "../decisionGeometry";
+import { getDecisionCardFit } from "../decisionTextFitHelpers";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
-import { getDecisionCardFit } from "../getDecisionTextFit";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
 

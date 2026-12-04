@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
+import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { getStockRawTextSlot } from "./stockTextSlots";
 import { StockTextSlotsContext } from "./StockTextSlotsContext";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";

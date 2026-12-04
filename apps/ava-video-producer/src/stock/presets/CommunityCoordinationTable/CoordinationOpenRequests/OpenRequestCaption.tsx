@@ -1,6 +1,6 @@
 import { StockLabel } from "../../../primitives/StockLabel";
 import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
-import { getCoordinationLabelFit } from "../getCoordinationTextFit";
+import { getCoordinationLabelFit } from "../coordinationTextFitHelpers";
 import { OpenPlaceKey } from "./OpenPlaceKey";
 import type { ReactNode } from "react";
 
@@ -29,10 +29,10 @@ export function OpenRequestCaption({
         width={405}
         fontSize={COORDINATION_DETAIL_SIZE}
         maxLines={2}
-        fit={getCoordinationLabelFit(`openRequests.${index}.label`, [
-          "planLabels",
-          "unassigned",
-        ])}
+        fit={getCoordinationLabelFit({
+          slotId: `openRequests.${index}.label`,
+          fieldPath: ["planLabels", "unassigned"],
+        })}
       />
     </g>
   );

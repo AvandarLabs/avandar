@@ -1,6 +1,7 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
 import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationRingFit } from "../getCoordinationTextFit";
+import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
 
@@ -22,7 +23,7 @@ export function CoordinationTeamCopyAssignmentKey({
   const rowY = 130 + 100 * teamIndex;
   return (
     <CoordinationKey
-      text={String.fromCharCode(65 + placeIndex)}
+      text={buildPlaceKeyLetter(placeIndex)}
       x={642}
       y={rowY + 47}
       dataAttribute="assignment-key"

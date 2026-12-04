@@ -2,8 +2,8 @@ import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DECISION_GEOMETRY } from "./decisionGeometry";
 import { DecisionSecondary } from "./DecisionSecondary";
+import { getDecisionPromptFit } from "./decisionTextFitHelpers";
 import { ForkLabel } from "./ForkLabel/ForkLabel";
-import { getDecisionPromptFit } from "./getDecisionTextFit";
 import type { DecisionForkInput } from "./DecisionFork.schema";
 import type { ReactNode } from "react";
 

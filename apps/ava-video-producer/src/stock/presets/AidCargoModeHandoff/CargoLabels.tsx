@@ -5,7 +5,7 @@ import {
   CARGO_LABEL_SIZE,
 } from "./AidCargoModeHandoff.constants";
 import { CargoParcelLabels } from "./CargoParcelLabels/CargoParcelLabels";
-import { getCargoLabelFit } from "./getCargoTextFit";
+import { getCargoLabelFit } from "./cargoTextFitHelpers";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -22,7 +22,7 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
         width={880}
         fontSize={CARGO_HEADING_SIZE}
         maxLines={2}
-        fit={getCargoLabelFit("scenarioCaption", ["scenarioCaption"])}
+        fit={getCargoLabelFit(["scenarioCaption"])}
       />
       <StockLabel
         text={input.receivingLabel}
@@ -31,7 +31,7 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
         width={280}
         fontSize={CARGO_LABEL_SIZE}
         maxLines={3}
-        fit={getCargoLabelFit("receivingLabel", ["receivingLabel"])}
+        fit={getCargoLabelFit(["receivingLabel"])}
       />
       {input.carriers.map((carrier, index) => {
         return (
@@ -43,11 +43,7 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
             width={250}
             fontSize={CARGO_LABEL_SIZE}
             maxLines={3}
-            fit={getCargoLabelFit(`carriers.${index}.handoffLabel`, [
-              "carriers",
-              index,
-              "handoffLabel",
-            ])}
+            fit={getCargoLabelFit(["carriers", index, "handoffLabel"])}
           />
         );
       })}

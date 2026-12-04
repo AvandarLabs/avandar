@@ -1,8 +1,9 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
 import { CoordinationKey } from "../CoordinationKey";
+import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
 import { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
-import { getCoordinationRingFit } from "../getCoordinationTextFit";
 import type { ReactNode } from "react";
 
 type Props = { index: number; x: number; accent: string };
@@ -25,7 +26,7 @@ export function OpenPlaceKey({ index, x, accent }: Readonly<Props>): ReactNode {
         stroke={color}
       />
       <CoordinationKey
-        text={String.fromCharCode(65 + index)}
+        text={buildPlaceKeyLetter(index)}
         x={x}
         y={86}
         dataAttribute="open-place-key"
