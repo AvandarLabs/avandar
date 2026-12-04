@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { createProposedFitFixesFromIssues } from "../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
 import { startCatalogFixVerification } from "./catalogFixVerification";
 import { selectChangedStockContracts } from "./catalogIncrementalHelpers";
-import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
+import {
+  copyCatalogFixtureWithId,
+  makeCatalogFitFixturesFromContracts,
+} from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type {
   CreateProposedFitFixesOptions,
@@ -52,7 +55,7 @@ function _buildCandidateFixtures(
         return failedIds.has(fixture.id);
       })
       .map((fixture) => {
-        return { ...fixture, id: `${index}:${fixture.id}` };
+        return copyCatalogFixtureWithId(fixture, `${index}:${fixture.id}`);
       });
   });
 }

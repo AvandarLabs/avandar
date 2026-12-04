@@ -26,7 +26,7 @@ type MakeCatalogFixturesOptions = {
   >;
 };
 
-type StockFixtureCheckOptions = {
+export type StockFixtureCheckOptions = {
   presetId: StockPresetKey;
   fixtureId: string;
   input: unknown;
@@ -39,12 +39,36 @@ type StockFixtureCheckOptions = {
 const DEFAULT_CONTRACT_ENTRIES: readonly StockContractEntry[] =
   objectEntries(stockContracts);
 
-function _makeFixtureCheck(
+const FIXTURE_OPTIONS = new WeakMap<
+  CatalogFitFixture,
+  StockFixtureCheckOptions
+>();
+
+/** Returns the serializable inputs for a generated fixture. */
+export function getCatalogFixtureOptions(
+  fixture: CatalogFitFixture,
+): StockFixtureCheckOptions | undefined {
+  return FIXTURE_OPTIONS.get(fixture);
+}
+
+/** Copies a fixture while retaining the inputs needed by a worker. */
+export function copyCatalogFixtureWithId(
+  fixture: CatalogFitFixture,
+  id: string,
+): CatalogFitFixture {
+  const copy = { ...fixture, id };
+  const options = FIXTURE_OPTIONS.get(fixture);
+  if (options) FIXTURE_OPTIONS.set(copy, options);
+  return copy;
+}
+
+/** Reconstructs one fixture from its serializable options. */
+export function makeCatalogFixtureCheck(
   options: Readonly<StockFixtureCheckOptions>,
 ): CatalogFitFixture {
   const { presetId, fixtureId, input, library, themeId, draft, revision } =
     options;
-  return {
+  const fixture: CatalogFitFixture = {
     id: `${presetId}:${fixtureId}`,
     presetId,
     fixtureId,
@@ -76,6 +100,8 @@ function _makeFixtureCheck(
       return report.issues.slice(0, 3);
     },
   };
+  FIXTURE_OPTIONS.set(fixture, options);
+  return fixture;
 }
 
 /**
@@ -98,7 +124,7 @@ export function makeCatalogFitFixturesFromContracts(
       })
     : DEFAULT_CONTRACT_ENTRIES;
   return entries.flatMap(([presetId, contract]) => {
-    const defaultFixture = _makeFixtureCheck({
+    const defaultFixture = makeCatalogFixtureCheck({
       presetId,
       fixtureId: "default",
       input: contract.defaultInput,
@@ -115,7 +141,7 @@ export function makeCatalogFitFixturesFromContracts(
         );
       })
       .map((fixture) => {
-        return _makeFixtureCheck({
+        return makeCatalogFixtureCheck({
           presetId,
           fixtureId: fixture.id,
           input: fixture.input,
