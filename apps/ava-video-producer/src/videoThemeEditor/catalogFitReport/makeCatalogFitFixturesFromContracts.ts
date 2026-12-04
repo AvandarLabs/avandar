@@ -6,6 +6,7 @@ import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import { hasUnsupportedLegacyStressScript } from "./hasUnsupportedLegacyStressScript";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { CatalogFitFixture } from "./catalogFitReport.types";
 
 type StockPresetKey = keyof typeof stockContracts;
@@ -35,6 +36,42 @@ export type StockFixtureCheckOptions = {
   draft: ThemeDraft;
   revision: string;
 };
+
+const SNAPSHOTS = new WeakMap<
+  VideoThemeLibrary,
+  WeakMap<ThemeDraft, Map<string, VideoThemeSnapshot>>
+>();
+
+function _getFixtureSnapshot(
+  options: Readonly<StockFixtureCheckOptions>,
+): VideoThemeSnapshot {
+  let drafts = SNAPSHOTS.get(options.library);
+  if (!drafts) {
+    drafts = new WeakMap();
+    SNAPSHOTS.set(options.library, drafts);
+  }
+  let snapshots = drafts.get(options.draft);
+  if (!snapshots) {
+    snapshots = new Map();
+    drafts.set(options.draft, snapshots);
+  }
+  const key = JSON.stringify([
+    options.themeId,
+    options.revision,
+    options.presetId,
+  ]);
+  let snapshot = snapshots.get(key);
+  if (!snapshot) {
+    snapshot = ThemeDrafts.toSnapshot({
+      library: options.library,
+      themeId: options.themeId,
+      draft: options.draft,
+      itemId: options.presetId,
+    });
+    snapshots.set(key, snapshot);
+  }
+  return snapshot;
+}
 
 const DEFAULT_CONTRACT_ENTRIES: readonly StockContractEntry[] =
   objectEntries(stockContracts);
@@ -66,8 +103,7 @@ export function copyCatalogFixtureWithId(
 export function makeCatalogFixtureCheck(
   options: Readonly<StockFixtureCheckOptions>,
 ): CatalogFitFixture {
-  const { presetId, fixtureId, input, library, themeId, draft, revision } =
-    options;
+  const { presetId, fixtureId, input, revision } = options;
   const fixture: CatalogFitFixture = {
     id: `${presetId}:${fixtureId}`,
     presetId,
@@ -78,12 +114,7 @@ export function makeCatalogFixtureCheck(
       })?.name ?? presetId
     }${fixtureId === "default" ? "" : ` (${fixtureId})`}`,
     check: () => {
-      const snapshot = ThemeDrafts.toSnapshot({
-        library,
-        themeId,
-        draft,
-        itemId: presetId,
-      });
+      const snapshot = _getFixtureSnapshot(options);
       const report = getStockRequestTextFitReport({
         // Runtime validation of the correlated preset/input union happens
         // inside `getStockRequestTextFitReport`.

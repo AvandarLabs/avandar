@@ -14,6 +14,7 @@ import type {
 import type {
   StockTextLayout,
   TextSlotIssue,
+  TextSlot,
 } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type {
   ResolvedVideoTheme,
@@ -27,6 +28,7 @@ export type StockFitEvaluation = {
   layouts: Record<string, StockTextLayout>;
   issues: FilmTextFitIssue[];
   normalizedRequest?: StockRequest;
+  fontSlots?: readonly TextSlot[];
 };
 
 type EvaluateStockRequestOptions = {
@@ -156,7 +158,7 @@ function _evaluateParsedStockSlots(
     normalizedRequest,
   } = options;
   if (!contract.textLayout) {
-    return { layouts: {}, issues: [], normalizedRequest };
+    return { layouts: {}, issues: [], normalizedRequest, fontSlots: [] };
   }
   const slots = contract.textLayout.getSlots({
     input,
@@ -179,6 +181,7 @@ function _evaluateParsedStockSlots(
       return _toFilmIssue({ item, scopePath, fieldPrefix, issue });
     }),
     normalizedRequest,
+    fontSlots: slots,
   };
 }
 
