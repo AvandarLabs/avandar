@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   mkdirSync,
   mkdtempSync,
@@ -72,14 +72,14 @@ export function createComponentRepository(extension: string = "tsx"): string {
 }
 
 /** Fixes component source and verifies the second pass is idempotent. */
-export function fixComponentSource({
+export async function fixComponentSource({
   source,
   extension = "tsx",
   rules = SAFE.map(([, , name]) => {
     return name;
   }),
   root = false,
-}: Readonly<FixComponentSourceOptions>): string {
+}: Readonly<FixComponentSourceOptions>): Promise<string> {
   const directory = createComponentRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -101,18 +101,18 @@ export function fixComponentSource({
   }
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
-  const run = () => {
-    return spawnSync(
+  const run = async () => {
+    return await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
   };
-  const first = run();
+  const first = await run();
   expect(first.error, `${first.stdout}${first.stderr}`).toBeUndefined();
   expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  const second = run();
+  const second = await run();
   expect(second.status, `${second.stdout}${second.stderr}`).toBe(0);
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return fixed;
@@ -170,10 +170,12 @@ export async function collectComponentCoverage({
 }
 
 /** Checks component source with the fixture TypeScript compiler. */
-export function getComponentTypeDiagnosticsFromSource(source: string): {
+export async function getComponentTypeDiagnosticsFromSource(
+  source: string,
+): Promise<{
   status: number | undefined;
   diagnostics: string;
-} {
+}> {
   const directory = createComponentRepository();
   writeFileSync(join(directory, "src/reviewed.tsx"), source);
   writeFileSync(
@@ -191,10 +193,10 @@ export function getComponentTypeDiagnosticsFromSource(source: string): {
       include: ["src"],
     }),
   );
-  const result = spawnSync(
+  const result = await runProcess(
     join(ROOT, "node_modules/.bin/tsc"),
     ["--project", directory, "--pretty", "false"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.error).toBeUndefined();
   return {

@@ -87,9 +87,9 @@ it.each([
   ],
 ])(
   "keeps props envelopes outside native, comment, and function repairs: %s",
-  (source, expected) => {
+  async (source, expected) => {
     expect(
-      fixComponentSource({
+      await fixComponentSource({
         source: source,
         extension: "tsx",
         rules: undefined,
@@ -99,7 +99,7 @@ it.each([
   },
 );
 
-it("composes props and JSX fixes with independent native and comment repairs", () => {
+it("composes props and JSX fixes with independent native and comment repairs", async () => {
   const source = [
     "const _read = () => { consume(); return 1; }; _read();",
     "export {};",
@@ -111,7 +111,7 @@ it("composes props and JSX fixes with independent native and comment repairs", (
     "}",
   ].join("\n");
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: undefined,
@@ -131,10 +131,10 @@ it("composes props and JSX fixes with independent native and comment repairs", (
   );
 });
 
-it("preserves comparison coercion count and precise child values", () => {
+it("preserves comparison coercion count and precise child values", async () => {
   const source =
     "export function Card() { return <Observer>{candidate > threshold && <Node />}</Observer>; }";
-  const fixed = fixComponentSource({
+  const fixed = await fixComponentSource({
     source: source,
     extension: "tsx",
     rules: ["jsx-conditional-ternary"],
@@ -164,7 +164,7 @@ it("preserves comparison coercion count and precise child values", () => {
 
 it.each(SAFE)(
   "leaves %s unchanged when only the other component rules are enabled",
-  (_ruleId, _capability, disabled) => {
+  async (_ruleId, _capability, disabled) => {
     const sources: Record<string, string> = {
       "component-props-name":
         "type CardProps = {}; export function Card(props: CardProps) { return <div />; }",
@@ -177,7 +177,7 @@ it.each(SAFE)(
       return name !== disabled;
     });
     expect(
-      fixComponentSource({
+      await fixComponentSource({
         source: sources[disabled]!,
         extension: "tsx",
         rules: enabled,
@@ -186,9 +186,9 @@ it.each(SAFE)(
   },
 );
 
-it("renames a one-letter component props prefix", () => {
+it("renames a one-letter component props prefix", async () => {
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source:
         "export {}; type AProps = { count: number }; export function A(props: AProps) { return <div />; }",
     }),
@@ -197,16 +197,16 @@ it("renames a one-letter component props prefix", () => {
   );
 });
 
-it("preserves zero compiler diagnostics after a props alias rename", () => {
+it("preserves zero compiler diagnostics after a props alias rename", async () => {
   const source =
     "export {}; type CardProps = { count: number }; export function Card(props: CardProps) { return <div>{props.count}</div>; }";
-  expect(getComponentTypeDiagnosticsFromSource(source)).toEqual({
+  expect(await getComponentTypeDiagnosticsFromSource(source)).toEqual({
     status: 0,
     diagnostics: "",
   });
-  const fixed = fixComponentSource({ source: source });
+  const fixed = await fixComponentSource({ source: source });
   expect(fixed).not.toBe(source);
-  expect(getComponentTypeDiagnosticsFromSource(fixed)).toEqual({
+  expect(await getComponentTypeDiagnosticsFromSource(fixed)).toEqual({
     status: 0,
     diagnostics: "",
   });

@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "../../__tests__/runProcess";
+import type { ProcessResult } from "../../__tests__/runProcess";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import type { SpawnSyncReturns } from "node:child_process";
 
 const TERMINAL_CAPTURE_SCRIPT = `
 import os, pty, select, signal, sys, time
@@ -30,14 +30,14 @@ print(output.decode(errors='replace'))
 sys.exit(os.waitstatus_to_exitcode(status))
 `;
 
-function _runTerminalCommand(
+async function _runTerminalCommand(
   options: Readonly<{
     path: string;
     args: readonly string[];
     env?: Readonly<Record<string, string | undefined>>;
   }>,
-): SpawnSyncReturns<string> {
-  return spawnSync(
+): Promise<ProcessResult> {
+  return await runProcess(
     "python3",
     [
       "-c",
@@ -47,7 +47,6 @@ function _runTerminalCommand(
       ...options.args,
     ],
     {
-      encoding: "utf8",
       timeout: 6000,
       env: {
         ...process.env,
@@ -62,8 +61,8 @@ function _runTerminalCommand(
 it.each([
   ["coverage", "../../../src/cli/cliHelpers.ts"],
   ["benchmark", "../../../../../../scripts/lint-benchmark/benchmarkLint.mjs"],
-])("colors %s help on a capable terminal", (_name: string, path: string) => {
-  const result = _runTerminalCommand({
+])("colors %s help on a capable terminal", async (_name: string, path: string) => {
+  const result = await _runTerminalCommand({
     path: resolve(import.meta.dirname, path),
     args: ["--help"],
   });
@@ -77,8 +76,8 @@ it.each([
   ["TERM=dumb", { NO_COLOR: "", TERM: "dumb" }],
 ])(
   "omits ANSI escapes in coverage help when %s is set",
-  (_label: string, env: Readonly<Record<string, string>>) => {
-    const result = _runTerminalCommand({
+  async (_label: string, env: Readonly<Record<string, string>>) => {
+    const result = await _runTerminalCommand({
       path: resolve(import.meta.dirname, "../../../src/cli/cliHelpers.ts"),
       args: ["--help"],
       env,
@@ -89,8 +88,8 @@ it.each([
   },
 );
 
-it("colors benchmark invocation errors on a capable terminal", () => {
-  const result = _runTerminalCommand({
+it("colors benchmark invocation errors on a capable terminal", async () => {
+  const result = await _runTerminalCommand({
     path: resolve(
       import.meta.dirname,
       "../../../../../../scripts/lint-benchmark/benchmarkLint.mjs",
@@ -113,10 +112,10 @@ it.each([
   ["EOF", "\u0004", 130, "prompt_cancelled"],
 ] as const)(
   "accepts terminal %s through Acclimate wizard without dropping keys or hanging",
-  (_, input, exitCode, expected) => {
+  async (_, input, exitCode, expected) => {
     const cliPath = resolve(import.meta.dirname, "../cliHelpers.ts");
     const script = `import { CliError } from "@avandar/acclimate"; import { runCoverageWizard } from ${JSON.stringify(cliPath)}; try { const result = await runCoverageWizard(); console.log(JSON.stringify(result)); } catch (error) { console.error(error instanceof CliError ? error.code : String(error)); process.exitCode = error instanceof CliError && error.code === "prompt_cancelled" ? 130 : 1; }`;
-    const result = spawnSync(
+    const result = await runProcess(
       "python3",
       [
         "-c",
@@ -161,7 +160,6 @@ sys.exit(os.waitstatus_to_exitcode(status))
         input,
       ],
       {
-        encoding: "utf8",
         timeout: 6000,
         env: {
           ...process.env,

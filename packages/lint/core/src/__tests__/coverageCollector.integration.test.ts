@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "./runProcess";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,7 +33,7 @@ describe("coverage", () => {
       language: "typescript",
       capability: "if-body",
       prove: async () => {
-        const result = spawnSync(
+        const result = await runProcess(
           resolve(
             import.meta.dirname,
             "../../../../../node_modules/.bin/oxlint",
@@ -45,7 +45,6 @@ describe("coverage", () => {
             "json",
             join(directory, "seed.ts"),
           ],
-          { encoding: "utf8" },
         );
         const diagnostics = JSON.parse(result.stdout).diagnostics;
         return {

@@ -19,15 +19,17 @@ function _source({
   return `${PREFIX}${context}\nexport function build(${parameters}) {\n  ${DECLARATION}\n  ${body}\n}`;
 }
 
-it("repairs typed candidates with the existing helper and preserves null, zero and order", () => {
+it("repairs typed candidates with the existing helper and preserves null, zero and order", async () => {
   const source = _source({ body: `${GUARD}\n  return result;` });
-  expect(getUtilityTypeDiagnosticsFromSource({ source: source })).toEqual({
+  expect(
+    await getUtilityTypeDiagnosticsFromSource({ source: source }),
+  ).toEqual({
     status: 0,
     diagnostics: "",
   });
-  const fixed = fixUtilitySource({ source: source }).fixed;
+  const fixed = (await fixUtilitySource({ source: source })).fixed;
   expect(fixed).toContain("return first !== undefined ? [first] : [];");
-  expect(getUtilityTypeDiagnosticsFromSource({ source: fixed })).toEqual({
+  expect(await getUtilityTypeDiagnosticsFromSource({ source: fixed })).toEqual({
     status: 0,
     diagnostics: "",
   });
@@ -122,23 +124,25 @@ it.each([
   ],
 ] as const)(
   "refuses typed optional candidates with %s",
-  (_reason, body, context, parameters) => {
+  async (_reason, body, context, parameters) => {
     const source = _source({
       body: body,
       parameters: parameters,
       context: context,
     });
-    expect(getUtilityTypeDiagnosticsFromSource({ source: source })).toEqual({
+    expect(
+      await getUtilityTypeDiagnosticsFromSource({ source: source }),
+    ).toEqual({
       status: 0,
       diagnostics: "",
     });
-    expect(fixUtilitySource({ source: source }).fixed).toBe(source);
+    expect((await fixUtilitySource({ source: source })).fixed).toBe(source);
   },
 );
 
-it("retains JavaScript candidates even with the existing helper and multiline guard", () => {
+it("retains JavaScript candidates even with the existing helper and multiline guard", async () => {
   const source = `${PREFIX}export function build(first) {\n  const result = [];\n  ${GUARD}\n  return result;\n}`;
-  expect(fixUtilitySource({ source: source, extension: "js" }).fixed).toBe(
+  expect((await fixUtilitySource({ source: source, extension: "js" })).fixed).toBe(
     source,
   );
 });

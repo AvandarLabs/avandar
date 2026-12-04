@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "./runProcess";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,10 +21,10 @@ function _buildFixture(reason: string): string {
   }).join("\n");
 }
 
-function _runAgentLint({
+async function _runAgentLint({
   rules,
   source,
-}: Readonly<{ rules: string[]; source: string }>): AgentRun {
+}: Readonly<{ rules: string[]; source: string }>): Promise<AgentRun> {
   writeFileSync(
     join(directory, ".oxlintrc.json"),
     JSON.stringify({
@@ -50,10 +50,10 @@ function _runAgentLint({
   );
   mkdirSync(join(directory, "src"), { recursive: true });
   writeFileSync(join(directory, "src/reviewed.ts"), source);
-  const result = spawnSync(
+  const result = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "agent", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.error, result.stderr).toBeUndefined();
   return {
@@ -64,11 +64,13 @@ function _runAgentLint({
   };
 }
 
-function _getVariantOutput(variant: string): string[] {
-  return _runAgentLint({
-    rules: [`variant/${variant}`],
-    source: _buildFixture(""),
-  }).lines;
+async function _getVariantOutput(variant: string): Promise<string[]> {
+  return (
+    await _runAgentLint({
+      rules: [`variant/${variant}`],
+      source: _buildFixture(""),
+    })
+  ).lines;
 }
 
 beforeAll(() => {
@@ -89,26 +91,30 @@ afterAll(() => {
  * smallest format that carries every required part.
  */
 describe("agent diagnostic output", () => {
-  it("selects the terse message with a path as the smallest complete format", () => {
-    const outputs = ["detailed", "terse-path", "terse-metadata"].map(
-      (variant) => {
-        const lines = _getVariantOutput(variant);
-        return {
-          variant,
-          bytes: Buffer.byteLength(lines.join("\n")),
-          isComplete:
-            lines.length === DIAGNOSTIC_COUNT &&
-            lines.every((line) => {
-              return (
-                line.includes("Avandar rule disables need a reason") &&
-                line.includes("avandar/error-class-suffix") &&
-                line.includes("` -- <why this exception is valid>`") &&
-                line.includes("packages/lint/docs/rules/README.md")
-              );
-            }),
-        };
-      },
-    );
+  it("selects the terse message with a path as the smallest complete format", async () => {
+    // Each variant rewrites the shared fixture config, so run them in order.
+    const outputs: Array<{
+      variant: string;
+      bytes: number;
+      isComplete: boolean;
+    }> = [];
+    for (const variant of ["detailed", "terse-path", "terse-metadata"]) {
+      const lines = await _getVariantOutput(variant);
+      outputs.push({
+        variant,
+        bytes: Buffer.byteLength(lines.join("\n")),
+        isComplete:
+          lines.length === DIAGNOSTIC_COUNT &&
+          lines.every((line) => {
+            return (
+              line.includes("Avandar rule disables need a reason") &&
+              line.includes("avandar/error-class-suffix") &&
+              line.includes("` -- <why this exception is valid>`") &&
+              line.includes("packages/lint/docs/rules/README.md")
+            );
+          }),
+      });
+    }
     const [detailed, tersePath, terseMetadata] = outputs;
     expect(
       outputs.map(({ variant, isComplete }) => {
@@ -123,8 +129,8 @@ describe("agent diagnostic output", () => {
     expect(terseMetadata!.bytes).toBeLessThan(tersePath!.bytes);
   }, 30000);
 
-  it("keeps each shipped disable-reason diagnostic on one short line", () => {
-    const run = _runAgentLint({
+  it("keeps each shipped disable-reason diagnostic on one short line", async () => {
+    const run = await _runAgentLint({
       rules: ["avandar/require-disable-reason"],
       source: _buildFixture(""),
     });
@@ -142,8 +148,8 @@ describe("agent diagnostic output", () => {
     ).toBeLessThanOrEqual(240);
   }, 30000);
 
-  it("reports only the multiline block disable whose reason is dashes only", () => {
-    const run = _runAgentLint({
+  it("reports only the multiline block disable whose reason is dashes only", async () => {
+    const run = await _runAgentLint({
       rules: ["avandar/require-disable-reason", "avandar/error-class-suffix"],
       source: [
         "/*",
@@ -169,8 +175,8 @@ describe("agent diagnostic output", () => {
     ).toEqual(["src/reviewed.ts:10:1"]);
   }, 30000);
 
-  it("clears every diagnostic once the objective is applied", () => {
-    const run = _runAgentLint({
+  it("clears every diagnostic once the objective is applied", async () => {
+    const run = await _runAgentLint({
       rules: ["avandar/require-disable-reason"],
       source: _buildFixture(" -- The class name is part of a wire format"),
     });

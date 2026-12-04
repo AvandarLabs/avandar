@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   existsSync,
   mkdirSync,
@@ -100,10 +100,10 @@ export default eslintCompatPlugin({ meta: { name: "runtime-guard" }, rules: {
     } else {
       writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(guarded));
     }
-    const original = spawnSync(
+    const original = await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--format", "json", "src/reviewed.ts"],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
     expect(JSON.parse(original.stdout).diagnostics).toEqual([]);
@@ -236,10 +236,10 @@ export default eslintCompatPlugin({ meta: { name: "conditional-wrapper" }, rules
       },
     }),
   );
-  const original = spawnSync(
+  const original = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "json", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
   expect(JSON.parse(original.stdout).diagnostics).toEqual([]);
@@ -299,7 +299,7 @@ it("proves the official packed entry from a standalone core package", async () =
     directory: directory,
     names: ["core", "typescript"],
   });
-  const result = spawnSync(
+  const result = await runProcess(
     process.execPath,
     [
       join(directory, "node_modules/@avandar/lint/dist/main.js"),
@@ -309,7 +309,7 @@ it("proves the official packed entry from a standalone core package", async () =
       "json",
       "--no-prompt",
     ],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
   expect(JSON.parse(result.stdout).outcomes).toContainEqual(
@@ -346,10 +346,10 @@ it("keeps the official utility-directory filename exclusion in the original cont
       },
     }),
   );
-  const original = spawnSync(
+  const original = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "json", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
   expect(JSON.parse(original.stdout).diagnostics).toEqual([]);

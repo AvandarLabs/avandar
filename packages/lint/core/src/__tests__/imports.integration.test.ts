@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "./runProcess";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -6,9 +6,9 @@ import { expect, it } from "vitest";
 import { installPublicPackages } from "./publicPackages.fixtures";
 
 /** Source and tarball exports must both remain usable by actual consumers. */
-it("repairs function comments through the source export without a build", () => {
+it("repairs function comments through the source export without a build", async () => {
   const source = "function load() {\n  /* Read once. */\n  console.log(1);\n}";
-  const result = spawnSync(
+  const result = await runProcess(
     process.execPath,
     [
       "--input-type=module",
@@ -21,7 +21,6 @@ it("repairs function comments through the source export without a build", () => 
        }]);
        console.log(JSON.stringify(result.output));`,
     ],
-    { encoding: "utf8" },
   );
   expect(result.status, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toBe(
@@ -29,8 +28,8 @@ it("repairs function comments through the source export without a build", () => 
   );
 });
 
-it("repairs CSS comments through the source export without a build", () => {
-  const result = spawnSync(
+it("repairs CSS comments through the source export without a build", async () => {
+  const result = await runProcess(
     process.execPath,
     [
       "--input-type=module",
@@ -41,13 +40,12 @@ it("repairs CSS comments through the source export without a build", () => {
          config: { plugins, rules: { "avandar/canonical-block-comments": true } }});
        console.log(JSON.stringify(result.code));`,
     ],
-    { encoding: "utf8" },
   );
   expect(result.status, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toBe("/* Read once. */\n");
 });
 
-it("resolves the catalog export from the packed tarball", () => {
+it("resolves the catalog export from the packed tarball", async () => {
   const directory = mkdtempSync(join(tmpdir(), "avandar-lint-pack-"));
   try {
     installPublicPackages({ directory: directory, names: ["core"] });
@@ -57,14 +55,14 @@ it("resolves the catalog export from the packed tarball", () => {
         join(directory, "node_modules", dependency),
       );
     });
-    const result = spawnSync(
+    const result = await runProcess(
       process.execPath,
       [
         "--input-type=module",
         "-e",
         "import {loadRuleCatalog} from '@avandar/lint/catalog'; console.log(loadRuleCatalog().rules.length)",
       ],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(result.status, result.stderr).toBe(0);
     expect(Number(result.stdout)).toBe(92);
@@ -73,11 +71,11 @@ it("resolves the catalog export from the packed tarball", () => {
   }
 }, 30000);
 
-it("resolves the diagnostics export from the packed tarball", () => {
+it("resolves the diagnostics export from the packed tarball", async () => {
   const directory = mkdtempSync(join(tmpdir(), "avandar-lint-pack-"));
   try {
     installPublicPackages({ directory: directory, names: ["core"] });
-    const result = spawnSync(
+    const result = await runProcess(
       process.execPath,
       [
         "--input-type=module",
@@ -88,7 +86,7 @@ it("resolves the diagnostics export from the packed tarball", () => {
            engine: 'native',
          })));`,
       ],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual(["avandar/error-class-suffix"]);

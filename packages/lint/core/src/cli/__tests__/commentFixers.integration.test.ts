@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   mkdirSync,
   mkdtempSync,
@@ -224,33 +224,33 @@ it("keeps unsupported languages in fallback alongside proven TS files", async ()
   });
 });
 
-function _fix({
+async function _fix({
   source,
   extension = "ts",
-}: Readonly<{ source: string; extension?: string }>): string {
+}: Readonly<{ source: string; extension?: string }>): Promise<string> {
   const directory = _createRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   writeFileSync(path, source);
-  const run = () => {
-    return spawnSync(
+  const run = async () => {
+    return await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
   };
-  const first = run();
+  const first = await run();
   expect(first.error, `${first.stdout}${first.stderr}`).toBeUndefined();
   expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  const second = run();
+  const second = await run();
   expect(second.status, `${second.stdout}${second.stderr}`).toBe(0);
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return fixed;
 }
 
-it("safely composes root comment fixes through two ordinary fix passes", () => {
+it("safely composes root comment fixes through two ordinary fix passes", async () => {
   expect(
-    _fix({
+    await _fix({
       source:
         "function load(): void {\n  /** Read once. */\n  console.log(1);\n}\n/**\n * Read a value.\n */\nfunction _read(): void {}\nexport const Reader = {\n  read: _read,\n};\n",
     }),
@@ -265,22 +265,22 @@ it.each([
   `/** ${"a".repeat(73)} */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`,
   `/**\n * ${"a".repeat(77)}\n */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`,
   `/**\n * ${"a".repeat(77)}\n */\nconst LIMIT = 1;\nexport const Reader = {\n\tLIMIT,\n};\n`,
-])("review boundaries remain unchanged through root fixes %s", (source) => {
-  expect(_fix({ source: source })).toBe(source);
+])("review boundaries remain unchanged through root fixes %s", async (source) => {
+  expect(await _fix({ source: source })).toBe(source);
 });
 
-it("review width boundary permits an exact 80-column single-line move", () => {
+it("review width boundary permits an exact 80-column single-line move", async () => {
   const source = `/** ${"a".repeat(71)} */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`;
-  expect(_fix({ source: source })).toBe(
+  expect(await _fix({ source: source })).toBe(
     `const LIMIT = 1;\nexport const Reader = {\n  /** ${"a".repeat(71)} */\n  LIMIT,\n};\n`,
   );
 });
 
 it.each(["  ", "\t"])(
   "review width boundary permits an exact multiline move with %j",
-  (indent) => {
+  async (indent) => {
     const source = `/**\n * ${"a".repeat(75)}\n */\nconst LIMIT = 1;\nexport const Reader = {\n${indent}LIMIT,\n};\n`;
-    expect(_fix({ source: source })).toBe(
+    expect(await _fix({ source: source })).toBe(
       `const LIMIT = 1;\nexport const Reader = {\n${indent}/**\n${indent} * ${"a".repeat(75)}\n${indent} */\n${indent}LIMIT,\n};\n`,
     );
   },
@@ -294,7 +294,7 @@ it.each([
   "/** Read a value. */\nfunction _read(): void {}\nexport const Reader = {\n  read: _read,\n} as const;\n",
 ])(
   "preserves documented interfaces and asserted module ownership %s",
-  (source) => {
-    expect(_fix({ source: source })).toBe(source);
+  async (source) => {
+    expect(await _fix({ source: source })).toBe(source);
   },
 );

@@ -14,19 +14,19 @@ it.each([
   [3, 4],
 ])(
   "retains optional candidate order and null using the actual helper: %s %s",
-  (first, second) => {
+  async (first, second) => {
     const source = SOURCES[3]!;
-    const fixed = _fix({ source: source }).fixed;
+    const fixed = (await _fix({ source: source })).fixed;
     expect(_evaluate({ source: fixed }).build!(first, second)).toEqual(
       _evaluate({ source: source }).build!(first, second),
     );
   },
 );
 
-it("preserves object keys, prototype and ordinary data descriptors", () => {
+it("preserves object keys, prototype and ordinary data descriptors", async () => {
   const source =
     "export function build() { const result = { __proto__: null, first: 0 }; result.first = 2; result.second = null; return result; }";
-  const fixed = _fix({ source: source }).fixed;
+  const fixed = (await _fix({ source: source })).fixed;
   const before = _evaluate({ source: source }).build!();
   const after = _evaluate({ source: fixed }).build!();
   expect(Object.keys(after as object)).toEqual(Object.keys(before as object));
@@ -36,7 +36,7 @@ it("preserves object keys, prototype and ordinary data descriptors", () => {
   );
 });
 
-it("leaves unbraced optional guards outside both ordinary root passes", () => {
+it("leaves unbraced optional guards outside both ordinary root passes", async () => {
   const source = [
     'import { isDefined } from "@avandar/utils";',
     "",
@@ -46,12 +46,12 @@ it("leaves unbraced optional guards outside both ordinary root passes", () => {
     "  return values;",
     "}",
   ].join("\n");
-  const fixed = _fix({ source: source, extension: "ts", root: true }).fixed;
+  const fixed = (await _fix({ source: source, extension: "ts", root: true })).fixed;
   expect(fixed).toContain("const values: number[] = [];");
   expect(fixed).toContain("{values.push(first);}");
 });
 
-it("keeps optional candidate lines within the real root line limit", () => {
+it("keeps optional candidate lines within the real root line limit", async () => {
   const source = [
     'import { isDefined } from "@avandar/utils";',
     "",
@@ -73,12 +73,12 @@ it("keeps optional candidate lines within the real root line limit", () => {
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: source, extension: "ts", root: true }).fixed).not.toBe(
+  expect((await _fix({ source: source, extension: "ts", root: true })).fixed).not.toBe(
     source,
   );
 });
 
-it("preserves unknown-parameter narrowing that the generic helper cannot express", () => {
+it("preserves unknown-parameter narrowing that the generic helper cannot express", async () => {
   const source = [
     'import { isDefined } from "@avandar/utils";',
     "",
@@ -90,16 +90,16 @@ it("preserves unknown-parameter narrowing that the generic helper cannot express
     "  return values;",
     "}",
   ].join("\n");
-  expect(_getTypeDiagnostics({ source: source })).toEqual({
+  expect(await _getTypeDiagnostics({ source: source })).toEqual({
     status: 0,
     diagnostics: "",
   });
-  expect(_fix({ source: source }).fixed).toBe(source);
+  expect((await _fix({ source: source })).fixed).toBe(source);
 });
 
 it.each(["let", "var"])(
   "composes %s normalization with optional candidates in one root pass",
-  (kind) => {
+  async (kind) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
       "",
@@ -112,27 +112,27 @@ it.each(["let", "var"])(
       "}",
     ].join("\n");
     expect(
-      _fix({ source: source, extension: "ts", root: true }).fixed,
+      (await _fix({ source: source, extension: "ts", root: true })).fixed,
     ).toContain("return first !== undefined ? [first] : [];");
-    const disabled = _fix({
+    const disabled = (await _fix({
       source: source,
       extension: "ts",
       root: true,
       disabled: "optional-array-candidates",
-    }).fixed;
+    })).fixed;
     expect(disabled).toContain("const values: number[] = [];");
     expect(disabled).toContain("values.push(first);");
     expect(disabled).not.toContain("? [first] : []");
   },
 );
 
-it("keeps an annotated object binding in fallback", () => {
+it("keeps an annotated object binding in fallback", async () => {
   const source =
     "export function build() { const values: { count: number } = { count: 0 }; values.count = 2; return values; }";
-  expect(_fix({ source: source }).fixed).toBe(source);
+  expect((await _fix({ source: source })).fixed).toBe(source);
 });
 
-it("does not add a missing optional-array helper import", () => {
+it("does not add a missing optional-array helper import", async () => {
   const source = [
     IMPORT,
     "export function build(",
@@ -149,10 +149,10 @@ it("does not add a missing optional-array helper import", () => {
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: source }).fixed).toBe(source);
+  expect((await _fix({ source: source })).fixed).toBe(source);
 });
 
-it("returns a ternary for one candidate and a filtered literal for several", () => {
+it("returns a ternary for one candidate and a filtered literal for several", async () => {
   const single = [
     "export function build(first: number | undefined): number[] {",
     "  const values: number[] = [];",
@@ -162,7 +162,7 @@ it("returns a ternary for one candidate and a filtered literal for several", () 
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: single }).fixed).toBe(
+  expect((await _fix({ source: single })).fixed).toBe(
     [
       "export function build(first: number | undefined): number[] {",
       "  return first !== undefined ? [first] : [];",
@@ -186,12 +186,12 @@ it("returns a ternary for one candidate and a filtered literal for several", () 
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: several }).fixed).toContain(
+  expect((await _fix({ source: several })).fixed).toContain(
     "  return [first, second].filter(isDefined);\n}",
   );
 });
 
-it("keeps a widening array annotation when no return type preserves it", () => {
+it("keeps a widening array annotation when no return type preserves it", async () => {
   const source = [
     'export function build(first: "a" | undefined) {',
     "  const values: string[] = [];",
@@ -201,5 +201,5 @@ it("keeps a widening array annotation when no return type preserves it", () => {
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: source }).fixed).toBe(source);
+  expect((await _fix({ source: source })).fixed).toBe(source);
 });

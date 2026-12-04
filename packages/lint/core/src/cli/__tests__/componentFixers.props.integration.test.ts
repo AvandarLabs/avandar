@@ -11,9 +11,9 @@ import {
   SAFE,
 } from "./ComponentFixerTestHelpers";
 
-it("renames a private alias used only by the sole component parameter", () => {
+it("renames a private alias used only by the sole component parameter", async () => {
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source:
         "export {}; type CardProps = { count: number }; export function Card(props: CardProps) { return <div>{props.count}</div>; }",
     }),
@@ -36,16 +36,16 @@ it.each([
   "type CardProps = {}; export function read(props: CardProps) { return props; }",
   "type CardProps = {}; const read = <T extends CardProps>(props: T) => props; export function Card(props: CardProps) { return <div />; }",
   "type CardProps = {}; export function Card(props: CardProps) { return <div />; } export type Public = CardProps;",
-])("preserves unsupported props contracts: %s", (source) => {
+])("preserves unsupported props contracts: %s", async (source) => {
   const moduleSource = `export {}; ${source}`;
-  expect(fixComponentSource({ source: moduleSource })).toBe(moduleSource);
+  expect(await fixComponentSource({ source: moduleSource })).toBe(moduleSource);
 });
 
 it.each(["tsx", "jsx"])(
   "replaces a boolean child with an exact false-arm ternary for %s",
-  (extension) => {
+  async (extension) => {
     expect(
-      fixComponentSource({
+      await fixComponentSource({
         source:
           "export function Card() {\n  return <Observer>{!ready && <Node />}</Observer>;\n}",
         extension: extension,
@@ -68,9 +68,9 @@ it.each([
   "export function Card() { return <Observer>{!ready && <Node>{!other && <Child />}</Node>}</Observer>; }",
   "export function Card() { return <Observer>{!ready /* keep */ && <Node />}</Observer>; }",
   "export const Card = () => <Observer>{!ready && <Node />}</Observer>;",
-])("preserves unsupported JSX evaluation shapes: %s", (source) => {
+])("preserves unsupported JSX evaluation shapes: %s", async (source) => {
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: ["jsx-conditional-ternary"],
@@ -97,10 +97,10 @@ it.each(
   }),
 )(
   "preserves the precise child value and single condition read for %s",
-  ({ value }) => {
+  async ({ value }) => {
     const source =
       "export function Card() {\n  return <Observer>{!ready && <Node />}</Observer>;\n}";
-    const fixed = fixComponentSource({
+    const fixed = await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: ["jsx-conditional-ternary"],
@@ -144,10 +144,10 @@ it.each(
 
 it.each([0, "", false, null, undefined])(
   "retains unproven scalar children exactly: %s",
-  (value) => {
+  async (value) => {
     const source =
       "export function Card() { return <Observer>{count && <Node />}</Observer>; }";
-    const fixed = fixComponentSource({
+    const fixed = await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: ["jsx-conditional-ternary"],
