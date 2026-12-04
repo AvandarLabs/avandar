@@ -6,6 +6,7 @@ import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import { hasUnsupportedLegacyStressScript } from "./hasUnsupportedLegacyStressScript";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { CatalogFitFixture } from "./catalogFitReport.types";
 
 type StockPresetKey = keyof typeof stockContracts;
@@ -26,7 +27,7 @@ type MakeCatalogFixturesOptions = {
   >;
 };
 
-type StockFixtureCheckOptions = {
+export type StockFixtureCheckOptions = {
   presetId: StockPresetKey;
   fixtureId: string;
   input: unknown;
@@ -36,26 +37,82 @@ type StockFixtureCheckOptions = {
   revision: string;
 };
 
+const SNAPSHOTS = new WeakMap<
+  VideoThemeLibrary,
+  WeakMap<ThemeDraft, Map<string, VideoThemeSnapshot>>
+>();
+
+function _getFixtureSnapshot(
+  options: Readonly<StockFixtureCheckOptions>,
+): VideoThemeSnapshot {
+  let drafts = SNAPSHOTS.get(options.library);
+  if (!drafts) {
+    drafts = new WeakMap();
+    SNAPSHOTS.set(options.library, drafts);
+  }
+  let snapshots = drafts.get(options.draft);
+  if (!snapshots) {
+    snapshots = new Map();
+    drafts.set(options.draft, snapshots);
+  }
+  const key = JSON.stringify([
+    options.themeId,
+    options.revision,
+    options.presetId,
+  ]);
+  let snapshot = snapshots.get(key);
+  if (!snapshot) {
+    snapshot = ThemeDrafts.toSnapshot({
+      library: options.library,
+      themeId: options.themeId,
+      draft: options.draft,
+      itemId: options.presetId,
+    });
+    snapshots.set(key, snapshot);
+  }
+  return snapshot;
+}
+
 const DEFAULT_CONTRACT_ENTRIES: readonly StockContractEntry[] =
   objectEntries(stockContracts);
 
-function _makeFixtureCheck(
+const FIXTURE_OPTIONS = new WeakMap<
+  CatalogFitFixture,
+  StockFixtureCheckOptions
+>();
+
+/** Returns the serializable inputs for a generated fixture. */
+export function getCatalogFixtureOptions(
+  fixture: CatalogFitFixture,
+): StockFixtureCheckOptions | undefined {
+  return FIXTURE_OPTIONS.get(fixture);
+}
+
+/** Copies a fixture while retaining the inputs needed by a worker. */
+export function copyCatalogFixtureWithId(
+  fixture: CatalogFitFixture,
+  id: string,
+): CatalogFitFixture {
+  const copy = { ...fixture, id };
+  const options = FIXTURE_OPTIONS.get(fixture);
+  if (options) {
+    FIXTURE_OPTIONS.set(copy, options);
+  }
+  return copy;
+}
+
+/** Reconstructs one fixture from its serializable options. */
+export function makeCatalogFixtureCheck(
   options: Readonly<StockFixtureCheckOptions>,
 ): CatalogFitFixture {
-  const { presetId, fixtureId, input, library, themeId, draft, revision } =
-    options;
-  return {
+  const { presetId, fixtureId, input, revision } = options;
+  const fixture: CatalogFitFixture = {
     id: `${presetId}:${fixtureId}`,
     presetId,
     fixtureId,
     label: `${stockEntry(presetId).name}${fixtureId === "default" ? "" : ` (${fixtureId})`}`,
     check: () => {
-      const snapshot = ThemeDrafts.toSnapshot({
-        library,
-        themeId,
-        draft,
-        itemId: presetId,
-      });
+      const snapshot = _getFixtureSnapshot(options);
       const report = getStockRequestTextFitReport({
         // Runtime validation of the correlated preset/input union happens
         // inside `getStockRequestTextFitReport`.
@@ -72,6 +129,8 @@ function _makeFixtureCheck(
       return report.issues.slice(0, 3);
     },
   };
+  FIXTURE_OPTIONS.set(fixture, options);
+  return fixture;
 }
 
 /**
@@ -94,7 +153,7 @@ export function makeCatalogFitFixturesFromContracts(
       })
     : DEFAULT_CONTRACT_ENTRIES;
   return entries.flatMap(([presetId, contract]) => {
-    const defaultFixture = _makeFixtureCheck({
+    const defaultFixture = makeCatalogFixtureCheck({
       presetId,
       fixtureId: "default",
       input: contract.defaultInput,
@@ -112,7 +171,7 @@ export function makeCatalogFitFixturesFromContracts(
         );
       })
       .map((fixture) => {
-        return _makeFixtureCheck({
+        return makeCatalogFixtureCheck({
           presetId,
           fixtureId: fixture.id,
           input: fixture.input,

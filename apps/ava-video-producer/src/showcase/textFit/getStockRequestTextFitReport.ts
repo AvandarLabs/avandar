@@ -2,6 +2,7 @@ import { propEq } from "@avandar/utils";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromStockSource } from "../fontDependencies/hostFontDependencyHelpers";
 import { evaluateStockRequestTextFit } from "./evaluateStockRequestTextFit";
+import { getCachedStockFontSignature } from "./getCachedStockFontSignature";
 import type {
   FilmTextFitReport,
   StockRequestTextFitOptions,
@@ -37,10 +38,17 @@ export function getStockRequestTextFitReport(
   const hasInvalid = evaluation.issues.some(propEq("reason", "invalid-input"));
   const filmFontSignature = hasInvalid
     ? ""
-    : getFontDependenciesFromStockSource({
+    : getCachedStockFontSignature({
         source: outerSource,
-        request: evaluation.normalizedRequest ?? request,
-      }).filmFontSignature;
+        preset: request.preset,
+        slots: evaluation.fontSlots ?? [],
+        calculate: () => {
+          return getFontDependenciesFromStockSource({
+            source: outerSource,
+            request: evaluation.normalizedRequest ?? request,
+          }).filmFontSignature;
+        },
+      });
   return {
     ok: evaluation.issues.length === 0,
     revision,

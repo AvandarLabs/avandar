@@ -7,7 +7,7 @@ import {
   getChangedOverrideItemIds,
   selectChangedStockContracts,
 } from "./catalogIncrementalHelpers";
-import { createCatalogFitRunner } from "./createCatalogFitRunner";
+import { createCatalogWorkerRunner } from "./createCatalogWorkerRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type {
@@ -156,13 +156,16 @@ function _runCatalogCheckPass(
     themeBaseKey: revisionInfo.themeBaseKey,
     overrides: draft.overrides,
   };
-  const incremental = _tryIncrementalSnapshot({
-    completed: completedRef.current,
-    revisionInfo,
-    library,
-    themeId,
-    draft,
-  });
+  const incremental =
+    typeof Worker !== "undefined"
+      ? undefined
+      : _tryIncrementalSnapshot({
+          completed: completedRef.current,
+          revisionInfo,
+          library,
+          themeId,
+          draft,
+        });
   if (incremental) {
     completedRef.current = { ...meta, snapshot: incremental };
     onSnapshot(incremental);
@@ -206,7 +209,7 @@ export function useCatalogFitReport(
   >(undefined);
   useEffect(
     function runCatalogFitChecks() {
-      runnerRef.current ??= createCatalogFitRunner({
+      runnerRef.current ??= createCatalogWorkerRunner({
         chunkSize: 3,
         onUpdate: (updated) => {
           if (updated.isComplete && activeRunMetaRef.current) {

@@ -10,6 +10,11 @@ import type {
 import type { StockTextCanvas } from "../stockTextLayout/StockTextLayoutContract.types";
 import type { z } from "zod";
 
+const REPORT_CACHE = new WeakMap<
+  ResolvedVideoTheme,
+  WeakMap<object, Map<string, ReturnType<typeof getTextFitReportFromContent>>>
+>();
+
 /** Complete input plus the effective resolved theme for migrated geometry. */
 export type ParseStockInputOptions<Id extends StockPresetId> = Readonly<{
   preset: Id;
@@ -68,11 +73,28 @@ export function parseStockInput({
     );
   }
   if (capability && theme) {
-    const report = getTextFitReportFromContent({
-      item: preset,
-      revision: 0,
-      slots: capability.getSlots({ input: parsed.data, theme, canvas }),
-    });
+    const isCacheable = rawInput !== null && typeof rawInput === "object";
+    let inputs = REPORT_CACHE.get(theme);
+    if (!inputs) {
+      inputs = new WeakMap();
+      REPORT_CACHE.set(theme, inputs);
+    }
+    let reports = isCacheable ? inputs.get(rawInput) : undefined;
+    if (isCacheable && !reports) {
+      reports = new Map();
+      inputs.set(rawInput, reports);
+    }
+    const canvasSize = [canvas.width, canvas.height];
+    const key = JSON.stringify([preset, canvasSize, parsed.data]);
+    let report = reports?.get(key);
+    if (!report) {
+      report = getTextFitReportFromContent({
+        item: preset,
+        revision: 0,
+        slots: capability.getSlots({ input: parsed.data, theme, canvas }),
+      });
+      reports?.set(key, report);
+    }
     if (!report.ok) {
       throw new Error(
         report.issues

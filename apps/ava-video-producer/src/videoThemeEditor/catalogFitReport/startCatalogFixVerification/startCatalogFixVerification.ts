@@ -1,4 +1,4 @@
-import { createCatalogFitRunner } from "../createCatalogFitRunner";
+import { createCatalogWorkerRunner } from "../createCatalogWorkerRunner";
 import type {
   CatalogFitFixture,
   CatalogFitScheduler,
@@ -13,7 +13,7 @@ export function startCatalogFixVerification(
     onComplete: (snapshot: Readonly<CatalogFitSnapshot>) => void;
   }>,
 ): () => void {
-  const runner = createCatalogFitRunner({
+  const runner = createCatalogWorkerRunner({
     chunkSize: 1,
     scheduler: options.scheduler,
     onUpdate: (snapshot) => {
