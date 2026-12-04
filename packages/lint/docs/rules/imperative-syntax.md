@@ -116,5 +116,8 @@ for (let index = 0; index < text.length; index += 1) {
 
 A reason can continue on the next line of a `/* */` directive.
 
-To list every current disable of this rule, with its reason, run
-`git grep -A1 "avandar/collection-loops --"`.
+To list every current disable of this rule, with its reason, run:
+
+```sh
+git grep -A1 "avandar/collection-loops --" -- ':!docs' ':!packages/lint'
+```

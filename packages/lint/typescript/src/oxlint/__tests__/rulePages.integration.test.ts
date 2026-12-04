@@ -19,6 +19,7 @@ const GITHUB_BLOB_PREFIX =
 const MESSAGE_PAGE_PATTERN = /packages\/lint\/docs\/rules\/[\w.-]+\.md/g;
 const MARKDOWN_LINK_PATTERN = /\]\((?!https?:)([^)\s#]*)(?:#([^)\s]*))?\)/g;
 const HEADING_PATTERN = /^#{1,6}\s+(.+)$/gm;
+const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
 
 type RuleMeta = Readonly<{
   docs?: { url?: string };
@@ -105,11 +106,49 @@ function _buildHeadingAnchor(heading: string): string {
     .replace(/\s/g, "-");
 }
 
-function _listHeadingAnchors(path: string): string[] {
-  const text = readFileSync(join(ROOT, path), "utf8");
-  return [...text.matchAll(HEADING_PATTERN)].map(([, heading = ""]) => {
+/**
+ * Drops the lines inside fenced code blocks, so a `#` comment in a shell or
+ * Markdown sample is not read as a heading. A fence closes only on the same
+ * character, backtick or tilde, that opened it.
+ */
+function _removeFencedCode(text: string): string {
+  const { keptLines } = text.split("\n").reduce(
+    (state, line) => {
+      const fence = FENCE_PATTERN.exec(line)?.[1]?.charAt(0);
+      if (state.openFence === undefined) {
+        return fence === undefined
+          ? { ...state, keptLines: [...state.keptLines, line] }
+          : { ...state, openFence: fence };
+      }
+      return fence === state.openFence
+        ? { ...state, openFence: undefined }
+        : state;
+    },
+    { keptLines: [] as string[], openFence: undefined as string | undefined },
+  );
+  return keptLines.join("\n");
+}
+
+/**
+ * Lists the anchors GitHub gives the headings in `text`, adding `-1`, `-2`
+ * and so on to a repeated heading's anchor, as GitHub does.
+ */
+function _listHeadingAnchorsFromText(text: string): string[] {
+  const baseAnchors = [
+    ..._removeFencedCode(text).matchAll(HEADING_PATTERN),
+  ].map(([, heading = ""]) => {
     return _buildHeadingAnchor(heading);
   });
+  return baseAnchors.map((anchor, index) => {
+    const repeatCount = baseAnchors.slice(0, index).filter((earlier) => {
+      return earlier === anchor;
+    }).length;
+    return repeatCount === 0 ? anchor : `${anchor}-${repeatCount}`;
+  });
+}
+
+function _listHeadingAnchors(path: string): string[] {
+  return _listHeadingAnchorsFromText(readFileSync(join(ROOT, path), "utf8"));
 }
 
 /** Lists the pages the README's `## Pages` table links to. */
@@ -150,10 +189,35 @@ const PAGES_TABLE_PATHS: ReadonlySet<string> = new Set(
   _listReadmePagesTablePaths(),
 );
 
-it("finds rule page links in rule metadata and in the rule pages", () => {
+it("finds at least ten rule page links in rule metadata", () => {
   expect(RULE_PAGE_LINKS.length).toBeGreaterThanOrEqual(10);
+});
+
+it("finds at least ten links between rule pages", () => {
   expect(DOCUMENT_LINKS.length).toBeGreaterThanOrEqual(10);
+});
+
+it("finds at least one anchored rule page link", () => {
   expect(ANCHORED_LINKS.length).toBeGreaterThanOrEqual(1);
+});
+
+it("lists heading anchors outside code fences, suffixing repeats", () => {
+  const text = [
+    "# Rule page",
+    "```sh",
+    "# not a heading",
+    "```",
+    "## Examples",
+    "~~~md",
+    "## Fenced",
+    "~~~",
+    "## Examples",
+  ].join("\n");
+  expect(_listHeadingAnchorsFromText(text)).toEqual([
+    "rule-page",
+    "examples",
+    "examples-1",
+  ]);
 });
 
 it.each(DOCUMENTED_RULES)(
