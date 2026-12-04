@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
@@ -101,14 +101,14 @@ export async function collectSourceCoverage({
 }
 
 /** Fixes source declarations and verifies an idempotent second pass. */
-export function fixSource({
+export async function fixSource({
   source,
   extension = "ts",
   rules = SAFE.map(([, , name]) => {
     return name;
   }),
   root = false,
-}: Readonly<FixSourceOptions>): string {
+}: Readonly<FixSourceOptions>): Promise<string> {
   const directory = createSourceRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -130,28 +130,30 @@ export function fixSource({
   }
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
-  const run = () => {
-    return spawnSync(
+  const run = async () => {
+    return await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
   };
-  const first = run();
+  const first = await run();
   expect(first.error, first.stdout + first.stderr).toBeUndefined();
   expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  const second = run();
+  const second = await run();
   expect(second.status, second.stdout + second.stderr).toBe(0);
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return fixed;
 }
 
 /** Checks source declarations with the fixture TypeScript compiler. */
-export function getSourceTypeDiagnosticsFromSource(source: string): {
+export async function getSourceTypeDiagnosticsFromSource(
+  source: string,
+): Promise<{
   status: number | undefined;
   diagnostics: string;
-} {
+}> {
   const directory = createSourceRepository();
   writeFileSync(join(directory, "src/reviewed.ts"), source);
   writeFileSync(
@@ -168,10 +170,10 @@ export function getSourceTypeDiagnosticsFromSource(source: string): {
       include: ["src"],
     }),
   );
-  const result = spawnSync(
+  const result = await runProcess(
     join(ROOT, "node_modules/.bin/tsc"),
     ["--project", directory, "--pretty", "false"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.error).toBeUndefined();
   return {
