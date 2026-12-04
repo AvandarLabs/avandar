@@ -371,13 +371,16 @@ test("reuses the declared-slot report for the same theme and input", () => {
     parseStockInput({ preset: "decision-fork", rawInput: input, theme });
     parseStockInput({ preset: "decision-fork", rawInput: input, theme });
     assert.equal(calls, 1);
+    input.branches[0].outcome = "Changed";
+    parseStockInput({ preset: "decision-fork", rawInput: input, theme });
+    assert.equal(calls, 2);
     parseStockInput({
       preset: "decision-fork",
       rawInput: input,
       theme,
       canvas: { width: 1200, height: 600 },
     });
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   } finally {
     Object.assign(capability, { getSlots: original });
   }
