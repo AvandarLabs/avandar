@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globalSetup: ["./src/__tests__/publicPackages.setup.ts"],
+    setupFiles: ["./src/__tests__/yieldEventLoop.setup.ts"],
     testTimeout: 30_000,
   },
 });
