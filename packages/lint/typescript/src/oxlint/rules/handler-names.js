@@ -25,10 +25,11 @@ function _isDeclaredHandler(definition) {
 /**
  * Reports variable declarators and function declarations whose own binding
  * name starts with `handle` followed by an uppercase letter, such as
- * `const handleClick = ...` or `const { handleClick } = props`. Object keys,
- * class members, JSX attribute names, type members, member access,
- * parameters and imports keep the name a library or caller chose, so they
- * are not reported.
+ * `const handleClick = ...` or `const { handleClick } = props`, once per
+ * binding at its first definition, so overload signatures report once.
+ * Object keys, class members, JSX attribute names, type members, member
+ * access, parameters and imports keep the name a library or caller chose, so
+ * they are not reported.
  */
 export const handlerNames = {
   meta: {
@@ -53,12 +54,10 @@ export const handlerNames = {
   createOnce: (context) => {
     const check = (node) => {
       context.sourceCode.getDeclaredVariables(node).forEach((variable) => {
-        const definition = variable.defs.find((candidate) => {
-          return candidate.node === node;
-        });
+        const [definition] = variable.defs;
         if (
           HANDLER_NAME_PATTERN.test(variable.name) &&
-          definition &&
+          definition?.node === node &&
           _isDeclaredHandler(definition)
         ) {
           context.report({

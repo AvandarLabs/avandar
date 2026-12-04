@@ -1,11 +1,42 @@
 import { createNamingFixtures } from "./nativeGuidedNaming.fixtures";
 
-/** A file linted under the root configuration and the codes it must get. */
+/**
+ * A file linted under the root configuration and the codes it must get. A
+ * naming rule's code is followed by the name its message quotes, such as
+ * `avandar(identifier-names) next`.
+ */
 export type GuidedFixture = Readonly<{
   path: string;
   source: string;
   codes: readonly string[];
 }>;
+
+/** A module whose only export is a default export. */
+export const DEFAULT_EXPORT_SOURCE =
+  "const value = 1;\n\nexport default value;\n";
+
+/**
+ * Builds fixtures for the files the root configuration lets keep a default
+ * export: tool configuration files and entry points that load one.
+ */
+export function createDefaultExportFixtures(): GuidedFixture[] {
+  return [
+    "vite.config.ts",
+    "vitest.supabase.config.ts",
+    "postcss.config.js",
+    "eslint/video-theme-restrictions.js",
+    "eslint/plugin-restrictions.js",
+    "packages/lint/typescript/src/oxlint/index.js",
+    "packages/lint/css/src/stylelint/index.js",
+    "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
+    "tests/e2e/setup/globalSetup.ts",
+    "tests/e2e/setup/globalTeardown.ts",
+    "shared/emails/FixtureEmail.tsx",
+    "plugins/fixture/src/index.tsx",
+  ].map((path) => {
+    return { path: path, source: DEFAULT_EXPORT_SOURCE, codes: [] };
+  });
+}
 
 const COLLECTION_LOOP_CODE = "avandar(collection-loops)";
 const ITEMS_HELPER_HEADER = "function _run(items: number[]): void {";

@@ -3,7 +3,14 @@ import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
 const IDENTIFIER_NAME_CODE = "avandar(identifier-names)";
 const HANDLER_NAME_CODE = "avandar(handler-names)";
 
-function _createReportedIdentifierFixtures(): GuidedFixture[] {
+/** Builds the expected `identifier-names` code for each quoted name. */
+function _buildIdentifierCodes(names: readonly string[]): string[] {
+  return names.map((name) => {
+    return `${IDENTIFIER_NAME_CODE} ${name}`;
+  });
+}
+
+function _createReportedTypeFixtures(): GuidedFixture[] {
   return [
     {
       path: "src/identifierNames/typeBindings.ts",
@@ -23,7 +30,81 @@ function _createReportedIdentifierFixtures(): GuidedFixture[] {
         "listener(_read(val.next));",
         "",
       ].join("\n"),
-      codes: Array(4).fill(IDENTIFIER_NAME_CODE),
+      codes: _buildIdentifierCodes(["n", "val", "prev", "next"]),
+    },
+  ];
+}
+
+function _createReportedDeclarationFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/identifierNames/interfaceName.ts",
+      source: [
+        "interface n {",
+        "  value: number;",
+        "}",
+        "",
+        "const count: n = { value: 1 };",
+        "console.log(count);",
+        "",
+      ].join("\n"),
+      codes: _buildIdentifierCodes(["n"]),
+    },
+    {
+      path: "src/identifierNames/namespaceName.ts",
+      source: [
+        "namespace matrix {",
+        "  export const size = 1;",
+        "}",
+        "",
+        "console.log(matrix.size);",
+        "",
+      ].join("\n"),
+      codes: [..._buildIdentifierCodes(["matrix"]), "typescript(no-namespace)"],
+    },
+  ];
+}
+
+function _createReportedSignatureFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/identifierNames/methodSignature.ts",
+      source: [
+        "type Page = { size: number };",
+        "type Pager = { prev(next: Page): void };",
+        "",
+        "const pager: Pager = {",
+        "  prev: (current) => {",
+        "    console.log(current);",
+        "  },",
+        "};",
+        "pager.prev({ size: 1 });",
+        "",
+      ].join("\n"),
+      codes: _buildIdentifierCodes(["next"]),
+    },
+    {
+      path: "src/identifierNames/parameterProperty.ts",
+      source: [
+        "class CursorError extends Error {",
+        "  constructor(",
+        "    private prev: number,",
+        "    readonly val: number = 1,",
+        "  ) {",
+        "    super(String(prev + val));",
+        "  }",
+        "}",
+        "",
+        "class PageError extends Error {",
+        "  constructor(prev: number) {",
+        "    super(String(prev));",
+        "  }",
+        "}",
+        "",
+        "console.log(new CursorError(1), new PageError(1));",
+        "",
+      ].join("\n"),
+      codes: _buildIdentifierCodes(["prev"]),
     },
   ];
 }
@@ -66,7 +147,7 @@ function _createExemptIdentifierFixtures(): GuidedFixture[] {
   ];
 }
 
-function _createHandlerNameFixtures(): GuidedFixture[] {
+function _createReportedHandlerFixtures(): GuidedFixture[] {
   return [
     {
       path: "src/handlerNames/Field.tsx",
@@ -82,7 +163,7 @@ function _createHandlerNameFixtures(): GuidedFixture[] {
         "}",
         "",
       ].join("\n"),
-      codes: [HANDLER_NAME_CODE],
+      codes: [`${HANDLER_NAME_CODE} handleChange`],
     },
     {
       path: "src/handlerNames/declared.ts",
@@ -93,35 +174,56 @@ function _createHandlerNameFixtures(): GuidedFixture[] {
         "editor.handlePaste();",
         "",
       ].join("\n"),
-      codes: [HANDLER_NAME_CODE],
+      codes: [`${HANDLER_NAME_CODE} handlePaste`],
     },
     {
-      path: "src/handlerNames/disabledHandler.ts",
+      path: "src/handlerNames/overloads.ts",
       source: [
-        "// oxlint-disable-next-line avandar/handler-names -- Library callback",
-        "const handleEvent = (): void => {",
-        "  console.log(1);",
-        "};",
-        "handleEvent();",
+        "function handleInput(): void;",
+        "function handleInput(value: number): void;",
+        "function handleInput(value?: number): void {",
+        "  console.log(value);",
+        "}",
+        "",
+        "handleInput();",
         "",
       ].join("\n"),
-      codes: [],
+      codes: [`${HANDLER_NAME_CODE} handleInput`],
     },
   ];
 }
 
+function _createDisabledHandlerFixture(): GuidedFixture {
+  return {
+    path: "src/handlerNames/disabledHandler.ts",
+    source: [
+      "// oxlint-disable-next-line avandar/handler-names -- Library callback",
+      "const handleEvent = (): void => {",
+      "  console.log(1);",
+      "};",
+      "handleEvent();",
+      "",
+    ].join("\n"),
+    codes: [],
+  };
+}
+
 /**
  * Builds TypeScript and TSX fixtures for `avandar/identifier-names` and
- * `avandar/handler-names`: type aliases, enums, type parameters and
- * function type parameters with denied names, which are reported; type
- * members and enum members, which are not; handler declarations in a
- * component and an ambient function, which are reported; and a reasoned
- * disable for each rule.
+ * `avandar/handler-names`: type aliases, interfaces, namespaces, enums, type
+ * parameters, signature parameters and plain constructor parameters with
+ * denied names, which are reported; type members, enum members and
+ * parameter properties, which are not; handler declarations in a component,
+ * an ambient function and an overloaded function, each reported once; and a
+ * reasoned disable for each rule.
  */
 export function createNamingFixtures(): GuidedFixture[] {
   return [
-    ..._createReportedIdentifierFixtures(),
+    ..._createReportedTypeFixtures(),
+    ..._createReportedDeclarationFixtures(),
+    ..._createReportedSignatureFixtures(),
     ..._createExemptIdentifierFixtures(),
-    ..._createHandlerNameFixtures(),
+    ..._createReportedHandlerFixtures(),
+    _createDisabledHandlerFixture(),
   ];
 }

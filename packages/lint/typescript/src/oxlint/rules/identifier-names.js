@@ -5,14 +5,20 @@ const RULE_ID = "avlint-common-008";
 const DENIED_NAMES = new Set(["next", "prev", "val", "n", "matrix"]);
 
 /**
- * Definition kinds that are not bindings a reader names: implicit globals
- * created by assigning an undeclared name, and enum members, which are read
- * as keys through their enum, such as `Direction.next`.
+ * Tells whether a definition also declares a key read through an object
+ * rather than a standalone binding: an enum member, read as
+ * `Direction.next`, or a parameter property such as
+ * `constructor(private prev: number)`, which also declares a class property.
  */
-const SKIPPED_DEFINITION_TYPES = new Set([
-  "ImplicitGlobalVariable",
-  "TSEnumMemberName",
-]);
+function _isKeyDefinition(definition) {
+  const parent = definition.name.parent;
+  return (
+    definition.type === "TSEnumMemberName" ||
+    parent?.type === "TSParameterProperty" ||
+    (parent?.type === "AssignmentPattern" &&
+      parent.parent?.type === "TSParameterProperty")
+  );
+}
 
 /**
  * Lists the declaring identifier of every variable the scope manager
@@ -29,7 +35,7 @@ function _findDeniedBindings(scopeManager) {
       if (
         DENIED_NAMES.has(variable.name) &&
         identifier?.type === "Identifier" &&
-        !SKIPPED_DEFINITION_TYPES.has(definition.type)
+        !_isKeyDefinition(definition)
       ) {
         identifiers.add(identifier);
       }
@@ -42,10 +48,12 @@ function _findDeniedBindings(scopeManager) {
  * Reports bindings named exactly `next`, `prev`, `val`, `n` or `matrix`:
  * variables, including each name a destructuring, rest or default pattern
  * binds, function and class names, parameters, catch parameters and import
- * local names. TypeScript type parameters, type aliases, interfaces, enums
- * and namespaces are bindings too, so they are reported; enum members are
- * not. Object keys, type members, member access, JSX attribute names, labels
- * and export names are not bindings, so they are never reported.
+ * local names. TypeScript type parameters, type aliases, interfaces, enums,
+ * namespaces and the parameters of function and method signatures are
+ * bindings too, so they are reported. Enum members and constructor parameter
+ * properties also declare a key, so they are not. Object keys, type members,
+ * member access, JSX attribute names, labels and export names are not
+ * bindings, so they are never reported.
  */
 export const identifierNames = {
   meta: {

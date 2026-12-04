@@ -10,17 +10,30 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createCustomRuleFixtures } from "./nativeGuidedRules.fixtures";
+import {
+  createCustomRuleFixtures,
+  createDefaultExportFixtures,
+  DEFAULT_EXPORT_SOURCE,
+} from "./nativeGuidedRules.fixtures";
 import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
 
+type OxlintDiagnostic = Readonly<{
+  code: string;
+  filename: string;
+  message: string;
+}>;
+
 type OxlintJsonOutput = {
-  diagnostics: ReadonlyArray<{ code: string; filename: string }>;
+  diagnostics: readonly OxlintDiagnostic[];
   number_of_files: number;
 };
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 const OXLINT_BINARY: string = join(ROOT, "node_modules/.bin/oxlint");
-const DEFAULT_EXPORT_SOURCE = "const value = 1;\n\nexport default value;\n";
+const NAMING_CODES: ReadonlySet<string> = new Set([
+  "avandar(identifier-names)",
+  "avandar(handler-names)",
+]);
 const MISSING_ASSERTION_TEST = [
   'import { it } from "vitest";',
   "",
@@ -83,25 +96,6 @@ function _buildLongDescribeSource(lineCount: number): string {
   ].join("\n");
 }
 
-function _createDefaultExportFixtures(): GuidedFixture[] {
-  return [
-    "vite.config.ts",
-    "vitest.supabase.config.ts",
-    "postcss.config.js",
-    "eslint/video-theme-restrictions.js",
-    "eslint/plugin-restrictions.js",
-    "packages/lint/typescript/src/oxlint/index.js",
-    "packages/lint/css/src/stylelint/index.js",
-    "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
-    "tests/e2e/setup/globalSetup.ts",
-    "tests/e2e/setup/globalTeardown.ts",
-    "shared/emails/FixtureEmail.tsx",
-    "plugins/fixture/src/index.tsx",
-  ].map((path) => {
-    return { path: path, source: DEFAULT_EXPORT_SOURCE, codes: [] };
-  });
-}
-
 const FIXTURES: readonly GuidedFixture[] = [
   { path: "src/atFileLimit.ts", source: _buildLinesSource(400), codes: [] },
   {
@@ -131,7 +125,7 @@ const FIXTURES: readonly GuidedFixture[] = [
     source: DEFAULT_EXPORT_SOURCE,
     codes: ["import(no-default-export)"],
   },
-  ..._createDefaultExportFixtures(),
+  ...createDefaultExportFixtures(),
   {
     path: "shared/emails/lib/EmailPart.tsx",
     source: DEFAULT_EXPORT_SOURCE,
@@ -338,12 +332,21 @@ function _runOxlint({
   return output;
 }
 
+/** Reads a code, followed by the name a naming rule's message quotes. */
+function _describeDiagnostic({ code, message }: OxlintDiagnostic): string {
+  const quotedName = NAMING_CODES.has(code) && /`(.+?)`/.exec(message)?.[1];
+  return quotedName ? `${code} ${quotedName}` : code;
+}
+
 function _getCodesByPath({
   diagnostics,
 }: OxlintJsonOutput): Map<string, string[]> {
   return diagnostics.reduce((codesByPath, diagnostic) => {
     const codes = codesByPath.get(diagnostic.filename) ?? [];
-    return codesByPath.set(diagnostic.filename, [...codes, diagnostic.code]);
+    return codesByPath.set(diagnostic.filename, [
+      ...codes,
+      _describeDiagnostic(diagnostic),
+    ]);
   }, new Map<string, string[]>());
 }
 

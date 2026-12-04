@@ -37,13 +37,13 @@ it.each([
   ["export function handleChange() {}", "1:17", "handleChange"],
   ["const { handleClick } = props;", "1:9", "handleClick"],
   ["const { onClick: handleClick } = props;", "1:18", "handleClick"],
-  ["const [handleOpen, handleClose] = pair;", "1:8", "handleOpen"],
+  ["const [handleOpen] = pair;", "1:8", "handleOpen"],
   ["const { ...handleRest } = props;", "1:12", "handleRest"],
   ["for (const handleRow of rows) {}", "1:12", "handleRow"],
 ])("reports a handler binding: %s", (source, position, name) => {
-  const reports = LinterInstance.verify(source, config);
-  expect(`${reports[0]?.line}:${reports[0]?.column}`).toBe(position);
-  expect(reports[0]?.message).toBe(_buildExpectedMessage(name));
+  expect(_getReports(source)).toEqual([
+    `${position}: ${_buildExpectedMessage(name)}`,
+  ]);
 });
 
 it("reports each destructured handler", () => {
