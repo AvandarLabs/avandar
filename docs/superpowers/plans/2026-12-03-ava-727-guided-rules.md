@@ -51,17 +51,16 @@ PR #342 already removed the existing violations. This plan turns the rules on.
 | avlint-ts-024 | `type` over `interface` | `avandar/object-type-style` | `.d.ts`/`.d.mts`/`.d.cts` files, interfaces inside `declare global`, `declare module` or `declare namespace`, interfaces using the polymorphic `this` type, and interfaces a class in the same file `implements` | 2 |
 | avlint-ts-025 | No explicit `any` | Built-in `typescript/no-explicit-any` (already on) | None | 0 |
 | avlint-ts-030 | Explicit module-boundary types | Built-in `typescript/explicit-module-boundary-types` (already on, off for `.js`) | None | 0 |
-| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 13 |
+| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 12 |
 | avlint-ts-041 | Classes need a real constraint | `avandar/class-declarations` with a `firstPartySources` option listing the repo's path aliases | Error subclasses, classes extending a class imported from a third-party package, and ambient classes (`declare class`, `.d.ts`, `declare module`, `declare global`) | 0 |
 | avlint-ts-033 | One component per file | Built-in `react/no-multi-comp` with `ignoreStateless: false` | None | 0 |
 | avlint-common-010 | Tests assert something | Built-in `vitest/expect-expect` | Assertion helpers named `expect*`, `assert*`, `_expect*`, `_assert*` | 0 |
 
-The 15 expected inline disables, each with its reason:
+The 14 expected inline disables, each with its reason:
 
 | File | Rule | Reason |
 | --- | --- | --- |
 | `apps/ava-video-producer/src/stock/presets/ComputeCapacityConsolidation/findJobRoute.ts` | collection-loops | Breadth-first queue grows during the walk |
-| `src/workers/pdfSniff/assembleLabels/assembleLabels.ts` | collection-loops | Nested pair search exits at the first match |
 | `scripts/ai-eval/grading/ResultChecks.ts` (`_anyOf`) | collection-loops | Lazy verdicts stop at the first pass |
 | `apps/ava-video-producer/src/videoTheme/VideoThemeHashes/VideoThemeHashes.ts` | collection-loops | Character scan |
 | `packages/shared/utils/src/encoding/base64ToUint8/base64ToUint8.ts` | collection-loops | Character scan |
@@ -207,7 +206,7 @@ Line numbers move; locate each by its file and construct.
   nested callback does not exempt the loop; a reasoned
   `oxlint-disable-next-line avandar/collection-loops -- reason` suppresses it.
 - [ ] **Step 2: Run** the test. Expected: FAIL.
-- [ ] **Step 3: Implement**, register and enable. Add the 13 reasoned
+- [ ] **Step 3: Implement**, register and enable. Add the 12 reasoned
   disables from the inventory.
 - [ ] **Step 4: Run** tests and `pnpm lint`. Expected: PASS. Benchmark and
   commit `feat(lint): add guided collection loop rule`.
