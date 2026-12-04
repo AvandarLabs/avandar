@@ -1,31 +1,33 @@
-import { StockLabel } from "../../../primitives/StockLabel";
-import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
-import { getCoordinationLabelFit } from "../coordinationTextFitHelpers";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  team: Input["teams"][number];
   index: number;
+  team: Input["teams"][number];
+  y: number;
 };
 
-/** Renders the team's name in the right rail. */
+/** Renders the label label with authored geometry. */
 export function CoordinationTeamName({
   team,
+  y,
   index,
 }: Readonly<Props>): ReactNode {
   return (
-    <StockLabel
+    <FitText
       text={team.label}
-      x={660}
-      y={130 + 100 * index}
-      width={260}
-      fontSize={COORDINATION_DETAIL_SIZE}
-      maxLines={3}
-      fit={getCoordinationLabelFit({
+      fit={{
         slotId: `teams.${index}.label`,
         fieldPath: ["teams", index, "label"],
-      })}
+      }}
+      x={660}
+      y={y}
+      width={260}
+      fontSize={12}
+      maxLines={3}
+      breakLongWords
+      normalizeWhitespace
     />
   );
 }

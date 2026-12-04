@@ -1,6 +1,4 @@
-import { StockLabel } from "../../../primitives/StockLabel";
-import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
-import { getCoordinationLabelFit } from "../coordinationTextFitHelpers";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { OpenPlaceKey } from "./OpenPlaceKey";
 import type { ReactNode } from "react";
 
@@ -8,31 +6,33 @@ type Props = {
   placeId: string;
   index: number;
   x: number;
+  label: string;
   accent: string;
-  text: string;
 };
 /** One open place's lettered key beside the unassigned caption. */
 export function OpenRequestCaption({
   placeId,
   index,
   x,
+  label,
   accent,
-  text,
 }: Readonly<Props>): ReactNode {
   return (
     <g data-unassigned-caption={placeId}>
       <OpenPlaceKey index={index} x={x} accent={accent} />
-      <StockLabel
-        text={text}
+      <FitText
+        text={label}
+        fit={{
+          slotId: "planLabels.unassigned",
+          fieldPath: ["planLabels", "unassigned"],
+        }}
         x={x + 20}
         y={86}
         width={405}
-        fontSize={COORDINATION_DETAIL_SIZE}
+        fontSize={12}
         maxLines={2}
-        fit={getCoordinationLabelFit({
-          slotId: `openRequests.${index}.label`,
-          fieldPath: ["planLabels", "unassigned"],
-        })}
+        breakLongWords
+        normalizeWhitespace
       />
     </g>
   );

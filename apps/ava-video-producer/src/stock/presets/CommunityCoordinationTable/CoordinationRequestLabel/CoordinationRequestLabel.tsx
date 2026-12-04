@@ -1,26 +1,42 @@
-import { StockLabel } from "../../../primitives/StockLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
-import { getCoordinationRequestCardFit } from "../coordinationTextFitHelpers";
+import { getCoordinationRequestCardBox } from "../CoordinationPlaceCopyRequestCard/CoordinationPlaceCopyRequestCard";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
 type Props = { place: Input["places"][number]; index: number };
-/** Displays the request copy inside its place card. */
+/** Displays the request copy below its place card. */
 export function CoordinationRequestLabel({
   place,
   index,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
+  const box = getCoordinationRequestCardBox(index);
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <StockLabel
-      text={place.requestLabel}
-      x={40}
-      y={174 + 108 * index}
-      width={280}
-      fontSize={COORDINATION_DETAIL_SIZE}
-      maxLines={3}
-      fit={getCoordinationRequestCardFit({ theme, index })}
-    />
+    <>
+      <FitText
+        text={place.requestLabel}
+        fit={{
+          slotId: `places.${index}.requestLabel`,
+          fieldPath: ["places", index, "requestLabel"],
+          container: {
+            left: box.x,
+            top: box.y,
+            width: box.width,
+            height: box.height,
+            radius: scales.corner(corner.chip),
+            stroke: 0.5,
+          },
+        }}
+        x={40}
+        y={174 + 108 * index}
+        width={280}
+        fontSize={12}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
+      />
+    </>
   );
 }

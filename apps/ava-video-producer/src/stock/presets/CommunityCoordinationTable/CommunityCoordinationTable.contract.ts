@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./CommunityCoordinationTable.fixtures";
 import {
   METADATA,
@@ -12,7 +11,6 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CommunityCoordinationTable.schema";
-import { getCommunityCoordinationTableTextSlots } from "./getCommunityCoordinationTableTextSlots/getCommunityCoordinationTableTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
 export const communityCoordinationTableContract = {
@@ -30,8 +28,6 @@ export const communityCoordinationTableContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getCommunityCoordinationTableTextSlots,
-  }),
+  renderTextFit: true,
+  textLayout: undefined,
 } satisfies StockContract<Input>;

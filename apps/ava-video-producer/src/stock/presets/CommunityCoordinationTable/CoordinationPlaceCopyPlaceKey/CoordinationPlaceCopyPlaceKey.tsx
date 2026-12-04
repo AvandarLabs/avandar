@@ -1,40 +1,49 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
-import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { getCoordinationRingFit } from "../getCoordinationRingFit";
+import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
 
 type Props = {
   place: Input["places"][number];
+  y: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   color: ReturnType<typeof getCoordinationPlaceColorFromIndex>;
   index: number;
 };
 
-/** Renders the place's letter in its ring. */
+/** Renders the place key with authored geometry. */
 export function CoordinationPlaceCopyPlaceKey({
   place,
+  y,
+  tokens,
   color,
   index,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const rowY = 120 + 108 * index;
   return (
-    <CoordinationKey
-      text={buildPlaceKeyLetter(index)}
-      x={25}
-      y={rowY}
-      dataAttribute="place-key"
-      dataValue={place.id}
-      fill={color}
+    <MeasuredSvgText
+      role="data"
       fit={getCoordinationRingFit({
-        theme,
         slotId: `places.${index}.key`,
         fieldPath: ["places", index],
-        centerX: 25,
-        centerY: rowY - 4,
+        cx: 25,
+        cy: y - 4,
+        r: 9,
       })}
-    />
+    >
+      <text
+        data-place-key={place.id}
+        x={25}
+        y={y}
+        textAnchor="middle"
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        fontSize={tokens.text.graphic.data.fontSize}
+        fill={color}
+      >
+        {String.fromCharCode(65 + index)}
+      </text>
+    </MeasuredSvgText>
   );
 }

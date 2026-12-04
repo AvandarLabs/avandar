@@ -1,16 +1,14 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
-import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
 import { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
+import { getCoordinationRingFit } from "../getCoordinationRingFit";
 import type { ReactNode } from "react";
 
 type Props = { index: number; x: number; accent: string };
 
 /** The open place's letter in a ring of its place colour. */
 export function OpenPlaceKey({ index, x, accent }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const color = getCoordinationPlaceColorFromIndex({
     index,
@@ -25,20 +23,29 @@ export function OpenPlaceKey({ index, x, accent }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={color}
       />
-      <CoordinationKey
-        text={buildPlaceKeyLetter(index)}
-        x={x}
-        y={86}
-        dataAttribute="open-place-key"
-        fill={color}
+      <MeasuredSvgText
+        role="data"
         fit={getCoordinationRingFit({
-          theme,
-          slotId: `openRequests.${index}.key`,
+          slotId: `places.${index}.unassignedKey`,
           fieldPath: ["places", index],
-          centerX: x,
-          centerY: 82,
+          cx: x,
+          cy: 82,
+          r: 9,
         })}
-      />
+      >
+        <text
+          data-open-place-key
+          x={x}
+          y={86}
+          textAnchor="middle"
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+          fill={color}
+        >
+          {String.fromCharCode(65 + index)}
+        </text>
+      </MeasuredSvgText>
     </>
   );
 }

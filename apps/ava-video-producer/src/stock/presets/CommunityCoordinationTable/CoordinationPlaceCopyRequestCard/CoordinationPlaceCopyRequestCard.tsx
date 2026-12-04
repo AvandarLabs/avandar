@@ -14,6 +14,11 @@ type Props = {
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
 };
 
+/** The rectangle drawn around the request copy. */
+export function getCoordinationRequestCardBox(index: number) {
+  return { x: 36, y: 158 + 108 * index, width: 284, height: 54 };
+}
+
 /** Renders the request card with authored geometry. */
 export function CoordinationPlaceCopyRequestCard({
   place,
@@ -27,10 +32,7 @@ export function CoordinationPlaceCopyRequestCard({
   return (
     <StockRect
       data-request-card={place.id}
-      x={36}
-      y={158 + 108 * index}
-      width={284}
-      height={54}
+      {...getCoordinationRequestCardBox(index)}
       rx={scales.corner(tokens.corner.chip)}
       fill="none"
       stroke={color}
