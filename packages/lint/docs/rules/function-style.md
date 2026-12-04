@@ -13,10 +13,14 @@ declaration. help: Enforce the consistent use of either `function`
 declarations or expressions assigned to variables
 ```
 
-The related `avandar/top-level-function-declarations` rule rewrites a private
-top-level `const` function into a declaration when scope analysis proves the
-rewrite is safe. `func-style` also covers the shapes that rule leaves alone,
-such as exported, typed and named function expressions.
+The related `avandar/top-level-function-declarations` rule (avlint-ts-006)
+rewrites a private top-level `const` function into a declaration when scope
+analysis proves the rewrite is safe. A shape that rule can fix, such as
+`const _run = function () {...}; _run();` in a module, gets both
+diagnostics, one from each rule, and `oxlint --fix` clears both, since the
+declaration it writes also satisfies `func-style`. `func-style` alone covers
+the shapes that rule leaves alone, such as exported, typed and named function
+expressions.
 
 ## Examples
 

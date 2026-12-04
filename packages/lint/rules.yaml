@@ -488,7 +488,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "Native `func-style` `declaration` with arrow functions allowed"
+    boundary: "Native `func-style` `declaration` with arrow functions allowed; shapes `avandar/top-level-function-declarations` (avlint-ts-006) can fix get both diagnostics, and `oxlint --fix` clears both"
   - id: avlint-ts-024
     slug: object-types-prefer-type
     title: Object types prefer `type`
@@ -600,7 +600,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: "TS/JS `avandar/collection-loops`; loops that await or yield every pass, `for await`, `while`, `do` and non-unit-step `for` loops exempt; other languages remain fallback"
+    boundary: "TS/JS `avandar/collection-loops`; exempt: loops whose body, `for` test or `for` update holds an `await`, `yield` or `await using` outside nested functions, `for await`, `while` and `do` loops, and `for` loops other than a zero-based unit-step `i < X.length` walk that does not write its index; other languages remain fallback"
   - id: avlint-ts-033
     slug: one-component-per-file-and-no-jsx-only-render-helper
     title: One component per file and no JSX-only render helper

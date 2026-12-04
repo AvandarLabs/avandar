@@ -48,36 +48,36 @@ The batch enables Oxlint's built-in `max-lines`, `import/no-default-export`,
 ## Function length batch
 
 The batch adds `avandar/function-length`, which wraps ESLint's
-`max-lines-per-function` from `oxlint-plugin-eslint` for every JavaScript and
-TypeScript file, and retires the renderer-only
+`max-lines-per-function` from `oxlint-plugin-eslint` for every `.js`, `.jsx`,
+`.ts` and `.tsx` file, and retires the renderer-only
 `video-producer/max-lines-per-function` plugin. Against
 `ava-727-builtin-rules` at 10,862 ms, `ava-727-function-length` is 515 ms
 faster, which is run-to-run noise and within the stop rule.
 
 ## Collection loop batch
 
-The batch adds `avandar/collection-loops` for every JavaScript and TypeScript
-file. Against `ava-727-function-length` at 10,347 ms,
+The batch adds `avandar/collection-loops` for every `.js`, `.jsx`, `.ts` and
+`.tsx` file. Against `ava-727-function-length` at 10,347 ms,
 `ava-727-collection-loops` adds 1,146 ms (11.1 percent), within the stop rule.
 
 ## Class declaration batch
 
-The batch adds `avandar/class-declarations` for every JavaScript and
-TypeScript file. Against `ava-727-collection-loops` at 11,493 ms,
+The batch adds `avandar/class-declarations` for every `.js`, `.jsx`, `.ts`
+and `.tsx` file. Against `ava-727-collection-loops` at 11,493 ms,
 `ava-727-class-declarations` is 1,413 ms faster, which is run-to-run noise and
 within the stop rule.
 
 ## Naming batch
 
 The batch adds `avandar/identifier-names` and `avandar/handler-names` for
-every JavaScript and TypeScript file. Against `ava-727-class-declarations` at
-10,080 ms, `ava-727-naming-rules` adds 1,228 ms (12.2 percent), within the
-stop rule.
+every `.js`, `.jsx`, `.ts` and `.tsx` file. Against
+`ava-727-class-declarations` at 10,080 ms, `ava-727-naming-rules` adds
+1,228 ms (12.2 percent), within the stop rule.
 
 ## Object type style batch
 
-The batch adds `avandar/object-type-style` for every JavaScript and
-TypeScript file. Against `ava-727-naming-rules` at 11,308 ms,
+The batch adds `avandar/object-type-style` for every `.js`, `.jsx`, `.ts`
+and `.tsx` file. Against `ava-727-naming-rules` at 11,308 ms,
 `ava-727-object-type-style` is 814 ms faster, which is run-to-run noise and
 within the stop rule.
 

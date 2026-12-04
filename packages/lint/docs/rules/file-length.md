@@ -17,9 +17,11 @@ src/views/ReportView.tsx:401:23: error eslint(max-lines): File has too many
 lines (401). help: Maximum allowed is 400.
 ```
 
-The hard limit is a separate rule from a separate plugin on purpose. A
-disable names one rule, so disabling the soft `max-lines` limit for a file
-does not hide the 500-line limit: that file still fails at 501 lines.
+The hard limit is a separate rule from a separate plugin on purpose.
+Disabling the soft `max-lines` limit for a file does not hide the 500-line
+limit: that file still fails at 501 lines. The reverse does not hold. Oxlint
+resolves `eslint-js/max-lines` in a disable comment to the native `max-lines`
+as well, so disabling `eslint-js/max-lines` hides both limits.
 
 ## Examples
 
@@ -67,5 +69,7 @@ Disable the rule for the whole file, at its top:
 
 A reason can continue on the next line of a `/* */` directive.
 
-Disabling `eslint-js/max-lines` needs the same kind of reason, and should be
-rarer still: a file past 500 lines almost always splits.
+For a file of 401 to 500 lines, disable only `max-lines`, never
+`eslint-js/max-lines`, so the 500-line limit still applies. Disabling
+`eslint-js/max-lines` hides both limits, so it needs the same kind of reason
+and should be rarer still: a file past 500 lines almost always splits.
