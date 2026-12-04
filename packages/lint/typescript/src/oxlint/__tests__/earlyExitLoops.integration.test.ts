@@ -23,8 +23,8 @@ function _buildExpectedMessage({
 }: Readonly<{ kind: string; method: string }>): string {
   return [
     "avlint-common-009: Write an early-exit search as `find`, `findIndex`,",
-    `\`some\` or \`every\`. This ${kind} loop returns at the first match, as`,
-    `${method} does. Rewrite it with ${method}.`,
+    `\`some\` or \`every\`. This ${kind} loop returns at the first match, like`,
+    `${method}. Rewrite it with ${method}.`,
     "See packages/lint/docs/rules/early-exit-loops.md.",
   ].join(" ");
 }
@@ -270,6 +270,41 @@ it.each([
     ),
   ],
   [
+    "an array-destructured item returned",
+    _wrap(
+      "for (const [key, value] of entries) { if (isMatch(value)) { return key; } }",
+      "return undefined;",
+    ),
+  ],
+  [
+    "an object-destructured item returned",
+    _wrap(
+      "for (const { a } of items) { if (isMatch(a)) { return a; } }",
+      "return undefined;",
+    ),
+  ],
+  [
+    "an outer binding as the loop item",
+    `let item; ${_wrap(
+      "for (item of items) { if (isMatch(item)) { return item; } }",
+      "return undefined;",
+    )}`,
+  ],
+  [
+    "an outer binding as the loop item of a boolean search",
+    `let item; ${_wrap(
+      "for (item of items) { if (isMatch(item)) { return true; } }",
+      "return false;",
+    )}`,
+  ],
+  [
+    "a delete operator",
+    _wrap(
+      "for (const key of keys) { const isGone = delete record[key]; if (isGone) { return true; } }",
+      "return false;",
+    ),
+  ],
+  [
     "a for...in loop",
     _wrap(
       "for (const key in record) { if (isMatch(key)) { return true; } }",
@@ -301,12 +336,14 @@ it.each([
   expect(_getReports(source)).toEqual([]);
 });
 
-it("ignores a push inside a nested callback", () => {
+it("reports a loop whose push sits inside a nested callback", () => {
   const source = _wrap(
     "for (const item of items) { const run = () => { list.push(item); }; if (run) { return true; } }",
     "return false;",
   );
-  expect(_getReports(source)).toHaveLength(1);
+  expect(_getReports(source)).toEqual([
+    `1: ${_buildExpectedMessage({ kind: FOR_OF, method: SOME })}`,
+  ]);
 });
 
 it("is not suppressed by a collection-loops disable", () => {

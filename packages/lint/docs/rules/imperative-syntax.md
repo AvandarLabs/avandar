@@ -113,7 +113,9 @@ reason names it:
   inputs, where `Object.keys`, `Object.entries` or `Array.from` would build
   a whole array the loop never needs.
 - **Iterator semantics** in a shared primitive that accepts any iterable.
-- **Sparse-array awareness** together with early exit.
+- **Sparse-array awareness** together with early exit. When the loop also
+  matches a shape [`avandar/early-exit-loops`](early-exit-loops.md) reports,
+  it needs an `avandar/early-exit-loops` disable as well.
 
 ```ts
 // oxlint-disable-next-line avandar/collection-loops -- Character scan

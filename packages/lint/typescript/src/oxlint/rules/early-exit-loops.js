@@ -60,9 +60,9 @@ function _refersTo(sourceCode, identifier, declarator) {
 
 /** Returns `item` when a `for...of` loop returns its own loop variable. */
 function _getForOfReturnedKind(sourceCode, loop, argument) {
-  const declarations =
-    loop.left.type === "VariableDeclaration" ? loop.left.declarations : [];
+  const declarations = loop.left.declarations;
   return declarations.length === 1 &&
+    declarations[0].id.type === "Identifier" &&
     _refersTo(sourceCode, argument, declarations[0])
     ? "item"
     : undefined;
@@ -174,10 +174,15 @@ function _getSearchKind(sourceCode, loop) {
     : undefined;
 }
 
-/** Tells whether `loop` is a `for...of` or plain index walk this rule reads. */
+/**
+ * Tells whether `loop` is a `for...of` loop declaring its own binding, or a
+ * plain index walk, the shapes this rule reads.
+ */
 function _isSearchLoopShape(loop) {
   return loop.type === "ForOfStatement"
-    ? !loop.await && loop.left.kind !== "await using"
+    ? !loop.await &&
+        loop.left.type === "VariableDeclaration" &&
+        loop.left.kind !== "await using"
     : getIndexWalkName(loop) !== undefined;
 }
 
@@ -206,8 +211,9 @@ function _markEnclosingLoops(node, unsafeLoops) {
 
 /**
  * Builds listeners that add a loop to `unsafeLoops` when it holds an
- * `await`, `yield`, assignment, update, `break`, `continue` or a call to a
- * method named `push`, `set`, `add` or `delete`, outside nested functions.
+ * `await`, `yield`, assignment, update, `break`, `continue`, `delete`
+ * operator or a call to a method named `push`, `set`, `add` or `delete`,
+ * outside nested functions.
  * They run before the loop's exit listener.
  */
 function _createHazardListeners(unsafeLoops) {
@@ -221,6 +227,7 @@ function _createHazardListeners(unsafeLoops) {
     UpdateExpression: mark,
     BreakStatement: mark,
     ContinueStatement: mark,
+    'UnaryExpression[operator="delete"]': mark,
     CallExpression: (node) => {
       const callee = node.callee;
       if (
@@ -250,8 +257,8 @@ function _getLoopKind(loop, searchKind) {
  * reports an index walk wrapping only an inner walk from `i + 1` that returns
  * `[i, j]`, followed by `return undefined`, which nested `findIndex` calls
  * express. A loop holding an `await`, `yield`, assignment, update, `break`,
- * `continue` or a `push`, `set`, `add` or `delete` call, outside nested
- * functions, is not reported.
+ * `continue`, `delete` operator or a `push`, `set`, `add` or `delete` call,
+ * outside nested functions, is not reported.
  */
 export const earlyExitLoops = {
   meta: {
@@ -267,7 +274,7 @@ export const earlyExitLoops = {
         ruleId: RULE_ID,
         requirement:
           "Write an early-exit search as `find`, `findIndex`, `some` or `every`",
-        fact: "This {{kind}} loop returns at the first match, as {{method}} does",
+        fact: "This {{kind}} loop returns at the first match, like {{method}}",
         objective: "Rewrite it with {{method}}",
         rulePagePath: "packages/lint/docs/rules/early-exit-loops.md",
       }),
