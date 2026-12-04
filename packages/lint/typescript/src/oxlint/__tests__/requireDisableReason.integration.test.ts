@@ -83,18 +83,20 @@ const LISTED_RULE_NAMES: readonly string[] = [
   "typescript/explicit-module-boundary-types",
 ];
 
-function _getListedReports(source: string): string[] {
-  const listedConfig = config.map((entry) => {
-    return {
-      ...entry,
-      rules: {
-        "avandar/require-disable-reason": [
-          "error" as const,
-          { ruleNames: LISTED_RULE_NAMES },
-        ],
-      },
-    };
+/** Copies the test config with the rule set to the given entry. */
+function _createConfigFromRuleEntry(
+  ruleEntry: Linter.RuleEntry,
+): Linter.Config[] {
+  return config.map((entry) => {
+    return { ...entry, rules: { "avandar/require-disable-reason": ruleEntry } };
   });
+}
+
+function _getListedReports(source: string): string[] {
+  const listedConfig = _createConfigFromRuleEntry([
+    "error",
+    { ruleNames: LISTED_RULE_NAMES },
+  ]);
   return LinterInstance.verify(source, listedConfig).map(
     ({ line, message }) => {
       return `${line}: ${message}`;
@@ -151,17 +153,10 @@ describe("ruleNames option", () => {
   });
 
   it("rejects a ruleNames option that is not a list of names", () => {
-    const invalidConfig = config.map((entry) => {
-      return {
-        ...entry,
-        rules: {
-          "avandar/require-disable-reason": [
-            "error" as const,
-            { ruleNames: "typescript/no-explicit-any" },
-          ],
-        },
-      };
-    });
+    const invalidConfig = _createConfigFromRuleEntry([
+      "error",
+      { ruleNames: "typescript/no-explicit-any" },
+    ]);
     expect(() => {
       return LinterInstance.verify("run();", invalidConfig);
     }).toThrow(/should be array/);

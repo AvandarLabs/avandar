@@ -204,12 +204,13 @@ function _createIndexWriteFixture({
 }
 
 function _createTypedIndexWriteFixtures(): GuidedFixture[] {
-  return [
+  const typedIndexWrites: ReadonlyArray<readonly [string, string]> = [
     ["indexWriteAs.ts", "(index as number) = index + 1;"],
     ["indexWriteSatisfies.ts", "(index satisfies number) = index + 1;"],
     ["indexWriteNonNull.ts", "index!++;"],
     ["indexWriteTypeAssertion.ts", "(<number>index) += 1;"],
-  ].map(([fileName, writeLine]) => {
+  ];
+  return typedIndexWrites.map(([fileName, writeLine]) => {
     return _createIndexWriteFixture({
       path: `src/collectionLoops/${fileName}`,
       writeLine,
