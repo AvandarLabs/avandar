@@ -14,19 +14,33 @@ function _findEnclosingInterface(node) {
 }
 
 /**
- * Reads the names a class's `implements` clause lists as plain identifiers,
- * such as `Store` in `class Memory implements Store`.
+ * Reads the rightmost name of an `implements` entry: `Store` for both
+ * `implements Store` and `implements Contracts.Store`, whether the parser
+ * gives a qualified name or a member expression.
+ */
+function _getHeritageName(expression) {
+  if (expression?.type === "Identifier") {
+    return expression.name;
+  }
+  if (expression?.type === "TSQualifiedName") {
+    return expression.right.name;
+  }
+  return expression?.type === "MemberExpression" && !expression.computed
+    ? expression.property.name
+    : undefined;
+}
+
+/**
+ * Reads the names a class's `implements` clause lists, such as `Store` in
+ * `class Memory implements Store` or `class Memory implements Ns.Store`.
  */
 function _getImplementedNames(node) {
   return (node.implements ?? [])
     .map((heritage) => {
-      return heritage.expression;
+      return _getHeritageName(heritage.expression);
     })
-    .filter((expression) => {
-      return expression?.type === "Identifier";
-    })
-    .map((expression) => {
-      return expression.name;
+    .filter((name) => {
+      return name !== undefined;
     });
 }
 
@@ -37,7 +51,7 @@ function _getImplementedNames(node) {
  * `declare global` or `declare namespace` block), interfaces that use the
  * polymorphic `this` type anywhere in their declaration, which a type
  * literal cannot, and interfaces a class in the same file names in its
- * `implements` clause.
+ * `implements` clause, matched by the rightmost name of each entry.
  */
 export const objectTypeStyle = {
   meta: {

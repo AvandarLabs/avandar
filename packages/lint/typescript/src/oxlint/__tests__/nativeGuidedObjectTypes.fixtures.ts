@@ -161,6 +161,58 @@ function _createImplementedInterfaceFixtures(): GuidedFixture[] {
   ];
 }
 
+function _createQualifiedImplementsFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/objectTypeStyle/implementedQualified.ts",
+      source: [
+        "/** Contracts errors fulfil. */",
+        "export namespace Contracts {",
+        "  /** Describes itself. */",
+        "  export interface Described {",
+        "    describe(): string;",
+        "  }",
+        "}",
+        "",
+        "/** Throws when a value is missing. */",
+        "export class MissingError",
+        "  extends Error",
+        "  implements Contracts.Described",
+        "{",
+        "  describe(): string {",
+        "    return this.message;",
+        "  }",
+        "}",
+        "",
+      ].join("\n"),
+      codes: ["typescript(no-namespace)"],
+    },
+  ];
+}
+
+function _createClassExpressionFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/objectTypeStyle/implementedByExpression.ts",
+      source: [
+        "/** Holds one value. */",
+        "export interface Box<T> {",
+        "  get(): T;",
+        "}",
+        "",
+        "/** Holds the number one. */",
+        "export const Store = class implements Box<number> {",
+        "  get(): number {",
+        "    return 1;",
+        "  }",
+        "};",
+        "",
+      ].join("\n"),
+      codes: ["avandar(class-declarations)"],
+    },
+  ];
+}
+
 function _createDisabledInterfaceFixture(): GuidedFixture {
   return {
     path: "src/objectTypeStyle/disabled.ts",
@@ -183,7 +235,8 @@ function _createDisabledInterfaceFixture(): GuidedFixture {
  * exported and extending interfaces, which are reported; interfaces in
  * declaration files, `declare module`, `declare global` and
  * `declare namespace` blocks, interfaces using the polymorphic `this` type
- * and an interface a class in the same file implements, which are not; and a
+ * and interfaces a class declaration or class expression in the same file
+ * implements, by plain, qualified or generic name, which are not; and a
  * reasoned disable.
  */
 export function createObjectTypeStyleFixtures(): GuidedFixture[] {
@@ -193,6 +246,8 @@ export function createObjectTypeStyleFixtures(): GuidedFixture[] {
     ..._createDeclaredBlockFixtures(),
     ..._createThisTypeFixtures(),
     ..._createImplementedInterfaceFixtures(),
+    ..._createQualifiedImplementsFixtures(),
+    ..._createClassExpressionFixtures(),
     _createDisabledInterfaceFixture(),
   ];
 }

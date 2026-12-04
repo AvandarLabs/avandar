@@ -53,7 +53,7 @@ it("does not treat a node in an undeclared namespace as ambient", () => {
   expect(isInAmbientContext({ filename: "types.ts" }, node)).toBe(false);
 });
 
-it("leaves a declare keyword on the node itself to the caller", () => {
+it("does not treat a top-level node's own declare flag as ambient", () => {
   const node = { type: "ClassDeclaration", declare: true };
   expect(isInAmbientContext({ filename: "types.ts" }, node)).toBe(false);
 });
