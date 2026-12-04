@@ -18,7 +18,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /** The maximum page size configured in Supabase */
 const MAXIMUM_PAGE_SIZE = 1000;
 
-/* oxlint-disable typescript/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any --
+   A filter builder for any table, whose type arguments vary by table */
 type AnySupabaseFilterableQuery = PostgrestFilterBuilder<
   any,
   any,
@@ -54,11 +55,13 @@ function _applyFiltersToSupabaseQuery<
     objectEntries(filter).forEach(([operator, value]) => {
       match(operator as FilterOperator)
         .with("eq", () => {
-          // oxlint-disable-next-line typescript/no-explicit-any
+          /* oxlint-disable-next-line typescript/no-explicit-any --
+             No-op cast: Postgrest's `eq` already accepts this value */
           newQuery = query.eq(String(column), value as any);
         })
         .with("in", () => {
-          // oxlint-disable-next-line typescript/no-explicit-any
+          /* oxlint-disable-next-line typescript/no-explicit-any --
+             Postgrest's `in` needs an array, and filter values are `unknown` */
           newQuery = query.in(String(column), value as any);
         })
         .with("is", () => {
@@ -124,7 +127,8 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
     const { columnNames, ignoreDuplicates } = params.onConflict;
     const { data: upsertedData } = await ctx.dbClient
       .from(ctx.tableName)
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Postgrest cannot match a generic `DBInsert` to the insert type */
       .upsert(params.data as any, {
         onConflict: columnNames.join(","),
         ignoreDuplicates,
@@ -136,7 +140,8 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
   }
   const { data: insertedData } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBInsert` to the insert type */
     .insert(params.data as any)
     .select()
     .single<M["DBRead"]>()
@@ -159,7 +164,8 @@ async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
     const { columnNames, ignoreDuplicates } = params.onConflict;
     const { data: upsertedRows } = await ctx.dbClient
       .from(ctx.tableName)
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Postgrest cannot match a generic `DBInsert` to the insert type */
       .upsert(params.data as any, {
         onConflict: columnNames.join(","),
         ignoreDuplicates,
@@ -171,7 +177,8 @@ async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
   }
   const { data: insertedRows } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBInsert` to the insert type */
     .insert(params.data as any)
     .select()
     .overrideTypes<Array<M["DBRead"]>, { merge: false }>()
@@ -189,7 +196,8 @@ async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>(
   const { data } = await ctx.dbClient
     .from(ctx.tableName)
     .select("*")
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       No-op cast: Postgrest's `eq` already accepts this key */
     .eq(ctx.dbTablePrimaryKey, id as any)
     .maybeSingle<M["DBRead"]>()
     .throwOnError();
@@ -220,9 +228,11 @@ async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>(
 ): Promise<M["DBRead"]> {
   const { data: updatedData } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBUpdate` to the update type */
     .update(params.data as any)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       No-op cast: Postgrest's `eq` already accepts this key */
     .eq(ctx.dbTablePrimaryKey, params.id as any)
     .select()
     .single<M["DBRead"]>()
@@ -260,7 +270,8 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        // oxlint-disable-next-line typescript/no-explicit-any
+        /* oxlint-disable-next-line typescript/no-explicit-any --
+           No-op cast: Postgrest's `eq` already accepts this key */
         .eq(ctx.dbTablePrimaryKey, params.id as any)
         .throwOnError();
     },
@@ -268,7 +279,8 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        // oxlint-disable-next-line typescript/no-explicit-any
+        /* oxlint-disable-next-line typescript/no-explicit-any --
+           No-op cast: Postgrest's `in` already accepts these keys */
         .in(ctx.dbTablePrimaryKey, params.ids as any)
         .throwOnError();
     },

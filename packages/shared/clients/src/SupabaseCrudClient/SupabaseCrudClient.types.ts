@@ -67,7 +67,8 @@ export type SupabaseCrudModelSpec<
 } & ExtraTypes;
 
 export type AnySupabaseCrudModelSpec =
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches a spec for any model's types and primary key */
   SupabaseCrudModelSpec<any, any>;
 
 export type SupabaseCrudClient<

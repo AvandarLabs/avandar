@@ -3,11 +3,13 @@ import { createContext, useContext, useMemo, useReducer } from "react";
 
 type GenericActionRegistry<State> = Record<
   string,
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Each action takes its own payload type; parameters are contravariant */
   (state: State, payload: any) => State
 >;
 
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Accepts an action registry for any state type */
 type ActionFunctionRecord<ActionRegistry extends GenericActionRegistry<any>> = {
   [ActionType in keyof ActionRegistry]: Parameters<
     ActionRegistry[ActionType]
@@ -83,7 +85,8 @@ type AppStateManager<
   }>;
 };
 
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Accepts an action registry for any state type */
 type ActionPayload<ActionRegistry extends GenericActionRegistry<any>> =
   Parameters<ActionRegistry[keyof ActionRegistry]>[1];
 
@@ -188,9 +191,11 @@ function _createAppStateProvider<
       initialState !== undefined ? undefined : options.initFn;
     const [state, dispatch] = useReducer(
       reducer,
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         The initial value is a `State` or an `InitArg`, by branch */
       reducerInitialState as any,
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         `useReducer` has no overload whose `init` may be undefined */
       reducerInitFn as any,
     );
     const appDispatch = useMemo(() => {

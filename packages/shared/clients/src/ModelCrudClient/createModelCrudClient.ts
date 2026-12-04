@@ -85,7 +85,8 @@ export function createModelCrudClient<
       parsers,
       // Using `any` here only because TypeScript is struggling with the
       // complexity of the generics and function name extractions.
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Spread generic records do not type-check as the client type */
     } as any;
   });
 }

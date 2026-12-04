@@ -36,7 +36,8 @@ export type WidgetModelSpec = {
  * Loosened SQLite CRUD client type so tests exercise runtime SQL emission
  * without satisfying the live `RegisteredSupabaseDatabase` constraint.
  */
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Fixture tables are not in the registered Supabase database */
 export type LooseSqliteClient = any;
 
 const WidgetDBReadSchema = z.object({

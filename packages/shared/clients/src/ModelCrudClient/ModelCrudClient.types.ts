@@ -14,7 +14,8 @@ import type { ServiceClient } from "@clients/ServiceClient/ServiceClient.types.t
  */
 export type ClientReturningOnlyPromises = Record<
   string,
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches every one-argument async function; parameters are contravariant */
   AnyFunctionWithSignature<[any], Promise<any>>
 >;
 

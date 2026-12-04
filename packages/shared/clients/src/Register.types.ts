@@ -30,7 +30,8 @@ export type RegisteredSupabaseDatabase = Register extends {
   supabaseDatabase: infer DB extends UnknownObject;
 }
   ? DB
-  : // oxlint-disable-next-line typescript/no-explicit-any
+  : /* oxlint-disable-next-line typescript/no-explicit-any --
+       Without a registered database, table types stay unchecked */
     any;
 
 /**

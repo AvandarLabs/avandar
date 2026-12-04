@@ -32,7 +32,8 @@ export type AppLink<
  */
 export type AppLinksRecord = Record<
   string,
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Link builders take differing params; parameters are contravariant */
   AppLink | ((params: any) => AppLink)
 >;
 
