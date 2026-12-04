@@ -35,7 +35,7 @@ const MODULE_STUBS: ReadonlyArray<{ urlPart: string; source: string }> = [
   },
   {
     urlPart: "/makeVideoThemeLibraryFromDocuments.",
-    source: "export const BUILT_IN_VIDEO_THEMES = {};",
+    source: "export const BUILT_IN_VIDEO_THEMES = new Map();",
   },
   {
     urlPart: "/DraftThemeResolution.",

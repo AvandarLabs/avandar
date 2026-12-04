@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
-import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { isBuiltInThemeDraft } from "../../../videoThemeEditor/isBuiltInThemeDraft/isBuiltInThemeDraft";
 import {
   EMPTY_THEME_DRAFT,
   ThemeDrafts,
@@ -116,9 +116,10 @@ function useStockFitContext(
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const themePatch = validDraft.patch;
   const itemOverride = validDraft.overrides[presetId];
-  const hasBuiltInDraft =
-    themeId in BUILT_IN_VIDEO_THEMES &&
-    !ThemeDrafts.isThemeDraftEmpty(validDraft);
+  const hasBuiltInDraft = isBuiltInThemeDraft({
+    themeId,
+    draft: validDraft,
+  });
   const themeInputs = useMemo(() => {
     return {
       library,

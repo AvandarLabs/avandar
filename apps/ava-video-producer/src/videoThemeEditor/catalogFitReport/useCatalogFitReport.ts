@@ -1,7 +1,6 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
-import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import { isBuiltInThemeDraft } from "../isBuiltInThemeDraft/isBuiltInThemeDraft";
 import { getCatalogFailuresFromFixtures } from "./catalogFixtureHelpers";
 import {
   buildIncrementalCatalogSnapshot,
@@ -11,6 +10,7 @@ import {
 import { createCatalogWorkerRunner } from "./createCatalogWorkerRunner/createCatalogWorkerRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type {
   CatalogFitRunner,
   CatalogFitSnapshot,
@@ -78,9 +78,10 @@ function _buildRevisionInfo(
   if (!result.ok) {
     return undefined;
   }
-  const isBuiltInDraft =
-    options.themeId in BUILT_IN_VIDEO_THEMES &&
-    !ThemeDrafts.isThemeDraftEmpty(options.draft);
+  const isBuiltInDraft = isBuiltInThemeDraft({
+    themeId: options.themeId,
+    draft: options.draft,
+  });
   const themeBaseKey = `${options.themeId}:${result.theme.hash}:${isBuiltInDraft ? "1" : "0"}`;
   const overrideKeys = Object.keys(options.draft.overrides).sort();
   const overridesPayload = overrideKeys.map((itemId) => {
