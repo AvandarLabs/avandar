@@ -40,6 +40,9 @@ it.each([
   ["const [handleOpen] = pair;", "1:8", "handleOpen"],
   ["const { ...handleRest } = props;", "1:12", "handleRest"],
   ["for (const handleRow of rows) {}", "1:12", "handleRow"],
+  ["const _handleClick = () => {};", "1:7", "_handleClick"],
+  ["function _handleClick() {}", "1:10", "_handleClick"],
+  ["const __handleClick = () => {};", "1:7", "__handleClick"],
 ])("reports a handler binding: %s", (source, position, name) => {
   expect(_getReports(source)).toEqual([
     `${position}: ${_buildExpectedMessage(name)}`,
@@ -57,6 +60,8 @@ it.each([
   "const onClick = () => {};",
   "function onSubmit() {}",
   "const handler = () => {};",
+  "const _handler = () => {};",
+  "const _handle = 1;",
   "const handles = [];",
   "const handleable = true;",
   "const handle = 1;",

@@ -2,8 +2,9 @@
 
 `avandar/handler-names` (avlint-ts-021) reports a variable or function
 declaration whose name starts with `handle` followed by an uppercase letter,
-such as `handleClick`. Handlers in this codebase are named with an `on`
-prefix. The rule reports each binding once, at its first declaration, with no
+such as `handleClick`, including a module-private name with leading
+underscores, such as `_handleClick`. Handlers in this codebase are named with
+an `on` prefix. The rule reports each binding once, at its first declaration, with no
 fix, so a function with overload signatures is reported once.
 
 ```text
@@ -34,7 +35,8 @@ export function SaveButton(props: Props): React.JSX.Element {
 
 ## Repair
 
-- **Swap the prefix.** Rename `handleClick` to `onClick`. This is the usual
+- **Swap the prefix.** Rename `handleClick` to `onClick`, keeping any
+  leading underscores (`_handleClick` becomes `_onClick`). This is the usual
   repair.
 - **Add the subject.** When the `on` name would collide with a prop or
   another binding in scope, such as an `onClick` prop the component also
@@ -63,7 +65,7 @@ not reported:
   value, `class handleStore {}`);
 - member access (`editor.handlePaste()`);
 - names where `handle` is not followed by an uppercase letter, such as
-  `handle`, `handler`, `handles` and `handle_click`.
+  `handle`, `handler`, `_handler`, `handles` and `handle_click`.
 
 ## Reasoned disables
 

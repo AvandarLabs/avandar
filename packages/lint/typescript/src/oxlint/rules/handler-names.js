@@ -2,7 +2,7 @@ import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 
 const RULE_ID = "avlint-ts-021";
-const HANDLER_NAME_PATTERN = /^handle[A-Z]/;
+const HANDLER_NAME_PATTERN = /^_*handle[A-Z]/;
 const FUNCTION_DECLARATION_TYPES = new Set([
   "FunctionDeclaration",
   "TSDeclareFunction",
@@ -24,8 +24,9 @@ function _isDeclaredHandler(definition) {
 
 /**
  * Reports variable declarators and function declarations whose own binding
- * name starts with `handle` followed by an uppercase letter, such as
- * `const handleClick = ...` or `const { handleClick } = props`, once per
+ * name starts with `handle` followed by an uppercase letter, after any
+ * leading underscores, such as `const handleClick = ...`,
+ * `function _handleSubmit() {}` or `const { handleClick } = props`, once per
  * binding at its first definition, so overload signatures report once.
  * Object keys, class members, JSX attribute names, type members, member
  * access, parameters and imports keep the name a library or caller chose, so
