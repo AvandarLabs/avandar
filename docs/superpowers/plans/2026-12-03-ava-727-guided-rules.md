@@ -48,7 +48,7 @@ PR #342 already removed the existing violations. This plan turns the rules on.
 | avlint-common-008 | No `next`, `prev`, `val`, `n`, `matrix` | `avandar/identifier-names` | Object and type property keys; only bindings are reported | 0 |
 | avlint-ts-021 | Handlers named `on...`, not `handle...` | `avandar/handler-names` | Library API keys; only variable and function declarations are reported | 0 |
 | avlint-ts-023 | Function declaration style | Built-in `func-style` `declaration` with `allowArrowFunctions` | Arrow functions | 0 |
-| avlint-ts-024 | `type` over `interface` | `avandar/object-type-style` | `.d.ts` files, interfaces inside `declare global` or `declare module`, interfaces using the polymorphic `this` type | 2 |
+| avlint-ts-024 | `type` over `interface` | `avandar/object-type-style` | `.d.ts`/`.d.mts`/`.d.cts` files, interfaces inside `declare global`, `declare module` or `declare namespace`, interfaces using the polymorphic `this` type, and interfaces a class in the same file `implements` | 2 |
 | avlint-ts-025 | No explicit `any` | Built-in `typescript/no-explicit-any` (already on) | None | 0 |
 | avlint-ts-030 | Explicit module-boundary types | Built-in `typescript/explicit-module-boundary-types` (already on, off for `.js`) | None | 0 |
 | avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 13 |
