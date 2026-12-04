@@ -93,6 +93,11 @@ export function fixComponentSource({
     );
     config.overrides = [];
     config.options = {};
+    // Only avandar rules stay on, so loading the other JS plugins would
+    // only add startup time to every oxlint run.
+    config.jsPlugins = config.jsPlugins.filter((plugin: { name?: string }) => {
+      return plugin.name === "avandar";
+    });
   }
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);

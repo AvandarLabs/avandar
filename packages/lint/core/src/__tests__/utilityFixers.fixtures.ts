@@ -95,6 +95,11 @@ function _configureFixtureOxlintrc({
     );
     config.overrides = [];
     config.options = {};
+    // Only avandar rules stay on, so loading the other JS plugins would
+    // only add startup time to every oxlint run.
+    config.jsPlugins = config.jsPlugins.filter((plugin: { name?: string }) => {
+      return plugin.name === "avandar";
+    });
   }
   if (disabled) {
     config.rules[`avandar/${disabled}`] = "off";
