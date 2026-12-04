@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FIT_LABEL,
-  FIT_OBSTACLE,
+  makeFitLabel,
+  makeFitObstacle,
   renderUnderCollector,
 } from "../__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
@@ -15,9 +15,9 @@ test("invisible shapes do not clear earlier text", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
+        {makeFitLabel()}
         <TextFitObstacles>
-          <TextFitVisible isVisible={false}>{FIT_OBSTACLE}</TextFitVisible>
+          <TextFitVisible isVisible={false}>{makeFitObstacle()}</TextFitVisible>
         </TextFitObstacles>
       </>
     ),
@@ -31,9 +31,9 @@ test("visible shapes clear earlier text", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
+        {makeFitLabel()}
         <TextFitObstacles>
-          <TextFitVisible isVisible>{FIT_OBSTACLE}</TextFitVisible>
+          <TextFitVisible isVisible>{makeFitObstacle()}</TextFitVisible>
         </TextFitObstacles>
       </>
     ),
@@ -48,9 +48,9 @@ test("obstacle opt-in inside a hidden scope keeps shapes invisible", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
+        {makeFitLabel()}
         <TextFitVisible isVisible={false}>
-          <TextFitObstacles>{FIT_OBSTACLE}</TextFitObstacles>
+          <TextFitObstacles>{makeFitObstacle()}</TextFitObstacles>
         </TextFitVisible>
       </>
     ),

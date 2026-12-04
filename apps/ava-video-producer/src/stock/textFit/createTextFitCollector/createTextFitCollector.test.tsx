@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Text } from "../../graphics-common/Text";
 import {
-  FIT_LABEL,
-  FIT_OBSTACLE,
+  makeFitLabel,
+  makeFitObstacle,
   renderUnderCollector,
 } from "../__tests__/textFitTestHelpers";
 import { TextFitObstacles } from "../TextFitObstacles/TextFitObstacles";
@@ -15,8 +15,8 @@ test("a shape painted after text clears the text", () => {
     themeId: "figtree-studio",
     children: (
       <TextFitObstacles>
-        {FIT_LABEL}
-        {FIT_OBSTACLE}
+        {makeFitLabel()}
+        {makeFitObstacle()}
       </TextFitObstacles>
     ),
     collector,
@@ -30,8 +30,8 @@ test("a shape painted before text does not clear the text", () => {
     themeId: "figtree-studio",
     children: (
       <TextFitObstacles>
-        {FIT_OBSTACLE}
-        {FIT_LABEL}
+        {makeFitObstacle()}
+        {makeFitLabel()}
       </TextFitObstacles>
     ),
     collector,

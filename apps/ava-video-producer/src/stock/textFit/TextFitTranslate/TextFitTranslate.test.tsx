@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Text } from "../../graphics-common/Text";
 import {
-  FIT_LABEL,
-  FIT_OBSTACLE,
+  makeFitLabel,
+  makeFitObstacle,
   renderUnderCollector,
 } from "../__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
@@ -32,7 +32,7 @@ test("translated obstacles clear text at their translated position", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
+        {makeFitLabel()}
         <TextFitObstacles>
           <TextFitTranslate x={300} y={0}>
             <TextFitObstacle
@@ -58,7 +58,7 @@ test("translated text clears obstacles at its translated position", () => {
             Hello world
           </Text>
         </TextFitTranslate>
-        <TextFitObstacles>{FIT_OBSTACLE}</TextFitObstacles>
+        <TextFitObstacles>{makeFitObstacle()}</TextFitObstacles>
       </>
     ),
     collector,
@@ -72,7 +72,7 @@ test("obstacle opt-in inside a translation preserves the shifted position", () =
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
+        {makeFitLabel()}
         <TextFitTranslate x={300} y={0}>
           <TextFitObstacles>
             <TextFitObstacle

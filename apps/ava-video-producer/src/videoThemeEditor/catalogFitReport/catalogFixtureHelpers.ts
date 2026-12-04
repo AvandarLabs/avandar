@@ -1,5 +1,5 @@
-import { getOrInsertCacheEntry } from "../../stock/caching/getOrInsertCacheEntry";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
+import { getOrInsertCacheEntry } from "../../stock/caching/getOrInsertCacheEntry";
 import { stockEntry } from "../../stock/stockEntry";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";

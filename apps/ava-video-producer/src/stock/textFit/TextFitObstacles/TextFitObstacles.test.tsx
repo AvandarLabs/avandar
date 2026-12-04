@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FIT_LABEL,
-  FIT_OBSTACLE,
+  makeFitLabel,
+  makeFitObstacle,
   renderUnderCollector,
 } from "../__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
@@ -14,8 +14,8 @@ test("shapes are ignored outside the obstacle scope", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
-        {FIT_OBSTACLE}
+        {makeFitLabel()}
+        {makeFitObstacle()}
       </>
     ),
     collector,
@@ -28,8 +28,8 @@ test("shapes in the obstacle scope clear earlier text", () => {
     themeId: "figtree-studio",
     children: (
       <>
-        {FIT_LABEL}
-        <TextFitObstacles>{FIT_OBSTACLE}</TextFitObstacles>
+        {makeFitLabel()}
+        <TextFitObstacles>{makeFitObstacle()}</TextFitObstacles>
       </>
     ),
     collector,
