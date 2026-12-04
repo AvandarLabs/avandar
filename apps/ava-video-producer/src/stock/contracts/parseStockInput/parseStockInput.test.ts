@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { LEGACY_IDS } from "../../../../tests/fixtures/legacyStockIds";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../registry/stockContracts";
 import { STOCK_CATALOG, STOCK_IDS } from "../../stockEntry";
@@ -346,4 +350,35 @@ test("default-text paths exclude stable IDs, selection references and booleans",
   ].forEach((path) => {
     assert.equal(paths.has(JSON.stringify(path)), false);
   });
+});
+
+test("reuses the declared-slot report for the same theme and input", () => {
+  const theme = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    overrideIds: ["decision-fork"],
+  });
+  const capability = stockContracts["decision-fork"].textLayout!;
+  const original = capability.getSlots;
+  let calls = 0;
+  Object.assign(capability, {
+    getSlots: (options: Parameters<typeof original>[0]) => {
+      calls += 1;
+      return original(options);
+    },
+  });
+  try {
+    const input = structuredClone(CUSTOM_INPUT);
+    parseStockInput({ preset: "decision-fork", rawInput: input, theme });
+    parseStockInput({ preset: "decision-fork", rawInput: input, theme });
+    assert.equal(calls, 1);
+    parseStockInput({
+      preset: "decision-fork",
+      rawInput: input,
+      theme,
+      canvas: { width: 1200, height: 600 },
+    });
+    assert.equal(calls, 2);
+  } finally {
+    Object.assign(capability, { getSlots: original });
+  }
 });
