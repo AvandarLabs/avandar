@@ -35,19 +35,55 @@ A rule page states, in this order:
 
 | Rule | Catalog ID |
 | --- | --- |
+| [class-declarations](class-declarations.md) | avlint-ts-041 |
 | [component-props-name](component-props-name.md) | avlint-ts-010 |
 | [error-class-suffix](error-class-suffix.md) | avlint-ts-017 |
+| [explicit-any](explicit-any.md) | avlint-ts-025 |
+| [file-length](file-length.md) | avlint-common-007 |
+| [function-length](function-length.md) | avlint-common-006 |
+| [function-style](function-style.md) | avlint-ts-023 |
+| [handler-names](handler-names.md) | avlint-ts-021 |
+| [identifier-names](identifier-names.md) | avlint-common-008 |
+| [imperative-syntax](imperative-syntax.md) | avlint-common-009 |
 | [jsx-conditional-ternary](jsx-conditional-ternary.md) | avlint-ts-011 |
+| [module-boundary-types](module-boundary-types.md) | avlint-ts-030 |
 | [module-member-jsdoc](module-member-jsdoc.md) | avlint-ts-009 |
+| [named-exports](named-exports.md) | avlint-ts-020 |
 | [nested-arrow-function](nested-arrow-function.md) | avlint-ts-007 |
 | [no-function-body-doc-comments](no-function-body-doc-comments.md) | avlint-common-001 |
+| [object-type-style](object-type-style.md) | avlint-ts-024 |
+| [one-component-per-file](one-component-per-file.md) | avlint-ts-033 |
 | [optional-array-candidates](optional-array-candidates.md) | avlint-ts-014 |
 | [private-helper-prefix](private-helper-prefix.md) | avlint-ts-008 |
 | [property-helper-callbacks](property-helper-callbacks.md) | avlint-ts-012 |
 | [single-line-doc-comment](single-line-doc-comment.md) | avlint-common-002 |
 | [straight-line-object-construction](straight-line-object-construction.md) | avlint-ts-013 |
+| [test-assertions](test-assertions.md) | avlint-common-010 |
 | [test-dom-environment-directive](test-dom-environment-directive.md) | avlint-ts-059 |
 | [top-level-function-declaration](top-level-function-declaration.md) | avlint-ts-006 |
+
+The `avandar/collection-loops` rule links to
+[imperative-syntax](imperative-syntax.md).
+
+## Built-in rule codes
+
+Built-in Oxlint rules keep their own messages, which cannot link to a page.
+Find the page for a built-in diagnostic by the code Oxlint prints before its
+message, such as `eslint(max-lines)`:
+
+| Printed code | Configured as | Page | Catalog ID |
+| --- | --- | --- | --- |
+| `eslint(max-lines)` | `max-lines` | [file-length](file-length.md) | avlint-common-007 |
+| `eslint-js(max-lines)` | `eslint-js/max-lines` | [file-length](file-length.md) | avlint-common-007 |
+| `import(no-default-export)` | `import/no-default-export` | [named-exports](named-exports.md) | avlint-ts-020 |
+| `eslint(func-style)` | `func-style` | [function-style](function-style.md) | avlint-ts-023 |
+| `typescript(no-explicit-any)` | `typescript/no-explicit-any` | [explicit-any](explicit-any.md) | avlint-ts-025 |
+| `typescript(explicit-module-boundary-types)` | `typescript/explicit-module-boundary-types` | [module-boundary-types](module-boundary-types.md) | avlint-ts-030 |
+| `react(no-multi-comp)` | `react/no-multi-comp` | [one-component-per-file](one-component-per-file.md) | avlint-ts-033 |
+| `vitest(expect-expect)` | `vitest/expect-expect` | [test-assertions](test-assertions.md) | avlint-common-010 |
+
+`avandar/require-disable-reason` lists each of these rules in its `ruleNames`
+option, so disabling one needs a reason too.
 
 ## Rules without a page
 
