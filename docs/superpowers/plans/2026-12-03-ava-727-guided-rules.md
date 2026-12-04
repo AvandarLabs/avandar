@@ -51,8 +51,8 @@ PR #342 already removed the existing violations. This plan turns the rules on.
 | avlint-ts-024 | `type` over `interface` | `avandar/object-type-style` | `.d.ts` files, interfaces inside `declare global` or `declare module`, interfaces using the polymorphic `this` type | 2 |
 | avlint-ts-025 | No explicit `any` | Built-in `typescript/no-explicit-any` (already on) | None | 0 |
 | avlint-ts-030 | Explicit module-boundary types | Built-in `typescript/explicit-module-boundary-types` (already on, off for `.js`) | None | 0 |
-| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await` or `yield` (outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 13 |
-| avlint-ts-041 | Classes need a real constraint | `avandar/class-declarations` | Error subclasses, and classes extending a class imported from a third-party package | 0 |
+| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 13 |
+| avlint-ts-041 | Classes need a real constraint | `avandar/class-declarations` with a `firstPartySources` option listing the repo's path aliases | Error subclasses, classes extending a class imported from a third-party package, and ambient classes (`declare class`, `.d.ts`, `declare module`, `declare global`) | 0 |
 | avlint-ts-033 | One component per file | Built-in `react/no-multi-comp` with `ignoreStateless: false` | None | 0 |
 | avlint-common-010 | Tests assert something | Built-in `vitest/expect-expect` | Assertion helpers named `expect*`, `assert*`, `_expect*`, `_assert*` | 0 |
 
