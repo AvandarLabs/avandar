@@ -30,7 +30,7 @@ export function objectFilter<T extends UnknownObject>(
 ): T {
   const newObj = {} as T;
   /* oxlint-disable-next-line avandar/collection-loops --
-     Live `for...in` semantics in a shared primitive */
+     Avoids allocating a keys array for large objects */
   for (const key in obj) {
     if (Object.hasOwn(obj, key)) {
       if (filterFn(key, obj[key])) {

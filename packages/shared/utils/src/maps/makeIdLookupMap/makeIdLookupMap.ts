@@ -32,14 +32,12 @@ export function makeIdLookupMap<
   list: readonly T[],
   { key = "id" as IdKey }: { key?: IdKey } = {},
 ): Map<IdType, T> {
-  const map = new Map<IdType, T>();
-  /* oxlint-disable-next-line avandar/collection-loops --
-     Iterator semantics in a shared primitive */
-  for (const item of list) {
-    const id = String(key).includes(".")
-      ? (getValue(item, key) as IdType)
-      : (item[key as keyof T] as IdType);
-    map.set(id, item);
-  }
-  return map;
+  return new Map(
+    Array.from(list, (item): [IdType, T] => {
+      const id = String(key).includes(".")
+        ? (getValue(item, key) as IdType)
+        : (item[key as keyof T] as IdType);
+      return [id, item];
+    }),
+  );
 }

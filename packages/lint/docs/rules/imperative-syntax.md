@@ -106,6 +106,8 @@ reason names it:
   first would copy it.
 - **`for...in` semantics**, such as seeing inherited enumerable keys, in a
   shared object primitive.
+- **No keys array** in a shared object primitive, where `Object.keys` or
+  `Object.entries` would allocate an array on every call over large objects.
 - **Iterator semantics** in a shared primitive that accepts any iterable.
 - **Sparse-array awareness** together with early exit.
 

@@ -42,7 +42,7 @@ export function objectValuesMap<T extends UnknownObject, V>(
   // function that needs to avoid allocating a keys array when used on huge
   // arrays of objects.
   /* oxlint-disable-next-line avandar/collection-loops --
-     Live `for...in` semantics in a shared primitive */
+     Avoids allocating a keys array for large objects */
   for (const key in obj) {
     if (Object.hasOwn(obj, key)) {
       const mappedValue = fn(obj[key], key);

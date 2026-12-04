@@ -25,16 +25,15 @@ export function makeSet<
   if (hashFn === undefined && key === undefined) {
     return new Set(list as unknown as HashV[]);
   }
-  const outputSet = new Set<HashV>();
-  /* oxlint-disable-next-line avandar/collection-loops --
-     Iterator semantics in a shared primitive */
-  for (const item of list) {
-    const hashValue = key
-      ? (item[key] as HashV)
-      : hashFn
-        ? hashFn(item)
-        : (item as unknown as HashV);
-    outputSet.add(hashValue);
-  }
-  return outputSet;
+  // `Array.from` visits sparse slots as `undefined`, the same as the
+  // `new Set(list)` branch above.
+  return new Set(
+    Array.from(list, (item) => {
+      return key
+        ? (item[key] as HashV)
+        : hashFn
+          ? hashFn(item)
+          : (item as unknown as HashV);
+    }),
+  );
 }
