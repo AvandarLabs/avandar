@@ -1,56 +1,111 @@
-import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
+import { Text } from "../../../graphics-common/Text";
+import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ForkLabelLines } from "./ForkLabelLines";
-import { getForkLabelLayout } from "./getForkLabelLayout";
-import { getForkLabelSlot } from "./getForkLabelSlot";
+import { MeasuredForkLabel } from "./MeasuredForkLabel";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = {
+const GRAPHEME_SEGMENTER: Intl.Segmenter = new Intl.Segmenter(undefined, {
+  granularity: "grapheme",
+});
+/** Authored text, baseline and bounds for one fork label. */
+export type ForkLabelProps = {
   text: string;
   x: number;
   y: number;
-  /** The decision role. Explicit size keeps its authored pixel size. */
+  /**
+   * The decision type role; `size` overrides its size, for example in width
+   * tests.
+   */
   role?: "choice" | "question";
   size?: number;
   width?: number;
   fill?: string;
-  slotId?: string;
-  /** Local geometry for the collector measurement. */
   fit?: TextFitHint;
 };
-/**
- * Stable literal-spacing fork lines share pure measured layout with preflight.
- */
+function _append({ lines, text, width, size }: AppendOptions): string[] {
+  const candidate = `${lines.at(-1) ?? ""}${text}`;
+  return lines.length &&
+    getConservativeWidthFromText({
+      text: candidate.trimEnd(),
+      fontSize: size,
+    }) <= width
+    ? [...lines.slice(0, -1), candidate]
+    : [...lines, text];
+}
+function _wrap({
+  text,
+  width,
+  fontSize,
+}: Readonly<{
+  text: string;
+  width: number;
+  fontSize: number;
+}>): string[] {
+  const tokens = text.match(/\S+\s*|\s+/g) ?? [""];
+  return tokens.reduce<string[]>((result, token) => {
+    return getConservativeWidthFromText({ text: token.trimEnd(), fontSize }) >
+      width
+      ? Array.from(GRAPHEME_SEGMENTER.segment(token)).reduce(
+          (chunks, { segment }) => {
+            return _append({
+              lines: chunks,
+              text: segment,
+              width,
+              size: fontSize,
+            });
+          },
+          result,
+        )
+      : _append({ lines: result, text: token, width, size: fontSize });
+  }, []);
+}
+/** Stable, bounded SVG lines preserve every authored character. */
 export function ForkLabel({
+  text,
+  x,
+  y,
   role = "choice",
   size,
   width = 168,
   fill,
-  ...labelProps
-}: Readonly<Props>): ReactNode {
+  fit,
+}: Readonly<ForkLabelProps>): ReactNode {
   const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
   const fontSize = size ?? roleStyle.fontSize;
   const { lineGap } = GraphicThemeHooks.useGraphicProps({
     name: "DecisionFork",
     props: {},
   });
-  const collector = useTextFitCollector();
-  const options = { ...labelProps, role, fontSize, width, lineGap, roleStyle };
-  const reported = collector?.report(getForkLabelSlot(options));
-  if (reported && !reported.ok) {
-    return null;
-  }
-  const fitted = reported?.value ?? getForkLabelLayout(options);
-  return (
-    <g aria-label={labelProps.text}>
-      <ForkLabelLines
-        fitted={fitted}
-        role={role}
-        roleStyle={roleStyle}
-        fill={fill}
-        slotId={labelProps.slotId}
+  if (VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated") {
+    return (
+      <MeasuredForkLabel
+        {...{ text, x, y, role, width, fill, fit, fontSize, lineGap }}
       />
+    );
+  }
+  const lines = _wrap({ text, width, fontSize });
+  return (
+    <g aria-label={text}>
+      {lines.map((line, index) => {
+        return (
+          // prettier-ignore
+          // Wrapped text uses fixed line slots within one fork
+          // label. Duplicate lines carry no independent state.
+          // react-doctor-disable-next-line no-array-index-as-key
+          <Text key={index} role={role} x={x} y={y + index * (fontSize + lineGap)} fittedSize={fontSize} anchor="middle" fill={fill} fit={{ ...fit, width, classicValidation: { policy: "width-only" } }}>
+            {line}
+          </Text>
+        );
+      })}
     </g>
   );
 }
+/** Inputs for append. */
+type AppendOptions = {
+  lines: readonly string[];
+  text: string;
+  width: number;
+  size: number;
+};

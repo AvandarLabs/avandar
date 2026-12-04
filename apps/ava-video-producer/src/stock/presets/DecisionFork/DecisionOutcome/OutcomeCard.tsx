@@ -1,6 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DECISION_GEOMETRY } from "../decisionGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,6 +8,9 @@ type Props = {
   stroke: string;
   strokeOpacity?: number;
 };
+/** The card's authored dimensions shared with its text budget. */
+export const OUTCOME_CARD = { y: 424, width: 208, height: 94 } as const;
+
 /** The outcome card's outline, drawn once plain and once in the accent. */
 export function OutcomeCard({
   x,
@@ -23,10 +25,8 @@ export function OutcomeCard({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <StockRect
-      x={x - DECISION_GEOMETRY.outcome.halfWidth}
-      y={DECISION_GEOMETRY.outcome.top}
-      width={DECISION_GEOMETRY.outcome.width}
-      height={DECISION_GEOMETRY.outcome.height}
+      x={x - OUTCOME_CARD.width / 2}
+      {...OUTCOME_CARD}
       rx={scales.corner(style.outcomeRadius)}
       fill={fill}
       stroke={stroke}

@@ -1,9 +1,7 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DECISION_GEOMETRY, DECISION_TIMING } from "../decisionGeometry";
-import { getDecisionCardFit } from "../decisionTextFitHelpers";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
+import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
 
@@ -18,7 +16,6 @@ type Props = {
   frame: Readonly<ParentProps>["frame"];
   index: Readonly<ParentProps>["index"];
   accent: Readonly<ParentProps>["accent"];
-  isSelected: Readonly<ParentProps>["isSelected"];
   style: ReturnType<
     typeof GraphicThemeHooks.useGraphicProps<
       "DecisionFork",
@@ -32,40 +29,32 @@ type Props = {
 
 /** Renders the decision condition arrive in authored paint order. */
 export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
+  const box = { x: options.x - 96, y: 302, width: 192, height: 72 };
+  const inset = options.scales.stroke(options.style.conditionStrokeWidth) / 2;
   return (
-    <Arrive
-      frame={options.frame}
-      at={DECISION_TIMING.conditionArrival}
-      index={options.index}
-    >
+    <Arrive frame={options.frame} at={20} index={options.index}>
       <StockRect
-        x={options.x - DECISION_GEOMETRY.condition.halfWidth}
-        y={DECISION_GEOMETRY.condition.top}
-        width={DECISION_GEOMETRY.condition.width}
-        height={DECISION_GEOMETRY.condition.height}
+        {...box}
         rx={options.scales.corner(options.style.conditionRadius)}
         fill={options.color.ground}
       />
       <ForkLabel
-        slotId={`branches.${options.index}.condition`}
-        fit={getDecisionCardFit({
-          theme,
-          index: options.index,
-          x: options.x,
-          isSelected: options.isSelected,
-          kind: "condition",
-        })}
         text={options.branch.condition}
         x={options.x}
-        y={DECISION_GEOMETRY.condition.baseline}
-        width={DECISION_GEOMETRY.condition.wrapWidth}
+        y={321}
+        fit={{
+          slotId: `branches.${options.index}.condition`,
+          fieldPath: ["branches", options.index, "condition"],
+          bounds: {
+            x: box.x + inset,
+            y: box.y + inset,
+            width: box.width - 2 * inset,
+            height: box.height - 2 * inset,
+          },
+        }}
       />
       <StockRect
-        x={options.x - DECISION_GEOMETRY.condition.halfWidth}
-        y={DECISION_GEOMETRY.condition.top}
-        width={DECISION_GEOMETRY.condition.width}
-        height={DECISION_GEOMETRY.condition.height}
+        {...box}
         rx={options.scales.corner(options.style.conditionRadius)}
         fill="none"
         stroke={options.accent}
