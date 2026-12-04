@@ -95,9 +95,7 @@ function _findMatchingRoute(options: {
     const parsedPathParams = parseURLPathParams({
       pattern: `/${functionName}${handler.state.path}`,
       url: request.url,
-      /* oxlint-disable-next-line typescript/no-explicit-any --
-         No-op cast: `parseURLPathParams` already accepts this schema */
-      paramSchema: handler.state.pathParamsSchema as any,
+      paramSchema: handler.state.pathParamsSchema,
     });
     if (!parsedPathParams.success) {
       return undefined;

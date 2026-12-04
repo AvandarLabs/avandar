@@ -55,9 +55,7 @@ function _applyFiltersToSupabaseQuery<
     objectEntries(filter).forEach(([operator, value]) => {
       match(operator as FilterOperator)
         .with("eq", () => {
-          /* oxlint-disable-next-line typescript/no-explicit-any --
-             No-op cast: Postgrest's `eq` already accepts this value */
-          newQuery = query.eq(String(column), value as any);
+          newQuery = query.eq(String(column), value);
         })
         .with("in", () => {
           /* oxlint-disable-next-line typescript/no-explicit-any --
@@ -196,9 +194,7 @@ async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>(
   const { data } = await ctx.dbClient
     .from(ctx.tableName)
     .select("*")
-    /* oxlint-disable-next-line typescript/no-explicit-any --
-       No-op cast: Postgrest's `eq` already accepts this key */
-    .eq(ctx.dbTablePrimaryKey, id as any)
+    .eq(ctx.dbTablePrimaryKey, id)
     .maybeSingle<M["DBRead"]>()
     .throwOnError();
   return data ?? undefined;
@@ -231,9 +227,7 @@ async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>(
     /* oxlint-disable-next-line typescript/no-explicit-any --
        Postgrest cannot match a generic `DBUpdate` to the update type */
     .update(params.data as any)
-    /* oxlint-disable-next-line typescript/no-explicit-any --
-       No-op cast: Postgrest's `eq` already accepts this key */
-    .eq(ctx.dbTablePrimaryKey, params.id as any)
+    .eq(ctx.dbTablePrimaryKey, params.id)
     .select()
     .single<M["DBRead"]>()
     .throwOnError();
@@ -270,18 +264,14 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        /* oxlint-disable-next-line typescript/no-explicit-any --
-           No-op cast: Postgrest's `eq` already accepts this key */
-        .eq(ctx.dbTablePrimaryKey, params.id as any)
+        .eq(ctx.dbTablePrimaryKey, params.id)
         .throwOnError();
     },
     bulkDelete: async (params) => {
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        /* oxlint-disable-next-line typescript/no-explicit-any --
-           No-op cast: Postgrest's `in` already accepts these keys */
-        .in(ctx.dbTablePrimaryKey, params.ids as any)
+        .in(ctx.dbTablePrimaryKey, params.ids)
         .throwOnError();
     },
   };
