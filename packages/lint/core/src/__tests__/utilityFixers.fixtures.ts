@@ -1,4 +1,3 @@
-import { runProcess } from "./runProcess";
 import {
   mkdirSync,
   mkdtempSync,
@@ -13,6 +12,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, expect } from "vitest";
 import { runCli } from "../cli/cliHelpers";
+import { runProcess } from "./runProcess";
 import type { collectCoverage } from "../cli/coverageHelpers";
 
 /** Inputs consumed by fixUtilitySource. */

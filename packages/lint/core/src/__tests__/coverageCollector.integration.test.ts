@@ -1,4 +1,3 @@
-import { runProcess } from "./runProcess";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,6 +11,7 @@ import {
   createCoverageDirectory as _createDirectory,
   COVERAGE_CATALOG as catalog,
 } from "./coverage.fixtures";
+import { runProcess } from "./runProcess";
 
 /** Coverage claims require engine evidence for every file and capability. */
 describe("coverage", () => {

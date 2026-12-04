@@ -21,12 +21,12 @@ function _source({
 
 it("repairs typed candidates with the existing helper and preserves null, zero and order", async () => {
   const source = _source({ body: `${GUARD}\n  return result;` });
-  expect(
-    await getUtilityTypeDiagnosticsFromSource({ source: source }),
-  ).toEqual({
-    status: 0,
-    diagnostics: "",
-  });
+  expect(await getUtilityTypeDiagnosticsFromSource({ source: source })).toEqual(
+    {
+      status: 0,
+      diagnostics: "",
+    },
+  );
   const fixed = (await fixUtilitySource({ source: source })).fixed;
   expect(fixed).toContain("return first !== undefined ? [first] : [];");
   expect(await getUtilityTypeDiagnosticsFromSource({ source: fixed })).toEqual({
@@ -142,7 +142,7 @@ it.each([
 
 it("retains JavaScript candidates even with the existing helper and multiline guard", async () => {
   const source = `${PREFIX}export function build(first) {\n  const result = [];\n  ${GUARD}\n  return result;\n}`;
-  expect((await fixUtilitySource({ source: source, extension: "js" })).fixed).toBe(
-    source,
-  );
+  expect(
+    (await fixUtilitySource({ source: source, extension: "js" })).fixed,
+  ).toBe(source);
 });

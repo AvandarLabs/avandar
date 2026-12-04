@@ -46,7 +46,8 @@ it("leaves unbraced optional guards outside both ordinary root passes", async ()
     "  return values;",
     "}",
   ].join("\n");
-  const fixed = (await _fix({ source: source, extension: "ts", root: true })).fixed;
+  const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+    .fixed;
   expect(fixed).toContain("const values: number[] = [];");
   expect(fixed).toContain("{values.push(first);}");
 });
@@ -73,9 +74,9 @@ it("keeps optional candidate lines within the real root line limit", async () =>
     "  return values;",
     "}",
   ].join("\n");
-  expect((await _fix({ source: source, extension: "ts", root: true })).fixed).not.toBe(
-    source,
-  );
+  expect(
+    (await _fix({ source: source, extension: "ts", root: true })).fixed,
+  ).not.toBe(source);
 });
 
 it("preserves unknown-parameter narrowing that the generic helper cannot express", async () => {
@@ -114,12 +115,14 @@ it.each(["let", "var"])(
     expect(
       (await _fix({ source: source, extension: "ts", root: true })).fixed,
     ).toContain("return first !== undefined ? [first] : [];");
-    const disabled = (await _fix({
-      source: source,
-      extension: "ts",
-      root: true,
-      disabled: "optional-array-candidates",
-    })).fixed;
+    const disabled = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: "optional-array-candidates",
+      })
+    ).fixed;
     expect(disabled).toContain("const values: number[] = [];");
     expect(disabled).toContain("values.push(first);");
     expect(disabled).not.toContain("? [first] : []");

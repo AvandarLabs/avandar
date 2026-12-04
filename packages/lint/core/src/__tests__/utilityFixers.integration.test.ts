@@ -55,8 +55,14 @@ it.each(SAFE)(
     });
     const source = SOURCES[index]!;
     expect(
-      (await _fix({ source: source, extension: "ts", root: false, disabled: name }))
-        .fixed,
+      (
+        await _fix({
+          source: source,
+          extension: "ts",
+          root: false,
+          disabled: name,
+        })
+      ).fixed,
     ).toBe(source);
   },
 );
@@ -65,12 +71,15 @@ it.each([
   'import * as utilities from "@avandar/utils";',
   'import "@avandar/utils";',
   'import { prop as pick } from "@avandar/utils";',
-])("preserves root import behavior and idempotence: %s", async (declaration) => {
-  const source = `${declaration}\nexport const mapped = [{ id: 1 }].map(function(row) {\n  return row.id;\n});`;
-  expect((await _fix({ source: source, extension: "ts", root: true })).fixed).not.toBe(
-    source,
-  );
-});
+])(
+  "preserves root import behavior and idempotence: %s",
+  async (declaration) => {
+    const source = `${declaration}\nexport const mapped = [{ id: 1 }].map(function(row) {\n  return row.id;\n});`;
+    expect(
+      (await _fix({ source: source, extension: "ts", root: true })).fixed,
+    ).not.toBe(source);
+  },
+);
 
 it.each([true, false])(
   "preserves missing-import refusal after an existing-helper root repair, enabled %s",
@@ -94,12 +103,14 @@ it.each([true, false])(
       "  return values;",
       "}",
     ].join("\n");
-    const fixed = (await _fix({
-      source: source,
-      extension: "ts",
-      root: true,
-      disabled: enabled ? undefined : "optional-array-candidates",
-    })).fixed;
+    const fixed = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: enabled ? undefined : "optional-array-candidates",
+      })
+    ).fixed;
     expect(fixed).toContain(".map(function(row)");
     expect(fixed).not.toContain(".map(prop(");
     expect(fixed.includes("return [first, second].filter(isDefined);")).toBe(
@@ -117,9 +128,9 @@ it("keeps a type-only helper use outside competing native import repairs", async
     "  return row.id;",
     "});",
   ].join("\n");
-  expect((await _fix({ source: source, extension: "ts", root: true })).fixed).toContain(
-    ".map(function(row)",
-  );
+  expect(
+    (await _fix({ source: source, extension: "ts", root: true })).fixed,
+  ).toContain(".map(function(row)");
 });
 
 it("keeps constructed object lines within the real root line limit", async () => {
@@ -133,9 +144,9 @@ it("keeps constructed object lines within the real root line limit", async () =>
     "  return values;",
     "}",
   ].join("\n");
-  expect((await _fix({ source: source, extension: "ts", root: true })).fixed).not.toBe(
-    source,
-  );
+  expect(
+    (await _fix({ source: source, extension: "ts", root: true })).fixed,
+  ).not.toBe(source);
 });
 
 it("preserves literal-row map and strict-equality results with actual helpers", async () => {
@@ -169,12 +180,14 @@ it.each(["let", "var"])(
     expect(
       (await _fix({ source: source, extension: "ts", root: true })).fixed,
     ).toContain("return { count: 2 };");
-    const disabled = (await _fix({
-      source: source,
-      extension: "ts",
-      root: true,
-      disabled: "straight-line-object-construction",
-    })).fixed;
+    const disabled = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: "straight-line-object-construction",
+      })
+    ).fixed;
     expect(disabled).toContain("const values = { count: 0 };");
     expect(disabled).toContain("values.count = 2;");
   },
@@ -222,7 +235,8 @@ it.each([
       status: 0,
       diagnostics: "",
     });
-    const fixed = (await _fix({ source: source, extension: "ts", root: true })).fixed;
+    const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+      .fixed;
     expect(fixed).toContain("return first !== undefined ? [first] : [];");
     expect(await _getTypeDiagnostics({ source: fixed })).toEqual({
       status: 0,

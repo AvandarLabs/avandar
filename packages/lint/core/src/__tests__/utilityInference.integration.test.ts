@@ -29,9 +29,12 @@ it.each([
   `${IMPORT}export const result = [{ id: 1 }].map(function(row): number { return row.id; });`,
   `${IMPORT}export const result = [{ id: 1 }].map(function<T>(row: T) { return row.id; });`,
   `${IMPORT}export function build(undefined: number, first: number) { const result = []; if (first !== undefined) {\n  result.push(first);\n} return result; }`,
-])("keeps unsupported TS type and shadow contracts unchanged: %s", async (source) => {
-  expect((await _fix({ source: source })).fixed).toBe(source);
-});
+])(
+  "keeps unsupported TS type and shadow contracts unchanged: %s",
+  async (source) => {
+    expect((await _fix({ source: source })).fixed).toBe(source);
+  },
+);
 
 it("preserves literal-union array return inference", async () => {
   const source = [
@@ -52,7 +55,8 @@ it("preserves literal-union array return inference", async () => {
     status: 0,
     diagnostics: "",
   });
-  const fixed = (await _fix({ source: source, extension: "ts", root: true })).fixed;
+  const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+    .fixed;
   expect(fixed).not.toBe(source);
   expect(await _getTypeDiagnostics({ source: fixed })).toEqual({
     status: 0,
@@ -148,19 +152,21 @@ it.each(["local", "imported", "interface"])(
       "export const response = build(1);",
       "response.push(undefined);",
     ].join("\n");
-    expect(
-      await _getTypeDiagnostics({ source: source, files: files }),
-    ).toEqual({
-      status: 0,
-      diagnostics: "",
-    });
-    const fixed = (await _fix({
-      source: source,
-      extension: "ts",
-      root: false,
-      disabled: undefined,
-      files: files,
-    })).fixed;
+    expect(await _getTypeDiagnostics({ source: source, files: files })).toEqual(
+      {
+        status: 0,
+        diagnostics: "",
+      },
+    );
+    const fixed = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: false,
+        disabled: undefined,
+        files: files,
+      })
+    ).fixed;
     expect(await _getTypeDiagnostics({ source: fixed, files: files })).toEqual({
       status: 0,
       diagnostics: "",
@@ -220,20 +226,22 @@ it.each(["local", "imported", "value"])(
       "  return values;",
       "}",
     ].join("\n");
+    expect(await _getTypeDiagnostics({ source: source, files: files })).toEqual(
+      {
+        status: 0,
+        diagnostics: "",
+      },
+    );
     expect(
-      await _getTypeDiagnostics({ source: source, files: files }),
-    ).toEqual({
-      status: 0,
-      diagnostics: "",
-    });
-    expect(
-      (await _fix({
-        source: source,
-        extension: "ts",
-        root: false,
-        disabled: undefined,
-        files: files,
-      })).fixed,
+      (
+        await _fix({
+          source: source,
+          extension: "ts",
+          root: false,
+          disabled: undefined,
+          files: files,
+        })
+      ).fixed,
     ).toBe(source);
   },
 );
@@ -255,22 +263,26 @@ it("review R2 stays refused after native Array<T> normalization", async () => {
     "}",
     "export const response = build(1);",
   ].join("\n");
-  const native = (await _fix({
-    source: source,
-    extension: "ts",
-    root: true,
-    disabled: "optional-array-candidates",
-    files: files,
-  })).fixed;
-  expect(native).toContain("const values: number[] = [];");
-  expect(native).toContain("import type { Array }");
-  expect(
-    (await _fix({
+  const native = (
+    await _fix({
       source: source,
       extension: "ts",
       root: true,
-      disabled: undefined,
+      disabled: "optional-array-candidates",
       files: files,
-    })).fixed,
+    })
+  ).fixed;
+  expect(native).toContain("const values: number[] = [];");
+  expect(native).toContain("import type { Array }");
+  expect(
+    (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: undefined,
+        files: files,
+      })
+    ).fixed,
   ).toBe(native);
 });

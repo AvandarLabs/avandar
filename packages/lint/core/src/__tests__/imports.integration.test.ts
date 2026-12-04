@@ -1,27 +1,24 @@
-import { runProcess } from "./runProcess";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { installPublicPackages } from "./publicPackages.fixtures";
+import { runProcess } from "./runProcess";
 
 /** Source and tarball exports must both remain usable by actual consumers. */
 it("repairs function comments through the source export without a build", async () => {
   const source = "function load() {\n  /* Read once. */\n  console.log(1);\n}";
-  const result = await runProcess(
-    process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      `import plugin from '@avandar/lint-typescript/oxlint';
+  const result = await runProcess(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `import plugin from '@avandar/lint-typescript/oxlint';
        import { Linter } from 'eslint';
        const result = new Linter().verifyAndFix(${JSON.stringify(source)}, [{
          plugins: { avandar: plugin },
          rules: { 'avandar/function-body-line-comments': 'error' }
        }]);
        console.log(JSON.stringify(result.output));`,
-    ],
-  );
+  ]);
   expect(result.status, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toBe(
     "function load() {\n  // Read once.\n  console.log(1);\n}",
@@ -29,18 +26,15 @@ it("repairs function comments through the source export without a build", async 
 });
 
 it("repairs CSS comments through the source export without a build", async () => {
-  const result = await runProcess(
-    process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      `import plugins from "@avandar/lint-css/stylelint";
+  const result = await runProcess(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `import plugins from "@avandar/lint-css/stylelint";
        import stylelint from "stylelint";
        const result = await stylelint.lint({code: "/*Read once.*/\\n", fix: true,
          config: { plugins, rules: { "avandar/canonical-block-comments": true } }});
        console.log(JSON.stringify(result.code));`,
-    ],
-  );
+  ]);
   expect(result.status, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toBe("/* Read once. */\n");
 });

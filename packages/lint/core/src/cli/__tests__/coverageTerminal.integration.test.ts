@@ -1,7 +1,7 @@
-import { runProcess } from "../../__tests__/runProcess";
-import type { ProcessResult } from "../../__tests__/runProcess";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
+import type { ProcessResult } from "../../__tests__/runProcess";
 
 const TERMINAL_CAPTURE_SCRIPT = `
 import os, pty, select, signal, sys, time
@@ -61,15 +61,18 @@ async function _runTerminalCommand(
 it.each([
   ["coverage", "../../../src/cli/cliHelpers.ts"],
   ["benchmark", "../../../../../../scripts/lint-benchmark/benchmarkLint.mjs"],
-])("colors %s help on a capable terminal", async (_name: string, path: string) => {
-  const result = await _runTerminalCommand({
-    path: resolve(import.meta.dirname, path),
-    args: ["--help"],
-  });
-  expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain("Usage");
-  expect(result.stdout).toContain("\u001b[");
-});
+])(
+  "colors %s help on a capable terminal",
+  async (_name: string, path: string) => {
+    const result = await _runTerminalCommand({
+      path: resolve(import.meta.dirname, path),
+      args: ["--help"],
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Usage");
+    expect(result.stdout).toContain("\u001b[");
+  },
+);
 
 it.each([
   ["NO_COLOR", { NO_COLOR: "1", TERM: "xterm-256color" }],

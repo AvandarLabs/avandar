@@ -1,4 +1,3 @@
-import { runProcess } from "../../__tests__/runProcess";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
@@ -265,9 +265,12 @@ it.each([
   `/** ${"a".repeat(73)} */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`,
   `/**\n * ${"a".repeat(77)}\n */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`,
   `/**\n * ${"a".repeat(77)}\n */\nconst LIMIT = 1;\nexport const Reader = {\n\tLIMIT,\n};\n`,
-])("review boundaries remain unchanged through root fixes %s", async (source) => {
-  expect(await _fix({ source: source })).toBe(source);
-});
+])(
+  "review boundaries remain unchanged through root fixes %s",
+  async (source) => {
+    expect(await _fix({ source: source })).toBe(source);
+  },
+);
 
 it("review width boundary permits an exact 80-column single-line move", async () => {
   const source = `/** ${"a".repeat(71)} */\nconst LIMIT = 1;\nexport const Reader = {\n  LIMIT,\n};\n`;

@@ -1,4 +1,3 @@
-import { runProcess } from "../../__tests__/runProcess";
 import {
   mkdirSync,
   mkdtempSync,
@@ -12,6 +11,7 @@ import { join, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, expect } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 

@@ -1,7 +1,7 @@
-import { runProcess } from "../../__tests__/runProcess";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   assertSuppressionHandoff,
   buildNativeSourceFromSuppression,

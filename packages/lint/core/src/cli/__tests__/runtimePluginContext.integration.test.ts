@@ -1,4 +1,3 @@
-import { runProcess } from "../../__tests__/runProcess";
 import {
   existsSync,
   mkdirSync,
@@ -15,6 +14,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 import { installPublicPackages } from "../../__tests__/publicPackages.fixtures";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   ORIGINAL,
   ROOT,

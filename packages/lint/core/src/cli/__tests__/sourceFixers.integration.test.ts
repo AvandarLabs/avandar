@@ -204,9 +204,12 @@ it.each([
   "export {}; function read(value: number): number; function read(value: number) { return value; } read(1);",
   "export {}; const _read = () => 1; type Read = typeof _read; _read();",
   "export {}; class Reader extends Base { method() { const _read = () => super.method(); return _read(); } }",
-])("preserves unsupported TypeScript function contracts: %s", async (source) => {
-  expect(await fixSource({ source: source })).toBe(source);
-});
+])(
+  "preserves unsupported TypeScript function contracts: %s",
+  async (source) => {
+    expect(await fixSource({ source: source })).toBe(source);
+  },
+);
 
 it.each([
   [
@@ -225,9 +228,9 @@ it.each([
     "export {}; function load() { const read = () => { return 1; }; return read(); }",
   ],
 ])("applies only enabled source rules %j", async (rules, source, output) => {
-  expect(await fixSource({ source: source, extension: "ts", rules: rules })).toBe(
-    output,
-  );
+  expect(
+    await fixSource({ source: source, extension: "ts", rules: rules }),
+  ).toBe(output);
 });
 
 it("preserves typed signatures in the supported direct-call subset", async () => {

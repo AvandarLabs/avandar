@@ -1,4 +1,3 @@
-import { runProcess } from "../../__tests__/runProcess";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -6,6 +5,7 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createCoverageDirectory as _createDirectory } from "../../__tests__/coverage.fixtures";
 import { createNativeRepository } from "../../__tests__/nativeProof.fixtures";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli, runCoverageWizard } from "../cliHelpers";
 import type { PromptIo } from "@avandar/acclimate";
 

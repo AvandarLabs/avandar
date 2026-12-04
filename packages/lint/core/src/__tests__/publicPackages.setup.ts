@@ -43,7 +43,11 @@ function _packPackage({
   symlinkSync(join(original, "node_modules"), join(target, "node_modules"));
   // Run tsup directly: `pnpm build` can install the throwaway workspace, and
   // its node_modules symlinks write that install over the real checkout's.
-  _run({ command: join(target, "node_modules/.bin/tsup"), args: [], cwd: target });
+  _run({
+    command: join(target, "node_modules/.bin/tsup"),
+    args: [],
+    cwd: target,
+  });
   const packed = join(directory, "packed", name);
   mkdirSync(packed, { recursive: true });
   _run({
