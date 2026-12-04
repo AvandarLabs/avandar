@@ -33,7 +33,9 @@ test("superseding a catalog revision terminates its worker and ignores stale pro
       workers.push(worker);
       return worker as unknown as Worker;
     },
-    onUpdate: (snapshot) => updates.push(snapshot.revision),
+    onUpdate: (snapshot) => {
+      return updates.push(snapshot.revision);
+    },
   });
   runner.start({ revision: "a", fixtures });
   runner.start({ revision: "b", fixtures });

@@ -42,11 +42,12 @@ export function getStockRequestTextFitReport(
         source: outerSource,
         preset: request.preset,
         slots: evaluation.fontSlots ?? [],
-        calculate: () =>
-          getFontDependenciesFromStockSource({
+        calculate: () => {
+          return getFontDependenciesFromStockSource({
             source: outerSource,
             request: evaluation.normalizedRequest ?? request,
-          }).filmFontSignature,
+          }).filmFontSignature;
+        },
       });
   return {
     ok: evaluation.issues.length === 0,

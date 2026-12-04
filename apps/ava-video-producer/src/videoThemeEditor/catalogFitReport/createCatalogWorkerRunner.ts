@@ -6,7 +6,7 @@ import type {
   CatalogFitSnapshot,
 } from "./catalogFitReport.types";
 
-/** Runs serializable catalog fixtures in a disposable worker, with a local fallback. */
+/** Runs catalog fixtures in a worker, with a local fallback. */
 export function createCatalogWorkerRunner(
   options: Readonly<{
     onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
@@ -43,13 +43,17 @@ export function createCatalogWorkerRunner(
   return {
     start: ({ revision, fixtures }) => {
       cancel();
-      const descriptors = fixtures.map((fixture) => ({
-        id: fixture.id,
-        options: getCatalogFixtureOptions(fixture),
-      }));
+      const descriptors = fixtures.map((fixture) => {
+        return {
+          id: fixture.id,
+          options: getCatalogFixtureOptions(fixture),
+        };
+      });
       if (
         (!options.createWorker && typeof Worker === "undefined") ||
-        descriptors.some((entry) => !entry.options)
+        descriptors.some((entry) => {
+          return !entry.options;
+        })
       ) {
         snapshot = fallback.start({ revision, fixtures });
         return snapshot;
@@ -64,7 +68,9 @@ export function createCatalogWorkerRunner(
         failedExamples: [],
         isComplete: fixtures.length === 0,
       };
-      if (!fixtures.length) return snapshot;
+      if (!fixtures.length) {
+        return snapshot;
+      }
       const activeToken = token;
       worker =
         options.createWorker?.() ??
@@ -72,7 +78,9 @@ export function createCatalogWorkerRunner(
           type: "module",
         });
       worker.onmessage = (event: MessageEvent<CatalogFitSnapshot>) => {
-        if (activeToken !== token || event.data.revision !== revision) return;
+        if (activeToken !== token || event.data.revision !== revision) {
+          return;
+        }
         snapshot = event.data;
         options.onUpdate(snapshot);
       };
@@ -84,7 +92,11 @@ export function createCatalogWorkerRunner(
       return snapshot;
     },
     cancel,
-    getSnapshot: () => snapshot,
-    getPendingJobCount: () => snapshot.pending,
+    getSnapshot: () => {
+      return snapshot;
+    },
+    getPendingJobCount: () => {
+      return snapshot.pending;
+    },
   };
 }

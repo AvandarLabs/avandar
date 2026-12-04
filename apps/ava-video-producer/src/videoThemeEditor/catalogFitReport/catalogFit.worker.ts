@@ -12,13 +12,17 @@ self.onmessage = (
   const { revision, descriptors, chunkSize } = event.data;
   const runner = createCatalogFitRunner({
     chunkSize,
-    onUpdate: (snapshot) => self.postMessage(snapshot),
+    onUpdate: (snapshot) => {
+      return self.postMessage(snapshot);
+    },
   });
   runner.start({
     revision,
-    fixtures: descriptors.map(({ id, options }) => ({
-      ...makeCatalogFixtureCheck(options),
-      id,
-    })),
+    fixtures: descriptors.map(({ id, options }) => {
+      return {
+        ...makeCatalogFixtureCheck(options),
+        id,
+      };
+    }),
   });
 };

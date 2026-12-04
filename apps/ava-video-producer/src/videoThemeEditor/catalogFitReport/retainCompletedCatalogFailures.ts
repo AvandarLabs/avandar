@@ -3,7 +3,7 @@ import type {
   CatalogFitSnapshot,
 } from "./catalogFitReport.types";
 
-/** Keeps editor failures stable across progress and equivalent completed runs. */
+/** Keeps failures stable across progress and equivalent completed runs. */
 export function retainCompletedCatalogFailures(
   previous: readonly CatalogFitFailure[],
   snapshot: Readonly<CatalogFitSnapshot>,
@@ -12,7 +12,8 @@ export function retainCompletedCatalogFailures(
     !snapshot.isComplete ||
     !snapshot.revision ||
     JSON.stringify(previous) === JSON.stringify(snapshot.failedExamples)
-  )
+  ) {
     return previous;
+  }
   return snapshot.failedExamples;
 }

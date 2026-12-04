@@ -16,14 +16,15 @@ test("fixtures reuse their preset snapshot within one revision only", () => {
     },
   });
   try {
-    const create = (revision: string) =>
-      makeCatalogFitFixturesFromContracts({
+    const create = (revision: string) => {
+      return makeCatalogFitFixturesFromContracts({
         library: BUILT_IN_VIDEO_THEMES,
         themeId: "classic",
         draft: EMPTY_THEME_DRAFT,
         revision,
         contracts: { "decision-fork": stockContracts["decision-fork"] },
       });
+    };
     const fixtures = create("one");
     fixtures[0].check();
     fixtures[1].check();
@@ -38,7 +39,9 @@ test("fixtures reuse their preset snapshot within one revision only", () => {
 test("font signatures are reused only for matching slot identities and sources", () => {
   const source = {};
   let calls = 0;
-  const calculate = () => String(++calls);
+  const calculate = () => {
+    return String(++calls);
+  };
   const slots = [
     {
       slotId: "first",
@@ -47,13 +50,14 @@ test("font signatures are reused only for matching slot identities and sources",
       role: { fontId: "inter" },
     },
   ];
-  const get = (value: typeof slots, theme: object = source) =>
-    getCachedStockFontSignature({
+  const get = (value: typeof slots, theme: object = source) => {
+    return getCachedStockFontSignature({
       source: theme,
       preset: "example",
       slots: value,
       calculate,
     });
+  };
   assert.equal(get(slots), "1");
   assert.equal(get(structuredClone(slots)), "1");
   assert.equal(get([{ ...slots[0], slotId: "other" }]), "2");

@@ -95,7 +95,9 @@ export function copyCatalogFixtureWithId(
 ): CatalogFitFixture {
   const copy = { ...fixture, id };
   const options = FIXTURE_OPTIONS.get(fixture);
-  if (options) FIXTURE_OPTIONS.set(copy, options);
+  if (options) {
+    FIXTURE_OPTIONS.set(copy, options);
+  }
   return copy;
 }
 

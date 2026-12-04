@@ -84,7 +84,8 @@ export function parseStockInput({
       reports = new Map();
       inputs.set(rawInput, reports);
     }
-    const key = JSON.stringify([preset, canvas.width, canvas.height, parsed.data]);
+    const canvasSize = [canvas.width, canvas.height];
+    const key = JSON.stringify([preset, canvasSize, parsed.data]);
     let report = reports?.get(key);
     if (!report) {
       report = getTextFitReportFromContent({

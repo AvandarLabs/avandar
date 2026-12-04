@@ -87,8 +87,9 @@ export function ThemePanelFitReport({
     hasCapabilityIssues: gallery.hasIssues,
   });
   useEffect(() => {
-    if (catalogReport.isComplete && catalogReport.revision)
+    if (catalogReport.isComplete && catalogReport.revision) {
       onCatalogComplete(catalogReport);
+    }
   }, [catalogReport, onCatalogComplete]);
   const savePolicy = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: gallery.hasIssues,

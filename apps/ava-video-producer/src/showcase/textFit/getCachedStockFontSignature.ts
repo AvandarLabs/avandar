@@ -5,12 +5,14 @@ export function getCachedStockFontSignature(
   options: Readonly<{
     source: object;
     preset: string;
-    slots: readonly Readonly<{
-      slotId: string;
-      tokenPath: string;
-      purpose?: string;
-      role: object;
-    }>[];
+    slots: ReadonlyArray<
+      Readonly<{
+        slotId: string;
+        tokenPath: string;
+        purpose?: string;
+        role: object;
+      }>
+    >;
     calculate: () => string;
   }>,
 ): string {
@@ -21,15 +23,19 @@ export function getCachedStockFontSignature(
   }
   const key = JSON.stringify([
     options.preset,
-    options.slots.map(({ slotId, tokenPath, purpose, role }) => ({
-      slotId,
-      tokenPath,
-      purpose,
-      role,
-    })),
+    options.slots.map(({ slotId, tokenPath, purpose, role }) => {
+      return {
+        slotId,
+        tokenPath,
+        purpose,
+        role,
+      };
+    }),
   ]);
   const cached = signatures.get(key);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   const signature = options.calculate();
   signatures.set(key, signature);
   return signature;

@@ -59,8 +59,9 @@ export function VideoThemePanel({
           previous?.draft === gallery.validDraft &&
           previous.themeId === gallery.themeId &&
           previous.failures === failures
-        )
+        ) {
           return previous;
+        }
         return {
           draft: gallery.validDraft,
           themeId: gallery.themeId,
