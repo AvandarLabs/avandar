@@ -1,11 +1,15 @@
-import { useMemo, useRef, useState } from "react";
-import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { retainCompletedCatalogFailures } from "../../videoThemeEditor/catalogFitReport/retainCompletedCatalogFailures";
 import { reloadThenFocus } from "../../videoThemeEditor/ThemeBar/themeBarHelpers/themeBarHelpers";
 import { VideoThemeEditor } from "../../videoThemeEditor/VideoThemeEditor/VideoThemeEditor";
 import { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import { ThemePanelFitReport, ThemePanelHeader } from "./ThemePanelHeader";
 import css from "./VideoThemePanel.module.css";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
+import type {
+  CatalogFitFailure,
+  CatalogFitSnapshot,
+} from "../../videoThemeEditor/catalogFitReport/catalogFitReport.types";
 import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type {
   ThemeDraft,
@@ -14,6 +18,7 @@ import type {
 import type { EditorItem } from "../../videoThemeEditor/VideoThemeEditor/EditorToolbar/EditorToolbar";
 import type { ReactNode } from "react";
 
+const EMPTY_CATALOG_FAILURES: readonly CatalogFitFailure[] = [];
 const EMPTY_FIT_ISSUES: readonly FilmTextFitIssue[] = [];
 
 type Props = Readonly<{
@@ -38,19 +43,45 @@ export function VideoThemePanel({
 }: Props): ReactNode {
   const gallery = useGalleryVideoTheme();
   const [scope, setScope] = useState<ThemeEditScope>({ kind: "theme" });
-  const catalogReport = useCatalogFitReport({
-    library: gallery.library,
-    themeId: gallery.themeId,
-    draft: gallery.validDraft,
-    hasCapabilityIssues: gallery.hasIssues,
-  });
+  const [completed, setCompleted] = useState<{
+    draft: ThemeDraft;
+    themeId: string;
+    failures: readonly CatalogFitFailure[];
+  }>();
+  const onCatalogComplete = useCallback(
+    (snapshot: CatalogFitSnapshot) => {
+      setCompleted((previous) => {
+        const failures = retainCompletedCatalogFailures(
+          previous?.failures ?? [],
+          snapshot,
+        );
+        if (
+          previous?.draft === gallery.validDraft &&
+          previous.themeId === gallery.themeId &&
+          previous.failures === failures
+        )
+          return previous;
+        return {
+          draft: gallery.validDraft,
+          themeId: gallery.themeId,
+          failures,
+        };
+      });
+    },
+    [gallery.validDraft, gallery.themeId],
+  );
+  const catalogFailures =
+    completed?.draft === gallery.validDraft &&
+    completed.themeId === gallery.themeId
+      ? completed.failures
+      : EMPTY_CATALOG_FAILURES;
   const fitIssues = useMemo(() => {
     const seen = new Set(
       currentFitIssues.map((issue) => {
         return issue.tokenPath;
       }),
     );
-    const catalogIssues = catalogReport.failedExamples
+    const catalogIssues = catalogFailures
       .flatMap((example) => {
         return example.issues;
       })
@@ -62,7 +93,7 @@ export function VideoThemePanel({
         return true;
       });
     return [...currentFitIssues, ...catalogIssues];
-  }, [currentFitIssues, catalogReport.failedExamples]);
+  }, [currentFitIssues, catalogFailures]);
   const barRef = useRef<HTMLDivElement>(null);
   const reloadTheme = () => {
     return void reloadThenFocus({
@@ -92,7 +123,7 @@ export function VideoThemePanel({
         fitReport={
           <ThemePanelFitReport
             gallery={gallery}
-            catalogReport={catalogReport}
+            onCatalogComplete={onCatalogComplete}
             onOpenExample={onOpenExample}
             scope={scope}
             currentFitIssues={currentFitIssues}

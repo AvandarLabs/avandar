@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
 import { useCatalogProposedFitFixes } from "../../videoThemeEditor/catalogFitReport/useCatalogProposedFitFixes";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
 import { useProposedCapabilityFixes } from "../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
@@ -27,7 +29,7 @@ type HeaderProps = Readonly<{
 type FitReportProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   scope: ThemeEditScope;
-  catalogReport: CatalogFitSnapshot;
+  onCatalogComplete: (snapshot: CatalogFitSnapshot) => void;
   onOpenExample?: (presetId: string, fixtureId: string) => void;
   currentFitIssues: readonly FilmTextFitIssue[];
   evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
@@ -75,9 +77,19 @@ export function ThemePanelFitReport({
   scope,
   currentFitIssues,
   evaluateDraft,
-  catalogReport,
+  onCatalogComplete,
   onOpenExample,
 }: FitReportProps): ReactNode {
+  const catalogReport = useCatalogFitReport({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.validDraft,
+    hasCapabilityIssues: gallery.hasIssues,
+  });
+  useEffect(() => {
+    if (catalogReport.isComplete && catalogReport.revision)
+      onCatalogComplete(catalogReport);
+  }, [catalogReport, onCatalogComplete]);
   const savePolicy = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: gallery.hasIssues,
     currentItemFitIssues: currentFitIssues,
