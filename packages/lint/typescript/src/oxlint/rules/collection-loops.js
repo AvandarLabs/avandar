@@ -1,5 +1,6 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { findVariableFromIdentifier } from "./scopeLookup.js";
 
 const RULE_ID = "avlint-common-009";
 const LOOP_KINDS = {
@@ -130,19 +131,6 @@ function _getPatternIdentifiers(pattern) {
   }
 }
 
-/** Resolves an identifier to the variable it refers to, if declared. */
-function _resolveVariable(sourceCode, identifier) {
-  let scope = sourceCode.getScope(identifier);
-  while (scope) {
-    const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return variable;
-    }
-    scope = scope.upper;
-  }
-  return undefined;
-}
-
 /**
  * Tells whether `identifier` writes the index variable declared by the
  * index walk `loop`, rather than a binding that shadows it.
@@ -154,7 +142,7 @@ function _writesLoopIndex(sourceCode, loop, identifier) {
   const [indexVariable] = sourceCode.getDeclaredVariables(
     loop.init.declarations[0],
   );
-  return _resolveVariable(sourceCode, identifier) === indexVariable;
+  return findVariableFromIdentifier(sourceCode, identifier) === indexVariable;
 }
 
 /**

@@ -233,12 +233,90 @@ export function createCollectionLoopFixtures(): GuidedFixture[] {
   ];
 }
 
+const CLASS_DECLARATION_CODE = "avandar(class-declarations)";
+
+function _createAmbientClassFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/classDeclarations/declaredClasses.ts",
+      source: [
+        "declare class Local {}",
+        "",
+        "/** A class some other module defines. */",
+        "export declare class Shared {}",
+        "",
+        "console.log(Local);",
+        "",
+      ].join("\n"),
+      codes: [],
+    },
+    {
+      path: "src/classDeclarations/ambient.d.ts",
+      source: "/** A class a script defines. */\nclass Global {}\n",
+      codes: [],
+    },
+    {
+      path: "src/classDeclarations/declaredModules.ts",
+      source: [
+        'declare module "fixture-library" {',
+        "  /** A class the library defines. */",
+        "  export class Library {}",
+        "}",
+        "",
+        "declare global {",
+        "  /** A class the page defines. */",
+        "  class Page {}",
+        "}",
+        "",
+        "export {};",
+        "",
+      ].join("\n"),
+      codes: [],
+    },
+  ];
+}
+
+function _createImportEqualsFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/classDeclarations/importEquals.ts",
+      source: [
+        'import React = require("react");',
+        "",
+        "/** Renders nothing. */",
+        "export class Empty extends React.Component {}",
+        "",
+      ].join("\n"),
+      codes: [CLASS_DECLARATION_CODE, "typescript(no-require-imports)"],
+    },
+    {
+      path: "src/classDeclarations/importAlias.ts",
+      source: [
+        "declare namespace Library {",
+        "  class Base {}",
+        "}",
+        "",
+        "import Base = Library.Base;",
+        "",
+        "/** Extends an aliased class. */",
+        "export class Derived extends Base {}",
+        "",
+      ].join("\n"),
+      codes: [CLASS_DECLARATION_CODE, "typescript(no-namespace)"],
+    },
+  ];
+}
+
 /**
- * Builds TSX fixtures for `avandar/class-declarations`: a plain class it
- * reports and a React error boundary that extends an imported library class.
+ * Builds TypeScript and TSX fixtures for `avandar/class-declarations`: a
+ * plain class it reports, a React error boundary that extends an imported
+ * library class, ambient classes it skips, and classes extending
+ * `import x = ...` bindings, which it reports.
  */
 export function createClassDeclarationFixtures(): GuidedFixture[] {
   return [
+    ..._createAmbientClassFixtures(),
+    ..._createImportEqualsFixtures(),
     {
       path: "src/classDeclarations/Store.tsx",
       source: [
@@ -248,7 +326,7 @@ export function createClassDeclarationFixtures(): GuidedFixture[] {
         "}",
         "",
       ].join("\n"),
-      codes: ["avandar(class-declarations)"],
+      codes: [CLASS_DECLARATION_CODE],
     },
     {
       path: "src/classDeclarations/Boundary.tsx",

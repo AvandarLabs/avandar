@@ -121,7 +121,38 @@
     {
       "files": ["**/*.{js,jsx,ts,tsx}"],
       "rules": {
-        "avandar/class-declarations": "error",
+        "avandar/class-declarations": [
+          "error",
+          {
+            "firstPartySources": [
+              "scripts/",
+              "seed/",
+              "$/",
+              "@/",
+              "@sbfn",
+              "@etl",
+              "@clients",
+              "@logger",
+              "@models",
+              "@modules",
+              "@utils",
+              "@ui",
+              "@hooks",
+              "@query-hooks",
+              "@browser-utils",
+              "@plugin-manifest",
+              "@plugin-sdk",
+              "@plugin-ui",
+              "@product-assets",
+              "@ava-cli",
+              "@fanout-server",
+              "@pipeline-server",
+              "@pipelines",
+              "@avandar/",
+              "virtual:ava-plugin-index"
+            ]
+          }
+        ],
         "avandar/collection-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",

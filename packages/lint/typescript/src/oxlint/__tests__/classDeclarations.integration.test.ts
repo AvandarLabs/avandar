@@ -80,3 +80,49 @@ it("suppresses a class under a reasoned disable", () => {
   ].join("\n");
   expect(_getReports(source)).toEqual([]);
 });
+
+function _getReportsWithSources(
+  source: string,
+  firstPartySources: readonly string[],
+): string[] {
+  return LinterInstance.verify(source, [
+    {
+      plugins: { avandar: plugin as unknown as ESLint.Plugin },
+      rules: {
+        "avandar/class-declarations": ["error", { firstPartySources }],
+      },
+    },
+  ]).map(({ line, message }) => {
+    return `${line}: ${message}`;
+  });
+}
+
+const CONFIGURED_SOURCES: readonly string[] = ["@utils", "@ui", "scripts/"];
+
+it.each(["@utils/x", "@ui", "@ui/x", "scripts", "scripts/x", "./base"])(
+  "reports a class extending a configured first-party source: %s",
+  (importSource) => {
+    const source = `import { Base } from "${importSource}";\nclass Store extends Base {}`;
+    expect(_getReportsWithSources(source, CONFIGURED_SOURCES)).toEqual([
+      `2: ${EXPECTED_MESSAGE}`,
+    ]);
+  },
+);
+
+it.each(["@uiw/react-codemirror", "@utilsx", "scriptsx", "@/lib/base"])(
+  "does not report a class extending an unconfigured source: %s",
+  (importSource) => {
+    const source = `import { Base } from "${importSource}";\nclass Store extends Base {}`;
+    expect(_getReportsWithSources(source, CONFIGURED_SOURCES)).toEqual([]);
+  },
+);
+
+it("applies the default first-party sources without an option", () => {
+  const source = [
+    'import { Base } from "@/lib/base";',
+    'import { Other } from "@utils/x";',
+    "class Store extends Base {}",
+    "class Cache extends Other {}",
+  ].join("\n");
+  expect(_getReports(source)).toEqual([`3: ${EXPECTED_MESSAGE}`]);
+});

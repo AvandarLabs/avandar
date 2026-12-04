@@ -1,9 +1,11 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isErrorSubclass } from "./classHeritage.js";
+import { findVariableFromIdentifier } from "./scopeLookup.js";
 
 const RULE_ID = "avlint-ts-041";
-const FIRST_PARTY_SOURCE_PREFIXES = ["@/", "$/", "@avandar/"];
+const DEFAULT_FIRST_PARTY_SOURCES = ["@/", "$/", "@avandar/"];
+const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/;
 
 /**
  * Reads the identifier at the root of a superclass expression: the
@@ -19,54 +21,78 @@ function _getSuperclassRoot(superClass) {
     : undefined;
 }
 
-/** Resolves an identifier to the variable it refers to, if declared. */
-function _resolveVariable(sourceCode, identifier) {
-  let scope = sourceCode.getScope(identifier);
-  while (scope) {
-    const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return variable;
-    }
-    scope = scope.upper;
-  }
-  return undefined;
+/**
+ * Tells whether an import source matches a first-party entry. An entry
+ * ending in `/` matches sources that start with it, or the entry without its
+ * slash. Any other entry matches itself or its subpaths, so `@ui` matches
+ * `@ui` and `@ui/x` but not `@uiw/react-codemirror`.
+ */
+function _matchesFirstPartySource(source, entry) {
+  const prefix = entry.endsWith("/") ? entry : `${entry}/`;
+  return source === entry.replace(/\/$/, "") || source.startsWith(prefix);
 }
 
 /**
  * Tells whether an import source names a third-party package: a bare
- * specifier that is neither a relative or absolute path nor a first-party
- * alias such as `@/`, `$/` or `@avandar/`.
+ * specifier that is neither a relative or absolute path nor a configured
+ * first-party source.
  */
-function _isThirdPartySource(source) {
+function _isThirdPartySource(source, firstPartySources) {
   return (
     typeof source === "string" &&
     !source.startsWith(".") &&
     !source.startsWith("/") &&
-    !FIRST_PARTY_SOURCE_PREFIXES.some((prefix) => {
-      return source.startsWith(prefix);
+    !firstPartySources.some((entry) => {
+      return _matchesFirstPartySource(source, entry);
     })
   );
 }
 
 /**
- * Tells whether a class extends a binding imported from a third-party
- * package, resolved through the scope manager so a local binding that
- * shadows the import does not count.
+ * Tells whether a class extends a binding an `import` declaration brings in
+ * from a third-party package, resolved through the scope manager so a local
+ * binding that shadows the import does not count.
  */
-function _extendsThirdPartyImport(sourceCode, node) {
+function _extendsThirdPartyImport(context, node) {
   const root = _getSuperclassRoot(node.superClass);
-  const variable = root ? _resolveVariable(sourceCode, root) : undefined;
+  const variable = root
+    ? findVariableFromIdentifier(context.sourceCode, root)
+    : undefined;
   const definition = variable?.defs.length === 1 ? variable.defs[0] : undefined;
+  const firstPartySources =
+    context.options[0]?.firstPartySources ?? DEFAULT_FIRST_PARTY_SOURCES;
   return (
     definition?.type === "ImportBinding" &&
-    _isThirdPartySource(definition.parent.source.value)
+    definition.parent?.type === "ImportDeclaration" &&
+    _isThirdPartySource(definition.parent.source.value, firstPartySources)
   );
 }
 
 /**
- * Reports every class declaration and class expression, except Error
- * subclasses and classes that extend a binding imported from a third-party
- * package, such as React's `Component` or CodeMirror's `WidgetType`.
+ * Tells whether a class is ambient: declared with `declare`, written in a
+ * declaration file, or nested in a `declare module` or `declare global`
+ * block.
+ */
+function _isAmbientClass(context, node) {
+  if (node.declare || DECLARATION_FILE_PATTERN.test(context.filename)) {
+    return true;
+  }
+  let ancestor = node.parent;
+  while (ancestor) {
+    if (ancestor.type === "TSModuleDeclaration" && ancestor.declare) {
+      return true;
+    }
+    ancestor = ancestor.parent;
+  }
+  return false;
+}
+
+/**
+ * Reports every class declaration and class expression, except ambient
+ * classes, Error subclasses and classes that extend a binding imported from
+ * a third-party package, such as React's `Component` or CodeMirror's
+ * `WidgetType`. The `firstPartySources` option lists the import sources,
+ * such as path aliases, that are not third-party packages.
  */
 export const classDeclarations = {
   meta: {
@@ -76,7 +102,19 @@ export const classDeclarations = {
         "https://github.com/AvandarLabs/avandar/blob/develop/packages/lint/docs/rules/class-declarations.md",
     }),
     type: "suggestion",
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          firstPartySources: {
+            type: "array",
+            items: { type: "string", minLength: 1 },
+            uniqueItems: true,
+          },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       classDeclaration: buildDiagnosticMessage({
         ruleId: RULE_ID,
@@ -91,8 +129,9 @@ export const classDeclarations = {
   createOnce: (context) => {
     const check = (node) => {
       if (
+        !_isAmbientClass(context, node) &&
         !isErrorSubclass(node) &&
-        !_extendsThirdPartyImport(context.sourceCode, node)
+        !_extendsThirdPartyImport(context, node)
       ) {
         context.report({ node, messageId: "classDeclaration" });
       }
