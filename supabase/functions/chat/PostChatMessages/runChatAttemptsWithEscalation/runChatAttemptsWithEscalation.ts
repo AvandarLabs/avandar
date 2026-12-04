@@ -5,6 +5,41 @@ import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/par
 import type { ParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
+type EscalationOptions = Readonly<{
+  requestBody: Record<string, unknown>;
+  apiKey: string;
+  referer: string;
+  lastUserPrompt: string;
+  priorClarifications: number;
+  datasets?: ReadonlyArray<{ id: string; name: string }>;
+  concepts?: ReadonlyArray<{ id: string; name: string }>;
+  /** Catalog columns, so proposed value rules are held to their types. */
+  columns: readonly DatasetColumn[];
+  skipSqlExtraction?: boolean;
+}>;
+
+async function _runSingleAttempt(
+  options: EscalationOptions,
+  attemptRequestBody: Record<string, unknown>,
+): Promise<{ parsed: ParsedAttempt; usage: OpenRouterUsage }> {
+  const attempt = await sendOpenRouterRequest({
+    requestBody: attemptRequestBody,
+    apiKey: options.apiKey,
+    referer: options.referer,
+  });
+  const parsed = parseOpenRouterResponse({
+    message: attempt.message,
+    attemptText: attempt.text,
+    lastUserPrompt: options.lastUserPrompt,
+    priorClarifications: options.priorClarifications,
+    datasets: options.datasets,
+    concepts: options.concepts,
+    columns: options.columns,
+    skipSqlExtraction: options.skipSqlExtraction,
+  });
+  return { parsed, usage: attempt.usage };
+}
+
 /**
  * Runs a chat turn against OpenRouter, escalating up to three times while the
  * model returns nothing usable.
@@ -22,71 +57,33 @@ import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWork
  * throws, leaving the caller to record the failure.
  */
 export async function runChatAttemptsWithEscalation(
-  options: Readonly<{
-    requestBody: Record<string, unknown>;
-    apiKey: string;
-    referer: string;
-    lastUserPrompt: string;
-    priorClarifications: number;
-    datasets?: ReadonlyArray<{ id: string; name: string }>;
-    concepts?: ReadonlyArray<{ id: string; name: string }>;
-    /** Catalog columns, so proposed value rules are held to their types. */
-    columns: readonly DatasetColumn[];
-    skipSqlExtraction?: boolean;
-  }>,
+  options: EscalationOptions,
 ): Promise<{
   parsed: ParsedAttempt;
   attemptCount: number;
   usage: OpenRouterUsage;
 }> {
-  const {
-    requestBody,
-    apiKey,
-    referer,
-    lastUserPrompt,
-    priorClarifications,
-    datasets,
-    concepts,
-    columns,
-    skipSqlExtraction,
-  } = options;
-
   let attemptCount = 0;
   let usage = OpenRouterUsage.empty;
-  const runAttempt = async (
-    attemptRequestBody: Record<string, unknown>,
+  const runNext = async (
+    body: Record<string, unknown>,
   ): Promise<ParsedAttempt> => {
     attemptCount += 1;
-    const attempt = await sendOpenRouterRequest({
-      requestBody: attemptRequestBody,
-      apiKey,
-      referer,
-    });
-    usage = OpenRouterUsage.add(usage, attempt.usage);
-    return parseOpenRouterResponse({
-      message: attempt.message,
-      attemptText: attempt.text,
-      lastUserPrompt,
-      priorClarifications,
-      datasets,
-      concepts,
-      columns,
-      skipSqlExtraction,
-    });
+    const result = await _runSingleAttempt(options, body);
+    usage = OpenRouterUsage.add(usage, result.usage);
+    return result.parsed;
   };
 
-  let parsed = await runAttempt(requestBody);
-
+  let parsed = await runNext(options.requestBody);
   if (isEmptyParsedAttempt(parsed)) {
-    parsed = await runAttempt({ ...requestBody, temperature: 0.5 });
+    parsed = await runNext({ ...options.requestBody, temperature: 0.5 });
   }
-
   const hasTools =
-    Array.isArray(requestBody.tools) &&
-    (requestBody.tools as unknown[]).length > 0;
+    Array.isArray(options.requestBody.tools) &&
+    (options.requestBody.tools as unknown[]).length > 0;
   if (isEmptyParsedAttempt(parsed) && hasTools) {
-    parsed = await runAttempt({
-      ...requestBody,
+    parsed = await runNext({
+      ...options.requestBody,
       temperature: 0.5,
       tool_choice: "required",
     });

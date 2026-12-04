@@ -185,11 +185,10 @@ function _getRecommendation(
   return distinctValueCount === 1 ? "singleColor" : "classified";
 }
 
-/** Classifies finite feature values into deterministic legend intervals. */
-export function classifyLayerValues(
-  sourceValues: readonly LayerValue[],
-  options: Options,
-): LayerClassification {
+function _extractSortedFiniteValues(sourceValues: readonly LayerValue[]): {
+  finiteValues: Array<{ featureId: string; value: number }>;
+  sortedNumbers: number[];
+} {
   const finiteValues = sourceValues.filter(
     (item): item is { featureId: string; value: number } => {
       return typeof item.value === "number" && Number.isFinite(item.value);
@@ -202,6 +201,39 @@ export function classifyLayerValues(
     .toSorted((left, right) => {
       return left - right;
     });
+  return { finiteValues, sortedNumbers };
+}
+
+function _buildClassificationEntries(
+  options: Readonly<{
+    breaks: readonly MapLayer.LegendBreak[];
+    counts: readonly number[];
+    noDataCount: number;
+    classificationOptions: Options;
+  }>,
+): MapLayer.LegendEntry[] {
+  const { breaks, counts, noDataCount, classificationOptions } = options;
+  const valueEntries = _buildValueEntries({
+    breaks,
+    counts,
+    ramp: classificationOptions.ramp,
+    classLabels: classificationOptions.classLabels,
+  });
+  return noDataCount > 0
+    ? [
+        ...valueEntries,
+        { type: "noData", ...classificationOptions.noData, count: noDataCount },
+      ]
+    : valueEntries;
+}
+
+/** Classifies finite feature values into deterministic legend intervals. */
+export function classifyLayerValues(
+  sourceValues: readonly LayerValue[],
+  options: Options,
+): LayerClassification {
+  const { finiteValues, sortedNumbers } =
+    _extractSortedFiniteValues(sourceValues);
   const distinctValueCount = new Set(sortedNumbers).size;
   const classCount = Math.min(
     MapLayer.getGraduatedClassCount(options.classification),
@@ -217,22 +249,14 @@ export function classifyLayerValues(
     cuts,
     classCount: breaks.length,
   });
-  const noDataCount = sourceValues.length - finiteValues.length;
-  const noDataEntries: MapLayer.LegendEntry[] =
-    noDataCount > 0
-      ? [{ type: "noData", ...options.noData, count: noDataCount }]
-      : [];
   return {
     breaks,
-    entries: [
-      ..._buildValueEntries({
-        breaks,
-        counts,
-        ramp: options.ramp,
-        classLabels: options.classLabels,
-      }),
-      ...noDataEntries,
-    ],
+    entries: _buildClassificationEntries({
+      breaks,
+      counts,
+      noDataCount: sourceValues.length - finiteValues.length,
+      classificationOptions: options,
+    }),
     classIndexByFeatureId,
     sourceValueCount: sourceValues.length,
     classifiedValueCount: finiteValues.length,

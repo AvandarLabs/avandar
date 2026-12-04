@@ -23,9 +23,9 @@ describe("makeSet", () => {
   describe("with key", () => {
     it("collects values for the given property", () => {
       const rows = [
-        { id: "a", n: 1 },
-        { id: "b", n: 2 },
-        { id: "a", n: 3 },
+        { id: "a", score: 1 },
+        { id: "b", score: 2 },
+        { id: "a", score: 3 },
       ];
 
       const result = makeSet(rows, { key: "id" });

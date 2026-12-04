@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
-import { useNuxJoyrideTargetEpoch } from "@/components/Nux/NuxTour/useNuxJoyrideTargetEpoch";
 import { useNuxLaidOutTarget } from "@/components/Nux/NuxTour/useNuxLaidOutTarget/useNuxLaidOutTarget";
 import { act, render, screen, waitFor } from "@/test-utils";
 import type { ReactNode } from "react";
@@ -47,11 +46,6 @@ function LaidOutTargetId(): ReactNode {
   return <span data-testid="target-id">{target?.id ?? ""}</span>;
 }
 
-function JoyrideTargetEpoch(): ReactNode {
-  const epoch = useNuxJoyrideTargetEpoch(NuxAnchors.ids.dashboardShareButton);
-  return <span data-testid="target-epoch">{String(epoch)}</span>;
-}
-
 describe("useNuxLaidOutTarget", () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -96,24 +90,5 @@ describe("useNuxLaidOutTarget", () => {
     await waitFor(() => {
       expect(screen.getByTestId("target-id")).toHaveTextContent("");
     });
-  });
-
-  it("bumps the Joyride remount epoch once after Share is replaced", async () => {
-    const firstShare = _appendShareButton(_LAID_OUT_RECT, "share-first");
-    render(<JoyrideTargetEpoch />);
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("0");
-
-    act(() => {
-      _appendShareButton(_LAID_OUT_RECT, "share-second");
-      firstShare.remove();
-      _appendShareButton(_LAID_OUT_RECT, "share-third");
-      document.getElementById("share-second")?.remove();
-    });
-
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("0");
-    await waitFor(() => {
-      expect(screen.getByTestId("target-epoch")).toHaveTextContent("1");
-    });
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("1");
   });
 });

@@ -34,12 +34,12 @@ function _assertKnownTools(
     _assertKnownTool(message.toolName, toolNames);
   }
   if (message.role === "assistant" && Array.isArray(message.content)) {
-    for (const block of message.content as ClientMessage[]) {
+    (message.content as ClientMessage[]).forEach((block) => {
       const toolCall = block as { type?: unknown; name?: unknown };
       if (toolCall.type === "toolCall") {
         _assertKnownTool(toolCall.name, toolNames);
       }
-    }
+    });
   }
 }
 

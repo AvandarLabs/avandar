@@ -65,7 +65,7 @@ function _seek({
   player?.seekTo(Math.max(0, Math.min(options.previewFrames - 1, value)));
   player?.play();
 }
-function _handlePlayback({
+function _onPlayback({
   filmControl: { action, value },
   options,
 }: Readonly<{
@@ -166,7 +166,7 @@ function useUsedTokensReport({
     postToParentGallery(message);
   }, [usedTokens, id]);
 }
-function _handleSettings({
+function _onSettings({
   control,
   options,
 }: Readonly<{
@@ -221,12 +221,12 @@ export function useFilmControl(options: FilmControlOptions): void {
       });
       if (
         control &&
-        !_handlePlayback({
+        !_onPlayback({
           filmControl: control,
           options: latestOptions.current,
         })
       ) {
-        _handleSettings({
+        _onSettings({
           control,
           options: latestOptions.current,
         });

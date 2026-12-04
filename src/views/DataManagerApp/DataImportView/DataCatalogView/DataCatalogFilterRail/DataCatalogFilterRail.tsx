@@ -1,14 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Stack, Switch, Text, UnstyledButton } from "@mantine/core";
-import { BetaBadge } from "@/components/badges/BetaBadge/BetaBadge";
-import {
-  FEATUREBASE_FEATURE_REQUEST_BOARD,
-  openFeaturebaseFeedbackWidget,
-} from "@/components/buttons/FeedbackButton/openFeaturebaseFeedbackWidget";
-import { DataCatalogFacetSelect } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect";
+import { Stack } from "@mantine/core";
 import css from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFilterRail.module.css";
-import { DataCatalogOrganization2Facet } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogOrganization2Facet";
-import { DataCatalogUpdatedWithinSelect } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect";
+import { DataCatalogFilterRailFoot } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFilterRailFoot";
+import { DataCatalogPublisherFacets } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogPublisherFacets";
+import { DataCatalogRefinementFacets } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets";
 import type {
   CatalogFacetOption,
   CatalogFacets,
@@ -52,115 +46,28 @@ export function DataCatalogFilterRail({
   onFiltersChange,
   onKeywordSearchChange,
 }: Props): ReactNode {
-  const { t } = useLingui();
-
   return (
     <div className={css.dataCatalogFilterRail}>
       <Stack gap="lg" className={css.dataCatalogFilterRailBody}>
-        <DataCatalogFacetSelect
-          label={t`Publisher`}
-          placeholder={t`All publishers`}
-          options={facets.sources}
-          chosenValues={filters.sources}
-          emptyPlaceholder={t`No publishers`}
+        <DataCatalogPublisherFacets
+          filters={filters}
+          facets={facets}
+          keywordOptions={keywordOptions}
           isCountLoading={isCountLoading}
-          onChange={(sources) => {
-            onFiltersChange({ ...filters, sources });
-          }}
+          isKeywordCountLoading={isKeywordCountLoading}
+          onFiltersChange={onFiltersChange}
+          onKeywordSearchChange={onKeywordSearchChange}
         />
 
-        <DataCatalogOrganization2Facet
-          isPublisherChosen={filters.sources.length > 0}
-          labels={facets.organization2Labels}
-          options={facets.organization2}
-          chosenValues={filters.organization2Names}
+        <DataCatalogRefinementFacets
+          filters={filters}
+          facets={facets}
           isCountLoading={isCountLoading}
-          onChange={(organization2Names) => {
-            onFiltersChange({ ...filters, organization2Names });
-          }}
-        />
-
-        <DataCatalogFacetSelect
-          label={t`Topic`}
-          placeholder={t`All topics`}
-          options={facets.domains}
-          chosenValues={filters.domains}
-          emptyPlaceholder={t`No topics`}
-          isCountLoading={isCountLoading}
-          onChange={(domains) => {
-            onFiltersChange({ ...filters, domains });
-          }}
-        />
-
-        <DataCatalogFacetSelect
-          label={t`Keywords`}
-          placeholder={t`All keywords`}
-          options={keywordOptions}
-          chosenValues={filters.tags}
-          emptyPlaceholder={t`No keywords`}
-          isCountLoading={isCountLoading || isKeywordCountLoading}
-          onSearchChange={onKeywordSearchChange}
-          onChange={(tags) => {
-            onFiltersChange({ ...filters, tags });
-          }}
-        />
-
-        <DataCatalogFacetSelect
-          label={t`Format`}
-          placeholder={t`All formats`}
-          options={facets.formats}
-          chosenValues={filters.formats}
-          emptyPlaceholder={t`No formats`}
-          isCountLoading={isCountLoading}
-          onChange={(formats) => {
-            onFiltersChange({ ...filters, formats });
-          }}
-        />
-
-        <DataCatalogUpdatedWithinSelect
-          value={filters.updatedWithin}
-          counts={facets.updatedWithin}
-          isCountLoading={isCountLoading}
-          onChange={(updatedWithin) => {
-            onFiltersChange({ ...filters, updatedWithin });
-          }}
-        />
-
-        <Switch
-          size="xs"
-          checked={filters.isLoadableOnly}
-          onChange={(event) => {
-            onFiltersChange({
-              ...filters,
-              isLoadableOnly: event.currentTarget.checked,
-            });
-          }}
-          label={t`Hide datasets that can't be loaded`}
-          description={
-            filters.isLoadableOnly && (facets.numUnloadable ?? 0) > 0
-              ? t`${facets.numUnloadable} hidden`
-              : undefined
-          }
+          onFiltersChange={onFiltersChange}
         />
       </Stack>
 
-      <Text size="xs" c="dimmed" className={css.dataCatalogFilterRailFoot}>
-        <Trans>
-          The catalog is in <BetaBadge size="xs" withTooltip={false} /> and
-          grows from what people ask for. Missing a dataset?{" "}
-          <UnstyledButton
-            type="button"
-            className={css.dataCatalogFilterRailRequestLink}
-            onClick={() => {
-              openFeaturebaseFeedbackWidget({
-                boardName: FEATUREBASE_FEATURE_REQUEST_BOARD,
-              });
-            }}
-          >
-            Request one
-          </UnstyledButton>
-        </Trans>
-      </Text>
+      <DataCatalogFilterRailFoot />
     </div>
   );
 }

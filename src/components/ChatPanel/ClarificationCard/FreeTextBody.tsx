@@ -1,31 +1,58 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 
 type Props = {
   placeholder: string | undefined;
   onSubmit: (text: string) => void;
 };
 
-/** Collects a free-form answer for a clarification request. */
-export function FreeTextBody({
-  placeholder,
-  onSubmit,
-}: Readonly<Props>): React.ReactNode {
+function _onTextareaEnter(
+  event: KeyboardEvent<HTMLTextAreaElement>,
+  onSubmitAnswer: () => void,
+): void {
+  if (
+    !event.nativeEvent.isComposing &&
+    event.key === "Enter" &&
+    !event.shiftKey
+  ) {
+    event.preventDefault();
+    onSubmitAnswer();
+  }
+}
+
+function useFreeTextAnswer(onSubmit: (text: string) => void): {
+  value: string;
+  setValue: (value: string) => void;
+  reference: RefObject<HTMLTextAreaElement | null>;
+  onSubmitAnswer: () => void;
+} {
   const [value, setValue] = useState("");
   const reference = useRef<HTMLTextAreaElement>(null);
-  const { t } = useLingui();
 
   useEffect(function focusAnswerInput() {
     reference.current?.focus();
   }, []);
 
-  const onSubmitAnswer = () => {
+  const onSubmitAnswer = (): void => {
     const trimmedAnswer = value.trim();
     if (trimmedAnswer) {
       onSubmit(trimmedAnswer);
     }
   };
+
+  return { value, setValue, reference, onSubmitAnswer };
+}
+
+/** Collects a free-form answer for a clarification request. */
+export function FreeTextBody({
+  placeholder,
+  onSubmit,
+}: Readonly<Props>): React.ReactNode {
+  const { value, setValue, reference, onSubmitAnswer } =
+    useFreeTextAnswer(onSubmit);
+  const { t } = useLingui();
 
   return (
     <Stack gap="xs">
@@ -41,13 +68,7 @@ export function FreeTextBody({
           setValue(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) {
-            return;
-          }
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onSubmitAnswer();
-          }
+          _onTextareaEnter(event, onSubmitAnswer);
         }}
       />
       <Group

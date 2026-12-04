@@ -35,6 +35,37 @@ function _copyCommentLink(
   );
 }
 
+type CommentMenuHandlers = {
+  onCopyLink: () => void;
+  onRequestDelete: () => void;
+};
+
+function useCommentMenuHandlers(
+  commentId: Comment.Id,
+  onDelete: () => void,
+): CommentMenuHandlers {
+  const { t } = useLingui();
+
+  const onCopyLink = () => {
+    _copyCommentLink(commentId, {
+      copied: t`Link copied`,
+      failed: t`The link could not be copied.`,
+    });
+  };
+
+  const onRequestDelete = () => {
+    modals.openConfirmModal({
+      title: t`Delete comment?`,
+      children: t`The comment is removed from the case for everyone.`,
+      labels: { confirm: t`Delete`, cancel: t`Cancel` },
+      confirmProps: { color: "danger" },
+      onConfirm: onDelete,
+    });
+  };
+
+  return { onCopyLink, onRequestDelete };
+}
+
 /** Edit, copy a link to, or delete your own comment. */
 export function CommentActionsMenu({
   comment,
@@ -42,6 +73,11 @@ export function CommentActionsMenu({
   onDelete,
 }: Props): ReactNode {
   const { t } = useLingui();
+  const { onCopyLink, onRequestDelete } = useCommentMenuHandlers(
+    comment.id,
+    onDelete,
+  );
+
   return (
     <Menu position="bottom-end" shadow="md" withinPortal>
       <Menu.Target>
@@ -58,30 +94,14 @@ export function CommentActionsMenu({
         <Menu.Item leftSection={<IconPencil size={14} />} onClick={onEdit}>
           {t`Edit`}
         </Menu.Item>
-        <Menu.Item
-          leftSection={<IconLink size={14} />}
-          onClick={() => {
-            _copyCommentLink(comment.id, {
-              copied: t`Link copied`,
-              failed: t`The link could not be copied.`,
-            });
-          }}
-        >
+        <Menu.Item leftSection={<IconLink size={14} />} onClick={onCopyLink}>
           {t`Copy link to comment`}
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
           color="danger"
           leftSection={<IconTrash size={14} />}
-          onClick={() => {
-            modals.openConfirmModal({
-              title: t`Delete comment?`,
-              children: t`The comment is removed from the case for everyone.`,
-              labels: { confirm: t`Delete`, cancel: t`Cancel` },
-              confirmProps: { color: "danger" },
-              onConfirm: onDelete,
-            });
-          }}
+          onClick={onRequestDelete}
         >
           {t`Delete`}
         </Menu.Item>

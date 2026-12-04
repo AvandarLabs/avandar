@@ -24,6 +24,23 @@ export type RunProgressReporter = Readonly<{
   ) => void;
 }>;
 
+type _ProgressTotals = Readonly<{
+  connectionsFetched: number;
+  relationsTransformed: number;
+  columnsFound: number;
+}>;
+
+function _addPageToTotals(
+  totals: _ProgressTotals,
+  page: CrawledPageCounts,
+): _ProgressTotals {
+  return {
+    connectionsFetched: totals.connectionsFetched + page.connections,
+    relationsTransformed: totals.relationsTransformed + page.relations,
+    columnsFound: totals.columnsFound + page.columns,
+  };
+}
+
 /**
  * Creates a reporter that adds each loaded page to the run's totals and
  * sends every milestone to `onProgress`. Without `onProgress` it does
@@ -40,7 +57,7 @@ export function createRunProgressReporter(args: {
   limit: number | undefined;
 }): RunProgressReporter {
   const { onProgress } = args;
-  let totals = {
+  let totals: _ProgressTotals = {
     connectionsFetched: 0,
     relationsTransformed: 0,
     columnsFound: 0,
@@ -65,11 +82,7 @@ export function createRunProgressReporter(args: {
       report("crawl_started", crawl);
     },
     pageLoaded: (crawl, page) => {
-      totals = {
-        connectionsFetched: totals.connectionsFetched + page.connections,
-        relationsTransformed: totals.relationsTransformed + page.relations,
-        columnsFound: totals.columnsFound + page.columns,
-      };
+      totals = _addPageToTotals(totals, page);
       report("page_loaded", crawl);
     },
     crawlFinished: (crawl, status) => {

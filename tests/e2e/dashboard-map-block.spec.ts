@@ -14,16 +14,22 @@ import {
   GIS_LAT_LNG_POINTS_CSV_PATH,
   GIS_LAT_LNG_POINTS_ROW_COUNT,
 } from "./helpers/constants";
-import { DashboardSeedHelpers } from "./helpers/DashboardSeedHelpers";
+import {
+  buildDisplacedPointLayer,
+  deleteMapBlockDashboard,
+  expectAllMapBlockPointsRendered,
+  isMapBlockSourceCoordinate,
+  MAP_BLOCK_DATASET_NAME,
+  MAP_BLOCK_MAP_NAME,
+  readRenderedMapPoints,
+  seedMapBlockDashboard,
+} from "./helpers/dashboardMapBlockHelpers";
 import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
 import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
 import { seedAvaMap } from "./helpers/seedAvaMap";
-import {
-  deleteAllDashboardsForOwner,
-  deleteDashboardsByIds,
-} from "./helpers/seedDashboard";
+import { deleteAllDashboardsForOwner } from "./helpers/seedDashboard";
 import {
   closeShareModal,
   openShareModal,
@@ -35,24 +41,6 @@ import {
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
-import type { Page } from "@playwright/test";
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-const DATASET_NAME = "lat-lng-points.csv";
-const MAP_NAME = "E2E map block";
-const PUBLIC_SNAPSHOT_BUCKET = "published";
-
-/** The fixture's eight points, `[longitude, latitude]`. */
-const SOURCE_COORDINATES: ReadonlyArray<readonly [number, number]> = [
-  [0.5, 0.5],
-  [0.7, 0.7],
-  [0.9, 0.9],
-  [1.1, 1.1],
-  [1.3, 1.3],
-  [2.5, 0.5],
-  [4.5, 0.5],
-  [2.7, 0.7],
-];
 
 /** What `beforeAll` created, so `afterAll` removes exactly that. */
 const seededWorld: {
@@ -60,149 +48,6 @@ const seededWorld: {
   mapId: string | undefined;
   datasetId: string | undefined;
 } = { workspaceId: undefined, mapId: undefined, datasetId: undefined };
-
-/** Every point coordinate in the page's map sources. */
-async function _readRenderedPoints(
-  page: Page,
-): Promise<Array<[number, number]>> {
-  return page.evaluate(() => {
-    const sources = window.__avandarE2EMap?.getStyle()?.sources ?? {};
-    return Object.values(sources).flatMap((source) => {
-      if (source.type !== "geojson" || typeof source.data !== "object") {
-        return [];
-      }
-      const data = source.data as GeoJSON.FeatureCollection;
-      return data.features.flatMap((feature) => {
-        return feature.geometry.type === "Point"
-          ? [
-              [
-                feature.geometry.coordinates[0]!,
-                feature.geometry.coordinates[1]!,
-              ] as [number, number],
-            ]
-          : [];
-      });
-    });
-  });
-}
-
-/** Waits until the page's map draws one point per fixture row. */
-async function _expectAllPointsRendered(page: Page): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        return (await _readRenderedPoints(page)).length;
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe(SOURCE_COORDINATES.length);
-}
-
-function _isSourceCoordinate(coordinate: readonly [number, number]): boolean {
-  return SOURCE_COORDINATES.some(([longitude, latitude]) => {
-    return (
-      Math.abs(coordinate[0] - longitude) < 1e-9 &&
-      Math.abs(coordinate[1] - latitude) < 1e-9
-    );
-  });
-}
-
-/** Adds the dataset as a layer and sets its handling to Displace. */
-async function _buildDisplacedPointLayer(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Maps" }).click();
-  await page.getByRole("link", { name: `Open the map ${MAP_NAME}` }).click();
-  const mapRegion = page.getByRole("region", { name: new RegExp(MAP_NAME) });
-  await mapRegion.getByRole("button", { name: "Add a layer" }).click();
-  await page.getByPlaceholder("Search data sources").click();
-  await page.getByRole("option", { name: DATASET_NAME }).click();
-  const inspector = page.getByRole("region", { name: "Layer" });
-  await expect(inspector.getByText("8 of 8 rows mapped")).toBeVisible({
-    timeout: LONG_WAIT,
-  });
-  await inspector.getByRole("button", { name: /^Sensitivity/ }).click();
-  await inspector.getByRole("combobox", { name: "Handling" }).click();
-  await page.getByRole("option", { name: "Displace" }).click();
-  await expect(
-    page.getByRole("status", { name: "All changes saved" }),
-  ).toBeVisible({ timeout: MEDIUM_WAIT });
-}
-
-/** Removes a dashboard, its shares, and its published map snapshots. */
-async function _deleteDashboard(
-  options: Readonly<{ admin: SupabaseClient; dashboardId: string | undefined }>,
-): Promise<void> {
-  const { admin, dashboardId } = options;
-  if (dashboardId === undefined) {
-    return;
-  }
-  const { data: dashboard } = await admin
-    .from("dashboards")
-    .select("snapshot_revision")
-    .eq("id", dashboardId)
-    .maybeSingle();
-  if (dashboard?.snapshot_revision) {
-    const mapsFolder = `dashboards/${dashboardId}/revisions/${dashboard.snapshot_revision}/maps`;
-    const { data: objects } = await admin.storage
-      .from(PUBLIC_SNAPSHOT_BUCKET)
-      .list(mapsFolder);
-    const objectPaths = (objects ?? []).map((object) => {
-      return `${mapsFolder}/${object.name}`;
-    });
-    if (objectPaths.length > 0) {
-      await admin.storage.from(PUBLIC_SNAPSHOT_BUCKET).remove(objectPaths);
-    }
-  }
-  await admin
-    .from("resource_shares")
-    .delete()
-    .eq("resource_type", "dashboard")
-    .eq("resource_id", dashboardId);
-  await deleteDashboardsByIds({ admin, dashboardIds: [dashboardId] });
-}
-
-/** Inserts a draft dashboard whose only block shows the seeded map. */
-async function _seedMapDashboard(
-  options: Readonly<{
-    admin: SupabaseClient;
-    mapId: string;
-    ownerEmail: string;
-    workspaceId: string;
-  }>,
-): Promise<string> {
-  const { admin, mapId, ownerEmail, workspaceId } = options;
-  const owner = await DashboardSeedHelpers.getOwner({
-    admin,
-    ownerEmail,
-    workspaceId,
-  });
-  return DashboardSeedHelpers.insertDashboard({
-    admin,
-    config: DashboardSeedHelpers.makeDashboardConfigFromContent({
-      content: [
-        {
-          type: "Map",
-          props: {
-            id: "Map-e2e",
-            mapId,
-            view: { type: "saved" },
-            heightPx: 420,
-            showLegend: true,
-            isInteractive: true,
-          },
-        },
-      ],
-      title: "E2E public map",
-    }),
-    failureMessage: "Failed to seed the map dashboard",
-    isRestricted: false,
-    missingRowMessage: "Map dashboard seed returned no row",
-    name: "E2E public map",
-    owner,
-    slug: `e2e-map-${crypto.randomUUID().slice(0, 8)}`,
-    workspaceId,
-    visibility: "draft",
-  });
-}
 
 test.describe("dashboard map block", () => {
   test.beforeAll(async ({ browser, e2eWorkerDb }, testInfo) => {
@@ -216,7 +61,7 @@ test.describe("dashboard map block", () => {
       admin,
       workspaceId: seededWorld.workspaceId,
       ownerEmail: primaryUser.email,
-      name: MAP_NAME,
+      name: MAP_BLOCK_MAP_NAME,
     });
     const context = await browser.newContext({
       baseURL: testInfo.project.use.baseURL,
@@ -239,7 +84,7 @@ test.describe("dashboard map block", () => {
           seededWorld.datasetId = datasetId;
         },
       });
-      await _buildDisplacedPointLayer(page);
+      await buildDisplacedPointLayer(page);
     } finally {
       await context.close();
     }
@@ -282,7 +127,7 @@ test.describe("dashboard map block", () => {
       });
       await page.getByRole("link", { name: "Maps" }).click();
       await page
-        .getByRole("link", { name: `Open the map ${MAP_NAME}` })
+        .getByRole("link", { name: `Open the map ${MAP_BLOCK_MAP_NAME}` })
         .click();
       await page.getByRole("button", { name: "Export", exact: true }).click();
       await page
@@ -304,7 +149,9 @@ test.describe("dashboard map block", () => {
 
       const editorFrame = page.locator("iframe").first().contentFrame();
       await expect(
-        editorFrame.getByRole("region", { name: `Map of ${MAP_NAME}` }),
+        editorFrame.getByRole("region", {
+          name: `Map of ${MAP_BLOCK_MAP_NAME}`,
+        }),
       ).toBeVisible({ timeout: LONG_WAIT });
       await expect(
         editorFrame.getByText("Dashboard filters don't apply to this map yet."),
@@ -331,11 +178,11 @@ test.describe("dashboard map block", () => {
         waitUntil: "domcontentloaded",
       });
       await expect(
-        page.getByRole("region", { name: `Map of ${MAP_NAME}` }),
+        page.getByRole("region", { name: `Map of ${MAP_BLOCK_MAP_NAME}` }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      await _expectAllPointsRendered(page);
+      await expectAllMapBlockPointsRendered(page);
     } finally {
-      await _deleteDashboard({ admin, dashboardId });
+      await deleteMapBlockDashboard({ admin, dashboardId });
     }
   });
 
@@ -356,7 +203,7 @@ test.describe("dashboard map block", () => {
       baseURL: testInfo.project.use.baseURL,
     });
     try {
-      dashboardId = await _seedMapDashboard({
+      dashboardId = await seedMapBlockDashboard({
         admin,
         mapId,
         ownerEmail: primaryUser.email,
@@ -380,9 +227,12 @@ test.describe("dashboard map block", () => {
       await shareDialog
         .getByRole("button", { name: "Advanced options" })
         .click();
-      await expect(shareDialog).toContainText(`${DATASET_NAME}: 8 features`, {
-        timeout: LONG_WAIT,
-      });
+      await expect(shareDialog).toContainText(
+        `${MAP_BLOCK_DATASET_NAME}: 8 features`,
+        {
+          timeout: LONG_WAIT,
+        },
+      );
       await expect(
         shareDialog.getByLabel("Custom URL is available"),
       ).toBeVisible({ timeout: MEDIUM_WAIT });
@@ -405,12 +255,12 @@ test.describe("dashboard map block", () => {
         waitUntil: "domcontentloaded",
       });
       await expect(
-        visitor.getByRole("region", { name: `Map of ${MAP_NAME}` }),
+        visitor.getByRole("region", { name: `Map of ${MAP_BLOCK_MAP_NAME}` }),
       ).toBeVisible({ timeout: LONG_WAIT });
-      await _expectAllPointsRendered(visitor);
+      await expectAllMapBlockPointsRendered(visitor);
 
-      const publicPoints = await _readRenderedPoints(visitor);
-      expect(publicPoints.filter(_isSourceCoordinate)).toEqual([]);
+      const publicPoints = await readRenderedMapPoints(visitor);
+      expect(publicPoints.filter(isMapBlockSourceCoordinate)).toEqual([]);
       expect(
         storageRequestUrls.some((url) => {
           return url.includes(`/maps/${mapId}.json`);
@@ -423,7 +273,7 @@ test.describe("dashboard map block", () => {
       ).toEqual([]);
     } finally {
       await visitorContext.close();
-      await _deleteDashboard({ admin, dashboardId });
+      await deleteMapBlockDashboard({ admin, dashboardId });
     }
   });
 });

@@ -30,7 +30,8 @@ export type NavbarLink = {
 type NavbarLinksRecord = Partial<
   Record<
     AppLinkKey,
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Link builders take differing params; parameters are contravariant */
     NavbarLink | ((params: any) => NavbarLink)
   >
 >;

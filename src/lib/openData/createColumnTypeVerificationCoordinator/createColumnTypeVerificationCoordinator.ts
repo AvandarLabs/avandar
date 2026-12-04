@@ -21,6 +21,43 @@ export type ColumnTypeVerificationCoordinator = Readonly<{
   subscribe: (listener: () => void) => () => void;
 }>;
 
+type VerificationCoordinatorOptions = {
+  verify: (catalogListingId: DataCatalogListing.Id) => Promise<void>;
+  onVerified: (catalogListingId: DataCatalogListing.Id) => void;
+  onFailed?: (catalogListingId: DataCatalogListing.Id) => void;
+};
+
+type VerificationCoordinatorState = {
+  runningVerifications: Map<DataCatalogListing.Id, Promise<void>>;
+  failedListingIds: Set<DataCatalogListing.Id>;
+  attemptedListingIds: Set<DataCatalogListing.Id>;
+  listeners: Set<() => void>;
+};
+
+function _notifyListeners(listeners: ReadonlySet<() => void>): void {
+  listeners.forEach((listener) => {
+    listener();
+  });
+}
+
+async function _runListingVerification(
+  catalogListingId: DataCatalogListing.Id,
+  options: Readonly<VerificationCoordinatorOptions>,
+  state: VerificationCoordinatorState,
+): Promise<void> {
+  try {
+    await options.verify(catalogListingId);
+    options.onVerified(catalogListingId);
+  } catch (error) {
+    state.failedListingIds.add(catalogListingId);
+    options.onFailed?.(catalogListingId);
+    throw error;
+  } finally {
+    state.runningVerifications.delete(catalogListingId);
+    _notifyListeners(state.listeners);
+  }
+}
+
 /**
  * Creates a coordinator that runs each listing's column type verification at
  * most once at a time on this page, so the catalog's dwell timer and its
@@ -34,62 +71,46 @@ export type ColumnTypeVerificationCoordinator = Readonly<{
  * @param options.onFailed - Called after a listing's verification fails,
  *   which may have marked the listing invalid.
  */
-export function createColumnTypeVerificationCoordinator(options: {
-  verify: (catalogListingId: DataCatalogListing.Id) => Promise<void>;
-  onVerified: (catalogListingId: DataCatalogListing.Id) => void;
-  onFailed?: (catalogListingId: DataCatalogListing.Id) => void;
-}): ColumnTypeVerificationCoordinator {
-  const runningVerifications = new Map<DataCatalogListing.Id, Promise<void>>();
-  const failedListingIds = new Set<DataCatalogListing.Id>();
-  const attemptedListingIds = new Set<DataCatalogListing.Id>();
-  const listeners = new Set<() => void>();
-
-  function _notify(): void {
-    listeners.forEach((listener) => {
-      listener();
-    });
-  }
-
-  async function _run(catalogListingId: DataCatalogListing.Id): Promise<void> {
-    try {
-      await options.verify(catalogListingId);
-      options.onVerified(catalogListingId);
-    } catch (error) {
-      failedListingIds.add(catalogListingId);
-      options.onFailed?.(catalogListingId);
-      throw error;
-    } finally {
-      runningVerifications.delete(catalogListingId);
-      _notify();
-    }
-  }
+export function createColumnTypeVerificationCoordinator(
+  options: VerificationCoordinatorOptions,
+): ColumnTypeVerificationCoordinator {
+  const state: VerificationCoordinatorState = {
+    runningVerifications: new Map<DataCatalogListing.Id, Promise<void>>(),
+    failedListingIds: new Set<DataCatalogListing.Id>(),
+    attemptedListingIds: new Set<DataCatalogListing.Id>(),
+    listeners: new Set<() => void>(),
+  };
 
   return {
     getStatus: (catalogListingId) => {
-      if (runningVerifications.has(catalogListingId)) {
+      if (state.runningVerifications.has(catalogListingId)) {
         return "verifying";
       }
-      return failedListingIds.has(catalogListingId) ? "failed" : "idle";
+      return state.failedListingIds.has(catalogListingId) ? "failed" : "idle";
     },
     hasAttempted: (catalogListingId) => {
-      return attemptedListingIds.has(catalogListingId);
+      return state.attemptedListingIds.has(catalogListingId);
     },
     verify: (catalogListingId) => {
-      const running = runningVerifications.get(catalogListingId);
+      const running = state.runningVerifications.get(catalogListingId);
       if (running !== undefined) {
         return running;
       }
-      attemptedListingIds.add(catalogListingId);
-      failedListingIds.delete(catalogListingId);
-      const verification = _run(catalogListingId);
-      runningVerifications.set(catalogListingId, verification);
-      _notify();
+      state.attemptedListingIds.add(catalogListingId);
+      state.failedListingIds.delete(catalogListingId);
+      const verification = _runListingVerification(
+        catalogListingId,
+        options,
+        state,
+      );
+      state.runningVerifications.set(catalogListingId, verification);
+      _notifyListeners(state.listeners);
       return verification;
     },
     subscribe: (listener) => {
-      listeners.add(listener);
+      state.listeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        state.listeners.delete(listener);
       };
     },
   };

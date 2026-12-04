@@ -111,6 +111,16 @@ const HEADING_CARD = AgentDashboardBlock.create({
   candidates: [{ id: "d-1", name: "COVID 2022" }],
 });
 
+const CHART_CARD = AgentDashboardBlock.create({
+  block: {
+    kind: "DataViz",
+    prompt: "Deaths by month",
+    sql: "SELECT 1 AS count",
+    vizType: "bar",
+  },
+  candidates: [{ id: "d-1", name: "COVID 2022" }],
+});
+
 function _statusOf(cardId: string) {
   return renderHook(() => {
     return useAgentDashboardCardStatus(IDENTITY, cardId);
@@ -216,40 +226,22 @@ describe("AgentDashboardBlockPart pending card", () => {
   });
 
   it("draws a chart block from its result and says when it has no rows", () => {
-    const card = AgentDashboardBlock.create({
-      block: {
-        kind: "DataViz",
-        prompt: "Deaths by month",
-        sql: "SELECT 1 AS n",
-        vizType: "bar",
-      },
-      candidates: [{ id: "d-1", name: "COVID 2022" }],
-    });
     useAgentQueryResultViewMock.mockReturnValue({ status: "ready", data: [] });
-    render(<AgentDashboardBlockPart {..._props(card)} />);
+    render(<AgentDashboardBlockPart {..._props(CHART_CARD)} />);
 
     expect(screen.getByText("This chart has no rows yet.")).toBeVisible();
     expect(useAgentQueryResultViewMock).toHaveBeenCalledWith(
-      expect.objectContaining({ sql: "SELECT 1 AS n", chartType: "bar" }),
+      expect.objectContaining({ sql: "SELECT 1 AS count", chartType: "bar" }),
       "ws-1",
     );
   });
 
   it("draws a chart block's preview when the result has rows", () => {
-    const card = AgentDashboardBlock.create({
-      block: {
-        kind: "DataViz",
-        prompt: "Deaths by month",
-        sql: "SELECT 1 AS n",
-        vizType: "bar",
-      },
-      candidates: [{ id: "d-1", name: "COVID 2022" }],
-    });
     useAgentQueryResultViewMock.mockReturnValue({
       status: "ready",
-      data: [{ n: 1 }],
+      data: [{ count: 1 }],
     });
-    render(<AgentDashboardBlockPart {..._props(card)} />);
+    render(<AgentDashboardBlockPart {..._props(CHART_CARD)} />);
 
     expect(screen.getByTestId("viz")).toBeInTheDocument();
     expect(screen.queryByText("This chart has no rows yet.")).toBeNull();

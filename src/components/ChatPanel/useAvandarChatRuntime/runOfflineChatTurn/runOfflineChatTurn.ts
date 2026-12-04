@@ -10,6 +10,7 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   OfflineChatPipelineCopy,
+  OfflineChatSchema,
   OfflineChatTurnResult,
 } from "$/types/offlineChat.types";
 
@@ -25,6 +26,30 @@ export type RunOfflineChatTurnArgs = {
   onPhase?: (label: string) => void;
 };
 
+async function _loadOfflineChatSchema(
+  args: RunOfflineChatTurnArgs,
+): Promise<OfflineChatSchema> {
+  const fetchedSchema = await fetchOfflineChatSchema({
+    workspace: args.workspace,
+    openDatasetId: args.pageContext.openDatasetId,
+    navigatorOnLine: args.navigatorOnLine,
+  });
+  const schema = ensureOfflineChatSchema({
+    schema: fetchedSchema,
+    openDatasetId: args.pageContext.openDatasetId,
+  });
+  devLogOfflineChat("runOfflineChatTurn:schema", {
+    navigatorOnLine: args.navigatorOnLine,
+    pageContext: args.pageContext,
+    fetchedDatasetCount: fetchedSchema.datasets.length,
+    schemaDatasetCount: schema.datasets.length,
+    datasets: schema.datasets.map((dataset) => {
+      return { id: dataset.id, name: dataset.name };
+    }),
+  });
+  return schema;
+}
+
 /**
  * Runs an offline chat turn and returns assistant text, generated SQL, and any
  * clarification.
@@ -35,34 +60,10 @@ export async function runOfflineChatTurn(
 ): Promise<OfflineChatTurnResult> {
   const lastUserPrompt =
     [...args.messages].reverse().find(propEq("role", "user"))?.content ?? "";
-
-  const fetchedSchema = await fetchOfflineChatSchema({
-    workspace: args.workspace,
-    openDatasetId: args.pageContext.openDatasetId,
-    navigatorOnLine: args.navigatorOnLine,
-  });
-  const schema = ensureOfflineChatSchema({
-    schema: fetchedSchema,
-    openDatasetId: args.pageContext.openDatasetId,
-  });
-
-  devLogOfflineChat("runOfflineChatTurn:schema", {
-    navigatorOnLine: args.navigatorOnLine,
-    pageContext: args.pageContext,
-    fetchedDatasetCount: fetchedSchema.datasets.length,
-    schemaDatasetCount: schema.datasets.length,
-    datasets: schema.datasets.map((dataset) => {
-      return { id: dataset.id, name: dataset.name };
-    }),
-  });
-
+  const schema = await _loadOfflineChatSchema(args);
   const engine = await OfflineChatEngineStore.ensureEngine();
-
   const pipelineMessages = args.messages.map((message) => {
-    return {
-      role: message.role,
-      content: message.content,
-    };
+    return { role: message.role, content: message.content };
   });
 
   const result = await runOfflineChatPipeline({

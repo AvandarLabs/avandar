@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import fixtures from "../fixtures.json";
-import type { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList";
+import type { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributesList";
 import type { ComponentProps } from "react";
 /** Approved fictional case fixture caseType. */
 export const caseType = {

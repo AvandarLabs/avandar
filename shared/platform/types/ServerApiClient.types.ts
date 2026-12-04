@@ -17,7 +17,7 @@
  * `src/clients/APIClient.ts` could tighten this later; the interface stays
  * loose so the `packages/shared/` package does not have to import from `src/`.
  */
-export interface ServerApiClient {
+export type ServerApiClient = {
   /**
    * Invoke a Postgres function exposed via PostgREST (Supabase `.rpc(...)`).
    *
@@ -46,7 +46,7 @@ export interface ServerApiClient {
   invokeFunction<TResult = unknown>(
     request: ServerApiFunctionRequest,
   ): Promise<TResult>;
-}
+};
 
 /**
  * Structured Edge Function request. Mirrors the shape

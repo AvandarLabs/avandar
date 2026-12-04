@@ -1,5 +1,29 @@
 import type { OfflineAnalyzeResult } from "$/types/offlineChat.types";
 
+type RawAnalyzeJson = {
+  summary?: unknown;
+  proceed?: unknown;
+  tableName?: unknown;
+  clarifyQuestion?: unknown;
+  clarifyOptions?: unknown;
+};
+
+function _parseTrimmedString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() : undefined;
+}
+
+function _parseClarifyOptions(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const options = value
+    .filter((option): option is string => {
+      return typeof option === "string";
+    })
+    .slice(0, 6);
+  return options.length >= 2 ? options : undefined;
+}
+
 function _parseAnalyzeJson(raw: string): OfflineAnalyzeResult | undefined {
   const trimmed = raw.trim();
   const jsonStart = trimmed.indexOf("{");
@@ -8,40 +32,21 @@ function _parseAnalyzeJson(raw: string): OfflineAnalyzeResult | undefined {
     return undefined;
   }
   try {
-    const parsed = JSON.parse(trimmed.slice(jsonStart, jsonEnd + 1)) as {
-      summary?: unknown;
-      proceed?: unknown;
-      tableName?: unknown;
-      clarifyQuestion?: unknown;
-      clarifyOptions?: unknown;
-    };
+    const parsed = JSON.parse(
+      trimmed.slice(jsonStart, jsonEnd + 1),
+    ) as RawAnalyzeJson;
     if (typeof parsed.summary !== "string") {
       return undefined;
     }
-    const proceed = parsed.proceed === true;
-    const clarifyQuestion =
-      typeof parsed.clarifyQuestion === "string"
-        ? parsed.clarifyQuestion.trim()
-        : undefined;
-    const clarifyOptions = Array.isArray(parsed.clarifyOptions)
-      ? parsed.clarifyOptions
-          .filter((option): option is string => {
-            return typeof option === "string";
-          })
-          .slice(0, 6)
-      : undefined;
-    const tableName =
-      typeof parsed.tableName === "string"
-        ? parsed.tableName.trim()
-        : undefined;
+    const tableName = _parseTrimmedString(parsed.tableName);
+    const clarifyQuestion = _parseTrimmedString(parsed.clarifyQuestion);
+    const clarifyOptions = _parseClarifyOptions(parsed.clarifyOptions);
     return {
       summary: parsed.summary.trim(),
-      proceed,
+      proceed: parsed.proceed === true,
       ...(tableName ? { tableName } : {}),
       ...(clarifyQuestion ? { clarifyQuestion } : {}),
-      ...(clarifyOptions && clarifyOptions.length >= 2
-        ? { clarifyOptions }
-        : {}),
+      ...(clarifyOptions ? { clarifyOptions } : {}),
     };
   } catch {
     return undefined;

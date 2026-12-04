@@ -21,18 +21,9 @@ afterEach(() => {
 describe("DuckDbClient dataset leasing", () => {
   it("invalidates public ownership before a central table drop", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    stubWorker();
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
     vi.spyOn(DuckDbClient, "hasView").mockResolvedValue(false);
     vi.spyOn(DuckDbClient, "hasTable").mockResolvedValue(false);
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
@@ -53,19 +44,10 @@ describe("DuckDbClient dataset leasing", () => {
 
   it("poisons ownership when a central table drop fails", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
+    stubWorker();
     dropFileMock.mockRejectedValue(new Error("drop failed"));
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
     vi.spyOn(DuckDbClient, "hasView").mockResolvedValue(false);
     vi.spyOn(DuckDbClient, "hasTable").mockResolvedValue(false);
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
@@ -89,18 +71,9 @@ describe("DuckDbClient dataset leasing", () => {
 
   it("finishes a direct drop before later work on the same dataset starts", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    stubWorker();
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
     const dropStarted = createDeferred();
     const dropMayFinish = createDeferred();
     vi.spyOn(DuckDbClient, "hasView").mockImplementation(async () => {

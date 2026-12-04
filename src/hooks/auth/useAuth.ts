@@ -7,6 +7,80 @@ import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSes
 import type { User } from "$/models/User/User";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
+import type { RefObject } from "react";
+
+function _subscribeToAuthSession(options: {
+  router: AnyRouter;
+  pendingRedirectRef: RefObject<string | null>;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+}): () => void {
+  const { router, pendingRedirectRef, onUserChange } = options;
+  let cancelled = false;
+  const loadSession = async () => {
+    const currentSession = await AuthClient.getCurrentSession();
+    // Guard against a stale write if the effect re-ran (or unmounted)
+    // while the session lookup was in flight.
+    if (!cancelled) {
+      onUserChange(currentSession?.user ?? undefined);
+    }
+  };
+  loadSession();
+
+  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
+    if (event === "SIGNED_OUT") {
+      if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
+        return;
+      }
+      // Clear the guard so the AI panel auto-opens again on next login
+      sessionStorage.removeItem(DataExplorerSessionKeys.aiPanelAutoOpened);
+    }
+
+    if (newSession?.user) {
+      const searchParams = new URLSearchParams(router.state.location.search);
+      const redirectParam = searchParams.get("redirect");
+      if (redirectParam) {
+        pendingRedirectRef.current = redirectParam;
+      }
+    }
+    onUserChange(newSession?.user ?? undefined);
+  });
+
+  return () => {
+    cancelled = true;
+    subscription.unsubscribe();
+  };
+}
+
+function _syncRouterOnUserChange(options: {
+  user: SupabaseUser | undefined;
+  router: AnyRouter;
+  hadUserRef: RefObject<boolean>;
+  pendingRedirectRef: RefObject<string | null>;
+}): void {
+  const { user, router, hadUserRef, pendingRedirectRef } = options;
+  if (user === undefined) {
+    // Only invalidate on sign-out, not on the initial mount before
+    // the session check has resolved (user starts as undefined)
+    if (hadUserRef.current) {
+      hadUserRef.current = false;
+      router.invalidate();
+    }
+    return;
+  }
+  hadUserRef.current = true;
+
+  // Invalidate workspace cache on sign-in so the incoming user always
+  // gets fresh workspace data (prevents stale data from a prior user)
+  AvaQueryClient.invalidateQueries({
+    queryKey: [WorkspaceClient.getClientName()],
+  });
+  if (pendingRedirectRef.current) {
+    const redirect = pendingRedirectRef.current;
+    pendingRedirectRef.current = null;
+    router.navigate({ to: redirect });
+  }
+  router.invalidate();
+}
 
 /**
  * This function should be called from the root component of the app.
@@ -25,76 +99,17 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   const pendingRedirectRef = useRef<string | null>(null);
   const hadUserRef = useRef(false);
 
-  useEffect(
-    function subscribeToAuthSession() {
-      let cancelled = false;
-      const getSession = async () => {
-        const currentSession = await AuthClient.getCurrentSession();
-        // Guard against a stale write if the effect re-ran (or unmounted)
-        // while the session lookup was in flight.
-        if (cancelled) {
-          return;
-        }
-        setUser(currentSession?.user ?? undefined);
-      };
+  useEffect(() => {
+    return _subscribeToAuthSession({
+      router,
+      pendingRedirectRef,
+      onUserChange: setUser,
+    });
+  }, [router]);
 
-      getSession();
-
-      const subscription = AuthClient.onAuthStateChange((event, newSession) => {
-        if (event === "SIGNED_OUT") {
-          if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
-            return;
-          }
-          // Clear the guard so the AI panel auto-opens again on next login
-          sessionStorage.removeItem(DataExplorerSessionKeys.aiPanelAutoOpened);
-        }
-
-        if (newSession?.user) {
-          const currentLocation = router.state.location;
-          const searchParams = new URLSearchParams(currentLocation.search);
-          const redirectParam = searchParams.get("redirect");
-          if (redirectParam) {
-            pendingRedirectRef.current = redirectParam;
-          }
-        }
-        setUser(newSession?.user ?? undefined);
-      });
-
-      return () => {
-        cancelled = true;
-        subscription.unsubscribe();
-      };
-    },
-    [router],
-  );
-
-  useEffect(
-    function invalidateRouterOnUserChange() {
-      if (user === undefined) {
-        // Only invalidate on sign-out, not on the initial mount before
-        // the session check has resolved (user starts as undefined)
-        if (hadUserRef.current) {
-          hadUserRef.current = false;
-          router.invalidate();
-        }
-        return;
-      }
-      hadUserRef.current = true;
-
-      // Invalidate workspace cache on sign-in so the incoming user always
-      // gets fresh workspace data (prevents stale data from a prior user)
-      AvaQueryClient.invalidateQueries({
-        queryKey: [WorkspaceClient.getClientName()],
-      });
-      if (pendingRedirectRef.current) {
-        const redirect = pendingRedirectRef.current;
-        pendingRedirectRef.current = null;
-        router.navigate({ to: redirect });
-      }
-      router.invalidate();
-    },
-    [user, router],
-  );
+  useEffect(() => {
+    _syncRouterOnUserChange({ user, router, hadUserRef, pendingRedirectRef });
+  }, [user, router]);
 
   if (user && hasDefinedProps(user, "email")) {
     return { user: user as User.T };

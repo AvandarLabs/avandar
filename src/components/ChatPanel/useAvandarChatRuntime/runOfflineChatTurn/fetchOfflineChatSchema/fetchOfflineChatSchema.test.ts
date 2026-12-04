@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * The offline schema is fetched while online and cached for later, so what it
  * carries is all an offline prompt ever sees about a case type.

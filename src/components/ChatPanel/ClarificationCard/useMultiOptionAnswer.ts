@@ -63,13 +63,12 @@ function _createSubmitOnEnterHandler(
   };
 }
 
-/** Manages state and submission for a multi-option clarification. */
-export function useMultiOptionAnswer(
-  parameters: Readonly<{
-    options: readonly string[];
-    onSubmit: (answer: ClarificationSubmitAnswer) => void;
-  }>,
-): {
+type MultiOptionAnswerParams = Readonly<{
+  options: readonly string[];
+  onSubmit: (answer: ClarificationSubmitAnswer) => void;
+}>;
+
+type MultiOptionAnswerState = {
   canSubmit: boolean;
   customText: string;
   isCustomSelected: boolean;
@@ -80,7 +79,12 @@ export function useMultiOptionAnswer(
   onOptionsChange: (values: string[]) => void;
   onSelectAll: () => void;
   onSubmitAnswer: () => void;
-} {
+};
+
+/** Manages state and submission for a multi-option clarification. */
+export function useMultiOptionAnswer(
+  parameters: MultiOptionAnswerParams,
+): MultiOptionAnswerState {
   const { options, onSubmit } = parameters;
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
   const [customText, setCustomText] = useState("");

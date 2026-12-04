@@ -13,15 +13,40 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
+function _updateClassColor(
+  onLayerChange: LayerChangeHandler,
+  classIndex: number,
+  color: string,
+): void {
+  onLayerChange((current) => {
+    return MapLayerUpdates.withClassColor({
+      layer: current,
+      classIndex,
+      color,
+    });
+  });
+}
+
+function _updateClassLabel(
+  onLayerChange: LayerChangeHandler,
+  classIndex: number,
+  label: string,
+): void {
+  onLayerChange((current) => {
+    return MapLayerUpdates.withClassLabel({
+      layer: current,
+      classIndex,
+      label,
+    });
+  });
+}
+
 /**
  * Edits each graduated class's color and legend label, one row per class.
  * A label left blank shows the class's generated interval in the legend.
  */
-export function GraduatedClassList({
-  layer,
-  color,
-  onLayerChange,
-}: Props): ReactNode {
+export function GraduatedClassList(props: Readonly<Props>): ReactNode {
+  const { layer, color, onLayerChange } = props;
   const { t } = useLingui();
   return (
     <Fieldset legend={t`Class colors`} variant="unstyled">
@@ -29,34 +54,21 @@ export function GraduatedClassList({
         {color.ramp.map((classColor, classIndex) => {
           const classNumber = classIndex + 1;
           const legendBreak = layer.legend.breaks[classIndex];
+          const generatedLabel = legendBreak
+            ? legendBreakToLabel(legendBreak)
+            : t`Class ${classNumber}`;
           return (
             <GraduatedClassRow
               key={classIndex}
               classNumber={classNumber}
               color={classColor}
               label={color.classLabels[classIndex]}
-              generatedLabel={
-                legendBreak
-                  ? legendBreakToLabel(legendBreak)
-                  : t`Class ${classNumber}`
-              }
+              generatedLabel={generatedLabel}
               onColorChange={(nextColor) => {
-                onLayerChange((current) => {
-                  return MapLayerUpdates.withClassColor({
-                    layer: current,
-                    classIndex,
-                    color: nextColor,
-                  });
-                });
+                _updateClassColor(onLayerChange, classIndex, nextColor);
               }}
               onLabelChange={(nextLabel) => {
-                onLayerChange((current) => {
-                  return MapLayerUpdates.withClassLabel({
-                    layer: current,
-                    classIndex,
-                    label: nextLabel,
-                  });
-                });
+                _updateClassLabel(onLayerChange, classIndex, nextLabel);
               }}
             />
           );

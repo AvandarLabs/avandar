@@ -22,6 +22,37 @@ type DebouncedSlugValidationOptions = {
   validateSlug: ReturnType<typeof DashboardClient.useValidateDashboardSlug>[0];
 };
 
+function _dispatchSlugValidation(
+  options: Readonly<{
+    dashboardId: Dashboard.Id;
+    normalisedSlug: string;
+    targetVisibility: Dashboard.Visibility;
+    latestRequestRef: RefObject<SlugValidationRequest | undefined>;
+    validateSlug: ReturnType<
+      typeof DashboardClient.useValidateDashboardSlug
+    >[0];
+  }>,
+): void {
+  if (options.targetVisibility === "draft") {
+    // A draft has no URL, so it has no namespace to collide in.
+    return;
+  }
+  // Recorded BEFORE the request goes out, so `onSuccess` can tell this
+  // response from one the user has already typed past. The cleanup below only
+  // cancels a request that has not fired yet; one already in flight still
+  // resolves, and without this it could land after a newer answer and leave
+  // the field spinning on a slug nobody is waiting for.
+  options.latestRequestRef.current = {
+    slug: options.normalisedSlug,
+    visibility: options.targetVisibility,
+  };
+  options.validateSlug({
+    slug: options.normalisedSlug,
+    dashboardId: options.dashboardId,
+    visibility: options.targetVisibility,
+  });
+}
+
 /**
  * Debounces the slug check against the namespace the target audience implies.
  *
@@ -50,23 +81,12 @@ export function useDebouncedSlugValidation(
         return;
       }
       const timeoutId = window.setTimeout(() => {
-        if (targetVisibility === "draft") {
-          // A draft has no URL, so it has no namespace to collide in.
-          return;
-        }
-        // Recorded BEFORE the request goes out, so `onSuccess` can tell this
-        // response from one the user has already typed past. The cleanup below
-        // only cancels a request that has not fired yet; one already in flight
-        // still resolves, and without this it could land after a newer answer
-        // and leave the field spinning on a slug nobody is waiting for.
-        latestRequestRef.current = {
-          slug: normalisedSlug,
-          visibility: targetVisibility,
-        };
-        validateSlug({
-          slug: normalisedSlug,
+        _dispatchSlugValidation({
           dashboardId,
-          visibility: targetVisibility,
+          normalisedSlug,
+          targetVisibility,
+          latestRequestRef,
+          validateSlug,
         });
       }, SLUG_VALIDATION_DEBOUNCE_MS);
       return () => {

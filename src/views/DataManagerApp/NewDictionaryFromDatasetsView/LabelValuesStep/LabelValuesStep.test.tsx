@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";

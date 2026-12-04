@@ -70,8 +70,7 @@ export function assembleWords(items: readonly TextItem[]): readonly TextItem[] {
   const words: TextItem[] = [];
   let run: TextItem[] = [items[0]!];
 
-  for (let i = 1; i < items.length; i += 1) {
-    const current = items[i]!;
+  items.slice(1).forEach((current) => {
     const previous = run[run.length - 1]!;
     if (_isSameRun(previous, current)) {
       run.push(current);
@@ -79,7 +78,7 @@ export function assembleWords(items: readonly TextItem[]): readonly TextItem[] {
       words.push(_mergeRun(run));
       run = [current];
     }
-  }
+  });
   words.push(_mergeRun(run));
 
   return words;

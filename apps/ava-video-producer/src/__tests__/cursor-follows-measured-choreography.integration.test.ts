@@ -25,7 +25,9 @@ const MEASURED_CLICK_BEATS = [
 test("cursor stays on measured targets throughout typing and click release", () => {
   const beats = MEASURED_CLICK_BEATS;
   const path = measuredPath({ beats });
-  for (let frame = 20; frame <= 60; frame++) {
+  Array.from({ length: 41 }, (_, offset) => {
+    return 20 + offset;
+  }).forEach((frame) => {
     assert.deepEqual(CursorMotionHelpers.trackPos({ frame, keys: path }), {
       x: 100.25,
       y: 70.5,
@@ -39,12 +41,14 @@ test("cursor stays on measured targets throughout typing and click release", () 
         propEq("opacity", 0),
       ),
     );
-  }
+  });
   assert.equal(
     CursorMotionHelpers.cursorOnTarget({ frame: 70, path, targets: beats }),
     "default",
   );
-  for (let frame = 90; frame <= 98; frame++) {
+  Array.from({ length: 9 }, (_, offset) => {
+    return 90 + offset;
+  }).forEach((frame) => {
     assert.deepEqual(CursorMotionHelpers.trackPos({ frame, keys: path }), {
       x: 250.5,
       y: 150.25,
@@ -53,7 +57,7 @@ test("cursor stays on measured targets throughout typing and click release", () 
       CursorMotionHelpers.cursorOnTarget({ frame, path, targets: beats }),
       "pointer",
     );
-  }
+  });
 });
 
 test("subframe motion and shutter remain deterministic, bounded, and stationary at endpoints", () => {

@@ -195,6 +195,23 @@ async function _fanoutToDevURLs(options: {
   return await Promise.all(fanouts);
 }
 
+async function _recordAccessedTargets(
+  executions: readonly FanoutExecutionResult[],
+): Promise<void> {
+  const urlsToMarkAccessed = executions
+    .filter((execution) => {
+      return execution.shouldMarkAccessed;
+    })
+    .map((execution) => {
+      return execution.result.devUrl;
+    });
+
+  await NgrokDevUrlsManager.setLastAccessedDates({
+    urls: [...new Set(urlsToMarkAccessed)],
+    lastAccessedDate: new Date().toISOString(),
+  });
+}
+
 export async function onFanoutRequest(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -224,21 +241,7 @@ export async function onFanoutRequest(
       },
     );
 
-    const urlsToMarkAccessed: readonly string[] = executions
-      .filter((execution) => {
-        return execution.shouldMarkAccessed;
-      })
-      .map((execution) => {
-        return execution.result.devUrl;
-      });
-
-    const uniqueURLsToMarkAccessed: readonly string[] = [
-      ...new Set(urlsToMarkAccessed),
-    ];
-    await NgrokDevUrlsManager.setLastAccessedDates({
-      urls: uniqueURLsToMarkAccessed,
-      lastAccessedDate: new Date().toISOString(),
-    });
+    await _recordAccessedTargets(executions);
 
     return await reply.send({
       received: true,

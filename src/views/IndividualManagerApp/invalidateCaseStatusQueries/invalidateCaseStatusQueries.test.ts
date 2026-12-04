@@ -26,9 +26,8 @@ type SeededKeys = {
   dataQuery: QueryKey;
 };
 
-function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
-  const queryClient = new QueryClient();
-  const keys: SeededKeys = {
+function _makeSeededKeys(): SeededKeys {
+  return {
     filteredRecords: IndividualClient.QueryKeys.getAll(
       makeRecordsListWhere({
         conceptId: CONCEPT_ID,
@@ -70,6 +69,11 @@ function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
       "select 1",
     ],
   };
+}
+
+function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
+  const queryClient = new QueryClient();
+  const keys = _makeSeededKeys();
   Object.values(keys).forEach((queryKey) => {
     queryClient.setQueryData(queryKey, "cached");
   });

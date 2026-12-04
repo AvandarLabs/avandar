@@ -47,7 +47,8 @@ type FlattenedAPI = {
 }[Extract<keyof FullAPI, string>];
 
 type UnionToIntersection<U> =
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Distributes over each route in the union */
   (U extends any ? (k: U) => void : never) extends (k: infer I) => void
     ? I
     : never;

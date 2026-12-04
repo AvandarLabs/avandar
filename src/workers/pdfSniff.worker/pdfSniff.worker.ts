@@ -15,19 +15,11 @@
  * region on a dense page is thousands of text items, and classifying it and
  * then reading it is real work.
  */
-import { match } from "ts-pattern";
-import { classifyRegion } from "../pdfSniff/classifyRegion/classifyRegion";
-import { clipToRegion } from "../pdfSniff/clipToRegion/clipToRegion";
-import { combineRegions } from "../pdfSniff/combineRegions/combineRegions";
 import { detectTextLayer } from "../pdfSniff/detectTextLayer/detectTextLayer";
 import { extractDocumentMetadata } from "../pdfSniff/extractDocumentMetadata/extractDocumentMetadata";
-import { extractGridTable } from "../pdfSniff/extractors/extractGridTable/extractGridTable";
-import { extractLabelledGraphic } from "../pdfSniff/extractors/extractLabelledGraphic/extractLabelledGraphic";
-import { extractProseMeasures } from "../pdfSniff/extractors/extractProseMeasures/extractProseMeasures";
-import { extractRepeatingBlocks } from "../pdfSniff/extractors/extractRepeatingBlocks/extractRepeatingBlocks";
 import { extractPageGeometry } from "../pdfSniff/extractPageGeometry/extractPageGeometry";
 import { loadPdfDocument } from "../pdfSniff/loadPdfDocument/loadPdfDocument";
-import { resolveOutputMode } from "../pdfSniff/resolveOutputMode/resolveOutputMode";
+import { extractRegionsFromPages } from "./extractRegionsFromPages";
 import type { RegionClassification } from "../pdfSniff/classifyRegion/classifyRegion";
 import type { CombinedTable } from "../pdfSniff/combineRegions/combineRegions";
 import type {
@@ -36,8 +28,8 @@ import type {
   PageGeometry,
   PdfRegion,
   PdfRegionShape,
-  RegionGeometry,
 } from "../pdfSniff/pdfSniff.types";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 
 /**
  * Hard cap on pages read when the user has not chosen a range. Beyond this we
@@ -157,6 +149,111 @@ function _isPdfWorkerRequest(data: unknown): data is PdfWorkerRequest {
   return type === "sniff" || type === "extract";
 }
 
+async function _scanPageRange(
+  doc: PDFDocumentProxy,
+  firstPage: number,
+  lastPage: number,
+): Promise<PageGeometry[]> {
+  const pageCountToScan = lastPage - firstPage + 1;
+  const pages: PageGeometry[] = [];
+
+  // Pages are read sequentially on purpose, so the await-in-loop here is
+  // deliberate rather than an oversight. Two reasons: progress has to be
+  // reported page by page, which a Promise.all cannot do; and a large
+  // document read in parallel holds every page's geometry and pdf.js's
+  // internal page objects in memory at once, which is exactly the case the
+  // page-range cap exists to avoid.
+  for (let pageNumber = firstPage; pageNumber <= lastPage; pageNumber += 1) {
+    const page = await doc.getPage(pageNumber);
+    pages.push(
+      await extractPageGeometry({ page: page, pageIndex: pageNumber - 1 }),
+    );
+    _post({
+      type: "progress",
+      pagesScanned: pageNumber - firstPage + 1,
+      totalPages: pageCountToScan,
+    });
+  }
+  return pages;
+}
+
+function _buildTextLayerError(
+  pages: readonly PageGeometry[],
+): PdfSniffError | null {
+  // The text-layer check runs on collected geometry rather than per page,
+  // because a document is only unusable when EVERY page is a scan.
+  const textLayer = detectTextLayer(pages);
+  if (textLayer.status === "no_text_layer") {
+    return {
+      type: "error",
+      reason: "no_text_layer",
+      message:
+        "This PDF has no text layer. It looks like a scan or photo of a document, and we can only extract data from PDFs that contain real text. Try re-exporting from the original source, or run OCR first. OCR support is planned.",
+      detail: {
+        scannedPageCount: textLayer.scannedPageCount,
+        totalPageCount: textLayer.totalPageCount,
+      },
+    };
+  }
+  if (textLayer.status === "unreliable_text") {
+    return {
+      type: "error",
+      reason: "unreliable_text",
+      message:
+        "This PDF's text cannot be read reliably. Its embedded fonts do not map cleanly to characters, so extracted values would be garbled. Try re-exporting it from the original source.",
+      detail: { unmappedCharRatio: textLayer.unmappedCharRatio },
+    };
+  }
+  return null;
+}
+
+async function _onSniffRequest(request: SniffRequest): Promise<void> {
+  const bytes = new Uint8Array(await request.file.arrayBuffer());
+  const doc = await loadPdfDocument(bytes, { password: request.password });
+
+  const [rangeStart, rangeEnd] = request.pageRange ?? [1, doc.numPages];
+  const firstPage = Math.max(1, rangeStart);
+  const lastPage = Math.min(doc.numPages, rangeEnd);
+  const pageCountToScan = lastPage - firstPage + 1;
+
+  if (!request.pageRange && pageCountToScan > MAX_PAGES_WITHOUT_RANGE) {
+    _post({
+      type: "error",
+      reason: "too_many_pages",
+      message: `This PDF has ${doc.numPages} pages. Choose a page range so we only read the part you need.`,
+      detail: { pageCount: doc.numPages },
+    });
+    return;
+  }
+
+  const pages = await _scanPageRange(doc, firstPage, lastPage);
+  const textLayerError = _buildTextLayerError(pages);
+  if (textLayerError !== null) {
+    _post(textLayerError);
+    return;
+  }
+
+  // `pages[0]` is the first page actually read, which is the cover only
+  // when the user did not narrow the range. Reading the range's first
+  // page is still the right guess: it is the page whose typography the
+  // user is looking at.
+  const { info } = await doc.getMetadata();
+  const firstReadPage = pages[0];
+  const documentMetadata = firstReadPage
+    ? extractDocumentMetadata({
+        page: firstReadPage,
+        info: (info ?? {}) as Record<string, unknown>,
+      })
+    : {
+        title: null,
+        organisation: null,
+        reportNumber: null,
+        publishedAt: null,
+      };
+
+  _post({ type: "result", pageCount: doc.numPages, pages, documentMetadata });
+}
+
 self.addEventListener("message", async (event: MessageEvent<unknown>) => {
   const request = event.data;
   if (!_isPdfWorkerRequest(request)) {
@@ -164,195 +261,16 @@ self.addEventListener("message", async (event: MessageEvent<unknown>) => {
   }
 
   if (request.type === "extract") {
-    const pagesByIndex = new Map(
-      request.pages.map((page) => {
-        return [page.pageIndex, page];
-      }),
-    );
-    const tables: ExtractedTable[] = [];
-    const classifications: Record<string, RegionClassification> = {};
-    const resolvedShapes: Record<string, PdfRegionShape> = {};
-
-    for (const region of request.regions) {
-      // A region spanning pages is clipped per fragment and concatenated, so
-      // a table continuing across a page break arrives as one table.
-      const clipped = region.fragments.flatMap((fragment) => {
-        const page = pagesByIndex.get(fragment.page);
-        return page ? [clipToRegion({ page: page, bbox: fragment.bbox })] : [];
-      });
-      const firstClip = clipped[0];
-      if (!firstClip) {
-        continue;
-      }
-      const merged: RegionGeometry = {
-        pageIndex: firstClip.pageIndex,
-        bbox: firstClip.bbox,
-        textItems: clipped.flatMap((clip) => {
-          return clip.textItems;
-        }),
-        rules: clipped.flatMap((clip) => {
-          return clip.rules;
-        }),
-        marks: clipped.flatMap((clip) => {
-          return clip.marks;
-        }),
-      };
-
-      const classification = classifyRegion(merged);
-      classifications[region.id] = classification;
-
-      // The user's own choice always wins; anything else is ours to revise.
-      // A region carries a shape from the moment it is drawn, so testing
-      // `region.shape` alone can never let the classifier through: that is
-      // what made the drawn region's placeholder outlive every extraction.
-      const shape =
-        region.isShapeUserChosen === true ? region.shape : classification.shape;
-      resolvedShapes[region.id] = shape;
-
-      // `regionId` is written last so a stored option cannot rename the
-      // region the extracted table claims to come from.
-      const options = { ...region.options, regionId: region.id };
-
-      tables.push(
-        match(shape)
-          .with("grid_table", () => {
-            return extractGridTable(merged, options);
-          })
-          .with("labelled_graphic", () => {
-            return extractLabelledGraphic(merged, options);
-          })
-          .with("repeating_blocks", () => {
-            return extractRepeatingBlocks(merged, options);
-          })
-          .with("prose_measures", () => {
-            return extractProseMeasures(merged, options);
-          })
-          .exhaustive(),
-      );
-    }
-
-    const regionLabels = Object.fromEntries(
-      request.regions.map((region) => {
-        return [region.id, region.label];
-      }),
-    );
-
-    // A request that carries no mode has not been given one by the user, so
-    // the shape is ours to derive from what the regions were read as. The
-    // request's mode is passed through as the user's pick rather than used
-    // directly, because a pick the combiner would override must not be the
-    // mode we report back as the one it used.
-    const outputMode = resolveOutputMode({
-      tables,
-      shapesByRegionId: resolvedShapes,
-      chosenMode: request.outputMode,
-    }).mode;
-
     _post({
       type: "extract_result",
-      tables,
-      classifications,
-      resolvedShapes,
-      combined: combineRegions({
-        tables,
-        regionLabels,
-        documentMetadata: request.documentMetadata,
-        outputMode,
-      }),
+      ...extractRegionsFromPages(request),
     });
     _close();
     return;
   }
 
   try {
-    const bytes = new Uint8Array(await request.file.arrayBuffer());
-    const doc = await loadPdfDocument(bytes, { password: request.password });
-
-    const [rangeStart, rangeEnd] = request.pageRange ?? [1, doc.numPages];
-    const firstPage = Math.max(1, rangeStart);
-    const lastPage = Math.min(doc.numPages, rangeEnd);
-    const pageCountToScan = lastPage - firstPage + 1;
-
-    if (!request.pageRange && pageCountToScan > MAX_PAGES_WITHOUT_RANGE) {
-      _post({
-        type: "error",
-        reason: "too_many_pages",
-        message: `This PDF has ${doc.numPages} pages. Choose a page range so we only read the part you need.`,
-        detail: { pageCount: doc.numPages },
-      });
-      _close();
-      return;
-    }
-
-    const pages: PageGeometry[] = [];
-
-    // Pages are read sequentially on purpose, so the await-in-loop here is
-    // deliberate rather than an oversight. Two reasons: progress has to be
-    // reported page by page, which a Promise.all cannot do; and a large
-    // document read in parallel holds every page's geometry and pdf.js's
-    // internal page objects in memory at once, which is exactly the case the
-    // page-range cap exists to avoid.
-    for (let pageNumber = firstPage; pageNumber <= lastPage; pageNumber += 1) {
-      const page = await doc.getPage(pageNumber);
-      pages.push(
-        await extractPageGeometry({ page: page, pageIndex: pageNumber - 1 }),
-      );
-
-      _post({
-        type: "progress",
-        pagesScanned: pageNumber - firstPage + 1,
-        totalPages: pageCountToScan,
-      });
-    }
-
-    // The text-layer check runs on collected geometry rather than per page,
-    // because a document is only unusable when EVERY page is a scan.
-    const textLayer = detectTextLayer(pages);
-    if (textLayer.status === "no_text_layer") {
-      _post({
-        type: "error",
-        reason: "no_text_layer",
-        message:
-          "This PDF has no text layer. It looks like a scan or photo of a document, and we can only extract data from PDFs that contain real text. Try re-exporting from the original source, or run OCR first. OCR support is planned.",
-        detail: {
-          scannedPageCount: textLayer.scannedPageCount,
-          totalPageCount: textLayer.totalPageCount,
-        },
-      });
-      _close();
-      return;
-    }
-    if (textLayer.status === "unreliable_text") {
-      _post({
-        type: "error",
-        reason: "unreliable_text",
-        message:
-          "This PDF's text cannot be read reliably. Its embedded fonts do not map cleanly to characters, so extracted values would be garbled. Try re-exporting it from the original source.",
-        detail: { unmappedCharRatio: textLayer.unmappedCharRatio },
-      });
-      _close();
-      return;
-    }
-
-    // `pages[0]` is the first page actually read, which is the cover only
-    // when the user did not narrow the range. Reading the range's first
-    // page is still the right guess: it is the page whose typography the
-    // user is looking at.
-    const { info } = await doc.getMetadata();
-    const firstReadPage = pages[0];
-    const documentMetadata = firstReadPage
-      ? extractDocumentMetadata({
-          page: firstReadPage,
-          info: (info ?? {}) as Record<string, unknown>,
-        })
-      : {
-          title: null,
-          organisation: null,
-          reportNumber: null,
-          publishedAt: null,
-        };
-
-    _post({ type: "result", pageCount: doc.numPages, pages, documentMetadata });
+    await _onSniffRequest(request);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const isPasswordError = /password/i.test(message);

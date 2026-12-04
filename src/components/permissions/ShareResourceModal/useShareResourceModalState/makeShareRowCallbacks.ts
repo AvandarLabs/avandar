@@ -14,9 +14,33 @@ export type AddPrincipalSelection = {
 export type ShareRowCallbacks = {
   onAddPrincipal: (selection: AddPrincipalSelection) => void;
   onRoleChange: (share: DisplayShare, role: RoleLevel) => void;
-  onToggleRequiresAppAccess: (share: DisplayShare, next: boolean) => void;
+  onToggleRequiresAppAccess: (
+    share: DisplayShare,
+    requiresAppAccess: boolean,
+  ) => void;
   onRemoveShare: (share: DisplayShare) => void;
 };
+
+type ShareResourceRef = Readonly<{
+  workspaceId: WorkspaceId;
+  resourceType: ResourceType;
+  resourceId: string;
+}>;
+
+function _upsertFromShare(
+  resource: ShareResourceRef,
+  mutations: ResourceShareMutations,
+  share: DisplayShare,
+  overrides: Readonly<{ role?: RoleLevel; requiresAppAccess?: boolean }>,
+): void {
+  mutations.upsertShare({
+    ...resource,
+    principalType: share.principalType,
+    principalId: share.principalId,
+    role: overrides.role ?? share.role,
+    requiresAppAccess: overrides.requiresAppAccess ?? share.requiresAppAccess,
+  });
+}
 
 /**
  * The four things a viewer can do to the principal list, each closed over the
@@ -48,40 +72,22 @@ export function makeShareRowCallbacks(
         requiresAppAccess: false,
       });
     },
-
     onRoleChange: (share, role) => {
-      if (share.isOwnerRow) {
-        return;
+      if (!share.isOwnerRow) {
+        _upsertFromShare(resource, mutations, share, { role });
       }
-      mutations.upsertShare({
-        ...resource,
-        principalType: share.principalType,
-        principalId: share.principalId,
-        role,
-        requiresAppAccess: share.requiresAppAccess,
-      });
     },
-
-    onToggleRequiresAppAccess: (share, next) => {
+    onToggleRequiresAppAccess: (share, requiresAppAccess) => {
       // Only a group share can require app access: a user either has the app
       // or does not, with no per-share answer to give.
-      if (share.isOwnerRow || share.principalType !== "user_group") {
-        return;
+      if (!share.isOwnerRow && share.principalType === "user_group") {
+        _upsertFromShare(resource, mutations, share, { requiresAppAccess });
       }
-      mutations.upsertShare({
-        ...resource,
-        principalType: share.principalType,
-        principalId: share.principalId,
-        role: share.role,
-        requiresAppAccess: next,
-      });
     },
-
     onRemoveShare: (share) => {
-      if (share.isOwnerRow) {
-        return;
+      if (!share.isOwnerRow) {
+        mutations.deleteShare({ shareId: share.id });
       }
-      mutations.deleteShare({ shareId: share.id });
     },
   };
 }

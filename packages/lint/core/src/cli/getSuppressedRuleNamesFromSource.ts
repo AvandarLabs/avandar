@@ -16,13 +16,19 @@ function _getPayload({
 
 /**
  * Returns unique suppressed rule names, or "*" for ambiguous suppressions.
+ * Names drop their plugin prefix unless `isQualified` keeps it.
  * Use it, for example, when assessing whole-file lint coverage. Textual
  * matches can conservatively include strings or unusual comments.
  */
 export function getSuppressedRuleNamesFromSource({
   source,
   engine,
-}: Readonly<{ source: string; engine: "native" | "css" }>): string[] {
+  isQualified = false,
+}: Readonly<{
+  source: string;
+  engine: "native" | "css";
+  isQualified?: boolean;
+}>): string[] {
   const pattern =
     engine === "native"
       ? /\b(?:eslint|oxlint)-disable(-[a-z-]+)?\b/g
@@ -50,7 +56,7 @@ export function getSuppressedRuleNamesFromSource({
           return ["*"];
         }
         return rules.map((rule) => {
-          return rule.split("/").at(-1)!;
+          return isQualified ? rule : rule.split("/").at(-1)!;
         });
       }),
     ),

@@ -37,6 +37,8 @@ export type AnyMixin = (base: never) => MixinResult;
  * An `interface`, not a `type`, because the polymorphic `this` type this
  * relies on only exists on interfaces.
  */
+/* oxlint-disable-next-line avandar/object-type-style --
+   Extending interfaces use the polymorphic `this` type */
 export interface MixinTypeLambda {
   /** Filled in with the module the mixin is applied to. */
   readonly base: unknown;

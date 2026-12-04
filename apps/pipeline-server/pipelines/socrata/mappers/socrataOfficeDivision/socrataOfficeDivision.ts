@@ -23,7 +23,7 @@ function _isDepartmentName(value: unknown): boolean {
  * the department itself ("New York State Department of Health") is not an
  * office, so it maps to nothing.
  */
-export default function socrataOfficeDivision(record: unknown): unknown {
+export function socrataOfficeDivision(record: unknown): unknown {
   const officeDivision = readSocrataDomainMetadataValue(record, [
     "Dataset-Summary_Office/Division",
   ]);

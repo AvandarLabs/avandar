@@ -1,10 +1,10 @@
 import { DangerText } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Box } from "@mantine/core";
-import { useMemo } from "react";
 import { match } from "ts-pattern";
-import { array, looseObject, object, prettifyError, string } from "zod";
+import { prettifyError } from "zod";
 import css from "@/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.module.css";
+import { useVizConfigSchemas } from "@/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas";
 import { useDataGridPeriodFormatters } from "@/components/VisualizationContainer/useDataGridPeriodFormatters/useDataGridPeriodFormatters";
 import { useVizDataLimit } from "@/components/VisualizationContainer/useVizDataLimit/useVizDataLimit";
 import { VisualizationRenderError } from "@/components/VisualizationContainer/VisualizationRenderError";
@@ -32,84 +32,6 @@ type Props = Readonly<{
   /** The period of each per-period column the table view lists, by name. */
   bucketGrains?: Readonly<Record<string, ConceptAttribute.BucketGrain>>;
 }>;
-
-/**
- * Builds the Zod schemas `UiVizConfigRenderer` uses to check each chart
- * type's `UiVizConfig` before rendering it, so a missing axis, series, or
- * name column shows as an error message instead of a broken chart. The
- * schemas are rebuilt when the Lingui locale changes, so their messages stay
- * translated.
- */
-function useVizConfigSchemas() {
-  // Hook-bound `t` intentionally shadows the module-level macro `t` so this
-  // React-render path stays subscribed to locale changes via `useLingui()`.
-
-  const { t } = useLingui();
-  return useMemo(() => {
-    const XAxisKeySchema = string({
-      error: (issue) => {
-        return issue.input === undefined
-          ? t`You haven't chosen an X axis`
-          : t`Invalid X axis selected`;
-      },
-    });
-    const NameKeySchema = string({
-      error: (issue) => {
-        return issue.input === undefined
-          ? t`You haven't chosen a name column`
-          : t`Invalid name column selected`;
-      },
-    });
-    const ValueKeySchema = string({
-      error: (issue) => {
-        return issue.input === undefined
-          ? t`You haven't chosen a value column`
-          : t`Invalid value column selected`;
-      },
-    });
-    const SeriesArraySchema = array(looseObject({ key: string() })).min(1, {
-      error: t`You haven't added any series`,
-    });
-
-    return {
-      XYSeriesConfigSchema: object({
-        xAxisKey: XAxisKeySchema,
-        series: SeriesArraySchema,
-      }),
-      ScatterPlotConfigSchema: object({
-        // `looseObject` (not `object`) so per-series `label` / `color` survive
-        // the parse. `object` strips unknown keys, dropping them before the
-        // renderer sees them. Matches SeriesArraySchema used by XY / radar.
-        series: array(
-          looseObject({ key: string().min(1), xKey: string().min(1) }),
-        ).min(1, { error: t`Add at least one X / Y series` }),
-      }),
-      PieChartConfigSchema: object({
-        nameKey: NameKeySchema,
-        valueKey: ValueKeySchema,
-      }),
-      FunnelChartConfigSchema: object({
-        nameKey: NameKeySchema,
-        valueKey: ValueKeySchema,
-      }),
-      RadarChartConfigSchema: object({
-        nameKey: NameKeySchema,
-        series: SeriesArraySchema,
-      }),
-      BubbleChartConfigSchema: object({
-        // `looseObject` so per-series `label` / `color` survive the parse; see
-        // ScatterPlotConfigSchema above.
-        series: array(
-          looseObject({
-            key: string().min(1),
-            xKey: string().min(1),
-            sizeKey: string().min(1),
-          }),
-        ).min(1, { error: t`Add at least one X / Y / Size series` }),
-      }),
-    };
-  }, [t]);
-}
 
 /** What each chart branch reads: its own config plus the shared inputs. */
 type ChartRenderOptions<VType extends BuiltInUiVizConfig["vizType"]> =
@@ -353,28 +275,20 @@ function _renderBubbleChart(
  * Use it wherever the column names are known without column IDs, for
  * example a chart built from rows a plugin transform produced.
  */
-export function UiVizConfigRenderer({
-  uiVizConfig,
-  data,
-  dateColumns,
-  columnNames,
-  bucketGrains,
-}: Props): JSX.Element {
-  // Hook-bound `t` intentionally shadows the module-level macro `t` so this
-  // React-render path stays subscribed to locale changes via `useLingui()`.
-
+export function UiVizConfigRenderer(props: Props): JSX.Element {
+  // Hook-bound `t` stays subscribed to locale changes via `useLingui()`.
   const { t } = useLingui();
   const schemas = useVizConfigSchemas();
-  const limitedData = useVizDataLimit(uiVizConfig.vizType, data);
+  const limitedData = useVizDataLimit(props.uiVizConfig.vizType, props.data);
   const periodFormatters = useDataGridPeriodFormatters();
-  const shared = { schemas, limitedData, dateColumns };
-  return match(uiVizConfig)
+  const shared = { schemas, limitedData, dateColumns: props.dateColumns };
+  return match(props.uiVizConfig)
     .with({ vizType: "table" }, () => {
       return _renderDataGrid({
-        columnNames,
+        columnNames: props.columnNames,
         limitedData,
-        dateColumns,
-        bucketGrains,
+        dateColumns: props.dateColumns,
+        bucketGrains: props.bucketGrains,
         periodFormatters,
       });
     })

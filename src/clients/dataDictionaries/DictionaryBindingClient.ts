@@ -4,6 +4,8 @@ import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { ILogger } from "@avandar/logger";
 
 /** What every apply sends: the bindings, and pairs to add to code lists. */
 type ApplyRequest = Readonly<{
@@ -42,6 +44,72 @@ function _toRpcArgs(request: ApplyRequest) {
   };
 }
 
+type DictionaryBindingDeps = {
+  clientLogger: ILogger;
+  dbClient: AvaSupabaseDBClient;
+};
+
+async function _applyToDataset(
+  { clientLogger, dbClient }: DictionaryBindingDeps,
+  options: ApplyRequest & Readonly<{ datasetId: Dataset.Id }>,
+): Promise<number> {
+  clientLogger.appendName("applyToDataset").log("Applying", {
+    datasetId: options.datasetId,
+    bindingCount: options.bindings.length,
+    addedPairCount: options.addedPairs.length,
+  });
+  const { data } = await dbClient
+    .rpc("rpc_dataset_columns__apply_dictionaries", {
+      p_dataset_id: options.datasetId,
+      ..._toRpcArgs(options),
+    })
+    .throwOnError();
+  return data;
+}
+
+async function _applyAsLinkedDataset(
+  { clientLogger, dbClient }: DictionaryBindingDeps,
+  options: ApplyRequest &
+    Readonly<{
+      sourceDatasetId: Dataset.Id;
+      linkedDatasetId: Dataset.Id;
+      linkedDatasetName: string;
+    }>,
+): Promise<Dataset.Id> {
+  clientLogger.appendName("applyAsLinkedDataset").log("Linking", {
+    sourceDatasetId: options.sourceDatasetId,
+    linkedDatasetId: options.linkedDatasetId,
+    bindingCount: options.bindings.length,
+  });
+  const { data } = await dbClient
+    .rpc("rpc_dataset_columns__apply_dictionaries_as_linked_dataset", {
+      p_source_dataset_id: options.sourceDatasetId,
+      p_linked_dataset_id: options.linkedDatasetId,
+      p_linked_dataset_name: options.linkedDatasetName,
+      ..._toRpcArgs(options),
+    })
+    .throwOnError();
+  return data as Dataset.Id;
+}
+
+async function _reapplyDictionary(
+  { clientLogger, dbClient }: DictionaryBindingDeps,
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    dictionaryId: DataDictionary.Id;
+  }>,
+): Promise<number> {
+  const logger = clientLogger.appendName("reapplyDictionary");
+  logger.log("Re-applying a dictionary", options);
+  const { data } = await dbClient
+    .rpc("rpc_dataset_columns__reapply_dictionary", {
+      p_dataset_id: options.datasetId,
+      p_dictionary_id: options.dictionaryId,
+    })
+    .throwOnError();
+  return data;
+}
+
 /**
  * Reads the dictionary bindings of dataset columns. Writes replace a
  * dataset's bindings whole in one call: `applyToDataset` in place, and
@@ -56,81 +124,30 @@ export const DictionaryBindingClient = createUsableServiceClient(
     tableName: "dataset_columns__dictionary_bindings",
     dbTablePrimaryKey: "id",
     parsers: DictionaryBindingParsers,
-    mutations: ({ clientLogger, dbClient }) => {
+    mutations: (deps) => {
       return {
-        /**
-         * Adds `addedPairs` to their code lists, then replaces every binding
-         * of one dataset with `bindings`, in one transaction. Returns how many
-         * bindings the dataset has now. A refusal rejects with the RPC's
-         * `hint`.
-         */
-        applyToDataset: async (
+        applyToDataset: (
           options: ApplyRequest & Readonly<{ datasetId: Dataset.Id }>,
-        ): Promise<number> => {
-          clientLogger.appendName("applyToDataset").log("Applying", {
-            datasetId: options.datasetId,
-            bindingCount: options.bindings.length,
-            addedPairCount: options.addedPairs.length,
-          });
-          const { data } = await dbClient
-            .rpc("rpc_dataset_columns__apply_dictionaries", {
-              p_dataset_id: options.datasetId,
-              ..._toRpcArgs(options),
-            })
-            .throwOnError();
-          return data;
+        ) => {
+          return _applyToDataset(deps, options);
         },
-
-        /**
-         * Creates a linked dataset over `sourceDatasetId` with live convert
-         * bindings for every `convert` binding, and attaches the same
-         * entries to the source as reference, in one transaction. Returns
-         * the linked dataset's id. A refusal rejects with the RPC's `hint`.
-         */
-        applyAsLinkedDataset: async (
+        applyAsLinkedDataset: (
           options: ApplyRequest &
             Readonly<{
               sourceDatasetId: Dataset.Id;
               linkedDatasetId: Dataset.Id;
               linkedDatasetName: string;
             }>,
-        ): Promise<Dataset.Id> => {
-          clientLogger.appendName("applyAsLinkedDataset").log("Linking", {
-            sourceDatasetId: options.sourceDatasetId,
-            linkedDatasetId: options.linkedDatasetId,
-            bindingCount: options.bindings.length,
-          });
-          const { data } = await dbClient
-            .rpc("rpc_dataset_columns__apply_dictionaries_as_linked_dataset", {
-              p_source_dataset_id: options.sourceDatasetId,
-              p_linked_dataset_id: options.linkedDatasetId,
-              p_linked_dataset_name: options.linkedDatasetName,
-              ..._toRpcArgs(options),
-            })
-            .throwOnError();
-          return data as Dataset.Id;
+        ) => {
+          return _applyAsLinkedDataset(deps, options);
         },
-
-        /**
-         * Re-pins one dictionary's pinned bindings on one dataset to the
-         * current pairs and version, and returns how many it re-pinned. A
-         * refusal rejects with the RPC's `hint`.
-         */
-        reapplyDictionary: async (
+        reapplyDictionary: (
           options: Readonly<{
             datasetId: Dataset.Id;
             dictionaryId: DataDictionary.Id;
           }>,
-        ): Promise<number> => {
-          const logger = clientLogger.appendName("reapplyDictionary");
-          logger.log("Re-applying a dictionary", options);
-          const { data } = await dbClient
-            .rpc("rpc_dataset_columns__reapply_dictionary", {
-              p_dataset_id: options.datasetId,
-              p_dictionary_id: options.dictionaryId,
-            })
-            .throwOnError();
-          return data;
+        ) => {
+          return _reapplyDictionary(deps, options);
         },
       };
     },

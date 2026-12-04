@@ -10,6 +10,7 @@ import {
   toFilterOperator,
   unwrapLowerCall,
 } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlAstReaders.ts";
+import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import type {
   ColumnNameQueryFilterGroup,
   ColumnNameQueryFilterRule,
@@ -18,11 +19,11 @@ import type {
   QueryFilterOperator,
   ColumnNameQueryFilterRule as QueryFilterRule,
 } from "$/models/queries/StructuredQuery/QueryFilter.types.ts";
+import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
+
+export { parseHavingNode } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/parseHavingNode.ts";
 
 type QueryFilter = ColumnNameQueryFilterGroup | ColumnNameQueryFilterRule;
-
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
-import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 
 const _NEGATED_OPERATOR: Partial<
   Record<QueryFilterOperator, QueryFilterOperator>
@@ -32,6 +33,25 @@ const _NEGATED_OPERATOR: Partial<
   ends_with: "not_ends_with",
   matches_regex: "not_matches_regex",
 };
+
+const _TEXT_FUNCTION_OPERATORS = new Map<
+  string,
+  "contains" | "starts_with" | "ends_with"
+>([
+  ["contains", "contains"],
+  ["starts_with", "starts_with"],
+  ["ends_with", "ends_with"],
+]);
+
+function _parseRegexpPredicate(node: unknown): QueryFilterRule | undefined {
+  const [column, pattern] = getFunctionArgsFromAstNode(node);
+  const columnName = columnRefName(column);
+  const value = literalValue(pattern);
+  if (columnName === undefined || value === undefined || value === null) {
+    return undefined;
+  }
+  return { type: "rule", columnName, operator: "matches_regex", value };
+}
 
 /**
  * Parses the function-call predicates the renderer emits for text matching:
@@ -43,34 +63,13 @@ function _parseFunctionPredicate(node: unknown): QueryFilterRule | undefined {
   if (!name) {
     return undefined;
   }
-
   if (name === "regexp_matches") {
-    const [column, pattern] = getFunctionArgsFromAstNode(node);
-    const columnName = columnRefName(column);
-    const value = literalValue(pattern);
-    if (columnName === undefined || value === undefined || value === null) {
-      return undefined;
-    }
-    return {
-      type: "rule",
-      columnName,
-      operator: "matches_regex",
-      value,
-    };
+    return _parseRegexpPredicate(node);
   }
-
-  const operator =
-    name === "contains"
-      ? "contains"
-      : name === "starts_with"
-        ? "starts_with"
-        : name === "ends_with"
-          ? "ends_with"
-          : undefined;
+  const operator = _TEXT_FUNCTION_OPERATORS.get(name);
   if (!operator) {
     return undefined;
   }
-
   const [left, right] = getFunctionArgsFromAstNode(node);
   const unwrappedLeft = unwrapLowerCall(left);
   const unwrappedRight = unwrapLowerCall(right);
@@ -79,12 +78,7 @@ function _parseFunctionPredicate(node: unknown): QueryFilterRule | undefined {
   if (columnName === undefined || value === undefined || value === null) {
     return undefined;
   }
-  const rule: QueryFilterRule = {
-    type: "rule",
-    columnName,
-    operator,
-    value,
-  };
+  const rule: QueryFilterRule = { type: "rule", columnName, operator, value };
   return unwrappedLeft.wasLowered ? rule : { ...rule, matchCase: true };
 }
 
@@ -119,107 +113,157 @@ export function stampFilterColumnTypes(
   return dataType === undefined ? node : { ...node, columnDataType: dataType };
 }
 
-export function parseWhereNode(
-  node: unknown,
+function _appendToGroup(
+  rules: QueryFilter[],
+  child: QueryFilter | undefined,
+  combinator: QueryFilterCombinator,
+): void {
+  if (!child) {
+    return;
+  }
+  if (child.type === "group" && child.combinator === combinator) {
+    child.rules.forEach((nested) => {
+      rules.push(nested);
+    });
+    return;
+  }
+  rules.push(child);
+}
+
+function _parseWhereGroup(
+  obj: Record<string, unknown>,
+  combinator: QueryFilterCombinator,
   unmappedReasons: SqlFailedMappingReason[],
-): QueryFilter | undefined {
-  if (node === null || typeof node !== "object") {
-    return undefined;
-  }
-  const obj = node as Record<string, unknown>;
+): QueryFilterGroup | undefined {
+  const left = parseWhereNode(obj.left, unmappedReasons);
+  const right = parseWhereNode(obj.right, unmappedReasons);
+  const rules: QueryFilter[] = [];
+  _appendToGroup(rules, left, combinator);
+  _appendToGroup(rules, right, combinator);
+  return rules.length === 0 ? undefined : { type: "group", combinator, rules };
+}
 
-  // `NOT <predicate>`: the shape every negated function-form operator takes.
-  if (
-    obj.type === "unary_expr" &&
-    String(obj.operator ?? "").toUpperCase() === "NOT"
-  ) {
-    const inner = _parseFunctionPredicate(obj.expr);
-    if (inner) {
-      return {
-        ...inner,
-        operator: _NEGATED_OPERATOR[inner.operator] ?? inner.operator,
-      };
-    }
-    unmappedReasons.push({
-      code: "whereUnsupportedNode",
-      nodeType: "unary_expr",
-    });
-    return undefined;
-  }
-
-  // `contains(...)`, `starts_with(...)`, `ends_with(...)`, and
-  // `regexp_matches(...)`
-  if (obj.type === "function") {
-    const rule = _parseFunctionPredicate(obj);
-    if (rule) {
-      return rule;
-    }
-    unmappedReasons.push({
-      code: "whereUnsupportedNode",
-      nodeType: `function:${getFunctionNameFromAstNode(obj) ?? "unknown"}`,
-    });
-    return undefined;
-  }
-
-  if (obj.type !== "binary_expr") {
-    unmappedReasons.push({
-      code: "whereUnsupportedNode",
-      nodeType: String(obj.type),
-    });
-    return undefined;
-  }
-
-  const operator = String(obj.operator ?? "").toUpperCase();
-  if (operator === "AND" || operator === "OR") {
-    const left = parseWhereNode(obj.left, unmappedReasons);
-    const right = parseWhereNode(obj.right, unmappedReasons);
-
-    const rules: QueryFilter[] = [];
-    if (left) {
-      if (left.type === "group" && left.combinator === operator) {
-        left.rules.forEach((r) => {
-          rules.push(r);
-        });
-      } else {
-        rules.push(left);
-      }
-    }
-    if (right) {
-      if (right.type === "group" && right.combinator === operator) {
-        right.rules.forEach((r) => {
-          rules.push(r);
-        });
-      } else {
-        rules.push(right);
-      }
-    }
-    if (rules.length === 0) {
-      return undefined;
-    }
-    const group: QueryFilterGroup = {
-      type: "group",
-      combinator: operator as QueryFilterCombinator,
-      rules,
+function _parseUnaryWhereNode(
+  obj: Record<string, unknown>,
+  unmappedReasons: SqlFailedMappingReason[],
+): QueryFilterRule | undefined {
+  const inner = _parseFunctionPredicate(obj.expr);
+  if (inner) {
+    return {
+      ...inner,
+      operator: _NEGATED_OPERATOR[inner.operator] ?? inner.operator,
     };
-    return group;
   }
+  unmappedReasons.push({
+    code: "whereUnsupportedNode",
+    nodeType: "unary_expr",
+  });
+  return undefined;
+}
 
-  // `coalesce(trim(col), '') = ''` / `<> ''`  ->  is_blank / is_not_blank
-  const blankColumn = getBlankCheckColumnNameFromAstNode(obj.left);
-  if (
-    blankColumn !== undefined &&
-    isEmptyStringLiteral(obj.right) &&
-    (operator === "=" || operator === "<>" || operator === "!=")
-  ) {
-    const rule: QueryFilterRule = {
+function _parseIsComparison(options: {
+  columnName: string;
+  operator: "IS" | "IS NOT";
+  rightNode: unknown;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterRule | undefined {
+  const { columnName, operator, rightNode, unmappedReasons } = options;
+  const rightType = (rightNode as { type?: string } | null)?.type;
+  if (rightType === "null") {
+    return {
       type: "rule",
-      columnName: blankColumn,
-      operator: operator === "=" ? "is_blank" : "is_not_blank",
+      columnName,
+      operator: operator === "IS" ? "is_null" : "is_not_null",
       value: null,
     };
-    return rule;
   }
+  const booleanLiteral = getBoolFromAstNode(rightNode);
+  if (booleanLiteral !== undefined) {
+    const isTrue = operator === "IS" ? booleanLiteral : !booleanLiteral;
+    return {
+      type: "rule",
+      columnName,
+      operator: isTrue ? "is_true" : "is_false",
+      value: null,
+    };
+  }
+  unmappedReasons.push({ code: "whereNonNullRightSide", operator });
+  return undefined;
+}
 
+function _parseMultiValueComparison(options: {
+  columnName: string;
+  operator: "BETWEEN" | "NOT BETWEEN" | "IN" | "NOT IN";
+  rightNode: unknown;
+  isCaseFolded: boolean;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterRule | undefined {
+  const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
+    options;
+  const valueList = extractValueList(rightNode);
+  if (operator === "BETWEEN" || operator === "NOT BETWEEN") {
+    if (!valueList || valueList.length !== 2) {
+      unmappedReasons.push({ code: "whereBetweenUnrepresentable", columnName });
+      return undefined;
+    }
+    return {
+      type: "rule",
+      columnName,
+      operator: operator === "BETWEEN" ? "between" : "not_between",
+      value: valueList,
+    };
+  }
+  if (!valueList) {
+    unmappedReasons.push({
+      code: "whereNonLiteralList",
+      operator,
+      columnName,
+    });
+    return undefined;
+  }
+  return {
+    type: "rule",
+    columnName,
+    operator: operator === "IN" ? "in" : "not_in",
+    value: valueList,
+    ...(isCaseFolded ? {} : { matchCase: true }),
+  };
+}
+
+function _parseScalarComparison(options: {
+  columnName: string;
+  operator: string;
+  rightNode: unknown;
+  isCaseFolded: boolean;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterRule | undefined {
+  const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
+    options;
+  const filterOp = toFilterOperator(operator);
+  if (!filterOp) {
+    unmappedReasons.push({ code: "whereUnsupportedOperator", operator });
+    return undefined;
+  }
+  const literal = literalValue(unwrapLowerCall(rightNode).inner);
+  if (literal === undefined) {
+    unmappedReasons.push({ code: "whereNonLiteralComparison", columnName });
+    return undefined;
+  }
+  const isEquality = filterOp === "=" || filterOp === "!=";
+  return {
+    type: "rule",
+    columnName,
+    operator: filterOp,
+    value: literal,
+    ...(isEquality && !isCaseFolded ? { matchCase: true } : {}),
+  };
+}
+
+function _parseLeafComparison(
+  obj: Record<string, unknown>,
+  operator: string,
+  unmappedReasons: SqlFailedMappingReason[],
+): QueryFilterRule | undefined {
   // Leaf comparison. The left side may be wrapped in `lower(...)` when the
   // rule folds case, which is how `matchCase` survives the round trip.
   const unwrappedLeft = unwrapLowerCall(obj.left);
@@ -229,99 +273,59 @@ export function parseWhereNode(
     unmappedReasons.push({ code: "whereNonColumnLeftSide" });
     return undefined;
   }
-
-  // IS NULL / IS NOT NULL
   if (operator === "IS" || operator === "IS NOT") {
-    const rightAsBool = (obj.right as { type?: string } | null)?.type;
-    if (rightAsBool === "null") {
-      const rule: QueryFilterRule = {
-        type: "rule",
-        columnName,
-        operator: operator === "IS" ? "is_null" : "is_not_null",
-        value: null,
-      };
-      return rule;
-    }
-    const booleanLiteral = getBoolFromAstNode(obj.right);
-    if (booleanLiteral !== undefined) {
-      const isTrue = operator === "IS" ? booleanLiteral : !booleanLiteral;
-      const rule: QueryFilterRule = {
-        type: "rule",
-        columnName,
-        operator: isTrue ? "is_true" : "is_false",
-        value: null,
-      };
-      return rule;
-    }
-    unmappedReasons.push({ code: "whereNonNullRightSide", operator });
-    return undefined;
-  }
-
-  if (operator === "BETWEEN" || operator === "NOT BETWEEN") {
-    const valueList = extractValueList(obj.right);
-    if (!valueList || valueList.length !== 2) {
-      unmappedReasons.push({ code: "whereBetweenUnrepresentable", columnName });
-      return undefined;
-    }
-    const rule: QueryFilterRule = {
-      type: "rule",
+    return _parseIsComparison({
       columnName,
-      operator: operator === "BETWEEN" ? "between" : "not_between",
-      value: valueList,
-    };
-    return rule;
+      operator,
+      rightNode: obj.right,
+      unmappedReasons,
+    });
   }
-
-  if (operator === "IN" || operator === "NOT IN") {
-    const valueList = extractValueList(obj.right);
-    if (!valueList) {
-      unmappedReasons.push({
-        code: "whereNonLiteralList",
-        operator,
-        columnName,
-      });
-      return undefined;
-    }
-    const rule: QueryFilterRule = {
-      type: "rule",
+  if (
+    operator === "BETWEEN" ||
+    operator === "NOT BETWEEN" ||
+    operator === "IN" ||
+    operator === "NOT IN"
+  ) {
+    return _parseMultiValueComparison({
       columnName,
-      operator: operator === "IN" ? "in" : "not_in",
-      value: valueList,
-      ...(isCaseFolded ? {} : { matchCase: true }),
-    };
-    return rule;
+      operator,
+      rightNode: obj.right,
+      isCaseFolded,
+      unmappedReasons,
+    });
   }
-
-  const filterOp = toFilterOperator(operator);
-  if (!filterOp) {
-    unmappedReasons.push({ code: "whereUnsupportedOperator", operator });
-    return undefined;
-  }
-
-  const literal = literalValue(unwrapLowerCall(obj.right).inner);
-  if (literal === undefined) {
-    unmappedReasons.push({ code: "whereNonLiteralComparison", columnName });
-    return undefined;
-  }
-
-  const isEquality = filterOp === "=" || filterOp === "!=";
-  const rule: QueryFilterRule = {
-    type: "rule",
+  return _parseScalarComparison({
     columnName,
-    operator: filterOp,
-    value: literal,
-    ...(isEquality && !isCaseFolded ? { matchCase: true } : {}),
-  };
-  return rule;
+    operator,
+    rightNode: obj.right,
+    isCaseFolded,
+    unmappedReasons,
+  });
 }
 
-/**
- * Parse a HAVING clause AST node into a filter tree. HAVING typically
- * references aggregate functions; we treat the aggregate as the column
- * (e.g. `count(age)` becomes a rule on the column "age" with an explicit
- * `COUNT(...)` prefix preserved in the renderer).
- */
-export function parseHavingNode(
+function _parseBlankCheckComparison(
+  obj: Record<string, unknown>,
+  operator: string,
+): QueryFilterRule | undefined {
+  const blankColumn = getBlankCheckColumnNameFromAstNode(obj.left);
+  if (
+    blankColumn === undefined ||
+    !isEmptyStringLiteral(obj.right) ||
+    (operator !== "=" && operator !== "<>" && operator !== "!=")
+  ) {
+    return undefined;
+  }
+  return {
+    type: "rule",
+    columnName: blankColumn,
+    operator: operator === "=" ? "is_blank" : "is_not_blank",
+    value: null,
+  };
+}
+
+/** Parses a SQL WHERE AST node into a filter tree. */
+export function parseWhereNode(
   node: unknown,
   unmappedReasons: SqlFailedMappingReason[],
 ): QueryFilter | undefined {
@@ -329,73 +333,35 @@ export function parseHavingNode(
     return undefined;
   }
   const obj = node as Record<string, unknown>;
+  if (
+    obj.type === "unary_expr" &&
+    String(obj.operator ?? "").toUpperCase() === "NOT"
+  ) {
+    return _parseUnaryWhereNode(obj, unmappedReasons);
+  }
+  if (obj.type === "function") {
+    const rule = _parseFunctionPredicate(obj);
+    if (!rule) {
+      unmappedReasons.push({
+        code: "whereUnsupportedNode",
+        nodeType: `function:${getFunctionNameFromAstNode(obj) ?? "unknown"}`,
+      });
+    }
+    return rule;
+  }
   if (obj.type !== "binary_expr") {
     unmappedReasons.push({
-      code: "havingUnsupportedNode",
+      code: "whereUnsupportedNode",
       nodeType: String(obj.type),
     });
     return undefined;
   }
   const operator = String(obj.operator ?? "").toUpperCase();
   if (operator === "AND" || operator === "OR") {
-    const left = parseHavingNode(obj.left, unmappedReasons);
-    const right = parseHavingNode(obj.right, unmappedReasons);
-    const rules: QueryFilter[] = [];
-    if (left) {
-      rules.push(left);
-    }
-    if (right) {
-      rules.push(right);
-    }
-    if (rules.length === 0) {
-      return undefined;
-    }
-    return {
-      type: "group",
-      combinator: operator as QueryFilterCombinator,
-      rules,
-    };
+    return _parseWhereGroup(obj, operator, unmappedReasons);
   }
-
-  // Aggregate function on the left: count(col) > 5
-  const left = obj.left as Record<string, unknown> | null;
-  let columnName: string | undefined;
-  if (left?.type === "aggr_func") {
-    const funcName = String(left.name ?? "");
-    const args = left.args as { expr?: unknown } | undefined;
-    const innerCol = columnRefName(args?.expr);
-    if (innerCol) {
-      columnName = `${funcName.toLowerCase()}(${innerCol})`;
-    } else {
-      unmappedReasons.push({
-        code: "havingComplexAggregateArgument",
-        funcName,
-      });
-      columnName = funcName.toLowerCase();
-    }
-  } else if (left?.type === "column_ref") {
-    columnName = columnRefName(left);
-  }
-  if (!columnName) {
-    unmappedReasons.push({ code: "havingUnrepresentableLeftSide" });
-    return undefined;
-  }
-
-  const filterOp = toFilterOperator(operator);
-  if (!filterOp) {
-    unmappedReasons.push({ code: "havingUnsupportedOperator", operator });
-    return undefined;
-  }
-  const literal = literalValue(obj.right);
-  if (literal === undefined) {
-    unmappedReasons.push({ code: "havingNonLiteralComparison", columnName });
-    return undefined;
-  }
-  const rule: QueryFilterRule = {
-    type: "rule",
-    columnName,
-    operator: filterOp,
-    value: literal,
-  };
-  return rule;
+  return (
+    _parseBlankCheckComparison(obj, operator) ??
+    _parseLeafComparison(obj, operator, unmappedReasons)
+  );
 }

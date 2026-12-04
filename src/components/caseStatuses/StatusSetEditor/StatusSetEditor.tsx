@@ -1,14 +1,12 @@
 import { noop } from "@avandar/utils";
-import { move } from "@dnd-kit/helpers";
-import { DragDropProvider } from "@dnd-kit/react";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useId } from "react";
 import { makeStatusSetEditorActions } from "@/components/caseStatuses/StatusSetEditor/makeStatusSetEditorActions";
 import { RemovedStatusList } from "@/components/caseStatuses/StatusSetEditor/RemovedStatusList";
 import css from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.module.css";
-import { StatusSetEditorRow } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditorRow";
+import { StatusSetSortableList } from "@/components/caseStatuses/StatusSetEditor/StatusSetSortableList";
 import { useStatusSetIssueMessages } from "@/components/caseStatuses/StatusSetEditor/useStatusSetIssueMessages";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { StatusReplacements } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
@@ -36,6 +34,43 @@ type Props = {
   onReplacementsChange?: (replacements: StatusReplacements) => void;
 };
 
+function useStatusSetEditorModel(props: Readonly<Props>): {
+  savedStatuses: readonly ConceptStatus.T[];
+  recordCounts: Partial<Record<ConceptStatus.Id, number>>;
+  replacements: StatusReplacements;
+  onReplacementsChange: (replacements: StatusReplacements) => void;
+  radioName: string;
+  actions: ReturnType<typeof makeStatusSetEditorActions>;
+  issueMessages: ReturnType<typeof useStatusSetIssueMessages>;
+} {
+  const savedStatuses = props.savedStatuses ?? NO_SAVED_STATUSES;
+  const recordCounts = props.recordCounts ?? NO_RECORD_COUNTS;
+  const replacements = props.replacements ?? NO_REPLACEMENTS;
+  const onReplacementsChange = props.onReplacementsChange ?? noop;
+  const radioName = useId();
+  const actions = makeStatusSetEditorActions({
+    value: props.value,
+    onChange: props.onChange,
+    replacements,
+    onReplacementsChange,
+  });
+  const issueMessages = useStatusSetIssueMessages({
+    value: props.value,
+    savedStatuses,
+    recordCounts,
+    replacements,
+  });
+  return {
+    savedStatuses,
+    recordCounts,
+    replacements,
+    onReplacementsChange,
+    radioName,
+    actions,
+    issueMessages,
+  };
+}
+
 /**
  * Edits a case type's statuses: their order, color, name, and description,
  * and which one new records start in.
@@ -47,63 +82,26 @@ type Props = {
  * statuses and their record counts, so a removed status that still has
  * records can ask where those records go.
  */
-export function StatusSetEditor({
-  value,
-  onChange,
-  savedStatuses = NO_SAVED_STATUSES,
-  recordCounts = NO_RECORD_COUNTS,
-  replacements = NO_REPLACEMENTS,
-  onReplacementsChange = noop,
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
-  const radioName = useId();
-  const actions = makeStatusSetEditorActions({
-    value,
-    onChange,
-    replacements,
-    onReplacementsChange,
-  });
-  const issueMessages = useStatusSetIssueMessages({
-    value,
-    savedStatuses,
-    recordCounts,
-    replacements,
-  });
+export function StatusSetEditor(props: Readonly<Props>): ReactNode {
+  const model = useStatusSetEditorModel(props);
 
   return (
     <Stack gap="sm" className={css.statusSetEditor}>
-      <DragDropProvider
-        onDragEnd={(event) => {
-          actions.reorderStatuses(move([...value.statuses], event));
-        }}
-      >
-        <div role="radiogroup" aria-label={t`Default status`}>
-          <ul className={css.statusSetEditorList}>
-            {value.statuses.map((status, index) => {
-              return (
-                <StatusSetEditorRow
-                  key={status.id}
-                  status={status}
-                  index={index}
-                  isDefault={status.id === value.defaultStatusId}
-                  radioName={radioName}
-                  nameError={issueMessages.byStatusId[status.id]}
-                  actions={actions}
-                />
-              );
-            })}
-          </ul>
-        </div>
-      </DragDropProvider>
-      <RemovedStatusList
-        value={value}
-        savedStatuses={savedStatuses}
-        recordCounts={recordCounts}
-        replacements={replacements}
-        errorsByStatusId={issueMessages.byStatusId}
-        onReplacementsChange={onReplacementsChange}
+      <StatusSetSortableList
+        value={props.value}
+        radioName={model.radioName}
+        errorsByStatusId={model.issueMessages.byStatusId}
+        actions={model.actions}
       />
-      {issueMessages.forSet.map((message) => {
+      <RemovedStatusList
+        value={props.value}
+        savedStatuses={model.savedStatuses}
+        recordCounts={model.recordCounts}
+        replacements={model.replacements}
+        errorsByStatusId={model.issueMessages.byStatusId}
+        onReplacementsChange={model.onReplacementsChange}
+      />
+      {model.issueMessages.forSet.map((message) => {
         return (
           <Text key={message} size="sm" c="danger" role="alert">
             {message}
@@ -115,7 +113,7 @@ export function StatusSetEditor({
           variant="default"
           size="compact-sm"
           leftSection={<IconPlus size={14} aria-hidden />}
-          onClick={actions.addStatus}
+          onClick={model.actions.addStatus}
         >
           <Trans>Add status</Trans>
         </Button>

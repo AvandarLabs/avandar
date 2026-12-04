@@ -71,6 +71,64 @@ function _isUnauthorized(error: unknown): boolean {
   );
 }
 
+async function _invokeRpc<TResult = unknown>(
+  name: string,
+  args?: Readonly<Record<string, unknown>>,
+): Promise<TResult> {
+  const client = AvaSupabase.db();
+  // Supabase's `.rpc()` signature is typed against the registered Database;
+  // at this generic boundary we cast through `unknown` because the
+  // platform-level interface deliberately keeps RPCs string-keyed.
+  const { data, error } = await (
+    client.rpc as unknown as (
+      rpcName: string,
+      rpcArgs: Record<string, unknown> | undefined,
+    ) => Promise<{ data: unknown; error: { message: string } | null }>
+  )(name, args ?? {});
+  if (error) {
+    throw new Error(`serverApi.rpc('${name}') failed: ${error.message}`);
+  }
+  return data as TResult;
+}
+
+async function _invokeEdgeFunction<TResult = unknown>(
+  request: ServerApiFunctionRequest,
+): Promise<TResult> {
+  const client = AvaSupabase.db();
+  const relativeUrl = buildRelativeFunctionUrl(request);
+
+  const sendOnce = () => {
+    return client.functions.invoke(relativeUrl, {
+      method: request.method,
+      body: request.body as unknown as Record<string, unknown> | undefined,
+    });
+  };
+
+  let { data, error } = await sendOnce();
+
+  // A 401 (and only a 401) may be a stale access token: one signed by a
+  // retired JWT signing key. Refresh the session once (shared across all
+  // concurrent 401s) and retry exactly once. Any other error, or a second
+  // 401 after a fresh token, is not something a refresh can fix.
+  if (_isUnauthorized(error)) {
+    const session = await ServerApiSessionRefresher.refreshOnce();
+    if (session === undefined) {
+      throw new SessionExpiredError(request.route);
+    }
+    ({ data, error } = await sendOnce());
+    if (_isUnauthorized(error)) {
+      throw new SessionExpiredError(request.route);
+    }
+  }
+
+  if (error) {
+    throw new Error(
+      `serverApi.invokeFunction('${request.route}') failed: ${error.message}`,
+    );
+  }
+  return data as TResult;
+}
+
 /**
  * Web-side {@link ServerApiClient}. Thin wrapper over the shared `AvaSupabase`
  * singleton: `rpc` is a direct passthrough, and `invokeFunction` builds the
@@ -81,62 +139,7 @@ function _isUnauthorized(error: unknown): boolean {
  */
 export function createBrowserServerApiClient(): ServerApiClient {
   return {
-    async rpc<TResult = unknown>(
-      name: string,
-      args?: Readonly<Record<string, unknown>>,
-    ): Promise<TResult> {
-      const client = AvaSupabase.db();
-      // Supabase's `.rpc()` signature is typed against the registered Database;
-      // at this generic boundary we cast through `unknown` because the
-      // platform-level interface deliberately keeps RPCs string-keyed.
-      const { data, error } = await (
-        client.rpc as unknown as (
-          n: string,
-          a: Record<string, unknown> | undefined,
-        ) => Promise<{ data: unknown; error: { message: string } | null }>
-      )(name, args ?? {});
-      if (error) {
-        throw new Error(`serverApi.rpc('${name}') failed: ${error.message}`);
-      }
-      return data as TResult;
-    },
-
-    async invokeFunction<TResult = unknown>(
-      request: ServerApiFunctionRequest,
-    ): Promise<TResult> {
-      const client = AvaSupabase.db();
-      const relativeUrl = buildRelativeFunctionUrl(request);
-
-      const sendOnce = () => {
-        return client.functions.invoke(relativeUrl, {
-          method: request.method,
-          body: request.body as unknown as Record<string, unknown> | undefined,
-        });
-      };
-
-      let { data, error } = await sendOnce();
-
-      // A 401 (and only a 401) may be a stale access token: one signed by a
-      // retired JWT signing key. Refresh the session once (shared across all
-      // concurrent 401s) and retry exactly once. Any other error, or a second
-      // 401 after a fresh token, is not something a refresh can fix.
-      if (_isUnauthorized(error)) {
-        const session = await ServerApiSessionRefresher.refreshOnce();
-        if (session === undefined) {
-          throw new SessionExpiredError(request.route);
-        }
-        ({ data, error } = await sendOnce());
-        if (_isUnauthorized(error)) {
-          throw new SessionExpiredError(request.route);
-        }
-      }
-
-      if (error) {
-        throw new Error(
-          `serverApi.invokeFunction('${request.route}') failed: ${error.message}`,
-        );
-      }
-      return data as TResult;
-    },
+    rpc: _invokeRpc,
+    invokeFunction: _invokeEdgeFunction,
   };
 }

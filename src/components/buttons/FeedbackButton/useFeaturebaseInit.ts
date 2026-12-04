@@ -1,15 +1,17 @@
 import { useQuery } from "@avandar/query-hooks";
 import { hasDefinedProps } from "@avandar/utils";
+import { getRouteApi } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { APIClient } from "@/clients/APIClient";
-import { Route as RootRoute } from "@/routes/__root";
+
+const ROOT_ROUTE = getRouteApi("__root__");
 
 /**
  * Initializes Featurebase functionality.
  * The root `index.html` loads the Featurebase SDK asynchronously.
  */
 export function useFeaturebaseInit(): void {
-  const { user } = RootRoute.useRouteContext();
+  const { user } = ROOT_ROUTE.useRouteContext();
   const [jwtResponse] = useQuery({
     queryKey: ["support", "featurebase-jwt", user?.id],
     queryFn: async () => {

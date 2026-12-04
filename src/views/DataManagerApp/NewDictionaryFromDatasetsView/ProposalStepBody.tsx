@@ -9,7 +9,7 @@ import type {
   NewDictionaryState,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { NewDictionaryFlow } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow";
-import type { Dispatch, ReactNode } from "react";
+import type { ComponentProps, Dispatch, ReactNode } from "react";
 
 type Props = {
   proposal: DictionaryProposal.T;
@@ -28,17 +28,47 @@ function _getLearnedFromNames(proposal: DictionaryProposal.T): string[] {
   return [...new Set(names)];
 }
 
+function _buildSaveStepProps(
+  props: Readonly<Props>,
+): ComponentProps<typeof SaveStep> {
+  const { proposal, state, dispatch, flow, originDatasetName } = props;
+  return {
+    proposal,
+    labels: state.labels,
+    name: state.name,
+    description: state.description,
+    originDatasetName,
+    learnedFromNames: _getLearnedFromNames(proposal),
+    appliesNext: state.appliesNext,
+    applyTargets: flow.applyTargets,
+    isCreating: flow.isCreating,
+    dispatch,
+    onCreate: flow.createDictionary,
+  };
+}
+
+function _buildDescribeStepProps(
+  props: Readonly<Props>,
+): ComponentProps<typeof DescribeColumnsStep> {
+  const { proposal, dispatch, flow } = props;
+  return {
+    proposal,
+    suggestionAvailability: flow.suggestionAvailability,
+    hasValuesToMap: hasValuesToMap(proposal),
+    statusByEntryKey: flow.descriptions.statusByEntryKey,
+    isSuggesting: flow.descriptions.isSuggesting,
+    progress: flow.descriptions.progress,
+    dispatch,
+    onSuggest: flow.descriptions.suggestDescriptions,
+  };
+}
+
 /**
  * The step to show once the datasets are read: Review, Map values, Describe
  * columns, or Save.
  */
-export function ProposalStepBody({
-  proposal,
-  state,
-  dispatch,
-  flow,
-  originDatasetName,
-}: Readonly<Props>): ReactNode {
+export function ProposalStepBody(props: Readonly<Props>): ReactNode {
+  const { proposal, state, dispatch, flow, originDatasetName } = props;
   if (state.step === "label") {
     return (
       <LabelValuesStep
@@ -54,35 +84,10 @@ export function ProposalStepBody({
     );
   }
   if (state.step === "describe") {
-    return (
-      <DescribeColumnsStep
-        proposal={proposal}
-        suggestionAvailability={flow.suggestionAvailability}
-        hasValuesToMap={hasValuesToMap(proposal)}
-        statusByEntryKey={flow.descriptions.statusByEntryKey}
-        isSuggesting={flow.descriptions.isSuggesting}
-        progress={flow.descriptions.progress}
-        dispatch={dispatch}
-        onSuggest={flow.descriptions.suggestDescriptions}
-      />
-    );
+    return <DescribeColumnsStep {..._buildDescribeStepProps(props)} />;
   }
   if (state.step === "save") {
-    return (
-      <SaveStep
-        proposal={proposal}
-        labels={state.labels}
-        name={state.name}
-        description={state.description}
-        originDatasetName={originDatasetName}
-        learnedFromNames={_getLearnedFromNames(proposal)}
-        appliesNext={state.appliesNext}
-        applyTargets={flow.applyTargets}
-        isCreating={flow.isCreating}
-        dispatch={dispatch}
-        onCreate={flow.createDictionary}
-      />
-    );
+    return <SaveStep {..._buildSaveStepProps(props)} />;
   }
   return (
     <ReviewColumnsStep

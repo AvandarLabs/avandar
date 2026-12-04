@@ -127,6 +127,32 @@ async function _readDatasetSheetVersion(
   });
 }
 
+function _extractGridSheets(
+  rawSheets: ReadonlyArray<{
+    properties?: {
+      sheetId?: number | null;
+      title?: string | null;
+      sheetType?: string | null;
+    } | null;
+  }>,
+): Array<{ sheetId: number; name: string }> {
+  return rawSheets
+    .map(({ properties }) => {
+      if (
+        typeof properties?.sheetId === "number" &&
+        typeof properties?.title === "string" &&
+        // only allow traditional GRID sheets
+        properties?.sheetType === "GRID"
+      ) {
+        return { sheetId: properties.sheetId, name: properties.title };
+      }
+      return undefined;
+    })
+    .filter((sheet): sheet is { sheetId: number; name: string } => {
+      return sheet !== undefined;
+    });
+}
+
 /**
  * Reads Google Sheets. The two dataset routes are how every saved Sheets
  * dataset is read after import: anyone who may see the dataset reads it with
@@ -215,26 +241,7 @@ export const GoogleSheetsRoutes = defineRoutes<GoogleSheetsAPI>(
             spreadsheetId: pathParams.id,
           });
 
-          const sheets =
-            spreadsheet.data.sheets
-              ?.map(({ properties }) => {
-                if (
-                  typeof properties?.sheetId === "number" &&
-                  typeof properties?.title === "string" &&
-                  // only allow traditional GRID sheets
-                  properties?.sheetType === "GRID"
-                ) {
-                  return {
-                    sheetId: properties.sheetId,
-                    name: properties.title,
-                  };
-                }
-                return undefined;
-              })
-              .filter((sheet) => {
-                return sheet !== undefined;
-              }) ?? [];
-
+          const sheets = _extractGridSheets(spreadsheet.data.sheets ?? []);
           assertIsNonEmptyArray(sheets, "No sheets found");
 
           const firstSpreadsheet = sheets[0];

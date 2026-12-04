@@ -151,7 +151,7 @@ export type Brand<T, B extends string> = T & { __brand: B };
  *
  * @see {@link https://react.dev/reference/react/useSyncExternalStore}
  */
-export interface IExternalStore<T> {
+export type IExternalStore<T> = {
   /**
    * Subscribes to the store. This callback will be provided by
    * React's `useSyncExternalStore`. When the store changes, we should call
@@ -195,4 +195,4 @@ export interface IExternalStore<T> {
    * @returns The server snapshot of the store.
    */
   getServerSnapshot?: () => T;
-}
+};

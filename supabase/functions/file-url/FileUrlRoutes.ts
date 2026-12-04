@@ -59,8 +59,8 @@ async function _assertPublicHost(host: string): Promise<void> {
 
 function _withCors(response: Response): Response {
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(corsHeaders)) {
+  Object.entries(corsHeaders).forEach(([name, value]) => {
     headers.set(name, value);
-  }
+  });
   return new Response(response.body, { status: response.status, headers });
 }

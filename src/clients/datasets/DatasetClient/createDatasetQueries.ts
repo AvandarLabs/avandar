@@ -13,6 +13,36 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DatasetQueryConfig } from "@/clients/datasets/DatasetClient/DatasetClient.types";
 import type { FiltersByColumn } from "@avandar/utils";
 
+function _getSourceDatasetByType(
+  sourceType: DatasetSource.SourceType,
+  datasetId: Dataset.Id,
+): Promise<DatasetSource.T | undefined> {
+  const filter = where("dataset_id", "eq", datasetId);
+  return matchLiteral(sourceType, {
+    virtual: () => {
+      return VirtualDatasetClient.getOne(filter);
+    },
+    csv_file: () => {
+      return CsvFileDatasetClient.getOne(filter);
+    },
+    google_sheets: () => {
+      return GoogleSheetsDatasetClient.getOne(filter);
+    },
+    open_data: () => {
+      return OpenDataDatasetClient.getOne(filter);
+    },
+    xlsx_file: () => {
+      return XlsxFileDatasetClient.getOne(filter);
+    },
+    pdf_file: () => {
+      return PdfFileDatasetClient.getOne(filter);
+    },
+    postgres_table: () => {
+      return PostgresTableDatasetClient.getOne(filter);
+    },
+  });
+}
+
 function _makeGetSourceDataset(config: Readonly<DatasetQueryConfig>): (
   params: Readonly<{
     datasetId: Dataset.Id;
@@ -20,47 +50,10 @@ function _makeGetSourceDataset(config: Readonly<DatasetQueryConfig>): (
   }>,
 ) => Promise<DatasetSource.T | undefined> {
   return async (params) => {
-    const { datasetId, sourceType } = params;
     config.clientLogger
       .appendName("getSourceDataset")
       .log("Getting the source dataset", params);
-    return matchLiteral(sourceType, {
-      virtual: () => {
-        return VirtualDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      csv_file: () => {
-        return CsvFileDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      google_sheets: () => {
-        return GoogleSheetsDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      open_data: () => {
-        return OpenDataDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      xlsx_file: () => {
-        return XlsxFileDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      pdf_file: () => {
-        return PdfFileDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-      postgres_table: () => {
-        return PostgresTableDatasetClient.getOne(
-          where("dataset_id", "eq", datasetId),
-        );
-      },
-    });
+    return _getSourceDatasetByType(params.sourceType, params.datasetId);
   };
 }
 

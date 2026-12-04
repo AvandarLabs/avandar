@@ -162,7 +162,9 @@ export {
   type DuckDbSniffableDataType,
 } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 export {
-  NodeDuckDb,
+  createNodeDuckDb,
+  type NodeDuckDb,
+  type NodeDuckDbParquetSummary,
   type NodeDuckDbReadCsvColumn,
   type NodeDuckDbReadCsvIntoViewOptions,
   type NodeDuckDbSniffCsvColumn,

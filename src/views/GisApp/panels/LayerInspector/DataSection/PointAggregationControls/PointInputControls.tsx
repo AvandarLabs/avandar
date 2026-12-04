@@ -27,13 +27,25 @@ function _findColumn(
   return MapLayerUpdates.getQueryColumnFromLayer({ layer, columnId }) ?? null;
 }
 
+function _selectGeometryColumn(options: {
+  points: Extract<MapLayer.PointBinding, { type: "geometryColumn" }>;
+  sourceColumns: readonly QueryColumn.T[];
+  column: QueryColumn.T | null;
+  updatePoints: (points: MapLayer.PointBinding) => void;
+}): void {
+  const { points, sourceColumns, column, updatePoints } = options;
+  if (!column) {
+    return;
+  }
+  updatePoints({
+    ...points,
+    column: findSourceColumnId({ sourceColumns, pickedColumn: column }),
+  });
+}
+
 /** Edits the point geometry column or latitude/longitude pair. */
-export function PointInputControls({
-  layer,
-  binding,
-  sourceColumns,
-  updatePoints,
-}: Props): ReactNode {
+export function PointInputControls(props: Readonly<Props>): ReactNode {
+  const { layer, binding, sourceColumns, updatePoints } = props;
   const { t } = useLingui();
   const dataSourceId = layer.source.dataSource
     ? Model.getTypedId(layer.source.dataSource)
@@ -47,35 +59,21 @@ export function PointInputControls({
         dataSourceId={dataSourceId}
         value={_findColumn(layer, points.column)}
         onChange={(column) => {
-          if (column) {
-            updatePoints({
-              ...points,
-              column: findSourceColumnId({
-                sourceColumns,
-                pickedColumn: column,
-              }),
-            });
-          }
+          _selectGeometryColumn({
+            points,
+            sourceColumns,
+            column,
+            updatePoints,
+          });
         }}
       />
     );
   }
+  const shared = { layer, binding, sourceColumns, updatePoints };
   return (
     <>
-      <PointCoordinateSelect
-        layer={layer}
-        binding={binding}
-        sourceColumns={sourceColumns}
-        updatePoints={updatePoints}
-        axis="latitude"
-      />
-      <PointCoordinateSelect
-        layer={layer}
-        binding={binding}
-        sourceColumns={sourceColumns}
-        updatePoints={updatePoints}
-        axis="longitude"
-      />
+      <PointCoordinateSelect {...shared} axis="latitude" />
+      <PointCoordinateSelect {...shared} axis="longitude" />
     </>
   );
 }

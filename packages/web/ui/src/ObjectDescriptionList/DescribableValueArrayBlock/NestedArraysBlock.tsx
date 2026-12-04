@@ -19,6 +19,28 @@ type Props<T, RootData extends GenericRootData> = {
   onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
 } & NestedArrayRenderOptions<T, RootData>;
 
+type NestedArrayEntry<T> = {
+  key: string;
+  collectionNumber: number;
+  valueArray: readonly T[];
+};
+
+function _buildNestedArrayEntries<T>(
+  valuesToRender: ReadonlyArray<readonly T[]>,
+): Array<NestedArrayEntry<T>> {
+  const seenCounts = new Map<string, number>();
+  return valuesToRender.map((valueArray, idx) => {
+    const serializedValue = JSON.stringify(valueArray);
+    const duplicateNumber = seenCounts.get(serializedValue) ?? 0;
+    seenCounts.set(serializedValue, duplicateNumber + 1);
+    return {
+      key: `${serializedValue}:${duplicateNumber}`,
+      collectionNumber: idx + 1,
+      valueArray,
+    };
+  });
+}
+
 export function NestedArraysBlock<T, RootData extends GenericRootData>({
   values,
   rootData,
@@ -39,45 +61,28 @@ export function NestedArraysBlock<T, RootData extends GenericRootData>({
   }
 
   const remainingCount = values.length - valuesToRender.length;
-  const moreText =
-    valuesToRender.length < values.length ? (
-      <Text>{i18n.andMore(remainingCount)}</Text>
-    ) : null;
-
+  const entries = _buildNestedArrayEntries(valuesToRender);
   const arrayItemRenderOptions = {
     ...primitiveRenderValueOptions,
     ...itemRenderOptions,
-  } as DescribableValueArrayRenderOptions<T, RootData>;
+  } as DescribableValueArrayRenderOptions<unknown, RootData>;
 
   return (
     <Stack>
-      {valuesToRender.map((valueArray, idx) => {
-        const collectionNumber = idx + 1;
-        const serializedValue = JSON.stringify(valueArray);
-        const duplicateNumber = valuesToRender
-          .slice(0, idx)
-          .filter((priorValue) => {
-            return JSON.stringify(priorValue) === serializedValue;
-          }).length;
+      {entries.map(({ key, collectionNumber, valueArray }) => {
         return (
-          <Fieldset
-            key={`${serializedValue}:${duplicateNumber}`}
-            title={i18n.collectionLabel(collectionNumber)}
-          >
+          <Fieldset key={key} title={i18n.collectionLabel(collectionNumber)}>
             <ValueItemContainer
               type="array"
               value={valueArray}
               rootData={rootData}
               onSubmitChange={onSubmitChange}
-              {...(arrayItemRenderOptions as DescribableValueArrayRenderOptions<
-                unknown,
-                RootData
-              >)}
+              {...arrayItemRenderOptions}
             />
           </Fieldset>
         );
       })}
-      {moreText}
+      {remainingCount > 0 ? <Text>{i18n.andMore(remainingCount)}</Text> : null}
     </Stack>
   );
 }

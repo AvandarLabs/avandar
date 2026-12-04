@@ -1,4 +1,7 @@
-import { duckDbDescribeColumnTypeToSniffable, NodeDuckDb } from "@avandar/etl";
+import {
+  createNodeDuckDb,
+  duckDbDescribeColumnTypeToSniffable,
+} from "@avandar/etl";
 import type { RelationColumn } from "@avandar/etl";
 import type { HdxFileColumnReader } from "@pipelines/hdx/readHdxResourceColumns/readHdxResourceColumns";
 
@@ -18,7 +21,7 @@ type _ParquetReader = (
 export async function readParquetColumnsWithDuckDb(
   path: string,
 ): Promise<readonly RelationColumn[] | undefined> {
-  const duckDb = new NodeDuckDb();
+  const duckDb = createNodeDuckDb();
   try {
     const parquet = await duckDb.summarizeParquetFile(path);
     const columns = parquet.columnNames.map((name, index) => {

@@ -36,6 +36,137 @@ function _itemsForPairing(region: RegionGeometry): readonly TextItem[] {
   return partitionTextByFrame(region, frame).dataLabels;
 }
 
+type PairedTableAccumulator = {
+  region: RegionGeometry;
+  cells: string[][];
+  rowProvenance: Array<{ page: number; bbox: BBox }>;
+  rowUnits: Array<PdfValueUnit | undefined>;
+  flags: PdfCellFlag[];
+};
+
+function _appendPairedRows(
+  pairs: ReturnType<typeof pairByProximity>["pairs"],
+  byItem: ReadonlyMap<
+    TextItem,
+    ReturnType<typeof assembleQuantities>["quantities"][number]
+  >,
+  acc: PairedTableAccumulator,
+): void {
+  pairs.forEach((pair, index) => {
+    const quantity = byItem.get(pair.valueItem);
+    acc.cells.push([pair.label, quantity?.value ?? ""]);
+    acc.rowUnits.push(quantity?.unit);
+    acc.rowProvenance.push({
+      page: acc.region.pageIndex,
+      bbox: quantity?.bbox ?? acc.region.bbox,
+    });
+    if (pair.isAmbiguous) {
+      acc.flags.push({
+        rowIndex: index,
+        columnIndex: 0,
+        reason: "ambiguous_association",
+        detail:
+          `"${quantity?.text ?? pair.value}" was nearly as close to another ` +
+          `label (${pair.ambiguityRatio.toFixed(2)} of the winning ` +
+          "distance). Check it against the page.",
+      });
+    }
+  });
+}
+
+function _buildGraphicTable(params: {
+  region: RegionGeometry;
+  regionId: string;
+  ambiguityThreshold?: number;
+}): ExtractedTable {
+  const { region, regionId, ambiguityThreshold } = params;
+  const { quantities, labelItems } = assembleQuantities(
+    _itemsForPairing(region),
+  );
+  const byItem = new Map(
+    quantities.map((quantity) => {
+      return [quantity.item, quantity];
+    }),
+  );
+  const { pairs, unmatchedLabels, unmatchedValues } = pairByProximity({
+    values: quantities.map((quantity) => {
+      return quantity.item;
+    }),
+    labels: assembleLabels(labelItems),
+    ambiguityThreshold,
+  });
+
+  const acc: PairedTableAccumulator = {
+    region,
+    cells: [["label", "value"]],
+    flags: [],
+    rowProvenance: [],
+    rowUnits: [],
+  };
+  _appendPairedRows(pairs, byItem, acc);
+  _appendUnmatched({
+    unmatchedLabels,
+    unmatchedValues,
+    ...acc,
+  });
+
+  return {
+    regionId,
+    cells: acc.cells,
+    headerRows: 1,
+    flags: acc.flags,
+    extractedBy: "rules",
+    rowProvenance: acc.rowProvenance,
+    rowUnits: acc.rowUnits,
+  };
+}
+
+function _appendUnmatched(params: {
+  unmatchedLabels: readonly string[];
+  unmatchedValues: readonly string[];
+  region: RegionGeometry;
+  cells: string[][];
+  rowProvenance: Array<{ page: number; bbox: BBox }>;
+  rowUnits: Array<PdfValueUnit | undefined>;
+  flags: PdfCellFlag[];
+}): void {
+  const {
+    unmatchedLabels,
+    unmatchedValues,
+    region,
+    cells,
+    rowProvenance,
+    rowUnits,
+    flags,
+  } = params;
+
+  unmatchedLabels.forEach((unmatched) => {
+    const rowIndex = cells.length - 1;
+    cells.push([unmatched, ""]);
+    rowProvenance.push({ page: region.pageIndex, bbox: region.bbox });
+    // No figure, so nothing to give a unit to. `undefined` keeps the array
+    // parallel to the rows, which is the whole contract of `rowUnits`.
+    rowUnits.push(undefined);
+    flags.push({
+      rowIndex,
+      columnIndex: 1,
+      reason: "unmatched_label",
+      detail: `No value was found near "${unmatched}".`,
+    });
+  });
+
+  unmatchedValues.forEach((unmatched) => {
+    flags.push({
+      rowIndex: -1,
+      columnIndex: -1,
+      reason: "unmatched_value",
+      detail:
+        `"${unmatched}" had no label near it, so it was left out. If this ` +
+        "is real data, the region may include a legend or an axis.",
+    });
+  });
+}
+
 /**
  * Reads a map, chart or KPI tile whose values are text at coordinates.
  *
@@ -77,84 +208,9 @@ export function extractLabelledGraphic(
   if (chart !== undefined) {
     return chart;
   }
-  const { quantities, labelItems } = assembleQuantities(
-    _itemsForPairing(region),
-  );
-  const byItem = new Map(
-    quantities.map((quantity) => {
-      return [quantity.item, quantity];
-    }),
-  );
-
-  const labels = assembleLabels(labelItems);
-  const { pairs, unmatchedLabels, unmatchedValues } = pairByProximity({
-    values: quantities.map((quantity) => {
-      return quantity.item;
-    }),
-    labels,
+  return _buildGraphicTable({
+    region,
+    regionId: options.regionId,
     ambiguityThreshold: options.ambiguityThreshold,
   });
-
-  const cells: string[][] = [["label", "value"]];
-  const flags: PdfCellFlag[] = [];
-  const rowProvenance: Array<{ page: number; bbox: BBox }> = [];
-  const rowUnits: Array<PdfValueUnit | undefined> = [];
-
-  pairs.forEach((pair, index) => {
-    const quantity = byItem.get(pair.valueItem);
-    cells.push([pair.label, quantity?.value ?? ""]);
-    rowUnits.push(quantity?.unit);
-    rowProvenance.push({
-      page: region.pageIndex,
-      bbox: quantity?.bbox ?? region.bbox,
-    });
-
-    if (pair.isAmbiguous) {
-      flags.push({
-        rowIndex: index,
-        columnIndex: 0,
-        reason: "ambiguous_association",
-        detail:
-          `"${quantity?.text ?? pair.value}" was nearly as close to another ` +
-          `label (${pair.ambiguityRatio.toFixed(2)} of the winning ` +
-          "distance). Check it against the page.",
-      });
-    }
-  });
-
-  for (const unmatched of unmatchedLabels) {
-    const rowIndex = cells.length - 1;
-    cells.push([unmatched, ""]);
-    rowProvenance.push({ page: region.pageIndex, bbox: region.bbox });
-    // No figure, so nothing to give a unit to. `undefined` keeps the array
-    // parallel to the rows, which is the whole contract of `rowUnits`.
-    rowUnits.push(undefined);
-    flags.push({
-      rowIndex,
-      columnIndex: 1,
-      reason: "unmatched_label",
-      detail: `No value was found near "${unmatched}".`,
-    });
-  }
-
-  for (const unmatched of unmatchedValues) {
-    flags.push({
-      rowIndex: -1,
-      columnIndex: -1,
-      reason: "unmatched_value",
-      detail:
-        `"${unmatched}" had no label near it, so it was left out. If this ` +
-        "is real data, the region may include a legend or an axis.",
-    });
-  }
-
-  return {
-    regionId: options.regionId,
-    cells,
-    headerRows: 1,
-    flags,
-    extractedBy: "rules",
-    rowProvenance,
-    rowUnits,
-  };
 }

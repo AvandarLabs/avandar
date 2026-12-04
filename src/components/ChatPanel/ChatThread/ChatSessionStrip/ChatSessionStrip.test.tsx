@@ -12,48 +12,50 @@ import {
 import { fireEvent, render, screen } from "@/test-utils";
 import { ChatSessionStrip } from "./ChatSessionStrip";
 
+const TEST_SESSIONS: ChatSessionIndex["sessions"] = {
+  "data-new": {
+    id: "data-new",
+    kind: "data",
+    titleIsPlaceholder: true,
+  },
+  "case-new": {
+    id: "case-new",
+    kind: "case-design",
+    titleIsPlaceholder: true,
+  },
+  named: {
+    id: "named",
+    kind: "data",
+    title: "Case counts",
+    titleIsPlaceholder: false,
+  },
+  selected: {
+    id: "selected",
+    kind: "data",
+    title: "Selected chat",
+    titleIsPlaceholder: false,
+  },
+  "closed-one": {
+    id: "closed-one",
+    kind: "data",
+    title: "Closed one",
+    titleIsPlaceholder: false,
+  },
+  "closed-two": {
+    id: "closed-two",
+    kind: "data",
+    title: "Closed two",
+    titleIsPlaceholder: false,
+  },
+};
+
 function _createIndex(): ChatSessionIndex {
   return selectChatSession(
     {
       selectedId: "data-new",
       openIds: ["data-new", "case-new", "named", "selected"],
       archivedIds: ["closed-one", "closed-two"],
-      sessions: {
-        "data-new": {
-          id: "data-new",
-          kind: "data",
-          titleIsPlaceholder: true,
-        },
-        "case-new": {
-          id: "case-new",
-          kind: "case-design",
-          titleIsPlaceholder: true,
-        },
-        named: {
-          id: "named",
-          kind: "data",
-          title: "Case counts",
-          titleIsPlaceholder: false,
-        },
-        selected: {
-          id: "selected",
-          kind: "data",
-          title: "Selected chat",
-          titleIsPlaceholder: false,
-        },
-        "closed-one": {
-          id: "closed-one",
-          kind: "data",
-          title: "Closed one",
-          titleIsPlaceholder: false,
-        },
-        "closed-two": {
-          id: "closed-two",
-          kind: "data",
-          title: "Closed two",
-          titleIsPlaceholder: false,
-        },
-      },
+      sessions: TEST_SESSIONS,
     },
     "selected",
   );

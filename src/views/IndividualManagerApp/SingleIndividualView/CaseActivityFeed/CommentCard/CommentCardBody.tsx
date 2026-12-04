@@ -1,8 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
-import { RichTextComposer } from "@/components/RichText/RichTextComposer/RichTextComposer";
 import { RichTextView } from "@/components/RichText/RichTextView/RichTextView";
 import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCard.module.css";
+import { CommentCardEditor } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor";
 import { CommentReactions } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/CommentReactions";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
@@ -38,7 +38,6 @@ export function CommentCardBody({
   onSaveEdit,
   onCancelEdit,
 }: Props): ReactNode {
-  const { t } = useLingui();
   if (comment.deletedAt !== undefined || !comment.body) {
     return (
       <Text size="sm" c="dimmed" className={classes.deleted}>
@@ -48,16 +47,13 @@ export function CommentCardBody({
   }
   if (isEditing) {
     return (
-      <RichTextComposer
-        label={t`Edit comment`}
-        placeholder={t`Write an update`}
+      <CommentCardEditor
+        comment={comment}
         initialContent={comment.body}
         mentionCandidates={mentionCandidates}
-        workspaceId={comment.workspaceId}
-        submitLabel={t`Save`}
-        isSubmitting={isSaving}
-        onSubmit={onSaveEdit}
-        onCancel={onCancelEdit}
+        isSaving={isSaving}
+        onSaveEdit={onSaveEdit}
+        onCancelEdit={onCancelEdit}
       />
     );
   }

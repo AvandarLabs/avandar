@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import {
   createHdxFileColumnReader,
   readParquetColumnsWithDuckDb,
@@ -40,7 +40,7 @@ describe("readParquetColumnsWithDuckDb", () => {
 
   it("reads a Parquet file's column names and types from its footer", async () => {
     const parquetPath = join(testRoot, "data.parquet");
-    const duckDb = new NodeDuckDb();
+    const duckDb = createNodeDuckDb();
     await duckDb.execSQL(
       `COPY (SELECT 'Kenya' AS country, 2024::INTEGER AS year, DATE '2024-01-01' AS day) TO '${parquetPath}' (FORMAT PARQUET)`,
     );

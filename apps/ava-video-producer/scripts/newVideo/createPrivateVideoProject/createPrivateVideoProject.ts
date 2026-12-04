@@ -35,6 +35,26 @@ async function _readStarter({
   return `${JSON.stringify({ ...plan, id: name, title: name, description: "Local video project. Replace illustrative content with approved story content." }, null, 2)}\n`;
 }
 
+async function _claimProjectDirectory(options: {
+  privateRoot: string;
+  name: string;
+}): Promise<{ project: string; ownedProject: OwnedProjectArtifact }> {
+  const { privateRoot, name } = options;
+  await fs.mkdir(privateRoot, { recursive: true });
+  if ((await fs.lstat(privateRoot)).isSymbolicLink()) {
+    throw new Error(".videos cannot be a symlink");
+  }
+  const project = path.join(privateRoot, name);
+  await fs.mkdir(project);
+  const ownedProject = await OwnedProjectArtifacts.readIdentity(project);
+  if (!ownedProject) {
+    throw new Error(
+      `Project ownership changed at ${project}. No existing contents were removed.`,
+    );
+  }
+  return { project, ownedProject };
+}
+
 /**
  * Creates a private project and returns its path, preserving existing output.
  */
@@ -48,18 +68,10 @@ export async function createPrivateVideoProject({
   name: string;
 }>): Promise<string> {
   const source = await _readStarter({ root, name });
-  await fs.mkdir(privateRoot, { recursive: true });
-  if ((await fs.lstat(privateRoot)).isSymbolicLink()) {
-    throw new Error(".videos cannot be a symlink");
-  }
-  const project = path.join(privateRoot, name);
-  await fs.mkdir(project);
-  const ownedProject = await OwnedProjectArtifacts.readIdentity(project);
-  if (!ownedProject) {
-    throw new Error(
-      `Project ownership changed at ${project}. No existing contents were removed.`,
-    );
-  }
+  const { project, ownedProject } = await _claimProjectDirectory({
+    privateRoot,
+    name,
+  });
   let ownedPublic: OwnedProjectArtifact | undefined;
   let ownedStoryboard: OwnedProjectArtifact | undefined;
   try {

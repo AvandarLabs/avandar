@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * A period is labelled for its length in the reader's language, and always
  * as the calendar day it starts on, whatever the reader's time zone.

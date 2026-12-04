@@ -211,11 +211,11 @@ function _isAmbiguousAcrossDatasets(
   places: readonly QuestionValueMatch[],
 ): boolean {
   const columnsByDataset = new Map<string, Set<string>>();
-  for (const place of places) {
+  places.forEach((place) => {
     const columns = columnsByDataset.get(place.datasetId) ?? new Set();
     columns.add(_normalizeColumnName(place.column));
     columnsByDataset.set(place.datasetId, columns);
-  }
+  });
   const columnSets = [...columnsByDataset.values()];
   return columnSets.some((left, index) => {
     return columnSets.slice(index + 1).some((right) => {

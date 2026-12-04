@@ -1,4 +1,4 @@
-import hdxTagNames from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
+import { hdxTagNames } from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
 import { describe, expect, it } from "vitest";
 
 describe("hdxTagNames", () => {

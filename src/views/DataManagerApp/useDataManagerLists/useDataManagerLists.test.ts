@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@/test-utils";
 import { useDataManagerLists } from "@/views/DataManagerApp/useDataManagerLists/useDataManagerLists";

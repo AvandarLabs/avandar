@@ -46,57 +46,56 @@ export function classifyNormalizedInput(
   };
 }
 
+const MIN_CHAR_RULES: ReadonlyArray<ReadonlyArray<readonly [string, number]>> =
+  [
+    [
+      ["YYYY", 4],
+      ["YY", 2],
+    ],
+    [
+      ["MMMM", 3],
+      ["MMM", 3],
+      ["MM", 1],
+      ["M", 1],
+    ],
+    [
+      ["DD", 1],
+      ["D", 1],
+    ],
+    [
+      ["HH", 1],
+      ["hh", 1],
+      ["H", 1],
+      ["h", 1],
+    ],
+    [
+      ["mm", 1],
+      ["m", 1],
+    ],
+    [
+      ["ss", 1],
+      ["s", 1],
+    ],
+    [
+      ["SSS", 3],
+      ["SS", 2],
+      ["S", 1],
+    ],
+    [["Z", 1]],
+  ];
+
 /**
  * Returns a lower bound on the input length for a format to possibly match.
  * Use it, for example, to skip candidates whose minimum input length is too
  * large.
  */
 export function minCharsForFormatPattern(format: string): number {
-  let min = 0;
-  if (format.includes("YYYY")) {
-    min += 4;
-  } else if (format.includes("YY")) {
-    min += 2;
-  }
-  if (format.includes("MMMM")) {
-    min += 3;
-  } else if (format.includes("MMM")) {
-    min += 3;
-  } else if (format.includes("MM")) {
-    min += 1;
-  } else if (format.includes("M")) {
-    min += 1;
-  }
-  if (format.includes("DD")) {
-    min += 1;
-  } else if (format.includes("D")) {
-    min += 1;
-  }
-  if (format.includes("HH") || format.includes("hh")) {
-    min += 1;
-  } else if (format.includes("H") || format.includes("h")) {
-    min += 1;
-  }
-  if (format.includes("mm")) {
-    min += 1;
-  } else if (format.includes("m")) {
-    min += 1;
-  }
-  if (format.includes("ss")) {
-    min += 1;
-  } else if (format.includes("s")) {
-    min += 1;
-  }
-  if (format.includes("SSS")) {
-    min += 3;
-  } else if (format.includes("SS")) {
-    min += 2;
-  } else if (format.includes("S")) {
-    min += 1;
-  }
-  if (format.includes("Z")) {
-    min += 1;
-  }
+  const min = MIN_CHAR_RULES.reduce((total, alternatives) => {
+    const matched = alternatives.find(([token]) => {
+      return format.includes(token);
+    });
+    return total + (matched ? matched[1] : 0);
+  }, 0);
   return Math.max(min, 4);
 }
 
@@ -110,32 +109,29 @@ export function buildFallbackFormatCandidates(
   normalized: string,
 ): string[] {
   const segmentCount = normalized.split("-").filter(Boolean).length;
-  const out: string[] = [];
-  for (const datePart of PARSE_DATE_PORTION_FORMATS) {
-    if (!classification.hasFourDigitYear && datePart.includes("YYYY")) {
-      continue;
+  const dateParts = PARSE_DATE_PORTION_FORMATS.filter((datePart) => {
+    return classification.hasFourDigitYear || !datePart.includes("YYYY");
+  });
+  const timeParts = PARSE_TIME_PORTION_FORMATS.filter((timePart) => {
+    if (timePart !== "" && !classification.hasLikelyTime && segmentCount <= 3) {
+      return false;
     }
-    for (const timePart of PARSE_TIME_PORTION_FORMATS) {
-      if (
-        timePart !== "" &&
-        !classification.hasLikelyTime &&
-        segmentCount <= 3
-      ) {
-        continue;
-      }
-      if (
-        (timePart === "hh-mm-A" || timePart === "hh-mm-a") &&
-        !classification.hasAmPmToken &&
-        segmentCount < 5
-      ) {
-        continue;
-      }
+    if (
+      (timePart === "hh-mm-A" || timePart === "hh-mm-a") &&
+      !classification.hasAmPmToken &&
+      segmentCount < 5
+    ) {
+      return false;
+    }
+    return true;
+  });
+  const candidates = dateParts.flatMap((datePart) => {
+    return timeParts.flatMap((timePart) => {
       const dateTime = timePart === "" ? datePart : `${datePart}-${timePart}`;
-      for (const tz of PARSE_TIMEZONE_SUFFIX_FORMATS) {
-        const fmt = tz === "" ? dateTime : `${dateTime}-${tz}`;
-        out.push(fmt);
-      }
-    }
-  }
-  return [...new Set(out)];
+      return PARSE_TIMEZONE_SUFFIX_FORMATS.map((tz) => {
+        return tz === "" ? dateTime : `${dateTime}-${tz}`;
+      });
+    });
+  });
+  return [...new Set(candidates)];
 }

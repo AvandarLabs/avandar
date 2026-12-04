@@ -8,7 +8,11 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
+import { classifyFrontendTestFiles } from "./scripts/vitest-test-classifier/vitestTestClassifier";
+import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
+import type { PluginOption } from "vite";
+import type { VitePWAOptions } from "vite-plugin-pwa";
 import type { ViteUserConfig } from "vitest/config";
 
 // Read rather than import package.json so this does not depend on
@@ -34,6 +38,75 @@ const reactWithLinguiMacro = () => {
   });
 };
 
+// In test mode, skip running Babel on files that do not import Lingui macros.
+// Vite's esbuild handles TypeScript and React automatic JSX natively, so only
+// files referencing `@lingui/` need the slower Babel macro pass.
+const reactWithLinguiMacroForTests = (): PluginOption[] => {
+  return reactWithLinguiMacro().map((plugin) => {
+    if (plugin.name !== "vite:react-babel" || !plugin.transform) {
+      return plugin;
+    }
+    const originalTransform = plugin.transform;
+    return {
+      ...plugin,
+      transform(code, id, options) {
+        if (!code.includes("@lingui/")) {
+          return null;
+        }
+        return typeof originalTransform === "function"
+          ? originalTransform.call(this, code, id, options)
+          : originalTransform.handler.call(this, code, id, options);
+      },
+    };
+  });
+};
+
+const createFrontendTestProjects = (
+  repoRootDir: string,
+): NonNullable<NonNullable<ViteUserConfig["test"]>["projects"]> => {
+  const classified = classifyFrontendTestFiles(repoRootDir);
+  // `scripts/test-runners/runFrontendTests.ts` executes `node-shared` and
+  // `dom-shared` with `--no-isolate`, and `node-isolated` and `dom-isolated`
+  // with default per-file fork isolation.
+  const projectDefinitions = [
+    {
+      name: "node-shared",
+      environment: "node",
+      setupFiles: "./tests/vitest.node.setup.ts",
+      include: [...classified["node-shared"]],
+    },
+    {
+      name: "node-isolated",
+      environment: "node",
+      setupFiles: "./tests/vitest.node.setup.ts",
+      include: [...classified["node-isolated"]],
+    },
+    {
+      name: "dom-shared",
+      environment: "./tests/vitestReusableHappyDomEnv.mjs",
+      setupFiles: "./tests/vitest.dom.shared.setup.ts",
+      include: [...classified["dom-shared"]],
+    },
+    {
+      name: "dom-isolated",
+      environment: "happy-dom",
+      setupFiles: "./tests/vitest.setup.ts",
+      include: [...classified["dom-isolated"]],
+    },
+  ];
+
+  return projectDefinitions
+    .filter((definition) => {
+      return definition.include.length > 0;
+    })
+    .map((definition) => {
+      return {
+        extends: true,
+        test: definition,
+      };
+    });
+};
+
 // Loads `vitePluginAvaPlugins` through Vite's module runner rather than a
 // static import. Vite bundles this file with esbuild and leaves every bare
 // import external, so a static import would have Node load the
@@ -56,25 +129,206 @@ const loadVitePluginAvaPlugins = async () => {
   return module.vitePluginAvaPlugins;
 };
 
-// https://vite.dev/config/
-// The explicit return type keeps literal types such as `worker.format`, which
-// an async function would otherwise widen to `string`.
-export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
+const STATIC_PWA_RUNTIME_CACHING = [
+  {
+    urlPattern: ({ url }: { url: URL }) => {
+      return url.pathname.startsWith("/storage/v1/object");
+    },
+    handler: "NetworkOnly" as const,
+  },
+  {
+    // DuckDb fetches spatial / excel extension WASM from this CDN on every
+    // fresh init; CacheFirst lets prod (PWA) keep serving them when the user
+    // goes offline.
+    urlPattern: ({ url }: { url: URL }) => {
+      return url.origin === "https://extensions.duckdb.org";
+    },
+    handler: "CacheFirst" as const,
+    options: {
+      cacheName: "duckdb-extensions",
+      expiration: { maxEntries: 30, maxAgeSeconds: 30 * 24 * 60 * 60 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+  {
+    // Self-hosted DuckDB core WASM (mvp + eh variants, ~35 MB each).
+    // Excluded from precache to keep first-load egress small; CacheFirst
+    // means the first user who triggers DuckDB pays the download once, then
+    // it's served from cache and works offline thereafter.
+    urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => {
+      return sameOrigin && url.pathname.endsWith(".wasm");
+    },
+    handler: "CacheFirst" as const,
+    options: {
+      cacheName: "app-wasm",
+      expiration: { maxEntries: 10, maxAgeSeconds: 90 * 24 * 60 * 60 },
+      cacheableResponse: { statuses: [0, 200] },
+    },
+  },
+];
 
+function _buildPwaRuntimeCaching(
+  supabaseApiUrl: string,
+): NonNullable<NonNullable<VitePWAOptions["workbox"]>["runtimeCaching"]> {
   // vite-plugin-pwa serializes `urlPattern` callbacks via `Function#toString`,
   // which drops the surrounding closure and leaves any captured variable as a
   // free reference in the emitted `sw.js` (it caused `supabaseApiUrl is not
   // defined` on every routed fetch in prod). Use a RegExp instead: those are
   // serialized by value, so the supabase origin is baked into `sw.js` as a
   // literal.
-  const escapeRegExp = (s: string) => {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  };
+  const escapedOrigin = supabaseApiUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const supabaseRestUrlPattern = supabaseApiUrl
-    ? new RegExp(`^${escapeRegExp(supabaseApiUrl)}/rest/`)
+    ? new RegExp(`^${escapedOrigin}/rest/`)
     : undefined;
+
+  return [
+    ...(supabaseRestUrlPattern
+      ? [
+          {
+            urlPattern: supabaseRestUrlPattern,
+            handler: "NetworkFirst" as const,
+            options: {
+              cacheName: "supabase-rest",
+              networkTimeoutSeconds: 4,
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+              },
+            },
+          },
+        ]
+      : []),
+    ...STATIC_PWA_RUNTIME_CACHING,
+  ];
+}
+
+function _buildPwaPlugin(supabaseApiUrl: string): PluginOption {
+  return VitePWA({
+    // Do not switch this to "autoUpdate": paired with `workbox.clientsClaim`,
+    // that activates a new deploy on every open tab the instant any one of
+    // them notices it, including tabs mid-import or mid-query in DuckDB.
+    // "prompt" leaves a new worker waiting until `registerServiceWorker.ts`
+    // explicitly accepts it (via the update notification), and only the tab
+    // that accepted it reloads.
+    registerType: "prompt",
+    injectRegister: false,
+    workbox: {
+      globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+      maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+      navigateFallback: "/index.html",
+      navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
+      runtimeCaching: _buildPwaRuntimeCaching(supabaseApiUrl),
+    },
+    manifest: {
+      name: "Avandar",
+      short_name: "Avandar",
+      theme_color: "#0e8a76",
+      background_color: "#ffffff",
+      display: "standalone",
+      icons: [
+        { src: "/logo.png", sizes: "192x192", type: "image/png" },
+        { src: "/logo.png", sizes: "512x512", type: "image/png" },
+      ],
+    },
+  });
+}
+
+async function _buildPlugins(options: {
+  mode: string;
+  supabaseApiUrl: string;
+}): Promise<PluginOption[]> {
+  const { mode, supabaseApiUrl } = options;
+  if (mode === "test") {
+    return [
+      VitestOptimizeBarrels.createPlugin(import.meta.dirname),
+      ...reactWithLinguiMacroForTests(),
+      lingui(),
+    ];
+  }
+  return [
+    TanStackRouterVite({
+      target: "react",
+      autoCodeSplitting: true,
+      quoteStyle: "double",
+      semicolons: true,
+      routesDirectory: "src/routes",
+      generatedRouteTree: "src/routeTree.gen.ts",
+      routeTreeFileHeader: [
+        "/* oxlint-disable */",
+        "// @ts-nocheck",
+        "// noinspection JSUnusedGlobalSymbols",
+      ],
+    }),
+    (await loadVitePluginAvaPlugins())({
+      isBundleCheckEnabled: process.env.AVA_PLUGIN_BUNDLE_CHECK === "1",
+    }),
+    reactWithLinguiMacro(),
+    lingui(),
+    nodePolyfills(),
+    _buildPwaPlugin(supabaseApiUrl),
+  ];
+}
+
+function _buildResolveAliases(mode: string): Record<string, string> {
+  return {
+    // `vite-plugin-pwa` (which provides this virtual module) is excluded
+    // from the plugin list in test mode below, so nothing else resolves
+    // it for `registerServiceWorker.ts`'s tests.
+    ...(mode === "test"
+      ? {
+          "virtual:pwa-register": "/src/test-utils/virtualPwaRegisterStub.ts",
+          "virtual:ava-plugin-index":
+            "/src/test-utils/virtualAvaPluginIndexStub.ts",
+        }
+      : {}),
+    "@": "/src",
+    $: "/shared",
+    "@clients": "/packages/shared/clients/src",
+    "@logger": "/packages/shared/logger/src",
+    "@models": "/packages/shared/models/src",
+    "@modules": "/packages/shared/modules/src",
+    "@utils": "/packages/shared/utils/src",
+    "@ui": "/packages/web/ui/src",
+    "@hooks": "/packages/web/hooks/src",
+    "@query-hooks": "/packages/web/query-hooks/src",
+    "@browser-utils": "/packages/web/browser-utils/src",
+    "@plugin-manifest": "/packages/shared/plugin-manifest/src",
+    "@plugin-sdk": "/packages/web/plugin-sdk/src",
+    "@plugin-ui": "/packages/web/plugin-ui/src",
+    "@sbfn": "/supabase/functions",
+  };
+}
+
+function _buildTestConfig(mode: string): NonNullable<ViteUserConfig["test"]> {
+  return {
+    globals: true,
+    globalSetup: "./tests/vitest.globalSetup.ts",
+    exclude: [
+      ...defaultExclude,
+      "tests/e2e/**/*.spec.ts",
+      ".agents/**",
+      ".claude/**",
+      "apps/**",
+      "packages/**",
+      "**/*.executed.test.ts",
+    ],
+    ...(mode === "test"
+      ? {
+          // Partition pure tests into shared non-isolated workers and keep
+          // tests with module mocks, env/global mutations, or explicit
+          // environment overrides in isolated workers.
+          projects: createFrontendTestProjects(import.meta.dirname),
+        }
+      : {}),
+  };
+}
+
+// https://vite.dev/config/
+// The explicit return type keeps literal types such as `worker.format`, which
+// an async function would otherwise widen to `string`.
+export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
 
   return {
     define: {
@@ -99,177 +353,11 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
       // every run, which is why only CI saw it.
       include: ["xlsx"],
     },
-    plugins:
-      mode === "test"
-        ? [reactWithLinguiMacro(), lingui()]
-        : [
-            TanStackRouterVite({
-              target: "react",
-              autoCodeSplitting: true,
-              quoteStyle: "double",
-              semicolons: true,
-              routesDirectory: "src/routes",
-              generatedRouteTree: "src/routeTree.gen.ts",
-              routeTreeFileHeader: [
-                "/* oxlint-disable */",
-                "// @ts-nocheck",
-                "// noinspection JSUnusedGlobalSymbols",
-              ],
-            }),
-            (await loadVitePluginAvaPlugins())({
-              isBundleCheckEnabled: process.env.AVA_PLUGIN_BUNDLE_CHECK === "1",
-            }),
-            reactWithLinguiMacro(),
-            lingui(),
-            nodePolyfills(),
-            VitePWA({
-              // Do not switch this to "autoUpdate": paired with
-              // `workbox.clientsClaim`, that activates a new deploy on every
-              // open tab the instant any one of them notices it, including
-              // tabs mid-import or mid-query in DuckDB. "prompt" leaves a new
-              // worker waiting until `registerServiceWorker.ts` explicitly
-              // accepts it (via the update notification), and only the tab
-              // that accepted it reloads.
-              registerType: "prompt",
-              injectRegister: false,
-              workbox: {
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-                maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-                navigateFallback: "/index.html",
-                navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
-                runtimeCaching: [
-                  ...(supabaseRestUrlPattern
-                    ? [
-                        {
-                          urlPattern: supabaseRestUrlPattern,
-                          handler: "NetworkFirst" as const,
-                          options: {
-                            cacheName: "supabase-rest",
-                            networkTimeoutSeconds: 4,
-                            expiration: {
-                              maxEntries: 500,
-                              maxAgeSeconds: 7 * 24 * 60 * 60,
-                            },
-                          },
-                        },
-                      ]
-                    : []),
-                  {
-                    urlPattern: ({ url }: { url: URL }) => {
-                      return url.pathname.startsWith("/storage/v1/object");
-                    },
-                    handler: "NetworkOnly" as const,
-                  },
-                  {
-                    // DuckDb fetches spatial / excel extension WASM
-                    // from this CDN on every fresh init; CacheFirst lets
-                    // prod (PWA) keep serving them when the user goes
-                    // offline.
-                    urlPattern: ({ url }: { url: URL }) => {
-                      return url.origin === "https://extensions.duckdb.org";
-                    },
-                    handler: "CacheFirst" as const,
-                    options: {
-                      cacheName: "duckdb-extensions",
-                      expiration: {
-                        maxEntries: 30,
-                        maxAgeSeconds: 30 * 24 * 60 * 60,
-                      },
-                      cacheableResponse: { statuses: [0, 200] },
-                    },
-                  },
-                  {
-                    // Self-hosted DuckDB core WASM (mvp + eh variants, ~35 MB
-                    // each). Excluded from precache to keep first-load egress
-                    // small; CacheFirst means the first user who triggers
-                    // DuckDB pays the download once, then it's served from
-                    // cache and works offline thereafter.
-                    urlPattern: ({
-                      url,
-                      sameOrigin,
-                    }: {
-                      url: URL;
-                      sameOrigin: boolean;
-                    }) => {
-                      return sameOrigin && url.pathname.endsWith(".wasm");
-                    },
-                    handler: "CacheFirst" as const,
-                    options: {
-                      cacheName: "app-wasm",
-                      expiration: {
-                        maxEntries: 10,
-                        maxAgeSeconds: 90 * 24 * 60 * 60,
-                      },
-                      cacheableResponse: { statuses: [0, 200] },
-                    },
-                  },
-                ],
-              },
-              manifest: {
-                name: "Avandar",
-                short_name: "Avandar",
-                theme_color: "#0e8a76",
-                background_color: "#ffffff",
-                display: "standalone",
-                icons: [
-                  {
-                    src: "/logo.png",
-                    sizes: "192x192",
-                    type: "image/png",
-                  },
-                  {
-                    src: "/logo.png",
-                    sizes: "512x512",
-                    type: "image/png",
-                  },
-                ],
-              },
-            }),
-          ],
+    plugins: await _buildPlugins({ mode, supabaseApiUrl }),
     resolve: {
-      alias: {
-        // `vite-plugin-pwa` (which provides this virtual module) is excluded
-        // from the plugin list in test mode below, so nothing else resolves
-        // it for `registerServiceWorker.ts`'s tests.
-        ...(mode === "test"
-          ? {
-              "virtual:pwa-register":
-                "/src/test-utils/virtualPwaRegisterStub.ts",
-              "virtual:ava-plugin-index":
-                "/src/test-utils/virtualAvaPluginIndexStub.ts",
-            }
-          : {}),
-        "@": "/src",
-        $: "/shared",
-        "@clients": "/packages/shared/clients/src",
-        "@logger": "/packages/shared/logger/src",
-        "@models": "/packages/shared/models/src",
-        "@modules": "/packages/shared/modules/src",
-        "@utils": "/packages/shared/utils/src",
-        "@ui": "/packages/web/ui/src",
-        "@hooks": "/packages/web/hooks/src",
-        "@query-hooks": "/packages/web/query-hooks/src",
-        "@browser-utils": "/packages/web/browser-utils/src",
-        "@plugin-manifest": "/packages/shared/plugin-manifest/src",
-        "@plugin-sdk": "/packages/web/plugin-sdk/src",
-        "@plugin-ui": "/packages/web/plugin-ui/src",
-        "@sbfn": "/supabase/functions",
-      },
+      alias: _buildResolveAliases(mode),
     },
     publicDir: "public",
-    test: {
-      globals: true,
-      environment: "jsdom",
-      setupFiles: "./tests/vitest.setup.ts",
-      exclude: [
-        ...defaultExclude,
-        "tests/e2e/**/*.spec.ts",
-        ".agents/**",
-        ".claude/**",
-        "apps/**",
-        "packages/**",
-        "**/*.executed.test.ts",
-      ],
-    },
+    test: _buildTestConfig(mode),
   };
 });

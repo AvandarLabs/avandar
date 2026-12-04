@@ -35,6 +35,44 @@ export type VisibilityState = {
   updatedAt: string;
 };
 
+/** Applies snapshot transition fields from an update payload onto state. */
+export function applyTransitionFieldsToState(
+  options: Readonly<{
+    updateModel: Record<string, unknown>;
+    visibilityState: VisibilityState;
+  }>,
+): void {
+  const { updateModel, visibilityState } = options;
+  const stringValue = (key: string) => {
+    return typeof updateModel[key] === "string" ? updateModel[key] : undefined;
+  };
+  if ("snapshotTransitionKind" in updateModel) {
+    visibilityState.snapshotTransitionKind = stringValue(
+      "snapshotTransitionKind",
+    ) as VisibilityState["snapshotTransitionKind"];
+  }
+  if ("snapshotTransitionPriorRevision" in updateModel) {
+    visibilityState.snapshotTransitionPriorRevision = stringValue(
+      "snapshotTransitionPriorRevision",
+    );
+  }
+  if ("snapshotTransitionPriorVisibility" in updateModel) {
+    visibilityState.snapshotTransitionPriorVisibility = stringValue(
+      "snapshotTransitionPriorVisibility",
+    ) as VisibilityState["snapshotTransitionPriorVisibility"];
+  }
+  if ("snapshotTransitionRevision" in updateModel) {
+    visibilityState.snapshotTransitionRevision = stringValue(
+      "snapshotTransitionRevision",
+    );
+  }
+  if ("snapshotTransitionTargetVisibility" in updateModel) {
+    visibilityState.snapshotTransitionTargetVisibility = stringValue(
+      "snapshotTransitionTargetVisibility",
+    ) as VisibilityState["snapshotTransitionTargetVisibility"];
+  }
+}
+
 export const DASHBOARD = Model.make("Dashboard", {
   id: DASHBOARD_ID,
   workspaceId: WORKSPACE_ID,

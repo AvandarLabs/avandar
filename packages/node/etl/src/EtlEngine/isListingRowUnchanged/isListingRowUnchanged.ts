@@ -69,25 +69,25 @@ function _normalize(column: keyof ListingRowValues, value: unknown): string {
 }
 
 /**
- * Whether writing `next` would change nothing that matters about `stored`.
+ * Whether writing `candidate` would change nothing that matters about `stored`.
  * Every contract column is compared except `pipeline_run_id`,
  * `date_of_last_sync`, `date_column_type_last_verified`, and
  * `additional_source_metadata`, so a change to a pipeline's own mapping is
  * caught even when the source did not change. A stored row with no
- * `additional_source_metadata` is changed when `next` has some, so a listing
- * written before the column existed gets it on the next run.
+ * `additional_source_metadata` is changed when `candidate` has some, so a
+ * listing written before the column existed gets it on the next run.
  *
  * @param args.stored - The row as the listings table holds it.
- * @param args.next - The row this run would write.
+ * @param args.candidate - The row this run would write.
  * @returns `true` when the write can be skipped.
  */
 export function isListingRowUnchanged(args: {
   stored: StoredListingRow;
-  next: ListingRowValues;
+  candidate: ListingRowValues;
 }): boolean {
   const isMissingAdditionalSourceMetadata =
     args.stored.additional_source_metadata === null &&
-    args.next.additional_source_metadata !== null;
+    args.candidate.additional_source_metadata !== null;
   if (isMissingAdditionalSourceMetadata) {
     return false;
   }
@@ -97,7 +97,7 @@ export function isListingRowUnchanged(args: {
     }
     return (
       _normalize(column, args.stored[column]) ===
-      _normalize(column, args.next[column])
+      _normalize(column, args.candidate[column])
     );
   });
 }

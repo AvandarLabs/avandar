@@ -16,13 +16,30 @@ const {
   useGetAllMock,
   useInsertConfigSpy,
   useUpdateConfigSpy,
+  runMockUpdate,
 } = vi.hoisted(() => {
+  const update = vi.fn();
+  const getAll = vi.fn();
   return {
     insertMock: vi.fn(),
-    updateMock: vi.fn(),
-    useGetAllMock: vi.fn(),
+    updateMock: update,
+    useGetAllMock: getAll,
     useInsertConfigSpy: vi.fn(),
     useUpdateConfigSpy: vi.fn(),
+    runMockUpdate: (
+      args: { id: DashboardId; data: Partial<Dashboard.T> },
+      onSuccess?: (dashboard: Dashboard.T) => void,
+    ) => {
+      update(args);
+      const dashboards: Dashboard.T[] =
+        getAll.mock.results[0]?.value?.[0] ?? [];
+      const matched = dashboards.find((dashboard) => {
+        return dashboard.id === args.id;
+      });
+      if (matched && onSuccess) {
+        onSuccess({ ...matched, ...args.data });
+      }
+    },
   };
 });
 
@@ -89,15 +106,7 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
         useUpdateConfigSpy(config);
         return [
           (args) => {
-            updateMock(args);
-            const dashboards: Dashboard.T[] =
-              useGetAllMock.mock.results[0]?.value?.[0] ?? [];
-            const matched = dashboards.find((d) => {
-              return d.id === args.id;
-            });
-            if (matched && config.onSuccess) {
-              config.onSuccess({ ...matched, ...args.data });
-            }
+            runMockUpdate(args, config.onSuccess);
           },
           false,
         ];

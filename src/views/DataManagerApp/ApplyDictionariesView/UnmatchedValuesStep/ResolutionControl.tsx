@@ -1,6 +1,7 @@
-import { Tooltip } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { Group, Radio, Select, Stack, TextInput } from "@mantine/core";
+import { Stack } from "@mantine/core";
+import { ResolutionDetail } from "@/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionDetail";
+import { ResolutionRadioGroup } from "@/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup";
 import type {
   ApplyDictionariesAction,
   ValueResolution,
@@ -70,99 +71,6 @@ function _startResolution(action: Action, row: UnmatchedRow): ValueResolution {
   }
 }
 
-function ActionRadio(
-  props: Readonly<{
-    name: string;
-    label: string;
-    isChecked: boolean;
-    blocker: string | undefined;
-    onSelect: () => void;
-  }>,
-): ReactNode {
-  const radio = (
-    <Radio
-      size="xs"
-      name={props.name}
-      label={props.label}
-      checked={props.isChecked}
-      disabled={props.blocker !== undefined}
-      onChange={props.onSelect}
-    />
-  );
-  return props.blocker ? (
-    <Tooltip multiline maw={280} label={props.blocker}>
-      <span>{radio}</span>
-    </Tooltip>
-  ) : (
-    radio
-  );
-}
-
-/**
- * The Select or input a chosen action needs: an existing target value, or
- * the text to add.
- */
-function ResolutionDetail(
-  props: Readonly<{
-    row: UnmatchedRow;
-    resolution: ValueResolution | undefined;
-    conflict: AddedCodeConflict | undefined;
-    onResolve: (resolution: ValueResolution) => void;
-  }>,
-): ReactNode {
-  const { t } = useLingui();
-  const { row, resolution, conflict } = props;
-  const { value } = row.item;
-  if (resolution?.action === "map") {
-    const options = row.codeList.pairs
-      .filter((pair) => {
-        return pair.label.trim() !== "";
-      })
-      .map((pair) => {
-        return { value: pair.code, label: pair.label };
-      });
-    return (
-      <Select
-        size="xs"
-        maw={280}
-        aria-label={t`Target value to use for ${value}`}
-        data={options}
-        value={resolution.code}
-        allowDeselect={false}
-        onChange={(code) => {
-          props.onResolve({ action: "map", code: code ?? "" });
-        }}
-      />
-    );
-  }
-  if (resolution?.action === "add") {
-    const isTargetValue = row.pick.direction === "decode";
-    const conflictCode = conflict?.code;
-    return (
-      <TextInput
-        error={
-          conflictCode === undefined
-            ? undefined
-            : t`The source value ${conflictCode} is added twice to this list.`
-        }
-        size="xs"
-        maw={280}
-        aria-label={
-          isTargetValue
-            ? t`Target value for ${value}`
-            : t`Source value for ${value}`
-        }
-        placeholder={isTargetValue ? t`Target value` : t`Source value`}
-        value={resolution.text}
-        onChange={(event) => {
-          props.onResolve({ action: "add", text: event.currentTarget.value });
-        }}
-      />
-    );
-  }
-  return null;
-}
-
 /**
  * How one unmatched value is resolved: a radio group named by the value,
  * and, for Use an existing target value or Add to list, the Select or input
@@ -170,10 +78,8 @@ function ResolutionDetail(
  * empty for a value a whole-number column cannot keep.
  */
 export function ResolutionControl(props: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
   const { row, dispatch } = props;
-  const { value, valueKey } = row.item;
-  const columnName = row.column.name;
+  const { valueKey } = row.item;
   const isConverting = row.pick.mode === "convert";
   const labels = useActionLabels(isConverting);
   const blockers = useBlockers(row, props.canEditDictionaries);
@@ -191,29 +97,16 @@ export function ResolutionControl(props: Readonly<Props>): ReactNode {
   };
   return (
     <Stack gap={6}>
-      <div
-        role="radiogroup"
-        aria-label={t`What to do with ${value} in ${columnName}`}
-      >
-        <Group gap="md">
-          {(isConverting ? CONVERTED_ACTIONS : REFERENCE_ACTIONS).map(
-            (action) => {
-              return (
-                <ActionRadio
-                  key={action}
-                  name={`resolve-${row.column.id}-${valueKey}`}
-                  label={labels[action]}
-                  isChecked={current === action}
-                  blocker={blockers[action]}
-                  onSelect={() => {
-                    resolve(_startResolution(action, row));
-                  }}
-                />
-              );
-            },
-          )}
-        </Group>
-      </div>
+      <ResolutionRadioGroup
+        row={row}
+        actions={isConverting ? CONVERTED_ACTIONS : REFERENCE_ACTIONS}
+        labels={labels}
+        blockers={blockers}
+        current={current}
+        onSelectAction={(action) => {
+          resolve(_startResolution(action, row));
+        }}
+      />
       <ResolutionDetail
         row={row}
         resolution={props.resolution}

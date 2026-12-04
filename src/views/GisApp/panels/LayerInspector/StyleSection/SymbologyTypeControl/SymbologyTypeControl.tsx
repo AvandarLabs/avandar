@@ -20,34 +20,46 @@ function _isPointProducingBinding(layer: MapLayer.T): boolean {
   );
 }
 
+function _isSymbologyOptionAvailable(
+  layer: MapLayer.T,
+  isDensityAvailable: boolean,
+  type: AvailableSymbologyType,
+): boolean {
+  if (layer.sensitivity.mode === "aggregateOnly") {
+    return false;
+  }
+  return type === "cluster" || type === "heatmap" ? isDensityAvailable : true;
+}
+
+function useSymbologyHint(
+  layer: MapLayer.T,
+  isDensityAvailable: boolean,
+): string | undefined {
+  const { t } = useLingui();
+  if (layer.sensitivity.mode === "aggregateOnly") {
+    return t`Aggregate-only layers require an area-producing binding.`;
+  }
+  if (!isDensityAvailable) {
+    return t`Cluster and Heat require a complete point-producing binding.`;
+  }
+  return undefined;
+}
+
 /** Selects the layer's symbol type while retaining each type's settings. */
-export function SymbologyTypeControl({
-  layer,
-  onLayerChange,
-}: Props): ReactNode {
+export function SymbologyTypeControl(props: Readonly<Props>): ReactNode {
+  const { layer, onLayerChange } = props;
   const { t } = useLingui();
   const onTypeChange = useSymbologyTypeChange({ layer, onLayerChange });
+  const isDensityAvailable =
+    layer.sensitivity.mode !== "aggregateOnly" &&
+    _isPointProducingBinding(layer);
+  const hint = useSymbologyHint(layer, isDensityAvailable);
   const labels = {
     circle: t`Point`,
     proportionalSymbol: t`Sized`,
     cluster: t`Cluster`,
     heatmap: t`Heat`,
   };
-  const isDensityAvailable =
-    layer.sensitivity.mode !== "aggregateOnly" &&
-    _isPointProducingBinding(layer);
-  const isOptionAvailable = (type: AvailableSymbologyType): boolean => {
-    if (layer.sensitivity.mode === "aggregateOnly") {
-      return false;
-    }
-    return type === "cluster" || type === "heatmap" ? isDensityAvailable : true;
-  };
-  const hint =
-    layer.sensitivity.mode === "aggregateOnly"
-      ? t`Aggregate-only layers require an area-producing binding.`
-      : !isDensityAvailable
-        ? t`Cluster and Heat require a complete point-producing binding.`
-        : undefined;
   return (
     <div>
       <Text component="span" size="xs" fw={500} id="gis-symbology-label">
@@ -61,7 +73,9 @@ export function SymbologyTypeControl({
         <SymbologyOptions
           activeType={layer.symbology.type}
           labels={labels}
-          isOptionAvailable={isOptionAvailable}
+          isOptionAvailable={(type) => {
+            return _isSymbologyOptionAvailable(layer, isDensityAvailable, type);
+          }}
           onTypeChange={onTypeChange}
         />
       </div>

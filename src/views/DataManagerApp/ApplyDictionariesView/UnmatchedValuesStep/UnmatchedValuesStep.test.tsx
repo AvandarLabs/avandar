@@ -278,9 +278,9 @@ describe("UnmatchedValuesStep", () => {
     mocks.canEditDictionaries = false;
     _render(_flow());
 
-    for (const radio of screen.getAllByRole("radio", { name: "Add to list" })) {
+    screen.getAllByRole("radio", { name: "Add to list" }).forEach((radio) => {
       expect(radio).toBeDisabled();
-    }
+    });
   });
 
   it("says so when nothing is unmatched, and moves on", () => {

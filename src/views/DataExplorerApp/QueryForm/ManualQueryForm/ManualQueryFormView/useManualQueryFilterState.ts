@@ -55,19 +55,15 @@ function useRemovedFiltersMessage(): (issues: FilterIssues) => string {
   );
 }
 
-function useFilterPruning({
-  filters,
-  sourceCatalog,
-  isStructuredQueryInSync,
-  onSetFilters,
-  normalized,
-}: Readonly<PruningOptions>): void {
+function useFilterPruning(options: Readonly<PruningOptions>): void {
+  const { filters, sourceCatalog, isStructuredQueryInSync, normalized } =
+    options;
   const { t } = useLingui();
   const buildRemovedFiltersMessage = useRemovedFiltersMessage();
   // Track fresh host handlers without retriggering pruning.
-  const onSetFiltersRef = useRef(onSetFilters);
+  const onSetFiltersRef = useRef(options.onSetFilters);
   useEffect(function trackLatestSetFilters() {
-    onSetFiltersRef.current = onSetFilters;
+    onSetFiltersRef.current = options.onSetFilters;
   });
   const prunedColumnsRef = useRef<string | undefined>(undefined);
   const columns = sourceCatalog.columns;
@@ -75,18 +71,17 @@ function useFilterPruning({
     function pruneFiltersWhenColumnsChange() {
       // Metadata updates must preserve unsupported hand-written SQL.
       const result = isStructuredQueryInSync ? normalized : undefined;
-      const issueKey = JSON.stringify(result?.issues ?? []);
-      if (result && JSON.stringify(result.filter) !== JSON.stringify(filters)) {
+      if (!result) {
+        return;
+      }
+      if (JSON.stringify(result.filter) !== JSON.stringify(filters)) {
         onSetFiltersRef.current({
           filters: result.filter,
           sourceColumns: columns,
         });
       }
-      if (
-        result !== undefined &&
-        issueKey !== "[]" &&
-        issueKey !== prunedColumnsRef.current
-      ) {
+      const issueKey = JSON.stringify(result.issues);
+      if (issueKey !== "[]" && issueKey !== prunedColumnsRef.current) {
         prunedColumnsRef.current = issueKey;
         notifyWarning({
           title: t`Some filters were removed`,

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { QueryClient, dehydrate } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { cleanup, render } from "@testing-library/react";

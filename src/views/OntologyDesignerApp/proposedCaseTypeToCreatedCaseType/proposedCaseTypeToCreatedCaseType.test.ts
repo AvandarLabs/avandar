@@ -18,6 +18,49 @@ const STATE_COLUMN_ID = "2b3c4d5e-aaaa-4bbb-8ccc-ddddeeeeffff";
 const DEATHS_COLUMN_ID = "3c4d5e6f-aaaa-4bbb-8ccc-ddddeeeeffff";
 const POPULATION_COLUMN_ID = "4d5e6f70-aaaa-4bbb-8ccc-ddddeeeeffff";
 
+const DEFAULT_ATTRIBUTES: ChatProposedCaseType["attributes"] = [
+  {
+    datasetId: DEATHS_DATASET_ID,
+    columnId: DEATHS_KEY_COLUMN_ID,
+    name: "County code",
+    isIncluded: true,
+    valueShape: "single",
+    valuePickerRuleType: "first",
+  },
+  {
+    datasetId: DEATHS_DATASET_ID,
+    columnId: STATE_COLUMN_ID,
+    name: "State",
+    isIncluded: true,
+    valueShape: "single",
+    valuePickerRuleType: "max",
+  },
+  {
+    datasetId: DEATHS_DATASET_ID,
+    columnId: DEATHS_COLUMN_ID,
+    name: "Total deaths",
+    isIncluded: false,
+    valueShape: "single",
+    valuePickerRuleType: "sum",
+  },
+  {
+    datasetId: CENSUS_DATASET_ID,
+    columnId: CENSUS_KEY_COLUMN_ID,
+    name: "Census county code",
+    isIncluded: true,
+    valueShape: "single",
+    valuePickerRuleType: "first",
+  },
+  {
+    datasetId: CENSUS_DATASET_ID,
+    columnId: POPULATION_COLUMN_ID,
+    name: "Population",
+    isIncluded: true,
+    valueShape: "single",
+    valuePickerRuleType: "max",
+  },
+];
+
 function makeDraft(
   overrides: Partial<ChatProposedCaseType> = {},
 ): ChatProposedCaseType {
@@ -36,48 +79,9 @@ function makeDraft(
       },
     ],
     labelColumnId: STATE_COLUMN_ID,
-    attributes: [
-      {
-        datasetId: DEATHS_DATASET_ID,
-        columnId: DEATHS_KEY_COLUMN_ID,
-        name: "County code",
-        isIncluded: true,
-        valueShape: "single",
-        valuePickerRuleType: "first",
-      },
-      {
-        datasetId: DEATHS_DATASET_ID,
-        columnId: STATE_COLUMN_ID,
-        name: "State",
-        isIncluded: true,
-        valueShape: "single",
-        valuePickerRuleType: "max",
-      },
-      {
-        datasetId: DEATHS_DATASET_ID,
-        columnId: DEATHS_COLUMN_ID,
-        name: "Total deaths",
-        isIncluded: false,
-        valueShape: "single",
-        valuePickerRuleType: "sum",
-      },
-      {
-        datasetId: CENSUS_DATASET_ID,
-        columnId: CENSUS_KEY_COLUMN_ID,
-        name: "Census county code",
-        isIncluded: true,
-        valueShape: "single",
-        valuePickerRuleType: "first",
-      },
-      {
-        datasetId: CENSUS_DATASET_ID,
-        columnId: POPULATION_COLUMN_ID,
-        name: "Population",
-        isIncluded: true,
-        valueShape: "single",
-        valuePickerRuleType: "max",
-      },
-    ],
+    attributes: DEFAULT_ATTRIBUTES.map((attribute) => {
+      return { ...attribute };
+    }),
     manualEntryAttributes: [
       { name: "Review notes", isIncluded: true },
       { name: "Triage status", isIncluded: false },

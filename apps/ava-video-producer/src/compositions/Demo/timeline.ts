@@ -92,11 +92,11 @@ export const PUBLISH = { x: 1060, y: 884, w: 492, h: 68 };
  * numbers is the kind of thing a viewer cannot name but does register. */
 /** Ordered fictional channel results displayed by the demo. */
 export const ROWS = [
-  { label: "Organic search", bar: 0.92, n: 1204, paid: false },
-  { label: "Paid social", bar: 0.6, n: 786, paid: true },
-  { label: "Paid search", bar: 0.39, n: 512, paid: true },
-  { label: "Email", bar: 0.3, n: 389, paid: false },
-  { label: "Referral", bar: 0.13, n: 171, paid: false },
+  { label: "Organic search", bar: 0.92, count: 1204, paid: false },
+  { label: "Paid social", bar: 0.6, count: 786, paid: true },
+  { label: "Paid search", bar: 0.39, count: 512, paid: true },
+  { label: "Email", bar: 0.3, count: 389, paid: false },
+  { label: "Referral", bar: 0.13, count: 171, paid: false },
 ];
 
 /** Displayed total across all fictional demo channel results. */

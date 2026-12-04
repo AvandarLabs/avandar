@@ -1,17 +1,14 @@
-import { Callout } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { z } from "zod";
 import { uuid } from "$/lib/uuid";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { IndividualClient } from "@/clients/ontology/IndividualClient";
-import { Logger } from "@/utils/Logger";
+import { createRouteLoadErrorComponent } from "@/components/RouteLoadErrorView/createRouteLoadErrorComponent";
 import { DetailPaneMessage } from "@/views/IndividualManagerApp/DetailPaneMessage/DetailPaneMessage";
 import { SingleIndividualView } from "@/views/IndividualManagerApp/SingleIndividualView";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { ErrorComponentProps } from "@tanstack/react-router";
 
 /**
  * `comment` names a comment to scroll to and highlight, set by a copied
@@ -41,7 +38,11 @@ export const Route = createFileRoute(
       individual,
     };
   },
-  errorComponent: ErrorView,
+  errorComponent: createRouteLoadErrorComponent({
+    title: msg`This record failed to load`,
+    message: msg`Try again in a moment, or reach out to support if it keeps happening.`,
+    Wrapper: DetailPaneMessage,
+  }),
 });
 
 function RouteComponent() {
@@ -57,21 +58,5 @@ function RouteComponent() {
       individual={individual}
       highlightedCommentId={comment}
     />
-  );
-}
-
-function ErrorView({ error }: ErrorComponentProps) {
-  const { t } = useLingui();
-  useEffect(() => {
-    Logger.error(error);
-  }, [error]);
-
-  return (
-    <DetailPaneMessage>
-      <Callout
-        title={t`This record failed to load`}
-        message={t`Try again in a moment, or reach out to support if it keeps happening.`}
-      />
-    </DetailPaneMessage>
   );
 }

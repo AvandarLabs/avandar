@@ -8,38 +8,40 @@ export type SeededCaseRecord = {
   individualId: string;
 };
 
-/**
- * Inserts a case type and one record. This is pre-test setup: creating a
- * case type through the UI is covered by its own specs and is slow.
- */
-export async function seedCaseRecord(options: {
+async function _lookupOwnerIdByEmail(options: {
   admin: AvaSupabaseDBClient;
-  workspaceId: string;
   ownerEmail: string;
-  caseTypeName: string;
-  recordName: string;
-}): Promise<SeededCaseRecord> {
-  const { admin, workspaceId, ownerEmail, caseTypeName, recordName } = options;
-  const { data: ownerId, error: ownerError } = await admin.rpc(
+}): Promise<string> {
+  const { data: ownerId, error: ownerError } = await options.admin.rpc(
     "util__get_user_id_by_email",
-    { p_email: ownerEmail },
+    { p_email: options.ownerEmail },
   );
   if (ownerError || !isString(ownerId)) {
     throw new Error(
-      `Could not find the e2e owner ${ownerEmail}: ${ownerError?.message ?? "no id returned"}`,
+      `Could not find the e2e owner ${options.ownerEmail}: ` +
+        `${ownerError?.message ?? "no id returned"}`,
     );
   }
+  return ownerId;
+}
+
+async function _createSeedCaseTypeWithOpenStatus(options: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  ownerId: string;
+  caseTypeName: string;
+}): Promise<{ conceptId: string; statusId: string }> {
   // A case type and its default status reference each other, so they are
   // created together in one transaction.
   const conceptId = randomUUID();
   const statusId = randomUUID();
-  await admin
+  await options.admin
     .rpc("rpc_concepts__create", {
       p_concept: {
         id: conceptId,
-        owner_id: ownerId,
-        workspace_id: workspaceId,
-        name: caseTypeName,
+        owner_id: options.ownerId,
+        workspace_id: options.workspaceId,
+        name: options.caseTypeName,
         description: null,
         allow_manual_creation: true,
         default_status_id: statusId,
@@ -58,6 +60,28 @@ export async function seedCaseRecord(options: {
       p_manual_entry_mappings: [],
     })
     .throwOnError();
+  return { conceptId, statusId };
+}
+
+/**
+ * Inserts a case type and one record. This is pre-test setup: creating a
+ * case type through the UI is covered by its own specs and is slow.
+ */
+export async function seedCaseRecord(options: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  ownerEmail: string;
+  caseTypeName: string;
+  recordName: string;
+}): Promise<SeededCaseRecord> {
+  const { admin, workspaceId, ownerEmail, caseTypeName, recordName } = options;
+  const ownerId = await _lookupOwnerIdByEmail({ admin, ownerEmail });
+  const { conceptId, statusId } = await _createSeedCaseTypeWithOpenStatus({
+    admin,
+    workspaceId,
+    ownerId,
+    caseTypeName,
+  });
   const { data: individual } = await admin
     .from("individuals")
     .insert({

@@ -18,16 +18,233 @@ import type {
 } from "$/models/Permissions/Permissions.types.ts";
 import type { UserId } from "$/models/User/User.types.ts";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types.ts";
+import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { WorkspacesAPI } from "@sbfn/workspaces/WorkspacesRoutes.types.ts";
+
+type RoleOverride = z.infer<typeof WorkspaceInviteRoleOverrideSchema>;
+
+async function _assertValidWorkspaceTags(
+  supabaseClient: AvaSupabaseClient,
+  workspaceId: string,
+  tagIds: readonly string[],
+): Promise<void> {
+  if (tagIds.length === 0) {
+    return;
+  }
+  const { data: tagRows } = await supabaseClient
+    .from("user_groups")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .in("id", [...tagIds])
+    .throwOnError();
+  if (!tagRows || tagRows.length !== tagIds.length) {
+    throw new Error("One or more tags are invalid for this workspace.");
+  }
+}
+
+async function _validateInviteEligibility(options: {
+  supabaseClient: AvaSupabaseClient;
+  supabaseAdminClient: AvaSupabaseClient;
+  workspaceId: string;
+  emailToInvite: string;
+  inviterUserId: string;
+  tagIds: readonly string[];
+}): Promise<string | null> {
+  const { supabaseClient, supabaseAdminClient, workspaceId, emailToInvite } =
+    options;
+  const { data: invitedUserId } = await supabaseAdminClient.rpc(
+    "util__get_user_id_by_email",
+    { p_email: emailToInvite },
+  );
+  if (invitedUserId) {
+    const { data: workspaceMembers } = await supabaseClient
+      .from("user_profiles")
+      .select("user_id")
+      .eq("user_id", invitedUserId)
+      .eq("workspace_id", workspaceId);
+    if (workspaceMembers && workspaceMembers.length > 0) {
+      throw new Error("This user is already a member of the workspace.");
+    }
+  }
+  const canInviteUsers = await hasSubscriptionPermission({
+    workspaceId: workspaceId as WorkspaceId,
+    permissionType: "can_invite_users",
+    supabaseAdminClient,
+    userId: options.inviterUserId as UserId,
+  });
+  if (!canInviteUsers) {
+    throw new Error("Your workspace cannot invite any more members.");
+  }
+  const { data: existingInvites } = await supabaseClient
+    .from("workspace_invites")
+    .select("id")
+    .eq("email", emailToInvite)
+    .eq("workspace_id", workspaceId)
+    .throwOnError();
+  if (existingInvites && existingInvites.length > 0) {
+    throw new Error("This email has already been invited.");
+  }
+  await _assertValidWorkspaceTags(supabaseClient, workspaceId, options.tagIds);
+  return invitedUserId;
+}
+
+async function _resolveInviteRoleMirror(options: {
+  supabaseClient: AvaSupabaseClient;
+  roleGroupId: string;
+  roleOverrides: readonly RoleOverride[];
+}): Promise<"admin" | "member"> {
+  const { data: roleGroupRows } = await options.supabaseClient
+    .from("role_group_app_roles")
+    .select("app, role")
+    .eq("role_group_id", options.roleGroupId)
+    .throwOnError();
+  const baseMatrix = Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
+    (roleGroupRows ?? []).map((row) => {
+      return { app: row.app as AppType, role: row.role as RoleLevel };
+    }),
+  );
+  const mergedMatrix =
+    options.roleOverrides.length === 0
+      ? baseMatrix
+      : Permissions.RolesMatrix.applyRoleOverridesToMatrix(
+          baseMatrix,
+          options.roleOverrides,
+        );
+  return mergedMatrix.settings === "admin" ? "admin" : "member";
+}
+
+async function _loadPendingInviteForAccept(options: {
+  supabaseAdminClient: AvaSupabaseClient;
+  inviteId: string;
+  userId: string;
+  workspaceSlug: string;
+}) {
+  const { supabaseAdminClient, inviteId, userId, workspaceSlug } = options;
+  // Neither lookup depends on the other, so they run together.
+  const [
+    { data: workspace },
+    {
+      data: { user },
+    },
+  ] = await Promise.all([
+    supabaseAdminClient
+      .from("workspaces")
+      .select("id")
+      .eq("slug", workspaceSlug)
+      .single()
+      .throwOnError(),
+    supabaseAdminClient.auth.admin.getUserById(userId),
+  ]);
+  if (!user || !user.email) {
+    throw new Error("User not found");
+  }
+  const { data: invite } = await supabaseAdminClient
+    .from("workspace_invites")
+    .select("*")
+    .match({ id: inviteId, email: user.email, workspace_id: workspace.id })
+    .maybeSingle()
+    .throwOnError();
+  if (!invite) {
+    throw new Error("Sorry! No invitation was found.");
+  }
+  if (invite.invite_status === "accepted") {
+    throw new Error("This invite has already been accepted.");
+  }
+  return { workspace, user: { id: user.id, email: user.email }, invite };
+}
+
+async function _createMembershipAndProfileForAcceptedInvite(options: {
+  supabaseAdminClient: AvaSupabaseClient;
+  workspaceId: string;
+  user: { id: string; email: string };
+  roleGroupId: string;
+  tagIds: readonly string[];
+}) {
+  const { supabaseAdminClient, workspaceId, user, roleGroupId, tagIds } =
+    options;
+  const { data: membership } = await supabaseAdminClient
+    .from("workspace_memberships")
+    .insert({
+      workspace_id: workspaceId,
+      user_id: user.id,
+      role_group_id: roleGroupId,
+    })
+    .select()
+    .single()
+    .throwOnError();
+  const { data: profile } = await supabaseAdminClient
+    .from("user_profiles")
+    .insert({
+      workspace_id: workspaceId,
+      user_id: user.id,
+      membership_id: membership.id,
+      full_name: user.email,
+      display_name: user.email,
+    })
+    .select()
+    .single()
+    .throwOnError();
+  if (tagIds.length > 0) {
+    await supabaseAdminClient
+      .from("user_group_memberships")
+      .insert(
+        tagIds.map((userGroupId) => {
+          return { user_group_id: userGroupId, user_id: user.id };
+        }),
+      )
+      .throwOnError();
+  }
+  return { membership, profile };
+}
+
+async function _createAndSendWorkspaceInvite(options: {
+  supabaseClient: AvaSupabaseClient;
+  workspace: { id: string; slug: string; name: string };
+  emailToInvite: string;
+  invitedUserId: string | null;
+  inviterUserId: string;
+  roleGroupId: string;
+  roleOverrides: readonly RoleOverride[];
+  tagIds: readonly string[];
+}) {
+  const { supabaseClient, workspace, emailToInvite, roleGroupId } = options;
+  const inviteRoleMirror = await _resolveInviteRoleMirror({
+    supabaseClient,
+    roleGroupId,
+    roleOverrides: options.roleOverrides,
+  });
+  const { data: invite } = await supabaseClient
+    .from("workspace_invites")
+    .insert({
+      email: emailToInvite,
+      user_id: options.invitedUserId,
+      workspace_id: workspace.id,
+      invited_by: options.inviterUserId,
+      invite_status: "pending",
+      role: inviteRoleMirror,
+      role_group_id: roleGroupId,
+      role_overrides: [...options.roleOverrides],
+      invite_user_group_ids: [...options.tagIds],
+    })
+    .select()
+    .single()
+    .throwOnError();
+  await EmailClient.sendNotificationEmail({
+    type: "workspace_invite",
+    recipientEmail: emailToInvite,
+    workspaceSlug: workspace.slug,
+    workspaceName: workspace.name,
+    inviteId: invite.id,
+  });
+  return invite;
+}
 
 /** This is the route handler for all workspaces endpoints. */
 export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
   "/:workspaceId/invite": {
     POST: POST({
       path: "/:workspaceId/invite",
-      schema: {
-        workspaceId: z.uuid(),
-      },
+      schema: { workspaceId: z.uuid() },
     })
       .bodySchema(
         z.object({
@@ -45,16 +262,15 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
           supabaseAdminClient,
           user,
         }) => {
-          const { emailToInvite, roleGroupId, roleOverrides, userGroupIds } =
-            body;
-          // look up the workspace
+          const { emailToInvite, roleGroupId } = body;
+          const roleOverrides = body.roleOverrides ?? [];
+          const tagIds = body.userGroupIds ?? [];
           const { data: workspace } = await supabaseClient
             .from("workspaces")
             .select("name, id, slug")
             .eq("id", workspaceId)
             .single()
             .throwOnError();
-
           const { data: isSettingsAdmin } = await supabaseClient.rpc(
             "util__is_settings_admin",
             { p_workspace_id: workspace.id },
@@ -62,118 +278,24 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
           if (!isSettingsAdmin) {
             throw new Error("Only settings administrators can invite members.");
           }
-
-          // is the user already registered?
-          const { data: invitedUserId } = await supabaseAdminClient.rpc(
-            "util__get_user_id_by_email",
-            { p_email: emailToInvite },
-          );
-
-          // if yes, are they already a member of the workspace?
-          if (invitedUserId) {
-            const { data: workspaceMembers } = await supabaseClient
-              .from("user_profiles")
-              .select("user_id")
-              .eq("user_id", invitedUserId)
-              .eq("workspace_id", workspace.id);
-
-            if (workspaceMembers && workspaceMembers.length > 0) {
-              throw new Error(
-                "This user is already a member of the workspace.",
-              );
-            }
-          }
-
-          // is the workspace allowed to invite more members?
-          const canInviteUsers = await hasSubscriptionPermission({
-            workspaceId: workspaceId as WorkspaceId,
-            permissionType: "can_invite_users",
+          const invitedUserId = await _validateInviteEligibility({
+            supabaseClient,
             supabaseAdminClient,
-            userId: user.id as UserId,
+            workspaceId: workspace.id,
+            emailToInvite,
+            inviterUserId: user.id,
+            tagIds,
           });
-          if (!canInviteUsers) {
-            throw new Error("Your workspace cannot invite any more members.");
-          }
-
-          // now, we check if this email has already been invited to this
-          // workspace
-          const { data: existingInvites } = await supabaseClient
-            .from("workspace_invites")
-            .select("id")
-            .eq("email", emailToInvite)
-            .eq("workspace_id", workspace.id)
-            .throwOnError();
-          if (existingInvites && existingInvites.length > 0) {
-            throw new Error("This email has already been invited.");
-          }
-
-          const tagIds = userGroupIds ?? [];
-          if (tagIds.length > 0) {
-            const { data: tagRows } = await supabaseClient
-              .from("user_groups")
-              .select("id")
-              .eq("workspace_id", workspace.id)
-              .in("id", tagIds)
-              .throwOnError();
-            if (!tagRows || tagRows.length !== tagIds.length) {
-              throw new Error(
-                "One or more tags are invalid for this workspace.",
-              );
-            }
-          }
-
-          const { data: roleGroupRows } = await supabaseClient
-            .from("role_group_app_roles")
-            .select("app, role")
-            .eq("role_group_id", roleGroupId)
-            .throwOnError();
-
-          const baseMatrix = Permissions.RolesMatrix.rowsToUserAppRolesMatrix(
-            (roleGroupRows ?? []).map((row) => {
-              return {
-                app: row.app as AppType,
-                role: row.role as RoleLevel,
-              };
-            }),
-          );
-          const mergedMatrix =
-            (roleOverrides ?? []).length === 0
-              ? baseMatrix
-              : Permissions.RolesMatrix.applyRoleOverridesToMatrix(
-                  baseMatrix,
-                  roleOverrides ?? [],
-                );
-          const inviteRoleMirror =
-            mergedMatrix.settings === "admin" ? "admin" : "member";
-
-          // it's finally safe to create the invite row
-          const { data: invite } = await supabaseClient
-            .from("workspace_invites")
-            .insert({
-              email: emailToInvite,
-              user_id: invitedUserId,
-              workspace_id: workspace.id,
-              invited_by: user.id,
-              invite_status: "pending",
-              role: inviteRoleMirror,
-              role_group_id: roleGroupId,
-              role_overrides: roleOverrides ?? [],
-              invite_user_group_ids: tagIds,
-            })
-            .select()
-            .single()
-            .throwOnError();
-
-          // now send the invitation.
-          await EmailClient.sendNotificationEmail({
-            type: "workspace_invite",
-            recipientEmail: emailToInvite,
-            workspaceSlug: workspace.slug,
-            workspaceName: workspace.name,
-            inviteId: invite.id,
+          return _createAndSendWorkspaceInvite({
+            supabaseClient,
+            workspace,
+            emailToInvite,
+            invitedUserId,
+            inviterUserId: user.id,
+            roleGroupId,
+            roleOverrides,
+            tagIds,
           });
-
-          return invite;
         },
       ),
   },
@@ -181,9 +303,7 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
   "/invites/:inviteId": {
     GET: GET({
       path: "/invites/:inviteId",
-      schema: {
-        inviteId: z.uuid(),
-      },
+      schema: { inviteId: z.uuid() },
     })
       .querySchema({
         workspaceSlug: z.string(),
@@ -205,11 +325,7 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
           const { data: invite } = await supabaseAdminClient
             .from("workspace_invites")
             .select("*")
-            .match({
-              id: inviteId,
-              workspace_id: workspace.id,
-              email,
-            })
+            .match({ id: inviteId, workspace_id: workspace.id, email })
             .maybeSingle()
             .throwOnError();
           return { invite };
@@ -220,9 +336,7 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
   "/invites/:inviteId/accept": {
     POST: POST({
       path: "/invites/:inviteId/accept",
-      schema: {
-        inviteId: z.uuid(),
-      },
+      schema: { inviteId: z.uuid() },
     })
       .bodySchema({
         userId: z.uuid(),
@@ -234,106 +348,35 @@ export const WorkspacesRoutes = defineRoutes<WorkspacesAPI>("workspaces", {
           body: { userId, workspaceSlug },
           supabaseAdminClient,
         }) => {
-          // Neither lookup depends on the other, so they run together.
-          const [
-            { data: workspace },
-            {
-              data: { user },
-            },
-          ] = await Promise.all([
-            supabaseAdminClient
-              .from("workspaces")
-              .select("id")
-              .eq("slug", workspaceSlug)
-              .single()
-              .throwOnError(),
-            supabaseAdminClient.auth.admin.getUserById(userId),
-          ]);
-
-          if (!user || !user.email) {
-            throw new Error("User not found");
-          }
-
-          const { data: invite } = await supabaseAdminClient
-            .from("workspace_invites")
-            .select("*")
-            .match({
-              id: inviteId,
-              email: user?.email,
-              workspace_id: workspace.id,
-            })
-            .maybeSingle()
-            .throwOnError();
-
-          if (!invite) {
-            throw new Error("Sorry! No invitation was found.");
-          }
-
-          if (invite.invite_status === "accepted") {
-            throw new Error("This invite has already been accepted.");
-          }
-
+          const { workspace, user, invite } = await _loadPendingInviteForAccept(
+            { supabaseAdminClient, inviteId, userId, workspaceSlug },
+          );
           // Mark the invite accepted and link it to the user's account, while
           // deriving the membership's role group. The role group is built from
-          // `invite`, not from the update's result, so the two are independent
-          // and run together.
+          // `invite`, not from the update's result, so both run together.
           const [{ data: updatedInvite }, membershipRoleGroupId] =
             await Promise.all([
               supabaseAdminClient
                 .from("workspace_invites")
-                .update({
-                  invite_status: "accepted",
-                  user_id: user.id,
-                })
+                .update({ invite_status: "accepted", user_id: user.id })
                 .eq("id", invite.id)
                 .select()
                 .single()
                 .throwOnError(),
               makeRoleGroupIdFromAcceptedInvite({
-                supabaseAdminClient: supabaseAdminClient,
+                supabaseAdminClient,
                 workspaceId: workspace.id,
                 invite,
               }),
             ]);
-
-          // create the workspace membership
-          const { data: membership } = await supabaseAdminClient
-            .from("workspace_memberships")
-            .insert({
-              workspace_id: workspace.id,
-              user_id: user.id,
-              role_group_id: membershipRoleGroupId,
-            })
-            .select()
-            .single()
-            .throwOnError();
-
-          // create the user profile
-          const { data: profile } = await supabaseAdminClient
-            .from("user_profiles")
-            .insert({
-              workspace_id: workspace.id,
-              user_id: user.id,
-              membership_id: membership.id,
-              full_name: user.email,
-              display_name: user.email,
-            })
-            .select()
-            .single()
-            .throwOnError();
-
-          const tagIds = invite.invite_user_group_ids ?? [];
-          if (tagIds.length > 0) {
-            await supabaseAdminClient
-              .from("user_group_memberships")
-              .insert(
-                tagIds.map((userGroupId) => {
-                  return { user_group_id: userGroupId, user_id: user.id };
-                }),
-              )
-              .throwOnError();
-          }
-
+          const { membership, profile } =
+            await _createMembershipAndProfileForAcceptedInvite({
+              supabaseAdminClient,
+              workspaceId: workspace.id,
+              user,
+              roleGroupId: membershipRoleGroupId,
+              tagIds: invite.invite_user_group_ids ?? [],
+            });
           return { invite: updatedInvite, membership, profile };
         },
       ),

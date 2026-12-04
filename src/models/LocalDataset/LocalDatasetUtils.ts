@@ -3,6 +3,21 @@ import Papa from "papaparse";
 import { match } from "ts-pattern";
 import type { RawCellValue, RawDataRow } from "@avandar/utils";
 
+function _unparseGoogleSpreadsheet(data: RawCellValue[][]): string {
+  if (!isNonEmptyArray(data)) {
+    return "";
+  }
+  const numColumns = data[0].length;
+  // Pad all rows so any columns with missing values get empty strings.
+  const paddedData = data.map((row) => {
+    if (row.length < numColumns) {
+      row.push(...Array(numColumns - row.length).fill(""));
+    }
+    return row;
+  });
+  return Papa.unparse(paddedData, { delimiter: ",", newline: "\n" });
+}
+
 /**
  * Convert a dataset back into a raw string. Only CSVs are supported for now.
  * @param options
@@ -26,7 +41,7 @@ export function unparseDataset(
         data: unknown;
       },
 ): string {
-  const result = match(options)
+  return match(options)
     .with({ datasetType: MIMEType.TEXT_CSV }, ({ data }) => {
       return Papa.unparse(data, {
         header: true,
@@ -37,26 +52,10 @@ export function unparseDataset(
     .with(
       { datasetType: MIMEType.APPLICATION_GOOGLE_SPREADSHEET },
       ({ data }) => {
-        if (isNonEmptyArray(data)) {
-          const numColumns = data[0].length;
-
-          // now we pad all rows to make sure any columns with missing values
-          // are padded with empty strings
-          const paddedData = data.map((row) => {
-            if (row.length < numColumns) {
-              row.push(...Array(numColumns - row.length).fill(""));
-              return row;
-            }
-            return row;
-          });
-
-          return Papa.unparse(paddedData, { delimiter: ",", newline: "\n" });
-        }
-        return "";
+        return _unparseGoogleSpreadsheet(data);
       },
     )
     .otherwise(() => {
       throw new Error("Unsupported dataset type for local storage.");
     });
-  return result;
 }

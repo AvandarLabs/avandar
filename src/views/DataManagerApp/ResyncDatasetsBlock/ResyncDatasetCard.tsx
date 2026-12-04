@@ -126,20 +126,9 @@ function useDeleteDataset(): ReturnType<typeof DatasetClient.useFullDelete> {
   });
 }
 
-/**
- * A card component for displaying a single dataset that needs to be re-synced
- * because its local data is missing.
- *
- * When a file is selected for upload, we will process the file using the
- * stored parsing options and the dataset columns from the backend.
- * - If the parsing passes, then we will load this data into DuckDB as the
- * new local raw data.
- * - If the parsing fails, then we will display an error to the user.
- */
-export function ResyncDatasetCard({ dataset }: Props): JSX.Element {
-  const { t } = useLingui();
-  const user = useCurrentUser();
-  const [deleteDataset, isDeletingDataset] = useDeleteDataset();
+function useDeleteLocalDataset(): ReturnType<
+  typeof useMutation<void, Dataset.Id>
+>[0] {
   const [deleteDatasetLocally] = useMutation({
     queryToRefetch: ["missing-datasets"],
     mutationFn: async (datasetId: Dataset.Id) => {
@@ -150,7 +139,59 @@ export function ResyncDatasetCard({ dataset }: Props): JSX.Element {
       await LocalDatasetClient.dropLocalDataset({ datasetId });
     },
   });
+  return deleteDatasetLocally;
+}
 
+function useOpenResyncPreviewModal(dataset: Dataset.T): () => Promise<void> {
+  const { t } = useLingui();
+  const deleteDatasetLocally = useDeleteLocalDataset();
+
+  return async () => {
+    const datasetColumns = await DatasetColumnClient.getAll(
+      where("dataset_id", "eq", dataset.id),
+    );
+    const previewData = await DatasetQueryClient.getPreviewData({
+      datasetId: dataset.id,
+      numRows: 100,
+      workspaceId: dataset.workspaceId,
+    });
+    const confirmationModalId = modals.openConfirmModal({
+      title: t`Previewing data for ${dataset.name}`,
+      size: "70%",
+      children: (
+        <Stack>
+          <Text>
+            <Trans>
+              Please take a look at the data and make sure it is correct. Once
+              you confirm, the dataset will be synced with this data.
+            </Trans>
+          </Text>
+          <DatasetPreviewBlock
+            previewRows={previewData}
+            columns={datasetColumns}
+          />
+        </Stack>
+      ),
+      labels: { confirm: t`Confirm`, cancel: t`Back` },
+      confirmProps: { color: "primary" },
+      onConfirm: async () => {
+        modals.close(confirmationModalId);
+      },
+      closeOnCancel: false,
+      onCancel: async () => {
+        await deleteDatasetLocally.async(dataset.id);
+        modals.close(confirmationModalId);
+      },
+    });
+  };
+}
+
+function useResyncDataset(
+  dataset: Dataset.T,
+): readonly [(file: File) => void, boolean] {
+  const { t } = useLingui();
+  const user = useCurrentUser();
+  const openResyncPreviewModal = useOpenResyncPreviewModal(dataset);
   const [resyncDataset, isResyncing] = useMutation({
     queryToRefetch: ["missing-datasets"],
     mutationFn: async (file: File) => {
@@ -169,61 +210,63 @@ export function ResyncDatasetCard({ dataset }: Props): JSX.Element {
           );
         });
     },
-
     onError: async (error) => {
       notifyError(t`Dataset did not match the expected schema`);
       Logger.error("Failed to load dataset", error);
     },
     onSuccess: async () => {
       notifySuccess(t`Dataset loaded successfully`);
-
-      // Get the dataset columns for the preview
-      const datasetColumns = await DatasetColumnClient.getAll(
-        where("dataset_id", "eq", dataset.id),
-      );
-
-      // Query the loaded data for preview
-      const previewData = await DatasetQueryClient.getPreviewData({
-        datasetId: dataset.id,
-        numRows: 100,
-        workspaceId: dataset.workspaceId,
-      });
-
-      const confirmationModalId = modals.openConfirmModal({
-        title: t`Previewing data for ${dataset.name}`,
-        size: "70%",
-        children: (
-          <Stack>
-            <Text>
-              <Trans>
-                Please take a look at the data and make sure it is correct. Once
-                you confirm, the dataset will be synced with this data.
-              </Trans>
-            </Text>
-            <DatasetPreviewBlock
-              previewRows={previewData}
-              columns={datasetColumns}
-            />
-          </Stack>
-        ),
-        labels: { confirm: t`Confirm`, cancel: t`Back` },
-        confirmProps: {
-          color: "primary",
-        },
-        onConfirm: async () => {
-          // the data is already loaded locally at this point, so there's
-          // nothing left to do. We can close the modal.
-          modals.close(confirmationModalId);
-        },
-        closeOnCancel: false,
-        onCancel: async () => {
-          await deleteDatasetLocally.async(dataset.id);
-          modals.close(confirmationModalId);
-        },
-      });
+      await openResyncPreviewModal();
     },
   });
+  return [resyncDataset, isResyncing];
+}
 
+function useDeleteConfirmModalProps(dataset: Dataset.T): {
+  isDeleting: boolean;
+  confirmModalProps: {
+    title: string;
+    message: string;
+    confirmLabel: string;
+    cancelLabel: string;
+    onConfirm: () => Promise<void>;
+  };
+} {
+  const { t } = useLingui();
+  const [deleteDataset, isDeleting] = useDeleteDataset();
+  return {
+    isDeleting,
+    confirmModalProps: {
+      title: t`Delete Dataset`,
+      message: t`Are you sure you want to delete this dataset? This action cannot be undone.`,
+      confirmLabel: t`Delete`,
+      cancelLabel: t`Keep Dataset`,
+      onConfirm: async () => {
+        try {
+          await deleteDataset.async({ id: dataset.id });
+          notifySuccess(t`Dataset deleted successfully`);
+        } catch {
+          // The mutation's `onError` already told the user.
+        }
+      },
+    },
+  };
+}
+
+/**
+ * A card component for displaying a single dataset that needs to be re-synced
+ * because its local data is missing.
+ *
+ * When a file is selected for upload, we will process the file using the
+ * stored parsing options and the dataset columns from the backend.
+ * - If the parsing passes, then we will load this data into DuckDB as the
+ * new local raw data.
+ * - If the parsing fails, then we will display an error to the user.
+ */
+export function ResyncDatasetCard({ dataset }: Props): JSX.Element {
+  const { t } = useLingui();
+  const { isDeleting, confirmModalProps } = useDeleteConfirmModalProps(dataset);
+  const [resyncDataset, isResyncing] = useResyncDataset(dataset);
   const { acceptMimeTypes, uploadButtonLabel } = useUploadControlConfig(
     dataset.sourceType,
   );
@@ -258,21 +301,8 @@ export function ResyncDatasetCard({ dataset }: Props): JSX.Element {
         </FileButton>
         <DangerousActionButton
           label={t`Delete dataset`}
-          loading={isDeletingDataset}
-          confirmModalProps={{
-            title: t`Delete Dataset`,
-            message: t`Are you sure you want to delete this dataset? This action cannot be undone.`,
-            confirmLabel: t`Delete`,
-            cancelLabel: t`Keep Dataset`,
-            onConfirm: async () => {
-              try {
-                await deleteDataset.async({ id: dataset.id });
-                notifySuccess(t`Dataset deleted successfully`);
-              } catch {
-                // The mutation's `onError` already told the user.
-              }
-            },
-          }}
+          loading={isDeleting}
+          confirmModalProps={confirmModalProps}
         />
       </Group>
     </Card>

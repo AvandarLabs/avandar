@@ -4,8 +4,8 @@
 # A field maps from exactly one of:
 #   from:   a dotted path into the raw Discovery API result
 #   value:  a constant
-#   script: a .ts file, relative to this file, that default-exports
-#           (record, context) => value
+#   script: a .ts file, relative to this file, that exports
+#           (record, context) => value under its file's base name
 # A drive's fields override these shared ones, key by key. A drive's
 # organizationLabels replace these whole.
 #

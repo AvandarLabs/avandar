@@ -70,6 +70,61 @@ function _timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return difference === 0;
 }
 
+function _parseAckTokenParts(
+  token: string,
+): { headerB64: string; header: AckHeader; signature: Uint8Array } | undefined {
+  const dot = token.lastIndexOf(".");
+  if (dot <= 0 || dot >= token.length - 1) {
+    return undefined;
+  }
+  const headerB64 = token.slice(0, dot);
+  const signatureHex = token.slice(dot + 1);
+
+  let header: AckHeader;
+  let signature: Uint8Array;
+  try {
+    const headerBytes = base64UrlDecode(headerB64);
+    header = JSON.parse(new TextDecoder().decode(headerBytes)) as AckHeader;
+    signature = _hexDecode(signatureHex);
+  } catch {
+    return undefined;
+  }
+
+  const isValidHeader =
+    typeof header.nonce === "string" &&
+    typeof header.workspaceId === "string" &&
+    typeof header.userId === "string" &&
+    typeof header.issuedAt === "number" &&
+    typeof header.expiresAt === "number" &&
+    typeof header.payloadHash === "string";
+  return isValidHeader ? { headerB64, header, signature } : undefined;
+}
+
+async function _computeExpectedSignature(options: {
+  headerB64: string;
+  workspaceId: string;
+  userId: string;
+}): Promise<Uint8Array> {
+  const secret = await deriveSessionSecret({
+    workspaceId: options.workspaceId,
+    userId: options.userId,
+  });
+  const key = await crypto.subtle.importKey(
+    "raw",
+    secret,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      TEXT_ENCODER.encode(options.headerB64),
+    ),
+  );
+}
+
 /**
  * Verifies an ack token against the authenticated workspace, user, and
  * approved payload hash. Returns a discriminated union for failure handling.
@@ -80,58 +135,20 @@ export async function verifyAckToken(args: {
   expectedUserId: string;
   expectedPayloadHash: string;
 }): Promise<VerifyAckTokenResult> {
-  const dot = args.token.lastIndexOf(".");
-  if (dot <= 0 || dot >= args.token.length - 1) {
+  const parsed = _parseAckTokenParts(args.token);
+  if (!parsed) {
     return { valid: false, reason: "malformed" };
   }
-  const headerB64 = args.token.slice(0, dot);
-  const signatureHex = args.token.slice(dot + 1);
-
-  let header: AckHeader;
-  try {
-    const headerBytes = base64UrlDecode(headerB64);
-    header = JSON.parse(new TextDecoder().decode(headerBytes)) as AckHeader;
-  } catch {
-    return { valid: false, reason: "malformed" };
-  }
-
-  if (
-    typeof header.nonce !== "string" ||
-    typeof header.workspaceId !== "string" ||
-    typeof header.userId !== "string" ||
-    typeof header.issuedAt !== "number" ||
-    typeof header.expiresAt !== "number" ||
-    typeof header.payloadHash !== "string"
-  ) {
-    return { valid: false, reason: "malformed" };
-  }
-
-  const secret = await deriveSessionSecret({
+  const expectedSignature = await _computeExpectedSignature({
+    headerB64: parsed.headerB64,
     workspaceId: args.expectedWorkspaceId,
     userId: args.expectedUserId,
   });
-  const key = await crypto.subtle.importKey(
-    "raw",
-    secret,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const expectedSignature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, TEXT_ENCODER.encode(headerB64)),
-  );
-
-  let signature: Uint8Array;
-  try {
-    signature = _hexDecode(signatureHex);
-  } catch {
-    return { valid: false, reason: "malformed" };
-  }
-
-  if (!_timingSafeEqual(signature, expectedSignature)) {
+  if (!_timingSafeEqual(parsed.signature, expectedSignature)) {
     return { valid: false, reason: "bad_signature" };
   }
 
+  const { header } = parsed;
   const now = Date.now();
   if (now > header.expiresAt) {
     return { valid: false, reason: "expired" };
@@ -151,6 +168,5 @@ export async function verifyAckToken(args: {
     return { valid: false, reason: "nonce_replay" };
   }
   SEEN_NONCES.set(header.nonce, now);
-
   return { valid: true, header };
 }

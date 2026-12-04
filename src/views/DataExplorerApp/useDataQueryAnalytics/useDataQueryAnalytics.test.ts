@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * These behaviours decide whether this instrumentation is trustworthy: a cache
  * hit must not count as a run, a retry must not count twice, only the Data

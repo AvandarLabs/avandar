@@ -29,51 +29,15 @@ type Props = {
 };
 
 /** Ordered layer list with pointer drag-and-drop. */
-export function OrderedLayerRows({
-  items,
-  rowIds,
-  viewStates,
-  selectedLayerId,
-  annotations,
-  isAnnotationRowSelected,
-  onStackOrderChange,
-  onSelectLayer,
-  onSelectAnnotationRow,
-  onToggleLayerVisible,
-  onToggleAnnotationsVisible,
-  onMoveAnnotationsByOffset,
-  onRenameLayer,
-  onDuplicateLayer,
-  onZoomToLayer,
-  onDeleteLayer,
-  onOpenFeatureList,
-}: Readonly<Props>): ReactNode {
+export function OrderedLayerRows(props: Readonly<Props>): ReactNode {
   return (
     <DragDropProvider
       onDragEnd={(event) => {
-        onStackOrderChange(move([...rowIds], event));
+        props.onStackOrderChange(move([...props.rowIds], event));
       }}
     >
       <ul className={css.layerList}>
-        <LayerRows
-          items={items}
-          rowIds={rowIds}
-          viewStates={viewStates}
-          selectedLayerId={selectedLayerId}
-          annotations={annotations}
-          isAnnotationRowSelected={isAnnotationRowSelected}
-          onStackOrderChange={onStackOrderChange}
-          onSelectLayer={onSelectLayer}
-          onSelectAnnotationRow={onSelectAnnotationRow}
-          onToggleLayerVisible={onToggleLayerVisible}
-          onToggleAnnotationsVisible={onToggleAnnotationsVisible}
-          onMoveAnnotationsByOffset={onMoveAnnotationsByOffset}
-          onRenameLayer={onRenameLayer}
-          onDuplicateLayer={onDuplicateLayer}
-          onZoomToLayer={onZoomToLayer}
-          onDeleteLayer={onDeleteLayer}
-          onOpenFeatureList={onOpenFeatureList}
-        />
+        <LayerRows {...props} />
       </ul>
     </DragDropProvider>
   );

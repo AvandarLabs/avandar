@@ -38,14 +38,13 @@ describe("extractPageGeometry", () => {
 
     expect(items.length).toBeGreaterThan(50);
 
-    for (let i = 1; i < items.length; i += 1) {
-      const previous = items[i - 1]!;
-      const current = items[i]!;
+    items.slice(1).forEach((current, index) => {
+      const previous = items[index]!;
       const isBelow = current.y < previous.y - 1;
       const isSameLineAndRight =
         Math.abs(current.y - previous.y) <= 1 && current.x >= previous.x;
       expect(isBelow || isSameLineAndRight).toBe(true);
-    }
+    });
   });
 
   it("extracts horizontal ruling lines from a ruled page", async () => {

@@ -79,31 +79,70 @@ function _getGeneralAccessTooltip(
   });
 }
 
+type GeneralAccessSelectPropsResult = {
+  value: GeneralAccessValue;
+  isBusy: boolean;
+  onChange: (nextValue: GeneralAccessValue) => void;
+  generalOptions: ReturnType<
+    typeof GeneralAccessModule.makeDropdownOptionsFromLabels
+  >;
+  tooltip: string;
+  ariaLabel: string;
+  describedById: string | undefined;
+  showPublicOptionDisabledReason: boolean;
+};
+
+function useGeneralAccessSelectProps(
+  props: Readonly<Props>,
+): GeneralAccessSelectPropsResult {
+  const { t, i18n } = useLingui();
+  usePublishNuxGeneralAccessFact({
+    resourceType: props.resourceType,
+    displayedValue: props.value,
+  });
+  const app = appLabel(getAppTypeFromResourceType(props.resourceType));
+  const resource = resourceTypeLabel(props.resourceType);
+  const showPublicOptionDisabledReason =
+    props.isPublicOptionAvailable &&
+    props.publicOptionDisabledReason !== undefined;
+  return {
+    value: props.value,
+    isBusy: props.isBusy,
+    onChange: props.onChange,
+    generalOptions: GeneralAccessModule.makeDropdownOptionsFromLabels({
+      isOwner: props.isOwner,
+      labels: {
+        private: t`Only me`,
+        restricted: t`Restricted`,
+        workspace: t`Anyone in ${app}`,
+        public: t`Anyone with the link`,
+      },
+      isPublicOptionAvailable: props.isPublicOptionAvailable,
+      isPublicOptionDisabled: props.publicOptionDisabledReason !== undefined,
+    }),
+    tooltip: _getGeneralAccessTooltip({
+      value: props.value,
+      isOwner: props.isOwner,
+      app,
+      resource,
+      i18n,
+    }),
+    ariaLabel: t`General access`,
+    describedById: showPublicOptionDisabledReason
+      ? _PUBLIC_OPTION_DISABLED_REASON_ID
+      : undefined,
+    showPublicOptionDisabledReason,
+  };
+}
+
 /**
  * "General access" section: a single dropdown over the three access shapes
  * (`Only me`, `Restricted`, and `Anyone in {AppLabel}`), plus a role picker
  * that only appears for the workspace-wide option.
  */
-export function ShareGeneralAccess({
-  resourceType,
-  value,
-  isOwner,
-  isBusy,
-  workspaceShareRole,
-  isPublicOptionAvailable,
-  publicOptionDisabledReason,
-  onChange,
-  onWorkspaceRoleChange,
-}: Readonly<Props>): ReactNode {
-  const { t, i18n } = useLingui();
-  usePublishNuxGeneralAccessFact({
-    resourceType,
-    displayedValue: value,
-  });
-  const app = appLabel(getAppTypeFromResourceType(resourceType));
-  const resource = resourceTypeLabel(resourceType);
-  const showPublicOptionDisabledReason =
-    isPublicOptionAvailable && publicOptionDisabledReason !== undefined;
+export function ShareGeneralAccess(props: Readonly<Props>): ReactNode {
+  const { showPublicOptionDisabledReason, ...selectProps } =
+    useGeneralAccessSelectProps(props);
 
   return (
     <Stack gap="xs">
@@ -112,49 +151,21 @@ export function ShareGeneralAccess({
       </Text>
       <Group wrap="nowrap" align="flex-end" gap="sm">
         <Box flex={1} {...NuxAnchors.props(NuxAnchors.ids.generalAccessSelect)}>
-          <GeneralAccessSelect
-            value={value}
-            isBusy={isBusy}
-            generalOptions={GeneralAccessModule.makeDropdownOptionsFromLabels({
-              isOwner,
-              labels: {
-                private: t`Only me`,
-                restricted: t`Restricted`,
-                workspace: t`Anyone in ${app}`,
-                public: t`Anyone with the link`,
-              },
-              isPublicOptionAvailable,
-              isPublicOptionDisabled: publicOptionDisabledReason !== undefined,
-            })}
-            tooltip={_getGeneralAccessTooltip({
-              value,
-              isOwner,
-              app,
-              resource,
-              i18n,
-            })}
-            ariaLabel={t`General access`}
-            describedById={
-              showPublicOptionDisabledReason
-                ? _PUBLIC_OPTION_DISABLED_REASON_ID
-                : undefined
-            }
-            onChange={onChange}
-          />
+          <GeneralAccessSelect {...selectProps} />
         </Box>
-        {value === "workspace" ? (
+        {props.value === "workspace" ? (
           <Box {...NuxAnchors.props(NuxAnchors.ids.shareRoleSelect)}>
             <ShareWorkspaceRoleSelect
-              role={workspaceShareRole}
-              isDisabled={isBusy}
-              onChange={onWorkspaceRoleChange}
+              role={props.workspaceShareRole}
+              isDisabled={props.isBusy}
+              onChange={props.onWorkspaceRoleChange}
             />
           </Box>
         ) : null}
       </Group>
       {showPublicOptionDisabledReason ? (
         <Text id={_PUBLIC_OPTION_DISABLED_REASON_ID} size="xs" c="dimmed">
-          {publicOptionDisabledReason}
+          {props.publicOptionDisabledReason}
         </Text>
       ) : null}
       <Text size="xs" c="dimmed">

@@ -162,7 +162,7 @@ export const DataExplorerSourceActions = {
       state.vizConfig,
       newQuery,
     );
-    const next = applyQueryChange({ state, newQuery });
-    return { ...next, vizConfig: newVizConfig };
+    const updatedState = applyQueryChange({ state, newQuery });
+    return { ...updatedState, vizConfig: newVizConfig };
   },
 };

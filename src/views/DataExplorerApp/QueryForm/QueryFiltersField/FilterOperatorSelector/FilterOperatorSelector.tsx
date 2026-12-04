@@ -14,21 +14,16 @@ import type { OperatorSelectorProps } from "react-querybuilder";
 type Props = OperatorSelectorProps;
 
 /** Operator picker, labelled for the column's type. */
-export function FilterOperatorSelector({
-  field,
-  value,
-  options,
-  handleOnChange,
-  context,
-}: Props): ReactNode {
+export function FilterOperatorSelector(props: Props): ReactNode {
   const { t } = useLingui();
-  const dataType =
-    getFilterControlsContext(context).columnTypes[field as QueryColumn.Id];
+  const dataType = getFilterControlsContext(props.context).columnTypes[
+    props.field as QueryColumn.Id
+  ];
   return (
     <Select
       size="sm"
       aria-label={t`Condition`}
-      data={options.map((option) => {
+      data={props.options.map((option) => {
         const name = getOptionNameFromUnknown(option);
         return {
           value: name,
@@ -37,9 +32,9 @@ export function FilterOperatorSelector({
             : name,
         };
       })}
-      value={String(value ?? "")}
+      value={String(props.value ?? "")}
       onChange={(nextOperator) => {
-        handleOnChange(nextOperator ?? "=");
+        props.handleOnChange(nextOperator ?? "=");
       }}
       comboboxProps={{ withinPortal: true, position: "bottom-start" }}
       className={classes.filterOperatorControl}

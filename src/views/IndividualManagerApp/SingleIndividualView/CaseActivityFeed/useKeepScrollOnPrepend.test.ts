@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import { renderHook } from "@/test-utils";
 import { useKeepScrollOnPrepend } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useKeepScrollOnPrepend";

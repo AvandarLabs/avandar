@@ -31,9 +31,9 @@ function _fillMessageSchedule(
   view: DataView,
   blockOffset: number,
 ): void {
-  for (let index = 0; index < 16; index += 1) {
+  schedule.subarray(0, 16).forEach((_, index) => {
     schedule[index] = view.getUint32(blockOffset + index * 4);
-  }
+  });
   for (let index = 16; index < 64; index += 1) {
     const early = schedule[index - 15]!;
     const late = schedule[index - 2]!;
@@ -64,9 +64,9 @@ function _compressBlock(state: Uint32Array, schedule: Uint32Array): void {
     work[4] = work[4]! + temporaryOne;
     work[0] = temporaryOne + sumZero + majority;
   }
-  for (let index = 0; index < 8; index += 1) {
-    state[index] = state[index]! + work[index]!;
-  }
+  state.forEach((word, index) => {
+    state[index] = word + work[index]!;
+  });
 }
 
 /** Hashes bytes with SHA-256 (FIPS 180-4). */

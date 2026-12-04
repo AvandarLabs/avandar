@@ -28,6 +28,15 @@ Exports:
   `buildMarkdownFromRuleCatalog`, and catalog types.
 - `@avandar/lint/coverage`: `collectCoverage`,
   `createCoverageSummariesFromOutcomes`, and exact-file engine contracts.
+- `@avandar/lint/diagnostics`: `buildDiagnosticMessage` builds the shared
+  terse diagnostic text, `getRulesMissingDisableReasonFromComment` finds
+  disable directives without a meaningful ` -- reason` for `avandar/*` rules
+  and for the extra rules its `ruleNames` lists, matching a native Oxlint rule
+  by any alias Oxlint accepts (`getAvandarRulesMissingDisableReasonFromComment`
+  is its deprecated former name),
+  `buildMissingDisableReasonMessageFromRuleNames` and
+  `REQUIRE_DISABLE_REASON_DOCUMENTATION_URL` back both engines'
+  `require-disable-reason` rules, and diagnostic types.
 - `@avandar/lint/metadata`: `getRuleMetadataFromIdentity` creates canonical
   rule metadata for engine diagnostics.
 

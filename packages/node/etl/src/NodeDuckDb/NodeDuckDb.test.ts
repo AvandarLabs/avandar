@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
-import { NodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
+import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 describe("duckDbDescribeColumnTypeToSniffable", () => {
@@ -39,7 +39,7 @@ describe("NodeDuckDb.sniffCsv", () => {
       "region,amount,ok\n" + "east,10,true\n" + "west,3.5,false\n",
       "utf8",
     );
-    const db = new NodeDuckDb();
+    const db = createNodeDuckDb();
     try {
       const columns = await db.sniffCsv({ csvPath });
       expect(

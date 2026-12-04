@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { handleApiRequest } from "../../../../scripts/showcase/server/handleApiRequest";
+import { onApiRequest } from "../../../../scripts/showcase/server/handleApiRequest";
 import { ShowcaseFilms } from "../../../../scripts/showcase/ShowcaseFilms/ShowcaseFilms";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../../stock/registry/stockContracts";
@@ -63,7 +63,7 @@ async function _withExportApiServer(
 ): Promise<void> {
   const jobs = _makeStubExportJobs(options.onStart);
   const server = createServer((request, response) => {
-    void handleApiRequest({
+    void onApiRequest({
       request,
       response,
       pathname: request.url ?? "/",

@@ -1,4 +1,4 @@
-import socrataOfficeDivision from "@pipelines/socrata/mappers/socrataOfficeDivision/socrataOfficeDivision";
+import { socrataOfficeDivision } from "@pipelines/socrata/mappers/socrataOfficeDivision/socrataOfficeDivision";
 import { describe, expect, it } from "vitest";
 
 function buildRecord(metadata: Record<string, string>): unknown {

@@ -11,6 +11,39 @@ const currentDexieDBVersion = AvaDexieVersionManager.getVersion(
   CURRENT_AVA_DEXIE_VERSION,
 );
 
+async function _ensureMetaTableSynced(): Promise<void> {
+  if (!currentDexieDBVersion.verno || currentDexieDBVersion.verno <= 0) {
+    return;
+  }
+  // Make sure the `meta` table exists and was not deleted.
+  const metaTableExists = currentDexieDBVersion.tables.some((table) => {
+    return table.name === "meta";
+  });
+  if (!metaTableExists) {
+    Logger.error(
+      "Meta table does not exist. Resetting the frontend database and refreshing.",
+    );
+    await currentDexieDBVersion.delete();
+    window.location.reload();
+    return;
+  }
+
+  const currentMetaVersion = Number(
+    (await currentDexieDBVersion.meta.get("version"))?.value ?? 0,
+  );
+  if (currentMetaVersion !== currentDexieDBVersion.verno) {
+    await currentDexieDBVersion.meta.put({
+      key: "version",
+      value: String(currentDexieDBVersion.verno),
+    });
+  }
+
+  const dbId = (await currentDexieDBVersion.meta.get("db_id"))?.value;
+  if (!dbId) {
+    await currentDexieDBVersion.meta.put({ key: "db_id", value: uuid() });
+  }
+}
+
 export const AvaDexie = {
   DB: currentDexieDBVersion,
 
@@ -36,43 +69,7 @@ export const AvaDexie = {
    *    older Dexie version from our codebase so we no longer have to bundle it.
    */
   syncDBVersion: async (user: User.T | undefined): Promise<void> => {
-    if (currentDexieDBVersion.verno && currentDexieDBVersion.verno > 0) {
-      // first, make sure the `meta` table exists and the user didn't just
-      // fully delete it
-      const metaTableExists = currentDexieDBVersion.tables.some((table) => {
-        return table.name === "meta";
-      });
-
-      // delete the DB and refresh the page (so it can be recreated) if the
-      // `meta` table isn't there
-      if (!metaTableExists) {
-        Logger.error(
-          "Meta table does not exist. Resetting the frontend database and refreshing.",
-        );
-        await currentDexieDBVersion.delete();
-        window.location.reload();
-      }
-
-      // once we're sure the `meta` table exists, reset the db version
-      // and the db_id if they are out of sync or don't exist
-      if (metaTableExists) {
-        //
-        const currentMetaVersion = Number(
-          (await currentDexieDBVersion.meta.get("version"))?.value ?? 0,
-        );
-        if (currentMetaVersion !== currentDexieDBVersion.verno) {
-          await currentDexieDBVersion.meta.put({
-            key: "version",
-            value: String(currentDexieDBVersion.verno),
-          });
-        }
-
-        const dbId = (await currentDexieDBVersion.meta.get("db_id"))?.value;
-        if (!dbId) {
-          await currentDexieDBVersion.meta.put({ key: "db_id", value: uuid() });
-        }
-      }
-    }
+    await _ensureMetaTableSynced();
 
     const dbId = (await currentDexieDBVersion.meta.get("db_id"))?.value;
     if (user && dbId) {

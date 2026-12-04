@@ -3,7 +3,7 @@
  * uploads). On web this wraps Dexie + optional Supabase Storage. On desktop
  * this wraps the local filesystem under the per-OS-user app data directory.
  */
-export interface DatasetBlobStore {
+export type DatasetBlobStore = {
   /**
    * Writes `bytes` to `key`, overwriting any existing blob. Accepts either a
    * materialized `Uint8Array` or a `ReadableStream` that is drained in full.
@@ -22,7 +22,7 @@ export interface DatasetBlobStore {
   list(prefix: DatasetBlobKey): Promise<readonly DatasetBlobKey[]>;
   /** Returns size and mtime for the blob at `key`, or null if it is absent. */
   stat(key: DatasetBlobKey): Promise<DatasetBlobStat | null>;
-}
+};
 
 /**
  * Branded blob-store key. Construct via {@link asDatasetBlobKey} or the

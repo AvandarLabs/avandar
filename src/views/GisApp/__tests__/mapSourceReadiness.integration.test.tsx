@@ -86,14 +86,8 @@ const spatialCompiler = vi.spyOn(
   "compileMapLayerSpatialQuery",
 );
 
-function _createFixture({
-  clause,
-  bufferDepth = 0,
-}: {
-  clause: "where" | "having";
-  bufferDepth?: number;
-}): { config: AvaMapConfig.T; columns: DatasetColumn.T[] } {
-  const columns = (
+function _createFixtureColumns(): DatasetColumn.T[] {
+  return (
     [
       { name: "shape", dataType: "varchar" },
       { name: "observed_at", dataType: "timestamp" },
@@ -107,7 +101,13 @@ function _createFixture({
       dataType,
     }) as DatasetColumn.T;
   });
-  const projections = columns.map(QueryColumn.makeFromDatasetColumn);
+}
+
+function _createFixtureSource(
+  emptySource: MapLayer.T["source"],
+  projections: readonly QueryColumn.T[],
+  clause: "where" | "having",
+): Record<string, unknown> {
   const shape = projections[0]!;
   const observedAt = projections[1]!;
   const total = {
@@ -115,57 +115,72 @@ function _createFixture({
     aggregation: "sum" as const,
     outputAlias: "total",
   };
-  const empty = MapLayer.makeEmpty("cases");
-  const layers = [
-    {
-      ...empty,
-      timeColumn: observedAt.id,
-      geoBinding: {
-        type: "geometryColumn",
-        column: shape.id,
-        encoding: "wkt",
-        family: "point",
-      },
-      source: {
-        ...empty.source,
-        dataSource: Model.make("Dataset", {
-          id: "cases",
-          name: "cases",
-        }) as Dataset.T,
-        queryColumns:
-          clause === "having"
-            ? [shape, observedAt, total]
-            : [shape, observedAt],
-        aggregations:
-          clause === "having"
-            ? {
-                [shape.id]: "group_by",
-                [observedAt.id]: "group_by",
-                [total.id]: "sum",
-              }
-            : {},
-        [clause === "having" ? "having" : "filters"]: {
-          type: "group",
-          combinator: "AND",
-          rules: [
-            {
-              type: "rule",
-              columnName: clause === "having" ? "total" : "cnt",
-              operator: ">=",
-              value: 5,
-            },
-          ],
+  return {
+    ...emptySource,
+    dataSource: Model.make("Dataset", {
+      id: "cases",
+      name: "cases",
+    }) as Dataset.T,
+    queryColumns:
+      clause === "having" ? [shape, observedAt, total] : [shape, observedAt],
+    aggregations:
+      clause === "having"
+        ? {
+            [shape.id]: "group_by",
+            [observedAt.id]: "group_by",
+            [total.id]: "sum",
+          }
+        : {},
+    [clause === "having" ? "having" : "filters"]: {
+      type: "group",
+      combinator: "AND",
+      rules: [
+        {
+          type: "rule",
+          columnName: clause === "having" ? "total" : "cnt",
+          operator: ">=",
+          value: 5,
         },
-      },
+      ],
     },
-  ];
+  };
+}
+
+function _createFixtureLayer(
+  columns: readonly DatasetColumn.T[],
+  clause: "where" | "having",
+): Record<string, unknown> & { id: string } {
+  const projections = columns.map(QueryColumn.makeFromDatasetColumn);
+  const empty = MapLayer.makeEmpty("cases");
+  return {
+    ...empty,
+    timeColumn: projections[1]!.id,
+    geoBinding: {
+      type: "geometryColumn",
+      column: projections[0]!.id,
+      encoding: "wkt",
+      family: "point",
+    },
+    source: _createFixtureSource(empty.source, projections, clause),
+  };
+}
+
+function _createFixture({
+  clause,
+  bufferDepth = 0,
+}: {
+  clause: "where" | "having";
+  bufferDepth?: number;
+}): { config: AvaMapConfig.T; columns: DatasetColumn.T[] } {
+  const columns = _createFixtureColumns();
+  const baseLayer = _createFixtureLayer(columns, clause);
   const buffers = makeBufferLayersFromSource({
-    sourceId: empty.id,
+    sourceId: baseLayer.id as MapLayer.Id,
     bufferDepth,
   });
   const config = AvaMapConfigSchema.fromJson({
     ...AvaMapConfig.makeEmpty(),
-    layers: [...layers, ...buffers],
+    layers: [baseLayer, ...buffers],
   });
   return { config, columns };
 }

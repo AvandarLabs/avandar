@@ -153,18 +153,20 @@ describe("FileSystemDatasetBlobStore", () => {
 
   it("preserves byte-for-byte fidelity on a non-trivial payload", async () => {
     const store = createFileSystemDatasetBlobStore(dir);
-    const bytes = new Uint8Array(8192);
-    for (let i = 0; i < bytes.length; i += 1) {
-      bytes[i] = (i * 13 + 7) & 0xff;
-    }
+    const bytes = Uint8Array.from({ length: 8192 }, (_value, idx) => {
+      return (idx * 13 + 7) & 0xff;
+    });
     await store.put("workspaces/w/datasets/d/source.bin", bytes);
 
     const out = await store.getBytes("workspaces/w/datasets/d/source.bin");
     expect(out.length).toBe(bytes.length);
-    for (let i = 0; i < bytes.length; i += 1) {
-      if (out[i] !== bytes[i]) {
-        throw new Error(`byte ${i} differs: ${out[i]} !== ${bytes[i]}`);
-      }
+    const mismatchIdx = bytes.findIndex((byte, idx) => {
+      return out[idx] !== byte;
+    });
+    if (mismatchIdx !== -1) {
+      throw new Error(
+        `byte ${mismatchIdx} differs: ${out[mismatchIdx]} !== ${bytes[mismatchIdx]}`,
+      );
     }
 
     const stat = await store.stat("workspaces/w/datasets/d/source.bin");

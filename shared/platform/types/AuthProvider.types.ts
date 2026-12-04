@@ -6,13 +6,13 @@
  * out to the platform's native credential CLI (`/usr/bin/security` on
  * macOS, `cmdkey` on Windows).
  */
-export interface AuthProvider {
+export type AuthProvider = {
   getSession(): Promise<Session | undefined>;
   signIn(credentials: AuthCredentials): Promise<Session>;
   signOut(): Promise<void>;
   refreshIfNeeded(): Promise<void>;
   onAuthChange(callback: (session: Session | undefined) => void): Unsubscribe;
-}
+};
 
 /**
  * Credentials accepted by {@link AuthProvider.signIn}.

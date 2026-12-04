@@ -67,11 +67,11 @@ export function mergeByValueKey(
   items: readonly UnmatchedValue[],
 ): UnmatchedValue[] {
   const merged = new Map<string, { item: UnmatchedValue; topCount: number }>();
-  for (const item of items) {
+  items.forEach((item) => {
     const found = merged.get(item.valueKey);
     if (!found) {
       merged.set(item.valueKey, { item: { ...item }, topCount: item.rowCount });
-      continue;
+      return;
     }
     const isMoreCommon = item.rowCount > found.topCount;
     merged.set(item.valueKey, {
@@ -82,7 +82,7 @@ export function mergeByValueKey(
       },
       topCount: isMoreCommon ? item.rowCount : found.topCount,
     });
-  }
+  });
   return [...merged.values()].map((entry) => {
     return entry.item;
   });

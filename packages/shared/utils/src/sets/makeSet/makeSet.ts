@@ -4,7 +4,7 @@
  *
  * @param list The list of items to convert.
  * @param options The options for creating the set.
- * @param options.hashKey The object key from which we will extract the hash
+ * @param options.key The object key from which we will extract the hash
  * value. This takes precedence over `hashFn`.
  * @param options.hashFn A function that returns the hash value for each item.
  * @returns A set of hash values extracted from the list.
@@ -26,6 +26,8 @@ export function makeSet<
     return new Set(list as unknown as HashV[]);
   }
   const outputSet = new Set<HashV>();
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Avoids building an intermediate array for large lists */
   for (const item of list) {
     const hashValue = key
       ? (item[key] as HashV)

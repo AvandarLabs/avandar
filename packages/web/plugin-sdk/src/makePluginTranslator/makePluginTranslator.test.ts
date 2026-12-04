@@ -124,25 +124,25 @@ describe("makePluginTranslator with bad messages", () => {
   it("returns the raw message when the formatter is unknown", () => {
     const t = makePluginTranslator({
       locale: "en",
-      messages: { en: { spell: "{n, spellout}" } },
+      messages: { en: { spell: "{num, spellout}" } },
     });
-    expect(t("spell", { n: 3 })).toBe("{n, spellout}");
+    expect(t("spell", { num: 3 })).toBe("{num, spellout}");
   });
 
   it("returns the raw message when a number style is not valid", () => {
     const t = makePluginTranslator({
       locale: "en",
-      messages: { en: { amount: "{n, number, bogus}" } },
+      messages: { en: { amount: "{num, number, bogus}" } },
     });
-    expect(t("amount", { n: 3 })).toBe("{n, number, bogus}");
+    expect(t("amount", { num: 3 })).toBe("{num, number, bogus}");
   });
 
   it("returns the raw message when the locale is not a valid Intl locale", () => {
     const t = makePluginTranslator({
       locale: "not a locale",
-      messages: { "not a locale": { rows: "{n, plural, other {# rows}}" } },
+      messages: { "not a locale": { rows: "{num, plural, other {# rows}}" } },
     });
-    expect(t("rows", { n: 2 })).toBe("{n, plural, other {# rows}}");
+    expect(t("rows", { num: 2 })).toBe("{num, plural, other {# rows}}");
   });
 
   it("keeps formatting the messages that are valid", () => {

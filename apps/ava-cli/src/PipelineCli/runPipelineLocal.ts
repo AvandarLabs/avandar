@@ -139,7 +139,7 @@ function _readLines(
  * returns false for any other line. A progress line that is not JSON is
  * dropped.
  */
-function _handleProgressLine(
+function _onProgressLine(
   line: string,
   onProgress: ((progress: unknown) => void) | undefined,
 ): boolean {
@@ -183,7 +183,7 @@ function _spawnRunner(args: {
       stdoutLines.push(line);
     });
     const flushStderr = _readLines(child.stderr, (line) => {
-      if (!_handleProgressLine(line, args.onProgress)) {
+      if (!_onProgressLine(line, args.onProgress)) {
         stderrLines.push(line);
       }
     });

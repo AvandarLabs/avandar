@@ -13,13 +13,17 @@ type Props = {
   onChange: (changes: Partial<DataDictionary.EntryDraft>) => void;
 };
 
+function _buildKindOptions(
+  kindLabels: Record<DataDictionaryEntry.Kind, string>,
+): Array<{ value: DataDictionaryEntry.Kind; label: string }> {
+  return DataDictionary.ENTRY_KINDS.map((kind) => {
+    return { value: kind, label: kindLabels[kind] };
+  });
+}
+
 /** The name, the other column names, and the kind of an entry. */
-export function EntryIdentityFields({
-  entry,
-  issues,
-  canEdit,
-  onChange,
-}: Readonly<Props>): ReactNode {
+export function EntryIdentityFields(props: Readonly<Props>): ReactNode {
+  const { entry, issues, canEdit, onChange } = props;
   const { t } = useLingui();
   const copy = useDictionaryCopy();
   const nameIssue = findEntryIssue({
@@ -53,9 +57,7 @@ export function EntryIdentityFields({
         value={entry.kind}
         disabled={!canEdit}
         allowDeselect={false}
-        data={DataDictionary.ENTRY_KINDS.map((kind) => {
-          return { value: kind, label: copy.kindLabels[kind] };
-        })}
+        data={_buildKindOptions(copy.kindLabels)}
         onChange={(kind) => {
           if (kind) {
             onChange({ kind: kind as DataDictionaryEntry.Kind });

@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createThemeStore } from "../createThemeStore/createThemeStore";
-import { handleThemeRequest } from "./handleThemeRequest";
+import { onThemeRequest } from "./handleThemeRequest";
 import type { AddressInfo } from "node:net";
 
 const CLASSIC_FILE = fileURLToPath(
@@ -24,7 +24,7 @@ async function _withServer(run: (origin: string) => Promise<void>) {
   const store = createThemeStore({ directory });
   const server: Server = createServer((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
-    void handleThemeRequest({ req, res, pathname, store }).then((handled) => {
+    void onThemeRequest({ req, res, pathname, store }).then((handled) => {
       if (!handled) {
         res.writeHead(404).end();
       }

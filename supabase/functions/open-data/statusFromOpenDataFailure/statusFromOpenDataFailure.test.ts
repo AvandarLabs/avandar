@@ -61,18 +61,18 @@ describe("statusFromOpenDataFailure", () => {
   });
 
   it("returns a real status for every code the union carries", () => {
-    for (const code of ALL_CODES) {
+    ALL_CODES.forEach((code) => {
       const status = statusFromOpenDataFailure(code);
       expect(status, `no status for ${code}`).toBeGreaterThanOrEqual(400);
       expect(status, `no status for ${code}`).toBeLessThan(600);
-    }
+    });
   });
 
   // A refusal must never read as success, which is what would happen if a new
   // code fell through the switch and returned undefined.
   it("never maps a refusal to a 2xx status", () => {
-    for (const code of ALL_CODES) {
+    ALL_CODES.forEach((code) => {
       expect(statusFromOpenDataFailure(code)).not.toBeLessThan(400);
-    }
+    });
   });
 });

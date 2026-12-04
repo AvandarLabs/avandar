@@ -51,15 +51,18 @@ function _isUsableTerm(words: readonly string[]): boolean {
 /** Every run of one to three words in the question that could be a value. */
 export function extractQuestionTerms(question: string): string[] {
   const words = question.match(/[\p{L}\p{N}][\p{L}\p{N}'.-]*/gu) ?? [];
+  const sizes = Array.from({ length: MAX_TERM_WORDS }, (_, offset) => {
+    return offset + 1;
+  });
   const terms = new Set<string>();
-  for (let start = 0; start < words.length; start += 1) {
-    for (let size = 1; size <= MAX_TERM_WORDS; size += 1) {
+  words.forEach((_, start) => {
+    sizes.forEach((size) => {
       const slice = words.slice(start, start + size);
       if (slice.length === size && _isUsableTerm(slice)) {
         terms.add(slice.join(" ").replace(/[.']+$/, ""));
       }
-    }
-  }
+    });
+  });
   return [...terms];
 }
 

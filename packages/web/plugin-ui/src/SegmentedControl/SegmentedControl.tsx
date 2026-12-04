@@ -52,16 +52,16 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
     if (root === null) {
       return undefined;
     }
-    const handleTransitionEnd = (event: Event): void => {
+    const onTransitionEnd = (event: Event): void => {
       if (_isAncestorTransformEnd({ event, root })) {
         setMeasureCount((count) => {
           return count + 1;
         });
       }
     };
-    document.addEventListener("transitionend", handleTransitionEnd, true);
+    document.addEventListener("transitionend", onTransitionEnd, true);
     return () => {
-      document.removeEventListener("transitionend", handleTransitionEnd, true);
+      document.removeEventListener("transitionend", onTransitionEnd, true);
     };
   }, [root]);
 

@@ -1,11 +1,18 @@
 import { propEq } from "@avandar/utils";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  getRouteApi,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
-import { WorkspaceRootRouteAPI } from "@/routes/_auth/$workspaceSlug/route";
 import { Logger } from "@/utils/Logger";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+// `getRouteApi` avoids statically importing the route module, which would
+// pull `RootLayout` and the entire app into every hook caller and unit test.
+const WORKSPACE_ROOT_ROUTE = getRouteApi("/_auth/$workspaceSlug");
 
 /**
  * Get the current workspace.
@@ -14,8 +21,8 @@ import type { Workspace } from "$/models/Workspace/Workspace";
  * @returns The current workspace
  */
 export function useCurrentWorkspace(): Workspace.WithSubscription {
-  const { workspaceSlug } = WorkspaceRootRouteAPI.useParams();
-  const workspaceFromRoute = WorkspaceRootRouteAPI.useLoaderData();
+  const { workspaceSlug } = WORKSPACE_ROOT_ROUTE.useParams();
+  const workspaceFromRoute = WORKSPACE_ROOT_ROUTE.useLoaderData();
   const [userWorkspaces, _, { isFetching, isSuccess }] =
     WorkspaceClient.useGetWorkspacesOfCurrentUser({
       useQueryOptions: {
@@ -63,7 +70,7 @@ export function useCurrentWorkspace(): Workspace.WithSubscription {
   }
 
   // During a fetch or on initial load, the loader data from the
-  // WorkspaceRootRouteAPI is our best source of truth
+  // WORKSPACE_ROOT_ROUTE is our best source of truth
   if (isFetching && workspaceFromRoute) {
     return workspaceFromRoute;
   }

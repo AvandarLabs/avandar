@@ -4,8 +4,7 @@ import { forwardRef } from "react";
 import type { AnchorProps } from "@mantine/core";
 import type { LinkComponent, LinkComponentProps } from "@tanstack/react-router";
 
-// oxlint-disable-next-line typescript/no-empty-object-type -- Mantine props
-interface NewMantineLinkProps extends Omit<AnchorProps, "href"> {}
+type NewMantineLinkProps = Omit<AnchorProps, "href">;
 
 const MantineLinkComponent = forwardRef<HTMLAnchorElement, NewMantineLinkProps>(
   (props, ref): JSX.Element => {

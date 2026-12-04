@@ -51,7 +51,7 @@ describe("applyQuoteProbeToParseOptions", () => {
 
     expect(quoteChar).toBe('"');
 
-    const next =
+    const updatedOptions =
       quoteChar == null
         ? base
         : {
@@ -60,7 +60,7 @@ describe("applyQuoteProbeToParseOptions", () => {
             escapeChar: base.escapeChar ?? '"',
           };
 
-    expect(next.quoteChar).toBe('"');
-    expect(next.escapeChar).toBe('"');
+    expect(updatedOptions.quoteChar).toBe('"');
+    expect(updatedOptions.escapeChar).toBe('"');
   });
 });

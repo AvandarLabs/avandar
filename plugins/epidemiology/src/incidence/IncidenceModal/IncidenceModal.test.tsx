@@ -27,21 +27,15 @@ const BOROUGH_COLUMNS: readonly Column[] = [
   { name: "deaths", dataType: "bigint" },
 ];
 
-function _renderModal(
+function _buildModalApi(
   options: Readonly<{
     columns?: readonly Column[];
-    addColumns?: AddColumns;
     hasDataExplorer?: boolean;
   }>,
-): { addColumns: ReturnType<typeof vi.fn>; closeModal: () => void } {
-  const addColumns = vi.fn(
-    options.addColumns ??
-      (() => {
-        return Promise.resolve({ columnNames: [] });
-      }),
-  );
-  const closeModal = vi.fn();
-  const api: AvandarApi = {
+  addColumns: AddColumns,
+  closeModal: () => void,
+): AvandarApi {
+  return {
     context: {
       slotId: "dataExplorer.toolbar",
       queryHandle: "query-handle-1" as QueryHandle,
@@ -65,6 +59,23 @@ function _renderModal(
       }),
     },
   };
+}
+
+function _renderModal(
+  options: Readonly<{
+    columns?: readonly Column[];
+    addColumns?: AddColumns;
+    hasDataExplorer?: boolean;
+  }>,
+): { addColumns: ReturnType<typeof vi.fn>; closeModal: () => void } {
+  const addColumns = vi.fn(
+    options.addColumns ??
+      (() => {
+        return Promise.resolve({ columnNames: [] });
+      }),
+  );
+  const closeModal = vi.fn();
+  const api = _buildModalApi(options, addColumns, closeModal);
   render(
     <MantineProvider>
       <AvandarProvider api={api}>

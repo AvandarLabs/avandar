@@ -25,63 +25,55 @@ type Props = {
   onOpenFeatureList?: () => void;
 };
 
+function _getOpenFeatureListHandler(
+  layer: MapLayer.T,
+  onOpenFeatureList: (() => void) | undefined,
+): (() => void) | undefined {
+  return getFeatureListAccessFromMapLayer(layer) === "unavailable"
+    ? undefined
+    : onOpenFeatureList;
+}
+
 /** Renders the selection, visibility, drag, status, and action controls. */
-export function LayerRow({
-  layer,
-  viewState,
-  isSelected,
-  rowIndex,
-  onSelect,
-  onToggleVisible,
-  onMoveByOffset,
-  onRename,
-  onDuplicate,
-  onZoomToLayer,
-  onDelete,
-  onOpenFeatureList,
-}: Props): ReactNode {
+export function LayerRow(props: Readonly<Props>): ReactNode {
+  const { layer, viewState, isSelected, rowIndex } = props;
   const dragId = `layer-${layer.id}-drag-instructions`;
   const keyboardMoveId = `layer-${layer.id}-keyboard-move-instructions`;
-  const { ref, handleRef, isDragging } = useSortable({
-    id: layer.id,
-    index: rowIndex,
-  });
+  const sortable = useSortable({ id: layer.id, index: rowIndex });
+  const openList = _getOpenFeatureListHandler(layer, props.onOpenFeatureList);
   return (
-    <li ref={ref}>
+    <li ref={sortable.ref}>
       <div
         className={css.layerRow}
         data-selected={isSelected}
-        data-dragging={isDragging}
+        data-dragging={sortable.isDragging}
         data-hidden={!layer.isVisible}
       >
         <LayerRowDragHandle
-          {...{ handleRef, instructionsId: dragId }}
+          dragHandleRef={sortable.handleRef}
+          instructionsId={dragId}
           layerName={layer.name}
         />
         <LayerVisibilityButton
           layerName={layer.name}
           isVisible={layer.isVisible}
-          onClick={onToggleVisible}
+          onClick={props.onToggleVisible}
         />
         <LayerRowSelection
           layer={layer}
           viewState={viewState}
           isSelected={isSelected}
           instructionsId={keyboardMoveId}
-          onSelect={onSelect}
-          onMoveByOffset={onMoveByOffset}
+          onSelect={props.onSelect}
+          onMoveByOffset={props.onMoveByOffset}
         />
         <LayerActionsMenu
           layerName={layer.name}
-          onRename={onRename}
-          onDuplicate={onDuplicate}
-          onZoomToLayer={onZoomToLayer}
-          onDelete={onDelete}
-          onOpenFeatureList={
-            getFeatureListAccessFromMapLayer(layer) === "unavailable"
-              ? undefined
-              : onOpenFeatureList
-          }
+          onRename={props.onRename}
+          onDuplicate={props.onDuplicate}
+          onZoomToLayer={props.onZoomToLayer}
+          onDelete={props.onDelete}
+          onOpenFeatureList={openList}
         />
         <LayerRowInstructions dragId={dragId} keyboardMoveId={keyboardMoveId} />
       </div>

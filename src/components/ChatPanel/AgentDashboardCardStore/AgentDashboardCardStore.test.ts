@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Behavioral tests for the per-session dashboard card status store. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

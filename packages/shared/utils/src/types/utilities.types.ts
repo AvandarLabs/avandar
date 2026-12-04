@@ -104,17 +104,20 @@ export type UndefinedToNullDeep<T> = SwapDeep<T, undefined, null>;
 export type NullToUndefinedDeep<T> = SwapDeep<T, null, undefined>;
 
 /** Represents any function with inferrable parameters and return types. */
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Parameters are contravariant, so only `any[]` accepts every function */
 export type AnyFunction = (...args: any[]) => any;
 
 /** Represents any function with a given return type. */
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Parameters are contravariant, so only `any[]` accepts every function */
 export type AnyFunctionWithReturn<R> = (...args: any[]) => R;
 
 /** Represents any function with a given argument type. */
 export type AnyFunctionWithArguments<Params extends unknown[]> = (
   ...args: Params
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Accepts every return type; callers only `infer` its parameters */
 ) => any;
 
 export type AnyFunctionWithSignature<Params extends unknown[], Return> = (
@@ -203,7 +206,8 @@ export type ObjectRegistry<
   KeyProp extends ConditionalKeys<U, string>,
 > = Simplify<
   UnionToIntersection<
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Distributes over each object in the union */
     U extends any
       ? {
           [V in U as Extract<U[KeyProp], string>]: V;

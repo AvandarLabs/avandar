@@ -120,6 +120,42 @@ async function _listValues(
   return Array.isArray(values) ? values : [];
 }
 
+async function _onResolvedUserPick(
+  context: LookupContext,
+  answer: Extract<
+    Awaited<ReturnType<DataAgentHost["askUser"]>>,
+    { kind: "picked" | "typed" }
+  >,
+  question: string,
+): Promise<string> {
+  const picked = answer.kind === "picked" ? [...answer.values] : [];
+  const isApproved = await context.host.approveValuesForModel({
+    values: picked,
+    reason: "picked_lookup",
+  });
+  if (!isApproved) {
+    return "The user would not share the picked values. Explain how to filter for them in the Data Explorer.";
+  }
+  context.state.valuesSentToModel.push(...picked);
+  const text =
+    answer.kind === "typed"
+      ? answer.text
+      : picked
+          .map((value) => {
+            return `"${value}"`;
+          })
+          .join(", ");
+  context.state.questions.push({
+    kind: "values",
+    question,
+    answer: text,
+    isAutomatic: false,
+  });
+  return answer.kind === "typed"
+    ? `The user wrote: ${text}`
+    : `The user picked: ${text}`;
+}
+
 /** Shows the card for values the device could not match on its own. */
 async function _askUserToPick(
   context: LookupContext,
@@ -159,32 +195,7 @@ async function _askUserToPick(
     });
     return "The user dismissed the lookup. Do not filter on those values; say so in the summary.";
   }
-  const picked = answer.kind === "picked" ? [...answer.values] : [];
-  const isApproved = await context.host.approveValuesForModel({
-    values: picked,
-    reason: "picked_lookup",
-  });
-  if (!isApproved) {
-    return "The user would not share the picked values. Explain how to filter for them in the Data Explorer.";
-  }
-  context.state.valuesSentToModel.push(...picked);
-  const text =
-    answer.kind === "typed"
-      ? answer.text
-      : picked
-          .map((value) => {
-            return `"${value}"`;
-          })
-          .join(", ");
-  context.state.questions.push({
-    kind: "values",
-    question,
-    answer: text,
-    isAutomatic: false,
-  });
-  return answer.kind === "typed"
-    ? `The user wrote: ${text}`
-    : `The user picked: ${text}`;
+  return _onResolvedUserPick(context, answer, question);
 }
 
 function _describeMatches(matches: readonly LookupMatch[]): string {

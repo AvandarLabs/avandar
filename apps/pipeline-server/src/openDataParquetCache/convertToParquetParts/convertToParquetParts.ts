@@ -1,11 +1,11 @@
 import { readdir, rename } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import { buildParquetCachePartName } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { Constants } from "$/types/database.types";
 import type { Enums } from "$/types/database.types";
-import type { ListingDownloadColumn } from "@avandar/etl";
+import type { ListingDownloadColumn, NodeDuckDb } from "@avandar/etl";
 
 /** One column of a Parquet copy: its name and DuckDB type. */
 export type ParquetCacheColumn = Readonly<{
@@ -62,7 +62,7 @@ function _toParquetList(paths: readonly string[]): string {
 async function _openDuckDb(
   memoryLimit: string | undefined,
 ): Promise<NodeDuckDb> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   const limit =
     memoryLimit ??
     (process.env.AVA_DUCKDB_MEMORY_LIMIT?.trim() ||

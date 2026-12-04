@@ -147,41 +147,24 @@ function _getAggregation(
   return undefined;
 }
 
-/**
- * Derives all rendering state for one configured map layer.
- *
- * `jitterSalt` is the map's secret key for displacing a jittered lat/lng
- * layer's points. It must come from the map row, never from published output.
- */
-export function makeLayerRender({
-  layer,
-  layerQueryStates,
-  geometryCache,
-  jitterSalt,
-}: Readonly<{
+type MakeLayerRenderInput = Readonly<{
   layer: MapLayer.T;
   layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   jitterSalt: string;
-}>): LayerRender {
-  const queryState = layerQueryStates.get(layer.id);
-  const binding = MapLayer.toGeoBinding(layer);
-  const aggregation = _getAggregation(queryState?.data);
-  const isAggregated = aggregation !== undefined;
-  const rawGeometry = _getLayerGeometry({
-    layer,
-    binding,
-    queryState,
-    geometryCache,
-    isAggregated,
-    jitterSalt,
-  });
-  const { geometry, legendUpdate, valueDomain } = classifyLayerGeometry({
-    layer,
-    geometry: rawGeometry,
-    hasQueryData: queryState?.data !== undefined,
-  });
-  const viewState: MapLayerViewState = {
+}>;
+
+function _buildRenderedViewState(
+  options: Readonly<{
+    layer: MapLayer.T;
+    geometry: LayerGeometry;
+    queryState: MapLayerQueryState | undefined;
+    aggregation: PointAggregation | undefined;
+    valueDomain: readonly [number, number] | undefined;
+  }>,
+): MapLayerViewState {
+  const { layer, geometry, queryState, aggregation, valueDomain } = options;
+  return {
     ...makeLayerViewState({
       layer,
       hasBinding: layer.geoBinding !== undefined,
@@ -193,6 +176,66 @@ export function makeLayerRender({
     }),
     classifiedValueDomain: valueDomain,
   };
+}
+
+function _hasDisputedDrawnFeature(
+  layer: MapLayer.T,
+  featureCollection: GeoJSON.FeatureCollection,
+  isRendered: boolean,
+): boolean {
+  return (
+    isRendered &&
+    DisputedBoundary.hasDrawnDisputedFeature({
+      values: layer.disputedStatusValues,
+      featureCollection,
+    })
+  );
+}
+
+function _getClassifiedLayerGeometry(options: {
+  input: MakeLayerRenderInput;
+  queryState: MapLayerQueryState | undefined;
+  isAggregated: boolean;
+}): ReturnType<typeof classifyLayerGeometry> {
+  const { layer, geometryCache, jitterSalt } = options.input;
+  const rawGeometry = _getLayerGeometry({
+    layer,
+    binding: MapLayer.toGeoBinding(layer),
+    queryState: options.queryState,
+    geometryCache,
+    isAggregated: options.isAggregated,
+    jitterSalt,
+  });
+  return classifyLayerGeometry({
+    layer,
+    geometry: rawGeometry,
+    hasQueryData: options.queryState?.data !== undefined,
+  });
+}
+
+/**
+ * Derives all rendering state for one configured map layer.
+ *
+ * `jitterSalt` is the map's secret key for displacing a jittered lat/lng
+ * layer's points. It must come from the map row, never from published output.
+ */
+export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
+  const { layer, layerQueryStates } = input;
+  const queryState = layerQueryStates.get(layer.id);
+  const aggregation = _getAggregation(queryState?.data);
+  const isAggregated = aggregation !== undefined;
+  const { geometry, legendUpdate, valueDomain } = _getClassifiedLayerGeometry({
+    input,
+    queryState,
+    isAggregated,
+  });
+  const viewState = _buildRenderedViewState({
+    layer,
+    geometry,
+    queryState,
+    aggregation,
+    valueDomain,
+  });
   const isRendered = layer.isVisible && viewState.status === "ready";
   return {
     layerId: layer.id,
@@ -211,11 +254,10 @@ export function makeLayerRender({
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),
     legendUpdate,
-    hasDrawnDisputedFeature:
-      isRendered &&
-      DisputedBoundary.hasDrawnDisputedFeature({
-        values: layer.disputedStatusValues,
-        featureCollection: geometry.featureCollection,
-      }),
+    hasDrawnDisputedFeature: _hasDisputedDrawnFeature(
+      layer,
+      geometry.featureCollection,
+      isRendered,
+    ),
   };
 }

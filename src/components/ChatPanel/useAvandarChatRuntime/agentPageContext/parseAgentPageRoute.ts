@@ -93,11 +93,9 @@ const ROUTES: readonly RouteEntry[] = [
  * case type id first and its own id second.
  */
 export function parseAgentPageRoute(pathname: string): AgentPageRoute {
-  for (const { pattern, toRoute } of ROUTES) {
-    const match = pathname.match(pattern);
-    if (match) {
-      return toRoute(match.slice(1));
-    }
-  }
-  return { app: "other" };
+  const entry = ROUTES.find(({ pattern }) => {
+    return pattern.test(pathname);
+  });
+  const match = entry ? pathname.match(entry.pattern) : null;
+  return entry && match ? entry.toRoute(match.slice(1)) : { app: "other" };
 }

@@ -87,11 +87,9 @@ function _getProse(body) {
 }
 
 function _getLineWidth(line) {
-  let width = 0;
-  for (const character of line) {
-    width += character === "\t" ? 4 - (width % 4) : 1;
-  }
-  return width;
+  return Array.from(line).reduce((width, character) => {
+    return width + (character === "\t" ? 4 - (width % 4) : 1);
+  }, 0);
 }
 
 function _fitReplacement(replacement, indent) {
@@ -175,4 +173,4 @@ rule.meta = {
  * Use it, for example, to report and fix noncanonical standalone comment
  * markers.
  */
-export default stylelint.createPlugin(ruleName, rule);
+export const canonicalBlockComments = stylelint.createPlugin(ruleName, rule);

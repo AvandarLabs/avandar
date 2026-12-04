@@ -1,11 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Group, Stack, Text, Textarea } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
+import { Stack, Text, Textarea } from "@mantine/core";
 import { useId } from "react";
-import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryCopy";
 import css from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsStep.module.css";
-import { SuggestEntryButton } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton";
-import { buildEntrySourcesText } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/reviewEntriesHelpers";
-import { useValuesSeenSummary } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary";
+import { DescribeEntryHeader } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryHeader";
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { NewDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type {
@@ -25,6 +22,14 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
+function _dispatchEntryDescription(
+  dispatch: Dispatch<NewDictionaryAction>,
+  entryKey: string,
+  description: string,
+): void {
+  dispatch({ type: "set_entry_description", entryKey, description });
+}
+
 /**
  * One entry on the Describe columns step: its name, where its column came
  * from, its kind, a few of the values it holds, and a box for its
@@ -32,71 +37,43 @@ type Props = {
  * until the user edits it, and a suggestion that did not come back says so
  * on the entry.
  */
-export function DescribeEntryBlock({
-  entry,
-  isSingleDataset,
-  status,
-  isSuggestOff,
-  dispatch,
-  onSuggest,
-}: Readonly<Props>): ReactNode {
+export function DescribeEntryBlock(props: Readonly<Props>): ReactNode {
+  const { entry, status, dispatch } = props;
   const { t } = useLingui();
-  const copy = useDictionaryCopy();
   const nameId = useId();
-  const valuesSeen = useValuesSeenSummary(entry);
   const entryName = entry.name;
-  const sources = buildEntrySourcesText(entry, isSingleDataset);
+  const helpText = entry.isDescriptionSuggested
+    ? t`Suggested from the column. Edit it or keep it.`
+    : undefined;
 
   return (
     <li className={css.describeEntry}>
       <Stack gap="xs" role="group" aria-labelledby={nameId}>
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Stack gap="xxs" miw={0}>
-            <Text component="h5" id={nameId} fw={600} m={0} lh={1.4}>
-              {entry.name}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {copy.kindShortLabels[entry.kind]} · {sources}
-            </Text>
-            <Text size="xs" c="dimmed" lineClamp={2}>
-              {valuesSeen}
-            </Text>
-          </Stack>
-          <SuggestEntryButton
-            entry={entry}
-            isPending={status === "pending"}
-            isOff={isSuggestOff}
-            onSuggest={onSuggest}
-          />
-        </Group>
+        <DescribeEntryHeader
+          entry={entry}
+          nameId={nameId}
+          isSingleDataset={props.isSingleDataset}
+          status={status}
+          isSuggestOff={props.isSuggestOff}
+          onSuggest={props.onSuggest}
+        />
         <Textarea
           aria-label={t`Description of ${entryName}`}
-          description={
-            entry.isDescriptionSuggested
-              ? t`Suggested from the column. Edit it or keep it.`
-              : undefined
-          }
+          description={helpText}
           inputWrapperOrder={["input", "description"]}
           autosize
           minRows={2}
           maxRows={10}
           value={entry.description}
           onChange={(event) => {
-            const description = event.currentTarget.value;
-            dispatch({
-              type: "set_entry_description",
-              entryKey: entry.key,
-              description,
-            });
+            const { value } = event.currentTarget;
+            _dispatchEntryDescription(dispatch, entry.key, value);
           }}
         />
         <div aria-live="polite">
           {status === "failed" ? (
             <Text size="xs" c="dimmed">
-              <Trans>
-                The suggestion did not come back. Try again or write it
-                yourself.
-              </Trans>
+              {t`The suggestion did not come back. Try again or write it yourself.`}
             </Text>
           ) : null}
         </div>

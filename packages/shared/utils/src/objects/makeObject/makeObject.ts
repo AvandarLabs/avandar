@@ -14,6 +14,32 @@ type ObjectValue<
 
 type DefaultObjectKey<T> = [T] extends [PropertyKey] ? T : string;
 
+type MakeObjectOutKey<
+  T,
+  InK extends ConditionalKeys<T, PropertyKey> | undefined,
+> = undefined extends InK
+  ? PropertyKey
+  : Extract<T[Extract<InK, PropertyKey>], PropertyKey>;
+
+type MakeObjectOutValue<
+  T,
+  ValueKey extends ConditionalKeys<T, PropertyKey> | undefined,
+> = undefined extends ValueKey ? unknown : T[Extract<ValueKey, PropertyKey>];
+
+type MakeObjectImplOptions<T, InK, ValueKey, OutK, OutV> =
+  | {
+      keyFn?: (item: T) => OutK;
+      key?: InK;
+      valueFn?: (item: T) => OutV;
+      valueKey?: ValueKey;
+    }
+  | {
+      keyFn?: (item: T) => OutK;
+      key?: InK;
+      valueKey?: undefined;
+      defaultValue: OutV;
+    };
+
 /**
  * Creates an object from a list of items, given a function to extract the key
  * and a function to extract the value.
@@ -136,32 +162,15 @@ export function makeObject<
   T,
   InK extends ConditionalKeys<T, PropertyKey> | undefined,
   ValueKey extends ConditionalKeys<T, PropertyKey> | undefined,
-  OutK extends (undefined extends InK
-    ? PropertyKey
-    : Extract<T[Extract<InK, PropertyKey>], PropertyKey>) =
-    undefined extends InK
-      ? DefaultObjectKey<T>
-      : Extract<T[Extract<InK, PropertyKey>], PropertyKey>,
-  OutV extends (undefined extends ValueKey
-    ? unknown
-    : T[Extract<ValueKey, PropertyKey>]) = undefined extends ValueKey
+  OutK extends MakeObjectOutKey<T, InK> = undefined extends InK
+    ? DefaultObjectKey<T>
+    : Extract<T[Extract<InK, PropertyKey>], PropertyKey>,
+  OutV extends MakeObjectOutValue<T, ValueKey> = undefined extends ValueKey
     ? T
     : T[Extract<ValueKey, PropertyKey>],
 >(
   list: readonly T[],
-  options:
-    | {
-        keyFn?: (item: T) => OutK;
-        key?: InK;
-        valueFn?: (item: T) => OutV;
-        valueKey?: ValueKey;
-      }
-    | {
-        keyFn?: (item: T) => OutK;
-        key?: InK;
-        valueKey?: undefined;
-        defaultValue: OutV;
-      } = {},
+  options: MakeObjectImplOptions<T, InK, ValueKey, OutK, OutV> = {},
 ): Record<OutK, OutV> {
   const keyFn = (options.keyFn ??
     ((item) => {

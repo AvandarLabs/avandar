@@ -12,14 +12,10 @@ type Props = FieldSelectorProps;
  * Column picker. Ellipsizes the name from the start and shows the full name in
  * a tooltip so a cut label is still identifiable.
  */
-export function FilterFieldSelector({
-  value,
-  options,
-  handleOnChange,
-}: Props): ReactNode {
+export function FilterFieldSelector(props: Props): ReactNode {
   const { t } = useLingui();
-  const selected = String(value ?? "");
-  const data = options.map((option) => {
+  const selected = String(props.value ?? "");
+  const data = props.options.map((option) => {
     const name = getOptionNameFromUnknown(option);
     const label = "label" in option ? String(option.label) : name;
     return { value: name, label };
@@ -34,7 +30,7 @@ export function FilterFieldSelector({
         data={data}
         value={selected === "" ? null : selected}
         onChange={(nextColumnName) => {
-          handleOnChange(nextColumnName ?? "");
+          props.handleOnChange(nextColumnName ?? "");
         }}
         searchable
         comboboxProps={{

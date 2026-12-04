@@ -15,6 +15,44 @@ function _unfence(text: string): string {
   return (fenced ? fenced[1]! : text).trim();
 }
 
+function _createEmptyModelTable(regionId: string): ExtractedTable {
+  return {
+    regionId,
+    cells: [],
+    headerRows: 0,
+    flags: [],
+    extractedBy: "model",
+    rowProvenance: [],
+  };
+}
+
+function _parseResponseJson(
+  responseText: string,
+): { ok: true; value: unknown } | { ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(_unfence(responseText)) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function _createInvalidJsonTable(regionId: string): ExtractedTable {
+  return {
+    ..._createEmptyModelTable(regionId),
+    flags: [
+      {
+        // Region-level: this is true of the response, not of one cell.
+        rowIndex: -1,
+        columnIndex: -1,
+        reason: "unmatched_value",
+        detail:
+          "The assistant's response could not be read as data. The " +
+          "rule-based results are unchanged.",
+      },
+    ],
+  };
+}
+
 /**
  * Validates a model's extraction response into an `ExtractedTable`.
  *
@@ -32,48 +70,22 @@ export function parseRegionResponse(params: {
   bbox: BBox;
   responseText: string;
 }): ExtractedTable {
-  const empty: ExtractedTable = {
-    regionId: params.regionId,
-    cells: [],
-    headerRows: 0,
-    flags: [],
-    extractedBy: "model",
-    rowProvenance: [],
-  };
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(_unfence(params.responseText));
-  } catch {
-    return {
-      ...empty,
-      flags: [
-        {
-          // Region-level: this is true of the response, not of one cell.
-          rowIndex: -1,
-          columnIndex: -1,
-          reason: "unmatched_value",
-          detail:
-            "The assistant's response could not be read as data. The " +
-            "rule-based results are unchanged.",
-        },
-      ],
-    };
+  const parsed = _parseResponseJson(params.responseText);
+  if (!parsed.ok) {
+    return _createInvalidJsonTable(params.regionId);
   }
-
-  if (!Array.isArray(parsed)) {
-    return empty;
+  if (!Array.isArray(parsed.value)) {
+    return _createEmptyModelTable(params.regionId);
   }
 
   // Each row is validated on its own so that one malformed row does not
   // discard the rows the model got right.
-  const rows = parsed.flatMap((row: unknown) => {
+  const rows = parsed.value.flatMap((row: unknown) => {
     const result = MeasurementSchema.safeParse(row);
     return result.success ? [result.data] : [];
   });
-
   if (rows.length === 0) {
-    return empty;
+    return _createEmptyModelTable(params.regionId);
   }
 
   return {

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";

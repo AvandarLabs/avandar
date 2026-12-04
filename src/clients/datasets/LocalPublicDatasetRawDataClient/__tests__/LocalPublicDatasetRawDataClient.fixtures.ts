@@ -33,9 +33,10 @@ export function createDeferred<Value>(): Deferred<Value> {
 
 /** Lets every already-queued microtask settle before asserting. */
 export async function flushMicrotasks(): Promise<void> {
-  for (let iteration = 0; iteration < 10; iteration += 1) {
+  await Array.from({ length: 10 }).reduce<Promise<void>>(async (chain) => {
+    await chain;
     await Promise.resolve();
-  }
+  }, Promise.resolve());
 }
 
 const {

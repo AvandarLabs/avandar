@@ -1,9 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Menu, Stack, Textarea } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { useLingui } from "@lingui/react/macro";
+import { Stack, Textarea } from "@mantine/core";
 import { useRef, useState } from "react";
 import { validateCombineExpression } from "@/lib/crosswalks/validateCombineExpression/validateCombineExpression";
-import css from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/MappingPane.module.css";
+import { InsertColumnMenu } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/InsertColumnMenu";
 import type { CombineExpressionCheck } from "@/lib/crosswalks/validateCombineExpression/validateCombineExpression";
 import type { ReactNode } from "react";
 
@@ -40,41 +39,6 @@ function useCombineError(check: CombineExpressionCheck): string | undefined {
     case "invalid_sql":
       return t`This isn't a single SQL expression. Check its brackets, quotes, and commas.`;
   }
-}
-
-function InsertColumnMenu(
-  props: Readonly<{
-    columnNames: readonly string[];
-    onInsert: (name: string) => void;
-  }>,
-): ReactNode {
-  return (
-    <Menu position="bottom-start" shadow="md">
-      <Menu.Target>
-        <Button
-          variant="default"
-          size="compact-xs"
-          leftSection={<IconPlus size={12} aria-hidden />}
-        >
-          <Trans>Insert column</Trans>
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown className={css.insertColumnList}>
-        {props.columnNames.map((name) => {
-          return (
-            <Menu.Item
-              key={name}
-              onClick={() => {
-                props.onInsert(name);
-              }}
-            >
-              {name}
-            </Menu.Item>
-          );
-        })}
-      </Menu.Dropdown>
-    </Menu>
-  );
 }
 
 /**

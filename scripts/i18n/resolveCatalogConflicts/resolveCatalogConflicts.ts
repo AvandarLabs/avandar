@@ -86,6 +86,68 @@ function _readSides(repoPath: string): CatalogSides | undefined {
   }
 }
 
+function _mergeConflictedPoFiles(
+  poPaths: readonly string[],
+): Map<string, string[]> {
+  const divergentByPath = new Map<string, string[]>();
+  poPaths.forEach((repoPath) => {
+    const sides = _readSides(repoPath);
+    if (sides === undefined) {
+      throw new Error(
+        `Could not read both merge sides for ${repoPath}. Resolve it by hand.`,
+      );
+    }
+    const merged = CatalogConflictMerge.mergeCatalogs(sides);
+    writeFileSync(path.join(PROJECT_ROOT, repoPath), merged.text, "utf8");
+    console.log(
+      `  ${repoPath}: +${merged.addedFromTheirs.length} incoming entries`,
+    );
+    if (merged.divergentMsgids.length > 0) {
+      divergentByPath.set(repoPath, merged.divergentMsgids);
+    }
+  });
+  return divergentByPath;
+}
+
+function _printDivergentEntries(
+  divergentByPath: ReadonlyMap<string, string[]>,
+): void {
+  if (divergentByPath.size === 0) {
+    return;
+  }
+  console.log(
+    "\nBoth branches translated these differently. Ours was kept; " +
+      "check them:",
+  );
+  divergentByPath.forEach((msgids, repoPath) => {
+    console.log(`  ${repoPath}`);
+    msgids.forEach((msgid) => {
+      console.log(`    ${msgid}`);
+    });
+  });
+}
+
+function _partitionConflictedPaths(unmerged: readonly string[]): {
+  poPaths: string[];
+  compiledPaths: string[];
+  otherPaths: string[];
+} {
+  const catalogPaths = unmerged.filter((repoPath) => {
+    return repoPath.startsWith(`${CATALOG_DIR}${path.sep}`);
+  });
+  return {
+    poPaths: catalogPaths.filter((repoPath) => {
+      return repoPath.endsWith(".po");
+    }),
+    compiledPaths: catalogPaths.filter((repoPath) => {
+      return !repoPath.endsWith(".po");
+    }),
+    otherPaths: unmerged.filter((repoPath) => {
+      return !catalogPaths.includes(repoPath);
+    }),
+  };
+}
+
 function main(): void {
   const unmerged = _unmergedPaths();
   if (unmerged.length === 0) {
@@ -93,12 +155,8 @@ function main(): void {
     return;
   }
 
-  const catalogPaths = unmerged.filter((repoPath) => {
-    return repoPath.startsWith(`${CATALOG_DIR}${path.sep}`);
-  });
-  const otherPaths = unmerged.filter((repoPath) => {
-    return !catalogPaths.includes(repoPath);
-  });
+  const { poPaths, compiledPaths, otherPaths } =
+    _partitionConflictedPaths(unmerged);
 
   // Extract parses the whole source tree. Conflict markers left in a .ts file
   // would either crash it or, worse, silently drop that file's strings from
@@ -117,31 +175,7 @@ function main(): void {
     return;
   }
 
-  const poPaths = catalogPaths.filter((repoPath) => {
-    return repoPath.endsWith(".po");
-  });
-  const compiledPaths = catalogPaths.filter((repoPath) => {
-    return !repoPath.endsWith(".po");
-  });
-
-  const divergentByPath = new Map<string, string[]>();
-  poPaths.forEach((repoPath) => {
-    const sides = _readSides(repoPath);
-    if (sides === undefined) {
-      throw new Error(
-        `Could not read both merge sides for ${repoPath}. Resolve it by hand.`,
-      );
-    }
-    const merged = CatalogConflictMerge.mergeCatalogs(sides);
-    writeFileSync(path.join(PROJECT_ROOT, repoPath), merged.text, "utf8");
-    console.log(
-      `  ${repoPath}: +${merged.addedFromTheirs.length} incoming entries`,
-    );
-    if (merged.divergentMsgids.length > 0) {
-      divergentByPath.set(repoPath, merged.divergentMsgids);
-    }
-  });
-
+  const divergentByPath = _mergeConflictedPoFiles(poPaths);
   if (compiledPaths.length > 0) {
     console.log(
       `  ${compiledPaths.length} compiled catalog(s) will be regenerated.`,
@@ -150,24 +184,11 @@ function main(): void {
 
   console.log("\nNormalizing catalogs (lingui extract --clean)...");
   _run("pnpm", ["exec", "lingui", "extract", "--clean"]);
-
   console.log("\nCompiling catalogs (lingui compile --typescript)...");
   _run("pnpm", ["exec", "lingui", "compile", "--typescript"]);
 
   _git(["add", "--", CATALOG_DIR]);
-
-  if (divergentByPath.size > 0) {
-    console.log(
-      "\nBoth branches translated these differently. Ours was kept; " +
-        "check them:",
-    );
-    divergentByPath.forEach((msgids, repoPath) => {
-      console.log(`  ${repoPath}`);
-      msgids.forEach((msgid) => {
-        console.log(`    ${msgid}`);
-      });
-    });
-  }
+  _printDivergentEntries(divergentByPath);
 
   console.log(
     "\n✓ Catalogs resolved and staged. Run `pnpm translations` if the " +

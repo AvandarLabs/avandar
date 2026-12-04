@@ -7,7 +7,8 @@
   "exports": {
     "./catalog": "./src/catalog/index.ts",
     "./metadata": "./src/shared/getRuleMetadataFromIdentity.ts",
-    "./coverage": "./src/cli/coverageHelpers.ts"
+    "./coverage": "./src/cli/coverageHelpers.ts",
+    "./diagnostics": "./src/diagnostics/index.ts"
   },
   "bin": {
     "avandar-lint": "./src/cli/cliHelpers.ts"
@@ -48,6 +49,10 @@
       "./coverage": {
         "types": "./dist/coverage.d.ts",
         "default": "./dist/coverage.js"
+      },
+      "./diagnostics": {
+        "types": "./dist/diagnostics.d.ts",
+        "default": "./dist/diagnostics.js"
       }
     },
     "bin": {

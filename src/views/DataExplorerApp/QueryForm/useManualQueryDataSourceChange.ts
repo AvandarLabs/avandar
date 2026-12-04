@@ -4,30 +4,23 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { buildDataSourceCommitOptions } from "@/views/DataExplorerApp/makeExecutableQueryFromManualQuery/makeExecutableQueryFromManualQuery";
 import { shouldAutoLimitLargeDataset } from "@/views/DataExplorerApp/manualQueryLimit/manualQueryLimit";
 import { LARGE_DATASET_LIMIT_HINT_VISIBLE_MS } from "@/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint";
-import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource.types";
-import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
+import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
+import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 
 type Result = {
-  onDataSourceChange: (dataSource: QueryDataSource | null) => void;
+  onDataSourceChange: (dataSource: QueryDataSource.T | null) => void;
   isLargeDatasetLimitHintVisible: boolean;
   dismissLargeDatasetLimitHint: () => void;
 };
 
-/**
- * Wraps manual-form data source changes: resolves row count before committing
- * the data source when a large-dataset auto LIMIT may apply, then applies
- * source and limit in one update so the first query is bounded.
- */
-export function useManualQueryDataSourceChange(opts: {
-  query: PartialStructuredQuery;
-  handlers: ManualQueryFormHandlers;
-}): Result {
-  const { query, handlers } = opts;
-  const workspace = useCurrentWorkspace();
-  const [isLargeDatasetLimitHintVisible, setIsLargeDatasetLimitHintVisible] =
-    useState(false);
-  const applyRequestIdRef = useRef(0);
+function useLargeDatasetLimitHint(): {
+  isVisible: boolean;
+  show: () => void;
+  hide: () => void;
+} {
+  const [isVisible, setIsVisible] = useState(false);
   const hintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearHintTimeout = useCallback(() => {
@@ -38,82 +31,124 @@ export function useManualQueryDataSourceChange(opts: {
   }, []);
 
   useEffect(
-    function cleanUpPendingWorkOnUnmount() {
+    function clearHintTimeoutOnUnmount() {
       return () => {
         clearHintTimeout();
-        // Invalidate any in-flight row-count resolution so its `.then` /
-        // `.catch` bails instead of committing / setting state after unmount.
-        applyRequestIdRef.current += 1;
       };
     },
     [clearHintTimeout],
   );
 
-  const hideLargeDatasetLimitHint = useCallback(() => {
+  const hide = useCallback(() => {
     clearHintTimeout();
-    setIsLargeDatasetLimitHintVisible(false);
+    setIsVisible(false);
   }, [clearHintTimeout]);
 
-  const showLargeDatasetLimitHint = useCallback(() => {
+  const show = useCallback(() => {
     clearHintTimeout();
-    setIsLargeDatasetLimitHintVisible(true);
+    setIsVisible(true);
     hintTimeoutRef.current = setTimeout(() => {
-      setIsLargeDatasetLimitHintVisible(false);
+      setIsVisible(false);
       hintTimeoutRef.current = null;
     }, LARGE_DATASET_LIMIT_HINT_VISIBLE_MS);
   }, [clearHintTimeout]);
 
+  return { isVisible, show, hide };
+}
+
+function _shouldCheckDatasetRowCount(
+  dataSource: QueryDataSource.T | undefined,
+  query: StructuredQuery.Partial,
+): dataSource is QueryDataSource.T {
+  return (
+    dataSource !== undefined &&
+    Model.isOfModelType(dataSource, "Dataset") &&
+    shouldAutoLimitLargeDataset(query)
+  );
+}
+
+function _commitDataSourceWithRowCount(params: {
+  dataSource: QueryDataSource.T;
+  query: StructuredQuery.Partial;
+  workspaceId: Workspace.Id;
+  requestId: number;
+  applyRequestIdRef: { current: number };
+  handlers: ManualQueryFormHandlers;
+  showHint: () => void;
+}): void {
+  void buildDataSourceCommitOptions({
+    dataSource: params.dataSource,
+    query: params.query,
+    workspaceId: params.workspaceId,
+  })
+    .then((commitOptions) => {
+      if (params.applyRequestIdRef.current !== params.requestId) {
+        return;
+      }
+      params.handlers.onSetDataSource(params.dataSource, commitOptions);
+      if (commitOptions?.limit !== undefined) {
+        params.showHint();
+      }
+    })
+    .catch(() => {
+      if (params.applyRequestIdRef.current !== params.requestId) {
+        return;
+      }
+      // Row count is best-effort; commit the source without auto-limit.
+      params.handlers.onSetDataSource(params.dataSource);
+    });
+}
+
+/**
+ * Wraps manual-form data source changes: resolves row count before committing
+ * the data source when a large-dataset auto LIMIT may apply, then applies
+ * source and limit in one update so the first query is bounded.
+ */
+export function useManualQueryDataSourceChange(opts: {
+  query: StructuredQuery.Partial;
+  handlers: ManualQueryFormHandlers;
+}): Result {
+  const { query, handlers } = opts;
+  const workspace = useCurrentWorkspace();
+  const limitHint = useLargeDatasetLimitHint();
+  const applyRequestIdRef = useRef(0);
+
+  useEffect(function invalidatePendingRequestsOnUnmount() {
+    return () => {
+      // Invalidate any in-flight row-count resolution so its `.then` /
+      // `.catch` bails instead of committing / setting state after unmount.
+      applyRequestIdRef.current += 1;
+    };
+  }, []);
+
   const onDataSourceChange = useCallback(
-    (dataSource: QueryDataSource | null) => {
+    (dataSource: QueryDataSource.T | null) => {
       const requestId = applyRequestIdRef.current + 1;
       applyRequestIdRef.current = requestId;
-      hideLargeDatasetLimitHint();
+      limitHint.hide();
 
       const nextDataSource = dataSource ?? undefined;
-      const shouldCheckRowCount =
-        nextDataSource !== undefined &&
-        Model.isOfModelType(nextDataSource, "Dataset") &&
-        shouldAutoLimitLargeDataset(query);
-
-      if (!shouldCheckRowCount) {
+      if (!_shouldCheckDatasetRowCount(nextDataSource, query)) {
         handlers.onSetDataSource(nextDataSource);
         return;
       }
 
-      void buildDataSourceCommitOptions({
+      _commitDataSourceWithRowCount({
         dataSource: nextDataSource,
         query,
         workspaceId: workspace.id,
-      })
-        .then((commitOptions) => {
-          if (applyRequestIdRef.current !== requestId) {
-            return;
-          }
-          handlers.onSetDataSource(nextDataSource, commitOptions);
-          if (commitOptions?.limit !== undefined) {
-            showLargeDatasetLimitHint();
-          }
-        })
-        .catch(() => {
-          if (applyRequestIdRef.current !== requestId) {
-            return;
-          }
-          // Row count is best-effort; commit the source without auto-limit.
-          handlers.onSetDataSource(nextDataSource);
-        });
+        requestId,
+        applyRequestIdRef,
+        handlers,
+        showHint: limitHint.show,
+      });
     },
-    [
-      handlers,
-      hideLargeDatasetLimitHint,
-      query,
-      showLargeDatasetLimitHint,
-      workspace.id,
-    ],
+    [handlers, limitHint, query, workspace.id],
   );
 
   return {
     onDataSourceChange,
-    isLargeDatasetLimitHintVisible,
-    dismissLargeDatasetLimitHint: hideLargeDatasetLimitHint,
+    isLargeDatasetLimitHintVisible: limitHint.isVisible,
+    dismissLargeDatasetLimitHint: limitHint.hide,
   };
 }

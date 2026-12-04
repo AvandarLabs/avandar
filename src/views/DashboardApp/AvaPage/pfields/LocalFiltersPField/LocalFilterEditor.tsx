@@ -1,14 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import {
-  ActionIcon,
-  Box,
-  Group,
-  Select,
-  Stack,
-  TextInput,
-} from "@mantine/core";
+import { ActionIcon, Box, Group, Stack, TextInput } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
-import { getQueryColumnIdFromQueryResultColumnName } from "$/models/queries/QueryResultColumnBindings/getQueryColumnIdFromQueryResultColumnName/getQueryColumnIdFromQueryResultColumnName";
+import { LocalFilterColumnSelect } from "./LocalFilterColumnSelect";
+import { LocalFilterModeAndValues } from "./LocalFilterModeAndValues";
 import css from "./LocalFiltersPField.module.css";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type {
@@ -33,16 +27,12 @@ export function LocalFilterEditor({
   onRemove,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const modeOptions = [
-    { value: "select_single" as const, label: t`Single-select` },
-    { value: "select_multi" as const, label: t`Multi-select` },
-    { value: "contains" as const, label: t`Text contains` },
-  ];
   const updateFilter = (
     changes: Partial<LocalFilter | LegacyLocalFilter>,
   ): void => {
     onChange({ ...filter, ...changes });
   };
+
   return (
     <Box p="xs" className={css.localFilterEditorContainer}>
       <Stack gap={6}>
@@ -66,67 +56,12 @@ export function LocalFilterEditor({
             <IconTrash size={14} />
           </ActionIcon>
         </Group>
-        <Select
-          size="xs"
-          label={t`Column`}
-          data={columns.map((column) => {
-            return { value: column.id, label: column.name };
-          })}
-          value={
-            "columnId" in filter
-              ? filter.columnId
-              : (getQueryColumnIdFromQueryResultColumnName({
-                  name: filter.columnName,
-                  columns: columns,
-                }) ?? null)
-          }
-          allowDeselect={false}
-          onChange={(value) => {
-            const column = columns.find((candidate) => {
-              return candidate.id === value;
-            });
-            if (column) {
-              updateFilter(
-                "columnId" in filter
-                  ? { columnId: column.id }
-                  : { columnName: column.name },
-              );
-            }
-          }}
+        <LocalFilterColumnSelect
+          columns={columns}
+          filter={filter}
+          onUpdate={updateFilter}
         />
-        <Select
-          size="xs"
-          allowDeselect={false}
-          data={modeOptions}
-          value={filter.mode}
-          onChange={(mode) => {
-            if (mode) {
-              updateFilter({ mode: mode as LocalFilter["mode"] });
-            }
-          }}
-        />
-        {filter.mode !== "contains" ? (
-          <TextInput
-            size="xs"
-            placeholder={t`Values, comma-separated`}
-            value={filter.optionsRaw}
-            onChange={(event) => {
-              updateFilter({ optionsRaw: event.currentTarget.value });
-            }}
-          />
-        ) : null}
-        <TextInput
-          size="xs"
-          placeholder={
-            filter.mode === "select_multi"
-              ? t`Default values, comma-separated or JSON array`
-              : t`Default value (optional)`
-          }
-          value={filter.defaultValue}
-          onChange={(event) => {
-            updateFilter({ defaultValue: event.currentTarget.value });
-          }}
-        />
+        <LocalFilterModeAndValues filter={filter} onUpdate={updateFilter} />
       </Stack>
     </Box>
   );

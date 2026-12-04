@@ -20,12 +20,10 @@ export function formatFileSize(
 ): string {
   const { locale } = options;
 
-  let size = bytes;
-  let unitIndex = 0;
-  while (size >= BYTES_PER_UNIT && unitIndex < UNITS.length - 1) {
-    size = size / BYTES_PER_UNIT;
-    unitIndex = unitIndex + 1;
-  }
+  const unitIndex = UNITS.reduce((bestIdx, _, idx) => {
+    return bytes >= BYTES_PER_UNIT ** idx ? idx : bestIdx;
+  }, 0);
+  const size = bytes / BYTES_PER_UNIT ** unitIndex;
 
   const rounded = size.toLocaleString(locale, {
     maximumFractionDigits: unitIndex === 0 ? 0 : 1,

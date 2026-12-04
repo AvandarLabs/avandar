@@ -82,6 +82,35 @@ async function _registerXlsxStagingFile(
  */
 const XLSX_WIDTH_PROBE_ROWS = 25;
 
+type DetectLastPopulatedColumnOptions = {
+  client: DuckDbClientOperations;
+  conn: duckdb.AsyncDuckDBConnection;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  rowsToSkip: number;
+  sheet: string | undefined;
+  xlsxStagingFile: string;
+};
+
+type LoadXlsxIntoDuckDbOptions = DuckDbLoadXlsxOptions & {
+  client: DuckDbClientOperations;
+  datasetDuckDbLease: DatasetDuckDbLease;
+};
+
+function _pickRightmostXlsxColumn(
+  rows: ReadonlyArray<{ cellColumn: string }>,
+): string | undefined {
+  let lastColumn: string | undefined;
+  let lastColumnIndex = 0;
+  rows.forEach((row) => {
+    const columnIndex = getXlsxColumnIndex(row.cellColumn);
+    if (columnIndex > lastColumnIndex) {
+      lastColumnIndex = columnIndex;
+      lastColumn = row.cellColumn;
+    }
+  });
+  return lastColumn;
+}
+
 /**
  * Finds the sheet's last populated column so the transcode's range can be
  * bounded to the real table, returning `undefined` when it cannot be
@@ -99,14 +128,7 @@ const XLSX_WIDTH_PROBE_ROWS = 25;
  * unbounded range, which reads the data correctly, just wastefully.
  */
 async function _detectLastPopulatedColumn(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    conn: duckdb.AsyncDuckDBConnection;
-    datasetDuckDbLease: DatasetDuckDbLease;
-    rowsToSkip: number;
-    sheet: string | undefined;
-    xlsxStagingFile: string;
-  }>,
+  options: Readonly<DetectLastPopulatedColumnOptions>,
 ): Promise<string | undefined> {
   // `stop_at_empty` is off so a blank row inside the probe window cannot end
   // the read before the widest row has been seen.
@@ -130,16 +152,7 @@ async function _detectLastPopulatedColumn(
         params: { xlsxFile: options.xlsxStagingFile },
       },
     );
-    let lastColumn: string | undefined;
-    let lastColumnIndex = 0;
-    result.data.forEach((row) => {
-      const columnIndex = getXlsxColumnIndex(row.cellColumn);
-      if (columnIndex > lastColumnIndex) {
-        lastColumnIndex = columnIndex;
-        lastColumn = row.cellColumn;
-      }
-    });
-    return lastColumn;
+    return _pickRightmostXlsxColumn(result.data);
   } catch (error) {
     options.client.logger.log(
       "Could not detect the XLSX sheet's width; reading the full width instead.",
@@ -228,20 +241,13 @@ async function _getXlsxLoadResult(
  * The caller must already hold the dataset's DuckDB lease.
  */
 export async function loadXlsxIntoDuckDb(
-  options: Readonly<
-    DuckDbLoadXlsxOptions & {
-      client: DuckDbClientOperations;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }
-  >,
+  options: Readonly<LoadXlsxIntoDuckDbOptions>,
 ): Promise<DuckDbLoadXlsxResult> {
   // `read_xlsx` comes from the `excel` extension, which loads on demand so a
   // session that never opens a workbook does not pay its fetch. Loading is
   // memoized, so repeat imports cost nothing.
   await options.client.ensureExcel();
   const { client, tableName, sheet } = options;
-  const hasHeader = options.hasHeader ?? true;
-  const rowsToSkip = options.rowsToSkip ?? 0;
   const xlsxStagingFile = `${tableName}__loadXlsx_src`;
   const parquetStagingFile = `${tableName}__loadXlsx_pq`;
   const conn = await client.connect();
@@ -256,9 +262,9 @@ export async function loadXlsxIntoDuckDb(
       client,
       conn,
       datasetDuckDbLease: options.datasetDuckDbLease,
-      hasHeader,
+      hasHeader: options.hasHeader ?? true,
       parquetStagingFile,
-      rowsToSkip,
+      rowsToSkip: options.rowsToSkip ?? 0,
       sheet,
       xlsxStagingFile,
     });

@@ -3,10 +3,12 @@ import { Combobox, useCombobox } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { computeSqlScope } from "@/components/sql/sql-helpers/computeSqlScope/computeSqlScope";
 import css from "./PillEditPopover.module.css";
+import { PillEditPopoverOptions } from "./PillEditPopoverOptions";
+import type { PillEditOption } from "./PillEditPopoverOptions";
 import type { SqlPillClickInfo } from "@/components/sql/sql-helpers/createSqlDisplayCodeMirrorExtension";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
 
-type PillEditPopoverProps = {
+type Props = {
   pill: SqlPillClickInfo | null;
   catalog: SqlDisplayCatalog;
   sql: string;
@@ -14,20 +16,12 @@ type PillEditPopoverProps = {
   onSelect: (replacement: { insert: string }) => void;
 };
 
-type Option = {
-  value: string;
-  /** Replacement text including surrounding quotes. */
-  insert: string;
-  label: string;
-  group?: string;
-};
-
-function _buildDatasetOptions(catalog: SqlDisplayCatalog): Option[] {
-  return catalog.datasets.map((d) => {
+function _buildDatasetOptions(catalog: SqlDisplayCatalog): PillEditOption[] {
+  return catalog.datasets.map((dataset) => {
     return {
-      value: d.id,
-      insert: `"${d.id}"`,
-      label: d.name,
+      value: dataset.id,
+      insert: `"${dataset.id}"`,
+      label: dataset.name,
     };
   });
 }
@@ -35,9 +29,9 @@ function _buildDatasetOptions(catalog: SqlDisplayCatalog): Option[] {
 function _buildColumnOptions(
   catalog: SqlDisplayCatalog,
   sql: string,
-): Option[] {
+): PillEditOption[] {
   const scope = computeSqlScope({ sql, catalog });
-  const options: Option[] = catalog.datasets
+  const options: PillEditOption[] = catalog.datasets
     .filter((dataset) => {
       return scope.datasetIds.has(dataset.id);
     })
@@ -61,19 +55,39 @@ function _buildColumnOptions(
   return Array.from(byKey.values());
 }
 
-/**
- * Floating Combobox dropdown anchored to a pill's bounding rect. Shows the
- * list of datasets when a dataset pill is being edited, or the union of
- * in-scope columns (grouped by dataset) when a column pill is being edited.
- * Selecting an option replaces the original token in the SQL document.
- */
-export function PillEditPopover({
-  pill,
-  catalog,
-  sql,
-  onClose,
-  onSelect,
-}: PillEditPopoverProps): JSX.Element | null {
+function _partitionOptions(options: readonly PillEditOption[]): {
+  ungrouped: PillEditOption[];
+  grouped: Map<string, PillEditOption[]>;
+} {
+  const ungrouped = options.filter((opt) => {
+    return opt.group === undefined;
+  });
+  const groupNames = Array.from(
+    new Set(
+      options
+        .map((opt) => {
+          return opt.group;
+        })
+        .filter(isDefined),
+    ),
+  );
+  const grouped = new Map<string, PillEditOption[]>(
+    groupNames.map((groupName) => {
+      return [
+        groupName,
+        options.filter((opt) => {
+          return opt.group === groupName;
+        }),
+      ];
+    }),
+  );
+  return { ungrouped, grouped };
+}
+
+function usePillCombobox(
+  pill: SqlPillClickInfo | null,
+  onClose: () => void,
+): ReturnType<typeof useCombobox> {
   const combobox = useCombobox({
     onDropdownClose: () => {
       onClose();
@@ -95,47 +109,49 @@ export function PillEditPopover({
     },
     [pill, combobox],
   );
+  return combobox;
+}
 
+function _buildOptionsForPill(
+  pill: SqlPillClickInfo,
+  catalog: SqlDisplayCatalog,
+  sql: string,
+): {
+  options: PillEditOption[];
+  ungrouped: PillEditOption[];
+  grouped: Map<string, PillEditOption[]>;
+} {
+  const options =
+    pill.kind === "dataset"
+      ? _buildDatasetOptions(catalog)
+      : _buildColumnOptions(catalog, sql);
+  return { options, ..._partitionOptions(options) };
+}
+
+/**
+ * Floating Combobox dropdown anchored to a pill's bounding rect. Shows the
+ * list of datasets when a dataset pill is being edited, or the union of
+ * in-scope columns (grouped by dataset) when a column pill is being edited.
+ * Selecting an option replaces the original token in the SQL document.
+ */
+export function PillEditPopover(props: Props): JSX.Element | null {
+  const { pill, catalog, sql, onClose, onSelect } = props;
+  const combobox = usePillCombobox(pill, onClose);
   if (pill === null) {
     return null;
   }
 
-  const options: Option[] =
-    pill.kind === "dataset"
-      ? _buildDatasetOptions(catalog)
-      : _buildColumnOptions(catalog, sql);
-
-  const ungrouped = options.filter((opt) => {
-    return opt.group === undefined;
-  });
-  const groupNames = Array.from(
-    new Set(
-      options
-        .map((opt) => {
-          return opt.group;
-        })
-        .filter(isDefined),
-    ),
+  const { options, ungrouped, grouped } = _buildOptionsForPill(
+    pill,
+    catalog,
+    sql,
   );
-  const grouped = new Map<string, Option[]>(
-    groupNames.map((groupName) => {
-      return [
-        groupName,
-        options.filter((opt) => {
-          return opt.group === groupName;
-        }),
-      ];
-    }),
-  );
+  const { left, bottom: top, width } = pill.anchorRect;
 
   return (
     <div
       className={css.anchor}
-      style={{
-        left: pill.anchorRect.left,
-        top: pill.anchorRect.bottom,
-        width: pill.anchorRect.width,
-      }}
+      style={{ left, top, width }}
       data-testid="ava-sql-pill-popover-anchor"
     >
       <Combobox
@@ -151,37 +167,13 @@ export function PillEditPopover({
         }}
       >
         <Combobox.Target>
-          <div
-            className={css.target}
-            style={{ width: pill.anchorRect.width }}
-          />
+          <div className={css.target} style={{ width }} />
         </Combobox.Target>
         <Combobox.Dropdown
           data-testid="ava-sql-pill-options"
           style={{ minWidth: 220 }}
         >
-          <Combobox.Options>
-            {ungrouped.map((opt) => {
-              return (
-                <Combobox.Option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </Combobox.Option>
-              );
-            })}
-            {Array.from(grouped.entries()).map(([groupName, opts]) => {
-              return (
-                <Combobox.Group key={groupName} label={groupName}>
-                  {opts.map((opt) => {
-                    return (
-                      <Combobox.Option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </Combobox.Option>
-                    );
-                  })}
-                </Combobox.Group>
-              );
-            })}
-          </Combobox.Options>
+          <PillEditPopoverOptions ungrouped={ungrouped} grouped={grouped} />
         </Combobox.Dropdown>
       </Combobox>
     </div>

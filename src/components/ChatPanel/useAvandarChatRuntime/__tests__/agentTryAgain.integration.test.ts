@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Guards Try again on the agent path: the real adapter, `runDataAgentTurn`,
  * and `askConversationDataAgent`, with the model, the network, and the page

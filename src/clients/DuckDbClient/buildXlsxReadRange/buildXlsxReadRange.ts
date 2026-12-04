@@ -68,13 +68,11 @@ export function buildXlsxWidthProbeRange(
  * lexical comparison of them gets wrong (`"Z"` sorts after `"AA"`).
  */
 export function getXlsxColumnIndex(columnLabel: string): number {
-  let index = 0;
-  for (const character of columnLabel.toUpperCase()) {
-    const value = character.charCodeAt(0) - 64;
-    if (value < 1 || value > 26) {
-      return 0;
-    }
-    index = index * 26 + value;
+  const normalizedLabel = columnLabel.toUpperCase();
+  if (!/^[A-Z]+$/u.test(normalizedLabel)) {
+    return 0;
   }
-  return index;
+  return [...normalizedLabel].reduce((index, character) => {
+    return index * 26 + (character.charCodeAt(0) - 64);
+  }, 0);
 }

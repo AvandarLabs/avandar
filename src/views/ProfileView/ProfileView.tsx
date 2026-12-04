@@ -11,73 +11,84 @@ import { DisplayNameSection } from "./DisplayNameSection";
 import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import { TutorialSection } from "./TutorialSection/TutorialSection";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
+
+type ProfileViewState = {
+  user: User.T | undefined;
+  workspace: Workspace.WithSubscription;
+  userProfile: UserProfile.T | undefined;
+  isProfileLoading: boolean;
+  isInMultipleWorkspaces: boolean;
+  onChangePassword: () => void;
+};
+
+function useProfileViewState(): ProfileViewState {
+  const navigate = useNavigate();
+  const user = useCurrentUser();
+  const workspace = useCurrentWorkspace();
+  const [userProfile, isProfileLoading] = useCurrentUserProfile();
+  const [userWorkspaces] = WorkspaceClient.useGetWorkspacesOfCurrentUser({
+    useQueryOptions: { staleTime: Infinity },
+  });
+  const onChangePassword = () => {
+    navigate({
+      to: AppLinks.updatePassword.to,
+      search: { redirect: window.location.pathname },
+    });
+  };
+  return {
+    user,
+    workspace,
+    userProfile,
+    isProfileLoading,
+    isInMultipleWorkspaces: (userWorkspaces?.length ?? 0) > 1,
+    onChangePassword,
+  };
+}
 
 /**
  * Renders the per-user settings page (display name, email, password) scoped
  * to the active workspace.
  */
 export function ProfileView(): JSX.Element {
-  const navigate = useNavigate();
-  const user = useCurrentUser();
-  const workspace = useCurrentWorkspace();
-  const [userProfile, isProfileLoading] = useCurrentUserProfile();
   const { t } = useLingui();
-  const [userWorkspaces] = WorkspaceClient.useGetWorkspacesOfCurrentUser({
-    useQueryOptions: { staleTime: Infinity },
-  });
-  const isInMultipleWorkspaces = (userWorkspaces?.length ?? 0) > 1;
-
-  if (!user || !userProfile || isProfileLoading) {
-    return (
-      <AppSlate title={t`Profile`}>
-        <Container size={560} py="xxxl">
-          <Loader />
-        </Container>
-      </AppSlate>
-    );
-  }
+  const state = useProfileViewState();
+  const { user, userProfile, workspace } = state;
 
   return (
     <AppSlate title={t`Profile`}>
       <Container size={560} py="xxxl">
-        <Stack gap="xxl">
-          <Stack gap={4}>
-            <Title order={2}>
-              <Trans>Profile</Trans>
-            </Title>
-            <Text c="dimmed" size="sm">
-              <Trans>
-                Manage how you appear in {workspace.name} and the account you
-                use to sign in.
-              </Trans>
-            </Text>
+        {user && userProfile && !state.isProfileLoading ? (
+          <Stack gap="xxl">
+            <Stack gap={4}>
+              <Title order={2}>
+                <Trans>Profile</Trans>
+              </Title>
+              <Text c="dimmed" size="sm">
+                <Trans>
+                  Manage how you appear in {workspace.name} and the account you
+                  use to sign in.
+                </Trans>
+              </Text>
+            </Stack>
+            <DisplayNameSection
+              profileId={userProfile.profileId}
+              workspaceId={userProfile.workspaceId}
+              currentDisplayName={userProfile.displayName}
+              workspaceName={workspace.name}
+              isInMultipleWorkspaces={state.isInMultipleWorkspaces}
+            />
+            <Divider />
+            <EmailSection email={user.email ?? ""} />
+            <Divider />
+            <PasswordSection onChangePassword={state.onChangePassword} />
+            <TutorialSection />
           </Stack>
-
-          <DisplayNameSection
-            profileId={userProfile.profileId}
-            workspaceId={userProfile.workspaceId}
-            currentDisplayName={userProfile.displayName}
-            workspaceName={workspace.name}
-            isInMultipleWorkspaces={isInMultipleWorkspaces}
-          />
-
-          <Divider />
-
-          <EmailSection email={user.email ?? ""} />
-
-          <Divider />
-
-          <PasswordSection
-            onChangePassword={() => {
-              navigate({
-                to: AppLinks.updatePassword.to,
-                search: { redirect: window.location.pathname },
-              });
-            }}
-          />
-
-          <TutorialSection />
-        </Stack>
+        ) : (
+          <Loader />
+        )}
       </Container>
     </AppSlate>
   );

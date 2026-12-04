@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Behavioral tests for the live chat thread localStorage slot. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";

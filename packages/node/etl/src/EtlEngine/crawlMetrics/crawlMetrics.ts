@@ -118,6 +118,42 @@ function _createPipelineMetrics(
   };
 }
 
+const INITIAL_COUNTED_DENOMINATORS: Readonly<
+  Record<CountedDenominator, number>
+> = {
+  pageCount: 0,
+  listingsConsidered: 0,
+  writeBatches: 0,
+  columnsConsidered: 0,
+  columnsWritten: 0,
+  sourceCsvBytes: 0,
+  parquetBytesWritten: 0,
+  parquetRowsWritten: 0,
+  parquetUploadsSkipped: 0,
+};
+
+function _buildMetricsSnapshot(args: {
+  timings: Record<EtlStage, number>;
+  counts: Record<CountedDenominator, number>;
+  widestColumnCount: number;
+  reportedBytes: number | undefined;
+  pipelineValues: Record<string, number>;
+  crawlCounts: CrawlCounts;
+}): EtlCrawlMetrics {
+  return {
+    timings: _roundValues(args.timings),
+    denominators: {
+      ...args.counts,
+      datasetsFetched: args.crawlCounts.connectionsFetched,
+      listingsWritten: args.crawlCounts.relationsWritten,
+      listingsUnchanged: args.crawlCounts.relationsUnchanged,
+      maxColumnsPerListing: args.widestColumnCount,
+      sourceBytesReported: args.reportedBytes,
+    },
+    pipelineMetrics: _roundValues(args.pipelineValues),
+  };
+}
+
 /**
  * Creates a recorder for one crawl's timings and denominators. Stage times
  * are read from `clock.monotonicMs`, summed per stage, and rounded to whole
@@ -130,15 +166,7 @@ export function createCrawlMetricsRecorder(
 ): CrawlMetricsRecorder {
   const timings: Record<EtlStage, number> = { ...NO_STAGE_TIMINGS };
   const counts: Record<CountedDenominator, number> = {
-    pageCount: 0,
-    listingsConsidered: 0,
-    writeBatches: 0,
-    columnsConsidered: 0,
-    columnsWritten: 0,
-    sourceCsvBytes: 0,
-    parquetBytesWritten: 0,
-    parquetRowsWritten: 0,
-    parquetUploadsSkipped: 0,
+    ...INITIAL_COUNTED_DENOMINATORS,
   };
   const widest = { columnCount: 0 };
   const reported: { bytes: number | undefined } = { bytes: undefined };
@@ -164,18 +192,14 @@ export function createCrawlMetricsRecorder(
     },
     pipelineMetrics: _createPipelineMetrics(clock, pipelineValues),
     snapshot: (crawlCounts) => {
-      return {
-        timings: _roundValues(timings),
-        denominators: {
-          ...counts,
-          datasetsFetched: crawlCounts.connectionsFetched,
-          listingsWritten: crawlCounts.relationsWritten,
-          listingsUnchanged: crawlCounts.relationsUnchanged,
-          maxColumnsPerListing: widest.columnCount,
-          sourceBytesReported: reported.bytes,
-        },
-        pipelineMetrics: _roundValues(pipelineValues),
-      };
+      return _buildMetricsSnapshot({
+        timings,
+        counts,
+        widestColumnCount: widest.columnCount,
+        reportedBytes: reported.bytes,
+        pipelineValues,
+        crawlCounts,
+      });
     },
   };
 }

@@ -3,6 +3,41 @@ import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgre
 import { describe, expect, it, vi } from "vitest";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
+function _makeFailingTableBuilder(
+  table: string,
+  deletedConnectionIds: string[],
+): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
+  const builder = {
+    select: vi.fn(() => {
+      return builder;
+    }),
+    eq: vi.fn((_column: string, value: string) => {
+      if (table === "connections") {
+        deletedConnectionIds.push(value);
+      }
+      return builder;
+    }),
+    single: vi.fn(async () => {
+      return {
+        data: { id: "22222222-2222-2222-2222-222222222222" },
+        error: null,
+      };
+    }),
+    insert: vi.fn(() => {
+      if (table === "connections__postgres") {
+        return Promise.resolve({ error: { message: "insert failed" } });
+      }
+      return builder;
+    }),
+    delete: vi.fn(() => {
+      return builder;
+    }),
+    // `insert` above returns either `builder` itself or a differently-shaped
+    // error object, which TypeScript cannot infer as one self-referencing type.
+  } as unknown as ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>;
+  return builder;
+}
+
 describe("createPostgresConnector - rolls back an orphaned Vault secret", () => {
   /**
    * A client whose `connections__postgres` insert fails after the
@@ -24,40 +59,7 @@ describe("createPostgresConnector - rolls back an orphaned Vault secret", () => 
         return { data: null, error: null };
       }),
       from: vi.fn((table: string) => {
-        const builder = {
-          select: vi.fn(() => {
-            return builder;
-          }),
-          eq: vi.fn((_column: string, value: string) => {
-            if (table === "connections") {
-              deletedConnectionIds.push(value);
-            }
-            return builder;
-          }),
-          single: vi.fn(async () => {
-            return {
-              data: { id: "22222222-2222-2222-2222-222222222222" },
-              error: null,
-            };
-          }),
-          insert: vi.fn(() => {
-            if (table === "connections__postgres") {
-              return Promise.resolve({
-                error: { message: "insert failed" },
-              });
-            }
-            return builder;
-          }),
-          delete: vi.fn(() => {
-            return builder;
-          }),
-          // `insert` above returns either `builder` itself or a
-          // differently-shaped error object, which TypeScript cannot infer
-          // as one self-referencing object type without this cast.
-        } as unknown as ReturnType<
-          ConnectorContext["supabaseAdminClient"]["from"]
-        >;
-        return builder;
+        return _makeFailingTableBuilder(table, deletedConnectionIds);
       }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
     };
 

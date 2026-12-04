@@ -35,6 +35,19 @@ const CHART_STYLE: NonNullable<
   Extract<AvaVizConfig.T, { vizType: "bar" }>["chartStyle"]
 > = { xAxis: { label: "revenue", tickColor: "blue.6" } };
 
+function _readSeriesValues(
+  row: Readonly<Record<string, string | number>>,
+  categoryKey: string | undefined,
+  series: ReadonlyArray<{ key: string }>,
+): unknown[] {
+  return [
+    row[categoryKey!],
+    ...series.map((item) => {
+      return row[item.key];
+    }),
+  ];
+}
+
 function _readValues({
   config,
   row = ROW,
@@ -47,12 +60,7 @@ function _readValues({
       return Object.values(row);
     })
     .with({ vizType: P.union("bar", "line", "area") }, (chart) => {
-      return [
-        row[chart.xAxisKey!],
-        ...chart.series.map((series) => {
-          return row[series.key];
-        }),
-      ];
+      return _readSeriesValues(row, chart.xAxisKey, chart.series);
     })
     .with({ vizType: "scatter" }, (chart) => {
       return chart.series.flatMap((series) => {
@@ -65,12 +73,7 @@ function _readValues({
       });
     })
     .with({ vizType: "radar" }, (chart) => {
-      return [
-        row[chart.nameKey!],
-        ...chart.series.map((series) => {
-          return row[series.key];
-        }),
-      ];
+      return _readSeriesValues(row, chart.nameKey, chart.series);
     })
     .with({ vizType: P.union("pie", "funnel") }, (chart) => {
       return [row[chart.nameKey!], row[chart.valueKey!]];

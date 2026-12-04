@@ -19,14 +19,14 @@ export function groupRecordsByCaseType(
 ): CaseTypeRecordGroup[] {
   const groups: CaseTypeRecordGroup[] = [];
   const indexByConceptId = new Map<Concept.Id, number>();
-  for (const record of records) {
+  records.forEach((record) => {
     const existingIndex = indexByConceptId.get(record.conceptId);
     if (existingIndex === undefined) {
       indexByConceptId.set(record.conceptId, groups.length);
       groups.push({ conceptId: record.conceptId, records: [record] });
-      continue;
+      return;
     }
     groups[existingIndex]?.records.push(record);
-  }
+  });
   return groups;
 }

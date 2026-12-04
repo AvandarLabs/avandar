@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -6,6 +5,7 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createCoverageDirectory as _createDirectory } from "../../__tests__/coverage.fixtures";
 import { createNativeRepository } from "../../__tests__/nativeProof.fixtures";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli, runCoverageWizard } from "../cliHelpers";
 import type { PromptIo } from "@avandar/acclimate";
 
@@ -331,14 +331,14 @@ describe("coverage CLI", () => {
   );
 });
 
-it("prints coverage help through the installed workspace binary", () => {
-  const result = spawnSync(
+it("prints coverage help through the installed workspace binary", async () => {
+  const result = await runProcess(
     resolve(
       import.meta.dirname,
       "../../../../../../node_modules/.bin/avandar-lint",
     ),
     ["coverage", "--help"],
-    { cwd: tmpdir(), encoding: "utf8" },
+    { cwd: tmpdir() },
   );
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain("Usage");

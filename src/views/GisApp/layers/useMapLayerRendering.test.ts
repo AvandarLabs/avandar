@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";

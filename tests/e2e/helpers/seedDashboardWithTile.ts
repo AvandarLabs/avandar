@@ -7,6 +7,33 @@ export type SeededDashboardWithTile = {
   tileId: string;
 };
 
+function _buildSeededDataVizTileConfig(options: {
+  dashboardName: string;
+  tileId: string;
+  tilePrompt: string;
+}): ReturnType<typeof DashboardSeedHelpers.makeDashboardConfigFromContent> {
+  return DashboardSeedHelpers.makeDashboardConfigFromContent({
+    title: options.dashboardName,
+    content: [
+      {
+        type: "DataViz",
+        props: {
+          id: options.tileId,
+          nlQuery: {
+            prompt: options.tilePrompt,
+            rawSql: "",
+            generations: [],
+          },
+          vizType: "bar",
+          // The dashboard loader upgrades every tile's viz config, so a
+          // tile always has one, even before its chart has columns.
+          vizConfig: { vizType: "bar", withLegend: false },
+        },
+      },
+    ],
+  });
+}
+
 /**
  * Inserts a workspace-visible dashboard with one DataViz tile whose query has
  * a prompt but no SQL yet, so the tile renders without running a query. This
@@ -30,21 +57,10 @@ export async function seedDashboardWithTile(
     ownerEmail,
     workspaceId,
   });
-  const config = DashboardSeedHelpers.makeDashboardConfigFromContent({
-    title: dashboardName,
-    content: [
-      {
-        type: "DataViz",
-        props: {
-          id: tileId,
-          nlQuery: { prompt: tilePrompt, rawSql: "", generations: [] },
-          vizType: "bar",
-          // The dashboard loader upgrades every tile's viz config, so a
-          // tile always has one, even before its chart has columns.
-          vizConfig: { vizType: "bar", withLegend: false },
-        },
-      },
-    ],
+  const config = _buildSeededDataVizTileConfig({
+    dashboardName,
+    tileId,
+    tilePrompt,
   });
   const dashboardId = await DashboardSeedHelpers.insertDashboard({
     admin,

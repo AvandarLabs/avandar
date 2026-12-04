@@ -40,12 +40,32 @@ function _buildOwnerOptions({
     });
 }
 
+function useTransferOwnedResourcesMutation(
+  onClose: () => void,
+): ReturnType<typeof PrivateResourceAdminClient.useTransferAllOwnedResources> {
+  const workspace = useCurrentWorkspace();
+  const { t } = useLingui();
+  return PrivateResourceAdminClient.useTransferAllOwnedResources({
+    queriesToInvalidate: [
+      PrivateResourceAdminClient.QueryKeys.getPrivateResourceCounts({
+        workspaceId: workspace.id,
+      }),
+    ],
+    onSuccess: () => {
+      notifySuccess(t`Ownership reassigned.`);
+      onClose();
+    },
+    onError: (error: Error) => {
+      notifyError({ title: t`Reassign failed`, message: error.message });
+    },
+  });
+}
+
 /** Coordinates fresh member options and the bulk ownership transfer. */
 export function useReassignOwnerModal(
   options: Readonly<{ fromUserId: string; onClose: () => void }>,
 ): ReassignOwnerModalState {
   const workspace = useCurrentWorkspace();
-  const { t } = useLingui();
   const [toUserId, setToUserId] = useState<string | undefined>(undefined);
   const [members = [], , membersQuery] =
     WorkspaceClient.useGetUsersForWorkspace({
@@ -53,29 +73,7 @@ export function useReassignOwnerModal(
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
   const [transferAllOwnedResources, isTransferring] =
-    PrivateResourceAdminClient.useTransferAllOwnedResources({
-      queriesToInvalidate: [
-        PrivateResourceAdminClient.QueryKeys.getPrivateResourceCounts({
-          workspaceId: workspace.id,
-        }),
-      ],
-      onSuccess: () => {
-        notifySuccess(t`Ownership reassigned.`);
-        options.onClose();
-      },
-      onError: (error: Error) => {
-        notifyError({ title: t`Reassign failed`, message: error.message });
-      },
-    });
-  const onTransfer = () => {
-    if (toUserId) {
-      transferAllOwnedResources({
-        workspaceId: workspace.id,
-        fromUserId: options.fromUserId,
-        newOwnerId: toUserId,
-      });
-    }
-  };
+    useTransferOwnedResourcesMutation(options.onClose);
 
   return {
     isFetchingMembers: membersQuery.isFetching,
@@ -83,7 +81,15 @@ export function useReassignOwnerModal(
     onChangeOwner: (userId) => {
       setToUserId(userId ?? undefined);
     },
-    onTransfer,
+    onTransfer: () => {
+      if (toUserId) {
+        transferAllOwnedResources({
+          workspaceId: workspace.id,
+          fromUserId: options.fromUserId,
+          newOwnerId: toUserId,
+        });
+      }
+    },
     ownerOptions: _buildOwnerOptions({
       members,
       fromUserId: options.fromUserId,

@@ -13,6 +13,21 @@ export type HydrationResult = {
   isCatchUpSuppressed: boolean;
 };
 
+function _toHydrationResult(
+  progress: Awaited<ReturnType<typeof NuxProgressClient.ensureForCurrentUser>>,
+  overrides: Partial<
+    Pick<HydrationResult, "status" | "completedMilestones">
+  > = {},
+): HydrationResult {
+  return {
+    progressId: progress.progressId,
+    status: overrides.status ?? progress.status,
+    completedMilestones:
+      overrides.completedMilestones ?? progress.completedMilestones,
+    isCatchUpSuppressed: progress.isCatchUpSuppressed,
+  };
+}
+
 /**
  * Reads the user's progress row and reconciles it against workspace artifacts
  * when catch-up is allowed.
@@ -27,16 +42,10 @@ export async function hydrateNuxProgressForWorkspace(
     progress.status === "completed" ||
     progress.isCatchUpSuppressed
   ) {
-    return {
-      progressId: progress.progressId,
-      status: progress.status,
-      completedMilestones: progress.completedMilestones,
-      isCatchUpSuppressed: progress.isCatchUpSuppressed,
-    };
+    return _toHydrationResult(progress);
   }
 
   const facts = await NuxProgressClient.getWorkspaceArtifacts({ workspaceId });
-
   const keys = NuxPrerequisiteJudge.getCatchUpKeys({
     facts,
     completedMilestones: progress.completedMilestones,
@@ -46,12 +55,7 @@ export async function hydrateNuxProgressForWorkspace(
   });
 
   if (keys.length === 0) {
-    return {
-      progressId: progress.progressId,
-      status: progress.status,
-      completedMilestones: progress.completedMilestones,
-      isCatchUpSuppressed: progress.isCatchUpSuppressed,
-    };
+    return _toHydrationResult(progress);
   }
 
   const completedMilestones = [...progress.completedMilestones, ...keys];
@@ -63,11 +67,5 @@ export async function hydrateNuxProgressForWorkspace(
     progressId: progress.progressId,
     data: { status, completedMilestones },
   });
-
-  return {
-    progressId: progress.progressId,
-    status,
-    completedMilestones,
-    isCatchUpSuppressed: progress.isCatchUpSuppressed,
-  };
+  return _toHydrationResult(progress, { status, completedMilestones });
 }

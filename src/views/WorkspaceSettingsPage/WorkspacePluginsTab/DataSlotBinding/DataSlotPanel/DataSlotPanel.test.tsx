@@ -15,7 +15,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { PluginDataSlotBinding } from "$/models/PluginDataSlotBinding/PluginDataSlotBinding";
 import type { PluginDataSlot } from "@avandar/plugin-manifest/runtime";
-import type { ReactNode } from "react";
 
 type GetAllArgument = {
   where?: Record<string, { eq?: unknown }>;
@@ -164,12 +163,6 @@ function _makeConceptAttribute(
   }) as ConceptAttribute.T;
 }
 
-function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-}
-
 function Harness({ slot = SLOT }: { slot?: PluginDataSlot }): JSX.Element {
   const [draft, setDraft] = useState<PluginDataSlotBinding.Draft>();
   return (
@@ -190,7 +183,11 @@ function Harness({ slot = SLOT }: { slot?: PluginDataSlot }): JSX.Element {
 }
 
 function _renderPanel(slot?: PluginDataSlot): void {
-  render(<Harness slot={slot} />, { wrapper: QueryWrapper });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Harness slot={slot} />
+    </QueryClientProvider>,
+  );
 }
 
 function _getOptionLabels(comboboxName: string): string[] {

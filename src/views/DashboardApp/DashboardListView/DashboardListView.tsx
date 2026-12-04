@@ -64,87 +64,110 @@ function _makeNewDashboard(
   });
 }
 
-/** Queries, ordering and callbacks behind the dashboards grid. */
-function useDashboardListViewState(
-  options: Readonly<Props>,
-): DashboardListViewState {
-  const { dashboards, workspaceSlug } = options;
-  const { t } = useLingui();
-  const navigate = useNavigate();
-  const workspace = useCurrentWorkspace();
-  const [userProfile, isLoadingUserProfile] = useCurrentUserProfile();
-  const userId = userProfile?.userId;
-
+function useDashboardOfflineStatusLookup(
+  workspaceId: Dashboard.T["workspaceId"],
+  userId: UserId | undefined,
+): (dashboard: Dashboard.T) => DashboardOfflineStatus {
   const [workspaceDatasets = []] = DatasetClient.useGetAll(
-    where("workspace_id", "eq", workspace.id),
+    where("workspace_id", "eq", workspaceId),
   );
   // Dataset ids with parquet cached locally for the current user/workspace.
   const [localDatasets = []] = LocalDatasetClient.useGetAll({
     where: {
       userId: { eq: userId as UserId },
-      workspaceId: { eq: workspace.id },
+      workspaceId: { eq: workspaceId },
     },
     useQueryOptions: { enabled: !!userId },
   });
   const localDatasetIds = useMemo(() => {
     return new Set(localDatasets.map(prop("datasetId")));
   }, [localDatasets]);
+  const workspaceDatasetIds = workspaceDatasets.map(prop("id"));
 
+  return (dashboard) => {
+    return getDashboardOfflineStatus({
+      dashboard,
+      workspaceDatasetIds,
+      localDatasetIds,
+    });
+  };
+}
+
+function useCreateDashboardAction(
+  options: Readonly<{
+    workspaceId: Dashboard.T["workspaceId"];
+    userProfile: UserProfile.T | undefined;
+    onOpenDashboard: (dashboardId: string) => void;
+  }>,
+): { onCreateDashboard: () => void; isCreatePending: boolean } {
+  const { t } = useLingui();
+  // Creating one drops you straight into its editor, which is the same
+  // destination a click on its card would reach.
+  const [insertDashboard, isCreatePending] = DashboardClient.useInsert({
+    queriesToInvalidate: [
+      DashboardClient.QueryKeys.getAll(),
+      getNuxWorkspaceArtifactsQueryKey(),
+    ],
+    onSuccess: (createdDashboard) => {
+      NuxEvents.emit("dashboard.created", {
+        dashboardId: createdDashboard.id,
+      });
+      options.onOpenDashboard(createdDashboard.id);
+    },
+  });
+
+  const onCreateDashboard = (): void => {
+    if (!options.userProfile) {
+      notifyDevAlert("User profile not loaded yet");
+      return;
+    }
+    insertDashboard({
+      data: _makeNewDashboard({
+        workspaceId: options.workspaceId,
+        userProfile: options.userProfile,
+        name: t`Untitled dashboard`,
+      }),
+    });
+  };
+
+  return { onCreateDashboard, isCreatePending };
+}
+
+/** Queries, ordering and callbacks behind the dashboards grid. */
+function useDashboardListViewState(
+  options: Readonly<Props>,
+): DashboardListViewState {
+  const { dashboards, workspaceSlug } = options;
+  const navigate = useNavigate();
+  const workspace = useCurrentWorkspace();
+  const [userProfile, isLoadingUserProfile] = useCurrentUserProfile();
+  const userId = userProfile?.userId;
+  const getOfflineStatus = useDashboardOfflineStatusLookup(
+    workspace.id,
+    userId,
+  );
   const onOpenDashboard = (dashboardId: string): void => {
     navigate({
       to: "/$workspaceSlug/dashboards/edit/$dashboardId",
       params: { workspaceSlug, dashboardId },
     });
   };
-
-  // Creating one drops you straight into its editor, which is the same
-  // destination a click on its card would reach.
-  const [insertDashboard, isInsertDashboardPending] = DashboardClient.useInsert(
-    {
-      queriesToInvalidate: [
-        DashboardClient.QueryKeys.getAll(),
-        getNuxWorkspaceArtifactsQueryKey(),
-      ],
-      onSuccess: (createdDashboard) => {
-        NuxEvents.emit("dashboard.created", {
-          dashboardId: createdDashboard.id,
-        });
-        onOpenDashboard(createdDashboard.id);
-      },
-    },
-  );
-
+  const { onCreateDashboard, isCreatePending } = useCreateDashboardAction({
+    workspaceId: workspace.id,
+    userProfile,
+    onOpenDashboard,
+  });
   const orderedDashboards = useMemo(() => {
     return sortDashboardsForList({ dashboards, currentUserId: userId });
   }, [dashboards, userId]);
 
-  const workspaceDatasetIds = workspaceDatasets.map(prop("id"));
-
   return {
     orderedDashboards,
     currentUserId: userId,
-    isCreatePending: isInsertDashboardPending,
+    isCreatePending,
     isCreateDisabled: isLoadingUserProfile,
-    getOfflineStatus: (dashboard) => {
-      return getDashboardOfflineStatus({
-        dashboard,
-        workspaceDatasetIds,
-        localDatasetIds,
-      });
-    },
-    onCreateDashboard: () => {
-      if (!userProfile) {
-        notifyDevAlert("User profile not loaded yet");
-        return;
-      }
-      insertDashboard({
-        data: _makeNewDashboard({
-          workspaceId: workspace.id,
-          userProfile,
-          name: t`Untitled dashboard`,
-        }),
-      });
-    },
+    getOfflineStatus,
+    onCreateDashboard,
     onOpenDashboard,
   };
 }

@@ -5,7 +5,8 @@ export function createInitialDashboardPuckData(options: {
   dashboardTitle: string;
   // TODO(jpsyx): remove `any` usage here. It should return AvaPageData
   // somehow but still remain in `shared` directory.
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     `AvaPageData` lives in `src`, which `shared` cannot import */
 }): any {
   return {
     root: {
@@ -31,7 +32,8 @@ export function createInitialDashboardPuckData(options: {
 export const DashboardConfigs = {
   // TODO(jpsyx): remove `any` usage here. It should return AvaPageData
   // somehow but still remain in `shared` directory.
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     `AvaPageData` lives in `src`, which `shared` cannot import */
   makeEmpty: (): any => {
     return createInitialDashboardPuckData({
       dashboardTitle: "Untitled dashboard",

@@ -6,6 +6,7 @@ export const tsup = defineConfig({
   entry: {
     catalog: "src/catalog/index.ts",
     coverage: "src/cli/coverageHelpers.ts",
+    diagnostics: "src/diagnostics/index.ts",
     main: "src/cli/cliHelpers.ts",
     metadata: "src/shared/getRuleMetadataFromIdentity.ts",
   },

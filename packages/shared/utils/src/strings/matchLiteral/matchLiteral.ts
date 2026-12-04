@@ -10,7 +10,8 @@ type ValidMatchedValues<Key> =
   | UnknownObject;
 
 type ValueRecord<Key extends PropertyKey> = UnionToIntersection<
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Distributes over each key in the union */
   Key extends any
     ? {
         [K in Key]: ValidMatchedValues<K>;
@@ -51,7 +52,8 @@ export function matchLiteral<
   | MappedValue<Key, Values>
   | MappedValue<"_otherwise", SetRequired<Values, "_otherwise">> {
   if (key in values) {
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       TypeScript cannot index the generic rest record by `key` */
     const value = (values as any)[key];
     return typeof value === "function" ? value(key) : value;
   } else {

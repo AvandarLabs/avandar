@@ -16,12 +16,41 @@ type Props = {
 /** The "Sort by" option value that clears the sort. */
 const DEFAULT_ORDER_VALUE = "default";
 
+function _updateSortColumn(
+  onConfigChange: Props["onConfigChange"],
+  columnId: string | null,
+): void {
+  updateExportFeatureList({
+    onConfigChange,
+    update: (current) => {
+      return ExportFeatureListConfig.withSortColumn({
+        featureList: current,
+        columnId,
+      });
+    },
+  });
+}
+
+function _updateSortDirection(
+  onConfigChange: Props["onConfigChange"],
+  direction: string,
+): void {
+  updateExportFeatureList({
+    onConfigChange,
+    update: (current) => {
+      return ExportFeatureListConfig.withSortDirection({
+        featureList: current,
+        direction,
+      });
+    },
+  });
+}
+
 /** The column the list sorts by, or its default order, and the direction. */
-export function ExportSheetFeatureListSortFields({
-  layer,
-  featureList,
-  onConfigChange,
-}: Props): ReactNode {
+export function ExportSheetFeatureListSortFields(
+  props: Readonly<Props>,
+): ReactNode {
+  const { layer, featureList, onConfigChange } = props;
   const { t } = useLingui();
   const listedColumns = layer.source.queryColumns.filter((column) => {
     return featureList.columnIds.includes(column.id);
@@ -43,15 +72,7 @@ export function ExportSheetFeatureListSortFields({
         value={featureList.sort?.columnId ?? DEFAULT_ORDER_VALUE}
         allowDeselect={false}
         onChange={(columnId) => {
-          updateExportFeatureList({
-            onConfigChange,
-            update: (current) => {
-              return ExportFeatureListConfig.withSortColumn({
-                featureList: current,
-                columnId,
-              });
-            },
-          });
+          _updateSortColumn(onConfigChange, columnId);
         }}
       />
       <SegmentedControl
@@ -63,15 +84,7 @@ export function ExportSheetFeatureListSortFields({
         ]}
         value={featureList.sort?.direction ?? "asc"}
         onChange={(direction) => {
-          updateExportFeatureList({
-            onConfigChange,
-            update: (current) => {
-              return ExportFeatureListConfig.withSortDirection({
-                featureList: current,
-                direction,
-              });
-            },
-          });
+          _updateSortDirection(onConfigChange, direction);
         }}
       />
     </Stack>

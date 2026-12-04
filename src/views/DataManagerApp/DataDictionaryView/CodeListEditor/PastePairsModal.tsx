@@ -1,7 +1,8 @@
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
+import { Modal, Stack, Textarea } from "@mantine/core";
 import { useState } from "react";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
+import { PastePairsFooter } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/PastePairsFooter";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
 
@@ -39,34 +40,15 @@ export function PastePairsModal({
           }}
           data-autofocus
         />
-        <Group justify="space-between">
-          <Text size="sm" c="dimmed">
-            <Plural
-              value={pairs.length}
-              one="# value found"
-              other="# values found"
-            />
-          </Text>
-          <Group gap="sm">
-            <Button variant="default" onClick={onClose}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button
-              disabled={pairs.length === 0}
-              onClick={() => {
-                onAdd(pairs);
-                setText("");
-                onClose();
-              }}
-            >
-              <Plural
-                value={pairs.length}
-                one="Add # value"
-                other="Add # values"
-              />
-            </Button>
-          </Group>
-        </Group>
+        <PastePairsFooter
+          pairCount={pairs.length}
+          onClose={onClose}
+          onConfirmAdd={() => {
+            onAdd(pairs);
+            setText("");
+            onClose();
+          }}
+        />
       </Stack>
     </Modal>
   );

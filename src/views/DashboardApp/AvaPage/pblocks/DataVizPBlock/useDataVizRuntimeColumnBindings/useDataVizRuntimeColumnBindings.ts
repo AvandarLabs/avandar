@@ -14,19 +14,47 @@ type RuntimeColumnBindingsState = ReturnType<
   runtime: DataVizRuntimeColumnBindings | undefined;
 };
 
+type UseDataVizRuntimeColumnBindingsOptions = Readonly<{
+  props: Readonly<Props & { id: string }>;
+  auth: StructuredQueryAuth;
+}>;
+
+function useRememberRuntimeTargets({
+  id,
+  auth,
+  rawSql,
+  runtime,
+}: {
+  id: string;
+  auth: StructuredQueryAuth;
+  rawSql: string;
+  runtime: DataVizRuntimeColumnBindings | undefined;
+}): void {
+  const queryClient = useQueryClient();
+  useLayoutEffect(
+    function rememberRuntimeTargets() {
+      if (runtime) {
+        DataVizRuntimeTargets.set({
+          queryClient,
+          scope: { id, auth, rawSql },
+          targets: runtime.global.targets,
+        });
+      }
+    },
+    [queryClient, id, auth, rawSql, runtime],
+  );
+}
+
 /**
  * Discovers a chart query's unfiltered `QueryResult` columns, then binds the
  * chart's settings and filters to their column IDs in memory, saving nothing
  * to the dashboard. Use it wherever a chart needs its bindings while it is on
  * screen, for example to render it or to edit its settings.
  */
-export function useDataVizRuntimeColumnBindings({
-  props,
-  auth,
-}: Readonly<{
-  props: Readonly<Props & { id: string }>;
-  auth: StructuredQueryAuth;
-}>): RuntimeColumnBindingsState {
+export function useDataVizRuntimeColumnBindings(
+  options: UseDataVizRuntimeColumnBindingsOptions,
+): RuntimeColumnBindingsState {
+  const { props, auth } = options;
   const queryClient = useQueryClient();
   const { filtersById } = DashboardFilterStateManager.useState();
   const discovery = useDataVizColumnBindings({
@@ -44,34 +72,20 @@ export function useDataVizRuntimeColumnBindings({
       return undefined;
     }
     return makeRuntimeColumnBindingsFromDataVizProps({
-      props: props,
+      props,
       schema: discovery.schema,
       filters: Object.values(filtersById),
       cachedTargets: DataVizRuntimeTargets.get({
-        queryClient: queryClient,
-        scope: {
-          id: props.id,
-          auth,
-          rawSql: props.nlQuery.rawSql,
-        },
+        queryClient,
+        scope: { id: props.id, auth, rawSql: props.nlQuery.rawSql },
       }),
     });
   }, [discovery.schema, props, filtersById, queryClient, auth]);
-  useLayoutEffect(
-    function rememberRuntimeTargets() {
-      if (runtime) {
-        DataVizRuntimeTargets.set({
-          queryClient: queryClient,
-          scope: {
-            id: props.id,
-            auth,
-            rawSql: props.nlQuery.rawSql,
-          },
-          targets: runtime.global.targets,
-        });
-      }
-    },
-    [queryClient, props.id, auth, props.nlQuery.rawSql, runtime],
-  );
+  useRememberRuntimeTargets({
+    id: props.id,
+    auth,
+    rawSql: props.nlQuery.rawSql,
+    runtime,
+  });
   return { ...discovery, runtime };
 }

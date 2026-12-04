@@ -8,6 +8,76 @@ import { Acclimate } from "@avandar/acclimate";
 const OUTPUT_MODELS_DIR_BASE = "shared/models";
 const OUTPUT_CLIENTS_DIR_BASE = "src/clients";
 
+type NewAvaModelOptions = Readonly<{
+  modelName: string;
+  modelsDir?: string;
+  clientsDir?: string;
+  supabaseTable?: string;
+  addModule?: boolean;
+}>;
+
+function _getOutputDir(options: {
+  baseDir: string;
+  subDir: string | undefined;
+}): string {
+  const trimmedSubDir = options.subDir?.trim();
+  if (!trimmedSubDir) {
+    return options.baseDir;
+  }
+
+  const normalizedSubDir = trimmedSubDir.replace(/^\/+|\/+$/g, "");
+  if (!normalizedSubDir) {
+    return options.baseDir;
+  }
+
+  return path.posix.join(options.baseDir, normalizedSubDir);
+}
+
+function _scaffoldAvaModel(options: NewAvaModelOptions): void {
+  const { modelName, modelsDir, clientsDir, supabaseTable, addModule } =
+    options;
+  Acclimate.log(`|cyan|🧱 Scaffolding model ${modelName}`);
+
+  const outputModelsDir = _getOutputDir({
+    baseDir: OUTPUT_MODELS_DIR_BASE,
+    subDir: modelsDir,
+  });
+  const modelPathFromModelsRoot = getModelPathFromModelsRoot({
+    modelsDirRelative: outputModelsDir,
+    modelName,
+  });
+  const templateParams = {
+    MODEL_NAME: modelName,
+    MODEL_PATH_FROM_MODELS_ROOT: modelPathFromModelsRoot,
+  };
+  const shouldAddModule = addModule === true;
+
+  if (supabaseTable !== undefined && supabaseTable.trim() !== "") {
+    const outputClientsDir = _getOutputDir({
+      baseDir: OUTPUT_CLIENTS_DIR_BASE,
+      subDir: clientsDir,
+    });
+    writeSupabaseModelBoilerplate({
+      modelName,
+      modelsDirRelative: outputModelsDir,
+      clientsDir: outputClientsDir,
+      modelPathFromModelsRoot,
+      addModule: shouldAddModule,
+      templateParams: { ...templateParams, TABLE_NAME: supabaseTable.trim() },
+    });
+  } else {
+    writeBasicModelBoilerplate({
+      modelName,
+      modelsDirRelative: outputModelsDir,
+      modelPathFromModelsRoot,
+      addModule: shouldAddModule,
+      templateParams,
+    });
+  }
+
+  Acclimate.log("|green|✅ Model scaffold finished.");
+}
+
 export const NewAvaModelCli = Acclimate.createCli("model")
   .addPositionalArg({
     name: "modelName",
@@ -54,84 +124,4 @@ export const NewAvaModelCli = Acclimate.createCli("model")
     required: false,
     defaultValue: false,
   })
-  .action(
-    ({
-      modelName,
-      modelsDir,
-      clientsDir,
-      supabaseTable,
-      addModule,
-    }: Readonly<{
-      modelName: string;
-      modelsDir?: string;
-      clientsDir?: string;
-      supabaseTable?: string;
-      addModule?: boolean;
-    }>) => {
-      Acclimate.log(`|cyan|🧱 Scaffolding model ${modelName}`);
-
-      const outputModelsDir = _getOutputDir({
-        baseDir: OUTPUT_MODELS_DIR_BASE,
-        subDir: modelsDir,
-      });
-
-      const modelPathFromModelsRoot = getModelPathFromModelsRoot({
-        modelsDirRelative: outputModelsDir,
-        modelName,
-      });
-
-      const templateParams = {
-        MODEL_NAME: modelName,
-        MODEL_PATH_FROM_MODELS_ROOT: modelPathFromModelsRoot,
-      };
-
-      const shouldAddModule = addModule === true;
-
-      if (supabaseTable !== undefined && supabaseTable.trim() !== "") {
-        const tableName = supabaseTable.trim();
-        const outputClientsDir = _getOutputDir({
-          baseDir: OUTPUT_CLIENTS_DIR_BASE,
-          subDir: clientsDir,
-        });
-
-        writeSupabaseModelBoilerplate({
-          modelName,
-          modelsDirRelative: outputModelsDir,
-          clientsDir: outputClientsDir,
-          modelPathFromModelsRoot,
-          addModule: shouldAddModule,
-          templateParams: {
-            ...templateParams,
-            TABLE_NAME: tableName,
-          },
-        });
-      } else {
-        writeBasicModelBoilerplate({
-          modelName,
-          modelsDirRelative: outputModelsDir,
-          modelPathFromModelsRoot,
-          addModule: shouldAddModule,
-          templateParams,
-        });
-      }
-
-      Acclimate.log("|green|✅ Model scaffold finished.");
-    },
-  );
-
-function _getOutputDir(options: {
-  baseDir: string;
-  subDir: string | undefined;
-}): string {
-  const trimmedSubDir = options.subDir?.trim();
-  if (!trimmedSubDir) {
-    return options.baseDir;
-  }
-
-  const normalizedSubDir = trimmedSubDir.replace(/^\/+|\/+$/g, "");
-  if (!normalizedSubDir) {
-    return options.baseDir;
-  }
-
-  return path.posix.join(options.baseDir, normalizedSubDir);
-}
+  .action(_scaffoldAvaModel);

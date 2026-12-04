@@ -1,14 +1,8 @@
 import { isDefined } from "@avandar/utils";
-import { Trans } from "@lingui/react/macro";
-import { Box, Stack, Text } from "@mantine/core";
-import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
+import { Box, Stack } from "@mantine/core";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
-import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
-import { DatasetImportForm } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm";
-import { FileDropzone } from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone";
-import { FileUrlChoice } from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice";
-import { FileUrlField } from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlField/FileUrlField";
-import { UploadedFileBar } from "@/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar";
+import { ManualUploadImportSection } from "@/views/DataManagerApp/DataImportView/ManualUploadView/ManualUploadImportSection";
+import { ManualUploadSourceArea } from "@/views/DataManagerApp/DataImportView/ManualUploadView/ManualUploadSourceArea";
 import { useFileUrlImport } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useFileUrlImport/useFileUrlImport";
 import { useManualUploadParse } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useManualUploadParse/useManualUploadParse";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -38,11 +32,6 @@ type Props = BoxProps & {
 /**
  * The manual import flow: choose a file or paste a link, then review and
  * name what came out of it.
- *
- * The file target and the review form occupy the same place in the layout
- * one after the other, so the view always has exactly one thing to do next.
- * A pasted link is downloaded and then reviewed as a dropped file. The link
- * is not kept.
  */
 export function ManualUploadView({
   initialFile,
@@ -59,83 +48,28 @@ export function ManualUploadView({
     isDefined(dataSourceMetadata);
   const isAcquiring =
     manualUpload.isLoadingFile || fileUrl.phase === "fetching";
-  const isChoosingFile = !hasParsedFile && fileUrl.members.length > 0;
 
   return (
     <Box {...boxProps}>
       <Stack gap="xl">
         <Box {...NuxAnchors.props(NuxAnchors.ids.datasetUploadForm)}>
-          {hasParsedFile ? (
-            <UploadedFileBar
-              file={uploadedFile}
-              sourceType={dataSourceMetadata.sourceType}
-              isBusy={isAcquiring}
-              onReplace={manualUpload.onFileSubmit}
-              onUseLink={() => {
-                manualUpload.clearParsedFile();
-                fileUrl.returnToLink();
-              }}
-            />
-          ) : isChoosingFile ? (
-            <FileUrlChoice
-              members={fileUrl.members}
-              errorMessage={fileUrl.errorMessage}
-              isBusy={fileUrl.phase === "fetching"}
-              onChoose={fileUrl.chooseMember}
-              onUseDifferentLink={fileUrl.returnToLink}
-            />
-          ) : (
-            <Stack gap="sm">
-              <FileDropzone
-                isLoading={isAcquiring}
-                onSelect={manualUpload.onFileSubmit}
-              />
-              <FileUrlField
-                url={fileUrl.url}
-                errorMessage={fileUrl.errorMessage}
-                isBusy={isAcquiring}
-                status={fileUrl.status}
-                fieldRef={fileUrl.fieldRef}
-                onUrlChange={fileUrl.setUrl}
-                onSubmit={fileUrl.submitUrl}
-              />
-              {/*
-                Where the bytes are read is a real question for a team
-                handling sensitive data. A dropped file never leaves the
-                device until save. A pasted link is downloaded by Avandar
-                first, then read here the same way.
-              */}
-              <Text size="xs" c="dimmed">
-                <Trans>
-                  A file you drop stays on this device until you save. A link is
-                  downloaded by Avandar first, then read here the same way.
-                </Trans>
-              </Text>
-            </Stack>
-          )}
-        </Box>
-
-        {hasParsedFile ? (
-          <DatasetImportForm
-            key={dataSourceMetadata.datasetLoadResult.id}
-            initialDatasetName={uploadedFile.name}
-            sourceFile={uploadedFile}
-            rows={previewRows}
+          <ManualUploadSourceArea
+            manualUpload={manualUpload}
+            fileUrl={fileUrl}
+            uploadedFile={uploadedFile}
             dataSourceMetadata={dataSourceMetadata}
-            parseOptions={dataSourceMetadata.parseOptions}
+            hasParsedFile={hasParsedFile}
+            isAcquiring={isAcquiring}
+          />
+        </Box>
+        {hasParsedFile ? (
+          <ManualUploadImportSection
+            uploadedFile={uploadedFile}
+            previewRows={previewRows}
+            dataSourceMetadata={dataSourceMetadata}
+            manualUpload={manualUpload}
+            onAfterSave={onAfterSave}
             onSaveSuccess={onSaveSuccess}
-            onDataSourceMetadataChange={(metadata) => {
-              if (!DatasetSource.isManuallyUploadable(metadata)) {
-                return;
-              }
-              manualUpload.setDataSourceMetadata(metadata);
-            }}
-            isProcessing={manualUpload.isReparsePending}
-            onAfterSave={(savedDataset) => {
-              NuxEvents.emit("dataset.saved", { datasetId: savedDataset.id });
-              onAfterSave?.();
-            }}
-            onRequestDataReparse={manualUpload.onRequestDataReparse}
           />
         ) : null}
       </Stack>

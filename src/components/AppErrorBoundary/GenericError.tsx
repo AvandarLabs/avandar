@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { Button, Center, Code, Group, Stack, Text, Title } from "@mantine/core";
-import { useState } from "react";
+import { Button, Center, Group, Stack, Text, Title } from "@mantine/core";
+import { GenericErrorDevDetails } from "@/components/AppErrorBoundary/GenericErrorDevDetails";
 
 type Props = {
   /** The caught error. */
@@ -17,7 +17,6 @@ type Props = {
  * @returns The generic error UI.
  */
 export function GenericError({ error, reset }: Props): React.ReactNode {
-  const [showDetails, setShowDetails] = useState(false);
   const message = error instanceof Error ? error.message : String(error);
 
   return (
@@ -45,24 +44,7 @@ export function GenericError({ error, reset }: Props): React.ReactNode {
           </Button>
         </Group>
         {import.meta.env.DEV ? (
-          <Stack gap="xs" w="100%">
-            <Button
-              variant="subtle"
-              size="xs"
-              onClick={() => {
-                setShowDetails((shown) => {
-                  return !shown;
-                });
-              }}
-            >
-              {showDetails ? (
-                <Trans>Hide details</Trans>
-              ) : (
-                <Trans>Show details</Trans>
-              )}
-            </Button>
-            {showDetails ? <Code block>{message}</Code> : null}
-          </Stack>
+          <GenericErrorDevDetails message={message} />
         ) : null}
       </Stack>
     </Center>

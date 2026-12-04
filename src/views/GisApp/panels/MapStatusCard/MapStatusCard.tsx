@@ -20,41 +20,48 @@ type Props = {
   onSeeWhy: () => void;
 };
 
+function _getStatusIconClassName(
+  status: MapLayerViewState["status"],
+  hasPartialMapping: boolean,
+): string {
+  return clsx(
+    css.mapStatusCardIcon,
+    status === "error" && css.mapStatusCardIconDanger,
+    hasPartialMapping && css.mapStatusCardIconWarning,
+    (status === "loading" || status === "empty") && css.mapStatusCardIconInfo,
+  );
+}
+
+function _shouldHideStatusCard(viewState: MapLayerViewState): boolean {
+  const operationalState = getMapLayerOperationalState(viewState);
+  return (
+    operationalState.type === "unbound" || operationalState.type === "ready"
+  );
+}
+
 /** The selected layer's status, when it needs an action. */
-export function MapStatusCard({
-  layer,
-  viewState,
-  onReviewFilter,
-  onSeeWhy,
-}: Props): ReactNode {
+export function MapStatusCard(props: Readonly<Props>): ReactNode {
+  const { layer, viewState, onReviewFilter, onSeeWhy } = props;
   const { i18n } = useLingui();
   const [areDetailsOpen, setAreDetailsOpen] = useState(false);
-  if (!layer || !viewState) {
-    return null;
-  }
-  const operationalState = getMapLayerOperationalState(viewState);
-  if (
-    operationalState.type === "unbound" ||
-    operationalState.type === "ready"
-  ) {
+  if (!layer || !viewState || _shouldHideStatusCard(viewState)) {
     return null;
   }
   const hasPartialMapping =
     viewState.status === "ready" && viewState.droppedRowCount > 0;
   const totalRowCount = viewState.featureCount + viewState.droppedRowCount;
+  const onToggleDetails = (): void => {
+    setAreDetailsOpen((current) => {
+      return !current;
+    });
+  };
   return (
     <div
       className={css.mapStatusCard}
       role={viewState.status === "error" ? "alert" : "status"}
     >
       <span
-        className={clsx(
-          css.mapStatusCardIcon,
-          viewState.status === "error" && css.mapStatusCardIconDanger,
-          hasPartialMapping && css.mapStatusCardIconWarning,
-          (viewState.status === "loading" || viewState.status === "empty") &&
-            css.mapStatusCardIconInfo,
-        )}
+        className={_getStatusIconClassName(viewState.status, hasPartialMapping)}
         aria-hidden
       >
         <MapStatusIcon
@@ -70,11 +77,7 @@ export function MapStatusCard({
           totalRowCount={totalRowCount}
           i18n={i18n}
           areDetailsOpen={areDetailsOpen}
-          onToggleDetails={() => {
-            setAreDetailsOpen((current) => {
-              return !current;
-            });
-          }}
+          onToggleDetails={onToggleDetails}
           onReviewFilter={onReviewFilter}
           onSeeWhy={onSeeWhy}
         />

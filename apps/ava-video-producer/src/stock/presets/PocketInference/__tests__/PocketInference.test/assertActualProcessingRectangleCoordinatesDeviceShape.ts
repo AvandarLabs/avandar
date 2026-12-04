@@ -13,7 +13,9 @@ import { assertActualProcessingRectangleCoordinatesMarker as _assertActualProces
 export function assertActualProcessingRectangleCoordinatesDeviceShape(
   deviceShape: "phone" | "tablet" | "laptop",
 ): void {
-  for (let frame = 0; frame < 180; frame++) {
+  Array.from({ length: 180 }, (_, frame) => {
+    return frame;
+  }).forEach((frame) => {
     const markup = _render({
       frame: frame,
       input: { ...fixtures[2].input, deviceShape },
@@ -41,5 +43,5 @@ export function assertActualProcessingRectangleCoordinatesDeviceShape(
         boundary,
       });
     });
-  }
+  });
 }

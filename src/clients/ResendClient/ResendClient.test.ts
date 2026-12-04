@@ -7,68 +7,70 @@ const { constructorKeys, operationCalls } = vi.hoisted(() => {
   };
 });
 
+function _MockRatelimit(): {
+  limit: () => Promise<{ success: true; reset: undefined }>;
+} {
+  return {
+    limit: async () => {
+      return { success: true, reset: undefined };
+    },
+  };
+}
+
+Object.assign(_MockRatelimit, {
+  slidingWindow: (): Record<string, never> => {
+    return {};
+  },
+});
+
+function _MockRedis(): Record<string, never> {
+  return {};
+}
+
+function _MockResend(apiKey: string) {
+  constructorKeys.push(apiKey);
+  const createOperation = (operation: string) => {
+    return async () => {
+      operationCalls.push({ apiKey, operation });
+      return { data: { id: "result-id" }, error: null };
+    };
+  };
+
+  return {
+    emails: { send: createOperation("emails.send") },
+    broadcasts: {
+      create: createOperation("broadcasts.create"),
+      send: createOperation("broadcasts.send"),
+    },
+    contacts: {
+      create: createOperation("contacts.create"),
+      update: createOperation("contacts.update"),
+      get: createOperation("contacts.get"),
+    },
+    topics: {
+      list: async () => {
+        operationCalls.push({ apiKey, operation: "topics.list" });
+        return { data: [], error: null };
+      },
+    },
+  };
+}
+
 vi.mock("@upstash/ratelimit", () => {
   return {
-    Ratelimit: class {
-      static slidingWindow(): Record<string, never> {
-        return {};
-      }
-
-      async limit(): Promise<{ success: true; reset: undefined }> {
-        return { success: true, reset: undefined };
-      }
-    },
+    Ratelimit: _MockRatelimit,
   };
 });
 
 vi.mock("@upstash/redis", () => {
   return {
-    Redis: class {},
+    Redis: _MockRedis,
   };
 });
 
 vi.mock("resend", () => {
   return {
-    Resend: class {
-      emails: { send: () => Promise<{ data: { id: string }; error: null }> };
-      broadcasts: {
-        create: () => Promise<{ data: { id: string }; error: null }>;
-        send: () => Promise<{ data: { id: string }; error: null }>;
-      };
-      contacts: {
-        create: () => Promise<{ data: { id: string }; error: null }>;
-        update: () => Promise<{ data: { id: string }; error: null }>;
-        get: () => Promise<{ data: { id: string }; error: null }>;
-      };
-      topics: { list: () => Promise<{ data: never[]; error: null }> };
-
-      constructor(apiKey: string) {
-        constructorKeys.push(apiKey);
-        const createOperation = (operation: string) => {
-          return async () => {
-            operationCalls.push({ apiKey, operation });
-            return { data: { id: "result-id" }, error: null };
-          };
-        };
-
-        this.emails = { send: createOperation("emails.send") };
-        this.broadcasts = {
-          create: createOperation("broadcasts.create"),
-          send: createOperation("broadcasts.send"),
-        };
-        this.contacts = {
-          create: createOperation("contacts.create"),
-          update: createOperation("contacts.update"),
-          get: createOperation("contacts.get"),
-        };
-        this.topics = {
-          list: async () => {
-            operationCalls.push({ apiKey, operation: "topics.list" });
-            return { data: [], error: null };
-          },
-        };
-      }
-    },
+    Resend: _MockResend,
   };
 });
 

@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import { convertJsonFileToParquetParts } from "@pipeline-server/openDataParquetCache/convertToParquetParts/convertJsonFileToParquetParts/convertJsonFileToParquetParts";
 import { summarizeParquetParts } from "@pipeline-server/openDataParquetCache/convertToParquetParts/convertToParquetParts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ async function _readRows(
       return `'${path}'`;
     })
     .join(", ");
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     return await db.runRawQuery(
       sql.replace("$parts", `read_parquet([${list}])`),

@@ -23,12 +23,8 @@ type FeatureInspectorState = {
  * `selectedCluster`, so no back control appears for it.
  */
 export function useFeatureInspector(): FeatureInspectorState {
-  const [selectedFeature, setSelectedFeature] = useState<
-    GeoJSON.Feature | undefined
-  >(undefined);
-  const [selectedCluster, setSelectedCluster] = useState<
-    ClusterSelection | undefined
-  >(undefined);
+  const [selectedFeature, setSelectedFeature] = useState<GeoJSON.Feature>();
+  const [selectedCluster, setSelectedCluster] = useState<ClusterSelection>();
   const [isInspectorOpen, { open, close }] = useDisclosure(false);
 
   const onFeatureClick = useCallback(

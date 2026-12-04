@@ -6,6 +6,7 @@
 import { vi } from "vitest";
 import "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionStubs";
 import {
+  applyTransitionFieldsToState,
   DASHBOARD,
   SNAPSHOT_REVISION,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
@@ -29,27 +30,6 @@ type MockClientConfig = {
 type MockClientSpec = {
   mutations?: (config: MockClientConfig) => Record<string, unknown>;
 };
-
-const { createVisibilityState } = vi.hoisted(() => {
-  return {
-    createVisibilityState: (): VisibilityState => {
-      return {
-        current: "draft",
-        isDashboardDeleted: false,
-        pending: undefined,
-        snapshotRevision: undefined,
-        pendingSnapshotRevision: undefined,
-        shouldUpdateSnapshotRevision: false,
-        snapshotTransitionKind: undefined,
-        snapshotTransitionPriorRevision: undefined,
-        snapshotTransitionPriorVisibility: undefined,
-        snapshotTransitionRevision: undefined,
-        snapshotTransitionTargetVisibility: undefined,
-        updatedAt: "2026-08-14T00:00:00.000Z",
-      };
-    },
-  };
-});
 
 const { createThrowOnErrorMock } = vi.hoisted(() => {
   return {
@@ -90,49 +70,6 @@ const { createThrowOnErrorMock } = vi.hoisted(() => {
   };
 });
 
-const { updateTransitionState } = vi.hoisted(() => {
-  return {
-    updateTransitionState: (
-      options: Readonly<{
-        updateModel: Record<string, unknown>;
-        visibilityState: VisibilityState;
-      }>,
-    ): void => {
-      const { updateModel, visibilityState } = options;
-      const stringValue = (key: string) => {
-        return typeof updateModel[key] === "string"
-          ? updateModel[key]
-          : undefined;
-      };
-      if ("snapshotTransitionKind" in updateModel) {
-        visibilityState.snapshotTransitionKind = stringValue(
-          "snapshotTransitionKind",
-        ) as VisibilityState["snapshotTransitionKind"];
-      }
-      if ("snapshotTransitionPriorRevision" in updateModel) {
-        visibilityState.snapshotTransitionPriorRevision = stringValue(
-          "snapshotTransitionPriorRevision",
-        ) as string | undefined;
-      }
-      if ("snapshotTransitionPriorVisibility" in updateModel) {
-        visibilityState.snapshotTransitionPriorVisibility = stringValue(
-          "snapshotTransitionPriorVisibility",
-        ) as VisibilityState["snapshotTransitionPriorVisibility"];
-      }
-      if ("snapshotTransitionRevision" in updateModel) {
-        visibilityState.snapshotTransitionRevision = stringValue(
-          "snapshotTransitionRevision",
-        ) as string | undefined;
-      }
-      if ("snapshotTransitionTargetVisibility" in updateModel) {
-        visibilityState.snapshotTransitionTargetVisibility = stringValue(
-          "snapshotTransitionTargetVisibility",
-        ) as VisibilityState["snapshotTransitionTargetVisibility"];
-      }
-    },
-  };
-});
-
 const { createUpdateMock } = vi.hoisted(() => {
   return {
     createUpdateMock: (
@@ -160,10 +97,71 @@ const { createUpdateMock } = vi.hoisted(() => {
               : undefined;
         }
         if ("snapshotTransitionKind" in updateModel) {
-          updateTransitionState({ visibilityState, updateModel });
+          applyTransitionFieldsToState({ visibilityState, updateModel });
         }
         return queryBuilder;
       });
+    },
+  };
+});
+
+const { createDeleteChainMocks } = vi.hoisted(() => {
+  return {
+    createDeleteChainMocks: () => {
+      const dbDeleteThrowOnErrorMock = vi.fn();
+      const dbDeleteSingleMock = vi.fn(() => {
+        return { throwOnError: dbDeleteThrowOnErrorMock };
+      });
+      const dbDeleteSelectMock = vi.fn(() => {
+        return { single: dbDeleteSingleMock };
+      });
+      const dbDeleteEqMock = vi.fn(() => {
+        return { select: dbDeleteSelectMock };
+      });
+      const dbDeleteMock = vi.fn(() => {
+        return { eq: dbDeleteEqMock };
+      });
+      return {
+        dbDeleteEqMock,
+        dbDeleteMock,
+        dbDeleteSelectMock,
+        dbDeleteSingleMock,
+        dbDeleteThrowOnErrorMock,
+      };
+    },
+  };
+});
+
+const { createDbMocks } = vi.hoisted(() => {
+  return {
+    createDbMocks: (
+      operationHistory: string[],
+      visibilityState: VisibilityState,
+    ) => {
+      const dbThrowOnErrorMock = createThrowOnErrorMock(visibilityState);
+      const dbSelectMock = vi.fn(() => {
+        return { throwOnError: dbThrowOnErrorMock };
+      });
+      const deleteChain = createDeleteChainMocks();
+      const queryBuilder = { eq: vi.fn(), is: vi.fn(), select: dbSelectMock };
+      queryBuilder.eq.mockReturnValue(queryBuilder);
+      queryBuilder.is.mockReturnValue(queryBuilder);
+      const dbUpdateMock = createUpdateMock({
+        operationHistory,
+        queryBuilder,
+        visibilityState,
+      });
+      return {
+        ...deleteChain,
+        dbFromMock: vi.fn(() => {
+          return { delete: deleteChain.dbDeleteMock, update: dbUpdateMock };
+        }),
+        dbEqMock: queryBuilder.eq,
+        dbIsMock: queryBuilder.is,
+        dbSelectMock,
+        dbThrowOnErrorMock,
+        dbUpdateMock,
+      };
     },
   };
 });
@@ -199,49 +197,24 @@ const {
   uuidMock,
 } = vi.hoisted(() => {
   const operationHistory: string[] = [];
-  const visibilityState = createVisibilityState();
-  const throwOnErrorMock = createThrowOnErrorMock(visibilityState);
-  const selectMock = vi.fn(() => {
-    return { throwOnError: throwOnErrorMock };
-  });
-  const deleteThrowOnErrorMock = vi.fn();
-  const deleteSingleMock = vi.fn(() => {
-    return { throwOnError: deleteThrowOnErrorMock };
-  });
-  const deleteSelectMock = vi.fn(() => {
-    return { single: deleteSingleMock };
-  });
-  const deleteEqMock = vi.fn(() => {
-    return { select: deleteSelectMock };
-  });
-  const deleteMock = vi.fn(() => {
-    return { eq: deleteEqMock };
-  });
-  const queryBuilder = { eq: vi.fn(), is: vi.fn(), select: selectMock };
-  queryBuilder.eq.mockReturnValue(queryBuilder);
-  queryBuilder.is.mockReturnValue(queryBuilder);
-  const updateMock = createUpdateMock({
-    operationHistory,
-    queryBuilder,
-    visibilityState,
-  });
-
+  const visibilityState: VisibilityState = {
+    current: "draft",
+    isDashboardDeleted: false,
+    pending: undefined,
+    snapshotRevision: undefined,
+    pendingSnapshotRevision: undefined,
+    shouldUpdateSnapshotRevision: false,
+    snapshotTransitionKind: undefined,
+    snapshotTransitionPriorRevision: undefined,
+    snapshotTransitionPriorVisibility: undefined,
+    snapshotTransitionRevision: undefined,
+    snapshotTransitionTargetVisibility: undefined,
+    updatedAt: "2026-08-14T00:00:00.000Z",
+  };
   return {
+    ...createDbMocks(operationHistory, visibilityState),
     apiPostMock: vi.fn(),
     bulkDeleteDashboardsMock: vi.fn(),
-    dbFromMock: vi.fn(() => {
-      return { delete: deleteMock, update: updateMock };
-    }),
-    dbDeleteEqMock: deleteEqMock,
-    dbDeleteMock: deleteMock,
-    dbDeleteSelectMock: deleteSelectMock,
-    dbDeleteSingleMock: deleteSingleMock,
-    dbDeleteThrowOnErrorMock: deleteThrowOnErrorMock,
-    dbEqMock: queryBuilder.eq,
-    dbIsMock: queryBuilder.is,
-    dbSelectMock: selectMock,
-    dbThrowOnErrorMock: throwOnErrorMock,
-    dbUpdateMock: updateMock,
     deleteDashboardMock: vi.fn(),
     deleteSnapshotsMock: vi.fn(),
     deleteSnapshotGenerationMock: vi.fn(),

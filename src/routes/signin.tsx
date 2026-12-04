@@ -1,7 +1,6 @@
 import { useMutation } from "@avandar/query-hooks";
 import { Link } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Loader, PasswordInput, Stack, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import {
   createFileRoute,
@@ -11,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { SignInForm } from "@/components/forms/SignInForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
@@ -34,12 +34,9 @@ export const Route = createFileRoute("/signin")({
   },
 });
 
-function SignInPage() {
+function useSignInForm(redirectTarget: string | undefined) {
   const router = useRouter();
   const navigate = useNavigate();
-  const searchParams = Route.useSearch();
-  const { t } = useLingui();
-
   const form = useForm({
     mode: "uncontrolled",
     initialValues: {
@@ -51,8 +48,8 @@ function SignInPage() {
   const [sendSignInRequest, isSignInPending] = useMutation({
     mutationFn: AuthClient.signIn,
     onSuccess: () => {
-      if (searchParams.redirect) {
-        navigate({ to: searchParams.redirect });
+      if (redirectTarget) {
+        navigate({ to: redirectTarget });
       } else {
         router.invalidate();
       }
@@ -69,6 +66,16 @@ function SignInPage() {
     sendSignInRequest(values);
   });
 
+  return { form, onFormSubmit, isSignInPending };
+}
+
+function SignInPage() {
+  const searchParams = Route.useSearch();
+  const { t } = useLingui();
+  const { form, onFormSubmit, isSignInPending } = useSignInForm(
+    searchParams.redirect,
+  );
+
   return (
     <AuthLayout
       title={t`Welcome back!`}
@@ -84,37 +91,11 @@ function SignInPage() {
       }
       footer={<AuthFooter />}
     >
-      <form onSubmit={onFormSubmit}>
-        <Stack>
-          <TextInput
-            required
-            label={t`Email`}
-            name="email"
-            type="email"
-            key={form.key("email")}
-            {...form.getInputProps("email")}
-          />
-          <PasswordInput
-            required
-            label={t`Password`}
-            name="password"
-            type="password"
-            key={form.key("password")}
-            {...form.getInputProps("password")}
-            onChange={(e) => {
-              form.getInputProps("password").onChange?.(e);
-              form.clearFieldError("password");
-            }}
-          />
-          <Button type="submit" disabled={isSignInPending}>
-            <Trans>Sign in</Trans>
-            {isSignInPending ? <Loader /> : null}
-          </Button>
-          <Link to="/forgot-password">
-            <Trans>Forgot your password?</Trans>
-          </Link>
-        </Stack>
-      </form>
+      <SignInForm
+        form={form}
+        isSignInPending={isSignInPending}
+        onSubmit={onFormSubmit}
+      />
     </AuthLayout>
   );
 }

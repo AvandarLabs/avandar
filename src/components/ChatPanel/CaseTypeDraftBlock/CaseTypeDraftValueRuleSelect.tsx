@@ -7,7 +7,7 @@ import type {
   ChatCaseValuePickerRuleType,
   ChatProposedCaseAttribute,
 } from "$/types/chat.types";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   /** Classes for the select's root, for its width in the row. */

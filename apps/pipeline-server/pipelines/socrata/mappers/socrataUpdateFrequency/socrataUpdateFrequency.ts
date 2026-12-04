@@ -7,6 +7,6 @@ const UPDATE_FREQUENCY_KEYS = [
 ];
 
 /** Mapper script for `update_frequency`, such as `Daily` or `Monthly`. */
-export default function socrataUpdateFrequency(record: unknown): unknown {
+export function socrataUpdateFrequency(record: unknown): unknown {
   return readSocrataDomainMetadataValue(record, UPDATE_FREQUENCY_KEYS);
 }

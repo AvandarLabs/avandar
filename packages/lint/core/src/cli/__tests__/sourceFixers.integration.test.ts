@@ -184,9 +184,9 @@ it("accepts an original module marker at the end of a Unicode prefix", async () 
 
 it.each(["ts", "tsx", "js", "jsx"])(
   "composes ordinary function fixes idempotently for %s",
-  (extension) => {
+  async (extension) => {
     expect(
-      fixSource({
+      await fixSource({
         source:
           "export {}; const read = () => { consume(); return 1; }; read(); function load() { function nested() { return 2; } return nested(); } load(); function helper() { return 3; } export function run() { return helper(); }",
         extension: extension,
@@ -204,9 +204,12 @@ it.each([
   "export {}; function read(value: number): number; function read(value: number) { return value; } read(1);",
   "export {}; const _read = () => 1; type Read = typeof _read; _read();",
   "export {}; class Reader extends Base { method() { const _read = () => super.method(); return _read(); } }",
-])("preserves unsupported TypeScript function contracts: %s", (source) => {
-  expect(fixSource({ source: source })).toBe(source);
-});
+])(
+  "preserves unsupported TypeScript function contracts: %s",
+  async (source) => {
+    expect(await fixSource({ source: source })).toBe(source);
+  },
+);
 
 it.each([
   [
@@ -224,15 +227,15 @@ it.each([
     "export {}; function load() { function read() { return 1; } return read(); }",
     "export {}; function load() { const read = () => { return 1; }; return read(); }",
   ],
-])("applies only enabled source rules %j", (rules, source, output) => {
-  expect(fixSource({ source: source, extension: "ts", rules: rules })).toBe(
-    output,
-  );
+])("applies only enabled source rules %j", async (rules, source, output) => {
+  expect(
+    await fixSource({ source: source, extension: "ts", rules: rules }),
+  ).toBe(output);
 });
 
-it("preserves typed signatures in the supported direct-call subset", () => {
+it("preserves typed signatures in the supported direct-call subset", async () => {
   expect(
-    fixSource({
+    await fixSource({
       source:
         "export {}; const _read = (value: number): number => { consume(); return value; }; _read(1); function _load() { function read(value: number): number { return value; } return read(2); } _load();",
     }),
@@ -241,9 +244,9 @@ it("preserves typed signatures in the supported direct-call subset", () => {
   );
 });
 
-it("keeps interleaved conversion and rename envelopes disjoint in one native pass", () => {
+it("keeps interleaved conversion and rename envelopes disjoint in one native pass", async () => {
   expect(
-    fixSource({
+    await fixSource({
       source:
         "export {}; function helper() { return 1; } const direct = function() { return 2; }; direct(); export function load() { return helper(); } function other() { return 3; } export function run() { return other(); }",
     }),
@@ -279,9 +282,9 @@ it.each([
   ],
 ])(
   "composes root native and comment repairs without exposing function edits: %s",
-  (source, output) => {
+  async (source, output) => {
     expect(
-      fixSource({
+      await fixSource({
         source: source,
         extension: "ts",
         rules: undefined,
@@ -291,9 +294,9 @@ it.each([
   },
 );
 
-it("renames separate adjacent helper pairs in one native pass", () => {
+it("renames separate adjacent helper pairs in one native pass", async () => {
   expect(
-    fixSource({
+    await fixSource({
       source:
         "export {}; function first() { return 1; } export function load() { return first(); } function second() { return 2; } export function run() { return second(); }",
     }),
@@ -309,14 +312,14 @@ it.each([
   "export {}; const contract = 'r\\u0065ad'; function read() { return 1; } export function load() { return read(); }",
 ])(
   "preserves exact adjacent export collision and identity contracts: %s",
-  (source) => {
-    expect(fixSource({ source: source })).toBe(source);
+  async (source) => {
+    expect(await fixSource({ source: source })).toBe(source);
   },
 );
 
 it.each(["asserts candidate", "asserts candidate is number"])(
   "preserves declaration narrowing and zero TypeScript errors for %s",
-  (assertion) => {
+  async (assertion) => {
     const source = [
       `declare function check(candidate: unknown): ${assertion};`,
       "export function load(value: number | undefined): number {",
@@ -329,17 +332,17 @@ it.each(["asserts candidate", "asserts candidate is number"])(
       "  return value;",
       "}",
     ].join("\n");
-    expect(getSourceTypeDiagnosticsFromSource(source)).toEqual({
+    expect(await getSourceTypeDiagnosticsFromSource(source)).toEqual({
       status: 0,
       diagnostics: "",
     });
-    const fixed = fixSource({
+    const fixed = await fixSource({
       source: source,
       extension: "ts",
       rules: undefined,
       root: true,
     });
-    expect(getSourceTypeDiagnosticsFromSource(fixed)).toEqual({
+    expect(await getSourceTypeDiagnosticsFromSource(fixed)).toEqual({
       status: 0,
       diagnostics: "",
     });
@@ -347,25 +350,25 @@ it.each(["asserts candidate", "asserts candidate is number"])(
   },
 );
 
-it("preserves the TypeScript pseudo-this parameter through native root repair", () => {
+it("preserves the TypeScript pseudo-this parameter through native root repair", async () => {
   const source = [
     "export function load(): number {",
     "  function read(this: void): number { return 1; }",
     "  return read();",
     "}",
   ].join("\n");
-  expect(getSourceTypeDiagnosticsFromSource(source)).toEqual({
+  expect(await getSourceTypeDiagnosticsFromSource(source)).toEqual({
     status: 0,
     diagnostics: "",
   });
-  const fixed = fixSource({
+  const fixed = await fixSource({
     source: source,
     extension: "ts",
     rules: undefined,
     root: true,
   });
   expect(fixed).toBe(source);
-  expect(getSourceTypeDiagnosticsFromSource(fixed)).toEqual({
+  expect(await getSourceTypeDiagnosticsFromSource(fixed)).toEqual({
     status: 0,
     diagnostics: "",
   });

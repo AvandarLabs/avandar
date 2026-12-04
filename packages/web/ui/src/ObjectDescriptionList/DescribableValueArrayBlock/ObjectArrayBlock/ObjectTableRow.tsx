@@ -1,9 +1,7 @@
-import { useBoolean } from "@avandar/hooks";
-import { Button, Group, Table } from "@mantine/core";
-import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import { useState } from "react";
-import { EditButton } from "../../../buttons/EditButton";
-import { ValueItemContainer } from "../../ValueItemContainer";
+import { Table } from "@mantine/core";
+import { ObjectTableRowActionCell } from "./ObjectTableRowActionCell";
+import { ObjectTableRowCell } from "./ObjectTableRowCell";
+import { useObjectTableRowEdit } from "./useObjectTableRowEdit";
 import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
@@ -39,87 +37,33 @@ export function ObjectTableRow<
   itemRenderOptions,
   onSubmitChange,
 }: Props<T, RootData>): JSX.Element {
-  const i18n = useI18nMessages();
-  const [isEditing, startEditMode, endEditMode] = useBoolean(false);
-  const [editedObjectValue, setEditedObjectValue] = useState<T>(rowObject);
-  // Outside edit mode the row shows its current data, so a refetch that
-  // changes a value reaches the screen. An edit starts from that data.
-  const shownObjectValue = isEditing ? editedObjectValue : rowObject;
+  const edit = useObjectTableRowEdit(rowObject, onSubmitChange);
 
   return (
     <Table.Tr>
       {headerKeysToRender.map((fieldKey) => {
         if (fieldKey === ACTION_COLUMN_HEADER_KEY) {
-          if (isEditing) {
-            return (
-              <Table.Td key={fieldKey}>
-                <Group gap="xxs">
-                  <Button
-                    size="compact-sm"
-                    variant="light"
-                    onClick={() => {
-                      onSubmitChange?.(
-                        editedObjectValue as GetChildObjects<RootData>,
-                      );
-                      endEditMode();
-                    }}
-                  >
-                    {i18n.save}
-                  </Button>
-                  <Button
-                    size="compact-sm"
-                    variant="default"
-                    onClick={() => {
-                      // reset the edited object value to the original
-                      setEditedObjectValue(rowObject);
-                      endEditMode();
-                    }}
-                  >
-                    {i18n.cancel}
-                  </Button>
-                </Group>
-              </Table.Td>
-            );
-          }
-
           return (
-            <Table.Td key={fieldKey}>
-              <EditButton
-                as="button"
-                onClick={() => {
-                  setEditedObjectValue(rowObject);
-                  startEditMode();
-                }}
-              />
-            </Table.Td>
+            <ObjectTableRowActionCell
+              key={fieldKey}
+              isEditing={edit.isEditing}
+              onStartEdit={edit.onStartEdit}
+              onSaveEdit={edit.onSaveEdit}
+              onCancelEdit={edit.onCancelEdit}
+            />
           );
         }
-
-        const fieldVal = shownObjectValue[fieldKey];
-
-        const childRenderOptions = {
-          ...parentRenderOptions,
-          ...(itemRenderOptions?.keyRenderOptions?.[
-            fieldKey as StringKeyOf<T>
-          ] ?? {}),
-        } as AnyDescribableValueRenderOptions;
-
         return (
-          <Table.Td key={fieldKey}>
-            <ValueItemContainer
-              editMode={isEditing}
-              onChange={(newValue) => {
-                setEditedObjectValue((prev) => {
-                  return { ...prev, [fieldKey]: newValue };
-                });
-              }}
-              type="unknown"
-              value={fieldVal}
-              rootData={rootData}
-              parentObject={shownObjectValue}
-              {...childRenderOptions}
-            />
-          </Table.Td>
+          <ObjectTableRowCell
+            key={fieldKey}
+            fieldKey={fieldKey}
+            shownObjectValue={edit.shownObjectValue}
+            isEditing={edit.isEditing}
+            rootData={rootData}
+            parentRenderOptions={parentRenderOptions}
+            itemRenderOptions={itemRenderOptions}
+            onFieldChange={edit.onFieldChange}
+          />
         );
       })}
     </Table.Tr>

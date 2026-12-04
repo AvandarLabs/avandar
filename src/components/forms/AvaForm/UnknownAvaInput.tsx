@@ -29,23 +29,17 @@ type Props<
   fields: FieldSchemaRecord;
 };
 
+/** Renders the input component matching a field's discriminated schema type. */
 export function UnknownAvaInput<
   FieldKey extends string,
   FieldValue extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
     Record<FieldKey, FieldValue>,
->({
-  fieldKey,
-  fields,
-  field,
-  parentForm,
-}: Props<
-  FieldKey,
-  FieldValue,
-  FieldSchemaRecord,
-  FormValues
->): JSX.Element | null {
+>(
+  props: Props<FieldKey, FieldValue, FieldSchemaRecord, FormValues>,
+): JSX.Element | null {
+  const { fieldKey, fields, field, parentForm } = props;
   return match(field)
     .with({ type: "text" }, (fieldSchema) => {
       const { key, syncWhileUntouched, initialValue, ...textInputProps } =

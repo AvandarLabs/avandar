@@ -43,6 +43,46 @@ export function buildOrderByClauseFromColumns(
   return ` order by ${parts.join(", ")}`;
 }
 
+function _appendOperatorClause({
+  quotedColumn,
+  operator,
+  value,
+  clauses,
+  params,
+}: Readonly<{
+  quotedColumn: string;
+  operator: FilterOperator;
+  value: unknown;
+  clauses: string[];
+  params: unknown[];
+}>): void {
+  match(operator)
+    .with("eq", () => {
+      clauses.push(`${quotedColumn} = ?`);
+      params.push(value);
+    })
+    .with("in", () => {
+      const values = (value as readonly unknown[]) ?? [];
+      if (values.length === 0) {
+        // An empty IN list in SQL is invalid; degrade to a
+        // contradiction so the surrounding query returns no rows.
+        clauses.push("1 = 0");
+        return;
+      }
+      const placeholders = values
+        .map(() => {
+          return "?";
+        })
+        .join(", ");
+      clauses.push(`${quotedColumn} in (${placeholders})`);
+      params.push(...values);
+    })
+    .with("is", () => {
+      clauses.push(`${quotedColumn} is null`);
+    })
+    .exhaustive();
+}
+
 /**
  * Build a parameterised WHERE clause from the model's
  * `FiltersByColumn` shape. Supports the same operators as the
@@ -66,33 +106,15 @@ export function buildWhereClauseFromFilters<
     if (!filter) {
       return;
     }
+    const quotedColumn = buildQuotedSqlIdentifier(String(column));
     objectEntries(filter).forEach(([operator, value]) => {
-      const quotedColumn = buildQuotedSqlIdentifier(String(column));
-      match(operator as FilterOperator)
-        .with("eq", () => {
-          clauses.push(`${quotedColumn} = ?`);
-          params.push(value as unknown);
-        })
-        .with("in", () => {
-          const values = (value as readonly unknown[]) ?? [];
-          if (values.length === 0) {
-            // An empty IN list in SQL is invalid; degrade to a
-            // contradiction so the surrounding query returns no rows.
-            clauses.push("1 = 0");
-            return;
-          }
-          const placeholders = values
-            .map(() => {
-              return "?";
-            })
-            .join(", ");
-          clauses.push(`${quotedColumn} in (${placeholders})`);
-          params.push(...values);
-        })
-        .with("is", () => {
-          clauses.push(`${quotedColumn} is null`);
-        })
-        .exhaustive();
+      _appendOperatorClause({
+        quotedColumn,
+        operator: operator as FilterOperator,
+        value,
+        clauses,
+        params,
+      });
     });
   });
 

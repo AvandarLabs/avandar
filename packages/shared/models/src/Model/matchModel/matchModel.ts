@@ -1,4 +1,5 @@
-/* oxlint-disable typescript/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any --
+   Distributive conditionals over each model in the union */
 import type { ModelBase, ModelType } from "@models/Model/Model.types.ts";
 import type { UnionToIntersection } from "type-fest";
 

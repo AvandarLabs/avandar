@@ -49,16 +49,20 @@ export function createCsvParseOptionsFromUserHints(
   };
 }
 
+type MergeSniffCsvRowOptions = {
+  base: CsvParseResolvedOptions;
+  sniffRow: DuckDbSniffCsvRow;
+  userHints: CsvParseUserHints;
+};
+
 /**
  * Returns resolved options merged with a sniffed CSV row, preserving user
  * hints.
  * Use it, for example, to incorporate detected CSV settings before parsing.
  */
-export function mergeSniffCsvRowIntoParseOptions(options: {
-  base: CsvParseResolvedOptions;
-  sniffRow: DuckDbSniffCsvRow;
-  userHints: CsvParseUserHints;
-}): CsvParseResolvedOptions {
+export function mergeSniffCsvRowIntoParseOptions(
+  options: MergeSniffCsvRowOptions,
+): CsvParseResolvedOptions {
   const { base, sniffRow, userHints } = options;
   const sniffColumns = columnsFromSniffRow(sniffRow.Columns);
 
@@ -121,16 +125,16 @@ export function refineCsvParseOptionsAfterFailure(options: {
     return parseOptions;
   }
 
-  const next = { ...parseOptions };
+  const refinedOptions = { ...parseOptions };
 
-  if (next.quoteChar == null) {
-    next.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
-    if (next.escapeChar == null) {
-      next.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
+  if (refinedOptions.quoteChar == null) {
+    refinedOptions.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
+    if (refinedOptions.escapeChar == null) {
+      refinedOptions.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
     }
   }
 
-  return next;
+  return refinedOptions;
 }
 
 /**

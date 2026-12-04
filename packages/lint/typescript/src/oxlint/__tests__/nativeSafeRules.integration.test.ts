@@ -19,15 +19,13 @@ afterEach(() => {
   });
 });
 
-function _fix({
+function _createFixtureFile({
   source,
-  extension = "ts",
-  unfixedRule,
-}: Readonly<{
-  source: string;
-  extension?: string;
-  unfixedRule?: string;
-}>): string {
+  extension,
+}: Readonly<{ source: string; extension: string }>): {
+  directory: string;
+  path: string;
+} {
   const directory = mkdtempSync(join(tmpdir(), "native-safe-"));
   directories.push(directory);
   writeFileSync(
@@ -43,6 +41,19 @@ function _fix({
   );
   const path = join(directory, `fixture.${extension}`);
   writeFileSync(path, source);
+  return { directory, path };
+}
+
+function _fix({
+  source,
+  extension = "ts",
+  unfixedRule,
+}: Readonly<{
+  source: string;
+  extension?: string;
+  unfixedRule?: string;
+}>): string {
+  const { directory, path } = _createFixtureFile({ source, extension });
   const run = () => {
     return spawnSync(
       join(ROOT, "node_modules/.bin/oxlint"),

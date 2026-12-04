@@ -228,12 +228,13 @@ Each entry under `fields` maps one catalog field to exactly one of:
 |---|---|---|
 | `from` | `{ from: classification.domain_tags }` | The value at that dotted path in the source record. A missing path is `undefined`. Numeric segments index arrays (`groups.0.title`). There is no wildcard: plucking a field from every array item (`tags[].name`) is a script. |
 | `value` | `{ value: City of New York }` | That constant. |
-| `script` | `{ script: ./mappers/socrataDomains/socrataDomains.ts }` | What the script's default export returns for the record. The path is resolved relative to the YAML file. |
+| `script` | `{ script: ./mappers/socrataDomains/socrataDomains.ts }` | What the script's function returns for the record. The path is resolved relative to the YAML file. |
 
-A script's module default-exports one function:
+A script exports one function, named after the script file's base name
+(`socrataDomains.ts` exports `socrataDomains`). A default export is not read:
 
 ```ts
-export default function socrataDomains(
+export function socrataDomains(
   record: unknown,
   context: CatalogFieldScriptContext,
 ): unknown;
@@ -295,8 +296,8 @@ owns this:
    - Each distinct script path is resolved to an absolute path and imported
      with one `await import(...)`, cached in a `Map` keyed by that path. Two
      fields pointing at the same script share one import. A script that is
-     missing, fails to load, or has no function default export fails the
-     run here, before any network call.
+     missing, fails to load, or has no function exported under its file's
+     base name fails the run here, before any network call.
    - Each drive's merged field set is computed once.
 3. The result is a `CatalogFieldMapper` with
    `mapFields(record, driveKey)`, a synchronous function the pipeline calls

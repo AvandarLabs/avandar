@@ -27,14 +27,10 @@ export type CkanImportResource = {
  */
 export function ckanImportResources(body: unknown): CkanImportResource[] {
   const resources = _resourceList(body);
-  const importable: CkanImportResource[] = [];
-  for (const resource of resources) {
+  return resources.flatMap((resource) => {
     const parsed = _parseResource(resource);
-    if (parsed) {
-      importable.push(parsed);
-    }
-  }
-  return importable;
+    return parsed ? [parsed] : [];
+  });
 }
 
 /** A choice row for a CKAN resource. Choosing it downloads `url`. */

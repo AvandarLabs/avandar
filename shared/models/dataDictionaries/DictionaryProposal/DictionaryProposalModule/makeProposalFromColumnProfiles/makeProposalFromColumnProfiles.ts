@@ -1,28 +1,17 @@
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
-import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
+import {
+  getFirstFreeName,
+  getFirstIndex,
+  makeEntryFromCluster,
+} from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/makeProposalFromColumnProfiles/makeEntryFromCluster.ts";
 import type {
-  DictionaryProposalEntry,
   DictionaryProposalSuggestionReason,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
-
-/** A profile with what scoring reads from it worked out once. */
-type Member = {
-  /** Where the profile came in the input, which orders the entries. */
-  index: number;
-  match: ColumnProfile.MatchProfile;
-  nameId: number;
-};
-
-type Cluster = {
-  columns: [Member, ...Member[]];
-  suggested: Member[];
-  /** Every dataset a column or a guess in this cluster comes from. */
-  datasetIds: Set<string>;
-  /** The columns again, by name id, so a hopeless name is skipped once. */
-  columnsByNameId: Map<number, Member[]>;
-  suggestionReason: DictionaryProposalSuggestionReason | undefined;
-};
+import type {
+  Cluster,
+  Member,
+} from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/makeProposalFromColumnProfiles/makeEntryFromCluster.ts";
 
 /** How a column relates to a cluster: certainly the same, or a guess. */
 type Outcome = "same" | DictionaryProposalSuggestionReason;
@@ -35,16 +24,6 @@ const OUTCOME_RANK: Record<Outcome, number> = {
   similar_name: 1,
   meaning: 1,
 };
-
-/** Breaks a tie between kinds: coded kinds first, plain text last. */
-const KIND_PRIORITY: readonly DataDictionaryEntry.Kind[] = [
-  "ordered",
-  "categorical",
-  "identifier",
-  "date",
-  "number",
-  "text",
-];
 
 /**
  * The reason that says most about how sure the guess is: other codes over a
@@ -289,110 +268,6 @@ function _placeSingleColumns(
   });
 }
 
-/** The entry name most of the columns would get, the first read on a tie. */
-function _getMostCommonName(columns: readonly Member[]): string {
-  const counts = new Map<string, number>();
-  columns.forEach((column) => {
-    const name = ColumnProfile.getEntryNameFromColumnName(
-      column.match.profile.columnName,
-    );
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  });
-  return [...counts.entries()].reduce(
-    (bestName, [name, count]) => {
-      return count > (counts.get(bestName) ?? 0) ? name : bestName;
-    },
-    ColumnProfile.getEntryNameFromColumnName(
-      columns[0]?.match.profile.columnName ?? "",
-    ),
-  );
-}
-
-/**
- * `name`, or `name_2`, `name_3`, and so on: the first one no taken name
- * uses, ignoring case.
- */
-function _getFirstFreeName(
-  name: string,
-  takenNames: ReadonlySet<string>,
-): string {
-  // One more candidate than there are taken names, so one is always free.
-  const candidates = Array.from(
-    { length: takenNames.size + 1 },
-    (_item, index) => {
-      return index === 0 ? name : `${name}_${index + 1}`;
-    },
-  );
-  return (
-    candidates.find((candidate) => {
-      return !takenNames.has(candidate.toLowerCase());
-    }) ?? name
-  );
-}
-
-function _getMostCommonKind(
-  columns: readonly ColumnProfile.T[],
-): DataDictionaryEntry.Kind {
-  const counts = new Map<DataDictionaryEntry.Kind, number>();
-  columns.forEach((column) => {
-    const kind = ColumnProfile.getEntryKind(column);
-    counts.set(kind, (counts.get(kind) ?? 0) + 1);
-  });
-  // `sort` is stable, so a tie keeps the order of KIND_PRIORITY.
-  const [mostCommon] = [...KIND_PRIORITY].sort((kindA, kindB) => {
-    return (counts.get(kindB) ?? 0) - (counts.get(kindA) ?? 0);
-  });
-  return mostCommon ?? "text";
-}
-
-function _sortByInputOrder(members: readonly Member[]): Member[] {
-  return [...members].sort((memberA, memberB) => {
-    return memberA.index - memberB.index;
-  });
-}
-
-/** Where the cluster's first column or guess came in the input. */
-function _getFirstIndex(cluster: Readonly<Cluster>): number {
-  return Math.min(
-    ...[...cluster.columns, ...cluster.suggested].map((member) => {
-      return member.index;
-    }),
-  );
-}
-
-/**
- * The entry for one cluster. Its `key` is built from the first member in
- * input order, so the same profiles in a different order key their entries
- * differently, while a proposal's edits only ever use the keys it holds.
- */
-function _makeEntryFromCluster(
-  cluster: Readonly<Cluster>,
-): DictionaryProposalEntry {
-  // Clustering reads columns in a fixed order, but the entry lists them, and
-  // breaks a name tie, in the order they came in.
-  const orderedColumns = _sortByInputOrder(cluster.columns);
-  const first = orderedColumns[0] ?? cluster.columns[0];
-  const columns = orderedColumns.map((member) => {
-    return member.match.profile;
-  });
-  const suggestedColumns = _sortByInputOrder(cluster.suggested).map(
-    (member) => {
-      return member.match.profile;
-    },
-  );
-  return {
-    key: `${first.match.profile.datasetId}:${first.match.profile.columnName}`,
-    name: _getMostCommonName(orderedColumns),
-    columns,
-    suggestedColumns,
-    suggestionReason: cluster.suggestionReason,
-    kind: _getMostCommonKind([...columns, ...suggestedColumns]),
-    isIncluded: true,
-    description: "",
-    isDescriptionSuggested: false,
-  };
-}
-
 function _prepareMembers(
   profiles: readonly ColumnProfile.T[],
   nameScorer: ColumnProfile.NameScorer,
@@ -441,12 +316,12 @@ export function makeProposalFromColumnProfiles(
     }),
   );
   const orderedClusters = [...clusters].sort((clusterA, clusterB) => {
-    return _getFirstIndex(clusterA) - _getFirstIndex(clusterB);
+    return getFirstIndex(clusterA) - getFirstIndex(clusterB);
   });
   return {
     entries: orderedClusters.map((cluster) => {
-      const entry = _makeEntryFromCluster(cluster);
-      const name = _getFirstFreeName(entry.name, takenNames);
+      const entry = makeEntryFromCluster(cluster);
+      const name = getFirstFreeName(entry.name, takenNames);
       takenNames.add(name.toLowerCase());
       return { ...entry, name };
     }),

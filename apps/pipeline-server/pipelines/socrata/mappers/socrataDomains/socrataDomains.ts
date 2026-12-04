@@ -24,7 +24,7 @@ export const reads = [
  * (`classification.domain_category`) followed by Socrata's global
  * categories (`classification.categories`), which most portals leave empty.
  */
-export default function socrataDomains(record: unknown): readonly string[] {
+export function socrataDomains(record: unknown): readonly string[] {
   const classification = (
     record as {
       classification?: { domain_category?: unknown; categories?: unknown };

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
 import { Slice } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it } from "vitest";

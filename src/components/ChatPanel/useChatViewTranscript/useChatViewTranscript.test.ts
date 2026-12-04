@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /** Behavioral tests for the reset payload built from live thread messages. */
 import { useThreadRuntime } from "@assistant-ui/react";
 import { useRouterState } from "@tanstack/react-router";
@@ -95,15 +96,15 @@ describe("makeNewChatThreadMessagesFromPageContext", () => {
 
 describe("makeThreadMessagesFromSnapshot", () => {
   it("appends one view message onto an empty thread", () => {
-    const next = makeThreadMessagesFromSnapshot({
+    const nextMessages = makeThreadMessagesFromSnapshot({
       messages: [],
       snapshot: EXPLORER,
     });
 
-    expect(next).toHaveLength(1);
-    expect(next[0]?.role).toBe("user");
-    expect(next[0]?.content).toBe(ChatViewEvent.format(EXPLORER));
-    expect(next[0]?.metadata).toEqual(ChatViewEvent.metadata);
+    expect(nextMessages).toHaveLength(1);
+    expect(nextMessages[0]?.role).toBe("user");
+    expect(nextMessages[0]?.content).toBe(ChatViewEvent.format(EXPLORER));
+    expect(nextMessages[0]?.metadata).toEqual(ChatViewEvent.metadata);
   });
 
   it("replaces a trailing explorer view with a dashboard snapshot", () => {
@@ -114,14 +115,14 @@ describe("makeThreadMessagesFromSnapshot", () => {
         custom: { isViewChange: true },
       }),
     ]);
-    const next = makeThreadMessagesFromSnapshot({
+    const nextMessages = makeThreadMessagesFromSnapshot({
       messages: current,
       snapshot: DASHBOARD,
     });
 
-    expect(next).toHaveLength(1);
-    expect(next[0]?.content).toBe(ChatViewEvent.format(DASHBOARD));
-    expect(next[0]?.metadata).toEqual(ChatViewEvent.metadata);
+    expect(nextMessages).toHaveLength(1);
+    expect(nextMessages[0]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages[0]?.metadata).toEqual(ChatViewEvent.metadata);
   });
 
   it("appends a view message after a user text message", () => {
@@ -137,19 +138,21 @@ describe("makeThreadMessagesFromSnapshot", () => {
         custom: { isDiscoveryContinuation: true },
       }),
     ]);
-    const next = makeThreadMessagesFromSnapshot({
+    const nextMessages = makeThreadMessagesFromSnapshot({
       messages: current,
       snapshot: DASHBOARD,
     });
 
-    expect(next).toHaveLength(3);
-    expect(next[0]?.id).toBe("view-1");
-    expect(next[0]?.metadata?.custom).toEqual({ isViewChange: true });
-    expect(next[1]?.content).toEqual([{ type: "text", text: "count rows" }]);
-    expect(next[1]?.metadata?.custom).toEqual({
+    expect(nextMessages).toHaveLength(3);
+    expect(nextMessages[0]?.id).toBe("view-1");
+    expect(nextMessages[0]?.metadata?.custom).toEqual({ isViewChange: true });
+    expect(nextMessages[1]?.content).toEqual([
+      { type: "text", text: "count rows" },
+    ]);
+    expect(nextMessages[1]?.metadata?.custom).toEqual({
       isDiscoveryContinuation: true,
     });
-    expect(next[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
   });
 });
 

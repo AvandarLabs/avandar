@@ -23,11 +23,11 @@ function _sleep(ms: number): Promise<void> {
 
 async function _sendWithRetries(args: {
   request: Readonly<HttpMiddlewareRequest>;
-  next: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
+  sendNext: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
   options: _RetryOptions;
   attempt: number;
 }): Promise<Response> {
-  const response = await args.next(args.request);
+  const response = await args.sendNext(args.request);
   if (response.status !== 429 || args.attempt >= args.options.maxRetries) {
     return response;
   }
@@ -59,10 +59,10 @@ export function withRetryOnTooManyRequests(options: {
     initialDelayMs: options.initialDelayMs,
     sleep: options.sleep ?? _sleep,
   };
-  const retryMiddleware: HttpMiddleware = (request, next) => {
+  const retryMiddleware: HttpMiddleware = (request, sendNext) => {
     return _sendWithRetries({
       request,
-      next,
+      sendNext,
       options: retryOptions,
       attempt: 0,
     });

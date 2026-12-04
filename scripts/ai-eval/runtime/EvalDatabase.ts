@@ -117,9 +117,9 @@ function _isStale(
 }
 
 function _remove(databasePath: string): void {
-  for (const path of [databasePath, `${databasePath}.wal`]) {
-    rmSync(path, { force: true });
-  }
+  [databasePath, `${databasePath}.wal`].forEach((filePath) => {
+    rmSync(filePath, { force: true });
+  });
 }
 
 async function _build(

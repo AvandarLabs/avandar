@@ -1,56 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Group, Loader, Stack, Table, Text } from "@mantine/core";
+import { Group, Loader, Stack, Text } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useId } from "react";
-import css from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/MappingPane.module.css";
+import { FillExampleTable } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable";
 import { useFillExample } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useFillExample/useFillExample";
-import type {
-  FillExampleOptions,
-  FillExampleRow,
-} from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useFillExample/useFillExample";
+import type { FillExampleOptions } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useFillExample/useFillExample";
 import type { ReactNode } from "react";
 
 /** How long the fill must stay unchanged before its example is read. */
 const EXAMPLE_DEBOUNCE_MS = 300;
 
 type Props = FillExampleOptions & { datasetName: string };
-
-function ExampleTable(
-  props: Readonly<{ rows: readonly FillExampleRow[]; labelId: string }>,
-): ReactNode {
-  return (
-    <Table fz="xs" verticalSpacing={4} aria-labelledby={props.labelId}>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>
-            <Trans>In this dataset</Trans>
-          </Table.Th>
-          <Table.Th>
-            <Trans>In the combined dataset</Trans>
-          </Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {props.rows.map((row) => {
-          return (
-            <Table.Tr key={row.before}>
-              <Table.Td className={css.exampleValue}>{row.before}</Table.Td>
-              <Table.Td className={css.exampleValue}>
-                {row.after === undefined ? (
-                  <Text span size="xs" c="dimmed" fs="italic">
-                    <Trans>Becomes empty</Trans>
-                  </Text>
-                ) : (
-                  row.after
-                )}
-              </Table.Td>
-            </Table.Tr>
-          );
-        })}
-      </Table.Tbody>
-    </Table>
-  );
-}
 
 /**
  * Up to three values from the layout's first dataset and what the combined
@@ -90,7 +50,7 @@ export function FillExample(props: Readonly<Props>): ReactNode {
         </Text>
       ) : null}
       {example.status === "ready" && example.result.length > 0 ? (
-        <ExampleTable rows={example.result} labelId={labelId} />
+        <FillExampleTable rows={example.result} labelId={labelId} />
       ) : null}
     </Stack>
   );

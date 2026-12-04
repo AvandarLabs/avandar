@@ -184,9 +184,12 @@ function _onPointerMove(
     };
   }
   if (session.current.type === "rectangle") {
-    const next = _pointerToVertex(map, event);
-    session.current = { ...session.current, current: next };
-    _setPreview(makeRectangleRing(session.current.start, next), callbacks);
+    const nextVertex = _pointerToVertex(map, event);
+    session.current = { ...session.current, current: nextVertex };
+    _setPreview(
+      makeRectangleRing(session.current.start, nextVertex),
+      callbacks,
+    );
   }
 }
 

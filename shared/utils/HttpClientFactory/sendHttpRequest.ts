@@ -214,9 +214,9 @@ function _buildMiddlewareChain(
     });
   };
   return (state.middlewares ?? []).reduceRight<_SendToNetwork>(
-    (next, middleware) => {
+    (sendNext, middleware) => {
       return (middlewareRequest) => {
-        return middleware(middlewareRequest, next);
+        return middleware(middlewareRequest, sendNext);
       };
     },
     sendToNetwork,

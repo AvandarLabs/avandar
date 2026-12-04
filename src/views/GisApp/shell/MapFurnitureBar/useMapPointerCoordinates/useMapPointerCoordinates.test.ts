@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { assertIsDefined } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";

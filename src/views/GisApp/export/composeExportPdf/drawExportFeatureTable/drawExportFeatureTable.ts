@@ -239,17 +239,17 @@ function _groupRowsIntoPages(
   ).pages;
 }
 
+type PlacePageOptions = Readonly<{
+  rows: readonly WrappedRow[];
+  header: WrappedRow;
+  topMm: number;
+  leftMm: number;
+  columnWidthMm: number;
+  introTexts: readonly ExportFeatureTableText[];
+}>;
+
 /** Positions one page's intro, header row, and body rows. */
-function _placePage(
-  options: Readonly<{
-    rows: readonly WrappedRow[];
-    header: WrappedRow;
-    topMm: number;
-    leftMm: number;
-    columnWidthMm: number;
-    introTexts: readonly ExportFeatureTableText[];
-  }>,
-): ExportFeatureTablePage {
+function _placePage(options: PlacePageOptions): ExportFeatureTablePage {
   const { rows, header, topMm, leftMm, columnWidthMm, introTexts } = options;
   const headerRuleYMm = topMm + header.heightMm;
   const body = rows.reduce<{

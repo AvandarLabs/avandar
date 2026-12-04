@@ -97,18 +97,7 @@ if [ "$QUICK" = true ] && [ "$E2E_MODE" != default ]; then
 fi
 
 pnpm test:frontend
-pnpm test:executed
-pnpm test:utils
-pnpm test:ava-cli
-pnpm test:etl
-pnpm test:dev-fanout-server
-pnpm test:pipeline-server
-pnpm test:logger
-pnpm test:clients
-pnpm test:models
-pnpm test:hooks
-pnpm test:ui
-pnpm test:browser-utils
+"$SCRIPT_DIR/run-workspace-tests.sh"
 pnpm test:db
 
 if [ "$QUICK" = true ]; then

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";

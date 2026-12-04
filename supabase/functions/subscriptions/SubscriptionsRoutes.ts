@@ -18,6 +18,55 @@ import type {
   SubscriptionsAPI,
 } from "@sbfn/subscriptions/SubscriptionsRoutes.types.ts";
 
+type PolarProduct = Awaited<ReturnType<typeof PolarClient.getProducts>>[number];
+
+function _simplifyPolarPrice(
+  price: PolarProduct["prices"][number],
+): AvaPolarProduct["prices"][number] | undefined {
+  const { id, isArchived } = price;
+  return match(price)
+    .with({ amountType: "free" }, (freePrice) => {
+      return { id, isArchived, amountType: freePrice.amountType };
+    })
+    .with({ amountType: "custom" }, (customPrice) => {
+      return {
+        id,
+        isArchived,
+        amountType: customPrice.amountType,
+        priceCurrency: customPrice.priceCurrency,
+      };
+    })
+    .with({ amountType: "seat_based" }, (seatPrice) => {
+      return {
+        id,
+        isArchived,
+        amountType: seatPrice.amountType,
+        priceCurrency: seatPrice.priceCurrency,
+        seatTiers: seatPrice.seatTiers.tiers,
+      };
+    })
+    .otherwise(() => {
+      // Ignore all other price types that are not shown in the app.
+      return undefined;
+    });
+}
+
+function _simplifyPolarProduct(product: PolarProduct): AvaPolarProduct {
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    isArchived: product.isArchived,
+    recurringInterval: product.recurringInterval,
+    metadata: product.metadata,
+    prices: product.prices
+      .map(_simplifyPolarPrice)
+      .filter((price): price is NonNullable<typeof price> => {
+        return price !== undefined;
+      }),
+  };
+}
+
 /** Defines billing and subscription endpoints served by `MiniServer`. */
 export const SubscriptionsRoutes = defineRoutes<SubscriptionsAPI>(
   "subscriptions",
@@ -48,54 +97,8 @@ export const SubscriptionsRoutes = defineRoutes<SubscriptionsAPI>(
     "/products": {
       GET: GET("/products").action(async () => {
         const polarProducts = await PolarClient.getProducts();
-        const simplifiedProducts: AvaPolarProduct[] = polarProducts
-          .map((product) => {
-            return {
-              id: product.id,
-              name: product.name,
-              description: product.description,
-              isArchived: product.isArchived,
-              recurringInterval: product.recurringInterval,
-              metadata: product.metadata,
-              prices: product.prices
-                .map((price) => {
-                  const { id, isArchived } = price;
-                  return match(price)
-                    .with({ amountType: "free" }, (p) => {
-                      return {
-                        id,
-                        isArchived,
-                        amountType: p.amountType,
-                      };
-                    })
-                    .with({ amountType: "custom" }, (p) => {
-                      return {
-                        id,
-                        isArchived,
-                        amountType: p.amountType,
-                        priceCurrency: p.priceCurrency,
-                      };
-                    })
-                    .with({ amountType: "seat_based" }, (p) => {
-                      return {
-                        id,
-                        isArchived,
-                        amountType: p.amountType,
-                        priceCurrency: p.priceCurrency,
-                        seatTiers: p.seatTiers.tiers,
-                      };
-                    })
-                    .otherwise(() => {
-                      // we ignore all other price types for now. We do not want
-                      // to show them in the app
-                      return undefined;
-                    });
-                })
-                .filter((price): price is NonNullable<typeof price> => {
-                  return price !== undefined;
-                }),
-            };
-          })
+        const simplifiedProducts = polarProducts
+          .map(_simplifyPolarProduct)
           .filter((product) => {
             return !product.isArchived;
           });
@@ -125,8 +128,8 @@ export const SubscriptionsRoutes = defineRoutes<SubscriptionsAPI>(
           numSeats: z
             .string()
             .optional()
-            .transform((val) => {
-              return val ? Number(val) : undefined;
+            .transform((rawNumSeats) => {
+              return rawNumSeats ? Number(rawNumSeats) : undefined;
             }),
         })
         .action(async ({ pathParams, queryParams, user }) => {

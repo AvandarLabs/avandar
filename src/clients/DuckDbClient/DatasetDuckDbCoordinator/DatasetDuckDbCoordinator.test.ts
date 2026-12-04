@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Tests per-dataset DuckDB operation leases and snapshot ownership. */
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,21 +10,15 @@ const DATASET_A_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const DATASET_B_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
 
-/**
- * A stand-in for the Web Locks API that records the order of acquisition and
- * release. It holds one queue per name, so a second request for a name still
- * held waits, which is what makes it usable for serialization assertions
- * rather than only for call counting.
- */
-function _installFakeWebLocks(): {
-  events: string[];
-  restore: () => void;
+function _createFakeWebLocks(events: string[]): {
+  request: <Result>(
+    name: string,
+    callback: () => Promise<Result>,
+  ) => Promise<Result>;
 } {
-  const events: string[] = [];
   const tailByName = new Map<string, Promise<void>>();
-  const descriptor = Object.getOwnPropertyDescriptor(navigator, "locks");
 
-  const fakeLocks = {
+  return {
     request: async <Result>(
       name: string,
       callback: () => Promise<Result>,
@@ -49,10 +44,24 @@ function _installFakeWebLocks(): {
       }
     },
   };
+}
+
+/**
+ * A stand-in for the Web Locks API that records the order of acquisition and
+ * release. It holds one queue per name, so a second request for a name still
+ * held waits, which is what makes it usable for serialization assertions
+ * rather than only for call counting.
+ */
+function _installFakeWebLocks(): {
+  events: string[];
+  restore: () => void;
+} {
+  const events: string[] = [];
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "locks");
 
   Object.defineProperty(navigator, "locks", {
     configurable: true,
-    value: fakeLocks,
+    value: _createFakeWebLocks(events),
     writable: true,
   });
 

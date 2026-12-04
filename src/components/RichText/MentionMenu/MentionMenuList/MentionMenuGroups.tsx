@@ -23,31 +23,34 @@ type Props = {
   buildOptionId: (itemId: string) => string;
 };
 
+function _findRefreshingGroupKey(
+  groups: readonly MentionMenuGroup[],
+  isSearching: boolean,
+): MentionMenuGroup["key"] | undefined {
+  if (!isSearching) {
+    return undefined;
+  }
+  return groups.find((group) => {
+    return group.key !== "people";
+  })?.key;
+}
+
 /**
  * The listbox of `MentionMenuList`: each titled group of rows, or a note
  * when nothing matches at all. While a gadget search is in flight the
  * listbox is busy and a small spinner sits beside the first gadget title.
  */
-export function MentionMenuGroups({
-  listboxId,
-  groups,
-  isSearching,
-  hasSearchStatus,
-  highlightedItemId,
-  buildOptionId,
-}: Props): ReactNode {
-  const refreshingGroupKey = isSearching
-    ? groups.find((group) => {
-        return group.key !== "people";
-      })?.key
-    : undefined;
+export function MentionMenuGroups(props: Props): ReactNode {
+  const { groups, isSearching, highlightedItemId, buildOptionId } = props;
+  const refreshingGroupKey = _findRefreshingGroupKey(groups, isSearching);
+
   return (
     <Combobox.Options
-      id={listboxId}
+      id={props.listboxId}
       className={classes.groups}
       aria-busy={isSearching}
     >
-      {groups.length === 0 && !hasSearchStatus ? (
+      {groups.length === 0 && !props.hasSearchStatus ? (
         <Combobox.Empty>
           <Trans>No matches</Trans>
         </Combobox.Empty>

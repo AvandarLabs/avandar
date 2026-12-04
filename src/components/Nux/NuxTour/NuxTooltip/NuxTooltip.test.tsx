@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { INITIAL_NUX_STATE } from "@/components/Nux/NuxStateManager/initialNuxState";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { NuxTooltip } from "@/components/Nux/NuxTour/NuxTooltip/NuxTooltip";
+import { createNuxTestWrapper } from "@/components/Nux/test-helpers/createNuxTestWrapper";
 import { ANIMATION_PRESET } from "@/config/Theme";
 import { fireEvent, render, screen } from "@/test-utils";
 import type { NuxJoyrideStepData } from "@/components/Nux/NuxTour/makeJoyrideStepsFromMilestone/makeJoyrideStepsFromMilestone";
@@ -33,25 +34,19 @@ function _renderTooltip(
   overrides: Partial<TooltipRenderProps> = {},
   extra?: ReactNode,
 ): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <NuxStateManager.Provider
-        initialStateOverrides={{
-          ...INITIAL_NUX_STATE,
-          isHydrated: true,
-          status: "in_progress",
-          completedMilestones: [],
-          activeMilestoneKey: "add_dataset",
-          isPanelExpanded: true,
-        }}
-      >
-        {extra}
-        {children}
-      </NuxStateManager.Provider>
-    );
-  }
+  const wrapper = createNuxTestWrapper(
+    {
+      ...INITIAL_NUX_STATE,
+      isHydrated: true,
+      status: "in_progress",
+      completedMilestones: [],
+      activeMilestoneKey: "add_dataset",
+      isPanelExpanded: true,
+    },
+    extra,
+  );
   return render(<NuxTooltip {..._tooltipProps(data, overrides)} />, {
-    wrapper: Wrapper,
+    wrapper,
   });
 }
 

@@ -26,9 +26,14 @@ const WARMER = {
 async function _withThemes(run: (directory: string) => Promise<void>) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "theme-snapshot-"));
   try {
-    for (const name of ["classic.theme.json", "avandar.theme.json"]) {
-      await fs.copyFile(path.join(THEMES, name), path.join(directory, name));
-    }
+    await fs.copyFile(
+      path.join(THEMES, "classic.theme.json"),
+      path.join(directory, "classic.theme.json"),
+    );
+    await fs.copyFile(
+      path.join(THEMES, "avandar.theme.json"),
+      path.join(directory, "avandar.theme.json"),
+    );
     await fs.writeFile(
       path.join(directory, "warm.theme.json"),
       JSON.stringify(WARM),

@@ -10,26 +10,22 @@ type Props = {
   action?: ReactNode;
 };
 
-function UpToDateBadge(): ReactNode {
-  return (
-    <Badge size="sm" variant="light" color="success" tt="none">
-      <Trans>Up to date</Trans>
-    </Badge>
-  );
-}
-
-function BehindStatus({
-  children,
-  action,
-}: Readonly<{ children: ReactNode; action: ReactNode }>): ReactNode {
-  return (
-    <Stack gap={4} align="flex-start">
-      <Text size="xs" fw={500}>
-        {children}
-      </Text>
-      {action}
-    </Stack>
-  );
+function useBehindMessage(
+  row: DictionaryUsageRow,
+  currentVersion: number,
+): string | undefined {
+  const { t, i18n } = useLingui();
+  if (row.howApplied === "crosswalk") {
+    return row.isBehind
+      ? t`A code list changed since it was combined`
+      : undefined;
+  }
+  if (!row.isBehind || row.appliedVersion === undefined) {
+    return undefined;
+  }
+  const appliedVersion = i18n.number(row.appliedVersion);
+  const nowVersion = i18n.number(currentVersion);
+  return t`Applied version ${appliedVersion}, now version ${nowVersion}`;
 }
 
 /**
@@ -43,26 +39,20 @@ export function UsageStatusCell({
   currentVersion,
   action,
 }: Readonly<Props>): ReactNode {
-  const { i18n } = useLingui();
-  if (row.howApplied === "crosswalk") {
-    return row.isBehind ? (
-      <BehindStatus action={action}>
-        <Trans>A code list changed since it was combined</Trans>
-      </BehindStatus>
-    ) : (
-      <UpToDateBadge />
+  const behindMessage = useBehindMessage(row, currentVersion);
+  if (!behindMessage) {
+    return (
+      <Badge size="sm" variant="light" color="success" tt="none">
+        <Trans>Up to date</Trans>
+      </Badge>
     );
   }
-  if (!row.isBehind || row.appliedVersion === undefined) {
-    return <UpToDateBadge />;
-  }
-  const appliedVersion = i18n.number(row.appliedVersion);
-  const nowVersion = i18n.number(currentVersion);
   return (
-    <BehindStatus action={action}>
-      <Trans>
-        Applied version {appliedVersion}, now version {nowVersion}
-      </Trans>
-    </BehindStatus>
+    <Stack gap={4} align="flex-start">
+      <Text size="xs" fw={500}>
+        {behindMessage}
+      </Text>
+      {action}
+    </Stack>
   );
 }

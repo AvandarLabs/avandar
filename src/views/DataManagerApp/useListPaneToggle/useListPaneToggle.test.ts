@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import { useListPaneToggle } from "@/views/DataManagerApp/useListPaneToggle/useListPaneToggle";

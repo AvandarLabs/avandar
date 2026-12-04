@@ -14,6 +14,8 @@
  */
 
 import { splitSqlStatements } from "../../utils/splitSqlStatements/splitSqlStatements";
+import { getStatementsForObject } from "./privilegeStatementBuilders";
+import type { PrivilegeObjectKey } from "./privilegeStatementBuilders";
 
 /** The four grantees that make up the Data API surface. */
 export const DATA_API_GRANTEES = [
@@ -154,118 +156,14 @@ function _getAclEntryKey(entry: Readonly<AclEntry>): string {
   ].join(KEY_DELIMITER);
 }
 
-/** Everything a `revoke all privileges` has to name to be absolute. */
-const ALL_GRANTEES = "public, anon, authenticated, service_role";
-
-type ObjectKey = { kind: AclKind; object: string; column: string };
-
-function _getObjectKeyString(key: Readonly<ObjectKey>): string {
+function _getObjectKeyString(key: Readonly<PrivilegeObjectKey>): string {
   return [key.kind, key.object, key.column].join(KEY_DELIMITER);
-}
-
-function _getDefaultAclParts(object: string): {
-  schema: string;
-  objectClass: string;
-} {
-  const [schema = "", objectType = ""] = object.split("|");
-  const objectClass =
-    objectType === "r"
-      ? "tables"
-      : objectType === "S"
-        ? "sequences"
-        : objectType === "f"
-          ? "functions"
-          : objectType === "T"
-            ? "types"
-            : "";
-  return { schema, objectClass };
-}
-
-/**
- * `revoke all privileges ... from every Data API grantee` for one object.
- *
- * Migrations state privileges ABSOLUTELY, not as a delta against the database
- * the migration was generated on. `pg_default_acl` is a case in point:
- * Supabase's
- * shipped default has changed over time, so one project's new tables arrive
- * with
- * all seven privileges and another's with only TRUNCATE, REFERENCES, and
- * TRIGGER. A migration that revoked just the locally surplus bits would leave
- * the other project still granting the rest.
- *
- * `supabase/schemas/` is the opposite case and states privileges positively,
- * because a relation there is created inside the same run and is born private.
- * That asymmetry is the whole difference between a declaration and a repair.
- */
-function _getAbsoluteRevoke(key: Readonly<ObjectKey>): string | undefined {
-  switch (key.kind) {
-    case "relation":
-      return `revoke all privileges on table ${key.object} from ${ALL_GRANTEES};`;
-    case "column":
-      return `revoke all privileges (${key.column}) on table ${key.object} from ${ALL_GRANTEES};`;
-    case "function":
-      return `revoke all privileges on function ${key.object} from ${ALL_GRANTEES};`;
-    case "schema":
-      return `revoke all privileges on schema ${key.object} from ${ALL_GRANTEES};`;
-    case "default": {
-      const { schema, objectClass } = _getDefaultAclParts(key.object);
-      if (schema === "" || objectClass === "") {
-        return undefined;
-      }
-      return (
-        `alter default privileges for role postgres in schema ${schema} ` +
-        `revoke all privileges on ${objectClass} from ${ALL_GRANTEES};`
-      );
-    }
-    default:
-      return undefined;
-  }
-}
-
-/** `PUBLIC` is a keyword in a grant; a role name has to be quoted. */
-function _formatGrantee(grantee: string): string {
-  return grantee === "PUBLIC" ? "public" : `"${grantee}"`;
-}
-
-function _getGrant(
-  options: Readonly<{
-    key: Readonly<ObjectKey>;
-    grantee: string;
-    privileges: readonly string[];
-  }>,
-): string | undefined {
-  const { key, grantee, privileges } = options;
-  const list = [...privileges].sort().join(", ");
-  const to = `to ${_formatGrantee(grantee)}`;
-  switch (key.kind) {
-    case "relation":
-      return `grant ${list} on table ${key.object} ${to};`;
-    case "column":
-      return `grant ${list} (${key.column}) on table ${key.object} ${to};`;
-    case "function":
-      return `grant ${list} on function ${key.object} ${to};`;
-    case "schema":
-      return `grant ${list} on schema ${key.object} ${to};`;
-    case "default": {
-      const { schema, objectClass } = _getDefaultAclParts(key.object);
-      if (schema === "" || objectClass === "") {
-        return undefined;
-      }
-      return (
-        `alter default privileges for role postgres in schema ${schema} ` +
-        `grant ${list} on ${objectClass} ${to};`
-      );
-    }
-    default:
-      return undefined;
-  }
 }
 
 /**
  * Objects are emitted grouped by class so a schema grant lands before the
  * relations inside it, and defaults last because they only describe objects
- * that
- * do not exist yet.
+ * that do not exist yet.
  */
 const KIND_ORDER: readonly AclKind[] = [
   "schema",
@@ -275,45 +173,6 @@ const KIND_ORDER: readonly AclKind[] = [
   "default",
 ];
 
-function _getStatementsForObject(
-  options: Readonly<{
-    key: Readonly<ObjectKey>;
-    declaredForObject: ReadonlyArray<Readonly<AclEntry>>;
-  }>,
-): string[] {
-  const { key, declaredForObject } = options;
-  const revoke = _getAbsoluteRevoke(key);
-  if (revoke === undefined) {
-    return [];
-  }
-
-  const byGrantee = new Map<string, string[]>();
-  declaredForObject.forEach((entry) => {
-    const existing = byGrantee.get(entry.grantee);
-    if (existing === undefined) {
-      byGrantee.set(entry.grantee, [entry.privilege]);
-      return;
-    }
-    existing.push(entry.privilege);
-  });
-
-  return [
-    revoke,
-    ...[...byGrantee.keys()]
-      .sort()
-      .map((grantee) => {
-        return _getGrant({
-          key,
-          grantee,
-          privileges: byGrantee.get(grantee) ?? [],
-        });
-      })
-      .filter((statement): statement is string => {
-        return statement !== undefined;
-      }),
-  ];
-}
-
 export type Reconciliation = {
   /** Privileges the database has but the declarations do not grant. */
   surplus: ReadonlyArray<Readonly<AclEntry>>;
@@ -322,6 +181,38 @@ export type Reconciliation = {
   /** Exact SQL that turns the actual state into the declared state. */
   statements: readonly string[];
 };
+
+function _getOrderedStatementsForAffectedObjects(
+  options: Readonly<{
+    affected: ReadonlyMap<string, PrivilegeObjectKey>;
+    declared: ReadonlyArray<Readonly<AclEntry>>;
+  }>,
+): string[] {
+  const { affected, declared } = options;
+  return KIND_ORDER.flatMap((kind) => {
+    return [...affected.values()]
+      .filter((key) => {
+        return key.kind === kind;
+      })
+      .sort((a, b) => {
+        return _getObjectKeyString(a).localeCompare(_getObjectKeyString(b));
+      })
+      .flatMap((key) => {
+        return getStatementsForObject({
+          key,
+          declaredForObject: declared.filter((entry) => {
+            return (
+              _getObjectKeyString({
+                kind: entry.kind,
+                object: entry.object,
+                column: entry.column,
+              }) === _getObjectKeyString(key)
+            );
+          }),
+        });
+      });
+  });
+}
 
 /**
  * Compares the privileges a database actually has against the privileges the
@@ -348,7 +239,7 @@ function reconcile(
     return !actualKeys.has(_getAclEntryKey(entry));
   });
 
-  const affected = new Map<string, ObjectKey>();
+  const affected = new Map<string, PrivilegeObjectKey>();
   [...surplus, ...missing].forEach((entry) => {
     const key = {
       kind: entry.kind,
@@ -358,28 +249,9 @@ function reconcile(
     affected.set(_getObjectKeyString(key), key);
   });
 
-  const statements = KIND_ORDER.flatMap((kind) => {
-    return [...affected.values()]
-      .filter((key) => {
-        return key.kind === kind;
-      })
-      .sort((a, b) => {
-        return _getObjectKeyString(a).localeCompare(_getObjectKeyString(b));
-      })
-      .flatMap((key) => {
-        return _getStatementsForObject({
-          key,
-          declaredForObject: declared.filter((entry) => {
-            return (
-              _getObjectKeyString({
-                kind: entry.kind,
-                object: entry.object,
-                column: entry.column,
-              }) === _getObjectKeyString(key)
-            );
-          }),
-        });
-      });
+  const statements = _getOrderedStatementsForAffectedObjects({
+    affected,
+    declared,
   });
 
   return { surplus, missing, statements };

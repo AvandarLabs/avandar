@@ -4,7 +4,10 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { ColumnNameHint } from "./ColumnNameHint";
 import { PiiHitBadges } from "./PiiHitBadges";
 import { RowValueList } from "./RowValueList";
-import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import type {
+  PiiDetectionResult,
+  PiiSeverity,
+} from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
 type Props = {
   /** PII findings driving the warning. */
@@ -23,25 +26,26 @@ type Props = {
   acknowledgeLabel: string;
 };
 
+function _getBadgeColor(severity: PiiSeverity): "red" | "yellow" | "neutral" {
+  if (severity === "critical") {
+    return "red";
+  }
+  return severity === "warning" ? "yellow" : "neutral";
+}
+
 /**
  * Renders the consent modal content for non-medical PII findings.
  * Returns the warning panel with details and acknowledgement controls.
  */
-export function PiiWarningPanel({
-  pii,
-  columnName,
-  previewValues,
-  piiAcknowledged,
-  onPiiAcknowledgedChange,
-  alertTitle,
-  acknowledgeLabel,
-}: Props): React.ReactNode {
+export function PiiWarningPanel(props: Props): React.ReactNode {
+  const { pii, onPiiAcknowledgedChange } = props;
+
   return (
     <>
       <Alert
         color={pii.severity === "critical" ? "red" : "yellow"}
         icon={<IconAlertTriangle size={18} />}
-        title={alertTitle}
+        title={props.alertTitle}
       >
         <Text size="sm">
           <Trans>
@@ -50,28 +54,18 @@ export function PiiWarningPanel({
           </Trans>
         </Text>
       </Alert>
-
-      <ColumnNameHint columnName={columnName} />
-
+      <ColumnNameHint columnName={props.columnName} />
       <PiiHitBadges
         label={<Trans>Detected:</Trans>}
         hits={pii.hits}
-        color={
-          pii.severity === "critical"
-            ? "red"
-            : pii.severity === "warning"
-              ? "yellow"
-              : "neutral"
-        }
+        color={_getBadgeColor(pii.severity)}
       />
-
-      <RowValueList values={previewValues} />
-
+      <RowValueList values={props.previewValues} />
       <Checkbox
-        label={acknowledgeLabel}
-        checked={piiAcknowledged}
-        onChange={(e) => {
-          return onPiiAcknowledgedChange(e.currentTarget.checked);
+        label={props.acknowledgeLabel}
+        checked={props.piiAcknowledged}
+        onChange={(event) => {
+          return onPiiAcknowledgedChange(event.currentTarget.checked);
         }}
       />
     </>

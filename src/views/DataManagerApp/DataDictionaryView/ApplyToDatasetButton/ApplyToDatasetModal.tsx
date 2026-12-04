@@ -1,14 +1,17 @@
 import { Modal } from "@avandar/ui";
 import { where } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Loader, Select, Stack } from "@mantine/core";
+import { Button, Group, Stack } from "@mantine/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
+import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { ApplyToDatasetSelect } from "@/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { EditableDatasetOption } from "@/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -41,7 +44,7 @@ function useOpenApplyFlow(
  * `isOpen`. The apply flow refuses any other dataset.
  */
 function useEditableDatasetOptions(isOpen: boolean): {
-  options: Array<{ value: Dataset.Id; label: string }>;
+  options: EditableDatasetOption[];
   isLoading: boolean;
 } {
   const workspace = useCurrentWorkspace();
@@ -49,53 +52,43 @@ function useEditableDatasetOptions(isOpen: boolean): {
     ...where("workspace_id", "eq", workspace.id),
     useQueryOptions: { enabled: isOpen },
   });
-  const [editableIds, isLoadingEditableIds] = DatasetClient.useGetEditableIds({
-    workspaceId: workspace.id,
-    useQueryOptions: { enabled: isOpen },
-  });
-  const editableIdSet = new Set(editableIds);
-  const options = (datasets ?? [])
-    .filter((dataset) => {
-      return editableIdSet.has(dataset.id);
-    })
-    .map((dataset) => {
-      return { value: dataset.id, label: dataset.name };
+  const [editableIds, isLoadingEditableIds, editableIdsQuery] =
+    DatasetClient.useGetEditableIds({
+      workspaceId: workspace.id,
+      useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, enabled: isOpen },
     });
-  return { options, isLoading: isLoadingDatasets || isLoadingEditableIds };
+  const isFetchingEditableIds =
+    isLoadingEditableIds || editableIdsQuery.isFetching;
+  const isLoading = isLoadingDatasets || isFetchingEditableIds;
+  const editableIdSet = new Set(editableIds);
+  const options = isLoading
+    ? []
+    : (datasets ?? [])
+        .filter((dataset) => {
+          return editableIdSet.has(dataset.id);
+        })
+        .map((dataset) => {
+          return { value: dataset.id, label: dataset.name };
+        });
+  return { options, isLoading };
 }
 
-/** A searchable list of the datasets the user can apply a dictionary to. */
-function DatasetSelect({
-  isOpen,
-  datasetId,
-  onChange,
-}: Readonly<{
-  isOpen: boolean;
-  datasetId: Dataset.Id | null;
-  onChange: (datasetId: Dataset.Id | null) => void;
-}>): ReactNode {
-  const { t } = useLingui();
+function useEditableDatasetSelection(isOpen: boolean): {
+  options: EditableDatasetOption[];
+  isLoading: boolean;
+  selectableDatasetId: Dataset.Id | undefined;
+  setSelectedDatasetId: (datasetId: Dataset.Id | undefined) => void;
+} {
   const { options, isLoading } = useEditableDatasetOptions(isOpen);
-  const emptyMessage =
-    options.length === 0
-      ? t`You can't edit any dataset in this workspace`
-      : t`No dataset has that name`;
-  return (
-    <Select
-      label={t`Dataset`}
-      data={options}
-      value={datasetId}
-      onChange={(value) => {
-        // The options' values are the datasets' ids.
-        onChange(value as Dataset.Id | null);
-      }}
-      searchable
-      disabled={isLoading}
-      placeholder={isLoading ? t`Loading datasets…` : undefined}
-      rightSection={isLoading ? <Loader size="xs" /> : undefined}
-      nothingFoundMessage={isLoading ? undefined : emptyMessage}
-    />
-  );
+  const [selectedDatasetId, setSelectedDatasetId] = useState<
+    Dataset.Id | undefined
+  >(undefined);
+  const selectableDatasetId = isLoading
+    ? undefined
+    : options.find((option) => {
+        return option.value === selectedDatasetId;
+      })?.value;
+  return { options, isLoading, selectableDatasetId, setSelectedDatasetId };
 }
 
 /**
@@ -109,7 +102,8 @@ export function ApplyToDatasetModal({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const openApplyFlow = useOpenApplyFlow(dictionary.id);
-  const [datasetId, setDatasetId] = useState<Dataset.Id | null>(null);
+  const { options, isLoading, selectableDatasetId, setSelectedDatasetId } =
+    useEditableDatasetSelection(isOpen);
   const dictionaryName = dictionary.name;
   return (
     <Modal
@@ -118,20 +112,21 @@ export function ApplyToDatasetModal({
       title={t`Apply ${dictionaryName} to a dataset`}
     >
       <Stack gap="md">
-        <DatasetSelect
-          isOpen={isOpen}
-          datasetId={datasetId}
-          onChange={setDatasetId}
+        <ApplyToDatasetSelect
+          options={options}
+          isLoading={isLoading}
+          datasetId={selectableDatasetId}
+          onChange={setSelectedDatasetId}
         />
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={onClose}>
             <Trans>Cancel</Trans>
           </Button>
           <Button
-            disabled={!datasetId}
+            disabled={selectableDatasetId === undefined}
             onClick={() => {
-              if (datasetId) {
-                openApplyFlow(datasetId);
+              if (selectableDatasetId !== undefined) {
+                openApplyFlow(selectableDatasetId);
               }
             }}
           >

@@ -1,12 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useState } from "react";
-import { BiasNudgePanel } from "./BiasNudgePanel";
-import { CleanPanel } from "./CleanPanel";
-import { CompositePanel } from "./CompositePanel";
 import { ConsentActions } from "./ConsentActions";
-import { MedicalStrictPanel } from "./MedicalStrictPanel";
-import { PiiWarningPanel } from "./PiiWarningPanel";
+import { ConsentModalPanel } from "./ConsentModalPanel";
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
@@ -52,27 +48,16 @@ const MAX_PREVIEW_VALUES = 6;
  * medical confirmation phrase) and the per-mode send gating, then delegates
  * each mode's presentation to a dedicated panel plus the shared action bar.
  */
-export function ConsentModal({
-  mode,
-  pii,
-  bias,
-  userText,
-  sampleValues,
-  totalCount,
-  columnName,
-  onClose,
-}: Props): React.ReactNode {
+export function ConsentModal(props: Props): React.ReactNode {
+  const { mode, sampleValues, bias, onClose } = props;
   const { t } = useLingui();
   const [piiAcknowledged, setPiiAcknowledged] = useState(false);
   const [confirmationPhrase, setConfirmationPhrase] = useState("");
-
   const previewValues = sampleValues
     ? sampleValues.slice(0, MAX_PREVIEW_VALUES)
     : [];
-
   const medicalPhraseOk =
     confirmationPhrase.trim().toUpperCase() === MEDICAL_CONFIRMATION_PHRASE;
-
   // Send button is disabled until all gates pass for the current mode.
   const sendDisabled =
     (mode === "pii_warning" && !piiAcknowledged) ||
@@ -81,64 +66,20 @@ export function ConsentModal({
 
   return (
     <Stack gap="md">
-      {mode === "clean" ? (
-        <CleanPanel
-          totalCount={totalCount}
-          sampleValues={sampleValues}
-          columnName={columnName}
-          previewValues={previewValues}
-        />
-      ) : null}
-
-      {mode === "pii_warning" && pii ? (
-        <PiiWarningPanel
-          pii={pii}
-          columnName={columnName}
-          previewValues={previewValues}
-          piiAcknowledged={piiAcknowledged}
-          onPiiAcknowledgedChange={setPiiAcknowledged}
-          alertTitle={t`Personal data detected`}
-          acknowledgeLabel={t`I understand this data will be sent to the AI provider`}
-        />
-      ) : null}
-
-      {mode === "medical_strict" && pii ? (
-        <MedicalStrictPanel
-          pii={pii}
-          columnName={columnName}
-          previewValues={previewValues}
-          confirmationTarget={MEDICAL_CONFIRMATION_PHRASE}
-          confirmationPhrase={confirmationPhrase}
-          onConfirmationPhraseChange={setConfirmationPhrase}
-          piiAcknowledged={piiAcknowledged}
-          onPiiAcknowledgedChange={setPiiAcknowledged}
-          alertTitle={t`Health information detected`}
-          phraseAriaLabel={t`Type the confirmation phrase`}
-          acknowledgeLabel={t`I have legal authority to share this data with the AI provider`}
-        />
-      ) : null}
-
-      {mode === "composite" && pii && bias && bias.length > 0 ? (
-        <CompositePanel
-          pii={pii}
-          bias={bias}
-          columnName={columnName}
-          previewValues={previewValues}
-          piiAcknowledged={piiAcknowledged}
-          onPiiAcknowledgedChange={setPiiAcknowledged}
-          alertTitle={t`Personal data + biased framing detected`}
-          acknowledgeLabel={t`I understand this data will be sent to the AI provider`}
-        />
-      ) : null}
-
-      {mode === "bias_nudge" && bias && bias.length > 0 ? (
-        <BiasNudgePanel
-          bias={bias}
-          userText={userText}
-          alertTitle={t`Consider rephrasing`}
-        />
-      ) : null}
-
+      <ConsentModalPanel
+        mode={mode}
+        pii={props.pii}
+        bias={bias}
+        userText={props.userText}
+        sampleValues={sampleValues}
+        previewValues={previewValues}
+        totalCount={props.totalCount}
+        columnName={props.columnName}
+        piiAcknowledged={piiAcknowledged}
+        onPiiAcknowledgedChange={setPiiAcknowledged}
+        confirmationPhrase={confirmationPhrase}
+        onConfirmationPhraseChange={setConfirmationPhrase}
+      />
       <ConsentActions
         mode={mode}
         bias={bias}

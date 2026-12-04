@@ -15,12 +15,12 @@ import type { ReactNode } from "react";
 type Props = { app: GisAppState; actions: GisAppLayerActions };
 
 function _leaveLayerSettings(app: GisAppState): void {
-  const next = stepLayerPanelBack(app.inspectorView);
-  if (next.page === "list") {
+  const backTarget = stepLayerPanelBack(app.inspectorView);
+  if (backTarget.page === "list") {
     app.closeLayerSettings();
     return;
   }
-  app.onInspectorViewChange(next.inspectorView);
+  app.onInspectorViewChange(backTarget.inspectorView);
 }
 
 function _backButton(app: GisAppState, backLabel: string): ReactNode {
