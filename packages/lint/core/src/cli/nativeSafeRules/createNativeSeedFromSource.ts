@@ -114,6 +114,12 @@ function _avandarHandlerSeed() { const handleClick = 1; return handleClick; }
 const LOOP_SEED: string = `
 for (const _avandarLoopItem of [1]) { console.log(_avandarLoopItem); }
 `;
+const EARLY_EXIT_SEED: string = `
+function _avandarEarlyExitSeed(items) {
+  for (const item of items) { if (item) { return true; } }
+  return false;
+}
+`;
 const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
 const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
 const FUNCTION_STYLE_SEED: string = `
@@ -224,6 +230,7 @@ function _getGuidedSeedSections({
     ["vague-bindings", IDENTIFIER_SEED],
     ["handle-prefixed-declarations", HANDLER_SEED],
     ["collection-loops", LOOP_SEED],
+    ["early-exit-loops", EARLY_EXIT_SEED],
     ["unconstrained-classes", CLASS_SEED],
     ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],

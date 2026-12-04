@@ -37,6 +37,7 @@ A rule page states, in this order:
 | --- | --- |
 | [class-declarations](class-declarations.md) | avlint-ts-041 |
 | [component-props-name](component-props-name.md) | avlint-ts-010 |
+| [early-exit-loops](early-exit-loops.md) | avlint-common-009 |
 | [error-class-suffix](error-class-suffix.md) | avlint-ts-017 |
 | [explicit-any](explicit-any.md) | avlint-ts-025 |
 | [file-length](file-length.md) | avlint-common-007 |

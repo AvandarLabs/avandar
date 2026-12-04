@@ -168,6 +168,7 @@
           }
         ],
         "avandar/collection-loops": "error",
+        "avandar/early-exit-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
         "avandar/handler-names": "error",

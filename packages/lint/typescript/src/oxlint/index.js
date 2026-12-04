@@ -2,6 +2,7 @@ import { eslintCompatPlugin } from "@oxlint/plugins";
 import { classDeclarations } from "./rules/class-declarations.js";
 import { collectionLoops } from "./rules/collection-loops.js";
 import { componentPropsName } from "./rules/component-props-name.js";
+import { earlyExitLoops } from "./rules/early-exit-loops.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
 import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
@@ -45,6 +46,7 @@ const plugin = eslintCompatPlugin({
     "test-dom-environment-directive": testDomEnvironmentDirective,
     "function-length": functionLength,
     "collection-loops": collectionLoops,
+    "early-exit-loops": earlyExitLoops,
     "class-declarations": classDeclarations,
     "identifier-names": identifierNames,
     "handler-names": handlerNames,

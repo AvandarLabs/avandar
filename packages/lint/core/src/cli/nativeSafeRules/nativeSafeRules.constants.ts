@@ -31,6 +31,7 @@ export const CAPABILITIES = [
   ["avlint-common-007", "hard-line-limit", "eslint-js/max-lines"],
   ["avlint-common-008", "vague-bindings", "identifier-names"],
   ["avlint-common-009", "collection-loops", "collection-loops"],
+  ["avlint-common-009", "early-exit-loops", "early-exit-loops"],
   ["avlint-common-010", "assertion-free-tests", "expect-expect"],
   ["avlint-ts-020", "default-exports", "no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "handler-names"],

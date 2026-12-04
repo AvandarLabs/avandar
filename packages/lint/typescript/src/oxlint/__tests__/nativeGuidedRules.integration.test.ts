@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createEarlyExitLoopFixtures } from "./nativeGuidedEarlyExit.fixtures";
 import {
   createCustomRuleFixtures,
   createDefaultExportFixtures,
@@ -115,6 +116,7 @@ const FIXTURES: readonly GuidedFixture[] = [
   },
   { path: "src/shortFunction.ts", source: _buildFunctionSource(45), codes: [] },
   ...createCustomRuleFixtures(),
+  ...createEarlyExitLoopFixtures(),
   {
     path: "src/longDescribe.test.ts",
     source: _buildLongDescribeSource(60),

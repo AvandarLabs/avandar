@@ -18,6 +18,7 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-common-007", "hard-line-limit", "eslint-js/max-lines"],
   ["avlint-common-008", "vague-bindings", "avandar/identifier-names"],
   ["avlint-common-009", "collection-loops", "avandar/collection-loops"],
+  ["avlint-common-009", "early-exit-loops", "avandar/early-exit-loops"],
   ["avlint-ts-020", "default-exports", "import/no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "avandar/handler-names"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],

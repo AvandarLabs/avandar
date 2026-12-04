@@ -5,6 +5,9 @@ collection: a `for...of` loop, a `for...in` loop, or an index `for` loop over
 a `.length`. Collections are iterated with array methods, and a loop is kept
 only when it needs semantics an array method does not give, with a reasoned
 disable that says which. It reports each loop once, at the loop, with no fix.
+Early-exit loops that `find`, `findIndex`, `some` or `every` expresses are
+reported separately by [`avandar/early-exit-loops`](early-exit-loops.md),
+which a `collection-loops` disable does not hide.
 
 ```text
 avlint-common-009: Iterate collections with array methods such as `map`,

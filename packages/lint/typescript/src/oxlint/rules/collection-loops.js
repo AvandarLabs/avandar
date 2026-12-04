@@ -1,5 +1,6 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { FUNCTION_TYPES, getIndexWalkName } from "./loopShapes.js";
 import { findVariableFromIdentifier } from "./scopeLookup.js";
 
 const RULE_ID = "avlint-common-009";
@@ -8,72 +9,6 @@ const LOOP_KINDS = {
   ForInStatement: "`for...in`",
   ForStatement: "index `for`",
 };
-const FUNCTION_TYPES = new Set([
-  "FunctionDeclaration",
-  "FunctionExpression",
-  "ArrowFunctionExpression",
-]);
-
-function _isLiteral(node, raw) {
-  return node?.type === "Literal" && node.raw === raw;
-}
-
-function _isIdentifierNamed(node, name) {
-  return node?.type === "Identifier" && node.name === name;
-}
-
-/** Reads the index name of a `let i = 0`-style single-declarator init. */
-function _getZeroInitName(init) {
-  const declarator =
-    init?.type === "VariableDeclaration" && init.declarations.length === 1
-      ? init.declarations[0]
-      : undefined;
-  return declarator?.id.type === "Identifier" &&
-    _isLiteral(declarator.init, "0")
-    ? declarator.id.name
-    : undefined;
-}
-
-/** Matches exactly `index < <expression>.length`. */
-function _isLengthTest(test, name) {
-  return (
-    test?.type === "BinaryExpression" &&
-    test.operator === "<" &&
-    _isIdentifierNamed(test.left, name) &&
-    test.right.type === "MemberExpression" &&
-    !test.right.computed &&
-    !test.right.optional &&
-    _isIdentifierNamed(test.right.property, "length")
-  );
-}
-
-/** Matches `index++`, `++index` and `index += 1`. */
-function _isUnitStep(update, name) {
-  if (update?.type === "UpdateExpression") {
-    return (
-      update.operator === "++" && _isIdentifierNamed(update.argument, name)
-    );
-  }
-  return (
-    update?.type === "AssignmentExpression" &&
-    update.operator === "+=" &&
-    _isIdentifierNamed(update.left, name) &&
-    _isLiteral(update.right, "1")
-  );
-}
-
-/**
- * Returns the index name of a plain zero-based, unit-step `for` walk over a
- * `.length`, or `undefined` for any other `for` shape.
- */
-function _getIndexWalkName(loop) {
-  const name = _getZeroInitName(loop.init);
-  return name &&
-    _isLengthTest(loop.test, name) &&
-    _isUnitStep(loop.update, name)
-    ? name
-    : undefined;
-}
 
 /**
  * Visits each loop that encloses `node` within the same function, passing
@@ -136,7 +71,7 @@ function _getPatternIdentifiers(pattern) {
  * index walk `loop`, rather than a binding that shadows it.
  */
 function _writesLoopIndex(sourceCode, loop, identifier) {
-  if (_getIndexWalkName(loop) !== identifier.name) {
+  if (getIndexWalkName(loop) !== identifier.name) {
     return false;
   }
   const [indexVariable] = sourceCode.getDeclaredVariables(
@@ -240,7 +175,7 @@ export const collectionLoops = {
       },
       "ForInStatement:exit": reportUnlessExempt,
       "ForStatement:exit": (node) => {
-        if (_getIndexWalkName(node)) {
+        if (getIndexWalkName(node)) {
           reportUnlessExempt(node);
         }
       },
