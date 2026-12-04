@@ -1,3 +1,5 @@
+import { createNamingFixtures } from "./nativeGuidedNaming.fixtures";
+
 /** A file linted under the root configuration and the codes it must get. */
 export type GuidedFixture = Readonly<{
   path: string;
@@ -345,5 +347,17 @@ export function createClassDeclarationFixtures(): GuidedFixture[] {
       ].join("\n"),
       codes: [],
     },
+  ];
+}
+
+/**
+ * Builds the TypeScript and TSX fixtures for every custom `avandar/*` rule
+ * the root configuration enables.
+ */
+export function createCustomRuleFixtures(): GuidedFixture[] {
+  return [
+    ...createCollectionLoopFixtures(),
+    ...createClassDeclarationFixtures(),
+    ...createNamingFixtures(),
   ];
 }

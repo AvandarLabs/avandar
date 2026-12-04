@@ -10,10 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  createClassDeclarationFixtures,
-  createCollectionLoopFixtures,
-} from "./nativeGuidedRules.fixtures";
+import { createCustomRuleFixtures } from "./nativeGuidedRules.fixtures";
 import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
 
 type OxlintJsonOutput = {
@@ -123,8 +120,7 @@ const FIXTURES: readonly GuidedFixture[] = [
     codes: ["avandar(function-length)"],
   },
   { path: "src/shortFunction.ts", source: _buildFunctionSource(45), codes: [] },
-  ...createCollectionLoopFixtures(),
-  ...createClassDeclarationFixtures(),
+  ...createCustomRuleFixtures(),
   {
     path: "src/longDescribe.test.ts",
     source: _buildLongDescribeSource(60),

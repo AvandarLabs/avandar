@@ -6,6 +6,8 @@ import { errorClassSuffix } from "./rules/error-class-suffix.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
 import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
 import { functionLength } from "./rules/function-length.js";
+import { handlerNames } from "./rules/handler-names.js";
+import { identifierNames } from "./rules/identifier-names.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
@@ -43,6 +45,8 @@ const plugin = eslintCompatPlugin({
     "function-length": functionLength,
     "collection-loops": collectionLoops,
     "class-declarations": classDeclarations,
+    "identifier-names": identifierNames,
+    "handler-names": handlerNames,
   },
 });
 export default plugin;

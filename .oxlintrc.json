@@ -156,6 +156,8 @@
         "avandar/collection-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
+        "avandar/handler-names": "error",
+        "avandar/identifier-names": "error",
         "avandar/single-line-short-jsdoc": "error",
         "constructor-super": "off",
         "for-direction": "error",
