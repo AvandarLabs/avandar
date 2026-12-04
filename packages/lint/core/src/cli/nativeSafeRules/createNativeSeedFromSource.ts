@@ -98,7 +98,87 @@ const TYPE_EXPORT_SEED: string =
   "\ntype _AvandarSeedShape = { name: string };\nexport { _AvandarSeedShape };\n";
 const LITERAL_SEED: string =
   '\nconst _avandarSeedLiteral = "coverage" as "coverage";\nconst _avandarSeedNumber: number = 1;\nconst _avandarSeedCopy = _avandarSeedNumber as number;\n';
-function _getSeedSections(path: string): Array<[string, string]> {
+const FUNCTION_LENGTH_SEED: string = `
+function _avandarFunctionLengthSeed() {
+${Array.from({ length: 46 }, (_value, index) => {
+  return `  console.log(${index});`;
+}).join("\n")}
+}
+`;
+const IDENTIFIER_SEED: string = `
+function _avandarIdentifierSeed() { const next = 1; return next; }
+`;
+const HANDLER_SEED: string = `
+function _avandarHandlerSeed() { const handleClick = 1; return handleClick; }
+`;
+const LOOP_SEED: string = `
+for (const _avandarLoopItem of [1]) { console.log(_avandarLoopItem); }
+`;
+const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
+const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
+const FUNCTION_STYLE_SEED: string = `
+const _avandarFunctionStyleSeed = function () { return 1; };
+`;
+const TEST_SEED: string = `
+it("avandar seed", () => {});
+test("avandar seed", () => {});
+`;
+// Arrow components without JSX keep the single-component props witness valid.
+const COMPONENTS_SEED: string = `
+const AvandarSeedPanel = () => { return null; };
+const AvandarSeedBadge = () => { return null; };
+`;
+const INTERFACE_SEED: string =
+  "\ninterface AvandarSeedInterface { name: string }\n";
+const ANY_SEED: string = "\nlet _avandarAnySeed: any;\n";
+const BOUNDARY_SEED: string = `
+export function _avandarBoundarySeed(value: number) { return value; }
+`;
+const LINE_LIMIT_SEED: string = "\n".repeat(501);
+// A second default export or one beside `export =` stops the whole file from
+// linting, so sources that may already have one get no default witness.
+const DEFAULT_EXPORT_PATTERN: RegExp =
+  /\bexport\s+default\b|\bexport\s*=|\bexport\s*(?:type\s*)?\{[^}]*\bdefault\b/;
+
+/**
+ * Witnesses for the guided rules. The trailing line-limit padding must stay
+ * last, since Oxlint reports file length at the end of the file.
+ */
+function _getGuidedSeedSections({
+  path,
+  source,
+}: Readonly<{ path: string; source: string }>): Array<
+  readonly [string, string]
+> {
+  return [
+    ["long-functions", FUNCTION_LENGTH_SEED],
+    ["vague-bindings", IDENTIFIER_SEED],
+    ["handle-prefixed-declarations", HANDLER_SEED],
+    ["collection-loops", LOOP_SEED],
+    ["unconstrained-classes", CLASS_SEED],
+    ...(DEFAULT_EXPORT_PATTERN.test(source)
+      ? []
+      : ([["default-exports", DEFAULT_EXPORT_SEED]] as const)),
+    ["function-expression-bindings", FUNCTION_STYLE_SEED],
+    ["assertion-free-tests", TEST_SEED],
+    ...(/\.[jt]sx$/.test(path)
+      ? ([["multiple-components", COMPONENTS_SEED]] as const)
+      : []),
+    ...(/\.[cm]?tsx?$/.test(path)
+      ? ([
+          ["object-interfaces", INTERFACE_SEED],
+          ["explicit-any", ANY_SEED],
+          ["missing-boundary-return-types", BOUNDARY_SEED],
+        ] as const)
+      : []),
+    ["line-limits", LINE_LIMIT_SEED],
+  ];
+}
+
+function _getSeedSections({
+  path,
+  source,
+}: Readonly<{ path: string; source: string }>): Array<[string, string]> {
   // Keep the witness first. Only original AST module markers qualify.
   const sections: Array<readonly [string, string]> = [
     ["module-context", MODULE_CONTEXT_SEED],
@@ -130,6 +210,7 @@ function _getSeedSections(path: string): Array<[string, string]> {
     ...(/\.jsx$/.test(path)
       ? ([["boolean-jsx-children", JSX_SEED]] as const)
       : []),
+    ..._getGuidedSeedSections({ path, source }),
   ];
   return sections.map(([capability, seed]) => {
     return [capability, seed];
@@ -153,7 +234,7 @@ export function createNativeSeedFromSource({
   }
   let offset = Buffer.byteLength(source);
   const capabilityRanges: Proof["capabilityRanges"] = {};
-  const seed = _getSeedSections(path)
+  const seed = _getSeedSections({ path, source })
     .map(([capability, originalText]) => {
       const text = originalText
         .replaceAll("avandar", `avandarCoverage${markerIndex}`)

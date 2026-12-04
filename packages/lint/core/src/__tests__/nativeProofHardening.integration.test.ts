@@ -36,7 +36,38 @@ it("accepts canonical pinned-engine diagnostics inside exact Unicode byte ranges
     "avlint-ts-012:literal-property-equality",
     "avlint-ts-013:fresh-data-object",
     "avlint-ts-014:optional-parameter-candidates",
+    "avlint-common-006:long-functions",
+    "avlint-common-007:soft-line-limit",
+    "avlint-common-007:hard-line-limit",
+    "avlint-ts-020:default-exports",
+    "avlint-common-008:vague-bindings",
+    "avlint-ts-021:handle-prefixed-declarations",
+    "avlint-ts-023:function-expression-bindings",
+    "avlint-ts-024:object-interfaces",
+    "avlint-ts-025:explicit-any",
+    "avlint-ts-030:missing-boundary-return-types",
+    "avlint-common-009:collection-loops",
+    "avlint-ts-033:multiple-components",
+    "avlint-ts-041:unconstrained-classes",
   ]);
+});
+
+/** Oxlint reports the 400-line limit as a zero-length span at end of file. */
+it("rejects zero length labels except the end-of-file line limit anchor", async () => {
+  const result = await _coverage({
+    directory: _repository(
+      "output.diagnostics.forEach(diagnostic => { diagnostic.labels.forEach(label => { label.span.length = 0; }); });",
+    ),
+  });
+  expect(
+    result.outcomes
+      .filter((entry: { state: string }) => {
+        return entry.state === "enforced";
+      })
+      .map((entry: { ruleId: string; capability: string }) => {
+        return `${entry.ruleId}:${entry.capability}`;
+      }),
+  ).toEqual(["avlint-common-007:soft-line-limit"]);
 });
 
 it("does not own another invocation's temporary mirror", async () => {
@@ -83,10 +114,6 @@ it.each([
   [
     "range crossing label",
     "output.diagnostics.forEach(diagnostic => { diagnostic.labels.forEach(label => { label.span.length = 1000000; }); });",
-  ],
-  [
-    "zero length label",
-    "output.diagnostics.forEach(diagnostic => { diagnostic.labels.forEach(label => { label.span.length = 0; }); });",
   ],
   [
     "warning-only evidence",

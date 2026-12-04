@@ -26,9 +26,30 @@ export const CAPABILITIES = [
     "optional-parameter-candidates",
     "optional-array-candidates",
   ],
+  ["avlint-common-006", "long-functions", "function-length"],
+  ["avlint-common-007", "soft-line-limit", "max-lines"],
+  ["avlint-common-007", "hard-line-limit", "eslint-js/max-lines"],
+  ["avlint-common-008", "vague-bindings", "identifier-names"],
+  ["avlint-common-009", "collection-loops", "collection-loops"],
+  ["avlint-common-010", "assertion-free-tests", "expect-expect"],
+  ["avlint-ts-020", "default-exports", "no-default-export"],
+  ["avlint-ts-021", "handle-prefixed-declarations", "handler-names"],
+  ["avlint-ts-023", "function-expression-bindings", "func-style"],
+  ["avlint-ts-024", "object-interfaces", "object-type-style"],
+  ["avlint-ts-025", "explicit-any", "no-explicit-any"],
+  [
+    "avlint-ts-030",
+    "missing-boundary-return-types",
+    "explicit-module-boundary-types",
+  ],
+  ["avlint-ts-033", "multiple-components", "no-multi-comp"],
+  ["avlint-ts-041", "unconstrained-classes", "class-declarations"],
 ] as const;
-/** Capabilities that require the custom native plugin. */
-export const CUSTOM_RULE_IDS: readonly string[] = [
+/**
+ * Custom safe-fix capabilities whose fixers handle only some syntax shapes,
+ * so other shapes stay in fallback review.
+ */
+export const SHAPE_LIMITED_RULE_IDS: readonly string[] = [
   "avlint-common-001",
   "avlint-common-002",
   "avlint-ts-006",
@@ -41,6 +62,59 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-ts-013",
   "avlint-ts-014",
 ];
+/** Capabilities that require the custom native plugin. */
+export const CUSTOM_RULE_IDS: readonly string[] = [
+  ...SHAPE_LIMITED_RULE_IDS,
+  "avlint-common-006",
+  "avlint-common-008",
+  "avlint-common-009",
+  "avlint-ts-021",
+  "avlint-ts-024",
+  "avlint-ts-041",
+];
+/**
+ * Parts of a catalog requirement that no configured rule checks. Each stays
+ * in fallback review with its recovery.
+ */
+export const UNCHECKED_CAPABILITIES = [
+  [
+    "avlint-common-010",
+    "closed-tautologies",
+    "Run fallback review for closed tautologies such as `expect(true).toBe(true)`. `vitest/expect-expect` only finds tests without an assertion.",
+  ],
+  [
+    "avlint-ts-033",
+    "jsx-render-helpers",
+    "Run fallback review for JSX-only render helpers. `react/no-multi-comp` counts only components.",
+  ],
+] as const;
+/**
+ * File-length capabilities and the shared trailing witness that proves them.
+ * Oxlint anchors file-length diagnostics at the end of the file, so the span
+ * must end on the witness's last line, after the final newline or before it.
+ * The 400-line diagnostic is a zero-length span there.
+ */
+export const END_ANCHORED_RANGES: Record<string, string> = {
+  "soft-line-limit": "line-limits",
+  "hard-line-limit": "line-limits",
+};
+/**
+ * Capabilities whose witness holds several violations that must each be
+ * reported. Assertion-free tests seed both `it` and `test`, so a file that
+ * binds either name to a non-Vitest runner, such as a Playwright spec, stays
+ * in fallback.
+ */
+export const MINIMUM_DIAGNOSTIC_COUNTS: Record<string, number> = {
+  "assertion-free-tests": 2,
+};
+/**
+ * Recoveries for capabilities whose witness can go unreported for a reason
+ * other than a disabled rule.
+ */
+export const UNDIAGNOSED_RECOVERIES: Record<string, string> = {
+  "assertion-free-tests":
+    "Run fallback review for assertion-free tests. `vitest/expect-expect` runs only on `*.test.*` and `*.spec.*` files and checks only Vitest tests, so a Playwright spec stays in review. Enable it for this path if this file holds Vitest tests.",
+};
 /** Capabilities whose native seeds support JavaScript. */
 export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-001",
@@ -53,6 +127,16 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-012",
   "avlint-ts-013",
   "avlint-ts-014",
+  "avlint-common-006",
+  "avlint-common-007",
+  "avlint-common-008",
+  "avlint-common-009",
+  "avlint-common-010",
+  "avlint-ts-020",
+  "avlint-ts-021",
+  "avlint-ts-023",
+  "avlint-ts-033",
+  "avlint-ts-041",
 ];
 /** Native diagnostic codes indexed by their configured rule names. */
 export const NATIVE_CODES: Record<string, string> = {
@@ -60,6 +144,15 @@ export const NATIVE_CODES: Record<string, string> = {
   "consistent-type-imports": "typescript(consistent-type-imports)",
   "consistent-type-exports": "typescript(consistent-type-exports)",
   "prefer-as-const": "typescript(prefer-as-const)",
+  "max-lines": "eslint(max-lines)",
+  "eslint-js/max-lines": "eslint-js(max-lines)",
+  "expect-expect": "vitest(expect-expect)",
+  "no-default-export": "import(no-default-export)",
+  "func-style": "eslint(func-style)",
+  "no-explicit-any": "typescript(no-explicit-any)",
+  "explicit-module-boundary-types":
+    "typescript(explicit-module-boundary-types)",
+  "no-multi-comp": "react(no-multi-comp)",
 };
 /** Neutral evidence used when a native capability has not been proven. */
 export const UNPROVEN: CoverageEvidence = {

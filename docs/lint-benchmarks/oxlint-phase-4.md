@@ -22,6 +22,7 @@ copied here from its JSON output.
 | ava-727-naming-rules | 16464 | 11308 | 11323 | 11345 | 11000 | 10308 | 11308 | 0, 0, 0, 0, 0, 0 |
 | ava-727-object-type-style | 16050 | 11320 | 10223 | 10494 | 10338 | 11235 | 10494 | 0, 0, 0, 0, 0, 0 |
 | ava-727-disable-reasons | 17710 | 11534 | 10407 | 10586 | 10533 | 10330 | 10533 | 0, 0, 0, 0, 0, 0 |
+| ava-727-complete | 17352 | 11396 | 10490 | 10295 | 10427 | 10266 | 10427 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -86,3 +87,11 @@ The batch adds a `ruleNames` option to `avandar/require-disable-reason` so
 disables of the built-in guided rules need a reason too. Against
 `ava-727-object-type-style` at 10,494 ms, `ava-727-disable-reasons` adds
 39 ms (0.4 percent), within the stop rule.
+
+## Catalog coverage batch
+
+The batch marks the guided rules covered in the catalog and changes no lint
+configuration. Against `ava-727-disable-reasons` at 10,533 ms,
+`ava-727-complete` is 106 ms faster, which is run-to-run noise and within the
+stop rule. Against `phase-4-diagnostic-contract` at 9,610 ms, the guided rules
+add 817 ms (8.5 percent) in total.
