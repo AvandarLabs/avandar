@@ -1,6 +1,6 @@
 import {
   buildMissingDisableReasonMessageFromRuleNames,
-  getAvandarRulesMissingDisableReasonFromComment,
+  getRulesMissingDisableReasonFromComment,
   REQUIRE_DISABLE_REASON_DOCUMENTATION_URL,
 } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
@@ -36,7 +36,7 @@ export const requireDisableReason = {
   },
   createOnce: (context) => {
     const checkComment = (comment) => {
-      const ruleNames = getAvandarRulesMissingDisableReasonFromComment({
+      const ruleNames = getRulesMissingDisableReasonFromComment({
         comment: comment.value,
         engine: "native",
         ruleNames: context.options[0]?.ruleNames ?? [],

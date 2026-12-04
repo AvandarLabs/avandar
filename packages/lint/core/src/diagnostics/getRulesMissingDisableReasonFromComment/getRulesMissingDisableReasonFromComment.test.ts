@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getAvandarRulesMissingDisableReasonFromComment } from "./getAvandarRulesMissingDisableReasonFromComment";
+import {
+  getAvandarRulesMissingDisableReasonFromComment,
+  getRulesMissingDisableReasonFromComment,
+} from "./getRulesMissingDisableReasonFromComment";
 
-describe("getAvandarRulesMissingDisableReasonFromComment", () => {
+describe("getRulesMissingDisableReasonFromComment", () => {
   it.each([
     " oxlint-disable-next-line avandar/error-class-suffix",
     " eslint-disable-line avandar/error-class-suffix ",
@@ -14,7 +17,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     "\n  eslint-disable avandar/error-class-suffix\n  --\n",
   ])("reports a native disable without a meaningful reason: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment,
         engine: "native",
       }),
@@ -37,7 +40,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     " stylelint-disable avandar/canonical-block-comments",
   ])("accepts a comment that needs no reason or has one: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment,
         engine: "native",
       }),
@@ -49,7 +52,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     " eslint-disable avandar/error-class-suffix--no separator space",
   ])("names only the rule when a separator is malformed: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment,
         engine: "native",
       }),
@@ -58,7 +61,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
 
   it("splits native rule names on spaces as well as commas", () => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment:
           " oxlint-disable-next-line no-console avandar/error-class-suffix",
         engine: "native",
@@ -68,7 +71,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
 
   it("ignores rule names that only match the namespace case-insensitively", () => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment: " eslint-disable AVANDAR/error-class-suffix",
         engine: "native",
       }),
@@ -77,7 +80,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
 
   it("returns only the Avandar rules from a mixed rule list", () => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment:
           " eslint-disable no-console, avandar/error-class-suffix,\n  avandar/private-helper-prefix",
         engine: "native",
@@ -100,7 +103,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     "reports the rule only for a Stylelint disable without a meaningful reason: %j",
     (comment, isMissing) => {
       expect(
-        getAvandarRulesMissingDisableReasonFromComment({
+        getRulesMissingDisableReasonFromComment({
           comment,
           engine: "css",
         }),
@@ -109,7 +112,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
   );
 });
 
-describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => {
+describe("getRulesMissingDisableReasonFromComment with ruleNames", () => {
   const ruleNames = [
     "max-lines",
     "eslint-js/max-lines",
@@ -122,7 +125,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => 
   ];
 
   function _getNativeRules(comment: string): string[] {
-    return getAvandarRulesMissingDisableReasonFromComment({
+    return getRulesMissingDisableReasonFromComment({
       comment,
       engine: "native",
       ruleNames,
@@ -177,7 +180,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => 
   it("matches a JavaScript plugin rule only by its exact name", () => {
     const pluginRuleNames = ["eslint-js/max-lines"];
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment: " oxlint-disable max-lines, eslint/max-lines",
         engine: "native",
         ruleNames: pluginRuleNames,
@@ -195,7 +198,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => 
 
   it("checks only Avandar rules without the option", () => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({
+      getRulesMissingDisableReasonFromComment({
         comment: " oxlint-disable-next-line typescript/no-explicit-any",
         engine: "native",
       }),
@@ -216,7 +219,7 @@ describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => 
     "reports a listed Stylelint rule only by its exact name: %j",
     (comment, expectedRuleNames) => {
       expect(
-        getAvandarRulesMissingDisableReasonFromComment({
+        getRulesMissingDisableReasonFromComment({
           comment,
           engine: "css",
           ruleNames: ["color-named"],
@@ -224,4 +227,18 @@ describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => 
       ).toEqual(expectedRuleNames);
     },
   );
+});
+
+it("keeps the deprecated Avandar-only name as an alias", () => {
+  const options = {
+    comment: " oxlint-disable-next-line typescript/no-explicit-any",
+    engine: "native" as const,
+    ruleNames: ["typescript/no-explicit-any"],
+  };
+  expect(getAvandarRulesMissingDisableReasonFromComment(options)).toEqual(
+    getRulesMissingDisableReasonFromComment(options),
+  );
+  expect(getAvandarRulesMissingDisableReasonFromComment(options)).toEqual([
+    "typescript/no-explicit-any",
+  ]);
 });

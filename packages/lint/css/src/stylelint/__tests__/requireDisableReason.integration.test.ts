@@ -15,7 +15,7 @@ async function _getReports(code: string): Promise<string[]> {
 }
 
 function _buildMessage(rules: string): string {
-  return `avlint-common-025: Avandar rule disables need a reason. This disable of ${rules} gives none. Add \` -- <why this exception is valid>\` after the rule names. (${RULE})`;
+  return `avlint-common-025: Rule disables need a reason. This disable of ${rules} gives none. Add \` -- <why this exception is valid>\` after the rule names. (${RULE})`;
 }
 
 it.each([
@@ -99,6 +99,21 @@ describe("ruleNames option", () => {
     expect(await _getReports("/* stylelint-disable color-named */\n")).toEqual(
       [],
     );
+  });
+
+  it("reads a single ruleNames string as a list of one name", async () => {
+    const result = await stylelint.lint({
+      code: "/* stylelint-disable color-named */\n",
+      config: {
+        plugins,
+        rules: { [RULE]: [true, { ruleNames: "color-named" }] },
+      },
+    });
+    expect(
+      result.results[0]!.warnings.map(({ line, rule, text }) => {
+        return `${line} ${rule}: ${text}`;
+      }),
+    ).toEqual([`1 ${RULE}: ${_buildMessage("`color-named`")}`]);
   });
 
   it("rejects a ruleNames option that is not a list of names", async () => {

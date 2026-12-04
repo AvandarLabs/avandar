@@ -1,6 +1,13 @@
 /** Comment directive syntax: Oxlint and ESLint, or Stylelint. */
 export type DisableDirectiveEngine = "native" | "css";
 
+/** A comment's text, its directive syntax and the extra rules to check. */
+type DisableReasonCommentOptions = Readonly<{
+  comment: string;
+  engine: DisableDirectiveEngine;
+  ruleNames?: readonly string[];
+}>;
+
 /** Directive prefix and rule-name separator for one engine. */
 type DirectiveSyntax = { directive: RegExp; ruleSeparator: RegExp };
 
@@ -96,15 +103,11 @@ function _isListedRuleName({
  * text without its delimiters. Non-directive comments and disables naming
  * none of those rules return `[]`.
  */
-export function getAvandarRulesMissingDisableReasonFromComment({
+export function getRulesMissingDisableReasonFromComment({
   comment,
   engine,
   ruleNames = [],
-}: Readonly<{
-  comment: string;
-  engine: DisableDirectiveEngine;
-  ruleNames?: readonly string[];
-}>): string[] {
+}: DisableReasonCommentOptions): string[] {
   const syntax = DIRECTIVE_SYNTAXES[engine];
   const directive = syntax.directive.exec(comment);
   if (!directive) {
@@ -130,4 +133,17 @@ export function getAvandarRulesMissingDisableReasonFromComment({
       ? [directiveRuleName]
       : [];
   });
+}
+
+/**
+ * Former name of `getRulesMissingDisableReasonFromComment`, from when it
+ * checked only `avandar/*` rules. Use it, for example, in a caller not yet
+ * moved to the new name.
+ *
+ * @deprecated Use `getRulesMissingDisableReasonFromComment`.
+ */
+export function getAvandarRulesMissingDisableReasonFromComment(
+  options: DisableReasonCommentOptions,
+): string[] {
+  return getRulesMissingDisableReasonFromComment(options);
 }

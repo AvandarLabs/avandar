@@ -19,7 +19,7 @@ function _getReports(source: string): string[] {
 }
 
 function _buildMessage(rules: string): string {
-  return `avlint-common-025: Avandar rule disables need a reason. This disable of ${rules} gives none. Add \` -- <why this exception is valid>\` after the rule names.`;
+  return `avlint-common-025: Rule disables need a reason. This disable of ${rules} gives none. Add \` -- <why this exception is valid>\` after the rule names.`;
 }
 
 it.each([

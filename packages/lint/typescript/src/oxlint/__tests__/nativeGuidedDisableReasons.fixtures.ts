@@ -1,6 +1,6 @@
 import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
 
-const DISABLE_REASON_CODE = "avandar(require-disable-reason)";
+const DISABLE_REASON_CODE: string = "avandar(require-disable-reason)";
 
 /** Disables an explicit `any` with the given directive, then logs it. */
 function _buildAnyDisableSource(directive: string): string {

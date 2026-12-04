@@ -55,7 +55,7 @@ A rule page states, in this order:
 
 `avandar/require-disable-reason` (avlint-common-025) runs in both Oxlint and
 Stylelint. It reports a disable directive that turns off an `avandar/*` rule
-without a reason. A reason follows ` -- ` and must contain a letter or a digit,
+and, with `ruleNames`, the listed rules without a reason. A reason follows ` -- ` and must contain a letter or a digit,
 so an empty, whitespace-only or punctuation-only reason is reported.
 
 ```ts
@@ -78,8 +78,9 @@ export class Denied extends Error {}
 
 The rule checks `eslint-disable`, `oxlint-disable` and `stylelint-disable`,
 with their `-line` and `-next-line` forms, in line or block comments. A reason
-may continue across lines of a block comment. Disables that name no
-`avandar/*` rule, including a bare disable with no rule list, are out of scope.
+may continue across lines of a block comment. Without the `ruleNames` option,
+disables that name no `avandar/*` rule, including a bare disable with no rule
+list, are out of scope.
 Review still judges whether a reason is truthful and sufficient.
 
 The `ruleNames` option lists more rules whose disables need a reason, such as

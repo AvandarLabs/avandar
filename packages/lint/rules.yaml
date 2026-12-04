@@ -943,7 +943,7 @@ rules:
     boundary: Package exports diff and import maps
   - id: avlint-common-025
     slug: require-disable-reason
-    title: Avandar rule disables require a reason
+    title: Rule disables require a reason
     scope: Lint directives
     applicability:
       - typescript

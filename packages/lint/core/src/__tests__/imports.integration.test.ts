@@ -82,8 +82,8 @@ it("resolves the diagnostics export from the packed tarball", () => {
       [
         "--input-type=module",
         "-e",
-        `import { getAvandarRulesMissingDisableReasonFromComment } from '@avandar/lint/diagnostics';
-         console.log(JSON.stringify(getAvandarRulesMissingDisableReasonFromComment({
+        `import { getRulesMissingDisableReasonFromComment } from '@avandar/lint/diagnostics';
+         console.log(JSON.stringify(getRulesMissingDisableReasonFromComment({
            comment: ' eslint-disable avandar/error-class-suffix --',
            engine: 'native',
          })));`,

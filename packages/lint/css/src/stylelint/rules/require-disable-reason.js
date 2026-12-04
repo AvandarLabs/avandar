@@ -1,6 +1,6 @@
 import {
   buildMissingDisableReasonMessageFromRuleNames,
-  getAvandarRulesMissingDisableReasonFromComment,
+  getRulesMissingDisableReasonFromComment,
   REQUIRE_DISABLE_REASON_DOCUMENTATION_URL,
 } from "@avandar/lint/diagnostics";
 import stylelint from "stylelint";
@@ -36,10 +36,12 @@ function rule(primary, secondaryOptions) {
       return;
     }
     root.walkComments((comment) => {
-      const ruleNames = getAvandarRulesMissingDisableReasonFromComment({
+      const ruleNames = getRulesMissingDisableReasonFromComment({
         comment: comment.text,
         engine: "css",
-        ruleNames: secondaryOptions?.ruleNames ?? [],
+        // Stylelint validates an array option item by item, so a single
+        // string passes validation and is read as a list of one name.
+        ruleNames: [secondaryOptions?.ruleNames ?? []].flat(),
       });
       if (ruleNames.length > 0) {
         stylelint.utils.report({

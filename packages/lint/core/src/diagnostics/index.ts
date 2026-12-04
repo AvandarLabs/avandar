@@ -5,5 +5,8 @@ export {
   buildMissingDisableReasonMessageFromRuleNames,
   REQUIRE_DISABLE_REASON_DOCUMENTATION_URL,
 } from "./buildMissingDisableReasonMessageFromRuleNames.ts";
-export { getAvandarRulesMissingDisableReasonFromComment } from "./getAvandarRulesMissingDisableReasonFromComment/getAvandarRulesMissingDisableReasonFromComment.ts";
-export type { DisableDirectiveEngine } from "./getAvandarRulesMissingDisableReasonFromComment/getAvandarRulesMissingDisableReasonFromComment.ts";
+export {
+  getAvandarRulesMissingDisableReasonFromComment,
+  getRulesMissingDisableReasonFromComment,
+} from "./getRulesMissingDisableReasonFromComment/getRulesMissingDisableReasonFromComment.ts";
+export type { DisableDirectiveEngine } from "./getRulesMissingDisableReasonFromComment/getRulesMissingDisableReasonFromComment.ts";
