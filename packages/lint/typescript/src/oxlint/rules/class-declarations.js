@@ -1,11 +1,11 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { isInAmbientContext } from "./ambientContext.js";
 import { isErrorSubclass } from "./classHeritage.js";
 import { findVariableFromIdentifier } from "./scopeLookup.js";
 
 const RULE_ID = "avlint-ts-041";
 const DEFAULT_FIRST_PARTY_SOURCES = ["@/", "$/", "@avandar/"];
-const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$/;
 
 /**
  * Reads the identifier at the root of a superclass expression: the
@@ -74,17 +74,7 @@ function _extendsThirdPartyImport(context, node) {
  * block.
  */
 function _isAmbientClass(context, node) {
-  if (node.declare || DECLARATION_FILE_PATTERN.test(context.filename)) {
-    return true;
-  }
-  let ancestor = node.parent;
-  while (ancestor) {
-    if (ancestor.type === "TSModuleDeclaration" && ancestor.declare) {
-      return true;
-    }
-    ancestor = ancestor.parent;
-  }
-  return false;
+  return node.declare || isInAmbientContext(context, node);
 }
 
 /**

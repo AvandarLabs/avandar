@@ -48,7 +48,7 @@ function _createReportedDeclarationFixtures(): GuidedFixture[] {
         "console.log(count);",
         "",
       ].join("\n"),
-      codes: _buildIdentifierCodes(["n"]),
+      codes: [..._buildIdentifierCodes(["n"]), "avandar(object-type-style)"],
     },
     {
       path: "src/identifierNames/namespaceName.ts",

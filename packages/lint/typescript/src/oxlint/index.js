@@ -11,6 +11,7 @@ import { identifierNames } from "./rules/identifier-names.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
+import { objectTypeStyle } from "./rules/object-type-style.js";
 import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
 import { privateHelperPrefix } from "./rules/private-helper-prefix.js";
 import { propertyHelperCallbacks } from "./rules/property-helper-callbacks.js";
@@ -47,6 +48,7 @@ const plugin = eslintCompatPlugin({
     "class-declarations": classDeclarations,
     "identifier-names": identifierNames,
     "handler-names": handlerNames,
+    "object-type-style": objectTypeStyle,
   },
 });
 export default plugin;

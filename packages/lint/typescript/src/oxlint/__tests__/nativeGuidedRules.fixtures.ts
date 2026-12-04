@@ -1,4 +1,5 @@
 import { createNamingFixtures } from "./nativeGuidedNaming.fixtures";
+import { createObjectTypeStyleFixtures } from "./nativeGuidedObjectTypes.fixtures";
 
 /**
  * A file linted under the root configuration and the codes it must get. A
@@ -390,5 +391,6 @@ export function createCustomRuleFixtures(): GuidedFixture[] {
     ...createCollectionLoopFixtures(),
     ...createClassDeclarationFixtures(),
     ...createNamingFixtures(),
+    ...createObjectTypeStyleFixtures(),
   ];
 }

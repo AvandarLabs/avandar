@@ -20,6 +20,7 @@ copied here from its JSON output.
 | ava-727-collection-loops | 16737 | 12437 | 11297 | 11493 | 11017 | 12029 | 11493 | 0, 0, 0, 0, 0, 0 |
 | ava-727-class-declarations | 16274 | 11139 | 10067 | 10173 | 10080 | 9969 | 10080 | 0, 0, 0, 0, 0, 0 |
 | ava-727-naming-rules | 16464 | 11308 | 11323 | 11345 | 11000 | 10308 | 11308 | 0, 0, 0, 0, 0, 0 |
+| ava-727-object-type-style | 16050 | 11320 | 10223 | 10494 | 10338 | 11235 | 10494 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -70,3 +71,10 @@ The batch adds `avandar/identifier-names` and `avandar/handler-names` for
 every JavaScript and TypeScript file. Against `ava-727-class-declarations` at
 10,080 ms, `ava-727-naming-rules` adds 1,228 ms (12.2 percent), within the
 stop rule.
+
+## Object type style batch
+
+The batch adds `avandar/object-type-style` for every JavaScript and
+TypeScript file. Against `ava-727-naming-rules` at 11,308 ms,
+`ava-727-object-type-style` is 814 ms faster, which is run-to-run noise and
+within the stop rule.

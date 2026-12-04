@@ -158,6 +158,7 @@
         "avandar/function-length": "error",
         "avandar/handler-names": "error",
         "avandar/identifier-names": "error",
+        "avandar/object-type-style": "error",
         "avandar/single-line-short-jsdoc": "error",
         "constructor-super": "off",
         "for-direction": "error",

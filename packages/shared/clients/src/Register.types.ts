@@ -17,7 +17,9 @@
 
 import type { UnknownObject } from "@avandar/utils";
 
-// oxlint-disable-next-line typescript/no-empty-object-type
+/* oxlint-disable-next-line typescript/no-empty-object-type,
+   avandar/object-type-style --
+   Empty interface consumers augment by declaration merging */
 export interface Register {}
 
 /**
