@@ -1,4 +1,3 @@
-import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
 import { getChartCounterRange } from "../../presets/legacy/getChartCounterRange";
@@ -21,7 +20,6 @@ type Options = {
 /** Bounds the counter's formatted animation states inside its panel. */
 export function getMetricFigureFit(options: Readonly<Options>): TextFitHint {
   const { input, theme, x, y, size, text } = options;
-  const range = getChartCounterRange({ theme, to: input.value });
   const typography = theme.semantic.text.graphic;
   const style = getEffectiveStockTextStyle({
     role: typography.figure,
@@ -35,7 +33,7 @@ export function getMetricFigureFit(options: Readonly<Options>): TextFitHint {
       ...fit,
       classicValidation: {
         policy: "target",
-        text: _getWidestClassicText({ range, unit: input.unit, style }),
+        text: `${input.value.toLocaleString("en-US")}${input.unit}`,
       },
     };
   }
@@ -51,7 +49,7 @@ export function getMetricFigureFit(options: Readonly<Options>): TextFitHint {
   return {
     ...fit,
     envelopeTexts: getCounterEnvelopeTexts({
-      ...range,
+      ...getChartCounterRange({ theme, to: input.value }),
       unit: input.unit,
       grouped: true,
       slot,
@@ -66,6 +64,7 @@ function _getFigureHint(theme: ResolvedVideoTheme): TextFitHint {
     slotId: "value",
     fieldPath: ["value"],
     width: 624,
+    classicReference: { fontId: "arial", fontSize: 103 },
     bounds: {
       x: METRIC_PANEL.x + inset,
       y: METRIC_PANEL.y + inset,
@@ -73,32 +72,4 @@ function _getFigureHint(theme: ResolvedVideoTheme): TextFitHint {
       height: METRIC_PANEL.height - 2 * inset,
     },
   };
-}
-
-type ClassicWitnessOptions = {
-  range: ReturnType<typeof getChartCounterRange>;
-  unit: string;
-  style: ReturnType<typeof getEffectiveStockTextStyle>;
-};
-
-/** Equal legacy digit widths make the longest signed and unsigned formats sufficient. */
-function _getWidestClassicText({
-  range,
-  unit,
-  style,
-}: Readonly<ClassicWitnessOptions>): string {
-  const witnesses = [
-    range.maximum,
-    range.minimum,
-    ...(range.hasNegativeZero ? [-0] : []),
-  ].map((value) => `${value.toLocaleString("en-US")}${unit}`);
-  const width = (text: string) =>
-    ClassicTextMetrics.width({
-      text,
-      fontSize: style.fontSize,
-      mono: style.role.fontId === "courier",
-    });
-  return witnesses.reduce((widest, text) =>
-    width(text) > width(widest) ? text : widest,
-  );
 }

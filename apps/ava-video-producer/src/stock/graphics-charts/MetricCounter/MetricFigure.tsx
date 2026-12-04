@@ -28,7 +28,7 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
           fieldPath: ["label"],
           width: 620,
           bounds: fit.bounds,
-          classicValidation: { policy: "width-only" },
+          classicReference: { fontId: "arial", fontSize: 20 },
         }}
       >
         {options.input.label}

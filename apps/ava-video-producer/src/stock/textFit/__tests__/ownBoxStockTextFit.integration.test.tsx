@@ -116,3 +116,107 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     /parcels\.0\.ordinal.*overflow/,
   );
 });
+
+test("Classic network details retain the original 170-unit width gate", () => {
+  const preset = "network-graph";
+  const input = stockContracts[preset].defaultInput;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+  });
+  for (const [length, shouldFit] of [
+    [12, true],
+    [16, false],
+  ] as const) {
+    const nodes = input.nodes.map((node, index) =>
+      index === 0 ? { ...node, detail: "W".repeat(length) } : node,
+    );
+    const report = getStockRequestTextFitReport({
+      request: { preset, input: { ...input, nodes } },
+      theme,
+    });
+    assert.equal(report.ok, shouldFit, `${length} W characters`);
+    if (!shouldFit) {
+      assert.ok(
+        report.issues.some(
+          (issue) =>
+            issue.slotId === "nodes.0.detail" &&
+            issue.reason === "word-overflow",
+        ),
+      );
+    }
+  }
+});
+
+test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+  });
+  const outerSource = getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds: [] }),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    body: { size: "12px" },
+                    label: { size: "12px" },
+                    figure: { family: "$atomic.fontFamily.courier" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  for (const { request, slotId } of _getClassicWidthChecks()) {
+    const report = getRenderedTextFitReport({
+      request,
+      outerSource,
+      frames: [0],
+    });
+    assert.ok(
+      report.issues.some(
+        (issue) => issue.slotId === slotId && issue.reason === "word-overflow",
+      ),
+      `${request.preset}/${slotId}: ${JSON.stringify(report.issues)}`,
+    );
+  }
+});
+
+function _getClassicWidthChecks(): ReadonlyArray<{
+  request: StockRequest;
+  slotId: string;
+}> {
+  const metric = stockContracts["metric-counter"].defaultInput;
+  const network = stockContracts["network-graph"].defaultInput;
+  const nodes = network.nodes.map((node, index) =>
+    index === 0 ? { ...node, label: "W".repeat(9) } : node,
+  );
+  return [
+    {
+      request: { preset: "network-graph", input: { ...network, nodes } },
+      slotId: "nodes.0.label",
+    },
+    {
+      request: {
+        preset: "metric-counter",
+        input: { ...metric, label: "W".repeat(33) },
+      },
+      slotId: "label",
+    },
+    {
+      request: {
+        preset: "metric-counter",
+        input: { ...metric, value: 999999, unit: "WWW" },
+      },
+      slotId: "value",
+    },
+  ];
+}

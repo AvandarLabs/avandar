@@ -25,7 +25,10 @@ function _getFit({
         slotId: `${fit.slotIdPrefix}.${roleName}`,
         fieldPath: [...fit.fieldPrefix, roleName],
         width: roleName === "label" ? 150 : 170,
-        classicValidation: { policy: "width-only" },
+        classicReference: {
+          fontId: "arial",
+          fontSize: roleName === "label" ? 18 : 12,
+        },
       }
     : undefined;
 }
