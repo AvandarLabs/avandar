@@ -7,13 +7,14 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
 import { getChartCounterRange } from "../presets/legacy/getChartCounterRange";
+import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
 import {
   getCounterEnvelopeTexts,
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
-import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 function _overshoot() {
   return makeResolvedVideoThemeFromSource(
@@ -38,10 +39,7 @@ function _overshoot() {
     }),
   );
 }
-function _bounds(
-  texts: readonly string[],
-  slot: ReturnType<typeof getMetricCounterValueSlot>,
-) {
+function _bounds(texts: readonly string[], slot: SingleLineTextSlot) {
   const style = getTextStyleFromTypeStyle({
     role: slot.role,
     sizePx: slot.fontSize,
@@ -57,24 +55,6 @@ function _bounds(
     }),
   );
 }
-test("metric producer reserves signed and above-target states permitted by effective easing", () => {
-  const theme = _overshoot();
-  const input = {
-    ...stockContracts["metric-counter"].defaultInput,
-    value: 999,
-  };
-  const slot = getMetricCounterValueSlot({ input, theme });
-  assert.ok(slot.envelopeTexts);
-  const range = getChartCounterRange({ theme, to: input.value });
-  assert.deepEqual(range, {
-    minimum: -999,
-    maximum: 1998,
-    hasNegativeZero: true,
-  });
-  const expected = getCounterEnvelopeTexts({ ...range, slot, grouped: true });
-  assert.ok(expected);
-  assert.deepEqual(_bounds(slot.envelopeTexts, slot), _bounds(expected, slot));
-});
 test("bar producer bounds both overlapping ramps using all interval products", () => {
   const theme = _overshoot();
   const bar = {
@@ -97,11 +77,19 @@ test("bar producer bounds both overlapping ramps using all interval products", (
 test("signed bounded DP matches exhaustive formatted intervals including locale negative zero", () => {
   const theme = _overshoot();
   const input = {
-    ...stockContracts["metric-counter"].defaultInput,
-    value: 10,
     unit: " ß↦",
   };
-  const original = getMetricCounterValueSlot({ input, theme });
+  const original = getChartTextSlot({
+    item: "counter",
+    slotId: "value",
+    fieldPath: ["value"],
+    theme,
+    text: "0",
+    roleName: "figure",
+    x: 0,
+    y: 100,
+    width: 624,
+  });
   [false, true].forEach((grouped) => {
     [0.03, -0.8].forEach((tracking) => {
       const slot = {
@@ -153,19 +141,6 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
 
 test("valid schema extremes stay within the derived seven-digit range guard", () => {
   const theme = _overshoot();
-  const input = {
-    ...stockContracts["metric-counter"].defaultInput,
-    value: 999999,
-  };
-  const range = getChartCounterRange({ theme, to: input.value });
-  assert.deepEqual(range, {
-    minimum: -999999,
-    maximum: 1999998,
-    hasNegativeZero: true,
-  });
-  assert.doesNotThrow(() => {
-    return getMetricCounterValueSlot({ input, theme });
-  });
   [0, 100].forEach((start) => {
     [0, 100].forEach((end) => {
       const bar = {

@@ -1,8 +1,10 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
-import { getMetricCounterValueSlot } from "../../presets/MetricCounter/getMetricCounterTextSlots";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { MetricSamplePill } from "./MetricSamplePill";
-import { MetricValue } from "./MetricValue";
+import { getMetricFigureFit } from "./getMetricFigureFit";
+import { PILL_AT, FIGURE_SIZE } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
@@ -10,18 +12,11 @@ type Props = MetricFigureData;
 
 /** Renders the metric figure layer for MetricCounter. */
 export function MetricFigure(options: Readonly<Props>): ReactNode {
+  const { input, value } = options;
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const roughness = theme.semantic.sketch.box.roughness
-    ? ("rough-pill" as const)
-    : undefined;
-  const labelTop =
-    135 +
-    (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
-  // Every legal counter state is a witness, not only the sampled frames.
-  const { envelopeTexts } = getMetricCounterValueSlot({
-    input: options.input,
-    theme,
-  });
+  const text = `${value.toLocaleString("en-US")}${input.unit}`;
+  const figure = { x: 165, y: 301, size: FIGURE_SIZE };
+  const fit = getMetricFigureFit({ ...figure, input, theme, text });
   return (
     <>
       <Text
@@ -32,19 +27,32 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
           slotId: "label",
           fieldPath: ["label"],
           width: 620,
-          bounds: { x: 170, y: labelTop, width: 620, height: 200 - labelTop },
-          classicReference: { fontId: "arial", fontSize: 20 },
-          unsupportedGeometry: roughness,
+          bounds: fit.bounds,
+          classicValidation: { policy: "width-only" },
         }}
       >
         {options.input.label}
       </Text>
-      <MetricValue
-        options={options}
-        envelopeTexts={envelopeTexts}
-        roughness={roughness}
-      />
-      <MetricSamplePill options={options} />
+      <Text role="figure" {...figure} fit={fit}>
+        {text}
+      </Text>
+      <g
+        opacity={options.motion.ramp(
+          options.frame,
+          PILL_AT,
+          options.motion.sheet,
+        )}
+      >
+        <Pill
+          x={170}
+          y={326}
+          width={173}
+          text={getStockDisplayCopyFromDescriptor({
+            descriptor: LEGACY_DISPLAY_COPY["metric-counter"].sampleTotal,
+          })}
+          color={options.accent}
+        />
+      </g>
     </>
   );
 }
