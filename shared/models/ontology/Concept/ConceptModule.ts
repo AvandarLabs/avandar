@@ -72,7 +72,8 @@ function createConceptModule(): WithBind<IConceptUtils> {
       moduleKeys.forEach((moduleKey) => {
         const moduleMember = module[moduleKey];
         if (typeof moduleMember === "function") {
-          // oxlint-disable-next-line typescript/no-explicit-any
+          /* oxlint-disable-next-line typescript/no-explicit-any --
+             Each bound member returns its own module function's type */
           boundModule[moduleKey] = (...args: readonly unknown[]): any => {
             return (moduleMember as AnyFunction)(concept, ...args);
           };

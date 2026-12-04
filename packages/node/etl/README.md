@@ -411,12 +411,14 @@ drives:
 | --- | --- | --- |
 | `from` | `{ from: classification.domain_tags }` | The value at that dotted path in the source record. A missing path is `undefined`. Numeric segments index arrays (`groups.0.title`). There is no wildcard |
 | `value` | `{ value: City of New York }` | That constant (a string, or a list of strings) |
-| `script` | `{ script: ./mappers/socrataDomains/socrataDomains.ts }` | What the script's default export returns for the record. The path is relative to the YAML file |
+| `script` | `{ script: ./mappers/socrataDomains/socrataDomains.ts }` | What the script's function returns for the record. The path is relative to the YAML file |
 
-A script default-exports one synchronous function:
+A script exports one synchronous function, named after the script file's
+base name (`socrataDomains.ts` exports `socrataDomains`). A default export
+is not read:
 
 ```ts
-export default function socrataDomains(
+export function socrataDomains(
   record: unknown,
   context: CatalogFieldScriptContext,
 ): unknown;
@@ -471,7 +473,8 @@ through a script.
 drive's fields over the pipeline's, and imports each distinct script once by
 `file://` URL (so Bun and `vite-node` resolve it the same way), however
 many fields use it. A script that is missing, fails to load, or has no
-function default export rejects here, before any network call. The returned
+function exported under its file's base name rejects here, before any
+network call. The returned
 `CatalogFieldMapper.mapFields(record, driveKey)` is synchronous, touches no
 file, and throws when `driveKey` is not a drive in the config. It returns
 `{ fields, problems }`, where `fields` is named as `RelationDescription`
@@ -503,7 +506,7 @@ const organizationLabels = getOrganizationLabelsFromDrive({ config, drive });
 | `PipelineConfig`, `PipelineDriveConfig`, `PipelineAdditionalSourceMetadataConfig` | A parsed config file, one of its drives, and its `additionalSourceMetadata` block |
 | `CatalogFieldMappings`, `CatalogFieldSource`, `CatalogMappableField` | A set of mappings, one `from` / `value` / `script` entry, and one mappable field name |
 | `CatalogFieldMapper`, `CatalogFieldMapResult`, `CatalogFieldMapProblem`, `CatalogMappedFields` | The compiled mapper (`mapFields` and `omitMappedPaths`), one record's `{ fields, problems }`, a field left out and why, and the mapped fields in `RelationDescription` names |
-| `CatalogFieldScript`, `CatalogFieldScriptContext` | A script's default export, and its `{ driveKey, field }` context |
+| `CatalogFieldScript`, `CatalogFieldScriptContext` | A script's function, exported under the script file's base name, and its `{ driveKey, field }` context |
 | `EtlOrganizationLevel`, `EtlOrganizationLabels` | A level (`1` to `4`, broadest first), and the label each level has on a drive, such as `City` for level 1 |
 
 ## Stores

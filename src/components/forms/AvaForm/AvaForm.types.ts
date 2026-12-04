@@ -37,7 +37,8 @@ export type ValuesOfFieldRecord<FieldSchemaRecord extends UnknownRecord> = {
 export type GenericFormSchemaRecord<
   FormValues extends AnyFormValues = AnyFormValues,
 > = {
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Holds any field schema; `unknown` makes `ValuesOfFieldRecord` `never` */
   [K in Extract<keyof FormValues, string>]: any;
 };
 

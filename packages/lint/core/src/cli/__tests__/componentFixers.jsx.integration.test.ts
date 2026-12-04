@@ -82,8 +82,8 @@ it.each([
     "export {};\ntype CardProps = { count: number };\n/** Show the count. */\nexport function Card(props: CardProps): unknown { return <div />; }",
   ],
   [
-    "export {};\ntype CardProps = { value: number };\nconst _read = function() { return 1; };\n_read();\nexport function Card(props: CardProps): unknown { return <div />; }",
-    "export {};\ntype CardProps = { value: number };\nfunction _read() { return 1; }\n_read();\nexport function Card(props: CardProps): unknown { return <div />; }",
+    "export {};\ntype CardProps = { value: number };\nconst _read = () => { consume(); return 1; };\n_read();\nexport function Card(props: CardProps): unknown { return <div />; }",
+    "export {};\ntype CardProps = { value: number };\nfunction _read() { consume(); return 1; }\n_read();\nexport function Card(props: CardProps): unknown { return <div />; }",
   ],
 ])(
   "keeps props envelopes outside native, comment, and function repairs: %s",
@@ -101,7 +101,7 @@ it.each([
 
 it("composes props and JSX fixes with independent native and comment repairs", () => {
   const source = [
-    "const _read = function() { return 1; }; _read();",
+    "const _read = () => { consume(); return 1; }; _read();",
     "export {};",
     "type CardProps = { ready: boolean };",
     "export function Card(props: CardProps): unknown {",
@@ -119,7 +119,7 @@ it("composes props and JSX fixes with independent native and comment repairs", (
     }),
   ).toBe(
     [
-      "function _read() { return 1; } _read();",
+      "function _read() { consume(); return 1; } _read();",
       "export {};",
       "type Props = { ready: boolean };",
       "export function Card(props: Props): unknown {",

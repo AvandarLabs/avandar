@@ -189,7 +189,7 @@ function _notifyTranscodeSuccess(
   });
 }
 
-async function _handleTranscodeFailure(
+async function _onTranscodeFailure(
   datasetId: DatasetId,
   displayName: string,
   err: unknown,
@@ -260,7 +260,7 @@ export async function runBackgroundParquetTranscoding(params: {
     }, 2000);
     return result;
   } catch (err) {
-    await _handleTranscodeFailure(datasetId, displayName, err);
+    await _onTranscodeFailure(datasetId, displayName, err);
     throw err;
   }
 }

@@ -1,4 +1,4 @@
-import socrataDescription from "@pipelines/socrata/mappers/socrataDescription/socrataDescription";
+import { socrataDescription } from "@pipelines/socrata/mappers/socrataDescription/socrataDescription";
 import { describe, expect, it } from "vitest";
 
 describe("socrataDescription", () => {

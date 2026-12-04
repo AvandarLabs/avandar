@@ -175,14 +175,14 @@ function _createProofFromEngine({
   result,
   directory,
   localPath,
-  capabilityRanges,
+  witnesses,
   context,
   suppressedRuleNames,
 }: Readonly<{
   result: Readonly<EngineResult>;
   directory: string;
   localPath: string;
-  capabilityRanges: Proof["capabilityRanges"];
+  witnesses: Pick<Proof, "capabilityRanges" | "skippedWitnesses">;
   context: PluginContext;
   suppressedRuleNames: string[];
 }>): Proof {
@@ -197,11 +197,11 @@ function _createProofFromEngine({
         return diagnostic.severity === "error";
       });
   return {
+    ...witnesses,
     suppressedRuleNames,
     hasProvenPluginContext:
       context.isSupported && context.hasOfficialRegistration,
     diagnostics: diagnostics ?? [],
-    capabilityRanges,
     directory,
     mirrorPath: join(directory, localPath),
     evidence: {
@@ -235,21 +235,19 @@ async function _runSeededMirror({
     segments: localPath.split(sep),
   });
   const source = readFileSync(path, "utf8");
-  const { seed, capabilityRanges } = createNativeSeedFromSource({
-    path,
-    source,
-  });
+  const { seed, ...witnesses } = createNativeSeedFromSource({ path, source });
   writeFileSync(join(directory, localPath), `${source}${seed}`);
   const result = await _runSeed({ directory, localPath, invocation });
   return _createProofFromEngine({
     result,
     directory,
     localPath,
-    capabilityRanges,
+    witnesses,
     context,
     suppressedRuleNames: getSuppressedRuleNamesFromSource({
       source,
       engine: "native",
+      isQualified: true,
     }),
   });
 }

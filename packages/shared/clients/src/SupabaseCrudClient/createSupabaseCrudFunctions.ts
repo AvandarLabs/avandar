@@ -18,7 +18,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /** The maximum page size configured in Supabase */
 const MAXIMUM_PAGE_SIZE = 1000;
 
-/* oxlint-disable typescript/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any --
+   A filter builder for any table, whose type arguments vary by table */
 type AnySupabaseFilterableQuery = PostgrestFilterBuilder<
   any,
   any,
@@ -54,11 +55,11 @@ function _applyFiltersToSupabaseQuery<
     objectEntries(filter).forEach(([operator, value]) => {
       match(operator as FilterOperator)
         .with("eq", () => {
-          // oxlint-disable-next-line typescript/no-explicit-any
-          newQuery = query.eq(String(column), value as any);
+          newQuery = query.eq(String(column), value);
         })
         .with("in", () => {
-          // oxlint-disable-next-line typescript/no-explicit-any
+          /* oxlint-disable-next-line typescript/no-explicit-any --
+             Postgrest's `in` needs an array, and filter values are `unknown` */
           newQuery = query.in(String(column), value as any);
         })
         .with("is", () => {
@@ -124,7 +125,8 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
     const { columnNames, ignoreDuplicates } = params.onConflict;
     const { data: upsertedData } = await ctx.dbClient
       .from(ctx.tableName)
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Postgrest cannot match a generic `DBInsert` to the insert type */
       .upsert(params.data as any, {
         onConflict: columnNames.join(","),
         ignoreDuplicates,
@@ -136,7 +138,8 @@ async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>(
   }
   const { data: insertedData } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBInsert` to the insert type */
     .insert(params.data as any)
     .select()
     .single<M["DBRead"]>()
@@ -159,7 +162,8 @@ async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
     const { columnNames, ignoreDuplicates } = params.onConflict;
     const { data: upsertedRows } = await ctx.dbClient
       .from(ctx.tableName)
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Postgrest cannot match a generic `DBInsert` to the insert type */
       .upsert(params.data as any, {
         onConflict: columnNames.join(","),
         ignoreDuplicates,
@@ -171,7 +175,8 @@ async function _supabaseBulkInsert<M extends AnySupabaseCrudModelSpec>(
   }
   const { data: insertedRows } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBInsert` to the insert type */
     .insert(params.data as any)
     .select()
     .overrideTypes<Array<M["DBRead"]>, { merge: false }>()
@@ -189,8 +194,7 @@ async function _supabaseGetById<M extends AnySupabaseCrudModelSpec>(
   const { data } = await ctx.dbClient
     .from(ctx.tableName)
     .select("*")
-    // oxlint-disable-next-line typescript/no-explicit-any
-    .eq(ctx.dbTablePrimaryKey, id as any)
+    .eq(ctx.dbTablePrimaryKey, id)
     .maybeSingle<M["DBRead"]>()
     .throwOnError();
   return data ?? undefined;
@@ -220,10 +224,10 @@ async function _supabaseUpdate<M extends AnySupabaseCrudModelSpec>(
 ): Promise<M["DBRead"]> {
   const { data: updatedData } = await ctx.dbClient
     .from(ctx.tableName)
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Postgrest cannot match a generic `DBUpdate` to the update type */
     .update(params.data as any)
-    // oxlint-disable-next-line typescript/no-explicit-any
-    .eq(ctx.dbTablePrimaryKey, params.id as any)
+    .eq(ctx.dbTablePrimaryKey, params.id)
     .select()
     .single<M["DBRead"]>()
     .throwOnError();
@@ -260,16 +264,14 @@ export function createSupabaseCrudFunctions<M extends AnySupabaseCrudModelSpec>(
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        // oxlint-disable-next-line typescript/no-explicit-any
-        .eq(ctx.dbTablePrimaryKey, params.id as any)
+        .eq(ctx.dbTablePrimaryKey, params.id)
         .throwOnError();
     },
     bulkDelete: async (params) => {
       await ctx.dbClient
         .from(ctx.tableName)
         .delete()
-        // oxlint-disable-next-line typescript/no-explicit-any
-        .in(ctx.dbTablePrimaryKey, params.ids as any)
+        .in(ctx.dbTablePrimaryKey, params.ids)
         .throwOnError();
     },
   };

@@ -19,7 +19,8 @@ export type SpotlightLink = {
 type SpotlightLinkRecord = Partial<
   Record<
     AppLinkKey,
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Link builders take differing params; parameters are contravariant */
     SpotlightLink | ((params: any) => SpotlightLink)
   >
 >;

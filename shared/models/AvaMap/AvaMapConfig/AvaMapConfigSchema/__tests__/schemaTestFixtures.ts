@@ -3,8 +3,8 @@ import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 
-/* oxlint-disable typescript/explicit-module-boundary-types */
-/* Test JSON fixtures: return types are inferred from `as const` payloads. */
+/* oxlint-disable typescript/explicit-module-boundary-types --
+   Test JSON fixtures infer return types from `as const` payloads */
 
 export const waveCLayer = MapLayer.makeEmpty("Cases");
 export const textAnnotation: AvaMapConfig.AnnotationFeature = {

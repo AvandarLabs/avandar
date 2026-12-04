@@ -140,9 +140,10 @@ A file lists the pipeline's `drives`, what each organization level is called
 catalog's common metadata. A drive can replace the labels and override any
 field. Mapped values come from a dotted path into the source record (`from`),
 a constant (`value`), or a script under the pipeline's `mappers/` directory
-(`script`). A script default-exports `(record, context) => value`, and a
-script that throws nulls only its own field for that record and logs a
-warning. The full shape is in
+(`script`). A script exports `(record, context) => value` under its file's
+base name (`socrataDomains.ts` exports `socrataDomains`), and a script that
+throws nulls only its own field for that record and logs a warning. The full
+shape is in
 [`catalog-field-mapping-design.md`](../../docs/measles-demo/catalog-field-mapping-design.md).
 
 `pipelines/etl.config.yaml` still holds what every pipeline shares: the

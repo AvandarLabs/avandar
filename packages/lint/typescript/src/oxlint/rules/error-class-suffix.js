@@ -1,19 +1,8 @@
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { isErrorSubclass } from "./classHeritage.js";
 import { hasRenameCollision } from "./functionSafety.js";
 
 const ERROR_SUFFIX = "Error";
-
-function _getSuperclassName(node) {
-  const superClass = node.superClass;
-  if (superClass?.type === "Identifier") {
-    return superClass.name;
-  }
-  return superClass?.type === "MemberExpression" &&
-    !superClass.computed &&
-    superClass.property.type === "Identifier"
-    ? superClass.property.name
-    : undefined;
-}
 
 function _isEscapingReference(reference) {
   const use = reference.identifier;
@@ -82,10 +71,9 @@ export const errorClassSuffix = {
   },
   createOnce: (context) => {
     const check = (node) => {
-      const superclassName = _getSuperclassName(node);
       if (
         !node.id ||
-        !superclassName?.endsWith(ERROR_SUFFIX) ||
+        !isErrorSubclass(node) ||
         node.id.name.endsWith(ERROR_SUFFIX)
       ) {
         return;

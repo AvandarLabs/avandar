@@ -409,7 +409,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Function span exceeds 45 lines after exclusions
+    boundary: "TS/JS `avandar/function-length`, 45 lines without blank and comment lines; test-framework callbacks exempt; other languages remain fallback"
   - id: avlint-common-007
     slug: files-stay-at-or-below-400-lines-with-500-hard
     title: Files stay at or below 400 lines, with 500 hard
@@ -429,7 +429,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Reviewed source exceeds a threshold after exclusions
+    boundary: "TS/JS native `max-lines` 400 and `eslint-js/max-lines` 500 on `.js`, `.jsx`, `.ts` and `.tsx`, every line counted; ignored paths such as `*.gen.*` exempt; other extensions and languages remain fallback"
   - id: avlint-ts-020
     slug: named-exports-only
     title: Named exports only
@@ -441,7 +441,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Default export AST
+    boundary: "Native `import/no-default-export`; config files, `.d.ts` and listed tool entry points exempt"
   - id: avlint-common-008
     slug: closed-vague-identifier-denylist
     title: Closed vague-identifier denylist
@@ -452,7 +452,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Identifier equals an approved denied name
+    boundary: "TS/JS `avandar/identifier-names` on bindings named `next`, `prev`, `val`, `n` or `matrix`; property keys exempt; other languages remain fallback"
   - id: avlint-ts-021
     slug: event-handlers-use-on
     title: Event handlers use `on...`
@@ -464,7 +464,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Proven handler position uses disallowed name
+    boundary: "`avandar/handler-names` on `handle`-prefixed variable and function bindings, after any leading underscores; library API keys exempt"
   - id: avlint-ts-022
     slug: helpers-appear-before-exports-that-use-them
     title: Helpers appear before exports that use them
@@ -488,7 +488,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Native/custom function-style diagnostic
+    boundary: "Native `func-style` `declaration` with arrow functions allowed; shapes `avandar/top-level-function-declarations` (avlint-ts-006) can fix get both diagnostics, and `oxlint --fix` clears both"
   - id: avlint-ts-024
     slug: object-types-prefer-type
     title: Object types prefer `type`
@@ -499,7 +499,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Native type-definition diagnostic
+    boundary: "`avandar/object-type-style`; declaration files, ambient blocks, polymorphic `this` and same-file `implements` interfaces exempt"
   - id: avlint-ts-025
     slug: no-explicit-any
     title: No explicit `any`
@@ -510,7 +510,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Native AST diagnostic
+    boundary: "Native `typescript/no-explicit-any`"
   - id: avlint-ts-026
     slug: no-double-assertions
     title: No double assertions
@@ -565,7 +565,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Native rule
+    boundary: "Native `typescript/explicit-module-boundary-types`; off for `.js`"
   - id: avlint-ts-031
     slug: readonly-inputs-mutable-outputs-explicit-mutation-apis
     title: Readonly inputs, mutable outputs, explicit mutation APIs
@@ -600,7 +600,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Loop over a collection lacks a reasoned disable
+    boundary: "TS/JS `avandar/collection-loops`; exempt: loops whose body, `for` test or `for` update holds an `await`, `yield` or `await using` outside nested functions, `for await` and `for (await using … of …)` loops, `while` and `do` loops, and `for` loops other than a zero-based unit-step `i < X.length` walk that does not write its index; `avandar/early-exit-loops` also reports `for...of` loops and index walks whose only body is `const` declarations and one `if` returning the item, index or a boolean, followed by the matching not-found `return`, and nested `i + 1` pair walks, which `find`, `findIndex`, `some`, `every` or nested `findIndex` express; other languages remain fallback"
   - id: avlint-ts-033
     slug: one-component-per-file-and-no-jsx-only-render-helper
     title: One component per file and no JSX-only render helper
@@ -612,7 +612,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Native component count plus helper AST shape
+    boundary: "JSX/TSX native `react/no-multi-comp` counting function components; JSX-only render helpers remain fallback"
   - id: avlint-ts-034
     slug: multi-line-useeffect-callbacks-are-named
     title: Multi-line `useEffect` callbacks are named
@@ -635,7 +635,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Assertion-free test or closed tautology pattern
+    boundary: "Vitest test files only, native `vitest/expect-expect` with `expect*`, `assert*`, `_expect*` and `_assert*` helper names; Playwright specs, closed tautologies and other languages remain fallback"
   - id: avlint-ts-035
     slug: display-copy-is-translated-and-t-does-not-escape
     title: Display copy is translated and `t` does not escape
@@ -716,7 +716,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Class declaration lacks an approved reasoned disable
+    boundary: "`avandar/class-declarations`; Error subclasses, third-party base classes and ambient classes exempt"
   - id: avlint-ts-042
     slug: one-module-per-file-and-filename-matches-main-export
     title: One module per file and filename matches main export
@@ -943,7 +943,7 @@ rules:
     boundary: Package exports diff and import maps
   - id: avlint-common-025
     slug: require-disable-reason
-    title: Avandar rule disables require a reason
+    title: Rule disables require a reason
     scope: Lint directives
     applicability:
       - typescript
@@ -956,7 +956,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: An `avandar/*` disable directive lacks a ` -- reason` containing a letter or digit; disables naming no Avandar rule are out of scope, and Python and Rust disables are not checked yet
+    boundary: An `avandar/*` disable directive, or a disable of a rule the `ruleNames` option lists, lacks a ` -- reason` containing a letter or digit; other disables are out of scope, and Python and Rust disables are not checked yet
   - id: avlint-common-012
     slug: documentation-purpose-use-cases-caller-lists-output-jargon-and-length-quality
     title: Documentation purpose, use cases, caller lists, output, jargon, and length quality

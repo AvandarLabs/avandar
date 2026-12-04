@@ -17,7 +17,9 @@
 
 import type { UnknownObject } from "@avandar/utils";
 
-// oxlint-disable-next-line typescript/no-empty-object-type
+/* oxlint-disable-next-line typescript/no-empty-object-type,
+   avandar/object-type-style --
+   Empty interface consumers augment by declaration merging */
 export interface Register {}
 
 /**
@@ -28,7 +30,8 @@ export type RegisteredSupabaseDatabase = Register extends {
   supabaseDatabase: infer DB extends UnknownObject;
 }
   ? DB
-  : // oxlint-disable-next-line typescript/no-explicit-any
+  : /* oxlint-disable-next-line typescript/no-explicit-any --
+       Without a registered database, table types stay unchecked */
     any;
 
 /**

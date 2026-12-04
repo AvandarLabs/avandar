@@ -120,7 +120,7 @@ async function _listValues(
   return Array.isArray(values) ? values : [];
 }
 
-async function _handleResolvedUserPick(
+async function _onResolvedUserPick(
   context: LookupContext,
   answer: Extract<
     Awaited<ReturnType<DataAgentHost["askUser"]>>,
@@ -195,7 +195,7 @@ async function _askUserToPick(
     });
     return "The user dismissed the lookup. Do not filter on those values; say so in the summary.";
   }
-  return _handleResolvedUserPick(context, answer, question);
+  return _onResolvedUserPick(context, answer, question);
 }
 
 function _describeMatches(matches: readonly LookupMatch[]): string {

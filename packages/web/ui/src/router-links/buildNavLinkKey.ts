@@ -5,9 +5,7 @@ import type { NavLinkProps } from "./NavLink";
 export function buildNavLinkKey(linkProps: NavLinkProps): string {
   const keyParts: string[] = [linkProps.to as string];
   if (linkProps.params && typeof linkProps.params === "object") {
-    // Using `any` here but it's safe.
-    // oxlint-disable-next-line typescript/no-explicit-any
-    const paramKeyVals = objectEntries(linkProps.params as any).map(
+    const paramKeyVals = objectEntries(linkProps.params).map(
       ([key, paramValue]: [string, unknown]) => {
         return `${key}=${String(paramValue)}`;
       },

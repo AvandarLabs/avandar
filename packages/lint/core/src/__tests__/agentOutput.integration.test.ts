@@ -131,7 +131,7 @@ describe("agent diagnostic output", () => {
     expect(run.status).toBe(1);
     expect(run.lines).toHaveLength(DIAGNOSTIC_COUNT);
     expect(run.lines[0]).toBe(
-      "src/reviewed.ts:1:1: error avandar(require-disable-reason): avlint-common-025: Avandar rule disables need a reason. This disable of `avandar/error-class-suffix` gives none. Add ` -- <why this exception is valid>` after the rule names.",
+      "src/reviewed.ts:1:1: error avandar(require-disable-reason): avlint-common-025: Rule disables need a reason. This disable of `avandar/error-class-suffix` gives none. Add ` -- <why this exception is valid>` after the rule names.",
     );
     expect(
       Math.max(

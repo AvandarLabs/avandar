@@ -130,18 +130,14 @@ function _merge(a: Cluster, b: Cluster): Cluster {
 function _findMergeablePair(
   clusters: readonly Cluster[],
 ): readonly [number, number] | undefined {
-  for (let leftIndex = 0; leftIndex < clusters.length; leftIndex += 1) {
-    for (
-      let rightIndex = leftIndex + 1;
-      rightIndex < clusters.length;
-      rightIndex += 1
-    ) {
-      if (_shouldMerge(clusters[leftIndex]!, clusters[rightIndex]!)) {
-        return [leftIndex, rightIndex];
-      }
-    }
-  }
-  return undefined;
+  let rightIndex = -1;
+  const leftIndex = clusters.findIndex((left, leftPosition) => {
+    rightIndex = clusters.findIndex((right, rightPosition) => {
+      return rightPosition > leftPosition && _shouldMerge(left, right);
+    });
+    return rightIndex !== -1;
+  });
+  return leftIndex === -1 ? undefined : [leftIndex, rightIndex];
 }
 
 function _buildLabel(cluster: Cluster): AssembledLabel {

@@ -15,7 +15,8 @@ type AvaPageGenericDataWithSchemaVersion = AvaPageGenericData & {
   root: { props?: { schemaVersion: number } };
 };
 
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Holds migrations between any two page data versions */
 type AnyAvaPageDataVersionMigration = AvaPageDataMigration<any, any>;
 
 export type AvaPageDataMigration<

@@ -1,11 +1,18 @@
 import { eslintCompatPlugin } from "@oxlint/plugins";
+import { classDeclarations } from "./rules/class-declarations.js";
+import { collectionLoops } from "./rules/collection-loops.js";
 import { componentPropsName } from "./rules/component-props-name.js";
+import { earlyExitLoops } from "./rules/early-exit-loops.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
 import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
+import { functionLength } from "./rules/function-length.js";
+import { handlerNames } from "./rules/handler-names.js";
+import { identifierNames } from "./rules/identifier-names.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
+import { objectTypeStyle } from "./rules/object-type-style.js";
 import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
 import { privateHelperPrefix } from "./rules/private-helper-prefix.js";
 import { propertyHelperCallbacks } from "./rules/property-helper-callbacks.js";
@@ -37,6 +44,13 @@ const plugin = eslintCompatPlugin({
     "error-class-suffix": errorClassSuffix,
     "require-disable-reason": requireDisableReason,
     "test-dom-environment-directive": testDomEnvironmentDirective,
+    "function-length": functionLength,
+    "collection-loops": collectionLoops,
+    "early-exit-loops": earlyExitLoops,
+    "class-declarations": classDeclarations,
+    "identifier-names": identifierNames,
+    "handler-names": handlerNames,
+    "object-type-style": objectTypeStyle,
   },
 });
 export default plugin;

@@ -36,7 +36,8 @@ export function hydrateAvaFormFields<
         return field;
       });
 
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       TypeScript cannot assign to a generic record's indexed field */
     newFields[fieldKey] = improvedField as any;
   });
   return newFields;

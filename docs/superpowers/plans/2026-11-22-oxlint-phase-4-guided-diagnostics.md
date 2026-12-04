@@ -145,6 +145,9 @@ Stylelint plugin API, `@oxlint/plugins`, Vitest, pnpm workspaces.
 
 ### Task 2: Native guided Oxlint rules
 
+> Superseded by `docs/superpowers/plans/2026-12-03-ava-727-guided-rules.md`,
+> which encodes deterministic exceptions in custom rules.
+
 **Files:**
 
 - Create: `packages/lint/typescript/src/oxlint/nativeGuidedRules.test.ts`

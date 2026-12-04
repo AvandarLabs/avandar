@@ -31,7 +31,8 @@ import type {
 } from "@sbfn/_shared/MiniServer/parseURLPathParams.ts";
 import type { z } from "npm:zod@4";
 
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Matches a Zod schema of any output and input types */
 export type AnyZodType = ZodType<any, any>;
 
 type DefaultBody<Method extends HTTPMethod> = Method extends "GET"
@@ -166,7 +167,8 @@ function _makeQuerySchemaSetter<
   ) => {
     return createServerRouteHandler({
       ...state,
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         `object()` of a generic shape does not match its schema type */
       querySchema: object(newQueryParamsSchemaShape) as any,
       action: actionNotImplemented as HTTPMethodActionFn<
         PP,
@@ -232,7 +234,8 @@ export function createDefaultRouteHandler<
       ? zUndefined()
       : record(string(), zNever())) as unknown as ZodType<
       DefaultBody<Method>,
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         Matches `bodySchema`'s open input type */
       any
     >,
     action: actionNotImplemented as HTTPMethodActionFn<

@@ -170,7 +170,8 @@ export function useMutation<
     queryClient,
   );
 
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Attaches `async` to React Query's `mutate`, whose type lacks it */
   (mutationObj.mutate as any).async = mutationObj.mutateAsync;
 
   return [

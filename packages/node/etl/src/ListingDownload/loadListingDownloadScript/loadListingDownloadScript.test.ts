@@ -23,22 +23,24 @@ describe("loadListingDownloadScript", () => {
     await rm(configDir, { force: true, recursive: true });
   });
 
-  it("imports the script relative to the config's directory", async () => {
+  it("imports the function named after the script's file, relative to the config's directory", async () => {
     await writeFile(
-      join(configDir, "download.mjs"),
+      join(configDir, "exampleListingDownload.mjs"),
       [
-        "export default async ({ listing }) => ({",
-        "  paging: false,",
-        "  url: `${listing.apiBaseUrl}/file.csv`,",
-        '  contentKind: "csv",',
-        "  sourceVersion: undefined,",
-        "});",
+        "export async function exampleListingDownload({ listing }) {",
+        "  return {",
+        "    paging: false,",
+        "    url: `${listing.apiBaseUrl}/file.csv`,",
+        '    contentKind: "csv",',
+        "    sourceVersion: undefined,",
+        "  };",
+        "}",
       ].join("\n"),
       "utf8",
     );
 
     const script = await loadListingDownloadScript({
-      download: { paging: false, script: "./download.mjs" },
+      download: { paging: false, script: "./exampleListingDownload.mjs" },
       configDir,
     });
 
@@ -50,14 +52,51 @@ describe("loadListingDownloadScript", () => {
     });
   });
 
-  it("refuses a script that does not default-export a function", async () => {
-    await writeFile(join(configDir, "download.mjs"), "export default 1;\n");
+  it("refuses a script whose export named after its file is not a function", async () => {
+    await writeFile(
+      join(configDir, "exampleListingDownload.mjs"),
+      "export const exampleListingDownload = 1;\n",
+    );
 
     await expect(
       loadListingDownloadScript({
-        download: { paging: false, script: "./download.mjs" },
+        download: { paging: false, script: "./exampleListingDownload.mjs" },
         configDir,
       }),
-    ).rejects.toThrow(/download\.mjs must default-export a function/);
+    ).rejects.toThrow(
+      /exampleListingDownload\.mjs must export a function named exampleListingDownload/,
+    );
+  });
+
+  it("refuses a script that only has a default export", async () => {
+    await writeFile(
+      join(configDir, "exampleListingDownload.mjs"),
+      "export default async () => ({ paging: false });\n",
+    );
+
+    await expect(
+      loadListingDownloadScript({
+        download: { paging: false, script: "./exampleListingDownload.mjs" },
+        configDir,
+      }),
+    ).rejects.toThrow(
+      /exampleListingDownload\.mjs must export a function named exampleListingDownload/,
+    );
+  });
+
+  it("refuses a script whose file name is not a valid identifier", async () => {
+    await writeFile(
+      join(configDir, "example.download.mjs"),
+      "export async function example() {}\n",
+    );
+
+    await expect(
+      loadListingDownloadScript({
+        download: { paging: false, script: "./example.download.mjs" },
+        configDir,
+      }),
+    ).rejects.toThrow(
+      /example\.download\.mjs: the script's file name must be a valid identifier/,
+    );
   });
 });

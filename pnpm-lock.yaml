@@ -998,6 +998,9 @@ importers:
       oxlint:
         specifier: 1.93.0
         version: 1.93.0(oxlint-tsgolint@7.0.2007)
+      oxlint-plugin-eslint:
+        specifier: 1.93.0
+        version: 1.93.0
     devDependencies:
       eslint:
         specifier: 9.39.3

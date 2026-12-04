@@ -287,9 +287,9 @@ it.each(["  ", "\t"])(
 );
 
 it.each([
-  "function load(): void {\n  interface Shape {\n    /** Visible member. */\n    name: string;\n  }\n  enum Kind {\n    /** Visible enum member. */\n    Value,\n  }\n}\n",
+  "function load(): void {\n  interface Shape {\n    /** Visible member. */\n    name: string;\n  }\n  class ShapeError extends Error implements Shape {}\n  enum Kind {\n    /** Visible enum member. */\n    Value,\n  }\n}\n",
   "/** Read a value. */\nfunction _read(): void {\n  // Existing interior explanation.\n  console.log(1);\n}\nexport const Reader = {\n  read: _read,\n};\n",
-  "interface Store {\n  /** Read a value. */\n  read: () => void;\n}\n/** Read a value. */\nfunction _read(): void {}\nexport const Reader: Store = {\n  read: _read,\n};\n",
+  "interface Store {\n  /** Read a value. */\n  read: () => void;\n}\nclass StoreError extends Error implements Store {\n  read(): void {\n    console.log(this.message);\n  }\n}\n/** Read a value. */\nfunction _read(): void {}\nexport const Reader: Store = {\n  read: _read,\n};\n",
   "/** Read a value. */\nfunction _read(): void {}\nexport const Reader = {\n  read: _read,\n} satisfies Record<string, unknown>;\n",
   "/** Read a value. */\nfunction _read(): void {}\nexport const Reader = {\n  read: _read,\n} as const;\n",
 ])(

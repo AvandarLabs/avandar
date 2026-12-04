@@ -14,6 +14,6 @@ export const reads = ["tags", "groups"];
  * not topics, so they are keywords a user can search and filter by rather
  * than entries in the topic filter.
  */
-export default function hdxKeywords(record: unknown): readonly string[] {
+export function hdxKeywords(record: unknown): readonly string[] {
   return [...hdxTagNames(record), ...hdxGroupTitles(record)];
 }
