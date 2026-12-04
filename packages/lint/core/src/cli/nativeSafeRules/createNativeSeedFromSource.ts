@@ -139,26 +139,61 @@ const LINE_LIMIT_SEED: string = "\n".repeat(501);
 // linting, so sources that may already have one get no default witness.
 const DEFAULT_EXPORT_PATTERN: RegExp =
   /\bexport\s+default\b|\bexport\s*=|\bexport\s*(?:type\s*)?\{[^}]*\bdefault\b/;
-const MODULE_SPECIFIER_PATTERN: RegExp =
-  /\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g;
-// Playwright itself, and fixture modules that may re-export its `test`.
+// Value import declarations, `import <clause> from "<module>"`. Type-only
+// declarations bind nothing at runtime.
+const IMPORT_DECLARATION_PATTERN: RegExp =
+  /\bimport\s+(?!type\s)([^"';]*?)\s*\bfrom\s*["']([^"']+)["']/g;
 const PLAYWRIGHT_MODULE_PATTERN: RegExp =
-  /^@?playwright(?:\/|$)|(?:^|\/)tests\/e2e\/|fixtures?(?:\.[cm]?[jt]sx?)?$/;
-// An import that renames `test` or `it` hides which runner its tests use.
-const RENAMED_TEST_IMPORT_PATTERN: RegExp =
-  /\bimport\s*(?:type\s*)?\{[^}]*\b(?:test|it)\s+as\s+\w/;
+  /^(?:@playwright\/test|playwright\/.+)$/;
+const TEST_FUNCTION_NAMES: readonly string[] = ["test", "it"];
 const DEFAULT_EXPORT_RECOVERY: string =
   "Run fallback review for default exports. This file already has a default export, or mentions one in text, so no default-export witness can be added.";
-const PLAYWRIGHT_RECOVERY: string =
-  "Run fallback review for assertion-free tests. This file imports Playwright, a test fixture or a renamed `test` or `it`, and `vitest/expect-expect` checks only Vitest tests.";
+const NON_VITEST_TEST_RECOVERY: string =
+  "Run fallback review for assertion-free tests. This file binds `test` or `it` from a module other than Vitest, such as Playwright or a test fixture, and `vitest/expect-expect` checks only Vitest tests.";
 
-function _mayImportNonVitestTests(source: string): boolean {
-  return (
-    RENAMED_TEST_IMPORT_PATTERN.test(source) ||
-    [...source.matchAll(MODULE_SPECIFIER_PATTERN)].some((match) => {
-      return PLAYWRIGHT_MODULE_PATTERN.test(match[1]!);
+/**
+ * Whether one import clause binds a test function from a module other than
+ * Vitest: `test` or `it` imported by name or bound as a local name, or a
+ * default or namespace import from Playwright.
+ */
+function _bindsNonVitestTest({
+  clause,
+  module,
+}: Readonly<{ clause: string; module: string }>): boolean {
+  if (module === "vitest") {
+    return false;
+  }
+  const namedList = clause.match(/\{([^}]*)\}/)?.[1] ?? "";
+  const outerNames = clause
+    .replace(/\{[^}]*\}/, "")
+    .split(",")
+    .map((part) => {
+      return part.replace(/^\s*\*\s*as\s+/, "").trim();
     })
+    .filter(Boolean);
+  const namedBindings = namedList
+    .split(",")
+    .map((part) => {
+      return part.trim();
+    })
+    .filter((part) => {
+      return part.length > 0 && !/^type\s/.test(part);
+    })
+    .flatMap((part) => {
+      return part.split(/\s+as\s+/);
+    });
+  return (
+    [...outerNames, ...namedBindings].some((name) => {
+      return TEST_FUNCTION_NAMES.includes(name.trim());
+    }) ||
+    (outerNames.length > 0 && PLAYWRIGHT_MODULE_PATTERN.test(module))
   );
+}
+
+function _bindsNonVitestTests(source: string): boolean {
+  return [...source.matchAll(IMPORT_DECLARATION_PATTERN)].some((match) => {
+    return _bindsNonVitestTest({ clause: match[1]!, module: match[2]! });
+  });
 }
 
 /** Returns the recovery for each witness the source rules out. */
@@ -167,8 +202,8 @@ function _getSkippedWitnesses(source: string): Record<string, string> {
     ...(DEFAULT_EXPORT_PATTERN.test(source)
       ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
       : {}),
-    ...(_mayImportNonVitestTests(source)
-      ? { "assertion-free-tests": PLAYWRIGHT_RECOVERY }
+    ...(_bindsNonVitestTests(source)
+      ? { "assertion-free-tests": NON_VITEST_TEST_RECOVERY }
       : {}),
   };
 }

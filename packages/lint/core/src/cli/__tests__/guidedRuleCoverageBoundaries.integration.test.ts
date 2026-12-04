@@ -27,6 +27,10 @@ function _createSpecRepository(source: string): string {
 
 it.each([
   [
+    "e2e fixture",
+    'import { expect, test } from "./fixtures/e2e.fixture";\n\ntest("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
+  ],
+  [
     "named",
     'import { expect, test } from "@playwright/test";\n\ntest("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
   ],
@@ -35,11 +39,11 @@ it.each([
     'import * as playwright from "@playwright/test";\n\nplaywright.test("shows the title", async ({ page }) => {\n  await playwright.expect(page).toHaveTitle("Home");\n});\n',
   ],
   [
-    "aliased fixture",
-    'import { expect, test as e2e } from "./fixtures/e2e.fixture";\n\ne2e("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
+    "aliased",
+    'import { expect, test as e2e } from "@playwright/test";\n\ne2e("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
   ],
   [
-    "renamed non-fixture",
+    "aliased support",
     'import { expect, test as e2e } from "./support/base";\n\ne2e("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
   ],
   [
@@ -61,13 +65,39 @@ it.each([
     };
     expect(_getStates(options)).toEqual(["fallback"]);
     expect(_getOutcomes(options)[0]?.recovery).toContain(
-      "imports Playwright, a test fixture or a renamed `test` or `it`",
+      "binds `test` or `it` from a module other than Vitest",
     );
     expect(
       _getStates({
         report,
         ruleId: "avlint-common-006",
         capability: "long-functions",
+      }),
+    ).toEqual(["enforced"]);
+  },
+);
+
+it.each([
+  [
+    "data from a fixtures module",
+    'import { expect, it } from "vitest";\nimport { rows } from "./thing.fixtures";\n\nit("counts the rows", () => {\n  expect(rows).toHaveLength(2);\n});\n',
+  ],
+  [
+    "a renamed Vitest test",
+    'import { expect, test as vitestTest } from "vitest";\n\nvitestTest("adds two numbers", () => {\n  expect(1 + 1).toBe(2);\n});\n',
+  ],
+])(
+  "enforces assertion-free tests in a Vitest file that imports %s",
+  async (_shape, source) => {
+    const directory = createSourceRepository("ts");
+    const path = "src/reviewed.test.ts";
+    _writeSource({ directory, path, source });
+    const report = await _collectCoverage({ directory, path });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-common-010",
+        capability: "assertion-free-tests",
       }),
     ).toEqual(["enforced"]);
   },
