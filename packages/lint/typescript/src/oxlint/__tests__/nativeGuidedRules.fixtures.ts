@@ -232,3 +232,40 @@ export function createCollectionLoopFixtures(): GuidedFixture[] {
     ..._createPerPassLoopFixtures(),
   ];
 }
+
+/**
+ * Builds TSX fixtures for `avandar/class-declarations`: a plain class it
+ * reports and a React error boundary that extends an imported library class.
+ */
+export function createClassDeclarationFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/classDeclarations/Store.tsx",
+      source: [
+        "/** Holds one value. */",
+        "export class Store {",
+        "  value: number = 1;",
+        "}",
+        "",
+      ].join("\n"),
+      codes: ["avandar(class-declarations)"],
+    },
+    {
+      path: "src/classDeclarations/Boundary.tsx",
+      source: [
+        'import { Component } from "react";',
+        "",
+        "type Props = Readonly<{ children: React.ReactNode }>;",
+        "",
+        "/** Renders its children. */",
+        "export class Boundary extends Component<Props> {",
+        "  render(): React.ReactNode {",
+        "    return this.props.children;",
+        "  }",
+        "}",
+        "",
+      ].join("\n"),
+      codes: [],
+    },
+  ];
+}

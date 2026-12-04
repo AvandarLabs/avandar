@@ -1,4 +1,5 @@
 import { eslintCompatPlugin } from "@oxlint/plugins";
+import { classDeclarations } from "./rules/class-declarations.js";
 import { collectionLoops } from "./rules/collection-loops.js";
 import { componentPropsName } from "./rules/component-props-name.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
@@ -41,6 +42,7 @@ const plugin = eslintCompatPlugin({
     "test-dom-environment-directive": testDomEnvironmentDirective,
     "function-length": functionLength,
     "collection-loops": collectionLoops,
+    "class-declarations": classDeclarations,
   },
 });
 export default plugin;

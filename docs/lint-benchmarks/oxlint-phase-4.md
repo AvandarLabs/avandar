@@ -18,6 +18,7 @@ copied here from its JSON output.
 | ava-727-builtin-rules | 12120 | 10862 | 11095 | 10842 | 11314 | 10714 | 10862 | 0, 0, 0, 0, 0, 0 |
 | ava-727-function-length | 16358 | 11357 | 10069 | 11023 | 10347 | 10188 | 10347 | 0, 0, 0, 0, 0, 0 |
 | ava-727-collection-loops | 16737 | 12437 | 11297 | 11493 | 11017 | 12029 | 11493 | 0, 0, 0, 0, 0, 0 |
+| ava-727-class-declarations | 16274 | 11139 | 10067 | 10173 | 10080 | 9969 | 10080 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -54,3 +55,10 @@ faster, which is run-to-run noise and within the stop rule.
 The batch adds `avandar/collection-loops` for every JavaScript and TypeScript
 file. Against `ava-727-function-length` at 10,347 ms,
 `ava-727-collection-loops` adds 1,146 ms (11.1 percent), within the stop rule.
+
+## Class declaration batch
+
+The batch adds `avandar/class-declarations` for every JavaScript and
+TypeScript file. Against `ava-727-collection-loops` at 11,493 ms,
+`ava-727-class-declarations` is 1,413 ms faster, which is run-to-run noise and
+within the stop rule.
