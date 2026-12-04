@@ -55,8 +55,9 @@ A rule page states, in this order:
 
 `avandar/require-disable-reason` (avlint-common-025) runs in both Oxlint and
 Stylelint. It reports a disable directive that turns off an `avandar/*` rule
-and, with `ruleNames`, the listed rules without a reason. A reason follows ` -- ` and must contain a letter or a digit,
-so an empty, whitespace-only or punctuation-only reason is reported.
+and, with `ruleNames`, the listed rules without a reason. A reason follows
+` -- ` and must contain a letter or a digit, so an empty, whitespace-only or
+punctuation-only reason is reported.
 
 ```ts
 // Reported
