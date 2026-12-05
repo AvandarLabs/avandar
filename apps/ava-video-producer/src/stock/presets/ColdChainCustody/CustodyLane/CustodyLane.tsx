@@ -36,13 +36,8 @@ function _getContainerX({
 }
 
 /** One persistent container and three independent checkpoint facts per stop. */
-export function CustodyLane({
-  crate,
-  index,
-  frame,
-  accent,
-  input,
-}: Readonly<Props>): ReactNode {
+export function CustodyLane(props: Readonly<Props>): ReactNode {
+  const { crate, index, frame, accent, input } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const y = 165 + index * 50;
   return (
@@ -51,7 +46,17 @@ export function CustodyLane({
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
       <LaneTrack y={y} />
-      <SceneLabel slotId={`crates.${index}.label`} />
+      <SceneLabel
+        text={crate.label}
+        fit={{
+          slotId: `crates.${index}.label`,
+          fieldPath: ["crates", index, "label"],
+        }}
+        x={32}
+        y={y - 5}
+        width={190}
+        lines={3}
+      />
       {crate.checkpoints.map((checkpoint, stopIndex) => {
         return (
           <CustodyCheckpoint
@@ -59,16 +64,14 @@ export function CustodyLane({
             checkpoint={checkpoint}
             stopIndex={stopIndex}
             crateIndex={index}
-            y={y}
-            frame={frame}
-            accent={accent}
+            {...{ y, frame, accent }}
             showMonitoring={input.showMonitoring}
           />
         );
       })}
       <MovingContainer
+        index={index}
         crate={crate}
-        crateIndex={index}
         x={_getContainerX({ frame, index, motion })}
         y={y}
         accent={accent}

@@ -1,9 +1,9 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GlobeProjection } from "../../geography/GlobeProjection/GlobeProjection";
+import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CustodyLane } from "./CustodyLane/CustodyLane";
 import { CustodyLegend } from "./CustodyLegend";
 import { CustodyStops } from "./CustodyStops";
-import { getColdChainCustodyTextSlots } from "./getColdChainCustodyTextSlots/getColdChainCustodyTextSlots";
 import { GlobeContext } from "./GlobeContext";
 import { SceneLabel } from "./SceneLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -17,31 +17,39 @@ export function ColdChainCustody({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getColdChainCustodyTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <SceneLabel slotId="sceneLabel" />
-        <SceneLabel slotId="copy.schematic" />
-        {input.geographyMode === "globe-and-schematic" ? (
-          <GlobeContext accent={accent} />
-        ) : undefined}
-        <CustodyStops input={input} frame={frame} accent={accent} />
-        {input.crates.map((crate, index) => {
-          return (
-            <CustodyLane
-              key={crate.id}
-              crate={crate}
-              index={index}
-              frame={frame}
-              accent={accent}
-              input={input}
-            />
-          );
-        })}
-        <CustodyLegend input={input} frame={frame} accent={accent} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <SceneLabel
+        text={input.sceneLabel}
+        fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
+        x={32}
+        y={30}
+        width={700}
+      />
+      <SceneLabel
+        text={input.copy.schematic}
+        fit={{ slotId: "copy.schematic", fieldPath: ["copy", "schematic"] }}
+        x={32}
+        y={55}
+        width={650}
+      />
+      {input.geographyMode === "globe-and-schematic" ? (
+        <GlobeContext accent={accent} />
+      ) : undefined}
+      <CustodyStops input={input} frame={frame} accent={accent} />
+      {input.crates.map((crate, index) => {
+        return (
+          <CustodyLane
+            key={crate.id}
+            crate={crate}
+            index={index}
+            frame={frame}
+            accent={accent}
+            input={input}
+          />
+        );
+      })}
+      <CustodyLegend input={input} frame={frame} accent={accent} />
+    </g>
   );
 }
