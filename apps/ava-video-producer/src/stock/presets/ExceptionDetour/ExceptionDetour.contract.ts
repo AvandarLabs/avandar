@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ExceptionDetour.fixtures";
 import {
   METADATA,
@@ -8,11 +7,10 @@ import {
   bindingExamples,
 } from "./ExceptionDetour.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./ExceptionDetour.schema";
-import { getExceptionDetourTextSlots } from "./getExceptionDetourTextSlots/getExceptionDetourTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ExceptionDetour.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const exceptionDetourContract = {
+export const exceptionDetourContract: StockContract<Input> = {
   id: "exception-detour",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,10 +23,7 @@ export const exceptionDetourContract = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getExceptionDetourTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};
