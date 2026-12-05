@@ -20,6 +20,7 @@ export function AxisEndLabel({
         slotId: `axis.${kind}`,
         fieldPath: ["axis", kind],
         bounds: STOCK_TEXT_CANVAS,
+        classicValidation: { policy: "target", text: "" },
       }}
     >
       <text

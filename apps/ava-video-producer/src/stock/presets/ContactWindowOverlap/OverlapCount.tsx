@@ -20,6 +20,8 @@ export function OverlapCount({
         slotId: `ledger.${index}.count`,
         fieldPath: ["records"],
         bounds: STOCK_TEXT_CANVAS,
+        // The native Classic fraction has no authored width budget.
+        classicValidation: { policy: "target", text: "" },
       }}
     >
       <text

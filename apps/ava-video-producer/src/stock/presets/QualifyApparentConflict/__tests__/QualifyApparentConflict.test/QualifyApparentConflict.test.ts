@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
 import { StockGraphic } from "../../../../../stock/StockGraphic/StockGraphic";
 import { getRenderedTextFitReport } from "../../../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -173,4 +174,38 @@ test("a qualifier beyond the canvas fails preflight and drawing", () => {
       }),
     );
   }, /qualifier.*height-overflow/u);
+});
+
+test("Classic Qualify admits and paints the unbounded decorative mark", () => {
+  const request = { preset: "qualify-apparent-conflict" } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { mark: { size: "2000" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [request.preset],
+  });
+  const markup = renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame: 48 }),
+    }),
+  );
+  assert.match(
+    markup,
+    /<text x="480" y="270"[^>]*font-size="2000"[^>]*opacity="1" aria-hidden="true">\?<\/text>/u,
+  );
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
 });

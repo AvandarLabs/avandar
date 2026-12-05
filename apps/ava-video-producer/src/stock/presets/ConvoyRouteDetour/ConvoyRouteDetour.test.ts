@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
 import { getRenderedTextFitReport } from "../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -304,4 +305,39 @@ test("Classic convoy routes accept the last canvas baseline and reject the next 
       assert.throws(render, /routes\.0\.label.*height-overflow/u);
     }
   });
+});
+
+test("Classic Convoy admits and paints unbounded rail and landmark ordinals", () => {
+  const request = { preset: "convoy-route-detour" } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { value: { size: "2000" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [request.preset],
+  });
+  const markup = renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame: 150 }),
+    }),
+  );
+  assert.match(markup, /<text x="640" y="95"[^>]*font-size="2000">3<\/text>/u);
+  assert.match(
+    markup,
+    /<text x="800" y="364"[^>]*font-size="2000" text-anchor="middle">2<\/text>/u,
+  );
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
 });

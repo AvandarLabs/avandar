@@ -15,6 +15,7 @@ export function RecordsCount({
         slotId: "records.count",
         fieldPath: ["records"],
         bounds: STOCK_TEXT_CANVAS,
+        classicValidation: { policy: "target", text: "" },
       }}
     >
       <text

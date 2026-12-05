@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
 import { StockGraphic } from "../../../../../stock/StockGraphic/StockGraphic";
 import { getRenderedTextFitReport } from "../../../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -326,4 +327,39 @@ test("curated shelf quantities admit only counts actually reached by ownership",
     assert.ok(label.includes(`aria-label="${count}"`));
     assert.equal((markup.match(/data-owner="shelf"/gu) ?? []).length, count);
   });
+});
+
+test("Classic Retail admits and paints unbounded native shelf quantities", () => {
+  const request = {
+    preset: "retail-shelf-replenishment",
+    input: DEFAULT_INPUT,
+  } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { secondary: { size: "2000" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const outerSource = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [request.preset],
+  });
+  const markup = _renderThemedShelf({
+    outerSource,
+    input: DEFAULT_INPUT,
+    frame: 150,
+  });
+  assert.match(
+    markup,
+    /<text data-quantity="grain" x="42" y="252" font-size="2000"[^>]*>2<\/text>/u,
+  );
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
 });

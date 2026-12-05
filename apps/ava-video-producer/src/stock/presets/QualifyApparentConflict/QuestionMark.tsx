@@ -12,7 +12,12 @@ export function QuestionMark({
   const text = (
     <MeasuredSvgText
       role="mark"
-      fit={{ slotId: "mark", fieldPath: ["mark"], bounds: STOCK_TEXT_CANVAS }}
+      fit={{
+        slotId: "mark",
+        fieldPath: ["mark"],
+        bounds: STOCK_TEXT_CANVAS,
+        classicValidation: { policy: "target", text: "" },
+      }}
     >
       <text
         x={480}

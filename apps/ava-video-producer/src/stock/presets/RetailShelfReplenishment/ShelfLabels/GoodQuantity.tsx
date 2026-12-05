@@ -26,6 +26,7 @@ export function GoodQuantity({
         fieldPath: ["goods", index],
         envelopeTexts,
         bounds: STOCK_TEXT_CANVAS,
+        classicValidation: { policy: "target", text: "" },
       }}
     >
       <text
