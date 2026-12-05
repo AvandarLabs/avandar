@@ -1,14 +1,15 @@
 import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
+  FIELD_BASELINE,
+  FIELD_INSET,
   ROW_HALF_HEIGHT,
   ROW_HEIGHT,
   ROW_INSET,
   ROW_WIDTH,
 } from "./SchemaMapping.constants";
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { useFieldRowFit } from "./useFieldRowFit";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
   color: string;
   label: string;
   isPortFirst: boolean;
-  textSlot: SingleLineTextSlot;
+  index: number;
 };
 /**
  * A field row's card, port dot, and name. A target row draws its port before
@@ -31,7 +32,7 @@ export function FieldRow({
   color,
   label,
   isPortFirst,
-  textSlot,
+  index,
 }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SchemaMapping",
@@ -40,6 +41,12 @@ export function FieldRow({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const port = <circle cx={portX} cy={y} r={style.dotRadius} fill={color} />;
+  const fit = useFieldRowFit({
+    x,
+    y,
+    index,
+    field: isPortFirst ? "target" : "source",
+  });
   return (
     <>
       <StockRect
@@ -53,9 +60,9 @@ export function FieldRow({
       {isPortFirst ? port : null}
       <Text
         role="field"
-        x={textSlot.x}
-        y={textSlot.y}
-        fit={getFitFromSlot(textSlot)}
+        x={x + ROW_INSET + FIELD_INSET}
+        y={y + FIELD_BASELINE}
+        fit={fit}
       >
         {label}
       </Text>
