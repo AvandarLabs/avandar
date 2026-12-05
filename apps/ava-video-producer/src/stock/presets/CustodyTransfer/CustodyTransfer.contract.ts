@@ -1,4 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./CustodyTransfer.controls";
 import { DEFAULT_INPUT, fixtures } from "./CustodyTransfer.fixtures";
 import { METADATA } from "./CustodyTransfer.metadata";
@@ -8,11 +7,10 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CustodyTransfer.schema";
-import { getCustodyTransferTextSlots } from "./getCustodyTransferTextSlots/getCustodyTransferTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const custodyTransferContract = {
+export const custodyTransferContract: StockContract<Input> = {
   id: "custody-transfer",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -25,10 +23,7 @@ export const custodyTransferContract = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getCustodyTransferTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["holders", "sender"],
     ["holders", "recipient"],
@@ -51,4 +46,4 @@ export const custodyTransferContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};
