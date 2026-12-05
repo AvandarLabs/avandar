@@ -1,44 +1,73 @@
 import { Motion } from "../../../motion";
-import { ChartText } from "../../graphics-charts/ChartText";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
+import { Text } from "../../graphics-common/Text";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { WORD_DROP } from "./WordReveal.constants";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { PositionedWord, Drawing } from "./WordReveal.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing & { word: PositionedWord; wordIndex: number };
 
-/** Renders the revealing word layer for WordReveal. */
-export function RevealingWord({
+function useRevealingWordFit({
   word,
-  id,
   wordIndex,
-  motion,
-  frame,
-  textSlots,
-  accent,
-  color,
-}: Readonly<Props>): ReactNode {
+}: Pick<Props, "word" | "wordIndex">): TextFitHint {
+  const { title } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  // The fixed mask deliberately clips the word in transit. Its settled ink
+  // must fit the same mask once the reveal is complete.
+  const bounds =
+    VIDEO_FONT_REGISTRY[title.fontId].source === "curated"
+      ? {
+          x: word.x - 2,
+          y: word.y - word.size,
+          width: word.width,
+          height: word.size + 8,
+        }
+      : undefined;
+  return {
+    slotId: `words.${wordIndex}.word`,
+    fieldPath: ["words", wordIndex, "word"],
+    width: word.width,
+    classicReference: {
+      fontId: "arial",
+      fontSize: word.size,
+      width: word.width,
+    },
+    bounds,
+  };
+}
+
+/** Renders the revealing word layer for WordReveal. */
+export function RevealingWord(props: Readonly<Props>): ReactNode {
+  const fit = useRevealingWordFit(props);
   return (
-    <g key={word.word} clipPath={`url(#${id}-word-${wordIndex})`}>
+    <g
+      key={props.word.word}
+      clipPath={`url(#${props.id}-word-${props.wordIndex})`}
+    >
       <g
         transform={`translate(0 ${Motion.mix({
-          t: motion.ramp(
-            frame,
-            word.at,
-            motion.rise.duration,
-            motion.rise.easing,
+          t: props.motion.ramp(
+            props.frame,
+            props.word.at,
+            props.motion.rise.duration,
+            props.motion.rise.easing,
           ),
-          from: word.size * WORD_DROP,
+          from: props.word.size * WORD_DROP,
           to: 0,
         })})`}
       >
-        <ChartText
-          slot={getChartSlot(textSlots, `words.${wordIndex}.word`)}
+        <Text
           role="title"
-          fill={word.accented ? accent : color.text}
+          x={props.word.x}
+          y={props.word.y}
+          fittedSize={props.word.size}
+          fit={fit}
+          fill={props.word.accented ? props.accent : props.color.text}
         >
-          {word.word}
-        </ChartText>
+          {props.word.word}
+        </Text>
       </g>
     </g>
   );

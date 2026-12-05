@@ -50,8 +50,21 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "data-pipeline": [],
+  "dot-matrix": [],
+  "line-trace": [],
+  "node-traversal": [],
+  "orbital-system": [],
+  "packet-stream": [],
+  "plexus-field": [],
+  "radial-network": [],
+  "scan-lines": [],
+  "schema-mapping": [],
+  "source-merge": [],
+  "stagger-cards": [],
+  "status-cycle": [],
+  "word-reveal": [],
 };
-
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
   THEME_IDS.forEach((themeId) => {
@@ -93,7 +106,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-
 function _isRejectedFixture(
   rejected: readonly string[],
   themeId: (typeof THEME_IDS)[number],
@@ -104,7 +116,6 @@ function _isRejectedFixture(
     (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
   );
 }
-
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -128,7 +139,6 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     return drawStock(request, outerSource, 40);
   }, /parcels\.0\.ordinal.*overflow/);
 });
-
 test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
   const preset = "aid-cargo-mode-handoff";
   const input = stockContracts[preset].defaultInput;
@@ -141,7 +151,6 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
   );
 });
-
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;

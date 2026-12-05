@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
-import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
+import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 const GRAPHIC_ROLES = [
   "eyebrow",
@@ -45,34 +45,29 @@ function _createGraphicRoleOverrides(
   );
 }
 
-function _makeLargeRoleTheme(
+function _makeLargeRoleSnapshot(
   fontId?: "figtreeStudio" | "inter",
-): ResolvedVideoTheme {
-  return makeResolvedVideoThemeFromSource(
-    VideoThemeSnapshots.toSource({
-      snapshot: {
-        themeId: `large-role-${fontId ?? "classic"}`,
-        patches: [],
-        documents: [
-          {
-            schemaVersion: 1,
-            id: `large-role-${fontId ?? "classic"}`,
-            label: "Large role test",
-            extends: "classic",
-            other: {
-              video: {
-                ...(fontId ? { atomic: { fontFamily: { face: fontId } } } : {}),
-                semantic: {
-                  text: { graphic: _createGraphicRoleOverrides(fontId) },
-                },
-              },
+): VideoThemeSnapshot {
+  return {
+    themeId: `large-role-${fontId ?? "classic"}`,
+    patches: [],
+    documents: [
+      {
+        schemaVersion: 1,
+        id: `large-role-${fontId ?? "classic"}`,
+        label: "Large role test",
+        extends: "classic",
+        other: {
+          video: {
+            ...(fontId ? { atomic: { fontFamily: { face: fontId } } } : {}),
+            semantic: {
+              text: { graphic: _createGraphicRoleOverrides(fontId) },
             },
           },
-        ],
+        },
       },
-      overrideIds: [],
-    }),
-  );
+    ],
+  };
 }
 
 const REPRESENTATIVE_GENERIC_PRESETS = [
@@ -82,7 +77,10 @@ const REPRESENTATIVE_GENERIC_PRESETS = [
 ] as const;
 
 test("all declared stock contracts accept large valid legacy role edits in Classic", () => {
-  const classicLarge = _makeLargeRoleTheme();
+  const classicLarge = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: _makeLargeRoleSnapshot(),
+    overrideIds: [],
+  });
   const classicFailures: string[] = [];
   Object.entries(stockContracts).forEach(([id, contract]) => {
     if (!contract.textLayout) {
@@ -112,19 +110,11 @@ test("all declared stock contracts accept large valid legacy role edits in Class
 });
 
 test("generic mode rejects the same oversized role edits across representative presets", () => {
-  const genericLarge = _makeLargeRoleTheme("inter");
+  const theme = _makeLargeRoleSnapshot("inter");
   REPRESENTATIVE_GENERIC_PRESETS.forEach((id) => {
-    const capability = stockContracts[id].textLayout;
-    assert.ok(capability, `${id} must declare textLayout`);
-    const slots = capability.getSlots({
-      input: stockContracts[id].defaultInput,
-      theme: genericLarge,
-      canvas: { width: 960, height: 600 },
-    });
-    const report = getTextFitReportFromContent({
-      item: id,
-      revision: 1,
-      slots,
+    const report = getStockRequestTextFitReport({
+      theme,
+      request: { preset: id, schemaVersion: 1 },
     });
     assert.equal(report.ok, false, `${id} must reject oversized generic roles`);
   });
