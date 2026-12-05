@@ -9,16 +9,15 @@ type Props = { input: Input; frame: number };
 const LEDGER_BUCKETS = ["overlap", "none", "unknown"] as const;
 
 function _getBucketCounts(input: Readonly<Input>) {
-  return input.records.reduce(
-    (counts, record) => {
-      const { state } = getPresenceWindowIntersection(
-        record,
-        input.investigationWindow,
-      );
-      return { ...counts, [state]: counts[state] + 1 };
-    },
-    { overlap: 0, none: 0, unknown: 0 },
-  );
+  const counts = { overlap: 0, none: 0, unknown: 0 };
+  input.records.forEach((record) => {
+    const { state } = getPresenceWindowIntersection(
+      record,
+      input.investigationWindow,
+    );
+    counts[state] += 1;
+  });
+  return counts;
 }
 
 /**
