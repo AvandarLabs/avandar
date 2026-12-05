@@ -35,7 +35,7 @@ export function FittedResult({ fitState }: Readonly<Props>): ReactNode {
               ? t("modal.notAvailable")
               : formatStatistic(fit.rSquared),
           ],
-          [t("modal.n"), formatStatistic(fit.n)],
+          [t("modal.n"), formatStatistic(fit.rowCount)],
         ].map(([label, value]) => {
           return (
             <Stack key={label} gap={0} role="group" aria-label={label}>

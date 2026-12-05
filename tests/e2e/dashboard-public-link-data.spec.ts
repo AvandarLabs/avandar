@@ -233,11 +233,24 @@ test.describe("public dashboard link", () => {
         await expect(
           chartTable.getByRole("columnheader", { name: RENAMED_COLUMN_NAME }),
         ).toBeVisible({ timeout: LONG_WAIT });
-        for (const county of EXPECTED_COUNTIES) {
-          await expect(
-            chartTable.getByRole("gridcell", { name: county, exact: true }),
-          ).toBeVisible();
-        }
+        await expect(
+          chartTable.getByRole("gridcell", {
+            name: EXPECTED_COUNTIES[0],
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          chartTable.getByRole("gridcell", {
+            name: EXPECTED_COUNTIES[1],
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          chartTable.getByRole("gridcell", {
+            name: EXPECTED_COUNTIES[2],
+            exact: true,
+          }),
+        ).toBeVisible();
         await expect(
           visitorPage.getByText("This query could not run"),
         ).toHaveCount(0);

@@ -58,6 +58,22 @@ async function loadParquetFromDatasetBlobStore(
   );
 }
 
+function _toImportResult(
+  datasetId: string,
+  result: {
+    numRows: number;
+    columns: ReadonlyArray<{ column_name: string; column_type: unknown }>;
+  },
+): DatasetImportResult {
+  return {
+    datasetId,
+    rowCount: result.numRows,
+    schema: result.columns.map((col) => {
+      return { name: col.column_name, type: String(col.column_type) };
+    }),
+  };
+}
+
 async function loadFromUpload(
   source: UploadSource,
   options: DatasetImportOptions,
@@ -76,39 +92,21 @@ async function loadFromUpload(
       delimiter: options.delimiter,
       hasHeader: options.hasHeader,
     });
-    return {
-      datasetId: options.datasetId,
-      rowCount: result.numRows,
-      schema: result.columns.map((col) => {
-        return { name: col.column_name, type: String(col.column_type) };
-      }),
-    };
+    return _toImportResult(options.datasetId, result);
   }
   if (options.format === "xlsx") {
     const result = await LegacyDuckDbClient.loadXlsx({
       tableName,
       file: source.file,
     });
-    return {
-      datasetId: options.datasetId,
-      rowCount: result.numRows,
-      schema: result.columns.map((col) => {
-        return { name: col.column_name, type: String(col.column_type) };
-      }),
-    };
+    return _toImportResult(options.datasetId, result);
   }
   if (options.format === "parquet") {
     const result = await LegacyDuckDbClient.loadParquet({
       tableName,
       blob: source.file,
     });
-    return {
-      datasetId: options.datasetId,
-      rowCount: result.numRows,
-      schema: result.columns.map((col) => {
-        return { name: col.column_name, type: String(col.column_type) };
-      }),
-    };
+    return _toImportResult(options.datasetId, result);
   }
   // Exhaustiveness guard: the union is closed at the type level.
   const exhaustive: never = options.format;

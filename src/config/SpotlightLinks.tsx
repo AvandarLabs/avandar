@@ -1,8 +1,8 @@
 import { IconPencilPlus, IconUpload, IconUser } from "@tabler/icons-react";
-import { ReactNode } from "react";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { NavbarLinks } from "@/config/NavbarLinks/NavbarLinks";
 import type { AppLink, AppLinkKey } from "@/config/AppLinks/AppLinks";
+import type { ReactNode } from "react";
 
 /**
  * This is a link that shows up in the Spotlight (Cmd+K) and is used
@@ -19,7 +19,8 @@ export type SpotlightLink = {
 type SpotlightLinkRecord = Partial<
   Record<
     AppLinkKey,
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Link builders take differing params; parameters are contravariant */
     SpotlightLink | ((params: any) => SpotlightLink)
   >
 >;

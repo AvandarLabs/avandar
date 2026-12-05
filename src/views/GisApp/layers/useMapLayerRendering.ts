@@ -31,6 +31,15 @@ function _getSpatialFeatureCollections(
   return collections;
 }
 
+type UseMapLayerRenderingOptions = Readonly<{
+  mapConfig: AvaMapConfig.T;
+  workspaceId: Workspace.Id;
+  view: AvaMapConfig.ViewState;
+  /** The map's secret displacement salt (`AvaMap.T["jitterSalt"]`). */
+  jitterSalt: string;
+  hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
+}>;
+
 /**
  * Runs every layer's query and derives the map spec from the results. Places
  * layers also load `place_id`, exact layers query the extra columns their
@@ -39,14 +48,7 @@ function _getSpatialFeatureCollections(
  * same map cannot render differently in the two places.
  */
 export function useMapLayerRendering(
-  options: Readonly<{
-    mapConfig: AvaMapConfig.T;
-    workspaceId: Workspace.Id;
-    view: AvaMapConfig.ViewState;
-    /** The map's secret displacement salt (`AvaMap.T["jitterSalt"]`). */
-    jitterSalt: string;
-    hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
-  }>,
+  options: UseMapLayerRenderingOptions,
 ): MapLayerRendering {
   const [datasets = []] = DatasetClient.useGetAll(
     where("workspace_id", "eq", options.workspaceId),

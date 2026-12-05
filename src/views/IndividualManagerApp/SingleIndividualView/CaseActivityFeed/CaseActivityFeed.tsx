@@ -13,7 +13,9 @@ import { useInitialFeedScroll } from "@/views/IndividualManagerApp/SingleIndivid
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ReactNode } from "react";
+import type { ActivityFeedItemProps } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/activityFeedItemRenderers";
+import type { CaseActivityFeedState } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
+import type { ReactNode, RefObject } from "react";
 
 type Props = {
   workspaceId: Workspace.Id;
@@ -23,16 +25,20 @@ type Props = {
   highlightedCommentId: string | undefined;
 };
 
-/**
- * A case's activity: every entry oldest first under day separators, with
- * the composer docked at the bottom. Comments are the only kind drawn today.
- */
-export function CaseActivityFeed({
-  workspaceId,
-  individualId,
-  members,
-  highlightedCommentId,
-}: Props): ReactNode {
+type CaseActivityFeedSetup = {
+  feed: CaseActivityFeedState;
+  mentionCandidates: ReturnType<typeof useFeedMembers>["mentionCandidates"];
+  membersLookup: ReturnType<typeof useFeedMembers>["membersLookup"];
+  endRef: RefObject<HTMLDivElement | null>;
+  itemProps: Omit<ActivityFeedItemProps, "entry">;
+};
+
+function useCaseActivityFeedSetup(options: {
+  individualId: Individual.Id;
+  members: readonly UserProfile.WithRole[] | undefined;
+  highlightedCommentId: string | undefined;
+}): CaseActivityFeedSetup {
+  const { individualId, members, highlightedCommentId } = options;
   const currentUser = useCurrentUser();
   const feed = useCaseActivityFeed({
     individualId,
@@ -48,26 +54,45 @@ export function CaseActivityFeed({
     endRef,
   });
 
+  return {
+    feed,
+    mentionCandidates,
+    membersLookup,
+    endRef,
+    itemProps: {
+      currentUserId: currentUser?.id,
+      getMemberName: membersLookup.getMemberName,
+      isLoadingMembers: membersLookup.isLoadingMembers,
+      mentionCandidates,
+      highlightedCommentId,
+    },
+  };
+}
+
+/**
+ * A case's activity: every entry oldest first under day separators, with
+ * the composer docked at the bottom. Comments are the only kind drawn today.
+ */
+export function CaseActivityFeed({
+  workspaceId,
+  individualId,
+  members,
+  highlightedCommentId,
+}: Props): ReactNode {
+  const { feed, mentionCandidates, membersLookup, endRef, itemProps } =
+    useCaseActivityFeedSetup({ individualId, members, highlightedCommentId });
+  const meta =
+    feed.entries.length > 0 && !feed.hasEarlier
+      ? feed.entries.length
+      : undefined;
+
   return (
     <RichTextMembersContext.Provider value={membersLookup}>
-      <AppViewSection
-        title={<Trans>Activity</Trans>}
-        meta={
-          feed.entries.length > 0 && !feed.hasEarlier
-            ? feed.entries.length
-            : undefined
-        }
-      >
+      <AppViewSection title={<Trans>Activity</Trans>} meta={meta}>
         <CaseActivityFeedContent
           caseKey={individualId}
           feed={feed}
-          itemProps={{
-            currentUserId: currentUser?.id,
-            getMemberName: membersLookup.getMemberName,
-            isLoadingMembers: membersLookup.isLoadingMembers,
-            mentionCandidates,
-            highlightedCommentId,
-          }}
+          itemProps={itemProps}
         />
         <div className={classes.dock} data-sticky-action-bar>
           <CaseActivityComposer

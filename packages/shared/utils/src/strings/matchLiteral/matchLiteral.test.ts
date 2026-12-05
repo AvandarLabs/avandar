@@ -34,7 +34,8 @@ describe("matchLiteral", () => {
       b: "valueB",
       _otherwise: "fallback",
       // Key "c" omitted to test _otherwise path at runtime
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         The record omits the key on purpose, which the types reject */
     } as any);
     expect(result).toBe("fallback");
   });
@@ -46,7 +47,8 @@ describe("matchLiteral", () => {
         return `fallback-${key}`;
       },
       // Key "z" omitted to test _otherwise path at runtime
-      // oxlint-disable-next-line typescript/no-explicit-any
+      /* oxlint-disable-next-line typescript/no-explicit-any --
+         The record omits the key on purpose, which the types reject */
     } as any);
     expect(result).toBe("fallback-z");
   });
@@ -57,7 +59,8 @@ describe("matchLiteral", () => {
         a: "valueA",
         b: "valueB",
         // Intentionally omit "missing" and _otherwise to test error path
-        // oxlint-disable-next-line typescript/no-explicit-any
+        /* oxlint-disable-next-line typescript/no-explicit-any --
+           The record omits the key and `_otherwise`, which the types reject */
       } as any);
     }).toThrow("No matching value found for input: missing");
   });

@@ -17,7 +17,9 @@ type AssignResult = {
 };
 
 /**
- * Points the secondary E2E user's membership at a built-in role group.
+ * Assigns the secondary E2E member a built-in role group and returns IDs for
+ * cleanup.
+ * Use it, for example, when testing access with a global viewer role.
  */
 export async function assignE2ESecondaryMemberBuiltinRoleGroup(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -50,17 +52,11 @@ export async function assignE2ESecondaryMemberBuiltinRoleGroup(options: {
   return { previousRoleGroupId, insertedCustomRoleGroupId: null };
 }
 
-/**
- * Assigns a custom per-app matrix by inserting a disposable role group.
- */
-export async function assignE2ESecondaryMemberCustomMatrix(options: {
+async function _insertCustomRoleGroupWithAppRoles(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
-  viewerUserId: string;
-  matrix: UserAppRolesMatrix;
-}): Promise<AssignResult> {
-  const previousRoleGroupId = await _getMembershipRoleGroupId(options);
-
+  rolesMatrix: UserAppRolesMatrix;
+}): Promise<string> {
   const { data: roleGroup, error: groupError } =
     await options.supabaseAdminClient
       .from("role_groups")
@@ -78,7 +74,9 @@ export async function assignE2ESecondaryMemberCustomMatrix(options: {
     );
   }
 
-  const rows = Permissions.RolesMatrix.userAppRolesMatrixToRows(options.matrix);
+  const rows = Permissions.RolesMatrix.userAppRolesMatrixToRows(
+    options.rolesMatrix,
+  );
 
   if (rows.length > 0) {
     const { error: rolesError } = await options.supabaseAdminClient
@@ -95,24 +93,47 @@ export async function assignE2ESecondaryMemberCustomMatrix(options: {
 
     if (rolesError) {
       throw new Error(
-        `[e2e] custom role_group_app_roles insert failed: ${rolesError.message}`,
+        `[e2e] custom role_group_app_roles insert failed: ` +
+          `${rolesError.message}`,
       );
     }
   }
 
+  return roleGroup.id;
+}
+
+/**
+ * Assigns the secondary E2E member a custom role matrix and returns IDs for
+ * cleanup.
+ * Use it, for example, when testing access for one app role.
+ */
+export async function assignE2ESecondaryMemberCustomMatrix(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  viewerUserId: string;
+  rolesMatrix: UserAppRolesMatrix;
+}): Promise<AssignResult> {
+  const previousRoleGroupId = await _getMembershipRoleGroupId(options);
+  const customRoleGroupId = await _insertCustomRoleGroupWithAppRoles({
+    supabaseAdminClient: options.supabaseAdminClient,
+    workspaceId: options.workspaceId,
+    rolesMatrix: options.rolesMatrix,
+  });
+
   await _setMembershipRoleGroupId({
     ...options,
-    roleGroupId: roleGroup.id,
+    roleGroupId: customRoleGroupId,
   });
 
   return {
     previousRoleGroupId,
-    insertedCustomRoleGroupId: roleGroup.id,
+    insertedCustomRoleGroupId: customRoleGroupId,
   };
 }
 
 /**
- * Restores membership role group and deletes a disposable custom group.
+ * Restores a non-null previous role group and deletes a supplied custom group.
+ * Use it, for example, to clean up a temporary E2E permission assignment.
  */
 export async function restoreE2ESecondaryMemberRoleGroup(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -193,7 +214,8 @@ export function createRolesMatrixWithoutApp(app: AppType): UserAppRolesMatrix {
 }
 
 /**
- * Single-app viewer matrix for positive route-guard cases.
+ * Returns a matrix granting viewer access only to the selected app.
+ * Use it, for example, to test a route with viewer permissions.
  */
 export function createSingleAppViewerRolesMatrix(
   app: AppType,
@@ -210,7 +232,9 @@ export function createSingleAppViewerRolesMatrix(
 }
 
 /**
- * Single-app editor matrix (settings has no editor tier in catalog).
+ * Returns a matrix granting editor access only to the selected app, except
+ * settings.
+ * Use it, for example, to test a route with editor permissions.
  */
 export function createSingleAppEditorRolesMatrix(
   app: AppType,
@@ -228,7 +252,8 @@ export function createSingleAppEditorRolesMatrix(
 }
 
 /**
- * Single-app admin matrix (only meaningful for settings in catalog).
+ * Returns a matrix granting admin access only to the selected app.
+ * Use it, for example, to test a settings route with admin permissions.
  */
 export function createSingleAppAdminRolesMatrix(
   app: AppType,

@@ -19,9 +19,9 @@ describe("uint8ToBase64", () => {
 
   it("handles inputs larger than the 0x8000 chunk boundary", () => {
     const bytes = new Uint8Array(0x8000 * 2 + 5);
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = index % 256;
-    }
+    bytes.forEach((_, idx) => {
+      bytes[idx] = idx % 256;
+    });
     expect(base64ToUint8(uint8ToBase64(bytes))).toEqual(bytes);
   });
 });

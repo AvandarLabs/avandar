@@ -1,21 +1,12 @@
-import { Modal } from "@mantine/core";
-import { modals, ModalsProvider } from "@mantine/modals";
+// @vitest-environment jsdom
+import { modals } from "@mantine/modals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import { NuxProgressClient } from "@/clients/NuxProgressClient/NuxProgressClient";
-import { NuxChecklistPanel } from "@/components/Nux/NuxChecklistPanel/NuxChecklistPanel";
-import { NuxCompletionModal } from "@/components/Nux/NuxCompletionModal/NuxCompletionModal";
-import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
-import { NuxWelcomeModal } from "@/components/Nux/NuxWelcomeModal/NuxWelcomeModal";
-import {
-  DEFAULT_MODAL_PROPS,
-  MODAL_ABOVE_NUX_TOUR_Z_INDEX,
-} from "@/config/Theme";
+import { renderNuxChecklistPanel } from "@/components/Nux/NuxChecklistPanel/__tests__/NuxChecklistPanel.fixtures";
+import { MODAL_ABOVE_NUX_TOUR_Z_INDEX } from "@/config/Theme";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import type { NuxWorkspaceArtifacts } from "@/clients/NuxProgressClient/NuxProgressClient";
-import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
-import type { ReactNode } from "react";
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -39,68 +30,6 @@ vi.mock("@/clients/NuxProgressClient/NuxProgressClient", () => {
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return { useCurrentWorkspace: vi.fn() };
 });
-
-function NuxChecklistStateProbe(): ReactNode {
-  const state = NuxStateManager.useState();
-  return (
-    <>
-      <div data-testid="nux-active-key">{state.activeMilestoneKey ?? ""}</div>
-      <div data-testid="nux-completed">
-        {state.completedMilestones.join(",")}
-      </div>
-      <div data-testid="nux-panel-expanded">
-        {String(state.isPanelExpanded)}
-      </div>
-    </>
-  );
-}
-
-function _renderPanel(
-  overrides: Partial<NuxAppState>,
-  onOpenMilestone: (key: NuxProgress.MilestoneKey) => void = vi.fn(),
-  extras: { withOpenProductModal?: boolean } = {},
-): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>
-        <NuxStateManager.Provider
-          initialStateOverrides={
-            {
-              isHydrated: true,
-              progressId: "p1",
-              status: "in_progress",
-              completedMilestones: [],
-              activeMilestoneKey: undefined,
-              activeStepIndex: 0,
-              isPanelExpanded: true,
-              blockedReason: undefined,
-              recentDatasetId: undefined,
-              recentDashboardId: undefined,
-              ...overrides,
-            } as NuxAppState
-          }
-        >
-          <NuxWelcomeModal
-            isOpen={false}
-            onStart={vi.fn()}
-            onDecline={vi.fn()}
-          />
-          <NuxCompletionModal isOpen={false} onClose={vi.fn()} />
-          {extras.withOpenProductModal === true ? (
-            <Modal opened onClose={vi.fn()} title="Share">
-              Publish
-            </Modal>
-          ) : null}
-          {children}
-          <NuxChecklistStateProbe />
-        </NuxStateManager.Provider>
-      </ModalsProvider>
-    );
-  }
-  return render(<NuxChecklistPanel onOpenMilestone={onOpenMilestone} />, {
-    wrapper: Wrapper,
-  });
-}
 
 describe("NuxChecklistPanel", () => {
   beforeEach(() => {
@@ -131,7 +60,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("opens a confirm modal on X and does not dismiss until confirm", async () => {
-      _renderPanel({});
+      renderNuxChecklistPanel({});
       fireEvent.click(
         screen.getByRole("button", { name: "Hide the tutorial" }),
       );
@@ -150,7 +79,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("keeps the panel when the confirm is cancelled", () => {
-      _renderPanel({});
+      renderNuxChecklistPanel({});
       fireEvent.click(
         screen.getByRole("button", { name: "Hide the tutorial" }),
       );
@@ -161,7 +90,7 @@ describe("NuxChecklistPanel", () => {
 
   describe("mark-done check", () => {
     it("has a check control on every milestone", () => {
-      _renderPanel({});
+      renderNuxChecklistPanel({});
       expect(
         screen.getByTestId("nux-milestone-check-add_dataset"),
       ).toBeEnabled();
@@ -176,7 +105,7 @@ describe("NuxChecklistPanel", () => {
 
     it("marks a milestone done without starting it", () => {
       const onOpenMilestone = vi.fn();
-      _renderPanel({}, onOpenMilestone);
+      renderNuxChecklistPanel({}, onOpenMilestone);
       fireEvent.click(screen.getByTestId("nux-milestone-check-run_query"));
       expect(onOpenMilestone).not.toHaveBeenCalled();
       expect(screen.getByTestId("nux-completed")).toHaveTextContent(
@@ -185,7 +114,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("shows Mark done on an incomplete check and Mark not done after", async () => {
-      _renderPanel({});
+      renderNuxChecklistPanel({});
       const check = screen.getByTestId("nux-milestone-check-run_query");
       expect(check).toHaveAccessibleName("Mark done");
       fireEvent.focus(check);
@@ -202,7 +131,7 @@ describe("NuxChecklistPanel", () => {
 
     it("does not start a done milestone; unmark re-enables start", () => {
       const onOpenMilestone = vi.fn();
-      _renderPanel(
+      renderNuxChecklistPanel(
         { completedMilestones: ["add_dataset", "run_query"] },
         onOpenMilestone,
       );
@@ -219,7 +148,7 @@ describe("NuxChecklistPanel", () => {
 
     it("marks a locked milestone done", () => {
       const onOpenMilestone = vi.fn();
-      _renderPanel({}, onOpenMilestone);
+      renderNuxChecklistPanel({}, onOpenMilestone);
       fireEvent.click(
         screen.getByTestId("nux-milestone-check-build_dashboard"),
       );
@@ -240,7 +169,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("closes the active tour after 400ms and keeps the panel expanded", () => {
-      _renderPanel({
+      renderNuxChecklistPanel({
         completedMilestones: ["add_dataset"],
         activeMilestoneKey: "run_query",
       });
@@ -268,7 +197,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("keeps the panel for 400ms after the last milestone is marked", () => {
-      _renderPanel({
+      renderNuxChecklistPanel({
         completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
       });
       fireEvent.click(
@@ -283,7 +212,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("cancels the pending close when unmarked before 400ms", () => {
-      _renderPanel({
+      renderNuxChecklistPanel({
         completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
         activeMilestoneKey: "share_dashboard",
       });
@@ -306,7 +235,7 @@ describe("NuxChecklistPanel", () => {
     });
 
     it("does not close a different open tour when another row is marked", () => {
-      _renderPanel({
+      renderNuxChecklistPanel({
         completedMilestones: ["add_dataset"],
         activeMilestoneKey: "add_dataset",
       });

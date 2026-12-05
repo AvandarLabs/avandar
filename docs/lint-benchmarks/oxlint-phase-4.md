@@ -1,0 +1,97 @@
+# Oxlint phase 4 lint benchmark
+
+First run is cold; warm samples follow without cache eviction. Durations are
+wall-clock milliseconds of `pnpm lint`. A failed lint run is not a passing
+performance baseline. A batch stops for profiling when its warm median adds
+both more than 25 percent and more than 2 seconds to the preceding baseline.
+
+`pnpm lint:benchmark` records into `oxlint-phase-3.md`, so phase 4 rows are
+copied here from its JSON output.
+
+## Lint samples
+
+| Label | Cold ms | Warm 1 | Warm 2 | Warm 3 | Warm 4 | Warm 5 | Warm median ms | Exit codes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| phase-4-diagnostic-contract-first | 10677 | 9636 | 9484 | 9639 | 9815 | 9962 | 9639 | 0, 0, 0, 0, 0, 0 |
+| phase-4-before-diagnostic-contract | 13546 | 11025 | 10217 | 10098 | 10260 | 10202 | 10217 | 0, 0, 0, 0, 0, 0 |
+| phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
+| ava-727-builtin-rules | 12120 | 10862 | 11095 | 10842 | 11314 | 10714 | 10862 | 0, 0, 0, 0, 0, 0 |
+| ava-727-function-length | 16358 | 11357 | 10069 | 11023 | 10347 | 10188 | 10347 | 0, 0, 0, 0, 0, 0 |
+| ava-727-collection-loops | 16737 | 12437 | 11297 | 11493 | 11017 | 12029 | 11493 | 0, 0, 0, 0, 0, 0 |
+| ava-727-class-declarations | 16274 | 11139 | 10067 | 10173 | 10080 | 9969 | 10080 | 0, 0, 0, 0, 0, 0 |
+| ava-727-naming-rules | 16464 | 11308 | 11323 | 11345 | 11000 | 10308 | 11308 | 0, 0, 0, 0, 0, 0 |
+| ava-727-object-type-style | 16050 | 11320 | 10223 | 10494 | 10338 | 11235 | 10494 | 0, 0, 0, 0, 0, 0 |
+| ava-727-disable-reasons | 17710 | 11534 | 10407 | 10586 | 10533 | 10330 | 10533 | 0, 0, 0, 0, 0, 0 |
+| ava-727-complete | 17352 | 11396 | 10490 | 10295 | 10427 | 10266 | 10427 | 0, 0, 0, 0, 0, 0 |
+
+## Diagnostic contract batch
+
+The batch enables `avandar/require-disable-reason` in Oxlint and Stylelint.
+Against the last phase 3 row, `phase-3-complete` at 7,678 ms, the first sample
+adds 1,961 ms (25.5 percent): above the percentage threshold but below the
+2-second one, so within the stop rule. Machine load differed from the phase 3
+session, so the same session then measured the configuration with both rules
+removed (`phase-4-before-diagnostic-contract`) and enabled again
+(`phase-4-diagnostic-contract`). The enabled median is 607 ms faster than the
+disabled one, which is run-to-run noise: one comment pass per file adds no
+measurable cost. Use `phase-4-diagnostic-contract` at 9,610 ms as the
+preceding baseline for the next phase 4 batch.
+
+## Built-in guided rules batch
+
+The batch enables Oxlint's built-in `max-lines`, `import/no-default-export`,
+`func-style`, `react/no-multi-comp` and `vitest/expect-expect`, plus
+`eslint-js/max-lines` from `oxlint-plugin-eslint`. Against
+`phase-4-diagnostic-contract` at 9,610 ms, `ava-727-builtin-rules` adds
+1,252 ms (13.0 percent), within the stop rule.
+
+## Function length batch
+
+The batch adds `avandar/function-length`, which wraps ESLint's
+`max-lines-per-function` from `oxlint-plugin-eslint` for every `.js`, `.jsx`,
+`.ts` and `.tsx` file, and retires the renderer-only
+`video-producer/max-lines-per-function` plugin. Against
+`ava-727-builtin-rules` at 10,862 ms, `ava-727-function-length` is 515 ms
+faster, which is run-to-run noise and within the stop rule.
+
+## Collection loop batch
+
+The batch adds `avandar/collection-loops` for every `.js`, `.jsx`, `.ts` and
+`.tsx` file. Against `ava-727-function-length` at 10,347 ms,
+`ava-727-collection-loops` adds 1,146 ms (11.1 percent), within the stop rule.
+
+## Class declaration batch
+
+The batch adds `avandar/class-declarations` for every `.js`, `.jsx`, `.ts`
+and `.tsx` file. Against `ava-727-collection-loops` at 11,493 ms,
+`ava-727-class-declarations` is 1,413 ms faster, which is run-to-run noise and
+within the stop rule.
+
+## Naming batch
+
+The batch adds `avandar/identifier-names` and `avandar/handler-names` for
+every `.js`, `.jsx`, `.ts` and `.tsx` file. Against
+`ava-727-class-declarations` at 10,080 ms, `ava-727-naming-rules` adds
+1,228 ms (12.2 percent), within the stop rule.
+
+## Object type style batch
+
+The batch adds `avandar/object-type-style` for every `.js`, `.jsx`, `.ts`
+and `.tsx` file. Against `ava-727-naming-rules` at 11,308 ms,
+`ava-727-object-type-style` is 814 ms faster, which is run-to-run noise and
+within the stop rule.
+
+## Disable reasons batch
+
+The batch adds a `ruleNames` option to `avandar/require-disable-reason` so
+disables of the built-in guided rules need a reason too. Against
+`ava-727-object-type-style` at 10,494 ms, `ava-727-disable-reasons` adds
+39 ms (0.4 percent), within the stop rule.
+
+## Catalog coverage batch
+
+The batch marks the guided rules covered in the catalog and changes no lint
+configuration. Against `ava-727-disable-reasons` at 10,533 ms,
+`ava-727-complete` is 106 ms faster, which is run-to-run noise and within the
+stop rule. Against `phase-4-diagnostic-contract` at 9,610 ms, the guided rules
+add 817 ms (8.5 percent) in total.

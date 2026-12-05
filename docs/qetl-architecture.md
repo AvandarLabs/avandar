@@ -332,7 +332,7 @@ reuse predicate is `serves`. Column names compare case-sensitively.
 
 Both ports evict only when IndexedDB raises `QuotaExceededError`: they evict
 enough for the incoming payload, retry once, then throw
-`RelationCacheWriteFailed`. The legacy `LocalDataset` table (imported Parquet
+`RelationCacheWriteFailedError`. The legacy `LocalDataset` table (imported Parquet
 for offline use) has its own unrelated eviction.
 
 ### Whole-relation caching with column slices, not row slices
@@ -371,7 +371,7 @@ confirmed failures in section 13 (an alias without `AS`, a typed literal, a
 multi-dataset statement) come from that guessing. Restoring the fail-wide
 guarantee, by returning `"all"` whenever attribution is ambiguous, is roadmap
 item P0.9 in
-[production-plan-world-humanitarian-day.md](production-plan-world-humanitarian-day.md).
+Avandar's Linear roadmap.
 
 ## 7. DuckDB coordination rules
 

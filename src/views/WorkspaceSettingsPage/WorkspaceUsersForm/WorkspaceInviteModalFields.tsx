@@ -1,22 +1,15 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { MultiSelect, Stack, Text } from "@mantine/core";
-import { getHotkeyHandler } from "@mantine/hooks";
-import {
-  ForwardedRef,
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { useLingui } from "@lingui/react/macro";
+import { MultiSelect, Stack } from "@mantine/core";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Permissions } from "$/models/Permissions/Permissions";
-import { AvaField } from "@/components/forms/AvaForm/AvaField";
-import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
-import { AvaFormRef } from "@/components/forms/AvaForm/AvaForm.types";
 import { WorkspaceAppRoleMatrixForm } from "@/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm";
+import { InviteEmailField } from "./InviteEmailField";
 import type {
   BuiltinPresetType,
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
+import type { AvaFormRef } from "@/components/forms/AvaForm/AvaForm.types";
+import type { Dispatch, ForwardedRef, RefObject, SetStateAction } from "react";
 
 export type WorkspaceInviteModalFieldsRef = {
   getState: () => {
@@ -35,26 +28,30 @@ type Props = {
   onPressEnter: () => void;
 };
 
-/**
- * Invite modal fields: email, role matrix, and optional tags.
- */
-export const WorkspaceInviteModalFields = forwardRef<
-  WorkspaceInviteModalFieldsRef,
-  Props
->(function WorkspaceInviteModalFields(
-  { featurePlanType, userGroups, userGroupsLoading, onPressEnter }: Props,
-  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>,
-): JSX.Element {
-  const { t } = useLingui();
-  const innerFormRef = useRef<AvaFormRef<{ email: string }>>(null);
-  const [rolesMatrix, setROlesMatrix] = useState<UserAppRolesMatrix>(
-    Permissions.RolesMatrix.roleMatrixFromPresetType("global_viewer"),
-  );
-  const [builtinPresetType, setBuiltinPresetType] =
-    useState<BuiltinPresetType>("global_viewer");
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const [segmentedControlKey, setSegmentedControlKey] = useState(0);
+type InviteModalFieldsState = {
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
+  rolesMatrix: UserAppRolesMatrix;
+  builtinPresetType: BuiltinPresetType;
+  tagIds: string[];
+  segmentedControlKey: number;
+  setTagIds: Dispatch<SetStateAction<string[]>>;
+  setBuiltinPresetType: Dispatch<SetStateAction<BuiltinPresetType>>;
+  onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
+};
 
+function useInviteModalImperativeHandle({
+  ref,
+  innerFormRef,
+  rolesMatrix,
+  tagIds,
+  onIncrementKey,
+}: {
+  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
+  rolesMatrix: UserAppRolesMatrix;
+  tagIds: string[];
+  onIncrementKey: () => void;
+}): void {
   useImperativeHandle(ref, (): WorkspaceInviteModalFieldsRef => {
     return {
       getState: () => {
@@ -67,69 +64,87 @@ export const WorkspaceInviteModalFields = forwardRef<
         }
         return !innerFormRef.current.getForm().validate().hasErrors;
       },
-      notifyModalOpened: () => {
-        setSegmentedControlKey((k) => {
-          return k + 1;
-        });
-      },
+      notifyModalOpened: onIncrementKey,
     };
   });
+}
+
+function useInviteModalFieldsState(
+  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>,
+): InviteModalFieldsState {
+  const innerFormRef = useRef<AvaFormRef<{ email: string }>>(null);
+  const [rolesMatrix, setRolesMatrix] = useState<UserAppRolesMatrix>(
+    Permissions.RolesMatrix.roleMatrixFromPresetType("global_viewer"),
+  );
+  const [builtinPresetType, setBuiltinPresetType] =
+    useState<BuiltinPresetType>("global_viewer");
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [segmentedControlKey, setSegmentedControlKey] = useState(0);
+
+  useInviteModalImperativeHandle({
+    ref,
+    innerFormRef,
+    rolesMatrix,
+    tagIds,
+    onIncrementKey: () => {
+      setSegmentedControlKey((count) => {
+        return count + 1;
+      });
+    },
+  });
+
+  return {
+    innerFormRef,
+    rolesMatrix,
+    builtinPresetType,
+    tagIds,
+    segmentedControlKey,
+    setTagIds,
+    setBuiltinPresetType,
+    onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => {
+      setRolesMatrix(nextRolesMatrix);
+      setBuiltinPresetType(
+        Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(
+          nextRolesMatrix,
+        ),
+      );
+    },
+  };
+}
+
+/** Invite modal fields: email, role matrix, and optional tags. */
+export const WorkspaceInviteModalFields = forwardRef<
+  WorkspaceInviteModalFieldsRef,
+  Props
+>(function WorkspaceInviteModalFields(
+  { featurePlanType, userGroups, userGroupsLoading, onPressEnter }: Props,
+  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>,
+): JSX.Element {
+  const { t } = useLingui();
+  const state = useInviteModalFieldsState(ref);
 
   return (
     <Stack>
-      <Text size="sm" c="dimmed">
-        {featurePlanType !== "free" ? (
-          <Trans>
-            Type or paste an email below. Your workspace will be billed per
-            member.
-          </Trans>
-        ) : (
-          <Trans>Type or paste an email below.</Trans>
-        )}
-      </Text>
-      <AvaForm
-        ref={innerFormRef}
-        hideSubmitButton
-        fields={{
-          email: AvaField.email({
-            key: "email",
-            initialValue: "",
-            label: t`Email address`,
-          }),
-        }}
-        formElements={["email"]}
-        onKeyDown={getHotkeyHandler([
-          [
-            "Enter",
-            (event) => {
-              event.preventDefault();
-              onPressEnter();
-            },
-          ],
-        ])}
+      <InviteEmailField
+        innerFormRef={state.innerFormRef}
+        featurePlanType={featurePlanType}
+        onPressEnter={onPressEnter}
       />
       <WorkspaceAppRoleMatrixForm
-        key={segmentedControlKey}
-        rolesMatrix={rolesMatrix}
-        onRolesMatrixChange={(next) => {
-          setROlesMatrix(next);
-          setBuiltinPresetType(
-            Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(next),
-          );
-        }}
-        builtinPresetTypes={builtinPresetType}
-        onBuiltinPresetTypeChange={(next) => {
-          setBuiltinPresetType(next);
-        }}
+        key={state.segmentedControlKey}
+        rolesMatrix={state.rolesMatrix}
+        onRolesMatrixChange={state.onRolesMatrixChange}
+        builtinPresetTypes={state.builtinPresetType}
+        onBuiltinPresetTypeChange={state.setBuiltinPresetType}
       />
       <MultiSelect
         label={t`User groups for invitee`}
         placeholder={t`Optional`}
-        data={userGroups.map((g) => {
-          return { value: g.id, label: g.name };
+        data={userGroups.map((group) => {
+          return { value: group.id, label: group.name };
         })}
-        value={tagIds}
-        onChange={setTagIds}
+        value={state.tagIds}
+        onChange={state.setTagIds}
         disabled={userGroupsLoading}
       />
     </Stack>

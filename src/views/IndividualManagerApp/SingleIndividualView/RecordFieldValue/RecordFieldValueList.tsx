@@ -17,6 +17,37 @@ type Props = {
   formatValue: (value: unknown) => string;
 };
 
+type FieldValueListState = {
+  isExpanded: boolean;
+  isCollapsible: boolean;
+  shownValues: readonly unknown[];
+  toggleLabel: string;
+  onToggle: () => void;
+};
+
+function useFieldValueListState(
+  values: readonly unknown[],
+): FieldValueListState {
+  const { t } = useLingui();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isCollapsible = values.length > COLLAPSED_VALUE_COUNT;
+  const shownValues =
+    isCollapsible && !isExpanded
+      ? values.slice(0, COLLAPSED_VALUE_COUNT)
+      : values;
+  const toggleLabel = isExpanded
+    ? t`Show fewer`
+    : plural(values.length, {
+        one: "Show all # value",
+        other: "Show all # values",
+      });
+  const onToggle = () => {
+    setIsExpanded(!isExpanded);
+  };
+
+  return { isExpanded, isCollapsible, shownValues, toggleLabel, onToggle };
+}
+
 /**
  * Every value of a list field on the record page, one per line. A list
  * longer than five starts collapsed behind a toggle, because the rail is a
@@ -28,14 +59,10 @@ export function RecordFieldValueList({
   values,
   formatValue,
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
   const listId = useId();
-  const [isExpanded, setIsExpanded] = useState(false);
-  const isCollapsible = values.length > COLLAPSED_VALUE_COUNT;
-  const shownValues =
-    isCollapsible && !isExpanded
-      ? values.slice(0, COLLAPSED_VALUE_COUNT)
-      : values;
+  const { isExpanded, isCollapsible, shownValues, toggleLabel, onToggle } =
+    useFieldValueListState(values);
+
   return (
     <>
       <ul
@@ -58,16 +85,9 @@ export function RecordFieldValueList({
           size="compact-xs"
           aria-expanded={isExpanded}
           aria-controls={listId}
-          onClick={() => {
-            setIsExpanded(!isExpanded);
-          }}
+          onClick={onToggle}
         >
-          {isExpanded
-            ? t`Show fewer`
-            : plural(values.length, {
-                one: "Show all # value",
-                other: "Show all # values",
-              })}
+          {toggleLabel}
         </Button>
       ) : null}
     </>

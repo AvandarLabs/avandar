@@ -53,26 +53,17 @@ vi.mock("@polar-sh/sdk", () => {
     }),
   };
 
-  class Polar {
-    public constructor(_args: PolarConstructorArgs) {}
-
-    public organizations = {
-      list: polarMocks.organizationsList,
-    };
-
-    public products = {
-      list: polarMocks.productsList,
-    };
-
-    public customers = {
-      list: polarMocks.customersList,
-      create: polarMocks.customersCreate,
-      getState: polarMocks.customersGetState,
-      delete: polarMocks.customersDelete,
-    };
-
-    public subscriptions = {
-      create: polarMocks.subscriptionsCreate,
+  function Polar(_args: PolarConstructorArgs) {
+    return {
+      organizations: { list: polarMocks.organizationsList },
+      products: { list: polarMocks.productsList },
+      customers: {
+        list: polarMocks.customersList,
+        create: polarMocks.customersCreate,
+        getState: polarMocks.customersGetState,
+        delete: polarMocks.customersDelete,
+      },
+      subscriptions: { create: polarMocks.subscriptionsCreate },
     };
   }
 

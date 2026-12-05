@@ -1,4 +1,4 @@
-import hdxTagNames from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
+import { hdxTagNames } from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
 
 /**
  * The broad topic each tag in HDX's controlled tag vocabulary belongs to.
@@ -166,7 +166,7 @@ const TOPIC_BY_TAG: Readonly<Record<string, string>> = {
  * Mapper script for `domains`: the topic of each of the package's tags, in
  * the order the tags first reach it. A tag with no topic adds nothing.
  */
-export default function hdxTopics(record: unknown): readonly string[] {
+export function hdxTopics(record: unknown): readonly string[] {
   const topics = hdxTagNames(record).flatMap((tagName) => {
     const tagKey = tagName.trim().toLowerCase();
     const topic = Object.hasOwn(TOPIC_BY_TAG, tagKey)

@@ -18,14 +18,9 @@ type Props = Readonly<{
  * bundles, every one checked to start with. An item the workspace already
  * imported says so and cannot be chosen again.
  */
-export function ContentStep({
-  manifestModule,
-  chosenContentIds,
-  onIsChosenChange,
-  importedContent,
-}: Props): JSX.Element {
+export function ContentStep(props: Props): JSX.Element {
   const { t } = useLingui();
-  const localize = useLocalizePluginText(manifestModule.strings);
+  const localize = useLocalizePluginText(props.manifestModule.strings);
   return (
     <Stack gap="lg">
       <Stack gap="xxs">
@@ -34,13 +29,13 @@ export function ContentStep({
           {t`Each one becomes a dataset in this workspace that every member can use.`}
         </Text>
       </Stack>
-      {importedContent.isLoading ? (
+      {props.importedContent.isLoading ? (
         <Loader size="sm" role="status" aria-label={t`Loading datasets`} />
       ) : (
         <Stack gap="sm" role="group" aria-label={t`Datasets to import`}>
-          {manifestModule.manifest.contributes.content.map((item) => {
+          {props.manifestModule.manifest.contributes.content.map((item) => {
             const isImported =
-              getOwnValue(importedContent.importsByContentId, item.id) !==
+              getOwnValue(props.importedContent.importsByContentId, item.id) !==
               undefined;
             return (
               <Checkbox
@@ -51,10 +46,10 @@ export function ContentStep({
                     ? t`Already in this workspace`
                     : localize(item.description)
                 }
-                checked={isImported || chosenContentIds.includes(item.id)}
+                checked={isImported || props.chosenContentIds.includes(item.id)}
                 disabled={isImported}
                 onChange={(event) => {
-                  onIsChosenChange(item.id, event.currentTarget.checked);
+                  props.onIsChosenChange(item.id, event.currentTarget.checked);
                 }}
               />
             );

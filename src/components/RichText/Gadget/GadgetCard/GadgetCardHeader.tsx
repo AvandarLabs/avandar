@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Skeleton, VisuallyHidden } from "@mantine/core";
 import { IconArrowRight, IconLock } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import classes from "@/components/RichText/Gadget/GadgetCard/GadgetCard.module.css";
+import { GadgetCardTitle } from "@/components/RichText/Gadget/GadgetCard/GadgetCardTitle";
 import type {
   GadgetDefinition,
   GadgetSummary,
@@ -21,38 +21,6 @@ type Props = {
   titleId: string;
   menu: ReactNode;
 };
-
-function GadgetCardTitle({
-  definition,
-  summary,
-  titleId,
-}: Omit<Props, "menu">): ReactNode {
-  const { i18n } = useLingui();
-  if (summary.status === "unavailable") {
-    return (
-      <span id={titleId} className={classes.unavailableName}>
-        {i18n._(definition.unavailableLabel)}
-      </span>
-    );
-  }
-  return (
-    <>
-      {summary.status === "available" ? (
-        <span id={titleId} className={classes.name}>
-          {summary.name}
-        </span>
-      ) : (
-        <>
-          <VisuallyHidden id={titleId}>
-            {i18n._(definition.loadingLabel)}
-          </VisuallyHidden>
-          <Skeleton h={14} w={160} className={classes.nameSkeleton} />
-        </>
-      )}
-      <span className={classes.kind}>{i18n._(definition.label)}</span>
-    </>
-  );
-}
 
 /**
  * The header band of a `GadgetCard`: icon tile, title, type, the card's menu,

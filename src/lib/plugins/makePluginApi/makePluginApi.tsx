@@ -142,6 +142,15 @@ function _makeUiApi(
   };
 }
 
+type MakePluginApiOptions = {
+  pluginName: string;
+  context: PluginInvocationContext;
+  workspace: AvandarApi["workspace"];
+  messages: PluginMessages;
+  dataExplorerBridge?: DataExplorerBridge;
+  dataSlotApi?: DataSlotInvocationApi;
+};
+
 /**
  * Makes the `avandar` object one command invocation receives, scoped to the
  * plugin, the workspace, and the query result the command was invoked on.
@@ -160,14 +169,7 @@ function _makeUiApi(
  * it lazily, at the time a command runs, to keep them out of the main bundle.
  */
 export function makePluginApi(
-  options: Readonly<{
-    pluginName: string;
-    context: PluginInvocationContext;
-    workspace: AvandarApi["workspace"];
-    messages: PluginMessages;
-    dataExplorerBridge?: DataExplorerBridge;
-    dataSlotApi?: DataSlotInvocationApi;
-  }>,
+  options: Readonly<MakePluginApiOptions>,
 ): AvandarApi {
   const {
     pluginName,

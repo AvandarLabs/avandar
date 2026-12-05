@@ -1,9 +1,10 @@
 import { Tooltip } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Menu, UnstyledButton } from "@mantine/core";
-import { IconCheck, IconChevronDown } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import { StatusBadge } from "@/components/caseStatuses/StatusBadge/StatusBadge";
 import css from "@/views/IndividualManagerApp/SingleIndividualView/RecordStatusControl/RecordStatusControl.module.css";
+import { RecordStatusMenuDropdown } from "@/views/IndividualManagerApp/SingleIndividualView/RecordStatusControl/RecordStatusMenuDropdown";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { ReactNode } from "react";
 
@@ -59,40 +60,11 @@ export function RecordStatusMenu({
           </UnstyledButton>
         </Menu.Target>
       </Tooltip>
-      <Menu.Dropdown>
-        <Menu.Label>
-          <Trans>Change status</Trans>
-        </Menu.Label>
-        {statuses.map((status) => {
-          const isCurrent = status.id === currentStatus.id;
-          return (
-            <Tooltip
-              key={status.id}
-              label={status.description}
-              disabled={!status.description}
-              position="right"
-              multiline
-              maw={280}
-            >
-              <Menu.Item
-                aria-current={isCurrent}
-                rightSection={
-                  isCurrent ? <IconCheck size={14} aria-hidden /> : null
-                }
-                onClick={() => {
-                  onChange(status.id);
-                }}
-              >
-                <StatusBadge
-                  name={status.name}
-                  color={status.color}
-                  withTooltip={false}
-                />
-              </Menu.Item>
-            </Tooltip>
-          );
-        })}
-      </Menu.Dropdown>
+      <RecordStatusMenuDropdown
+        statuses={statuses}
+        currentStatusId={currentStatus.id}
+        onChange={onChange}
+      />
     </Menu>
   );
 }

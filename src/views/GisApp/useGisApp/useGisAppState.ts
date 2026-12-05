@@ -178,14 +178,8 @@ function useSelectCreatedAnnotation(
   );
 }
 
-/**
- * Collects the map state, data rendering, and interaction callbacks.
- * `jitterSalt` displaces the map's jittered points.
- */
-export function useGisAppState(
-  avaMap: AvaMap.T,
-  jitterSalt: string,
-): ReturnType<typeof useGisAppMapCallbacks> &
+/** State and callbacks shared by the GIS application shell surfaces. */
+export type GisAppState = ReturnType<typeof useGisAppMapCallbacks> &
   ReturnType<typeof useGisAppCanvas> &
   ReturnType<typeof useGisAppChrome> &
   ReturnType<typeof useAvaMapEditor> &
@@ -197,12 +191,35 @@ export function useGisAppState(
   ReturnType<typeof useGisAppLayerSelection> &
   ReturnType<typeof useGisAppToolMode> &
   GisAppFeatureList &
-  GisAppStateExtras {
-  const draftEditor = useAvaMapEditor(avaMap);
-  const editor = useHydratedMapSources({
-    editor: draftEditor,
-    workspaceId: avaMap.workspaceId,
-  });
+  GisAppStateExtras;
+
+type GisAppUiState = {
+  selection: ReturnType<typeof useGisAppLayerSelection>;
+  featureInspector: ReturnType<typeof useFeatureInspector>;
+  chrome: ReturnType<typeof useGisAppChrome>;
+  layerPanel: ReturnType<typeof useLayerPanelPage>;
+  inspectorFocus: ReturnType<typeof useGisAppInspectorFocus>;
+  inspectorNavigation: ReturnType<typeof useGisAppInspectorNavigation>;
+  editingTextFeatureId: AvaMapConfig.AnnotationFeatureId | undefined;
+  setEditingTextFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  toolMode: ReturnType<typeof useGisAppToolMode>;
+  featureList: GisAppFeatureList;
+  placeToolState: PlaceToolState;
+  textOverlayTarget: AnnotationTextOverlayTarget | undefined;
+  hiddenAnnotationFeatureIds: AvaMapConfig.AnnotationFeatureId[];
+};
+
+type GisAppCanvasRuntime = {
+  rendering: ReturnType<typeof useGisAppRendering>;
+  callbacks: ReturnType<typeof useGisAppMapCallbacks>;
+  canvas: ReturnType<typeof useGisAppCanvas>;
+};
+
+function useGisAppUiState(
+  editor: ReturnType<typeof useAvaMapEditor>,
+): GisAppUiState {
   const selection = useGisAppLayerSelection(editor.mapConfig);
   const featureInspector = useFeatureInspector();
   const chrome = useGisAppChrome();
@@ -211,9 +228,8 @@ export function useGisAppState(
   const inspectorNavigation = useGisAppInspectorNavigation(
     layerPanel.openLayerSettings,
   );
-  const [editingTextFeatureId, setEditingTextFeatureId] = useState<
-    AvaMapConfig.AnnotationFeatureId | undefined
-  >();
+  const [editingTextFeatureId, setEditingTextFeatureId] =
+    useState<AvaMapConfig.AnnotationFeatureId>();
   const toolMode = useGisAppToolMode();
   const featureList = useGisAppFeatureList();
   const placeToolState = usePlaceToolState();
@@ -229,60 +245,106 @@ export function useGisAppState(
   const hiddenAnnotationFeatureIds = useMemo(() => {
     return overlayTextFeatureId === undefined ? [] : [overlayTextFeatureId];
   }, [overlayTextFeatureId]);
+  return {
+    selection,
+    featureInspector,
+    chrome,
+    layerPanel,
+    inspectorFocus,
+    inspectorNavigation,
+    editingTextFeatureId,
+    setEditingTextFeatureId,
+    toolMode,
+    featureList,
+    placeToolState,
+    textOverlayTarget,
+    hiddenAnnotationFeatureIds,
+  };
+}
+
+function useGisAppCanvasRuntime(
+  options: Readonly<{
+    avaMap: AvaMap.T;
+    jitterSalt: string;
+    editor: ReturnType<typeof useAvaMapEditor>;
+    ui: GisAppUiState;
+  }>,
+): GisAppCanvasRuntime {
+  const { avaMap, jitterSalt, editor, ui } = options;
   const rendering = useGisAppRendering({
     avaMap,
     jitterSalt,
-    chrome,
+    chrome: ui.chrome,
     editor,
-    hiddenAnnotationFeatureIds,
+    hiddenAnnotationFeatureIds: ui.hiddenAnnotationFeatureIds,
   });
   const callbacks = useGisAppMapCallbacks({
     editor,
-    openLayerSettings: layerPanel.openLayerSettings,
-    featureInspector,
+    openLayerSettings: ui.layerPanel.openLayerSettings,
+    featureInspector: ui.featureInspector,
     mapConfig: editor.mapConfig,
-    setSelectedLayerId: selection.setSelectedLayerId,
-    setIsAnnotationRowSelected: selection.setIsAnnotationRowSelected,
-    setSelectedAnnotationFeatureId: selection.setSelectedAnnotationFeatureId,
+    setSelectedLayerId: ui.selection.setSelectedLayerId,
+    setIsAnnotationRowSelected: ui.selection.setIsAnnotationRowSelected,
+    setSelectedAnnotationFeatureId: ui.selection.setSelectedAnnotationFeatureId,
   });
   const canvas = useGisAppCanvas({
     callbacks,
-    chrome,
+    chrome: ui.chrome,
     editor,
     rendering,
-    mapToolMode: toolMode.mapToolMode,
-    onMapToolModeChange: toolMode.setMapToolMode,
-    onEditingTextFeatureIdChange: setEditingTextFeatureId,
-    onPlacePicked: placeToolState.onPlacePicked,
+    mapToolMode: ui.toolMode.mapToolMode,
+    onMapToolModeChange: ui.toolMode.setMapToolMode,
+    onEditingTextFeatureIdChange: ui.setEditingTextFeatureId,
+    onPlacePicked: ui.placeToolState.onPlacePicked,
   });
-  useGisAppHotkeys({ editor, setIsChromeHidden: chrome.setIsChromeHidden });
+  return { rendering, callbacks, canvas };
+}
+
+/**
+ * Collects the map state, data rendering, and interaction callbacks.
+ * `jitterSalt` displaces the map's jittered points.
+ */
+export function useGisAppState(
+  avaMap: AvaMap.T,
+  jitterSalt: string,
+): GisAppState {
+  const draftEditor = useAvaMapEditor(avaMap);
+  const editor = useHydratedMapSources({
+    editor: draftEditor,
+    workspaceId: avaMap.workspaceId,
+  });
+  const ui = useGisAppUiState(editor);
+  const { rendering, callbacks, canvas } = useGisAppCanvasRuntime({
+    avaMap,
+    jitterSalt,
+    editor,
+    ui,
+  });
+  useGisAppHotkeys({ editor, setIsChromeHidden: ui.chrome.setIsChromeHidden });
   useSelectCreatedAnnotation({
     lastCreatedAnnotationId: canvas.lastCreatedAnnotationId,
-    openLayerSettings: layerPanel.openLayerSettings,
-    setSelectedAnnotationFeatureId: selection.setSelectedAnnotationFeatureId,
-    setIsAnnotationRowSelected: selection.setIsAnnotationRowSelected,
-    setSelectedLayerId: selection.setSelectedLayerId,
+    openLayerSettings: ui.layerPanel.openLayerSettings,
+    setSelectedAnnotationFeatureId: ui.selection.setSelectedAnnotationFeatureId,
+    setIsAnnotationRowSelected: ui.selection.setIsAnnotationRowSelected,
+    setSelectedLayerId: ui.selection.setSelectedLayerId,
   });
   return {
     ...callbacks,
     ...canvas,
-    ...chrome,
+    ...ui.chrome,
     ...editor,
-    ...featureInspector,
-    ...inspectorFocus,
-    ...inspectorNavigation,
-    ...layerPanel,
+    ...ui.featureInspector,
+    ...ui.inspectorFocus,
+    ...ui.inspectorNavigation,
+    ...ui.layerPanel,
     ...rendering,
-    ...selection,
-    ...toolMode,
-    ...featureList,
-    annotationTextOverlayTarget: textOverlayTarget,
+    ...ui.selection,
+    ...ui.toolMode,
+    ...ui.featureList,
+    annotationTextOverlayTarget: ui.textOverlayTarget,
     avaMap,
-    placeToolState,
-    editingTextFeatureId,
-    setEditingTextFeatureId,
+    placeToolState: ui.placeToolState,
+    editingTextFeatureId: ui.editingTextFeatureId,
+    setEditingTextFeatureId: ui.setEditingTextFeatureId,
   };
 }
-
-/** State and callbacks shared by the GIS application shell surfaces. */
-export type GisAppState = ReturnType<typeof useGisAppState>;

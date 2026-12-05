@@ -1,5 +1,5 @@
 import { isDefined, objectKeys, prop } from "@avandar/utils";
-import { TextInput, TextInputProps } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { useDebouncedCallback } from "@mantine/hooks";
 import type {
   GenericFormSchemaRecord,
@@ -7,6 +7,7 @@ import type {
 } from "@/components/forms/AvaForm/AvaForm.types";
 import type { FormType } from "@avandar/ui/hooks";
 import type { ObjectPaths, PathValue, StringKeyOf } from "@avandar/utils";
+import type { TextInputProps } from "@mantine/core";
 import type { ChangeEvent } from "react";
 
 type SyncedField<FieldSchemaRecord extends GenericFormSchemaRecord> = {
@@ -34,6 +35,105 @@ type Props<
   onChange?: (value: FormValues[FieldKey]) => void;
 } & Omit<TextInputProps, "onChange" | "form">;
 
+function _findFieldsSyncedFrom<
+  FieldSchemaRecord extends GenericFormSchemaRecord,
+>(
+  fields: FieldSchemaRecord,
+  sourceFieldKey: string,
+): Array<SyncedField<FieldSchemaRecord>> {
+  return objectKeys(fields)
+    .map((otherFieldKey) => {
+      const otherField = fields[otherFieldKey]!;
+      if (otherField.syncWhileUntouched?.syncFrom !== sourceFieldKey) {
+        return undefined;
+      }
+      return {
+        fieldKey: otherFieldKey,
+        transform: otherField.syncWhileUntouched?.transform,
+        isDebounced: otherField.debounceMs !== undefined,
+        debounceMs: otherField.debounceMs ?? 0,
+        onChange: otherField.onChange,
+      };
+    })
+    .filter(isDefined);
+}
+
+function _applySyncedFieldUpdates<
+  FieldSchemaRecord extends GenericFormSchemaRecord,
+  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
+>(
+  form: FormType<FormValues>,
+  fieldsToSyncTo: ReadonlyArray<SyncedField<FieldSchemaRecord>>,
+  newValue: string,
+  onDebouncedSync: (
+    syncedValue: string,
+    syncedField: SyncedField<FieldSchemaRecord>,
+  ) => void,
+): void {
+  fieldsToSyncTo.forEach((syncedField) => {
+    if (form.isTouched(syncedField.fieldKey)) {
+      return;
+    }
+    const nextValue = syncedField.transform
+      ? syncedField.transform(newValue)
+      : newValue;
+    form.setFieldValue(
+      syncedField.fieldKey as unknown as ObjectPaths<FormValues>,
+      nextValue as PathValue<FormValues, ObjectPaths<FormValues>>,
+    );
+    if (syncedField.isDebounced) {
+      onDebouncedSync(nextValue, syncedField);
+    } else {
+      syncedField.onChange?.(nextValue);
+    }
+  });
+}
+
+function useAvaTextInputChangeHandler<
+  FieldKey extends string,
+  FieldSchemaRecord extends GenericFormSchemaRecord,
+  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
+    Record<FieldKey, string>,
+>(params: {
+  fieldKey: FieldKey;
+  form: FormType<FormValues>;
+  fieldsToSyncTo: ReadonlyArray<SyncedField<FieldSchemaRecord>>;
+  debounceMs: number | undefined;
+  onChange: ((value: FormValues[FieldKey]) => void) | undefined;
+  formOnChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}): (event: ChangeEvent<HTMLInputElement>) => void {
+  const { fieldKey, form, fieldsToSyncTo, debounceMs, onChange, formOnChange } =
+    params;
+  const onDebouncedValue = useDebouncedCallback(
+    (value: FormValues[FieldKey]) => {
+      onChange?.(value);
+      form.setFieldValue(
+        fieldKey as unknown as ObjectPaths<FormValues>,
+        value as PathValue<FormValues, ObjectPaths<FormValues>>,
+      );
+    },
+    debounceMs ?? 0,
+  );
+  const onDebouncedSync = useDebouncedCallback(
+    (syncedValue: string, syncedField: SyncedField<FieldSchemaRecord>) => {
+      syncedField.onChange?.(syncedValue);
+    },
+    Math.max(...fieldsToSyncTo.map(prop("debounceMs"))),
+  );
+
+  return (event: ChangeEvent<HTMLInputElement>) => {
+    const newValue = event.target.value as FormValues[FieldKey];
+    _applySyncedFieldUpdates(form, fieldsToSyncTo, newValue, onDebouncedSync);
+    if (debounceMs !== undefined) {
+      onDebouncedValue(newValue);
+    } else {
+      onChange?.(newValue);
+      formOnChange(event);
+    }
+  };
+}
+
+/** Text input wired to AvaForm state, debouncing, and field syncing. */
 export function AvaTextInput<
   FieldKey extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,
@@ -51,63 +151,15 @@ export function AvaTextInput<
   const formInputProps = form.getInputProps(
     fieldKey as unknown as ObjectPaths<FormValues>,
   );
-  const fieldsToSyncTo = objectKeys(fields)
-    .map((otherFieldKey) => {
-      const otherField = fields[otherFieldKey]!;
-      if (otherField.syncWhileUntouched?.syncFrom === fieldKey) {
-        return {
-          fieldKey: otherFieldKey,
-          transform: otherField.syncWhileUntouched?.transform,
-          isDebounced: otherField.debounceMs !== undefined,
-          debounceMs: otherField.debounceMs ?? 0,
-          onChange: otherField.onChange,
-        };
-      }
-      return undefined;
-    })
-    .filter(isDefined);
-
-  const onValueChange = {
-    debounced: useDebouncedCallback((value: FormValues[FieldKey]) => {
-      if (onChange) {
-        onChange(value);
-      }
-      form.setFieldValue(
-        fieldKey as unknown as ObjectPaths<FormValues>,
-        value as PathValue<FormValues, ObjectPaths<FormValues>>,
-      );
-    }, debounceMs ?? 0),
-    immediate: (event: ChangeEvent<HTMLInputElement>) => {
-      if (onChange) {
-        onChange(event.target.value as FormValues[FieldKey]);
-      }
-      // when not debounced, we call the original onChange prop instead of
-      // the form's `setFieldValue` function
-      formInputProps.onChange(event);
-    },
-  };
-
-  const onSyncedValueChange = {
-    debounced: useDebouncedCallback(
-      (syncedValue: string, syncedField: SyncedField<FieldSchemaRecord>) => {
-        if (syncedField.onChange) {
-          syncedField.onChange(syncedValue);
-        }
-      },
-      // use the longest debounce time of all the synced fields
-      Math.max(...fieldsToSyncTo.map(prop("debounceMs"))),
-    ),
-    immediate: (
-      syncedValue: string,
-      syncedField: SyncedField<FieldSchemaRecord>,
-    ) => {
-      if (syncedField.onChange) {
-        syncedField.onChange(syncedValue);
-      }
-    },
-  };
-
-  const isDebounced = debounceMs !== undefined;
+  const fieldsToSyncTo = _findFieldsSyncedFrom(fields, fieldKey);
+  const onInputChange = useAvaTextInputChangeHandler({
+    fieldKey,
+    form,
+    fieldsToSyncTo,
+    debounceMs,
+    onChange,
+    formOnChange: formInputProps.onChange,
+  });
 
   return (
     <TextInput
@@ -116,35 +168,7 @@ export function AvaTextInput<
       {...props}
       error={error ?? formInputProps.error}
       name={props.name ?? fieldKey}
-      onChange={(event: ChangeEvent<HTMLInputElement>) => {
-        const newValue = event.target.value as FormValues[FieldKey];
-
-        // update the synced values
-        fieldsToSyncTo.forEach((syncedField) => {
-          if (!form.isTouched(syncedField.fieldKey)) {
-            const newSyncedValue = syncedField.transform
-              ? syncedField.transform(newValue)
-              : newValue;
-
-            // set the synced value in the form
-            form.setFieldValue(
-              syncedField.fieldKey as unknown as ObjectPaths<FormValues>,
-              newSyncedValue as PathValue<FormValues, ObjectPaths<FormValues>>,
-            );
-            if (syncedField.isDebounced) {
-              onSyncedValueChange.debounced(newSyncedValue, syncedField);
-            } else {
-              onSyncedValueChange.immediate(newSyncedValue, syncedField);
-            }
-          }
-        });
-
-        if (isDebounced) {
-          onValueChange.debounced(newValue);
-        } else {
-          onValueChange.immediate(event);
-        }
-      }}
+      onChange={onInputChange}
     />
   );
 }

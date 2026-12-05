@@ -34,14 +34,15 @@ export function createDeferred(): Deferred {
 }
 
 export function stubWorker(): void {
-  vi.stubGlobal(
-    "Worker",
-    class {
-      addEventListener(): void {}
-
-      terminate(): void {}
-    },
-  );
+  vi.stubGlobal("Worker", function _FakeWorker(): {
+    addEventListener: () => void;
+    terminate: () => void;
+  } {
+    return {
+      addEventListener: () => {},
+      terminate: () => {},
+    };
+  });
 }
 
 /** Loads the client and coordinator after the current module reset. */
@@ -184,23 +185,29 @@ vi.mock("@duckdb/duckdb-wasm", () => {
     query: queryMock,
   };
 
-  class MockAsyncDuckDb {
-    connect = vi.fn(async () => {
-      return connection;
-    });
-
-    dropFile = dropFileMock;
-
-    registerFileHandle = registerFileHandleMock;
-
-    instantiate = vi.fn();
-
-    terminate = vi.fn();
+  function _MockAsyncDuckDb(): {
+    connect: ReturnType<typeof vi.fn>;
+    dropFile: typeof dropFileMock;
+    registerFileHandle: typeof registerFileHandleMock;
+    instantiate: ReturnType<typeof vi.fn>;
+    terminate: ReturnType<typeof vi.fn>;
+  } {
+    return {
+      connect: vi.fn(async () => {
+        return connection;
+      }),
+      dropFile: dropFileMock,
+      registerFileHandle: registerFileHandleMock,
+      instantiate: vi.fn(),
+      terminate: vi.fn(),
+    };
   }
 
   return {
-    AsyncDuckDB: MockAsyncDuckDb,
-    ConsoleLogger: class {},
+    AsyncDuckDB: _MockAsyncDuckDb,
+    ConsoleLogger: function _MockConsoleLogger(): Record<string, never> {
+      return {};
+    },
     DuckDBDataProtocol: { BROWSER_FILEREADER: 0 },
     selectBundle: vi.fn(async () => {
       return { mainModule: "duckdb.wasm", mainWorker: "duckdb.worker.js" };

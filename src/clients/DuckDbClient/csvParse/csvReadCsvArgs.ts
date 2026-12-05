@@ -8,14 +8,7 @@ function _escapeSqlSingleQuotedLiteral(value: string): string {
   return value.replaceAll("'", "''");
 }
 
-/**
- * Builds comma-separated `read_csv` argument list for DuckDB SQL.
- */
-export function buildReadCsvArgList(options: {
-  parseOptions: CsvParseResolvedOptions;
-  mode: CsvReadCsvMode;
-}): string[] {
-  const { parseOptions, mode } = options;
+function _buildCsvDialectArgs(parseOptions: CsvParseResolvedOptions): string[] {
   const {
     numRowsToSkip,
     delimiter,
@@ -25,14 +18,9 @@ export function buildReadCsvArgList(options: {
     hasHeader,
     dateFormat,
     timestampFormat,
-    columns,
   } = parseOptions;
 
-  const useAutoDetect = mode === "preview" && columns.length === 0;
-
-  const args = [
-    useAutoDetect ? "auto_detect=true" : "auto_detect=false",
-    "encoding='utf-8'",
+  return [
     `delim='${_escapeSqlSingleQuotedLiteral(delimiter)}'`,
     quoteChar != null
       ? `quote='${_escapeSqlSingleQuotedLiteral(quoteChar)}'`
@@ -64,6 +52,25 @@ export function buildReadCsvArgList(options: {
     timestampFormat
       ? `timestampformat='${_escapeSqlSingleQuotedLiteral(timestampFormat)}'`
       : "",
+  ];
+}
+
+/**
+ * Builds SQL arguments for DuckDB's `read_csv` from resolved CSV options.
+ * Use them, for example, when constructing a CSV preview query.
+ */
+export function buildReadCsvArgList(options: {
+  parseOptions: CsvParseResolvedOptions;
+  mode: CsvReadCsvMode;
+}): string[] {
+  const { parseOptions, mode } = options;
+  const { columns } = parseOptions;
+  const useAutoDetect = mode === "preview" && columns.length === 0;
+
+  const args = [
+    useAutoDetect ? "auto_detect=true" : "auto_detect=false",
+    "encoding='utf-8'",
+    ..._buildCsvDialectArgs(parseOptions),
     columns.length > 0
       ? `columns={${columns
           .map(([name, type]) => {
@@ -86,7 +93,8 @@ export function buildReadCsvArgList(options: {
 }
 
 /**
- * `sniff_csv` constraint args from resolved options (re-sniff on retry).
+ * Builds `sniff_csv` constraint arguments from resolved CSV options.
+ * Use them, for example, when re-sniffing a CSV on retry.
  */
 export function buildSniffCsvConstraintArgs(
   parseOptions: CsvParseResolvedOptions,

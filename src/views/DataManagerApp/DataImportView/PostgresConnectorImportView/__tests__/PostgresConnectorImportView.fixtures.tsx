@@ -1,3 +1,8 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent } from "@testing-library/react";
+import { vi } from "vitest";
+import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { act, render, screen } from "@/test-utils";
 /**
  * Shared setup for `PostgresConnectorImportView`'s split suite. Each test file
  * imports this first so its `vi.mock` calls register before the module graph.
@@ -9,12 +14,8 @@
  * function returns, so an assertion about the rendered preview cannot pass
  * against a stub that proves nothing.
  */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent } from "@testing-library/react";
-import { vi } from "vitest";
-import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { act, render, RenderOptions, screen } from "@/test-utils";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { RenderOptions } from "@/test-utils";
 import type { ReactElement, ReactNode } from "react";
 
 /** A test-and-save result whose connection has two tables to pick from. */
@@ -131,6 +132,33 @@ export function renderWithProviders(
   });
 }
 
+/** A saved Postgres database stub with one relation (`public.orders`). */
+export function mockSavedReplicaWithOrders(): void {
+  getAllPostgresMock.mockReturnValue([
+    {
+      connection: {
+        id: "20000000-0000-4000-8000-000000000001",
+        name: "Prod reporting replica",
+      },
+      postgres: {
+        host: "db.example.org",
+        port: 5432,
+        databaseName: "reporting",
+        lastVerifiedAt: new Date().toISOString(),
+      },
+    },
+  ]);
+  apiGetMock.mockResolvedValue({
+    relations: [
+      {
+        relationId: "public.orders",
+        label: "public.orders",
+        kind: "table",
+      },
+    ],
+  });
+}
+
 /** Resets every mock to a workspace with no saved databases. */
 export function resetPostgresConnectorImportViewMocks(): void {
   vi.mocked(useCurrentWorkspace).mockReturnValue({
@@ -150,11 +178,15 @@ export function resetPostgresConnectorImportViewMocks(): void {
 
 /** Fills the required connection fields and submits the form. */
 export async function connectThroughForm(): Promise<void> {
+  // A text box, since the saved-database picker is also labeled "Database".
+  // Awaited because the form lives inside a Collapse disclosure.
+  const databaseInput = await screen.findByRole("textbox", {
+    name: /^database$/i,
+  });
   fireEvent.change(screen.getByLabelText(/^host$/i), {
     target: { value: "db.example.org" },
   });
-  // A text box, since the saved-database picker is also labeled "Database".
-  fireEvent.change(screen.getByRole("textbox", { name: /^database$/i }), {
+  fireEvent.change(databaseInput, {
     target: { value: "reporting" },
   });
   fireEvent.change(screen.getByLabelText(/^username$/i), {

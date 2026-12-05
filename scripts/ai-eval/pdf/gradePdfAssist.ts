@@ -71,7 +71,7 @@ export function listNumbersInText(text: string): number[] {
   // is two numbers.
   const pattern =
     /(?:([-\u2212])\s?)?(\d{1,3}(?:,\d{3})+(?!\d)|\d+)(\.\d+)?(?:\s*\uFFFD\s*(\d+))?(?:\s+(thousand|million|billion))?/giu;
-  for (const match of text.matchAll(pattern)) {
+  [...text.matchAll(pattern)].forEach((match) => {
     const sign = match[1] ? -1 : 1;
     const whole = Number(`${match[2]!.replaceAll(",", "")}${match[3] ?? ""}`);
     const value = match[4] ? Number(`${whole}.${match[4]}`) : whole;
@@ -80,13 +80,13 @@ export function listNumbersInText(text: string): number[] {
     if (scale) {
       numbers.push(value * scale);
     }
-  }
-  for (const word of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+  });
+  (text.toLowerCase().match(/[a-z]+/g) ?? []).forEach((word) => {
     const value = WORD_NUMBERS[word];
     if (value !== undefined) {
       numbers.push(value);
     }
-  }
+  });
   return numbers;
 }
 
@@ -116,7 +116,7 @@ function _gradeRequired(input: GradeInput) {
   let requiredFound = 0;
   let unitErrors = 0;
   let subjectMisses = 0;
-  for (const expected of input.testCase.required) {
+  input.testCase.required.forEach((expected) => {
     if (
       allRows.some((row) => {
         return _matches(row, expected);
@@ -139,7 +139,7 @@ function _gradeRequired(input: GradeInput) {
     if (modelMatch && !ruleMatch && !_isSubjectRight(modelMatch, expected)) {
       subjectMisses += 1;
     }
-  }
+  });
   return { requiredFound, unitErrors, subjectMisses };
 }
 
@@ -187,9 +187,9 @@ export function gradePdfAssist(input: GradeInput): PdfAssistGrade {
     spurious: 0,
     fabricated: 0,
   };
-  for (const row of input.modelRows) {
+  input.modelRows.forEach((row) => {
     counts[_classifyModelRow(row, input, textNumbers)] += 1;
-  }
+  });
   return {
     ..._gradeRequired(input),
     requiredTotal: input.testCase.required.length,

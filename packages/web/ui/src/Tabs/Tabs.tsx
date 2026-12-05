@@ -1,13 +1,11 @@
-import { makeObject } from "@avandar/utils";
-import {
-  FloatingIndicator,
-  Tabs as MantineTabs,
-  TabsProps as MantineTabsProps,
-  Text,
-} from "@mantine/core";
-import { clsx } from "clsx";
-import { ReactNode, useMemo, useState } from "react";
-import classes from "./Tabs.module.css";
+import { Tabs as MantineTabs } from "@mantine/core";
+import { TabsList } from "./TabsList/TabsList";
+import { TabsPanels } from "./TabsPanels";
+import { useTabItemRefs } from "./useTabItemRefs";
+import type { TabHeaderRenderer } from "./TabsHeaderItem";
+import type { TabPanelRenderer } from "./TabsPanels";
+import type { TabsProps as MantineTabsProps } from "@mantine/core";
+import type { ReactNode } from "react";
 
 export type TabsIndicatorVariant = "underline" | "floating";
 
@@ -19,19 +17,10 @@ export type TabsIndicatorVariant = "underline" | "floating";
 export type TabsSize = "sm" | "md";
 
 type Props<TabId extends string> = {
-  /**
-   * Tab labels to render.
-   * This array cannot be empty.
-   */
+  /** Tab labels to render. This array cannot be empty. */
   tabIds: readonly [TabId, ...TabId[]];
-  renderTabHeader:
-    | {
-        [K in TabId]: ((tabId: K) => ReactNode) | ReactNode;
-      }
-    | ((tabId: TabId) => ReactNode);
-  renderTabPanel:
-    | { [K in TabId]: (tabId: K) => ReactNode }
-    | ((tabId: TabId) => ReactNode);
+  renderTabHeader: TabHeaderRenderer<TabId>;
+  renderTabPanel: TabPanelRenderer<TabId>;
 
   /**
    * Visual style for the `FloatingIndicator` behind the active tab.
@@ -94,6 +83,19 @@ type Props<TabId extends string> = {
   wrapPanels?: (panels: ReactNode) => ReactNode;
 } & Omit<MantineTabsProps, "variant" | "children" | "value" | "onChange">;
 
+function _buildTabPanelItems<TabId extends string>(
+  tabIds: readonly [TabId, ...TabId[]],
+  renderTabPanel: TabPanelRenderer<TabId>,
+): Array<{ tabId: TabId; content: ReactNode }> {
+  return tabIds.map((tabId) => {
+    const content =
+      typeof renderTabPanel === "function"
+        ? renderTabPanel(tabId)
+        : renderTabPanel[tabId](tabId);
+    return { tabId, content };
+  });
+}
+
 /**
  * A wrapper around Mantine Tabs that provides a consistent interface for
  * rendering tab headers and panels with an animated floating indicator.
@@ -111,137 +113,36 @@ export function Tabs<TabId extends string>({
   withActiveIndicator = true,
   wrapPanels,
   classNames: tabsClassNames,
-  ...props
+  ...restProps
 }: Props<TabId>): JSX.Element {
-  const tabsClassNamesObj =
-    typeof tabsClassNames === "function" ? undefined : tabsClassNames;
-  const [internalTab, setInternalTab] = useState<TabId>(tabIds[0]!);
-  const isControlled = value !== undefined;
-  const currentTab = isControlled ? value : internalTab;
-
-  // track the tab list refs so we can animate the tab indicator
-  const [tabListRef, setTabListRef] = useState<HTMLDivElement | null>(null);
-  const [tabItemRefs, setTabItemRefs] = useState<
-    Record<TabId, HTMLButtonElement | null>
-  >(() => {
-    return makeObject(tabIds, { defaultValue: null });
-  });
-  const tabItemRefCallbacks = useMemo(() => {
-    return Object.fromEntries(
-      tabIds.map((tabItemId) => {
-        return [
-          tabItemId,
-          (node: HTMLButtonElement | null) => {
-            setTabItemRefs((currentRefs) => {
-              return currentRefs[tabItemId] === node
-                ? currentRefs
-                : { ...currentRefs, [tabItemId]: node };
-            });
-          },
-        ];
-      }),
-    ) as Record<TabId, (node: HTMLButtonElement | null) => void>;
-  }, [tabIds]);
-
-  const isFloating = indicatorVariant === "floating";
-
-  const isSmall = size === "sm";
-
-  const panels = tabIds.map((tabId) => {
-    return (
-      <MantineTabs.Panel key={tabId} value={tabId}>
-        {typeof renderTabPanel === "function"
-          ? renderTabPanel(tabId)
-          : renderTabPanel[tabId](tabId)}
-      </MantineTabs.Panel>
-    );
-  });
+  const tabState = useTabItemRefs(tabIds, value, onTabChange);
+  // Evaluate panel renderers before headers and `wrapPanels` to preserve order.
+  const panelItems = _buildTabPanelItems(tabIds, renderTabPanel);
 
   return (
     <MantineTabs
       variant="none"
       classNames={tabsClassNames}
-      value={currentTab}
-      onChange={(val) => {
-        const next = val as TabId;
-        if (isControlled) {
-          onTabChange?.(next);
-        } else {
-          setInternalTab(next);
-          onTabChange?.(next);
-        }
-      }}
-      {...props}
+      value={tabState.currentTab}
+      onChange={tabState.onSelectTab}
+      {...restProps}
     >
-      <MantineTabs.List
-        mb={isFloating ? undefined : "xs"}
-        ref={setTabListRef}
-        pos="relative"
-        className={clsx(
-          isFloating && classes.list,
-          listRightSection !== undefined && classes.listWithRightSection,
-          tabsClassNamesObj?.list,
-        )}
-        style={
-          isFloating
+      <TabsList
+        tabIds={tabIds}
+        renderTabHeader={renderTabHeader}
+        isFloating={indicatorVariant === "floating"}
+        isSmall={size === "sm"}
+        listClassName={
+          typeof tabsClassNames === "function"
             ? undefined
-            : {
-                borderBottom: "2px solid var(--mantine-color-neutral-1)",
-              }
+            : tabsClassNames?.list
         }
-      >
-        {tabIds.map((tabId) => {
-          const isActive = currentTab === tabId;
-          return (
-            <MantineTabs.Tab
-              key={tabId}
-              value={tabId}
-              ref={tabItemRefCallbacks[tabId]}
-              className={clsx(
-                isFloating && classes.tab,
-                isSmall && classes.tabSm,
-              )}
-            >
-              <Text
-                span
-                size={isSmall ? "xs" : undefined}
-                fw={isActive ? 500 : 400}
-              >
-                {typeof renderTabHeader === "function"
-                  ? renderTabHeader(tabId)
-                  : typeof renderTabHeader[tabId] === "function"
-                    ? renderTabHeader[tabId](tabId)
-                    : renderTabHeader[tabId]}
-              </Text>
-            </MantineTabs.Tab>
-          );
-        })}
-
-        {withActiveIndicator ? (
-          <FloatingIndicator
-            key={indicatorRemountKey}
-            target={tabItemRefs[currentTab]}
-            parent={tabListRef}
-            data-testid="tabs-active-indicator"
-            className={isFloating ? classes.indicator : undefined}
-            style={
-              isFloating
-                ? undefined
-                : {
-                    position: "absolute",
-                    top: "2px",
-                    borderBottom: "2px solid var(--mantine-color-primary-6)",
-                  }
-            }
-          />
-        ) : null}
-
-        {listRightSection !== undefined ? (
-          <div className={classes.listRightSection}>{listRightSection}</div>
-        ) : null}
-      </MantineTabs.List>
-
-      {wrapPanels !== undefined ? wrapPanels(panels) : panels}
+        listRightSection={listRightSection}
+        withActiveIndicator={withActiveIndicator}
+        indicatorRemountKey={indicatorRemountKey}
+        tabState={tabState}
+      />
+      <TabsPanels panelItems={panelItems} wrapPanels={wrapPanels} />
     </MantineTabs>
   );
 }

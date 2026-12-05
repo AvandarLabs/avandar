@@ -1,377 +1,151 @@
+import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { isDesktop } from "$/platform/isDesktop";
+import { ServerApiSessionRefresher } from "$/ServerApiClient";
 import {
+  getCurrentSession,
+  platformSessionToSupabaseSession,
+  registerUser,
+  requestPasswordResetEmail,
+  signInWithPassword,
+  signOutUser,
+  updateEmail,
+  updatePassword,
+} from "@/clients/AuthClient/authClientHelpers";
+import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
+import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
+import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers";
+import type {
   AuthChangeEvent,
   Session,
   Subscription,
   User,
   WeakPassword,
 } from "@supabase/supabase-js";
-import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { isDesktop } from "$/platform/isDesktop";
-import { ServerApiSessionRefresher } from "$/ServerApiClient";
-import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
-import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
-import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
 
 /**
  * In the Electrobun desktop shell, the sign-in, sign-out, and session-restore
  * paths use the platform layer's keychain-backed `AuthProvider`. Methods
  * without a desktop branch continue to use Supabase JS.
- *
- * The wider `AuthClient` surface (password reset, email update, user
- * registration) is not on the offline-demo path and stays on
- * Supabase JS even on desktop. Those flows require network anyway.
  */
-
 type AuthClient = {
-  /**
-   * Sends a password reset email to the user.
-   * @param email - The user's email address
-   * @throws {AuthError} If the password reset fails
-   */
+  /** Sends a password reset email to the user. */
   requestPasswordResetEmail: (email: string) => Promise<void>;
-
-  /**
-   * Updates the current user's password.
-   * @param password - The new password
-   * @returns A promise with the updated user
-   * @throws {AuthError} If the update fails
-   */
+  /** Updates the current user's password. */
   updatePassword: (password: string) => Promise<{ user: User }>;
-
-  /**
-   * Updates the current user's email.
-   * @param email - The new email address
-   * @returns A promise with the updated user
-   * @throws {AuthError} If the update fails
-   */
+  /** Updates the current user's email. */
   updateEmail: (email: string) => Promise<{ user: User }>;
-
-  /**
-   * Gets the currently authenticated user.
-   * @returns A promise that resolves to the current user or undefined
-   * (if the user is not authenticated)
-   * @throws {AuthError} If we failed to retrieve the user
-   */
+  /** Gets the currently authenticated session, or undefined. */
   getCurrentSession: () => Promise<Session | undefined>;
-
-  /**
-   * Signs in a user.
-   * @param signInParams - Signin params.
-   *   - email - User email
-   *   - password - User password
-   * @throws {AuthError} If the sign in fails
-   */
+  /** Signs in a user. */
   signIn: (signInParams: {
     email: string;
     password: string;
   }) => Promise<{ user: User; session: Session; weakPassword?: WeakPassword }>;
-
-  /**
-   * Registers a new user.
-   * @param registerParams - Registration params.
-   *   - email - User email
-   *   - password - User password
-   * @returns A promise with the registered user
-   * @throws {AuthError} If the registration fails
-   */
+  /** Registers a new user. */
   register: (registerParams: {
     email: string;
     password: string;
   }) => Promise<{ user: User }>;
-
-  /**
-   * Signs out the current user.
-   * @throws {AuthError} If the sign out fails
-   */
+  /** Signs out the current user. */
   signOut: () => Promise<void>;
-
-  /**
-   * Subscribes to auth state changes.
-   * @param callback - A callback function that will be called when the auth
-   * state changes.
-   * @param callback.event - The event (a string literal enum) that triggered
-   * the callback.
-   * @param callback.session - The session that triggered the callback.
-   * @returns A subscription object that can be used to unsubscribe from the
-   * event.
-   */
+  /** Subscribes to auth state changes. */
   onAuthStateChange: (
     callback: (event: AuthChangeEvent, session: Session | null) => void,
   ) => Subscription;
-
-  /**
-   * Returns whether the user manually triggered a signout.
-   * @returns True if the user manually triggered a signout, false otherwise.
-   */
+  /** Returns whether the user manually triggered a signout. */
   isManuallySignedOut: () => boolean;
-
-  /**
-   * Resets the manual sign out flag.
-   */
+  /** Resets the manual sign out flag. */
   resetManualSignOut: () => void;
-
-  /**
-   * Wires the app's reaction to an unrecoverable session expiry (a `401`
-   * that a token refresh could not fix). Call once at startup.
-   */
+  /** Wires the app's reaction to an unrecoverable session expiry. */
   registerSessionExpiredHandler: () => void;
 };
 
-/**
- * Synthesises a Supabase-shaped `User` from the leaner platform
- * `Session`. Real Supabase users carry `app_metadata`, `aud`, etc.;
- * the codebase only reads `id` and `email` off the User today, so a
- * minimal shim is enough for the offline-restore path. Add fields
- * here if a consumer surfaces a missing property.
- */
-function _platformSessionToSupabaseUser(session: PlatformSession): User {
-  return {
-    id: session.userId,
-    email: session.email,
-    aud: "authenticated",
-    app_metadata: {},
-    user_metadata: {},
-    created_at: "",
-  } as User;
-}
+type AuthChangeCallback = (
+  event: AuthChangeEvent,
+  session: Session | null,
+) => void;
 
-/**
- * Synthesises a Supabase-shaped `Session` from the leaner platform
- * `Session`. The refresh token stays in the OS keychain on the bun-main
- * side; only the short-lived access token crosses the boundary, so the
- * Supabase-shaped `refresh_token` is left as the empty string. Consumers
- * that compare token strings explicitly will need to migrate.
- */
-function _platformSessionToSupabaseSession(session: PlatformSession): Session {
-  const user = _platformSessionToSupabaseUser(session);
-  return {
-    access_token: session.accessToken,
-    refresh_token: "",
-    expires_in: Math.max(
-      0,
-      Math.floor((session.accessTokenExpiresAt - Date.now()) / 1000),
-    ),
-    expires_at: Math.floor(session.accessTokenExpiresAt / 1000),
-    token_type: "bearer",
-    user,
-  };
-}
+function _createDesktopAuthSubscriptionFactory(): (
+  callback: AuthChangeCallback,
+) => Subscription {
+  const listeners = new Set<AuthChangeCallback>();
+  let unsub: (() => void) | undefined;
 
-function createAuthClient(): AuthClient {
-  const _self = {
-    isManuallySignedOut: false,
-  };
-
-  const _desktopOnAuthChangeListeners = new Set<
-    (event: AuthChangeEvent, session: Session | null) => void
-  >();
-  let _desktopOnAuthChangeUnsub: (() => void) | undefined;
-
-  function _ensureDesktopAuthListenerWired(): void {
-    if (!isDesktop()) {
-      return;
-    }
-    if (_desktopOnAuthChangeUnsub !== undefined) {
-      return;
-    }
-    _desktopOnAuthChangeUnsub =
-      PlatformRegistry.getImpls().authProvider.onAuthChange(
+  return (callback: AuthChangeCallback): Subscription => {
+    if (unsub === undefined) {
+      unsub = PlatformRegistry.getImpls().authProvider.onAuthChange(
         (platformSession) => {
           const supabaseSession =
             platformSession === undefined
               ? null
-              : _platformSessionToSupabaseSession(platformSession);
+              : platformSessionToSupabaseSession(platformSession);
           const event: AuthChangeEvent =
             platformSession === undefined ? "SIGNED_OUT" : "SIGNED_IN";
-          _desktopOnAuthChangeListeners.forEach((cb) => {
+          listeners.forEach((cb) => {
             cb(event, supabaseSession);
           });
         },
       );
-  }
+    }
+    listeners.add(callback);
+    return {
+      id: `desktop-${Date.now()}`,
+      callback: callback as unknown as Subscription["callback"],
+      unsubscribe: () => {
+        listeners.delete(callback);
+      },
+    };
+  };
+}
+
+function _registerSessionExpiredHandler(): void {
+  // On expiry we show the "session expired" toast and clear the stale
+  // local session. Clearing the session (rather than routing to `/signin`
+  // directly) lets the existing `SIGNED_OUT` -> `useAuth` -> `_auth`
+  // `beforeLoad` machinery do the redirect, which preserves the return-to
+  // URL. We deliberately clear the session at the Supabase layer rather
+  // than through this client's `signOut`, so it is not recorded as a
+  // manual sign-out and the redirect keeps its `redirect` search param.
+  ServerApiSessionRefresher.setOnExpired(() => {
+    notifyExpiredSession();
+    void AvaSupabase.db().auth.signOut({ scope: "local" });
+  });
+}
+
+function _createAuthClient(): AuthClient {
+  const state: AuthClientState = { isManuallySignedOut: false };
+  const subscribeDesktopAuth = _createDesktopAuthSubscriptionFactory();
 
   return {
-    requestPasswordResetEmail: async (email: string): Promise<void> => {
-      const { error } = await AvaSupabase.db().auth.resetPasswordForEmail(
-        email,
-        { redirectTo: `${import.meta.env.VITE_APP_URL}/update-password` },
-      );
-      if (error) {
-        throw error;
-      }
+    requestPasswordResetEmail,
+    updatePassword,
+    updateEmail,
+    getCurrentSession,
+    signIn: (signInParams) => {
+      return signInWithPassword(signInParams, state);
     },
-
-    updatePassword: async (password: string): Promise<{ user: User }> => {
-      const { data, error } = await AvaSupabase.db().auth.updateUser({
-        password,
-      });
-      if (error) {
-        throw error;
-      }
-      if (data.user) {
-        return { user: data.user };
-      }
-
-      // This error should not occur. It implies we somehow updated
-      // the password successfully but then did not return a user.
-      throw new Error("User not found.");
+    register: registerUser,
+    signOut: () => {
+      return signOutUser(state);
     },
-
-    updateEmail: async (email: string): Promise<{ user: User }> => {
-      const { data, error } = await AvaSupabase.db().auth.updateUser({
-        email,
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (data.user) {
-        return { user: data.user };
-      }
-
-      // This error should not occur. It implies we somehow updated
-      // the email successfully but then did not return a user.
-      throw new Error("User not found.");
-    },
-
-    getCurrentSession: async (): Promise<Session | undefined> => {
+    onAuthStateChange: (callback): Subscription => {
       if (isDesktop()) {
-        try {
-          const platformSession =
-            await PlatformRegistry.getImpls().authProvider.getSession();
-          if (platformSession === undefined) {
-            return undefined;
-          }
-          return _platformSessionToSupabaseSession(platformSession);
-        } catch (err) {
-          console.error("Failed to get the current session (desktop)", err);
-          return undefined;
-        }
-      }
-      const { data, error } = await AvaSupabase.db().auth.getSession();
-      if (error) {
-        console.error("Failed to get the current session", error);
-        return undefined;
-      }
-      return data.session ?? undefined;
-    },
-
-    signIn: async (signInParams: {
-      email: string;
-      password: string;
-    }): Promise<{
-      user: User;
-      session: Session;
-      weakPassword?: WeakPassword;
-    }> => {
-      const { email, password } = signInParams;
-      if (isDesktop()) {
-        const platformSession =
-          await PlatformRegistry.getImpls().authProvider.signIn({
-            kind: "password",
-            email,
-            password,
-          });
-        return {
-          user: _platformSessionToSupabaseUser(platformSession),
-          session: _platformSessionToSupabaseSession(platformSession),
-        };
-      }
-      const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) {
-        throw error;
-      }
-      _self.isManuallySignedOut = false;
-      return data;
-    },
-
-    register: async (registerParams: {
-      email: string;
-      password: string;
-    }): Promise<{ user: User }> => {
-      const { email, password } = registerParams;
-      const { error, data } = await AvaSupabase.db().auth.signUp({
-        email,
-        password,
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (data.user) {
-        return { user: data.user };
-      }
-
-      // This error should not occur. It implies we somehow registered
-      // successfully but then did not return a user.
-      throw new Error("User not found.");
-    },
-
-    signOut: async (): Promise<void> => {
-      _self.isManuallySignedOut = true;
-      if (isDesktop()) {
-        try {
-          await PlatformRegistry.getImpls().authProvider.signOut();
-        } catch (err) {
-          _self.isManuallySignedOut = false;
-          throw err;
-        }
-        return;
-      }
-      const { error } = await AvaSupabase.db().auth.signOut();
-      if (error) {
-        _self.isManuallySignedOut = false;
-        throw error;
-      }
-    },
-
-    onAuthStateChange: (
-      callback: (event: AuthChangeEvent, session: Session | null) => void,
-    ): Subscription => {
-      if (isDesktop()) {
-        _ensureDesktopAuthListenerWired();
-        _desktopOnAuthChangeListeners.add(callback);
-        return {
-          id: `desktop-${Date.now()}`,
-          callback: callback as unknown as Subscription["callback"],
-          unsubscribe: () => {
-            _desktopOnAuthChangeListeners.delete(callback);
-          },
-        };
+        return subscribeDesktopAuth(callback);
       }
       const {
         data: { subscription },
       } = AvaSupabase.db().auth.onAuthStateChange(callback);
       return subscription;
     },
-
     isManuallySignedOut: (): boolean => {
-      return _self.isManuallySignedOut;
+      return state.isManuallySignedOut;
     },
-
     resetManualSignOut: (): void => {
-      _self.isManuallySignedOut = false;
+      state.isManuallySignedOut = false;
     },
-
-    registerSessionExpiredHandler: (): void => {
-      // On expiry we show the "session expired" toast and clear the stale
-      // local session. Clearing the session (rather than routing to `/signin`
-      // directly) lets the existing `SIGNED_OUT` -> `useAuth` -> `_auth`
-      // `beforeLoad` machinery do the redirect, which preserves the return-to
-      // URL. We deliberately clear the session at the Supabase layer rather
-      // than through this client's `signOut`, so it is not recorded as a
-      // manual sign-out and the redirect keeps its `redirect` search param.
-      ServerApiSessionRefresher.setOnExpired(() => {
-        notifyExpiredSession();
-        void AvaSupabase.db().auth.signOut({ scope: "local" });
-      });
-    },
+    registerSessionExpiredHandler: _registerSessionExpiredHandler,
   };
 }
 
-export const AuthClient = createAuthClient();
+/** Singleton auth client abstracting web Supabase and desktop keychain auth. */
+export const AuthClient = _createAuthClient();

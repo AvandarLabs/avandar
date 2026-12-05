@@ -113,52 +113,44 @@ function useMapCanvasToolOverlays(options: CanvasToolOverlayOptions): {
 }
 
 /** Owns the live map controller so nearby siblings can consume it directly. */
-export function useMapCanvas({
-  basemap,
-  view,
-  spec,
-  fitBoundsRequest,
-  interactiveLayerIds,
-  onFeatureClick,
-  onClusterClick = noop,
-  onViewChange = noop,
-  mapToolMode = { type: "pan" },
-  onMapToolModeChange = noop,
-  aoi,
-  updateConfig = noop,
-  onEditingTextFeatureIdChange = noop,
-  onPlacePicked = noop,
-}: Readonly<MapCanvasOptions>): MapCanvasController {
+export function useMapCanvas(
+  options: Readonly<MapCanvasOptions>,
+): MapCanvasController {
+  const { basemap, view, spec, fitBoundsRequest } = options;
+  const mapToolMode = options.mapToolMode ?? { type: "pan" };
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapInstance = useMapInstance({
     containerRef,
     basemap,
     view,
-    interactiveLayerIds,
-    onFeatureClick,
-    onClusterClick,
+    interactiveLayerIds: options.interactiveLayerIds,
+    onFeatureClick: options.onFeatureClick,
+    onClusterClick: options.onClusterClick ?? noop,
     mapToolMode,
   });
-  const { invalidRingStatus, measureVertices, lastCreatedAnnotationId } =
-    useMapCanvasToolOverlays({
-      mapInstance,
-      spec,
-      aoi,
-      mapToolMode,
-      onMapToolModeChange,
-      updateConfig,
-      onEditingTextFeatureIdChange,
-      onPlacePicked,
-    });
+  const overlays = useMapCanvasToolOverlays({
+    mapInstance,
+    spec,
+    aoi: options.aoi,
+    mapToolMode,
+    onMapToolModeChange: options.onMapToolModeChange ?? noop,
+    updateConfig: options.updateConfig ?? noop,
+    onEditingTextFeatureIdChange: options.onEditingTextFeatureIdChange ?? noop,
+    onPlacePicked: options.onPlacePicked ?? noop,
+  });
   useMapStyleSync({ mapInstance, basemap });
   useMapSpecSync({ mapInstance, spec });
   FitMapBounds.useFitMapBounds({ mapInstance, request: fitBoundsRequest });
-  useMapViewSync({ mapInstance, view, onViewChange });
+  useMapViewSync({
+    mapInstance,
+    view,
+    onViewChange: options.onViewChange ?? noop,
+  });
   return {
     containerRef,
     mapInstance,
-    invalidRingStatus,
-    measureVertices,
-    lastCreatedAnnotationId,
+    invalidRingStatus: overlays.invalidRingStatus,
+    measureVertices: overlays.measureVertices,
+    lastCreatedAnnotationId: overlays.lastCreatedAnnotationId,
   };
 }

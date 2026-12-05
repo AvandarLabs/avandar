@@ -2,6 +2,7 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "baseUrl": "../../../",
+    "ignoreDeprecations": "6.0",
     "lib": ["ESNext"],
     "noEmit": false,
     "declaration": true

@@ -47,24 +47,20 @@ vi.mock(
   },
 );
 
-function TriggerButton({ file }: { file: File }): ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        return openFileImportFlow(file);
-      }}
-    >
-      open
-    </button>
-  );
-}
-
-function renderImportFlowUi(ui: ReactElement): void {
+function _renderImportTrigger(file: File): void {
   render(
     <AvandarAppProvider>
       <I18nProvider i18n={i18n}>
-        <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>{ui}</ModalsProvider>
+        <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>
+          <button
+            type="button"
+            onClick={() => {
+              return openFileImportFlow(file);
+            }}
+          >
+            open
+          </button>
+        </ModalsProvider>
       </I18nProvider>
     </AvandarAppProvider>,
   );
@@ -96,7 +92,7 @@ describe("openFileImportFlow", () => {
   it("shows a confirm dialog asking whether to import the dropped file", async () => {
     const file = _createCsvFile("california.csv");
 
-    renderImportFlowUi(<TriggerButton file={file} />);
+    _renderImportTrigger(file);
 
     fireEvent.click(screen.getByText("open"));
 
@@ -115,7 +111,7 @@ describe("openFileImportFlow", () => {
   it("stacks the confirm dialog above the tour, and keeps the import modal on the modal layer", async () => {
     const file = _createCsvFile();
 
-    renderImportFlowUi(<TriggerButton file={file} />);
+    _renderImportTrigger(file);
     fireEvent.click(screen.getByText("open"));
 
     const confirmHeading = await screen.findByRole("heading", {
@@ -138,7 +134,7 @@ describe("openFileImportFlow", () => {
     const file = _createCsvFile("california.csv");
     manualUploadViewMock.mockClear();
 
-    renderImportFlowUi(<TriggerButton file={file} />);
+    _renderImportTrigger(file);
 
     fireEvent.click(screen.getByText("open"));
     fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));
@@ -164,7 +160,7 @@ describe("openFileImportFlow", () => {
   it("does not open the import modal when the user cancels the confirm dialog", async () => {
     const file = _createCsvFile();
 
-    renderImportFlowUi(<TriggerButton file={file} />);
+    _renderImportTrigger(file);
 
     fireEvent.click(screen.getByText("open"));
     fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
@@ -179,7 +175,7 @@ describe("openFileImportFlow", () => {
   it("closes the import modal when the ManualUploadView fires onAfterSave", async () => {
     const file = _createCsvFile();
 
-    renderImportFlowUi(<TriggerButton file={file} />);
+    _renderImportTrigger(file);
 
     fireEvent.click(screen.getByText("open"));
     fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));

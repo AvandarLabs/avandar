@@ -265,6 +265,8 @@ function _hasKeySet(
 /** Passes when any alternative passes, reporting the first that did. */
 function _anyOf(verdicts: ReadonlyArray<() => Verdict>): Verdict {
   const details: string[] = [];
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Lazy verdicts stop at the first pass */
   for (const getVerdict of verdicts) {
     const verdict = getVerdict();
     if (verdict.pass) {

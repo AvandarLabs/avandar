@@ -10,11 +10,41 @@ import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManage
 import { NUX_CHECKLIST_DOCK_GAP_PX } from "@/config/AppShellLayout.constants";
 import { NUX_CHECKLIST_Z_INDEX } from "@/config/Theme";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
   onOpenMilestone: (key: NuxProgress.MilestoneKey) => void;
 };
+
+function _isChecklistHidden(
+  state: Readonly<NuxAppState>,
+  isDrawerOpen: boolean,
+  isHoldingCompletion: boolean,
+): boolean {
+  const isFinished = nuxSelectors.areAllMilestonesComplete(
+    state.completedMilestones,
+  );
+  return (
+    !state.isHydrated ||
+    isDrawerOpen ||
+    state.status === "dismissed" ||
+    state.status === "not_started" ||
+    (isFinished && !isHoldingCompletion)
+  );
+}
+
+function _createDockStyle(dockRightPx: number): CSSProperties {
+  // `bottom` is left to CSS, which adds the app-wide sticky-action-bar inset
+  // to this gap. Only the gap crosses over, so the constant stays in one
+  // place, and the dock does not re-render as the user scrolls a view whose
+  // action bar is on screen.
+  return {
+    "--nux-dock-gap": `${NUX_CHECKLIST_DOCK_GAP_PX}px`,
+    right: dockRightPx,
+    zIndex: NUX_CHECKLIST_Z_INDEX,
+  } as CSSProperties;
+}
 
 /**
  * The persistent "Get started" checklist.
@@ -36,25 +66,8 @@ export function NuxChecklistPanel({
     useNuxMarkDoneFollowUp();
   const dockRightPx = useNuxChecklistDockRight();
   const isDrawerOpen = useIsProductDrawerOpen();
-  // `bottom` is left to CSS, which adds the app-wide sticky-action-bar inset
-  // to this gap. Only the gap crosses over, so the constant stays in one
-  // place, and the dock does not re-render as the user scrolls a view whose
-  // action bar is on screen.
-  const dockStyle = {
-    "--nux-dock-gap": `${NUX_CHECKLIST_DOCK_GAP_PX}px`,
-    right: dockRightPx,
-    zIndex: NUX_CHECKLIST_Z_INDEX,
-  } as CSSProperties;
-  const isFinished = nuxSelectors.areAllMilestonesComplete(
-    state.completedMilestones,
-  );
-  if (
-    !state.isHydrated ||
-    isDrawerOpen ||
-    state.status === "dismissed" ||
-    state.status === "not_started" ||
-    (isFinished && !isHoldingCompletion)
-  ) {
+  const dockStyle = _createDockStyle(dockRightPx);
+  if (_isChecklistHidden(state, isDrawerOpen, isHoldingCompletion)) {
     return null;
   }
   const completedCount = state.completedMilestones.length;

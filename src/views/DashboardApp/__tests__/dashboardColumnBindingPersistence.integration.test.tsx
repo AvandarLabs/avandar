@@ -113,6 +113,59 @@ it.each(["hook", "explicit"])(
   },
 );
 
+function _createHydratedStaleClient(
+  props: Extract<ReturnType<typeof _createProps>, { columnBindingVersion: 1 }>,
+  shape: string,
+): InstanceType<typeof QueryClient> {
+  const registry = props.columnBindings;
+  const oldClient = new QueryClient();
+  oldClient.setQueryData(
+    ["data-viz-column-bindings", AUTH, props.id, props.nlQuery.rawSql],
+    shape === "verified"
+      ? {
+          registry,
+          columns: registry.columns,
+          issues: [],
+          rawColumns: registry.columns.map(pickProps(["name", "dataType"])),
+        }
+      : {
+          registry,
+          columns: registry.columns.map(pickProps(["name", "dataType"])),
+          projections: [],
+        },
+  );
+  const reopened = new QueryClient();
+  hydrate(reopened, _dehydrateWithProductionPolicy(oldClient));
+  return reopened;
+}
+
+function _mockTerritoryDuckDbRunQuery(
+  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0],
+  queries: string[],
+): void {
+  mocks.filtersById = {
+    filter: {
+      filterId: "filter",
+      columnName: "region",
+      label: "Region",
+      operator: "equals",
+      value: "North",
+    },
+  };
+  mocks.runQuery.mockImplementation(async ({ rawSql }: { rawSql: string }) => {
+    queries.push(rawSql);
+    const rows = await connection.runAndReadAll(rawSql);
+    return {
+      ...QueryResult.makeEmpty(),
+      columns: [
+        { name: "territory", dataType: "varchar" },
+        { name: "amount", dataType: "double" },
+      ],
+      data: rows.getRowObjects(),
+    };
+  });
+}
+
 it.each(["verified", "older-discovery"])(
   "rejects a disk-restored %s schema before applying removed targets",
   async (shape) => {
@@ -125,51 +178,11 @@ it.each(["verified", "older-discovery"])(
         throw new Error("Expected bound fixture");
       }
       const original = JSON.stringify(props);
-      const registry = props.columnBindings;
-      const oldClient = new QueryClient();
-      oldClient.setQueryData(
-        ["data-viz-column-bindings", AUTH, props.id, props.nlQuery.rawSql],
-        shape === "verified"
-          ? {
-              registry,
-              columns: registry.columns,
-              issues: [],
-              rawColumns: registry.columns.map(pickProps(["name", "dataType"])),
-            }
-          : {
-              registry,
-              columns: registry.columns.map(pickProps(["name", "dataType"])),
-              projections: [],
-            },
-      );
-      const reopened = new QueryClient();
-      hydrate(reopened, _dehydrateWithProductionPolicy(oldClient));
+      const reopened = _createHydratedStaleClient(props, shape);
       const queries: string[] = [];
-      mocks.filtersById = {
-        filter: {
-          filterId: "filter",
-          columnName: "region",
-          label: "Region",
-          operator: "equals",
-          value: "North",
-        },
-      };
-      mocks.runQuery.mockImplementation(
-        async ({ rawSql }: { rawSql: string }) => {
-          queries.push(rawSql);
-          const rows = await connection.runAndReadAll(rawSql);
-          return {
-            ...QueryResult.makeEmpty(),
-            columns: [
-              { name: "territory", dataType: "varchar" },
-              { name: "amount", dataType: "double" },
-            ],
-            data: rows.getRowObjects(),
-          };
-        },
-      );
+      _mockTerritoryDuckDbRunQuery(connection, queries);
       const view = _renderBlock({
-        props: props,
+        props,
         wrapper: _createWrapper(reopened),
       });
       await waitFor(() => {
@@ -185,7 +198,7 @@ it.each(["verified", "older-discovery"])(
       ).toBe(false);
       expect(JSON.stringify(props)).toBe(original);
       const saved = await DashboardColumnBindingPreparation.prepareChart({
-        props: props,
+        props,
         auth: AUTH,
         queryClient: reopened,
         filters: [],

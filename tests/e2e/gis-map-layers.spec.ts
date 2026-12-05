@@ -80,6 +80,32 @@ async function _clickKnownFeature(page: Page): Promise<void> {
   );
 }
 
+async function _assertMemberWithoutGisRoleCannotReachMap(options: {
+  page: Page;
+  workspaceSlug: string;
+  secondaryEmail: string;
+  secondaryPassword: string;
+  mapId: string;
+}): Promise<void> {
+  const { page, workspaceSlug, secondaryEmail, secondaryPassword, mapId } =
+    options;
+  await signInWithEmailPassword(page, {
+    email: secondaryEmail,
+    password: secondaryPassword,
+    workspaceSlug,
+  });
+  await viewerExpect(page.getByRole("link", { name: "Maps" })).toHaveCount(0);
+
+  await page.goto(`/${workspaceSlug}/map/${mapId}`);
+  await viewerExpect(page).toHaveURL(
+    new RegExp(`/${workspaceSlug}/access-denied\\?app=Maps`),
+    { timeout: MEDIUM_WAIT },
+  );
+  await viewerExpect(
+    page.getByRole("heading", { name: "Access denied", level: 2 }),
+  ).toBeVisible();
+}
+
 test.describe("GIS map layers", () => {
   test(
     "adds a layer, shows its data, and survives a reload",
@@ -275,7 +301,7 @@ test.describe("GIS map layers", () => {
           supabaseAdminClient: admin,
           workspaceId,
           viewerUserId,
-          matrix: createRolesMatrixWithoutApp("gis"),
+          rolesMatrix: createRolesMatrixWithoutApp("gis"),
         });
         const mapId = await seedAvaMap({
           admin,
@@ -285,23 +311,13 @@ test.describe("GIS map layers", () => {
         });
         seededMapIds.push(mapId);
 
-        await signInWithEmailPassword(page, {
-          email: secondaryUser.email,
-          password: secondaryUser.password,
+        await _assertMemberWithoutGisRoleCannotReachMap({
+          page,
           workspaceSlug,
+          secondaryEmail: secondaryUser.email,
+          secondaryPassword: secondaryUser.password,
+          mapId,
         });
-        await viewerExpect(
-          page.getByRole("link", { name: "Maps" }),
-        ).toHaveCount(0);
-
-        await page.goto(`/${workspaceSlug}/map/${mapId}`);
-        await viewerExpect(page).toHaveURL(
-          new RegExp(`/${workspaceSlug}/access-denied\\?app=Maps`),
-          { timeout: MEDIUM_WAIT },
-        );
-        await viewerExpect(
-          page.getByRole("heading", { name: "Access denied", level: 2 }),
-        ).toBeVisible();
       } finally {
         await deleteMapsByIds({ admin, mapIds: seededMapIds });
         if (roleAssignment) {

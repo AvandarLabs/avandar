@@ -47,6 +47,13 @@ vi.mock("@/clients/datasets/ImportJobsManager", () => {
     },
   };
 });
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return {
+    DatasetClient: {
+      getOne: vi.fn().mockResolvedValue(undefined),
+    },
+  };
+});
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 

@@ -42,35 +42,21 @@ function _sum(
   }, 0);
 }
 
-/** Adds up a run's graded answers. */
-export function summarizeEvalRun(
-  label: string,
+function _countMatching(
   answers: readonly GradedAnswer[],
-): EvalRunSummary {
-  const totalCost = _sum(answers, (answer) => {
-    return answer.answer.usage.cost;
-  });
-  const latencies = answers.map((answer) => {
-    return answer.answer.latencyMs;
-  });
+  predicate: (answer: GradedAnswer) => boolean,
+): number {
+  return answers.filter(predicate).length;
+}
+
+function _sumUsageTotals(answers: readonly GradedAnswer[]): {
+  modelCalls: number;
+  promptTokens: number;
+  cachedPromptTokens: number;
+  completionTokens: number;
+  totalCost: number;
+} {
   return {
-    label,
-    questionCount: answers.length,
-    passCount: answers.filter((answer) => {
-      return answer.pass;
-    }).length,
-    needlessQuestions: answers.filter((answer) => {
-      return answer.isNeedlessQuestion;
-    }).length,
-    missedQuestions: answers.filter((answer) => {
-      return answer.isMissedQuestion;
-    }).length,
-    repeatCount: answers.filter((answer) => {
-      return answer.isRepeat === true;
-    }).length,
-    consentPrompts: _sum(answers, (answer) => {
-      return answer.answer.consentPrompts;
-    }),
     modelCalls: _sum(answers, (answer) => {
       return answer.answer.usage.calls;
     }),
@@ -83,8 +69,41 @@ export function summarizeEvalRun(
     completionTokens: _sum(answers, (answer) => {
       return answer.answer.usage.completionTokens;
     }),
-    totalCost,
-    costPerQuestion: totalCost / Math.max(answers.length, 1),
+    totalCost: _sum(answers, (answer) => {
+      return answer.answer.usage.cost;
+    }),
+  };
+}
+
+/** Adds up a run's graded answers. */
+export function summarizeEvalRun(
+  label: string,
+  answers: readonly GradedAnswer[],
+): EvalRunSummary {
+  const usageTotals = _sumUsageTotals(answers);
+  const latencies = answers.map((answer) => {
+    return answer.answer.latencyMs;
+  });
+  return {
+    label,
+    questionCount: answers.length,
+    passCount: _countMatching(answers, (answer) => {
+      return answer.pass;
+    }),
+    needlessQuestions: _countMatching(answers, (answer) => {
+      return answer.isNeedlessQuestion;
+    }),
+    missedQuestions: _countMatching(answers, (answer) => {
+      return answer.isMissedQuestion;
+    }),
+    repeatCount: _countMatching(answers, (answer) => {
+      return answer.isRepeat === true;
+    }),
+    consentPrompts: _sum(answers, (answer) => {
+      return answer.answer.consentPrompts;
+    }),
+    ...usageTotals,
+    costPerQuestion: usageTotals.totalCost / Math.max(answers.length, 1),
     latencyMedianMs: _percentile(latencies, 0.5),
     latencyP90Ms: _percentile(latencies, 0.9),
     failedIds: answers

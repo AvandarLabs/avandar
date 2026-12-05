@@ -37,7 +37,8 @@ export type ValuesOfFieldRecord<FieldSchemaRecord extends UnknownRecord> = {
 export type GenericFormSchemaRecord<
   FormValues extends AnyFormValues = AnyFormValues,
 > = {
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Holds any field schema; `unknown` makes `ValuesOfFieldRecord` `never` */
   [K in Extract<keyof FormValues, string>]: any;
 };
 
@@ -123,9 +124,7 @@ export type TextFieldSchema<
    */
   debounceMs?: number;
 
-  /**
-   * The function to call when the field value changes.
-   */
+  /** The function to call when the field value changes. */
   onChange?: (value: string) => void;
 
   /**
@@ -164,9 +163,7 @@ export type SelectFieldSchema<
   /** The data for the select field. */
   data: Data;
 
-  /**
-   * The function to call when the field value changes.
-   */
+  /** The function to call when the field value changes. */
   onChange?: (
     value: ValueOfSelectData<Data> | null,
     option: SelectOption<ValueOfSelectData<Data>>,

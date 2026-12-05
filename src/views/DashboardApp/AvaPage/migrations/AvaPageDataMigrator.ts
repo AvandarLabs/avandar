@@ -1,10 +1,10 @@
-import { Get } from "type-fest";
 import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
 import type {
   AvaPageData,
   AvaPageGenericData,
 } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { Get } from "type-fest";
 
 type MigrationFunction<
   InputData extends AvaPageGenericData,
@@ -15,7 +15,8 @@ type AvaPageGenericDataWithSchemaVersion = AvaPageGenericData & {
   root: { props?: { schemaVersion: number } };
 };
 
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Holds migrations between any two page data versions */
 type AnyAvaPageDataVersionMigration = AvaPageDataMigration<any, any>;
 
 export type AvaPageDataMigration<
@@ -29,7 +30,8 @@ export type AvaPageDataMigration<
 };
 
 /**
- * A version migrator for AvaPageData objects.
+ * Contract for registering and applying AvaPageData version migrations.
+ * Used as the return type of `createAvaPageDataMigrator`.
  */
 type IAvaPageDataMigrator = {
   /**
@@ -67,31 +69,53 @@ type IAvaPageDataMigrator = {
   ) => AvaPageGenericData;
 };
 
+function _upgradeToLatest(
+  data: AvaPageGenericData,
+  upgradeOnce: (input: AvaPageGenericData) => AvaPageGenericData,
+): AvaPageData {
+  let upgradedData = data;
+  while (getVersionFromAvaPageData(upgradedData) !== CURRENT_SCHEMA_VERSION) {
+    upgradedData = upgradeOnce(upgradedData);
+  }
+  return upgradedData as AvaPageData;
+}
+
+function _downgradeDataOnce(
+  downgradeMap: ReadonlyMap<number, AnyAvaPageDataVersionMigration>,
+  data: AvaPageGenericDataWithSchemaVersion,
+): AvaPageGenericData {
+  const version = getVersionFromAvaPageData(data);
+  if (version === undefined) {
+    // Return the data unchanged if it has no version (the initial version).
+    return data;
+  }
+  if (!downgradeMap.has(version)) {
+    throw new Error(`No downgrade migration found for version ${version}`);
+  }
+  const migration = downgradeMap.get(version)!;
+  return migration.downgrade(data);
+}
+
 function createAvaPageDataMigrator(): IAvaPageDataMigrator {
   // map migrations by their `downgradedVersion`
   const _upgradeMap: Map<number | undefined, AnyAvaPageDataVersionMigration> =
     new Map();
 
-  // map migrations by their `ugpradedVersion`
+  // map migrations by their `upgradedVersion`
   const _downgradeMap: Map<number, AnyAvaPageDataVersionMigration> = new Map();
 
   const _upgradeOnce = (data: AvaPageGenericData): AvaPageGenericData => {
     const version = getVersionFromAvaPageData(data);
     if (version === CURRENT_SCHEMA_VERSION) {
-      // return the data unchanged if it is already at the latest version
       return data;
     }
     if (!_upgradeMap.has(version)) {
       throw new Error(`No upgrade migration found for version ${version}`);
     }
-    const migration: AnyAvaPageDataVersionMigration = _upgradeMap.get(version)!;
-    return migration.upgrade(data);
+    return _upgradeMap.get(version)!.upgrade(data);
   };
 
   return {
-    // TODO(jpsyx): this is a mutable function. eventually this should become
-    // an immutable module once we have a generic `createModule` function we
-    // can reuse that handles immutability for us.
     registerMigrations: (
       migrations: readonly AnyAvaPageDataVersionMigration[],
     ) => {
@@ -100,33 +124,12 @@ function createAvaPageDataMigrator(): IAvaPageDataMigrator {
         _downgradeMap.set(migration.upgradedVersion, migration);
       });
     },
-
     upgrade: (data: AvaPageGenericData): AvaPageData => {
-      let upgradedData = data;
-      while (
-        getVersionFromAvaPageData(upgradedData) !== CURRENT_SCHEMA_VERSION
-      ) {
-        upgradedData = _upgradeOnce(upgradedData);
-      }
-      return upgradedData as AvaPageData;
+      return _upgradeToLatest(data, _upgradeOnce);
     },
-
-    upgradeOnce: (data: AvaPageGenericData) => {
-      return _upgradeOnce(data);
-    },
-
+    upgradeOnce: _upgradeOnce,
     downgradeOnce: (data: AvaPageGenericDataWithSchemaVersion) => {
-      const version = getVersionFromAvaPageData(data);
-      if (version === undefined) {
-        // return the data unchanged if it has no version (meaning it is the
-        // first ever schema version)
-        return data;
-      }
-      if (!_downgradeMap.has(version)) {
-        throw new Error(`No downgrade migration found for version ${version}`);
-      }
-      const migration = _downgradeMap.get(version)!;
-      return migration.downgrade(data);
+      return _downgradeDataOnce(_downgradeMap, data);
     },
   };
 }

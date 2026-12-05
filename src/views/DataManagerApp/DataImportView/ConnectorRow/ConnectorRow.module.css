@@ -2,6 +2,16 @@
   background-color: var(--ava-surface-body);
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-sm);
+  container-name: connector-row;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.connectorRowHeader {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm)
     var(--mantine-spacing-sm) var(--mantine-spacing-md);
@@ -15,10 +25,29 @@
 }
 
 .connectorRowText {
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
 .connectorRowAction {
   flex-shrink: 0;
   margin-inline-start: auto;
+}
+
+.connectorRowPanel {
+  border-top: 1px solid var(--ava-border-default);
+  container-name: connector-panel;
+  container-type: inline-size;
+  padding: var(--mantine-spacing-md);
+}
+
+@container connector-row (width < 28rem) {
+  .connectorRowHeader {
+    flex-wrap: wrap;
+  }
+
+  .connectorRowAction {
+    margin-inline-start: 0;
+    width: 100%;
+  }
 }

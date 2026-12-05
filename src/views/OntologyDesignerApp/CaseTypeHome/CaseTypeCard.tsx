@@ -1,14 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  ActionIcon,
-  Group,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-  Tooltip,
-} from "@mantine/core";
-import { IconBlocks, IconTrash } from "@tabler/icons-react";
+import { Group, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import { IconBlocks } from "@tabler/icons-react";
+import { CaseTypeCardDeleteButton } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCardDeleteButton";
 import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css";
 import type { ReactNode } from "react";
 
@@ -69,17 +62,10 @@ export function CaseTypeCard({
         </div>
       </button>
       {onDelete ? (
-        <Tooltip label={t`Delete case type`} position="left">
-          <ActionIcon
-            className={css.cardDeleteButton}
-            variant="subtle"
-            color="danger"
-            aria-label={t`Delete ${caseType.name}`}
-            onClick={onDelete}
-          >
-            <IconTrash size={18} stroke={1.5} />
-          </ActionIcon>
-        </Tooltip>
+        <CaseTypeCardDeleteButton
+          caseTypeName={caseType.name}
+          onDelete={onDelete}
+        />
       ) : null}
     </div>
   );

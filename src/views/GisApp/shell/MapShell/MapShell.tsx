@@ -39,25 +39,15 @@ type Props = {
  * Renders the map inside the app canvas with floating chrome, an in-flow
  * feature drawer, and furniture.
  */
-export function MapShell({
-  canvas,
-  topBar,
-  layerPanel,
-  inspector,
-  legend,
-  toolCluster,
-  statusCard,
-  timeSlider,
-  furnitureBar,
-  featureDrawer,
-  firstRunCard,
-  mapLabel,
-  isChromeHidden,
-  canvasSurfaceRef,
-  topBarRef,
-  leftColumnRef,
-  rightColumnRef,
-}: Props): ReactNode {
+export function MapShell(props: Readonly<Props>): ReactNode {
+  const {
+    canvas,
+    furnitureBar,
+    featureDrawer,
+    mapLabel,
+    canvasSurfaceRef,
+    ...chromeProps
+  } = props;
   const { t } = useLingui();
   return (
     <div className={css.mapShell}>
@@ -69,18 +59,7 @@ export function MapShell({
       >
         {canvas}
         <MapShellChrome
-          topBar={topBar}
-          layerPanel={layerPanel}
-          inspector={inspector}
-          legend={legend}
-          toolCluster={toolCluster}
-          statusCard={statusCard}
-          timeSlider={timeSlider}
-          firstRunCard={firstRunCard}
-          isChromeHidden={isChromeHidden}
-          topBarRef={topBarRef}
-          leftColumnRef={leftColumnRef}
-          rightColumnRef={rightColumnRef}
+          {...chromeProps}
           readOnlyHeading={t`Viewing only on this screen size.`}
           readOnlyBody={t`Pan, zoom and tap a feature to read it. To edit layers, open this map on a tablet or a laptop.`}
         />

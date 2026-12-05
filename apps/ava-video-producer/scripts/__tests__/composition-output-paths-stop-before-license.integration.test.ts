@@ -151,12 +151,12 @@ async function _assertInvalidOutputId(
 }
 
 function _assertNoCompositionOutputs(id: string): void {
-  for (const suffix of ["-frames", "-preview", "-sound.mp4"]) {
+  ["-frames", "-preview", "-sound.mp4"].forEach((suffix) => {
     assert.equal(
       existsSync(path.join(APP_ROOT, "out", `${id}${suffix}`)),
       false,
     );
-  }
+  });
 }
 
 function _assertEarlyRejection(

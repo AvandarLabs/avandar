@@ -203,11 +203,10 @@ describe("snakeCaseKeys", () => {
       expect(result).toEqual({ level_key: { leaf_key: "x" } });
     });
 
-    it("does not recurse into class instances used as property values", () => {
-      class Box {
-        public readonly value = 1;
-      }
-      const box = new Box();
+    it("does not recurse into custom-prototype instances used as property values", () => {
+      const boxProto = { tag: "Box" };
+      const box = { value: 1 };
+      Object.setPrototypeOf(box, boxProto);
       const input = { boxedBox: box };
 
       const result = snakeCaseKeys(input, { deep: true });

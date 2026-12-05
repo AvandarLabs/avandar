@@ -45,6 +45,76 @@ function _sqlPathLiteral(path: string): string {
   return `'${path.replaceAll("'", "''")}'`;
 }
 
+async function _copySourceFileToParquet(
+  options: Readonly<{
+    duckDbService: DuckDbService;
+    format: string;
+    srcLit: string;
+    dstLit: string;
+  }>,
+): Promise<void> {
+  const { duckDbService, format, srcLit, dstLit } = options;
+  if (format === "csv") {
+    await duckDbService.runRawQuery(
+      `copy (select * from read_csv_auto(${srcLit}))
+       to ${dstLit} (format parquet)`,
+      [],
+    );
+    return;
+  }
+  if (format === "xlsx") {
+    // `read_xlsx` lives in the `excel` community extension. Install and load
+    // are idempotent; doing it at every call is cheap and means the binding
+    // boots cleanly even on a fresh DuckDB file.
+    await duckDbService.runRawQuery(`install excel; load excel;`, []);
+    await duckDbService.runRawQuery(
+      `copy (select * from read_xlsx(${srcLit}))
+       to ${dstLit} (format parquet)`,
+      [],
+    );
+    return;
+  }
+  if (format === "parquet") {
+    await duckDbService.runRawQuery(
+      `copy (select * from read_parquet(${srcLit}))
+       to ${dstLit} (format parquet)`,
+      [],
+    );
+    return;
+  }
+  throw new Error(`Unsupported format: ${String(format)}`);
+}
+
+async function _loadDatasetFromSourcePath(
+  options: Readonly<{
+    duckDbService: DuckDbService;
+    request: (typeof DuckDbContracts.loadFromSourcePath)["__request"];
+  }>,
+): Promise<(typeof DuckDbContracts.loadFromSourcePath)["__response"]> {
+  const { duckDbService, request } = options;
+  const parquetPath = _parquetPathForDataset(request.datasetId);
+  _ensureParentDirExists(parquetPath);
+  const srcLit = _sqlPathLiteral(request.sourcePath);
+  const dstLit = _sqlPathLiteral(parquetPath);
+
+  await _copySourceFileToParquet({
+    duckDbService,
+    format: request.format,
+    srcLit,
+    dstLit,
+  });
+
+  const counted = await duckDbService.runRawQuery<{ count: bigint | number }>(
+    `select count(*) as count from read_parquet(${dstLit})`,
+    [],
+  );
+  return {
+    datasetId: request.datasetId,
+    rowCount: Number(counted[0]?.count ?? 0),
+    parquetBlobKey: parquetPath,
+  };
+}
+
 /**
  * Registers the `duckdb.runRawQuery`,
  * `duckdb.loadParquetFromDatasetBlobStore`, and `duckdb.loadFromSourcePath`
@@ -85,51 +155,7 @@ export function registerDuckDbHandlers(
     },
   );
 
-  ipcServer.handle(DuckDbContracts.loadFromSourcePath, async (req) => {
-    const parquetPath = _parquetPathForDataset(req.datasetId);
-    _ensureParentDirExists(parquetPath);
-    const srcLit = _sqlPathLiteral(req.sourcePath);
-    const dstLit = _sqlPathLiteral(parquetPath);
-
-    const countParquetRows = async (): Promise<number> => {
-      const counted = await duckDbService.runRawQuery<{
-        count: bigint | number;
-      }>(`select count(*) as count from read_parquet(${dstLit})`, []);
-      return Number(counted[0]?.count ?? 0);
-    };
-
-    if (req.format === "csv") {
-      await duckDbService.runRawQuery(
-        `copy (select * from read_csv_auto(${srcLit}))
-         to ${dstLit} (format parquet)`,
-        [],
-      );
-    } else if (req.format === "xlsx") {
-      /*
-       * `read_xlsx` lives in the `excel` community extension. Install
-       * and load are idempotent; doing it at every call is cheap and
-       * means the binding boots cleanly even on a fresh DuckDB file.
-       */
-      await duckDbService.runRawQuery(`install excel; load excel;`, []);
-      await duckDbService.runRawQuery(
-        `copy (select * from read_xlsx(${srcLit}))
-         to ${dstLit} (format parquet)`,
-        [],
-      );
-    } else if (req.format === "parquet") {
-      await duckDbService.runRawQuery(
-        `copy (select * from read_parquet(${srcLit}))
-         to ${dstLit} (format parquet)`,
-        [],
-      );
-    } else {
-      throw new Error(`Unsupported format: ${String(req.format)}`);
-    }
-
-    return {
-      datasetId: req.datasetId,
-      rowCount: await countParquetRows(),
-      parquetBlobKey: parquetPath,
-    };
+  ipcServer.handle(DuckDbContracts.loadFromSourcePath, (request) => {
+    return _loadDatasetFromSourcePath({ duckDbService, request });
   });
 }

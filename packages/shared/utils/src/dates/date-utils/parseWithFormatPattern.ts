@@ -30,213 +30,222 @@ type ParsedCapture = {
   year?: number;
 };
 
-function matchTokenAt(format: string, index: number): FormatToken | undefined {
-  const slice = format.slice(index);
-  for (const token of FORMAT_TOKEN_ORDER) {
-    if (slice.startsWith(token)) {
-      return token;
+const FORMAT_TOKEN_SET: ReadonlySet<string> = new Set(FORMAT_TOKEN_ORDER);
+const PATTERN_PIECE_REGEX = new RegExp(
+  `${FORMAT_TOKEN_ORDER.join("|")}|[\\s\\S]`,
+  "g",
+);
+
+const TOKEN_REGEX_SOURCES: Record<FormatToken, string | (() => string)> = {
+  YYYY: "(\\d{4})",
+  YY: "(\\d{2})",
+  MM: "(\\d{1,2})",
+  M: "(\\d{1,2})",
+  DD: "(\\d{1,2})",
+  D: "(\\d{1,2})",
+  HH: "(\\d{1,2})",
+  H: "(\\d{1,2})",
+  hh: "(\\d{1,2})",
+  h: "(\\d{1,2})",
+  mm: "(\\d{1,2})",
+  m: "(\\d{1,2})",
+  ss: "(\\d{1,2})",
+  s: "(\\d{1,2})",
+  SSS: "(\\d{3})",
+  SS: "(\\d{2})",
+  S: "(\\d)",
+  A: "(AM|PM)",
+  a: "(am|pm|AM|PM)",
+  MMM: () => {
+    return `(${monthShortRegexSource()})`;
+  },
+  MMMM: () => {
+    return `(${monthLongRegexSource()})`;
+  },
+  Z: "(Z|GMT|UTC|[+-]\\d{2}:?\\d{2})",
+  d: "([0-6])",
+  dd: "(\\d{1,2})",
+  ddd: () => {
+    return `(${weekdayShortRegexSource()})`;
+  },
+  dddd: () => {
+    return `(${weekdayLongRegexSource()})`;
+  },
+};
+
+function _tokenizePattern(pattern: string): PatternPiece[] {
+  const matches = pattern.match(PATTERN_PIECE_REGEX) ?? [];
+  return matches.map((segment): PatternPiece => {
+    if (FORMAT_TOKEN_SET.has(segment)) {
+      return { kind: "token", token: segment as FormatToken };
     }
-  }
-  return undefined;
+    return { kind: "literal", text: segment };
+  });
 }
 
-function tokenizePattern(pattern: string): PatternPiece[] {
-  const pieces: PatternPiece[] = [];
-  let index = 0;
-  while (index < pattern.length) {
-    const token = matchTokenAt(pattern, index);
-    if (token) {
-      pieces.push({ kind: "token", token });
-      index += token.length;
-    } else {
-      pieces.push({ kind: "literal", text: pattern[index] ?? "" });
-      index++;
-    }
-  }
-  return pieces;
+function _expandTwoDigitYear(twoDigitYear: number): number {
+  return twoDigitYear >= 70 ? 1900 + twoDigitYear : 2000 + twoDigitYear;
 }
 
-function tokenToRegexSource(token: FormatToken): string {
-  switch (token) {
-    case "YYYY":
-      return "(\\d{4})";
-    case "YY":
-      return "(\\d{2})";
-    case "MM":
-      return "(\\d{1,2})";
-    case "M":
-      return "(\\d{1,2})";
-    case "DD":
-      return "(\\d{1,2})";
-    case "D":
-      return "(\\d{1,2})";
-    case "HH":
-      return "(\\d{1,2})";
-    case "H":
-      return "(\\d{1,2})";
-    case "hh":
-      return "(\\d{1,2})";
-    case "h":
-      return "(\\d{1,2})";
-    case "mm":
-      return "(\\d{1,2})";
-    case "m":
-      return "(\\d{1,2})";
-    case "ss":
-      return "(\\d{1,2})";
-    case "s":
-      return "(\\d{1,2})";
-    case "SSS":
-      return "(\\d{3})";
-    case "SS":
-      return "(\\d{2})";
-    case "S":
-      return "(\\d)";
-    case "A":
-      return "(AM|PM)";
-    case "a":
-      return "(am|pm|AM|PM)";
-    case "MMM":
-      return `(${monthShortRegexSource()})`;
-    case "MMMM":
-      return `(${monthLongRegexSource()})`;
-    case "Z":
-      return "(Z|GMT|UTC|[+-]\\d{2}:?\\d{2})";
-    case "d":
-      return "([0-6])";
-    case "dd":
-      return "(\\d{1,2})";
-    case "ddd":
-      return `(${weekdayShortRegexSource()})`;
-    case "dddd":
-      return `(${weekdayLongRegexSource()})`;
-    default: {
-      const _exhaustive: never = token;
-      return _exhaustive;
-    }
-  }
-}
-
-function expandTwoDigitYear(yy: number): number {
-  return yy >= 70 ? 1900 + yy : 2000 + yy;
-}
-
-function parseOffsetToSignedMinutes(s: string): number | undefined {
-  const upper = s.toUpperCase();
+function _parseOffsetToSignedMinutes(rawOffset: string): number | undefined {
+  const upper = rawOffset.toUpperCase();
   if (upper === "Z" || upper === "GMT" || upper === "UTC") {
     return 0;
   }
-  const m = /^([+-])(\d{2}):?(\d{2})$/.exec(s);
-  if (!m) {
+  const match = /^([+-])(\d{2}):?(\d{2})$/.exec(rawOffset);
+  if (!match) {
     return undefined;
   }
-  const sign = m[1] === "-" ? -1 : 1;
-  const h = m[2] ?? "00";
-  const min = m[3] ?? "00";
-  return sign * (Number.parseInt(h, 10) * 60 + Number.parseInt(min, 10));
+  const sign = match[1] === "-" ? -1 : 1;
+  const hours = match[2] ?? "00";
+  const minutes = match[3] ?? "00";
+  return (
+    sign * (Number.parseInt(hours, 10) * 60 + Number.parseInt(minutes, 10))
+  );
 }
 
-function applyCaptures(
+function _applyMonthName(
+  raw: string,
+  out: ParsedCapture,
+  lookup: (name: string) => number | undefined,
+): boolean {
+  const monthIndex = lookup(raw);
+  if (monthIndex === undefined) {
+    return false;
+  }
+  out.month = monthIndex;
+  return true;
+}
+
+const CAPTURE_APPLIERS: Record<
+  FormatToken,
+  (raw: string, out: ParsedCapture) => boolean
+> = {
+  YYYY: (raw, out) => {
+    out.year = Number.parseInt(raw, 10);
+    return true;
+  },
+  YY: (raw, out) => {
+    out.year = _expandTwoDigitYear(Number.parseInt(raw, 10));
+    return true;
+  },
+  MM: (raw, out) => {
+    out.month = Number.parseInt(raw, 10);
+    return true;
+  },
+  M: (raw, out) => {
+    out.month = Number.parseInt(raw, 10);
+    return true;
+  },
+  MMM: (raw, out) => {
+    return _applyMonthName(raw, out, monthShortIndex);
+  },
+  MMMM: (raw, out) => {
+    return _applyMonthName(raw, out, monthLongIndex);
+  },
+  DD: (raw, out) => {
+    out.day = Number.parseInt(raw, 10);
+    return true;
+  },
+  D: (raw, out) => {
+    out.day = Number.parseInt(raw, 10);
+    return true;
+  },
+  HH: (raw, out) => {
+    out.hour24 = Number.parseInt(raw, 10);
+    return true;
+  },
+  H: (raw, out) => {
+    out.hour24 = Number.parseInt(raw, 10);
+    return true;
+  },
+  hh: (raw, out) => {
+    out.hour12 = Number.parseInt(raw, 10);
+    return true;
+  },
+  h: (raw, out) => {
+    out.hour12 = Number.parseInt(raw, 10);
+    return true;
+  },
+  mm: (raw, out) => {
+    out.minute = Number.parseInt(raw, 10);
+    return true;
+  },
+  m: (raw, out) => {
+    out.minute = Number.parseInt(raw, 10);
+    return true;
+  },
+  ss: (raw, out) => {
+    out.second = Number.parseInt(raw, 10);
+    return true;
+  },
+  s: (raw, out) => {
+    out.second = Number.parseInt(raw, 10);
+    return true;
+  },
+  SSS: (raw, out) => {
+    out.millisecond = Number.parseInt(raw, 10);
+    return true;
+  },
+  SS: (raw, out) => {
+    out.millisecond = Number.parseInt(raw, 10) * 10;
+    return true;
+  },
+  S: (raw, out) => {
+    out.millisecond = Number.parseInt(raw, 10) * 100;
+    return true;
+  },
+  A: (raw, out) => {
+    out.dayPeriod = raw.toUpperCase() === "PM" ? "PM" : "AM";
+    return true;
+  },
+  a: (raw, out) => {
+    out.dayPeriod = raw.toUpperCase() === "PM" ? "PM" : "AM";
+    return true;
+  },
+  Z: (raw, out) => {
+    const offsetMinutes = _parseOffsetToSignedMinutes(raw);
+    if (offsetMinutes === undefined) {
+      return false;
+    }
+    out.offsetMinutes = offsetMinutes;
+    return true;
+  },
+  d: () => {
+    return true;
+  },
+  dd: () => {
+    return true;
+  },
+  ddd: () => {
+    return true;
+  },
+  dddd: () => {
+    return true;
+  },
+};
+
+function _applyCaptures(
   capturePieces: PatternPiece[],
   exec: RegExpExecArray,
 ): ParsedCapture | undefined {
   let groupIndex = 1;
   const out: ParsedCapture = {};
-  for (const piece of capturePieces) {
+  const isValid = capturePieces.every((piece) => {
     if (piece.kind === "literal") {
-      continue;
+      return true;
     }
     const raw = exec[groupIndex];
-    groupIndex++;
+    groupIndex += 1;
     if (raw === undefined) {
-      return undefined;
+      return false;
     }
-    const token = piece.token;
-    switch (token) {
-      case "YYYY":
-        out.year = Number.parseInt(raw, 10);
-        break;
-      case "YY":
-        out.year = expandTwoDigitYear(Number.parseInt(raw, 10));
-        break;
-      case "MM":
-      case "M":
-        out.month = Number.parseInt(raw, 10);
-        break;
-      case "MMM": {
-        const mo = monthShortIndex(raw);
-        if (mo === undefined) {
-          return undefined;
-        }
-        out.month = mo;
-        break;
-      }
-      case "MMMM": {
-        const mo = monthLongIndex(raw);
-        if (mo === undefined) {
-          return undefined;
-        }
-        out.month = mo;
-        break;
-      }
-      case "DD":
-      case "D":
-        out.day = Number.parseInt(raw, 10);
-        break;
-      case "HH":
-      case "H":
-        out.hour24 = Number.parseInt(raw, 10);
-        break;
-      case "hh":
-      case "h":
-        out.hour12 = Number.parseInt(raw, 10);
-        break;
-      case "mm":
-      case "m":
-        out.minute = Number.parseInt(raw, 10);
-        break;
-      case "ss":
-      case "s":
-        out.second = Number.parseInt(raw, 10);
-        break;
-      case "SSS":
-        out.millisecond = Number.parseInt(raw, 10);
-        break;
-      case "SS":
-        out.millisecond = Number.parseInt(raw, 10) * 10;
-        break;
-      case "S":
-        out.millisecond = Number.parseInt(raw, 10) * 100;
-        break;
-      case "A":
-      case "a": {
-        const u = raw.toUpperCase();
-        out.dayPeriod = u === "PM" ? "PM" : "AM";
-        break;
-      }
-      case "Z": {
-        const om = parseOffsetToSignedMinutes(raw);
-        if (om === undefined) {
-          return undefined;
-        }
-        out.offsetMinutes = om;
-        break;
-      }
-      case "d":
-      case "dd":
-      case "ddd":
-      case "dddd":
-        break;
-      default: {
-        const _e: never = token;
-        return _e;
-      }
-    }
-  }
-  return out;
+    return CAPTURE_APPLIERS[piece.token](raw, out);
+  });
+  return isValid ? out : undefined;
 }
 
-function toHour24(hour12: number, period: "AM" | "PM"): number {
+function _toHour24(hour12: number, period: "AM" | "PM"): number {
   if (hour12 < 1 || hour12 > 12) {
     return Number.NaN;
   }
@@ -246,87 +255,100 @@ function toHour24(hour12: number, period: "AM" | "PM"): number {
   return hour12 === 12 ? 12 : hour12 + 12;
 }
 
-function buildDateFromParsed(
+function _getValidatedTimeParts(
   parsed: ParsedCapture,
-  formatHasZ: boolean,
-): Date | undefined {
-  const y = parsed.year;
-  const m = parsed.month;
-  const d = parsed.day;
-  if (
-    y === undefined ||
-    m === undefined ||
-    d === undefined ||
-    m < 1 ||
-    m > 12 ||
-    d < 1 ||
-    d > 31
-  ) {
-    return undefined;
-  }
-
+): { hour24: number; minute: number; second: number; ms: number } | undefined {
   let hour24 = parsed.hour24;
   if (hour24 === undefined && parsed.hour12 !== undefined && parsed.dayPeriod) {
-    hour24 = toHour24(parsed.hour12, parsed.dayPeriod);
+    hour24 = _toHour24(parsed.hour12, parsed.dayPeriod);
   }
   if (hour24 === undefined) {
     hour24 = 0;
   }
-  if (Number.isNaN(hour24) || hour24 < 0 || hour24 > 23) {
-    return undefined;
-  }
-  const min = parsed.minute ?? 0;
-  const sec = parsed.second ?? 0;
+  const minute = parsed.minute ?? 0;
+  const second = parsed.second ?? 0;
   const ms = parsed.millisecond ?? 0;
-  if (min < 0 || min > 59 || sec < 0 || sec > 59 || ms < 0 || ms > 999) {
+  if (
+    Number.isNaN(hour24) ||
+    hour24 < 0 ||
+    hour24 > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59 ||
+    ms < 0 ||
+    ms > 999
+  ) {
     return undefined;
   }
+  return { hour24, minute, second, ms };
+}
 
+function _buildDateFromParsed(
+  parsed: ParsedCapture,
+  formatHasZ: boolean,
+): Date | undefined {
+  const { year, month, day } = parsed;
+  if (
+    year === undefined ||
+    month === undefined ||
+    day === undefined ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return undefined;
+  }
+  const timeParts = _getValidatedTimeParts(parsed);
+  if (!timeParts) {
+    return undefined;
+  }
+  const { hour24, minute, second, ms } = timeParts;
   if (formatHasZ || parsed.offsetMinutes !== undefined) {
     const offset = parsed.offsetMinutes ?? 0;
-    const utcMs = Date.UTC(y, m - 1, d, hour24, min, sec, ms) - offset * 60_000;
+    const utcMs =
+      Date.UTC(year, month - 1, day, hour24, minute, second, ms) -
+      offset * 60_000;
     const result = new Date(utcMs);
     return Number.isNaN(result.getTime()) ? undefined : result;
   }
-
-  const result = new Date(y, m - 1, d, hour24, min, sec, ms);
+  const result = new Date(year, month - 1, day, hour24, minute, second, ms);
   if (
-    result.getFullYear() !== y ||
-    result.getMonth() !== m - 1 ||
-    result.getDate() !== d
+    result.getFullYear() !== year ||
+    result.getMonth() !== month - 1 ||
+    result.getDate() !== day
   ) {
     return undefined;
   }
   return result;
 }
 
-function collectPatternPieces(format: string): {
+function _collectPatternPieces(format: string): {
   capturePieces: PatternPiece[];
   hasZ: boolean;
   regexSource: string;
 } {
-  const segments = parseFormatSegments(format);
+  const pieces = parseFormatSegments(format).flatMap((segment) => {
+    return segment.kind === "literal"
+      ? [segment]
+      : _tokenizePattern(segment.text);
+  });
   let regexSource = "";
   const capturePieces: PatternPiece[] = [];
   let hasZ = false;
-  for (const seg of segments) {
-    if (seg.kind === "literal") {
-      regexSource += escapeRegexLiteral(seg.text);
-    } else {
-      const pieces = tokenizePattern(seg.text);
-      for (const p of pieces) {
-        if (p.kind === "literal") {
-          regexSource += escapeRegexLiteral(p.text);
-        } else {
-          if (p.token === "Z") {
-            hasZ = true;
-          }
-          regexSource += tokenToRegexSource(p.token);
-          capturePieces.push(p);
-        }
-      }
+  pieces.forEach((piece) => {
+    if (piece.kind === "literal") {
+      regexSource += escapeRegexLiteral(piece.text);
+      return;
     }
-  }
+    if (piece.token === "Z") {
+      hasZ = true;
+    }
+    const source = TOKEN_REGEX_SOURCES[piece.token];
+    regexSource += typeof source === "function" ? source() : source;
+    capturePieces.push(piece);
+  });
   return { capturePieces, hasZ, regexSource };
 }
 
@@ -342,7 +364,7 @@ export function parseWithFormatPattern(
   if (trimmed.length === 0) {
     return undefined;
   }
-  const { capturePieces, hasZ, regexSource } = collectPatternPieces(format);
+  const { capturePieces, hasZ, regexSource } = _collectPatternPieces(format);
   if (capturePieces.length === 0) {
     return undefined;
   }
@@ -356,9 +378,9 @@ export function parseWithFormatPattern(
   if (!exec) {
     return undefined;
   }
-  const parsed = applyCaptures(capturePieces, exec);
+  const parsed = _applyCaptures(capturePieces, exec);
   if (!parsed) {
     return undefined;
   }
-  return buildDateFromParsed(parsed, hasZ);
+  return _buildDateFromParsed(parsed, hasZ);
 }

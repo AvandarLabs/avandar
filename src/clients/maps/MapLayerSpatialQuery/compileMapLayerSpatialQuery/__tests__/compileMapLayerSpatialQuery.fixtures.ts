@@ -26,7 +26,8 @@ export const SAMPLE_AOI: AvaMapConfig.AoiPolygon = {
 };
 
 /**
- * Overlay with no AOI or time range, plus a stack of only this layer.
+ * Adds an empty overlay and a stack containing the supplied layer to options.
+ * Use it, for example, to test compilation without AOI or time filters.
  */
 export function withEmptyOverlay<T extends { layer: MapLayer.T }>(
   options: T,
@@ -39,7 +40,8 @@ export function withEmptyOverlay<T extends { layer: MapLayer.T }>(
 }
 
 /**
- * Overlay with a unit-square AOI and a stack of only this layer.
+ * Adds a unit-square AOI overlay and a stack containing the supplied layer.
+ * Use it, for example, to test compilation with an AOI and no time filter.
  */
 export function withAoiOverlay<T extends { layer: MapLayer.T }>(
   options: T,
@@ -86,6 +88,23 @@ function _createColumn(dataset: Dataset.T, name: string): DatasetColumn.T {
   });
 }
 
+function _createGeometryFixtureMetadata(
+  geometryId: QueryColumn.Id,
+  labelId: QueryColumn.Id,
+): ResolvedMapLayerMetadata {
+  return {
+    type: "resolved",
+    sourceColumnNames: new Map([
+      [geometryId, 'shape"; DROP TABLE maps; --'],
+      [labelId, "label"],
+    ]),
+    boundary: undefined,
+    aggregationMeasureColumnName: undefined,
+    normalizationDenominator: undefined,
+    disputedStatusColumn: undefined,
+  };
+}
+
 /**
  * Builds a geometry-column layer whose identifiers include SQL
  * metacharacters.
@@ -125,18 +144,10 @@ export function createGeometryLayerFixture(): {
       stroke: { color: "#1864ab", width: 1 },
     },
   };
-  const metadata: ResolvedMapLayerMetadata = {
-    type: "resolved",
-    sourceColumnNames: new Map([
-      [geometry.id, 'shape"; DROP TABLE maps; --'],
-      [label.id, "label"],
-    ]),
-    boundary: undefined,
-    aggregationMeasureColumnName: undefined,
-    normalizationDenominator: undefined,
-    disputedStatusColumn: undefined,
+  return {
+    layer,
+    metadata: _createGeometryFixtureMetadata(geometry.id, label.id),
   };
-  return { layer, metadata };
 }
 
 /** A grid-bin layer whose points come from the hostile geometry column. */

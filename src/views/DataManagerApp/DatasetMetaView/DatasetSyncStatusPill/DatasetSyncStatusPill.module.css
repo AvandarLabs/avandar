@@ -1,0 +1,25 @@
+/*
+ * Status pill next to the dataset title. Keeps focus clearly ringed for
+ * keyboard tooltip access and gives offline-only a `neutral.1` fill so the
+ * pill reads distinctly against the raised `#ffffff` header surface.
+ */
+.liveRegion {
+  align-items: center;
+  display: inline-flex;
+}
+
+.pill {
+  cursor: default;
+  transition: var(--ava-transition-interactive);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: 2px;
+}
+
+.pillOfflineOnly {
+  background-color: var(--mantine-color-neutral-1);
+  border-color: var(--ava-border-default);
+  color: var(--mantine-color-neutral-8);
+}

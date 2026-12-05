@@ -15,11 +15,7 @@ type Props = {
   concept: Concept.T;
 };
 
-/**
- * The case type's overflow menu. It holds Delete case type, which asks for
- * confirmation and then returns to the Case Manager home.
- */
-export function CaseTypeActionsMenu({ concept }: Readonly<Props>): ReactNode {
+function useDeleteCaseType(concept: Concept.T): () => void {
   const { t } = useLingui();
   const navigate = useNavigate();
   const workspace = useCurrentWorkspace();
@@ -34,7 +30,7 @@ export function CaseTypeActionsMenu({ concept }: Readonly<Props>): ReactNode {
     },
   });
 
-  const onDelete = (): void => {
+  return () => {
     modals.openConfirmModal({
       title: t`Delete case type`,
       children: (
@@ -52,6 +48,15 @@ export function CaseTypeActionsMenu({ concept }: Readonly<Props>): ReactNode {
       },
     });
   };
+}
+
+/**
+ * The case type's overflow menu. It holds Delete case type, which asks for
+ * confirmation and then returns to the Case Manager home.
+ */
+export function CaseTypeActionsMenu({ concept }: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const onDelete = useDeleteCaseType(concept);
 
   return (
     <Menu position="bottom-end" width={220}>

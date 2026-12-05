@@ -1,4 +1,4 @@
-import hdxDataSource from "@pipelines/hdx/mappers/hdxDataSource/hdxDataSource";
+import { hdxDataSource } from "@pipelines/hdx/mappers/hdxDataSource/hdxDataSource";
 import { describe, expect, it } from "vitest";
 
 describe("hdxDataSource", () => {

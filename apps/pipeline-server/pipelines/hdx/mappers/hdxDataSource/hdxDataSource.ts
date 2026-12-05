@@ -18,7 +18,7 @@ export const reads = ["dataset_source"];
  * its city. A source that repeats the publisher's name maps to nothing, so a
  * listing does not show the same name twice.
  */
-export default function hdxDataSource(record: unknown): string | undefined {
+export function hdxDataSource(record: unknown): string | undefined {
   const sourcedRecord = record as HdxSourcedRecord | null;
   const dataSource = sourcedRecord?.dataset_source;
   if (typeof dataSource !== "string" || dataSource.trim() === "") {

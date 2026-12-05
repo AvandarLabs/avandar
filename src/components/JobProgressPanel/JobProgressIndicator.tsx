@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { ActionIcon, Progress, Text } from "@mantine/core";
+import { ActionIcon, Text } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { match } from "ts-pattern";
+import { JobProgressBody } from "@/components/JobProgressPanel/JobProgressBody";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import css from "./JobProgressPanel.module.css";
 import type {
@@ -20,84 +20,20 @@ type Props = {
  */
 export function JobProgressIndicator({ id, entry }: Props): JSX.Element {
   const { t } = useLingui();
-
-  const { role, ariaLive, showDismissButton, body } = match(entry)
-    .with({ status: "indeterminate" }, (indeterminateEntry) => {
-      return {
-        role: "status" as const,
-        ariaLive: "polite" as const,
-        showDismissButton: false,
-        body: (
-          <>
-            <Progress
-              value={100}
-              striped
-              animated
-              size="sm"
-              radius="xl"
-              color="primary"
-            />
-            {indeterminateEntry.detail ? (
-              <Text size="xs" className={css.jobProgressDetail}>
-                {indeterminateEntry.detail}
-              </Text>
-            ) : null}
-          </>
-        ),
-      };
-    })
-    .with({ status: "determinate" }, (determinateEntry) => {
-      return {
-        role: "status" as const,
-        ariaLive: "polite" as const,
-        showDismissButton: false,
-        body: (
-          <>
-            <Progress
-              value={
-                determinateEntry.total > 0
-                  ? (determinateEntry.current / determinateEntry.total) * 100
-                  : 0
-              }
-              size="sm"
-              radius="xl"
-              color="primary"
-            />
-            {determinateEntry.detail ? (
-              <Text size="xs" className={css.jobProgressDetail}>
-                {determinateEntry.detail}
-              </Text>
-            ) : null}
-          </>
-        ),
-      };
-    })
-    .with({ status: "error" }, (errorEntry) => {
-      return {
-        role: "alert" as const,
-        ariaLive: undefined,
-        showDismissButton: true,
-        body: (
-          <Text size="xs" className={css.jobProgressErrorMessage}>
-            {errorEntry.message}
-          </Text>
-        ),
-      };
-    })
-    .exhaustive();
+  const isError = entry.status === "error";
 
   return (
     <div
       className={css.jobProgressIndicator}
-      role={role}
-      aria-live={ariaLive}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? undefined : "polite"}
       aria-label={entry.label}
     >
       <div className={css.jobProgressTitleRow}>
         <Text size="sm" fw={600} className={css.jobProgressLabel}>
           {entry.label}
         </Text>
-        {showDismissButton ? (
+        {isError ? (
           <ActionIcon
             variant="subtle"
             size="sm"
@@ -112,7 +48,7 @@ export function JobProgressIndicator({ id, entry }: Props): JSX.Element {
         ) : null}
       </div>
 
-      {body}
+      <JobProgressBody entry={entry} />
     </div>
   );
 }

@@ -1,14 +1,16 @@
 import { isDevBuild } from "@query-hooks/isDevBuild";
 import { useAvaQueryErrorReporter } from "@query-hooks/useAvaQueryErrorReporter";
 import {
+  useMutation as tanstackUseMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type {
   DefaultError,
   QueryKey,
   UseMutateAsyncFunction as TanstackUseMutateAsyncFunction,
   UseMutateFunction as TanstackUseMutateFunction,
-  useMutation as tanstackUseMutation,
   UseMutationOptions as TanstackUseMutationOptions,
   UseMutationResult as TanstackUseMutationResult,
-  useQueryClient,
 } from "@tanstack/react-query";
 import type { Simplify } from "type-fest";
 
@@ -34,9 +36,7 @@ export type UseMutationOptions<
   TError = DefaultError,
   TContext = unknown,
 > = TanstackUseMutationOptions<TData, TError, TFnVariables, TContext> & {
-  /**
-   * Invalidate the specified query after the mutation is successful.
-   */
+  /** Invalidate the specified query after the mutation is successful. */
   queryToInvalidate?: QueryKey;
 
   /**
@@ -45,9 +45,7 @@ export type UseMutationOptions<
    */
   queriesToInvalidate?: readonly QueryKey[];
 
-  /**
-   * Refetch the specified query after the mutation is successful.
-   */
+  /** Refetch the specified query after the mutation is successful. */
   queryToRefetch?: QueryKey;
 
   /**
@@ -67,6 +65,69 @@ export type UseMutationResultTuple<
   isMutatePending: boolean,
   useMutateResultObj: UseMutationResult<TData, TFnVariables, TError, TContext>,
 ];
+
+function _invalidateAndRefetchQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  options: Readonly<
+    Pick<
+      UseMutationOptions,
+      | "queriesToInvalidate"
+      | "queryToInvalidate"
+      | "queriesToRefetch"
+      | "queryToRefetch"
+    >
+  >,
+): void {
+  const {
+    queriesToInvalidate,
+    queryToInvalidate,
+    queriesToRefetch,
+    queryToRefetch,
+  } = options;
+  if (queriesToInvalidate) {
+    queriesToInvalidate.forEach((queryKey) => {
+      queryClient.invalidateQueries({ queryKey });
+    });
+  } else if (queryToInvalidate) {
+    queryClient.invalidateQueries({ queryKey: queryToInvalidate });
+  }
+  if (queriesToRefetch) {
+    queriesToRefetch.forEach((queryKey) => {
+      queryClient.refetchQueries({ queryKey });
+    });
+  } else if (queryToRefetch) {
+    queryClient.refetchQueries({ queryKey: queryToRefetch });
+  }
+}
+
+type DefaultMutationErrorLabels = Readonly<{
+  devTitle: string;
+  unknownErrorMessage: string;
+  fallbackTitle: string;
+  fallbackMessage: string;
+}>;
+
+function _reportDefaultMutationError(
+  reportError: ReturnType<typeof useAvaQueryErrorReporter>,
+  error: unknown,
+  labels: DefaultMutationErrorLabels,
+): void {
+  const errorMessage =
+    error instanceof Error ? error.message : labels.unknownErrorMessage;
+  if (isDevBuild()) {
+    reportError({
+      title: labels.devTitle,
+      message: errorMessage,
+      cause: error,
+    });
+    return;
+  }
+  reportError({
+    title: labels.fallbackTitle,
+    message: labels.fallbackMessage,
+    cause: error,
+  });
+}
 
 /**
  * A wrapper around Tanstack's useMutation that provides a more convenient
@@ -90,61 +151,27 @@ export function useMutation<
     {
       ...options,
       onSuccess: (data, variables, onMutateResult, context) => {
-        const {
-          queriesToInvalidate,
-          queryToInvalidate,
-          queriesToRefetch,
-          queryToRefetch,
-        } = options;
-        if (queriesToInvalidate) {
-          queriesToInvalidate.forEach((queryKey) => {
-            queryClient.invalidateQueries({ queryKey });
-          });
-        } else if (queryToInvalidate) {
-          queryClient.invalidateQueries({ queryKey: queryToInvalidate });
-        }
-
-        if (queriesToRefetch) {
-          queriesToRefetch.forEach((queryKey) => {
-            queryClient.refetchQueries({ queryKey });
-          });
-        } else if (queryToRefetch) {
-          queryClient.refetchQueries({ queryKey: queryToRefetch });
-        }
-
-        // Now call the user-defined `onSuccess`
+        _invalidateAndRefetchQueries(queryClient, options);
         options.onSuccess?.(data, variables, onMutateResult, context);
       },
       onError: (error, variables, onMutateResult, context) => {
-        // TODO(jpsyx): create an AvandarError class that is able to
-        // reformat the most common types of errors we can catch into
-        // a common unified format. Such as handling ZodErrors.
-        // Catch the error so we can handle and log it better
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error encountered";
-
-        // if there is a user-defined `onError` function, call it
         if (options.onError) {
           options.onError(error, variables, onMutateResult, context);
-        } else if (isDevBuild()) {
-          reportError({
-            title: "Error!",
-            message: errorMessage,
-            cause: error,
-          });
-        } else {
-          reportError({
-            title: "An unexpected error occurred",
-            message: "Please contact support for assistance.",
-            cause: error,
-          });
+          return;
         }
+        _reportDefaultMutationError(reportError, error, {
+          devTitle: "Error!",
+          unknownErrorMessage: "Unknown error encountered",
+          fallbackTitle: "An unexpected error occurred",
+          fallbackMessage: "Please contact support for assistance.",
+        });
       },
     },
     queryClient,
   );
 
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Attaches `async` to React Query's `mutate`, whose type lacks it */
   (mutationObj.mutate as any).async = mutationObj.mutateAsync;
 
   return [

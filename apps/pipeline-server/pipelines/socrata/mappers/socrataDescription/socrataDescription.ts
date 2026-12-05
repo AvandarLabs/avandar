@@ -12,7 +12,7 @@ export const reads = ["resource.description"];
  * Socrata stores descriptions as HTML (about a quarter of NYC's carry tags),
  * and the catalog renders text, never markup.
  */
-export default function socrataDescription(record: unknown): unknown {
+export function socrataDescription(record: unknown): unknown {
   const description = (
     record as { resource?: { description?: unknown } } | null
   )?.resource?.description;

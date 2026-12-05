@@ -1,11 +1,10 @@
 import { Anchor } from "@mantine/core";
-import { createLink, LinkComponent } from "@tanstack/react-router";
+import { createLink } from "@tanstack/react-router";
 import { forwardRef } from "react";
 import type { AnchorProps } from "@mantine/core";
-import type { LinkComponentProps } from "@tanstack/react-router";
+import type { LinkComponent, LinkComponentProps } from "@tanstack/react-router";
 
-// oxlint-disable-next-line typescript/no-empty-object-type -- Mantine props
-interface NewMantineLinkProps extends Omit<AnchorProps, "href"> {}
+type NewMantineLinkProps = Omit<AnchorProps, "href">;
 
 const MantineLinkComponent = forwardRef<HTMLAnchorElement, NewMantineLinkProps>(
   (props, ref): JSX.Element => {
@@ -15,9 +14,7 @@ const MantineLinkComponent = forwardRef<HTMLAnchorElement, NewMantineLinkProps>(
 
 const MantineRouterLink = createLink(MantineLinkComponent);
 
-/**
- * This is a Mantine Anchor Link that works with our router.
- */
+/** This is a Mantine Anchor Link that works with our router. */
 // oxlint-disable-next-line react-js/function-component-definition -- typed API
 export const Link: LinkComponent<typeof MantineRouterLink> = (props) => {
   return <MantineRouterLink {...props} />;

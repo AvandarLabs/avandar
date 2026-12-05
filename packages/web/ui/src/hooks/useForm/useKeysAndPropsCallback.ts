@@ -16,12 +16,14 @@ export type GetInputPropsOptions = Simplify<{
   type?: "input" | "checkbox";
   withError?: boolean;
   withFocus?: boolean;
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Mirrors Mantine's `GetInputPropsOptions` index signature */
   [key: string]: any;
 }>;
 
 export type GetInputPropsReturnType = {
-  /* oxlint-disable typescript/no-explicit-any */
+  /* oxlint-disable typescript/no-explicit-any --
+     Mirrors Mantine's `GetInputPropsReturnType` field types */
   onChange: any;
   value?: any;
   defaultValue?: any;

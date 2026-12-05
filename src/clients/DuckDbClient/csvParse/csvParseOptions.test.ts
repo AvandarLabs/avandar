@@ -42,13 +42,13 @@ describe("refineCsvParseOptionsAfterFailure", () => {
 describe("resolveParseOptionsAfterEmptyStagingLoad", () => {
   it("enables quote when staging parquet has zero rows and sniff omitted quote", () => {
     const base = createCsvParseOptionsFromUserHints({});
-    const next = resolveParseOptionsAfterEmptyStagingLoad({
+    const nextOptions = resolveParseOptionsAfterEmptyStagingLoad({
       parseOptions: base,
       stagingRowCount: 0,
     });
 
-    expect(next?.quoteChar).toBe('"');
-    expect(next?.escapeChar).toBe('"');
+    expect(nextOptions?.quoteChar).toBe('"');
+    expect(nextOptions?.escapeChar).toBe('"');
   });
 
   it("returns null when staging already has rows", () => {
@@ -63,13 +63,13 @@ describe("resolveParseOptionsAfterEmptyStagingLoad", () => {
 
   it("relaxes strict mode when quote is set but staging is still empty", () => {
     const base = createCsvParseOptionsFromUserHints({ quoteChar: '"' });
-    const next = resolveParseOptionsAfterEmptyStagingLoad({
+    const nextOptions = resolveParseOptionsAfterEmptyStagingLoad({
       parseOptions: base,
       stagingRowCount: 0,
     });
 
-    expect(next?.strictMode).toBe(false);
-    expect(next?.quoteChar).toBe('"');
+    expect(nextOptions?.strictMode).toBe(false);
+    expect(nextOptions?.quoteChar).toBe('"');
   });
 
   it("clears sniffed columns after relaxed strict still yields zero rows", () => {
@@ -78,12 +78,12 @@ describe("resolveParseOptionsAfterEmptyStagingLoad", () => {
       strictMode: false,
       columns: [["a", "VARCHAR"]] as const,
     };
-    const next = resolveParseOptionsAfterEmptyStagingLoad({
+    const nextOptions = resolveParseOptionsAfterEmptyStagingLoad({
       parseOptions: base,
       stagingRowCount: 0,
     });
 
-    expect(next?.columns).toEqual([]);
+    expect(nextOptions?.columns).toEqual([]);
   });
 });
 

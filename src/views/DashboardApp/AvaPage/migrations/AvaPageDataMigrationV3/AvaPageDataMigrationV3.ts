@@ -1,6 +1,5 @@
 import { transformProps } from "@puckeditor/core";
 import { match } from "ts-pattern";
-import { AvaPageDataMigration } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import type {
   V2_AvaPageData,
   V2_AvaPageRootProps,
@@ -10,6 +9,7 @@ import type {
   V3_PBlockPropsRegistry,
   V3_VizConfig,
 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV3/AvaPageDataMigrationV3.types";
+import type { AvaPageDataMigration } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 
 const SCHEMA_VERSION = 3;
 
@@ -104,71 +104,54 @@ export const AvaPageDataMigrationV3 = {
   },
 } satisfies AvaPageDataMigration<V2_AvaPageData, V3_AvaPageData>;
 
-function _upgradeVizConfig(v2: V2_VizConfig): V3_VizConfig {
+function _upgradeLineOrAreaViz(
+  v2: Extract<V2_VizConfig, { vizType: "line" | "area" }>,
+): Extract<V3_VizConfig, { vizType: "line" | "area" }> {
+  if (v2.vizType === "line") {
+    return {
+      vizType: "line",
+      xAxisKey: v2.xAxisKey,
+      series:
+        v2.yAxisKey === undefined
+          ? []
+          : [
+              {
+                renderAs: "line",
+                key: v2.yAxisKey,
+                color: v2.color,
+                curveType: v2.curveType,
+              },
+            ],
+      withLegend: v2.withLegend,
+    };
+  }
+  return {
+    vizType: "area",
+    xAxisKey: v2.xAxisKey,
+    series:
+      v2.yAxisKey === undefined
+        ? []
+        : [
+            {
+              renderAs: "area",
+              key: v2.yAxisKey,
+              color: v2.color,
+              curveType: v2.curveType,
+              fillOpacity: 0.6,
+            },
+          ],
+    layout: "default",
+    withLegend: v2.withLegend,
+  };
+}
+
+function _upgradeProportionalViz(
+  v2: Extract<V2_VizConfig, { vizType: "pie" | "funnel" | "radar" }>,
+): Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }> {
   return match(v2)
-    .returnType<V3_VizConfig>()
-    .with({ vizType: "table" }, () => {
-      return { vizType: "table" };
-    })
-    .with({ vizType: "bar" }, (bar) => {
-      return {
-        vizType: "bar",
-        xAxisKey: bar.xAxisKey,
-        series:
-          bar.yAxisKey === undefined
-            ? []
-            : [{ renderAs: "bar", key: bar.yAxisKey, color: bar.color }],
-        layout: "group",
-        withLegend: bar.withLegend,
-      };
-    })
-    .with({ vizType: "line" }, (line) => {
-      return {
-        vizType: "line",
-        xAxisKey: line.xAxisKey,
-        series:
-          line.yAxisKey === undefined
-            ? []
-            : [
-                {
-                  renderAs: "line",
-                  key: line.yAxisKey,
-                  color: line.color,
-                  curveType: line.curveType,
-                },
-              ],
-        withLegend: line.withLegend,
-      };
-    })
-    .with({ vizType: "area" }, (area) => {
-      return {
-        vizType: "area",
-        xAxisKey: area.xAxisKey,
-        series:
-          area.yAxisKey === undefined
-            ? []
-            : [
-                {
-                  renderAs: "area",
-                  key: area.yAxisKey,
-                  color: area.color,
-                  curveType: area.curveType,
-                  fillOpacity: 0.6,
-                },
-              ],
-        layout: "default",
-        withLegend: area.withLegend,
-      };
-    })
-    .with({ vizType: "scatter" }, (scatter) => {
-      return {
-        vizType: "scatter",
-        series:
-          scatter.xAxisKey !== undefined && scatter.yAxisKey !== undefined
-            ? [{ xKey: scatter.xAxisKey, key: scatter.yAxisKey }]
-            : [],
-      };
-    })
+    .returnType<
+      Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }>
+    >()
     .with({ vizType: "pie" }, (pie) => {
       return {
         vizType: "pie",
@@ -199,76 +182,100 @@ function _upgradeVizConfig(v2: V2_VizConfig): V3_VizConfig {
         withLegend: true,
       };
     })
-    .with({ vizType: "bubble" }, (bubble) => {
-      return {
-        vizType: "bubble",
-        series:
-          bubble.xAxisKey !== undefined && bubble.yAxisKey !== undefined
-            ? [
-                {
-                  xKey: bubble.xAxisKey,
-                  key: bubble.yAxisKey,
-                  sizeKey: bubble.sizeKey ?? bubble.yAxisKey,
-                },
-              ]
-            : [],
-      };
-    })
     .exhaustive();
 }
 
-function _downgradeVizConfig(curr: V3_VizConfig): V2_VizConfig {
-  return match(curr)
-    .returnType<V2_VizConfig>()
+function _upgradeScatterOrBubbleViz(
+  v2: Extract<V2_VizConfig, { vizType: "scatter" | "bubble" }>,
+): Extract<V3_VizConfig, { vizType: "scatter" | "bubble" }> {
+  const hasAxes = v2.xAxisKey !== undefined && v2.yAxisKey !== undefined;
+  if (v2.vizType === "scatter") {
+    return {
+      vizType: "scatter",
+      series: hasAxes ? [{ xKey: v2.xAxisKey!, key: v2.yAxisKey! }] : [],
+    };
+  }
+  return {
+    vizType: "bubble",
+    series: hasAxes
+      ? [
+          {
+            xKey: v2.xAxisKey!,
+            key: v2.yAxisKey!,
+            sizeKey: v2.sizeKey ?? v2.yAxisKey!,
+          },
+        ]
+      : [],
+  };
+}
+
+function _upgradeVizConfig(v2: V2_VizConfig): V3_VizConfig {
+  return match(v2)
+    .returnType<V3_VizConfig>()
     .with({ vizType: "table" }, () => {
       return { vizType: "table" };
     })
     .with({ vizType: "bar" }, (bar) => {
-      const first = bar.series[0];
       return {
         vizType: "bar",
         xAxisKey: bar.xAxisKey,
-        yAxisKey: first?.key,
+        series:
+          bar.yAxisKey === undefined
+            ? []
+            : [{ renderAs: "bar", key: bar.yAxisKey, color: bar.color }],
+        layout: "group",
         withLegend: bar.withLegend,
-        color: first?.color,
       };
     })
-    .with({ vizType: "line" }, (line) => {
-      const first = line.series[0];
-      return {
-        vizType: "line",
-        xAxisKey: line.xAxisKey,
-        yAxisKey: first?.key,
-        withLegend: line.withLegend,
-        curveType:
-          first?.renderAs === "line"
-            ? (first.curveType ?? "monotone")
-            : "monotone",
-        color: first?.color,
-      };
-    })
-    .with({ vizType: "area" }, (area) => {
-      const first = area.series[0];
-      return {
-        vizType: "area",
-        xAxisKey: area.xAxisKey,
-        yAxisKey: first?.key,
-        withLegend: area.withLegend,
-        curveType:
-          first?.renderAs === "area"
-            ? (first.curveType ?? "monotone")
-            : "monotone",
-        color: first?.color,
-      };
-    })
-    .with({ vizType: "scatter" }, (scatter) => {
-      const first = scatter.series[0];
-      return {
-        vizType: "scatter",
-        xAxisKey: first?.xKey,
-        yAxisKey: first?.key,
-      };
-    })
+    .with({ vizType: "line" }, { vizType: "area" }, _upgradeLineOrAreaViz)
+    .with(
+      { vizType: "pie" },
+      { vizType: "funnel" },
+      { vizType: "radar" },
+      _upgradeProportionalViz,
+    )
+    .with(
+      { vizType: "scatter" },
+      { vizType: "bubble" },
+      _upgradeScatterOrBubbleViz,
+    )
+    .exhaustive();
+}
+
+function _downgradeCartesianViz(
+  curr: Extract<V3_VizConfig, { vizType: "bar" | "line" | "area" }>,
+): Extract<V2_VizConfig, { vizType: "bar" | "line" | "area" }> {
+  const first = curr.series[0];
+  if (curr.vizType === "bar") {
+    return {
+      vizType: "bar",
+      xAxisKey: curr.xAxisKey,
+      yAxisKey: first?.key,
+      withLegend: curr.withLegend,
+      color: first?.color,
+    };
+  }
+  const curveType =
+    first?.renderAs === curr.vizType
+      ? (first.curveType ?? "monotone")
+      : "monotone";
+  return {
+    vizType: curr.vizType,
+    xAxisKey: curr.xAxisKey,
+    yAxisKey: first?.key,
+    withLegend: curr.withLegend,
+    curveType,
+    color: first?.color,
+  };
+}
+
+function _downgradeProportionalViz(
+  curr: Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }>,
+): Extract<V2_VizConfig, { vizType: "pie" | "funnel" | "radar" }> {
+  return match(curr)
+    .returnType<
+      Extract<V2_VizConfig, { vizType: "pie" | "funnel" | "radar" }>
+    >()
     .with({ vizType: "pie" }, (pie) => {
       return {
         vizType: "pie",
@@ -295,6 +302,35 @@ function _downgradeVizConfig(curr: V3_VizConfig): V2_VizConfig {
         nameKey: radar.nameKey,
         valueKey: first?.key,
         color: first?.color,
+      };
+    })
+    .exhaustive();
+}
+
+function _downgradeVizConfig(curr: V3_VizConfig): V2_VizConfig {
+  return match(curr)
+    .returnType<V2_VizConfig>()
+    .with({ vizType: "table" }, () => {
+      return { vizType: "table" };
+    })
+    .with(
+      { vizType: "bar" },
+      { vizType: "line" },
+      { vizType: "area" },
+      _downgradeCartesianViz,
+    )
+    .with(
+      { vizType: "pie" },
+      { vizType: "funnel" },
+      { vizType: "radar" },
+      _downgradeProportionalViz,
+    )
+    .with({ vizType: "scatter" }, (scatter) => {
+      const first = scatter.series[0];
+      return {
+        vizType: "scatter",
+        xAxisKey: first?.xKey,
+        yAxisKey: first?.key,
       };
     })
     .with({ vizType: "bubble" }, (bubble) => {

@@ -16,6 +16,8 @@ import { loadExportFeatureTable } from "@/views/GisApp/export/loadExportFeatureT
 import { makeExportMapSpec } from "@/views/GisApp/export/makeExportMapSpec/makeExportMapSpec";
 import { MapScale } from "@/views/GisApp/shell/MapFurnitureBar/MapScale/MapScale";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ExportPdfInput } from "@/views/GisApp/export/composeExportPdf/composeExportPdf";
 import type { ExportFeatureTable } from "@/views/GisApp/export/composeExportPdf/drawExportFeatureTable/drawExportFeatureTable";
@@ -210,6 +212,58 @@ function _buildComposePdfInput(
   };
 }
 
+type RunExportPdfOptions = Readonly<{
+  input: Readonly<UseExportPdfDownloadInput>;
+  datasets: readonly Dataset.T[] | undefined;
+  datasetColumns: readonly DatasetColumn.T[] | undefined;
+  i18n: I18n;
+}>;
+
+async function _runExportPdfDownload(
+  options: RunExportPdfOptions,
+): Promise<void> {
+  const { input, datasets, datasetColumns, i18n } = options;
+  const { config, spec, view, mapName, basemapAttribution } = input;
+  const page = ExportPageLayout.fromLayout(config.exportLayout);
+  const featureTable = await loadExportFeatureTable({
+    config,
+    workspaceId: input.workspaceId,
+    datasets,
+    datasetColumns,
+    i18n,
+  });
+  const exportSpec = makeExportMapSpec({
+    spec,
+    annotations: config.annotations,
+  });
+  const canvas = await captureExportMapCanvas({
+    spec: exportSpec,
+    styleUrl: BasemapStyle.fromBasemap(config.basemap),
+    view,
+    mapCanvasPx: page.mapCanvasPx,
+  });
+  const strings = _buildExportStrings({
+    config,
+    view,
+    mapName,
+    basemapAttribution,
+    page,
+    producedAt: new Date(),
+    i18n,
+  });
+  await composeExportPdf(
+    _buildComposePdfInput({
+      canvas,
+      page,
+      config,
+      strings,
+      input,
+      i18n,
+      featureTable,
+    }),
+  );
+}
+
 /**
  * Orchestrates one PDF download: resolves page geometry, captures the
  * offscreen export map, resolves every displayable string through Lingui,
@@ -239,55 +293,13 @@ export function useExportPdfDownload(
     where("workspace_id", "eq", input.workspaceId),
   );
   const [status, setStatus] = useState<ExportDownloadStatus>("idle");
-  const [errorMessage, setErrorMessage] = useState<string | undefined>(
-    undefined,
-  );
+  const [errorMessage, setErrorMessage] = useState<string>();
 
   const download = async (): Promise<void> => {
     setStatus("pending");
     setErrorMessage(undefined);
     try {
-      const { config, spec, view, mapName, basemapAttribution } = input;
-      const page = ExportPageLayout.fromLayout(config.exportLayout);
-      const featureTable = await loadExportFeatureTable({
-        config,
-        workspaceId: input.workspaceId,
-        datasets,
-        datasetColumns,
-        i18n,
-      });
-      const exportSpec = makeExportMapSpec({
-        spec,
-        annotations: config.annotations,
-      });
-      const canvas = await captureExportMapCanvas({
-        spec: exportSpec,
-        styleUrl: BasemapStyle.fromBasemap(config.basemap),
-        view,
-        mapCanvasPx: page.mapCanvasPx,
-      });
-
-      const producedAt = new Date();
-      const strings = _buildExportStrings({
-        config,
-        view,
-        mapName,
-        basemapAttribution,
-        page,
-        producedAt,
-        i18n,
-      });
-      await composeExportPdf(
-        _buildComposePdfInput({
-          canvas,
-          page,
-          config,
-          strings,
-          input,
-          i18n,
-          featureTable,
-        }),
-      );
+      await _runExportPdfDownload({ input, datasets, datasetColumns, i18n });
       setStatus("success");
     } catch (error) {
       setStatus("error");

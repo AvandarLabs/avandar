@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, TestProviders } from "@/test-utils";
 import { EMPTY_CATALOG_LISTING_FILTERS } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";

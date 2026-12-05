@@ -8,6 +8,43 @@ import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "@/views/DashboardApp/DashboardShareModal/makeDashboardPublishAnalyticsEventFromDashboards/makeDashboardPublishAnalyticsEventFromDashboards";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
+function usePublishErrorMessage(): (error: Error) => string {
+  const { t } = useLingui();
+  // A map that cannot be published safely stops the whole publish, so the
+  // message names the map the author has to fix. Anything else is transient.
+  return (error: Error): string => {
+    if (!(error instanceof MapSnapshotPublishError)) {
+      return t`Please try again. Your dashboard has not been published.`;
+    }
+    const { mapName } = error;
+    switch (error.reason) {
+      case "filtersNoLongerApply":
+        return t`The map "${mapName}" has filters that no longer match its data. Open the map and fix them before publishing.`;
+      case "cannotEditMap":
+        return t`Only someone who can edit the map "${mapName}" can publish it. Ask an editor of the map to publish this dashboard.`;
+    }
+  };
+}
+
+function _recordDashboardPublished(
+  previousDashboard: Dashboard.T,
+  updatedDashboard: Dashboard.T,
+): void {
+  void AnalyticsClient.logEvent({
+    ...makeDashboardPublishAnalyticsEventFromDashboards({
+      previousDashboard,
+      updatedDashboard,
+    }),
+    workspaceId: updatedDashboard.workspaceId,
+    app: "dashboards",
+  });
+  if (previousDashboard.visibility === "draft") {
+    NuxEvents.emit("dashboard.published", {
+      dashboardId: updatedDashboard.id,
+    });
+  }
+}
+
 /**
  * The publish mutation plus everything the user hears about it: the toast, the
  * analytics event, and the two ways a publish can be refused.
@@ -28,22 +65,8 @@ export function usePublishDashboardMutation(
   }>,
 ): ReturnType<typeof DashboardClient.usePublishDashboard> {
   const { t } = useLingui();
+  const getPublishErrorMessage = usePublishErrorMessage();
   const { currentDashboard, onPublished, onShareableLimitReached } = options;
-
-  // A map that cannot be published safely stops the whole publish, so the
-  // message names the map the author has to fix. Anything else is transient.
-  const getPublishErrorMessage = (error: Error): string => {
-    if (!(error instanceof MapSnapshotPublishError)) {
-      return t`Please try again. Your dashboard has not been published.`;
-    }
-    const { mapName } = error;
-    switch (error.reason) {
-      case "filtersNoLongerApply":
-        return t`The map "${mapName}" has filters that no longer match its data. Open the map and fix them before publishing.`;
-      case "cannotEditMap":
-        return t`Only someone who can edit the map "${mapName}" can publish it. Ask an editor of the map to publish this dashboard.`;
-    }
-  };
 
   return DashboardClient.usePublishDashboard({
     onSuccess: (updatedDashboard) => {
@@ -52,19 +75,7 @@ export function usePublishDashboardMutation(
           ? t`Dashboard published!`
           : t`Dashboard share settings updated.`,
       );
-      void AnalyticsClient.logEvent({
-        ...makeDashboardPublishAnalyticsEventFromDashboards({
-          previousDashboard: currentDashboard,
-          updatedDashboard,
-        }),
-        workspaceId: updatedDashboard.workspaceId,
-        app: "dashboards",
-      });
-      if (currentDashboard.visibility === "draft") {
-        NuxEvents.emit("dashboard.published", {
-          dashboardId: updatedDashboard.id,
-        });
-      }
+      _recordDashboardPublished(currentDashboard, updatedDashboard);
       onPublished(updatedDashboard);
     },
     onError: (error: Error) => {

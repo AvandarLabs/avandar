@@ -24,7 +24,7 @@ import { Acclimate } from "@avandar/acclimate";
 //
 // The entry point below reads `--env` off argv rather than from a parsed
 // action, because the env file has to be chosen before any action runs.
-const cli = Acclimate.createCLI("ava")
+const cli = Acclimate.createCli("ava")
   .addGlobalOption({
     name: "--env",
     description:
@@ -48,7 +48,7 @@ const cli = Acclimate.createCLI("ava")
 // know, so commands with a help spec are handled first: help prints and exits
 // before any check or side effect, and an unknown flag is refused rather than
 // silently ignored. The root's own global options are part of every spec.
-const helpOutcome = CommandHelp.handleArgv({
+const helpOutcome = CommandHelp.processArgv({
   argv: process.argv.slice(2),
   specs: SUPABASE_COMMAND_HELP_SPECS,
   rootCli: cli,

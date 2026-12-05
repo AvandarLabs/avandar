@@ -1,6 +1,6 @@
-import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { createGeoapifyGeocoder } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
 import { describe, expect, it, vi } from "vitest";
+import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 
 const ADDRESS = "350 W 46th St, New York";
 
@@ -176,15 +176,19 @@ describe("createGeoapifyGeocoder", () => {
   it("rejects empty text and text over 200 characters with a 400", async () => {
     const fetchFn = _respondWith({ results: [] });
     const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
-    for (const text of ["   ", "a".repeat(201)]) {
-      const error = (await geocoder
-        .search({ text, biasBox: undefined })
-        .catch((caught: unknown) => {
-          return caught;
-        })) as AvaHTTPError;
+    const errors = await Promise.all(
+      ["   ", "a".repeat(201)].map(async (text) => {
+        return (await geocoder
+          .search({ text, biasBox: undefined })
+          .catch((caught: unknown) => {
+            return caught;
+          })) as AvaHTTPError;
+      }),
+    );
+    errors.forEach((error) => {
       expect(error.httpCode).toBe(400);
       expect(error.message).toBe("The address to search for is not valid.");
-    }
+    });
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });

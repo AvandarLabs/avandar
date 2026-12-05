@@ -1,15 +1,13 @@
-import { isArray, MIMEType } from "@avandar/utils";
+import { isArray } from "@avandar/utils";
 import { Box, Button, FileInput, Group } from "@mantine/core";
-import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import { useRef, useState } from "react";
 import { TruncatedFileInputValue } from "./TruncatedFileInputValue";
+import { useFileUploadForm } from "./useFileUploadForm";
+import type { MIMEType } from "@avandar/utils";
 import type { FileInputProps } from "@mantine/core";
 
 type Props = {
-  /**
-   * Whether the file input should be clearable
-   */
+  /** Whether the file input should be clearable */
   clearable?: boolean;
 
   /**
@@ -18,19 +16,13 @@ type Props = {
    */
   accept: MIMEType | readonly MIMEType[];
 
-  /**
-   * Callback fired when a file is submitted
-   */
+  /** Callback fired when a file is submitted */
   onSubmit: (file: File | undefined) => void;
 
-  /**
-   * Whether the form is currently submitting
-   */
+  /** Whether the form is currently submitting */
   isSubmitting?: boolean;
 
-  /**
-   * Label for the submit button
-   */
+  /** Label for the submit button */
   submitButtonLabel?: string;
 
   /**
@@ -40,9 +32,14 @@ type Props = {
   fullWidth?: boolean;
 } & Omit<FileInputProps, "clearable" | "accept" | "onSubmit">;
 
-type FileUploadForm = {
-  file: File | null;
+const FILE_INPUT_STYLES = {
+  input: {
+    minWidth: 0,
+    maxWidth: "100%",
+  },
 };
+
+const SUBMIT_BOX_STYLE = { alignSelf: "flex-end", flexShrink: 0 };
 
 /**
  * A file upload field wrapped in a form with validation and a button
@@ -62,36 +59,14 @@ export function FileUploadForm({
   ...fileInputProps
 }: Props): JSX.Element {
   const i18n = useI18nMessages();
-  const resolvedSubmitLabel = submitButtonLabel ?? i18n.upload;
-  const form = useForm<FileUploadForm>({
-    initialValues: {
-      file: null,
-    },
-  });
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  form.useFieldWatch("file", () => {
-    // when the file changes, reset the submitted state
-    setIsSubmitted(false);
-    // we request an animation frame because the button cannot receive focus
-    // while it is disabled, so we need to wait for the browser to first
-    // remove the button's disabled state before we can call `focus()`
-    requestAnimationFrame(() => {
-      submitBtnRef.current?.focus();
-    });
-  });
-  const submitBtnRef = useRef<HTMLButtonElement | null>(null);
+  const { form, submitBtnRef, onFormSubmit, isSubmitDisabled } =
+    useFileUploadForm(onSubmit);
+  const widthStyle = fullWidth ? "100%" : undefined;
 
   return (
     <form
-      onSubmit={form.onSubmit((values) => {
-        onSubmit(values.file ?? undefined);
-        setIsSubmitted(true);
-      })}
-      style={{
-        width: fullWidth ? "100%" : undefined,
-        minWidth: 0,
-        maxWidth: fullWidth ? "100%" : undefined,
-      }}
+      onSubmit={onFormSubmit}
+      style={{ width: widthStyle, minWidth: 0, maxWidth: widthStyle }}
     >
       <Group mt="md" wrap="nowrap" w="100%" align="flex-end" miw={0}>
         <Box miw={0} style={{ flex: 1 }}>
@@ -102,23 +77,18 @@ export function FileUploadForm({
             clearable={clearable}
             accept={isArray(accept) ? accept.join(",") : accept}
             {...fileInputProps}
-            styles={{
-              input: {
-                minWidth: 0,
-                maxWidth: "100%",
-              },
-            }}
+            styles={FILE_INPUT_STYLES}
             valueComponent={TruncatedFileInputValue}
           />
         </Box>
-        <Box style={{ alignSelf: "flex-end", flexShrink: 0 }}>
+        <Box style={SUBMIT_BOX_STYLE}>
           <Button
             ref={submitBtnRef}
             type="submit"
             loading={isSubmitting}
-            disabled={form.getValues().file === null || isSubmitted}
+            disabled={isSubmitDisabled}
           >
-            {resolvedSubmitLabel}
+            {submitButtonLabel ?? i18n.upload}
           </Button>
         </Box>
       </Group>

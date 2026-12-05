@@ -54,6 +54,57 @@ type SniffErrorResponse = {
 
 type SniffResponse = XlsxSniffResult | SniffErrorResponse;
 
+function _extractWorkbookPreview(
+  workbook: XLSX.WorkBook,
+  req: SniffRequest,
+): SniffResponse {
+  const sheets = workbook.SheetNames;
+  const defaultSheet =
+    req.sheet && sheets.includes(req.sheet) ? req.sheet : (sheets[0] ?? "");
+
+  const worksheet = workbook.Sheets[defaultSheet];
+  if (!worksheet) {
+    return {
+      type: "error",
+      message: `Worksheet "${defaultSheet}" not found in workbook.`,
+    };
+  }
+
+  const hasHeader = req.hasHeader ?? true;
+  // A bounded `range` constrains how many rows we materialize into JS
+  // objects. Without this we'd build a JSON copy of the entire sheet just to
+  // throw most of it away.
+  const headerRowCount = hasHeader ? 1 : 0;
+  const rowsToTake = req.maxPreviewRows + headerRowCount;
+  const previewRange = buildXlsxPreviewRange({
+    sheetRef: worksheet["!ref"],
+    rowsToSkip: req.rowsToSkip ?? 0,
+    maxRows: rowsToTake,
+  });
+  const previewRows =
+    previewRange === undefined
+      ? []
+      : XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
+          header: hasHeader ? undefined : "A",
+          range: previewRange,
+          defval: null,
+          raw: true,
+        });
+
+  // Derive column order from the first row's keys. SheetJS preserves
+  // insertion order, which matches the XLSX cell order in `dense` mode.
+  const firstRow = previewRows[0] as Record<string, unknown> | undefined;
+  const columns = firstRow ? Object.keys(firstRow) : [];
+
+  return {
+    type: "result",
+    sheets,
+    defaultSheet,
+    columns,
+    previewRows: previewRows.slice(0, req.maxPreviewRows),
+  };
+}
+
 self.addEventListener("message", async (event: MessageEvent<SniffRequest>) => {
   const req = event.data;
   if (req.type !== "sniff") {
@@ -73,54 +124,7 @@ self.addEventListener("message", async (event: MessageEvent<SniffRequest>) => {
       cellHTML: false,
       cellStyles: false,
     });
-    const sheets = workbook.SheetNames;
-    const defaultSheet =
-      req.sheet && sheets.includes(req.sheet) ? req.sheet : (sheets[0] ?? "");
-
-    const worksheet = workbook.Sheets[defaultSheet];
-    if (!worksheet) {
-      const reply: SniffResponse = {
-        type: "error",
-        message: `Worksheet "${defaultSheet}" not found in workbook.`,
-      };
-      (self as DedicatedWorkerGlobalScope).postMessage(reply);
-      (self as DedicatedWorkerGlobalScope).close();
-      return;
-    }
-
-    const hasHeader = req.hasHeader ?? true;
-    // A bounded `range` constrains how many rows we materialize into JS
-    // objects. Without this we'd build a JSON copy of the entire sheet just to
-    // throw most of it away.
-    const headerRowCount = hasHeader ? 1 : 0;
-    const rowsToTake = req.maxPreviewRows + headerRowCount;
-    const previewRange = buildXlsxPreviewRange({
-      sheetRef: worksheet["!ref"],
-      rowsToSkip: req.rowsToSkip ?? 0,
-      maxRows: rowsToTake,
-    });
-    const previewRows =
-      previewRange === undefined
-        ? []
-        : XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
-            header: hasHeader ? undefined : "A",
-            range: previewRange,
-            defval: null,
-            raw: true,
-          });
-
-    // Derive column order from the first row's keys. SheetJS preserves
-    // insertion order, which matches the XLSX cell order in `dense` mode.
-    const firstRow = previewRows[0] as Record<string, unknown> | undefined;
-    const columns = firstRow ? Object.keys(firstRow) : [];
-
-    const reply: SniffResponse = {
-      type: "result",
-      sheets,
-      defaultSheet,
-      columns,
-      previewRows: previewRows.slice(0, req.maxPreviewRows),
-    };
+    const reply = _extractWorkbookPreview(workbook, req);
     (self as DedicatedWorkerGlobalScope).postMessage(reply);
   } catch (e) {
     const reply: SniffResponse = {

@@ -1,13 +1,12 @@
-import { ActionIcon } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
 import { Code, Group } from "@mantine/core";
-import { IconCheck, IconPencil, IconX } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { ShareUrlActions } from "@/views/DashboardApp/DashboardShareModal/ShareUrlActions";
 import { VanitySlugField } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
+import { ChangeUrlButton } from "./ChangeUrlButton";
 import { doesVanitySlugChangeInvalidatePreviousUrl } from "./doesVanitySlugChangeInvalidatePreviousUrl";
 import { openVanitySlugChangeConfirmModal } from "./openVanitySlugChangeConfirmModal";
 import css from "./PublishDashboardStatus.module.css";
+import { PublishedUrlEditorActions } from "./PublishedUrlEditorActions";
 import type { VanitySlugFieldProps } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
 import type { ReactNode } from "react";
 
@@ -16,43 +15,6 @@ type Props = {
   pathPrefix: string;
   vanitySlug: VanitySlugFieldProps | undefined;
 };
-
-function PublishedUrlEditorActions({
-  canSave,
-  onSave,
-  onCancel,
-}: Readonly<{
-  canSave: boolean;
-  onSave: () => void;
-  onCancel: () => void;
-}>): ReactNode {
-  const { t } = useLingui();
-  return (
-    <>
-      <ActionIcon
-        tooltip={t`Save`}
-        variant="light"
-        color="teal"
-        size="lg"
-        aria-label={t`Save URL`}
-        disabled={!canSave}
-        onClick={onSave}
-      >
-        <IconCheck size={18} />
-      </ActionIcon>
-      <ActionIcon
-        tooltip={t`Cancel`}
-        variant="light"
-        color="neutral"
-        size="lg"
-        aria-label={t`Cancel URL change`}
-        onClick={onCancel}
-      >
-        <IconX size={18} />
-      </ActionIcon>
-    </>
-  );
-}
 
 function _saveEditedVanitySlug(
   options: Readonly<{
@@ -73,34 +35,56 @@ function _saveEditedVanitySlug(
   options.onCommit();
 }
 
-function ChangeUrlButton({
-  onClick,
-}: Readonly<{ onClick: () => void }>): ReactNode {
-  const { t } = useLingui();
-  return (
-    <ActionIcon
-      tooltip={t`Change URL`}
-      variant="light"
-      color="neutral"
-      size="lg"
-      aria-label={t`Change URL`}
-      onClick={onClick}
-    >
-      <IconPencil size={18} />
-    </ActionIcon>
-  );
+type PublishedUrlEditState = {
+  isEditingUrl: boolean;
+  onStartEditing: () => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+};
+
+function usePublishedUrlEditState(
+  vanitySlug: VanitySlugFieldProps | undefined,
+): PublishedUrlEditState {
+  const [isEditingUrl, setIsEditingUrl] = useState(false);
+  const slugAtEditStartRef = useRef(vanitySlug?.slugInput ?? "");
+
+  const onStartEditing = (): void => {
+    if (!vanitySlug) {
+      return;
+    }
+    slugAtEditStartRef.current = vanitySlug.slugInput;
+    setIsEditingUrl(true);
+  };
+
+  const onSaveEdit = (): void => {
+    if (!vanitySlug) {
+      return;
+    }
+    _saveEditedVanitySlug({
+      previousSlug: slugAtEditStartRef.current,
+      nextSlug: vanitySlug.slugInput,
+      onCommit: () => {
+        setIsEditingUrl(false);
+      },
+    });
+  };
+
+  const onCancelEdit = (): void => {
+    vanitySlug?.onChange(slugAtEditStartRef.current);
+    setIsEditingUrl(false);
+  };
+
+  return { isEditingUrl, onStartEditing, onSaveEdit, onCancelEdit };
 }
 
 /**
- * The published URL plus copy, QR, and an inline custom-path editor.
+ * Displays a published URL, with sharing and path editing when available.
+ * Use it, for example, to show a dashboard's published link in its sharing
+ * dialog.
  */
-export function PublishedTargetUrl({
-  targetUrl,
-  pathPrefix,
-  vanitySlug,
-}: Readonly<Props>): ReactNode {
-  const [isEditingUrl, setIsEditingUrl] = useState(false);
-  const slugAtEditStartRef = useRef(vanitySlug?.slugInput ?? "");
+export function PublishedTargetUrl(props: Readonly<Props>): ReactNode {
+  const { targetUrl, pathPrefix, vanitySlug } = props;
+  const edit = usePublishedUrlEditState(vanitySlug);
 
   if (!vanitySlug) {
     return (
@@ -116,37 +100,21 @@ export function PublishedTargetUrl({
 
   return (
     <Group gap="xs" wrap="nowrap" align="center">
-      {isEditingUrl ? (
+      {edit.isEditingUrl ? (
         <VanitySlugField {...vanitySlug} urlPrefix={pathPrefix} />
       ) : (
         <Code w="100%" block className={css.publishDashboardStatusTargetUrl}>
           {targetUrl}
         </Code>
       )}
-      {isEditingUrl ? (
+      {edit.isEditingUrl ? (
         <PublishedUrlEditorActions
           canSave={canSave}
-          onSave={() => {
-            _saveEditedVanitySlug({
-              previousSlug: slugAtEditStartRef.current,
-              nextSlug: vanitySlug.slugInput,
-              onCommit: () => {
-                setIsEditingUrl(false);
-              },
-            });
-          }}
-          onCancel={() => {
-            vanitySlug.onChange(slugAtEditStartRef.current);
-            setIsEditingUrl(false);
-          }}
+          onSave={edit.onSaveEdit}
+          onCancel={edit.onCancelEdit}
         />
       ) : (
-        <ChangeUrlButton
-          onClick={() => {
-            slugAtEditStartRef.current = vanitySlug.slugInput;
-            setIsEditingUrl(true);
-          }}
-        />
+        <ChangeUrlButton onClick={edit.onStartEditing} />
       )}
       <ShareUrlActions url={targetUrl} />
     </Group>

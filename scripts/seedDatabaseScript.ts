@@ -7,7 +7,7 @@
  * is no package.json script to call it. It should typically run as
  * part of `resetDatabaseScript.sh` through the `pnpm db:reset` command.
  */
-import { SeedRunner } from "scripts/SeedRunner";
+import { createSeedRunner } from "scripts/SeedRunner";
 import { SeedData } from "seed/SeedData";
 import { SeedJobs } from "seed/SeedJobs";
 
@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   }
   console.log("Initializing the database seed runner");
 
-  const runner = new SeedRunner({
+  const runner = createSeedRunner({
     data: SeedData,
     jobs: SeedJobs,
   });

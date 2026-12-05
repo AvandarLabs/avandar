@@ -1,13 +1,17 @@
-import { propEq } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
+import {
+  getLastChatUserMessage,
+  mountMockChat,
+  openChatAndSendMessage,
+  selectLastScrollableClarificationOption,
+} from "./helpers/chatInteractiveWorkflowHelpers";
 import {
   getChatComposerInput,
   openChatPanelIfClosed,
 } from "./helpers/chatPanelFlow";
 import { dismissBlockingOverlays } from "./helpers/dataExplorerFlow";
 import { MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
-import type { Page } from "@playwright/test";
 
 /**
  * E2E coverage for the chat clarification workflow, where the LLM asks a
@@ -28,128 +32,6 @@ import type { Page } from "@playwright/test";
  * answered by the manual Playwright walkthrough in
  * `docs/demo-features/chat-interactive-workflows.md`.
  */
-
-type ChatResponse = {
-  assistantText: string;
-  generatedSql?: { sql: string; prompt: string };
-  clarification?: {
-    question: string;
-    rationale?: string;
-    responseShape:
-      | { kind: "free_text"; placeholder?: string }
-      | { kind: "fixed_options"; options: string[]; multi: boolean }
-      | {
-          kind: "discovery";
-          query: string;
-          column: string;
-          multi: boolean;
-          candidateValues: string[];
-        };
-    turnNumber: 1 | 2 | 3;
-  };
-};
-
-type OpenChatAndSendMessageParameters = {
-  page: Page;
-  email: string;
-  password: string;
-  workspaceSlug: string;
-  message: string;
-};
-
-async function mountMockChat(args: {
-  page: import("@playwright/test").Page;
-  responder: (turnIndex: number, body: unknown) => ChatResponse;
-}): Promise<void> {
-  const { page, responder } = args;
-  let turnIndex = 0;
-
-  await page.route("**/functions/v1/chat/*/session-secret", async (route) => {
-    if (route.request().method() !== "GET") {
-      await route.fallback();
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        sessionSecret: Buffer.alloc(32, 0x42).toString("base64"),
-        issuedAt: Date.now(),
-      }),
-    });
-  });
-
-  await page.route("**/functions/v1/chat/*/messages", async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.fallback();
-      return;
-    }
-    const body = JSON.parse(route.request().postData() ?? "{}");
-    const response = responder(turnIndex, body);
-    turnIndex += 1;
-    await route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify(response),
-    });
-  });
-}
-
-function _getLastUserMessage(body: unknown): string {
-  const messages = (
-    body as { messages?: Array<{ role: string; content: string }> }
-  ).messages;
-  return (
-    [...(messages ?? [])].reverse().find(propEq("role", "user"))?.content ?? ""
-  );
-}
-
-async function _openChatAndSendMessage(
-  options: Readonly<OpenChatAndSendMessageParameters>,
-): Promise<void> {
-  const { page, email, password, workspaceSlug, message } = options;
-  await signInWithEmailPassword(page, { email, password, workspaceSlug });
-  await page.getByRole("link", { name: "Data Explorer", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/${workspaceSlug}/data-explorer`), {
-    timeout: MEDIUM_WAIT,
-  });
-  await dismissBlockingOverlays(page);
-  await openChatPanelIfClosed(page);
-  const composer = getChatComposerInput(page);
-  await composer.fill(message);
-  await composer.press("Enter");
-}
-
-async function _selectLastScrollableClarificationOption(
-  page: Page,
-): Promise<void> {
-  const clarificationBody = page.getByTestId("clarification-card-body");
-  await expect(clarificationBody).toBeVisible({ timeout: MEDIUM_WAIT });
-  await expect(
-    page.getByRole("radio", { name: "State 1", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: /^confirm$/i })).toBeVisible();
-  const scrollMetrics = await clarificationBody.evaluate((element) => {
-    return {
-      clientHeight: element.clientHeight,
-      scrollHeight: element.scrollHeight,
-    };
-  });
-  expect(scrollMetrics.scrollHeight).toBeGreaterThan(
-    scrollMetrics.clientHeight,
-  );
-  await clarificationBody.hover();
-  await page.mouse.wheel(0, scrollMetrics.scrollHeight);
-  const lastOption = page.getByRole("radio", {
-    name: "State 50",
-    exact: true,
-  });
-  await expect(lastOption).toBeInViewport();
-  await lastOption.click();
-  const confirmButton = page.getByRole("button", { name: /^confirm$/i });
-  await expect(confirmButton).toBeInViewport();
-  await expect(confirmButton).toBeEnabled({ timeout: SHORT_WAIT });
-  await confirmButton.click();
-}
 
 test.describe("chat interactive workflows", () => {
   test("fixed-options clarification appears inline and the answer is sent back", async ({
@@ -336,12 +218,12 @@ test.describe("chat interactive workflows", () => {
             },
           };
         }
-        lastUserMessage = _getLastUserMessage(body);
+        lastUserMessage = getLastChatUserMessage(body);
         return { assistantText: "California matched." };
       },
     });
 
-    await _openChatAndSendMessage({
+    await openChatAndSendMessage({
       page,
       email: e2eWorkerDb.primaryUser.email,
       password: e2eWorkerDb.primaryUser.password,
@@ -387,12 +269,12 @@ test.describe("chat interactive workflows", () => {
             },
           };
         }
-        lastUserMessage = _getLastUserMessage(body);
+        lastUserMessage = getLastChatUserMessage(body);
         return { assistantText: "Different lookup ready." };
       },
     });
 
-    await _openChatAndSendMessage({
+    await openChatAndSendMessage({
       page,
       email: e2eWorkerDb.primaryUser.email,
       password: e2eWorkerDb.primaryUser.password,
@@ -435,14 +317,14 @@ test.describe("chat interactive workflows", () => {
       },
     });
 
-    await _openChatAndSendMessage({
+    await openChatAndSendMessage({
       page,
       email: e2eWorkerDb.primaryUser.email,
       password: e2eWorkerDb.primaryUser.password,
       workspaceSlug: e2eWorkerDb.workspaceSlug,
       message: "show me records by state",
     });
-    await _selectLastScrollableClarificationOption(page);
+    await selectLastScrollableClarificationOption(page);
     await expect(page.getByText("State selected.")).toBeVisible({
       timeout: MEDIUM_WAIT,
     });

@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
+import { Parser } from "node-sql-parser";
 /**
  * Splits raw SQL into display segments for pills: known datasets (by id or
  * name) and known column identifiers. The concatenation of each segment's
  * `value` or `raw` reproduces the original SQL string.
  */
-import { prop } from "@avandar/utils";
-import { Parser } from "node-sql-parser";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type {
   SqlDisplayCatalog,
@@ -211,6 +211,30 @@ function _mergeSpans(spans: AnnotatedSpan[]): AnnotatedSpan[] {
   }, []);
 }
 
+function _spanToSegment(span: AnnotatedSpan): SqlDisplaySegment | undefined {
+  if (span.kind === "dataset" && span.datasetId && span.datasetLabel) {
+    return {
+      kind: "dataset",
+      datasetId: span.datasetId,
+      label: span.datasetLabel,
+      raw: span.raw,
+      start: span.start,
+      end: span.end,
+    };
+  }
+  if (span.kind === "column" && span.columnName) {
+    return {
+      kind: "column",
+      name: span.columnName,
+      label: span.columnName,
+      raw: span.raw,
+      start: span.start,
+      end: span.end,
+    };
+  }
+  return undefined;
+}
+
 function _spansToSegments(
   sql: string,
   spans: AnnotatedSpan[],
@@ -232,24 +256,9 @@ function _spansToSegments(
           value: sql.slice(acc.cursor, span.start),
         });
       }
-      if (span.kind === "dataset" && span.datasetId && span.datasetLabel) {
-        acc.segments.push({
-          kind: "dataset",
-          datasetId: span.datasetId,
-          label: span.datasetLabel,
-          raw: span.raw,
-          start: span.start,
-          end: span.end,
-        });
-      } else if (span.kind === "column" && span.columnName) {
-        acc.segments.push({
-          kind: "column",
-          name: span.columnName,
-          label: span.columnName,
-          raw: span.raw,
-          start: span.start,
-          end: span.end,
-        });
+      const segment = _spanToSegment(span);
+      if (segment) {
+        acc.segments.push(segment);
       }
       acc.cursor = span.end;
       return acc;
@@ -265,7 +274,8 @@ function _spansToSegments(
 }
 
 /**
- * Build ordered display segments for a SQL string and workspace catalog.
+ * Builds ordered SQL display segments using the workspace catalog.
+ * Use them, for example, to render recognized datasets and columns as pills.
  */
 export function buildSqlDisplaySegments(options: {
   sql: string;

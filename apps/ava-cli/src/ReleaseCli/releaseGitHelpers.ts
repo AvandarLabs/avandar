@@ -108,14 +108,14 @@ export function findWorktreeForBranch(
   }
 
   let currentWorktree: string | undefined = undefined;
-  for (const line of output.split("\n")) {
+  const isMatch = output.split("\n").some((line) => {
     if (line.startsWith("worktree ")) {
       currentWorktree = line.slice("worktree ".length).trim();
-    } else if (line.trim() === `branch refs/heads/${branch}`) {
-      return currentWorktree;
+      return false;
     }
-  }
-  return undefined;
+    return line.trim() === `branch refs/heads/${branch}`;
+  });
+  return isMatch ? currentWorktree : undefined;
 }
 
 /**

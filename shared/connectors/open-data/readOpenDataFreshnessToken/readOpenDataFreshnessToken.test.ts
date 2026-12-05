@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { OpenDataAcquisitionFailed } from "$/connectors/open-data/openDataErrors.ts";
+import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import { readOpenDataFreshnessToken } from "$/connectors/open-data/readOpenDataFreshnessToken/readOpenDataFreshnessToken.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
 import type { OpenDataAcquisitionFailureCode } from "$/connectors/open-data/openDataErrors.ts";
@@ -11,64 +11,68 @@ const RESOURCE_ID = "e3a18c4c-ec1b-457e-9f60-cee283c04e0c";
 const CONTENT_HASH = "32e316c0337f8a9b9117999a595f8e86";
 const TIMESTAMP = "2026-08-19T00:00:00+00:00";
 
+const BASE_ENTRY: DataCatalogListing.T = {
+  id: "5b89fc55-586d-485f-8526-3c7a9a1b0d90" as DataCatalogListing.Id,
+  createdAt: TIMESTAMP,
+  updatedAt: TIMESTAMP,
+  dateOfLastSync: undefined,
+  dateOfLastUpdate: undefined,
+  coverageStartDate: undefined,
+  coverageEndDate: undefined,
+  parquetFileName: undefined,
+  displayName: "Operational Presence",
+  pipelineName: undefined,
+  pipelineRunId: undefined,
+  organization1Name: "OCHA",
+  externalServiceName: undefined,
+  externalDatasetId: DATASET_ID,
+  sourceUrl: undefined,
+  isWorkspaceLoadable: true,
+  sourceAssetType: undefined,
+  sourceDownloadUrl: undefined,
+  organization2Name: undefined,
+  organization3Name: undefined,
+  organization4Name: undefined,
+  domains: undefined,
+  tags: undefined,
+  additionalSourceMetadata: undefined,
+  driveId: undefined,
+  canonicalUrls: undefined,
+  license: undefined,
+  updateFrequency: undefined,
+  description: undefined,
+  notes: undefined,
+  metadata: undefined,
+  accessKind: "api_resource",
+  apiService: "ckan",
+  apiBaseUrl: BASE_URL,
+  apiResourceId: RESOURCE_ID,
+  apiResourceFormat: "CSV",
+  parquetCacheStatus: undefined,
+  parquetCacheBuildId: undefined,
+  parquetCacheBuildStartedAt: undefined,
+  parquetCacheFailureCode: undefined,
+  parquetCacheFolderPath: undefined,
+  parquetCachePartCount: undefined,
+  parquetCacheSourceVersion: undefined,
+  parquetCacheBuiltAt: undefined,
+  parquetCacheRowCount: undefined,
+  parquetCacheByteSize: undefined,
+  parquetCacheCheckedAt: undefined,
+  parquetCacheCheckedSourceVersion: undefined,
+  companionListings: [],
+  apiFreshnessProbe: undefined,
+  pipelineScopeKeys: [],
+  dateColumnTypeLastVerified: undefined,
+  isInvalid: false,
+  invalidDatasetReason: undefined,
+};
+
 function _entry(
   overrides: Partial<DataCatalogListing.T> = {},
 ): DataCatalogListing.T {
   return {
-    id: "5b89fc55-586d-485f-8526-3c7a9a1b0d90" as DataCatalogListing.Id,
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-    dateOfLastSync: undefined,
-    dateOfLastUpdate: undefined,
-    coverageStartDate: undefined,
-    coverageEndDate: undefined,
-    parquetFileName: undefined,
-    displayName: "Operational Presence",
-    pipelineName: undefined,
-    pipelineRunId: undefined,
-    organization1Name: "OCHA",
-    externalServiceName: undefined,
-    externalDatasetId: DATASET_ID,
-    sourceUrl: undefined,
-    isWorkspaceLoadable: true,
-    sourceAssetType: undefined,
-    sourceDownloadUrl: undefined,
-    organization2Name: undefined,
-    organization3Name: undefined,
-    organization4Name: undefined,
-    domains: undefined,
-    tags: undefined,
-    additionalSourceMetadata: undefined,
-    driveId: undefined,
-    canonicalUrls: undefined,
-    license: undefined,
-    updateFrequency: undefined,
-    description: undefined,
-    notes: undefined,
-    metadata: undefined,
-    accessKind: "api_resource",
-    apiService: "ckan",
-    apiBaseUrl: BASE_URL,
-    apiResourceId: RESOURCE_ID,
-    apiResourceFormat: "CSV",
-    parquetCacheStatus: undefined,
-    parquetCacheBuildId: undefined,
-    parquetCacheBuildStartedAt: undefined,
-    parquetCacheFailureCode: undefined,
-    parquetCacheFolderPath: undefined,
-    parquetCachePartCount: undefined,
-    parquetCacheSourceVersion: undefined,
-    parquetCacheBuiltAt: undefined,
-    parquetCacheRowCount: undefined,
-    parquetCacheByteSize: undefined,
-    parquetCacheCheckedAt: undefined,
-    parquetCacheCheckedSourceVersion: undefined,
-    companionListings: [],
-    apiFreshnessProbe: undefined,
-    pipelineScopeKeys: [],
-    dateColumnTypeLastVerified: undefined,
-    isInvalid: false,
-    invalidDatasetReason: undefined,
+    ...BASE_ENTRY,
     ...overrides,
   };
 }
@@ -189,7 +193,7 @@ async function _failureCode(
   try {
     await run();
   } catch (caught) {
-    if (OpenDataAcquisitionFailed.is(caught)) {
+    if (OpenDataAcquisitionFailedError.is(caught)) {
       return caught.failure.code;
     }
     throw caught;

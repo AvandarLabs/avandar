@@ -209,10 +209,10 @@ describe("MapLayoutsStep", () => {
     expect(
       screen.getByText(`pane for ${ONSET_COLUMN.name}`),
     ).toBeInTheDocument();
-    const rerenderWith = (next: CrosswalkDraft.T): void => {
+    const rerenderWith = (nextDraft: CrosswalkDraft.T): void => {
       rerender(
         <MapLayoutsStep
-          flow={makeFlow(next)}
+          flow={makeFlow(nextDraft)}
           catalog={makeCatalog()}
           crosswalk={undefined}
         />,

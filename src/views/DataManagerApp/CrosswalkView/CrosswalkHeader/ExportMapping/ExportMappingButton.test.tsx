@@ -63,6 +63,62 @@ function _layout(
   };
 }
 
+const DEFAULT_COLUMNS: CrosswalkDraft.Column[] = [
+  {
+    id: CASE_ID,
+    name: "case_id",
+    position: 0,
+    dataType: "varchar",
+    entryId: undefined,
+  },
+  {
+    id: SEX,
+    name: "sex",
+    position: 1,
+    dataType: "varchar",
+    entryId: SEX_ENTRY,
+  },
+];
+
+function _makeDefaultMappings(): CrosswalkDraft.T["mappings"] {
+  return {
+    [KINGS]: {
+      [CASE_ID]: _mapping(
+        {
+          kind: "column",
+          sourceColumn: "CaseNo",
+          convert: undefined,
+          codeListId: undefined,
+          holdsLabels: false,
+        },
+        "confirmed",
+      ),
+      [SEX]: _mapping(
+        {
+          kind: "column",
+          sourceColumn: "GENDER",
+          convert: undefined,
+          codeListId: SEX_129,
+          holdsLabels: false,
+        },
+        "confirmed",
+      ),
+    },
+    [QUEENS]: {
+      [CASE_ID]: _mapping(
+        {
+          kind: "column",
+          sourceColumn: "case id",
+          convert: { kind: "trim_and_fix_case", letterCase: "upper" },
+          codeListId: undefined,
+          holdsLabels: false,
+        },
+        "suggested",
+      ),
+    },
+  };
+}
+
 function _makeDraft(
   overrides: Partial<CrosswalkDraft.T> = {},
 ): CrosswalkDraft.T {
@@ -74,62 +130,12 @@ function _makeDraft(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
-    columns: [
-      {
-        id: CASE_ID,
-        name: "case_id",
-        position: 0,
-        dataType: "varchar",
-        entryId: undefined,
-      },
-      {
-        id: SEX,
-        name: "sex",
-        position: 1,
-        dataType: "varchar",
-        entryId: SEX_ENTRY,
-      },
-    ],
+    columns: DEFAULT_COLUMNS,
     layouts: [
       _layout(KINGS, [KINGS_DATASET], { isReference: true, status: "mapped" }),
       _layout(QUEENS, [QUEENS_DATASET]),
     ],
-    mappings: {
-      [KINGS]: {
-        [CASE_ID]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "CaseNo",
-            convert: undefined,
-            codeListId: undefined,
-            holdsLabels: false,
-          },
-          "confirmed",
-        ),
-        [SEX]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "GENDER",
-            convert: undefined,
-            codeListId: SEX_129,
-            holdsLabels: false,
-          },
-          "confirmed",
-        ),
-      },
-      [QUEENS]: {
-        [CASE_ID]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "case id",
-            convert: { kind: "trim_and_fix_case", letterCase: "upper" },
-            codeListId: undefined,
-            holdsLabels: false,
-          },
-          "suggested",
-        ),
-      },
-    },
+    mappings: _makeDefaultMappings(),
     ...overrides,
   };
 }

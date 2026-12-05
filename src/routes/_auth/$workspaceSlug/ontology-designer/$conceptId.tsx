@@ -1,15 +1,8 @@
-import { Callout } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
-import { Center } from "@mantine/core";
-import {
-  createFileRoute,
-  ErrorComponentProps,
-  notFound,
-} from "@tanstack/react-router";
-import { useEffect } from "react";
+import { msg } from "@lingui/core/macro";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { uuid } from "$/lib/uuid";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
-import { Logger } from "@/utils/Logger";
+import { createRouteLoadErrorComponent } from "@/components/RouteLoadErrorView/createRouteLoadErrorComponent";
 import { ConceptMetaView } from "@/views/OntologyDesignerApp/ConceptMetaView";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 
@@ -26,26 +19,13 @@ export const Route = createFileRoute(
     }
     return concept;
   },
-  errorComponent: ConceptMetaErrorView,
+  errorComponent: createRouteLoadErrorComponent({
+    title: msg`This case type failed to load`,
+    message: msg`Try again in a moment, or reach out to support if it keeps happening.`,
+  }),
 });
 
 function RouteComponent() {
   const concept = Route.useLoaderData();
   return <ConceptMetaView concept={concept} />;
-}
-
-function ConceptMetaErrorView({ error }: ErrorComponentProps) {
-  const { t } = useLingui();
-  useEffect(() => {
-    Logger.error(error);
-  }, [error]);
-
-  return (
-    <Center h="100%" px="md">
-      <Callout
-        title={t`This case type failed to load`}
-        message={t`Try again in a moment, or reach out to support if it keeps happening.`}
-      />
-    </Center>
-  );
 }

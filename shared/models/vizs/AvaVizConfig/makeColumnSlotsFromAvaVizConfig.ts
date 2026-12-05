@@ -41,6 +41,19 @@ function _makeSeriesSlots<Key extends string>({
   });
 }
 
+function _makePluginSlots<Key extends string>(
+  columnSettings: Readonly<Record<string, Key | undefined>>,
+): Array<VizColumnSlot<Key>> {
+  // A stored plugin config can lack its column settings. It has no slots.
+  const storedColumnSettings: unknown = columnSettings;
+  if (!isPlainObject(storedColumnSettings)) {
+    return [];
+  }
+  return objectEntries(columnSettings).map(([settingKey, key]) => {
+    return { key, target: `columnSettings.${settingKey}` };
+  });
+}
+
 /**
  * Lists every column slot in a chart config, such as the X axis, a series'
  * size column, or a plugin chart's column setting, with its key and its
@@ -91,14 +104,7 @@ export function makeColumnSlotsFromAvaVizConfig<Key extends string>(
       ];
     })
     .with({ vizType: "plugin" }, (chart) => {
-      // A stored plugin config can lack its column settings. It has no slots.
-      const storedColumnSettings: unknown = chart.columnSettings;
-      if (!isPlainObject(storedColumnSettings)) {
-        return [];
-      }
-      return objectEntries(chart.columnSettings).map(([settingKey, key]) => {
-        return { key, target: `columnSettings.${settingKey}` };
-      });
+      return _makePluginSlots(chart.columnSettings);
     })
     .exhaustive();
 }

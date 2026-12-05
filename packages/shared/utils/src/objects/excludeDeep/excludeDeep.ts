@@ -2,6 +2,20 @@ import { isPlainObject } from "@utils/guards/isPlainObject/isPlainObject.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 import type { ExcludeDeep } from "@utils/types/utilities.types.ts";
 
+function _excludeFromPlainObject<TypeToExclude>(
+  obj: UnknownObject,
+  exclude: (value: unknown) => value is TypeToExclude,
+): UnknownObject {
+  const newObj: UnknownObject = {};
+  Object.keys(obj).forEach((key) => {
+    const entryValue = obj[key];
+    if (!exclude(entryValue)) {
+      newObj[key] = excludeDeep(entryValue, exclude);
+    }
+  });
+  return newObj;
+}
+
 /**
  * Drop all keys that have a value of the specified guard type. This is
  * a deep transformation.
@@ -53,14 +67,10 @@ export function excludeDeep<T, TypeToExclude>(
   }
 
   if (isPlainObject(obj)) {
-    const newObj: UnknownObject = {};
-    Object.keys(obj).forEach((key) => {
-      const val = obj[key as keyof typeof obj];
-      if (!exclude(val)) {
-        newObj[key] = excludeDeep(val, exclude);
-      }
-    });
-    return newObj as ExcludeDeep<T, TypeToExclude>;
+    return _excludeFromPlainObject(obj, exclude) as ExcludeDeep<
+      T,
+      TypeToExclude
+    >;
   }
 
   // any other objects, e.g. class instances, will not be traversed

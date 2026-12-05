@@ -8,6 +8,8 @@ const EDGE_TEMPLATES_DIR = "scripts/edge-functions/newEdgeFunction/templates";
 
 /**
  * Converts a kebab-case or snake_case string to camelCase.
+ * Use it, for example, to derive a template variable name from an edge function
+ * name.
  */
 export function toCamelCase(str: string): string {
   return str
@@ -23,6 +25,7 @@ export function toCamelCase(str: string): string {
 
 /**
  * Converts a kebab-case or snake_case string to PascalCase.
+ * Use it, for example, to derive an API type name from an edge function name.
  */
 export function toPascalCase(str: string): string {
   return str
@@ -34,7 +37,9 @@ export function toPascalCase(str: string): string {
 }
 
 /**
- * Replaces template placeholders for edge function files.
+ * Returns edge function template content with function-name placeholders
+ * filled.
+ * Use it, for example, to prepare scaffolded routes for a new named function.
  */
 export function replaceTemplateVariables(
   content: string,
@@ -84,7 +89,9 @@ export function updateRootDenoWorkspace(options: {
 }
 
 /**
- * Adds the new function API type to `src/types/http-api.types.ts`.
+ * Registers a new edge function API in the combined HTTP API type.
+ * Use it, for example, after scaffolding routes so typed HTTP callers can
+ * access them.
  */
 export function updateHTTPAPITypes(options: {
   httpAPITypesPath: string;
@@ -128,7 +135,9 @@ type WriteTemplatesOptions = Readonly<{
 }>;
 
 /**
- * Writes scaffolded edge function files from repo templates.
+ * Creates edge function source and configuration files from repository
+ * templates.
+ * Use it, for example, to scaffold a new named function in a project.
  */
 export function writeEdgeFunctionTemplateFiles(
   options: WriteTemplatesOptions,
@@ -162,7 +171,7 @@ export function writeEdgeFunctionTemplateFiles(
     { templateFile: "npmrc.template.txt", output: ".npmrc" },
   ];
 
-  for (const { templateFile, output } of templates) {
+  templates.forEach(({ templateFile, output }) => {
     const templatePath = path.join(templatesDir, templateFile);
     const outputPath = path.join(functionDir, output);
 
@@ -176,7 +185,7 @@ export function writeEdgeFunctionTemplateFiles(
     fs.writeFileSync(outputPath, processed, "utf-8");
     const rel = path.relative(options.projectRoot, outputPath);
     Acclimate.log(`|green|✅ Wrote ${rel}`);
-  }
+  });
 }
 
 /**
@@ -205,11 +214,44 @@ type RunNewEdgeFunctionOptions = Readonly<{
 }>;
 
 /**
- * True when `line` opens a new TOML table (e.g. `[functions.foo]`).
+ * Reports whether a trimmed line has TOML table-header delimiters.
+ * Used by `setEdgeFunctionVerifyJWTInConfigTOML` to bound the target function
+ * section.
  */
 function _isTOMLSectionHeaderLine(line: string): boolean {
   const trimmed = line.trim();
   return trimmed.startsWith("[") && trimmed.endsWith("]");
+}
+
+function _upsertVerifyJwtLineInSection(
+  options: Readonly<{
+    lines: string[];
+    sectionStart: number;
+    sectionEnd: number;
+  }>,
+): void {
+  const { lines, sectionStart, sectionEnd } = options;
+  const sectionBody = lines.slice(sectionStart + 1, sectionEnd);
+  const verifyJWTRelativeIndex = sectionBody.findIndex((line) => {
+    return /^\s*verify_jwt\s*=/.test(line);
+  });
+  if (verifyJWTRelativeIndex !== -1) {
+    const verifyJWTLineIndex = sectionStart + 1 + verifyJWTRelativeIndex;
+    lines[verifyJWTLineIndex] = lines[verifyJWTLineIndex]!.replace(
+      /verify_jwt\s*=\s*\S+/,
+      "verify_jwt = false",
+    );
+    return;
+  }
+
+  const enabledRelativeIndex = sectionBody.findIndex((line) => {
+    return /^\s*enabled\s*=/.test(line);
+  });
+  const insertAt =
+    enabledRelativeIndex === -1
+      ? sectionStart + 1
+      : sectionStart + 1 + enabledRelativeIndex + 1;
+  lines.splice(insertAt, 0, "verify_jwt = false");
 }
 
 /**
@@ -242,48 +284,51 @@ export function setEdgeFunctionVerifyJWTInConfigTOML(options: {
     );
   }
 
-  const linesAfterHeader = lines.slice(sectionStart + 1);
-  const nextSectionRelativeIndex = linesAfterHeader.findIndex(
-    _isTOMLSectionHeaderLine,
-  );
+  const nextSectionRelativeIndex = lines
+    .slice(sectionStart + 1)
+    .findIndex(_isTOMLSectionHeaderLine);
   const sectionEnd =
     nextSectionRelativeIndex === -1
       ? lines.length
       : sectionStart + 1 + nextSectionRelativeIndex;
 
-  const sectionBody = lines.slice(sectionStart + 1, sectionEnd);
-  const verifyJWTRelativeIndex = sectionBody.findIndex((line) => {
-    return /^\s*verify_jwt\s*=/.test(line);
-  });
-  const verifyJWTLineIndex =
-    verifyJWTRelativeIndex === -1
-      ? -1
-      : sectionStart + 1 + verifyJWTRelativeIndex;
-
-  if (verifyJWTLineIndex !== -1) {
-    lines[verifyJWTLineIndex] = lines[verifyJWTLineIndex]!.replace(
-      /verify_jwt\s*=\s*\S+/,
-      "verify_jwt = false",
-    );
-  } else {
-    const enabledRelativeIndex = sectionBody.findIndex((line) => {
-      return /^\s*enabled\s*=/.test(line);
-    });
-    const insertAt =
-      enabledRelativeIndex === -1
-        ? sectionStart + 1
-        : sectionStart + 1 + enabledRelativeIndex + 1;
-
-    lines.splice(insertAt, 0, "verify_jwt = false");
-  }
+  _upsertVerifyJwtLineInSection({ lines, sectionStart, sectionEnd });
 
   const endsWithNewline = /\r?\n$/.test(content);
   const out = lines.join(eol);
-
   fs.writeFileSync(
     configTomlPath,
     endsWithNewline ? `${out}${eol}` : out,
     "utf-8",
+  );
+}
+
+function _registerEdgeFunctionRepoConfigs(
+  options: RunNewEdgeFunctionOptions,
+): void {
+  const { projectRoot, functionName } = options;
+  const rootDenoJSONPath = path.join(projectRoot, "deno.json");
+  const didAddWorkspace = updateRootDenoWorkspace({
+    denoJSONPath: rootDenoJSONPath,
+    functionName,
+  });
+  if (didAddWorkspace) {
+    Acclimate.log(
+      `|green|✅ Added ./supabase/functions/${functionName} to deno.json workspace|`,
+    );
+  }
+
+  const httpAPITypesPath = path.join(
+    projectRoot,
+    "src",
+    "types",
+    "http-api.types.ts",
+  );
+  updateHTTPAPITypes({ httpAPITypesPath, functionName });
+  formatGeneratedFile({ projectRoot, filePath: httpAPITypesPath });
+  formatGeneratedFile({ projectRoot, filePath: rootDenoJSONPath });
+  Acclimate.log(
+    `|green|✅ Registered ${toPascalCase(functionName)}API in http-api.types.ts|`,
   );
 }
 
@@ -293,7 +338,6 @@ export function setEdgeFunctionVerifyJWTInConfigTOML(options: {
  */
 export function runNewEdgeFunction(options: RunNewEdgeFunctionOptions): void {
   const { projectRoot, functionName } = options;
-
   Acclimate.log(`|cyan|📦 Creating edge function ${functionName}|`);
 
   try {
@@ -315,37 +359,6 @@ export function runNewEdgeFunction(options: RunNewEdgeFunctionOptions): void {
 
   Acclimate.log("|cyan|📝 Applying MiniServer templates…|");
   writeEdgeFunctionTemplateFiles({ projectRoot, functionName });
-
-  const rootDenoJSONPath = path.join(projectRoot, "deno.json");
-  const didAddWorkspace = updateRootDenoWorkspace({
-    denoJSONPath: rootDenoJSONPath,
-    functionName,
-  });
-  if (didAddWorkspace) {
-    Acclimate.log(
-      `|green|✅ Added ./supabase/functions/${functionName} to deno.json workspace|`,
-    );
-  }
-
-  const httpAPITypesPath = path.join(
-    projectRoot,
-    "src",
-    "types",
-    "http-api.types.ts",
-  );
-  updateHTTPAPITypes({ httpAPITypesPath, functionName });
-  formatGeneratedFile({
-    projectRoot,
-    filePath: httpAPITypesPath,
-  });
-  formatGeneratedFile({
-    projectRoot,
-    filePath: rootDenoJSONPath,
-  });
-
-  Acclimate.log(
-    `|green|✅ Registered ${toPascalCase(functionName)}API in http-api.types.ts|`,
-  );
-
+  _registerEdgeFunctionRepoConfigs(options);
   Acclimate.log(`|green|🎉 Edge function ${functionName} is ready.|`);
 }

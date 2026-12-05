@@ -1,5 +1,4 @@
 import { isNumber, propEq } from "@avandar/utils";
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import { classifyLayerValues } from "@/views/GisApp/layers/classifyLayerValues/classifyLayerValues";
@@ -7,6 +6,7 @@ import { normalizeLayerValue } from "@/views/GisApp/layers/classifyLayerValues/n
 import { makeSizeLegendStops } from "@/views/GisApp/layers/makeSizeLegendStops/makeSizeLegendStops";
 import { PersistedLayerLegends } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerGeometry } from "@/views/GisApp/layers/createLayerGeometryCache/createLayerGeometryCache";
 import type { LayerLegendUpdate } from "@/views/GisApp/layers/PersistedLayerLegends/PersistedLayerLegends";
 
@@ -78,6 +78,28 @@ function _getFeatureId(options: {
   return String(reservedId ?? options.feature.id ?? options.index);
 }
 
+function _buildCategoryLegendEntries(
+  color: Extract<MapLayer.Color, { type: "categorical" }>,
+  counts: readonly number[],
+  noDataCount: number,
+): MapLayer.LegendEntry[] {
+  const entries: MapLayer.LegendEntry[] = color.categories.map(
+    (category, index) => {
+      return { type: "value", ...category, count: counts[index] ?? 0 };
+    },
+  );
+  entries.push({
+    type: "value",
+    color: color.other.color,
+    label: color.other.label,
+    count: counts.at(-1) ?? 0,
+  });
+  if (noDataCount > 0) {
+    entries.push({ type: "noData", ...color.noData, count: noDataCount });
+  }
+  return entries;
+}
+
 /** Classifies configured categories in author order, followed by Other. */
 function _classifyCategories(options: {
   layer: MapLayer.T;
@@ -107,24 +129,10 @@ function _classifyCategories(options: {
     classIndexes.set(_getFeatureId({ feature, index }), classIndex);
     counts[classIndex] = (counts[classIndex] ?? 0) + 1;
   });
-  const entries: MapLayer.LegendEntry[] = color.categories.map(
-    (category, index) => {
-      return { type: "value", ...category, count: counts[index] ?? 0 };
-    },
-  );
-  entries.push({
-    type: "value",
-    color: color.other.color,
-    label: color.other.label,
-    count: counts.at(-1) ?? 0,
-  });
-  if (noDataCount > 0) {
-    entries.push({ type: "noData", ...color.noData, count: noDataCount });
-  }
   return {
     breaks: [],
     classIndexByFeatureId: classIndexes,
-    entries,
+    entries: _buildCategoryLegendEntries(color, counts, noDataCount),
     valueDomain: undefined,
   };
 }

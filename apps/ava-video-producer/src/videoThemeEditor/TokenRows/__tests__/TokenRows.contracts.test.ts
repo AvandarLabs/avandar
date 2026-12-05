@@ -8,9 +8,9 @@ import {
 import { DraftThemeResolution } from "../../DraftThemeResolution/DraftThemeResolution";
 import {
   EMPTY_THEME_DRAFT,
+  ThemeDrafts,
   type ThemeDraft,
   type ThemeEditScope,
-  ThemeDrafts,
 } from "../../ThemeDrafts/ThemeDrafts";
 import { TokenRows } from "../TokenRows";
 import { type TokenRow } from "../TokenRows.types";
@@ -92,20 +92,20 @@ function _row({
 }
 test("every catalog token gets a row, with one row per scale entry", () => {
   const rows = _rows({ scope: { kind: "theme" } });
-  for (const path of [
+  [
     "atomic.swatch.mint",
     "color.accent",
     "components.ProgressBar.height",
     "colors.primary",
-  ]) {
+  ].forEach((tokenPath) => {
     assert.ok(
       _row({
         rows,
-        path,
+        path: tokenPath,
       }),
-      path,
+      tokenPath,
     );
-  }
+  });
   assert.equal(
     _row({
       rows,

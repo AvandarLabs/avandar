@@ -116,6 +116,21 @@ function _chooseMode(args: {
   return undefined;
 }
 
+function _getModalTitle(mode: ConsentModalMode): string {
+  switch (mode) {
+    case "clean":
+      return i18n._(msg`Send to AI?`);
+    case "pii_warning":
+      return i18n._(msg`Personal data detected`);
+    case "medical_strict":
+      return i18n._(msg`Health information detected`);
+    case "composite":
+      return i18n._(msg`Review before sending`);
+    case "bias_nudge":
+      return i18n._(msg`Consider rephrasing`);
+  }
+}
+
 function _openModal(args: {
   mode: ConsentModalMode;
   pii: PiiDetectionResult;
@@ -126,19 +141,9 @@ function _openModal(args: {
   columnName: string | undefined;
 }): Promise<ConsentDecision> {
   return new Promise((resolve) => {
-    const title =
-      args.mode === "clean"
-        ? i18n._(msg`Send to AI?`)
-        : args.mode === "pii_warning"
-          ? i18n._(msg`Personal data detected`)
-          : args.mode === "medical_strict"
-            ? i18n._(msg`Health information detected`)
-            : args.mode === "composite"
-              ? i18n._(msg`Review before sending`)
-              : i18n._(msg`Consider rephrasing`);
-
+    const title = _getModalTitle(args.mode);
     let settled = false;
-    const settle = (decision: ConsentDecision) => {
+    const settle = (decision: ConsentDecision): void => {
       if (settled) {
         return;
       }
@@ -170,6 +175,128 @@ function _openModal(args: {
   });
 }
 
+function _extractLabels(
+  pii: PiiDetectionResult,
+  biasHits: readonly BiasHit[],
+): { pii: string[]; bias: string[] } {
+  return {
+    pii: pii.hits.map((hit) => {
+      return hit.label;
+    }),
+    bias: biasHits.map((hit) => {
+      return hit.label;
+    }),
+  };
+}
+
+async function _approveCleanSend(
+  req: CrossBoundaryRequest,
+): Promise<CrossBoundaryResult> {
+  const ackToken = await _mintAckFor(req, req.text ?? "");
+  await ConsentAuditEntryClient.recordConsentDecision({
+    workspaceId: req.workspaceId,
+    userId: req.userId,
+    context: req.context,
+    decision: "approved",
+    mode: "clean",
+    detectedPii: [],
+    detectedBias: [],
+    sourceColumn: req.sourceColumn,
+    isMedical: false,
+    typedConfirmationCorrect: undefined,
+  });
+  return {
+    approved: true,
+    payload: {
+      ackToken,
+      values: req.values ?? [],
+      text: req.text,
+      context: req.context,
+      detected: { pii: [], bias: [] },
+      acknowledgedAt: Date.now(),
+    },
+  };
+}
+
+async function _recordCancelledDecision(args: {
+  req: CrossBoundaryRequest;
+  mode: ConsentModalMode;
+  isMedical: boolean;
+  detected: { pii: string[]; bias: string[] };
+}): Promise<CrossBoundaryResult> {
+  const { req, mode, isMedical, detected } = args;
+  await ConsentAuditEntryClient.recordConsentDecision({
+    workspaceId: req.workspaceId,
+    userId: req.userId,
+    context: req.context,
+    decision: "cancelled",
+    mode,
+    detectedPii: detected.pii,
+    detectedBias: detected.bias,
+    sourceColumn: req.sourceColumn,
+    isMedical,
+    typedConfirmationCorrect: mode === "medical_strict" ? false : undefined,
+  });
+  return { approved: false, reason: "cancelled" };
+}
+
+type FinalizeDecisionArgs = {
+  req: CrossBoundaryRequest;
+  mode: ConsentModalMode;
+  pii: PiiDetectionResult;
+  biasHits: readonly BiasHit[];
+  decision: ConsentDecision;
+};
+
+async function _recordAndFinalizeModalDecision(
+  args: FinalizeDecisionArgs,
+): Promise<CrossBoundaryResult> {
+  const { req, mode, pii, biasHits, decision } = args;
+  const detected = _extractLabels(pii, biasHits);
+
+  if (decision.action === "cancel") {
+    return _recordCancelledDecision({
+      req,
+      mode,
+      isMedical: pii.isMedical,
+      detected,
+    });
+  }
+
+  // When the user picked "Use suggestion" on a bias nudge, swap the
+  // suggestion into the outgoing text. The ack token must cover the
+  // FINAL text the model will see, so we hash post-swap.
+  const finalText =
+    decision.useSuggestion && biasHits[0]?.suggestion
+      ? biasHits[0].suggestion
+      : req.text;
+  const ackToken = await _mintAckFor(req, finalText ?? "");
+
+  await ConsentAuditEntryClient.recordConsentDecision({
+    workspaceId: req.workspaceId,
+    userId: req.userId,
+    context: req.context,
+    decision: decision.useSuggestion ? "used_suggestion" : "approved",
+    mode,
+    detectedPii: detected.pii,
+    detectedBias: detected.bias,
+    sourceColumn: req.sourceColumn,
+    isMedical: pii.isMedical,
+    typedConfirmationCorrect: mode === "medical_strict" ? true : undefined,
+  });
+  return {
+    approved: true,
+    payload: {
+      ackToken,
+      values: req.values ?? [],
+      text: finalText,
+      context: req.context,
+      detected,
+      acknowledgedAt: Date.now(),
+    },
+  };
+}
+
 /**
  * The privacy chokepoint for anything leaving the browser for the LLM. Avandar
  * keeps row-level data in DuckDB on the client; the boundary is browser to
@@ -191,49 +318,22 @@ export async function decideIfDataCanCrossBoundary(
     columnName: req.sourceColumn,
     values: req.values,
   });
-
   const biasInput =
     typeof req.text === "string" && req.text.trim().length > 0
       ? req.text
       : undefined;
   const biasHits: BiasHit[] = biasInput ? detectBias(biasInput).hits : [];
-
   let mode = _chooseMode({ pii, biasHits });
-
   const hasPayload =
-    (typeof req.text === "string" && req.text.trim().length > 0) ||
+    biasInput !== undefined ||
     (req.values !== undefined && req.values.length > 0);
-
   if (mode === undefined && req.explicitConsentRequired && hasPayload) {
     mode = "clean";
   }
 
   // Clean send when there is nothing to flag.
   if (mode === undefined) {
-    const ackToken = await _mintAckFor(req, req.text ?? "");
-    await ConsentAuditEntryClient.recordConsentDecision({
-      workspaceId: req.workspaceId,
-      userId: req.userId,
-      context: req.context,
-      decision: "approved",
-      mode: "clean",
-      detectedPii: [],
-      detectedBias: [],
-      sourceColumn: req.sourceColumn,
-      isMedical: false,
-      typedConfirmationCorrect: undefined,
-    });
-    return {
-      approved: true,
-      payload: {
-        ackToken,
-        values: req.values ?? [],
-        text: req.text,
-        context: req.context,
-        detected: { pii: [], bias: [] },
-        acknowledgedAt: Date.now(),
-      },
-    };
+    return _approveCleanSend(req);
   }
 
   const decision = await _openModal({
@@ -245,70 +345,11 @@ export async function decideIfDataCanCrossBoundary(
     totalCount: req.values?.length,
     columnName: req.sourceColumn,
   });
-
-  if (decision.action === "cancel") {
-    await ConsentAuditEntryClient.recordConsentDecision({
-      workspaceId: req.workspaceId,
-      userId: req.userId,
-      context: req.context,
-      decision: "cancelled",
-      mode,
-      detectedPii: pii.hits.map((h) => {
-        return h.label;
-      }),
-      detectedBias: biasHits.map((h) => {
-        return h.label;
-      }),
-      sourceColumn: req.sourceColumn,
-      isMedical: pii.isMedical,
-      typedConfirmationCorrect: mode === "medical_strict" ? false : undefined,
-    });
-    return { approved: false, reason: "cancelled" };
-  }
-
-  // When the user picked "Use suggestion" on a bias nudge, swap the
-  // suggestion into the outgoing text. The ack token must cover the
-  // FINAL text the model will see, so we hash post-swap.
-  const finalText =
-    decision.useSuggestion && biasHits[0]?.suggestion
-      ? biasHits[0].suggestion
-      : req.text;
-
-  const ackToken = await _mintAckFor(req, finalText ?? "");
-
-  await ConsentAuditEntryClient.recordConsentDecision({
-    workspaceId: req.workspaceId,
-    userId: req.userId,
-    context: req.context,
-    decision: decision.useSuggestion ? "used_suggestion" : "approved",
+  return _recordAndFinalizeModalDecision({
+    req,
     mode,
-    detectedPii: pii.hits.map((h) => {
-      return h.label;
-    }),
-    detectedBias: biasHits.map((h) => {
-      return h.label;
-    }),
-    sourceColumn: req.sourceColumn,
-    isMedical: pii.isMedical,
-    typedConfirmationCorrect: mode === "medical_strict" ? true : undefined,
+    pii,
+    biasHits,
+    decision,
   });
-
-  return {
-    approved: true,
-    payload: {
-      ackToken,
-      values: req.values ?? [],
-      text: finalText,
-      context: req.context,
-      detected: {
-        pii: pii.hits.map((h) => {
-          return h.label;
-        }),
-        bias: biasHits.map((h) => {
-          return h.label;
-        }),
-      },
-      acknowledgedAt: Date.now(),
-    },
-  };
 }

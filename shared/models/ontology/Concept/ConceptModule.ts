@@ -69,15 +69,16 @@ function createConceptModule(): WithBind<IConceptUtils> {
       const moduleKeys = objectKeys(module);
 
       const boundModule = {} as BindWithConcept<IConceptUtils>;
-      for (const moduleKey of moduleKeys) {
+      moduleKeys.forEach((moduleKey) => {
         const moduleMember = module[moduleKey];
         if (typeof moduleMember === "function") {
-          // oxlint-disable-next-line typescript/no-explicit-any
+          /* oxlint-disable-next-line typescript/no-explicit-any --
+             Each bound member returns its own module function's type */
           boundModule[moduleKey] = (...args: readonly unknown[]): any => {
             return (moduleMember as AnyFunction)(concept, ...args);
           };
         }
-      }
+      });
 
       boundModuleCache.set(concept, boundModule);
       return boundModule;

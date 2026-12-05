@@ -1,13 +1,9 @@
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
-/**
- * Inserts a restricted dataset owned by the first profile in the workspace.
- */
-export async function insertE2ERestrictedDataset(options: {
+async function _lookupOwnerProfile(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
-  name: string;
-}): Promise<{ id: string; name: string }> {
+}): Promise<{ id: string; user_id: string }> {
   const { data: workspaceRow, error: workspaceError } =
     await options.supabaseAdminClient
       .from("workspaces")
@@ -34,6 +30,25 @@ export async function insertE2ERestrictedDataset(options: {
       `[e2e] owner profile missing: ${profileError?.message ?? ""}`,
     );
   }
+
+  return ownerProfile;
+}
+
+/**
+ * Creates a restricted dataset owned by the workspace owner and returns its ID
+ * and name.
+ * Use it, for example, to prepare restricted data for an end-to-end permissions
+ * test.
+ */
+export async function insertE2ERestrictedDataset(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  name: string;
+}): Promise<{ id: string; name: string }> {
+  const ownerProfile = await _lookupOwnerProfile({
+    supabaseAdminClient: options.supabaseAdminClient,
+    workspaceId: options.workspaceId,
+  });
 
   const { data: dataset, error: datasetError } =
     await options.supabaseAdminClient

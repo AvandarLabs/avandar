@@ -1,7 +1,8 @@
-import { Plural, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Badge } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { ReadyFeatureCount } from "@/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/ReadyFeatureCount";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -11,26 +12,12 @@ type Props = {
   geoBinding: MapLayer.GeoBinding | undefined;
 };
 
-/** A ready layer's feature count, named as points, areas, or features. */
-function FeatureCount({
-  featureCount,
-  geoBinding,
-}: Omit<Props, "droppedRowCount">): ReactNode {
-  if (MapLayer.isAreaGeoBinding(geoBinding)) {
-    return <Plural value={featureCount} one="# area" other="# areas" />;
-  }
-  if (geoBinding === undefined || MapLayer.isPointGeoBinding(geoBinding)) {
-    return <Plural value={featureCount} one="# point" other="# points" />;
-  }
-  return <Plural value={featureCount} one="# feature" other="# features" />;
-}
-
 /** Reports mapped and unmapped counts for a ready layer. */
 export function ReadyLayerStatus({
   droppedRowCount,
   featureCount,
   geoBinding,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   if (droppedRowCount > 0) {
     return (
@@ -44,5 +31,7 @@ export function ReadyLayerStatus({
       </Badge>
     );
   }
-  return <FeatureCount featureCount={featureCount} geoBinding={geoBinding} />;
+  return (
+    <ReadyFeatureCount featureCount={featureCount} geoBinding={geoBinding} />
+  );
 }

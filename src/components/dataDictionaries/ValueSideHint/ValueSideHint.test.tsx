@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { ValueSideHeading } from "@/components/dataDictionaries/ValueSideHint/ValueSideHeading";
 import { ValueSideHint } from "@/components/dataDictionaries/ValueSideHint/ValueSideHint";

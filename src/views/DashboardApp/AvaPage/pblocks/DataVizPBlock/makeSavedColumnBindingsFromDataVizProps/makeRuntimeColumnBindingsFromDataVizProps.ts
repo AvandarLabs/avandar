@@ -1,5 +1,5 @@
 import { objectValuesMap } from "@avandar/utils";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { makeColumnBindingsFromDashboardFilters } from "@/views/DashboardApp/DashboardFilterStateManager/makeColumnBindingsFromDashboardFilters/makeColumnBindingsFromDashboardFilters";
 import { DataVizFilters } from "../DataVizPBlock/DataVizFilters/DataVizFilters";
 import { makeSavedColumnBindingsFromDataVizProps } from "./makeSavedColumnBindingsFromDataVizProps";
@@ -59,23 +59,14 @@ function _getTargets({
  * a chart needs those bindings, for example to render it, apply a field edit,
  * or prepare it for an explicit save.
  */
-export function makeRuntimeColumnBindingsFromDataVizProps({
-  props,
-  schema,
-  filters,
-  cachedTargets,
-}: Readonly<MakeRuntimeColumnBindingsOptions>): DataVizRuntimeColumnBindings {
-  const result = makeSavedColumnBindingsFromDataVizProps({
-    props: props,
-    schema: schema,
-  });
+export function makeRuntimeColumnBindingsFromDataVizProps(
+  options: Readonly<MakeRuntimeColumnBindingsOptions>,
+): DataVizRuntimeColumnBindings {
+  const { props, schema, filters, cachedTargets } = options;
+  const result = makeSavedColumnBindingsFromDataVizProps({ props, schema });
   const global = makeColumnBindingsFromDashboardFilters({
     filters,
-    targets: _getTargets({
-      props: props,
-      schema: schema,
-      cached: cachedTargets,
-    }),
+    targets: _getTargets({ props, schema, cached: cachedTargets }),
     columns: schema.columns,
     subscribedFilterIds: DataVizFilters.getSubscribedFilterIdsFromSubscription({
       subscription: props.globalFilterSubscription,
@@ -100,10 +91,5 @@ export function makeRuntimeColumnBindingsFromDataVizProps({
           globalFilterTargets: global.targets,
         }
       : props;
-  return {
-    ...result,
-    runtimeConfig,
-    global,
-    props: runtimeProps,
-  };
+  return { ...result, runtimeConfig, global, props: runtimeProps };
 }

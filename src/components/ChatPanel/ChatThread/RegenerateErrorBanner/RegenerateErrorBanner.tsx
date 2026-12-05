@@ -6,6 +6,17 @@ import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerSt
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";
 
+function _submitRegeneratePrompt(
+  dispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>,
+  aui: ReturnType<typeof useAui>,
+  text: string,
+): void {
+  // Clear the error optimistically so the banner closes after one click. If
+  // the regenerated SQL also fails, useDataQuery sets it again.
+  dispatch.setLastQueryError(undefined);
+  aui.thread().append({ role: "user", content: [{ type: "text", text }] });
+}
+
 /**
  * Sits above the composer and only renders when the most recent SQL turn
  * failed at runtime. It explains the failure in plain language. One click
@@ -29,6 +40,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
     return null;
   }
 
+  const promptText = t`That query failed. Please fix the SQL and try again.`;
   return (
     <Stack gap="xs" px="md" py="sm" bg="danger.0" className={css.root}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
@@ -52,19 +64,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
           variant="filled"
           color="danger"
           onClick={() => {
-            // Clear the error optimistically so the banner closes after one
-            // click. If the regenerated SQL also fails, useDataQuery will set
-            // it again and the banner returns with the new error.
-            dispatch.setLastQueryError(undefined);
-            aui.thread().append({
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: t`That query failed. Please fix the SQL and try again.`,
-                },
-              ],
-            });
+            _submitRegeneratePrompt(dispatch, aui, promptText);
           }}
         >
           <Trans>Regenerate with the error</Trans>

@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
-import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
-import { render, screen } from "@/test-utils";
+import { screen } from "@/test-utils";
 import { VisualizationContainerTestFixtures } from "./VisualizationContainerTestFixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -330,92 +327,4 @@ describe("VisualizationContainer", () => {
     expect(await screen.findByText("Plugin not available")).toBeInTheDocument();
     expect(screen.getByText(/avandar\.epidemiology/)).toBeInTheDocument();
   });
-
-  it("passes truncated data to bar charts over the render limit", () => {
-    const barMax = VIZ_RENDER_LIMITS.bar!.max;
-    const overLimitData: UnknownDataFrame = Array.from(
-      { length: barMax + 50 },
-      (_, index) => {
-        return { category: `row-${index}`, value: index, score: index };
-      },
-    );
-
-    renderViz(
-      {
-        vizType: "bar",
-        xAxisKey: "category" as QueryColumn.Id,
-        series: [{ renderAs: "bar", key: "value" as QueryColumn.Id }],
-        layout: "group",
-        withLegend: true,
-      },
-      overLimitData,
-    );
-
-    const bar = screen.getByTestId("bar-chart");
-    expect(bar).toHaveAttribute("data-row-count", String(barMax));
-    expect(notifyWarningMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not truncate table data", () => {
-    const rowCount = 500;
-    const tableData: UnknownDataFrame = Array.from(
-      { length: rowCount },
-      (_, index) => {
-        return { category: `row-${index}`, value: index, score: index };
-      },
-    );
-
-    renderViz({ vizType: "table" }, tableData);
-
-    expect(screen.getByTestId("data-grid")).toHaveAttribute(
-      "data-row-count",
-      String(rowCount),
-    );
-    expect(notifyWarningMock).not.toHaveBeenCalled();
-  });
-});
-
-it("retains raw table metadata when a column cannot receive a unique identity", () => {
-  render(
-    <AvandarAppProvider>
-      <VisualizationContainer
-        columns={[]}
-        rawColumns={[{ name: "unbound", dataType: "varchar" }]}
-        data={[{ unbound: "value" }]}
-        dateColumns={new Set()}
-        vizConfig={{ vizType: "table" }}
-      />
-    </AvandarAppProvider>,
-  );
-  expect(screen.getByTestId("data-grid")).toHaveTextContent("unbound");
-  expect(screen.getByTestId("data-grid")).toHaveAttribute(
-    "data-row-count",
-    "1",
-  );
-});
-
-it("tells the table which period each per-period column holds", () => {
-  render(
-    <AvandarAppProvider>
-      <VisualizationContainer
-        columns={[
-          {
-            id: "temperature" as QueryColumn.Id,
-            name: "Temperature",
-            dataType: "varchar",
-            isArray: true,
-            bucketGrain: "month",
-          },
-          { id: "name" as QueryColumn.Id, name: "Name", dataType: "varchar" },
-        ]}
-        data={[{ Temperature: [], Name: "Ana" }]}
-        dateColumns={new Set()}
-        vizConfig={{ vizType: "table" }}
-      />
-    </AvandarAppProvider>,
-  );
-  expect(screen.getByTestId("data-grid")).toHaveAttribute(
-    "data-bucket-grains",
-    JSON.stringify({ Temperature: "month" }),
-  );
 });

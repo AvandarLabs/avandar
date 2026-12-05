@@ -20,9 +20,7 @@ export type NavbarLink = {
   link: AppLink;
   icon: ReactNode;
 
-  /**
-   * Whether or not this link should be shown
-   */
+  /** Whether or not this link should be shown */
   isEnabled?: (options: {
     user: User.T;
     workspace: Workspace.WithSubscription;
@@ -32,7 +30,8 @@ export type NavbarLink = {
 type NavbarLinksRecord = Partial<
   Record<
     AppLinkKey,
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Link builders take differing params; parameters are contravariant */
     NavbarLink | ((params: any) => NavbarLink)
   >
 >;

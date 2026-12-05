@@ -1,7 +1,6 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
-import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
@@ -22,17 +21,20 @@ import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn"
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { notifyError } from "@/utils/notifications/notify";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { applyCreatedCaseTypes } from "@/views/OntologyDesignerApp/applyCreatedCaseTypes/applyCreatedCaseTypes";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type {
+  DashboardEditorAppState,
+  DashboardEditorStateManager,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 import type { MutableRefObject } from "react";
@@ -61,43 +63,46 @@ type ApplyChatModelTurnResponseOptions = {
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
-async function reviewAndApplySql(
-  options: Readonly<
-    Pick<
-      ApplyChatModelTurnResponseOptions,
-      | "apiMessages"
-      | "questionLabel"
-      | "currentUser"
-      | "workspaceId"
-      | "isGenerationStale"
-      | "parseSqlRef"
-      | "dataExplorerDispatch"
-    > & { sql: string }
-  >,
+type ReviewSqlOptions = Readonly<
+  Pick<
+    ApplyChatModelTurnResponseOptions,
+    | "apiMessages"
+    | "questionLabel"
+    | "currentUser"
+    | "workspaceId"
+    | "isGenerationStale"
+    | "parseSqlRef"
+    | "dataExplorerDispatch"
+  > & { sql: string }
+>;
+
+async function _approveGeneratedSqlAssumptions(
+  options: ReviewSqlOptions,
 ): Promise<boolean> {
   const assumptionReview = reviewGeneratedSqlAssumptions({
     sql: options.sql,
     messages: options.apiMessages,
   });
-  if (assumptionReview.needsApproval) {
-    if (!options.currentUser) {
-      return false;
-    }
-    const consent = await decideIfDataCanCrossBoundary({
-      values: assumptionReview.unapprovedValues,
-      text: buildGeneratedSqlAssumptionAckText(
-        assumptionReview.unapprovedValues,
-      ),
-      context: "generated_sql_assumptions",
-      workspaceId: options.workspaceId,
-      userId: options.currentUser.id,
-      explicitConsentRequired: assumptionReview.assumptionCapReached,
-    });
-    if (!consent.approved) {
-      return false;
-    }
+  if (!assumptionReview.needsApproval) {
+    return true;
   }
-  if (options.isGenerationStale()) {
+  if (!options.currentUser) {
+    return false;
+  }
+  const consent = await decideIfDataCanCrossBoundary({
+    values: assumptionReview.unapprovedValues,
+    text: buildGeneratedSqlAssumptionAckText(assumptionReview.unapprovedValues),
+    context: "generated_sql_assumptions",
+    workspaceId: options.workspaceId,
+    userId: options.currentUser.id,
+    explicitConsentRequired: assumptionReview.assumptionCapReached,
+  });
+  return consent.approved;
+}
+
+async function _reviewAndApplySql(options: ReviewSqlOptions): Promise<boolean> {
+  const isApproved = await _approveGeneratedSqlAssumptions(options);
+  if (!isApproved || options.isGenerationStale()) {
     return false;
   }
   const prompt =
@@ -144,6 +149,109 @@ async function _getAppliedSqlOutcome(
     : "unknown";
 }
 
+function _queueDashboardBlockHandler(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+) {
+  return (block: NonNullable<ChatResponse.T["dashboardBlock"]>): void => {
+    if (!shouldQueueDashboardBlock(options.currentPageContext.dashboardId)) {
+      return;
+    }
+    const payload = ChatAnalyticsPayloads.fromDashboardBlock({
+      block,
+      dashboardId: options.currentPageContext.dashboardId,
+      editorState: options.dashboardEditorStateRef.current,
+    });
+    options.dashboardEditorDispatch.queuePendingBlock({
+      pendingId: crypto.randomUUID(),
+      block: buildPendingDashboardBlock(block),
+      dashboardId: options.currentPageContext.dashboardId,
+    });
+    void AnalyticsClient.logEvent({
+      event: "dashboard.block_added_via_chat",
+      workspaceId: options.workspaceId,
+      app: "dashboards",
+      payload,
+    });
+  };
+}
+
+function _buildTurnResponseHandlers(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+) {
+  return {
+    queueDashboardBlock: _queueDashboardBlockHandler(options),
+    applyCreatedCaseTypes: (
+      caseTypes: NonNullable<ChatResponse.T["createdCaseTypes"]>,
+    ) => {
+      void applyCreatedCaseTypes({
+        caseTypes,
+        workspaceId: options.workspaceId,
+      }).catch(() => {
+        notifyError({
+          title: i18n._(msg`Could not create those case types`),
+        });
+      });
+    },
+    setPendingClarification: options.chatPanelDispatch.setPendingClarification,
+    setPendingCaseTypeDraft: options.chatPanelDispatch.setPendingCaseTypeDraft,
+    recordClarificationShown: (
+      clarification: NonNullable<ChatResponse.T["clarification"]>,
+    ) => {
+      return recordClarificationShown({
+        workspaceId: options.workspaceId,
+        clarification,
+      });
+    },
+  };
+}
+
+async function _applyGeneratedSqlIfNeeded(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+  explorerResponse:
+    | ReturnType<typeof dashboardBlockToExplorerResponse>
+    | undefined,
+): Promise<{ sqlApplied: boolean; sqlOutcome: AppliedSqlOutcome | undefined }> {
+  const userTexts = options.apiMessages.flatMap((message) => {
+    return message.role === "user" ? [message.content] : [];
+  });
+  // A column question is answered from the schema. Applying its SQL paints
+  // a failed query on the explorer beside a reply that did not need one.
+  const generatedSql = isSchemaAnswerTurn(userTexts)
+    ? undefined
+    : options.response.generatedSql?.sql;
+  const sqlApplied = generatedSql
+    ? await _reviewAndApplySql({ ...options, sql: generatedSql })
+    : false;
+  if (sqlApplied && explorerResponse?.kind === "chart") {
+    options.dataExplorerDispatch.setActiveVizType(explorerResponse.vizType);
+  }
+  if (options.isGenerationStale()) {
+    return { sqlApplied, sqlOutcome: undefined };
+  }
+  const sqlOutcome =
+    sqlApplied && generatedSql
+      ? await _getAppliedSqlOutcome({ ...options, sql: generatedSql })
+      : undefined;
+  return { sqlApplied, sqlOutcome };
+}
+
+function _buildUnappliedSqlResult(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+): ChatModelRunResult {
+  return {
+    content: [
+      {
+        type: "text",
+        text: buildSqlNotAppliedAssistantText(
+          options.response.assistantText,
+          options.currentUser,
+          options.copyRef.current,
+        ),
+      },
+    ],
+  };
+}
+
 /**
  * Applies SQL, dashboard blocks, and clarifications from a chat response
  * to the live page, or returns assistant text when SQL cannot be applied.
@@ -151,8 +259,6 @@ async function _getAppliedSqlOutcome(
 export async function applyChatModelTurnResponse(
   rawOptions: Readonly<ApplyChatModelTurnResponseOptions>,
 ): Promise<ChatModelRunResult> {
-  // The dashboard tool is offered on every page, so a chart request in the
-  // Data Explorer can come back as a dashboard block.
   const explorerResponse =
     rawOptions.currentPageContext.app === "data-explorer"
       ? dashboardBlockToExplorerResponse(rawOptions.response)
@@ -167,102 +273,30 @@ export async function applyChatModelTurnResponse(
   const options = explorerResponse
     ? { ...rawOptions, response: explorerResponse.response }
     : rawOptions;
-  const userTexts = options.apiMessages.flatMap((message) => {
-    return message.role === "user" ? [message.content] : [];
-  });
-  // A column question is answered from the schema. Applying its SQL paints
-  // a failed query on the explorer beside a reply that did not need one.
-  const generatedSql = isSchemaAnswerTurn(userTexts)
-    ? undefined
-    : options.response.generatedSql?.sql;
-  const sqlApplied = generatedSql
-    ? await reviewAndApplySql({ ...options, sql: generatedSql })
-    : false;
-  if (sqlApplied && explorerResponse?.kind === "chart") {
-    options.dataExplorerDispatch.setActiveVizType(explorerResponse.vizType);
-  }
+  const { sqlApplied, sqlOutcome } = await _applyGeneratedSqlIfNeeded(
+    options,
+    explorerResponse,
+  );
   if (options.isGenerationStale()) {
     return { content: [] };
   }
-  const sqlOutcome =
-    sqlApplied && generatedSql
-      ? await _getAppliedSqlOutcome({ ...options, sql: generatedSql })
-      : undefined;
-  if (options.isGenerationStale()) {
-    return { content: [] };
-  }
-  if (
-    options.response.generatedSql &&
+  const isBlockedByApproval =
+    Boolean(options.response.generatedSql) &&
     !sqlApplied &&
-    assumptionNeedsSignInOrApproval(options.response, options.apiMessages)
-  ) {
-    return {
-      content: [
-        {
-          type: "text",
-          text: buildSqlNotAppliedAssistantText(
-            options.response.assistantText,
-            options.currentUser,
-            options.copyRef.current,
-          ),
-        },
-      ],
-    };
+    assumptionNeedsSignInOrApproval(options.response, options.apiMessages);
+  if (isBlockedByApproval) {
+    return _buildUnappliedSqlResult(options);
   }
-
+  const copy = options.copyRef.current;
   return applyChatTurnResponse({
     response: options.response,
     sqlOutcome,
     sqlOutcomeCopy: {
-      rows: options.copyRef.current.sqlResultsReady,
-      empty: options.copyRef.current.sqlResultsEmpty,
-      failed: options.copyRef.current.sqlQueryFailed,
-      unknown: options.copyRef.current.sqlQueryApplied,
+      rows: copy.sqlResultsReady,
+      empty: copy.sqlResultsEmpty,
+      failed: copy.sqlQueryFailed,
+      unknown: copy.sqlQueryApplied,
     },
-    handlers: {
-      queueDashboardBlock: (block) => {
-        if (
-          !shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
-        ) {
-          return;
-        }
-        const payload = ChatAnalyticsPayloads.fromDashboardBlock({
-          block,
-          dashboardId: options.currentPageContext.dashboardId,
-          editorState: options.dashboardEditorStateRef.current,
-        });
-        options.dashboardEditorDispatch.queuePendingBlock({
-          pendingId: crypto.randomUUID(),
-          block: buildPendingDashboardBlock(block),
-          dashboardId: options.currentPageContext.dashboardId,
-        });
-        void AnalyticsClient.logEvent({
-          event: "dashboard.block_added_via_chat",
-          workspaceId: options.workspaceId,
-          app: "dashboards",
-          payload,
-        });
-      },
-      applyCreatedCaseTypes: (caseTypes) => {
-        void applyCreatedCaseTypes({
-          caseTypes,
-          workspaceId: options.workspaceId,
-        }).catch(() => {
-          notifyError({
-            title: i18n._(msg`Could not create those case types`),
-          });
-        });
-      },
-      setPendingClarification:
-        options.chatPanelDispatch.setPendingClarification,
-      setPendingCaseTypeDraft:
-        options.chatPanelDispatch.setPendingCaseTypeDraft,
-      recordClarificationShown: (clarification) => {
-        return recordClarificationShown({
-          workspaceId: options.workspaceId,
-          clarification,
-        });
-      },
-    },
+    handlers: _buildTurnResponseHandlers(options),
   });
 }

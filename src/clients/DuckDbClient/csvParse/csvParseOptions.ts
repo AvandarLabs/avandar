@@ -26,7 +26,8 @@ function _isRecoverableRejectErrorType(errorType: string): boolean {
 }
 
 /**
- * Builds baseline resolved options from user hints before sniffing.
+ * Builds resolved CSV options from user hints and defaults.
+ * Use it, for example, to prepare options before sniffing a CSV.
  */
 export function createCsvParseOptionsFromUserHints(
   hints: CsvParseUserHints,
@@ -48,14 +49,20 @@ export function createCsvParseOptionsFromUserHints(
   };
 }
 
-/**
- * Merges `sniff_csv` into resolved options (user hints win when set).
- */
-export function mergeSniffCsvRowIntoParseOptions(options: {
+type MergeSniffCsvRowOptions = {
   base: CsvParseResolvedOptions;
   sniffRow: DuckDbSniffCsvRow;
   userHints: CsvParseUserHints;
-}): CsvParseResolvedOptions {
+};
+
+/**
+ * Returns resolved options merged with a sniffed CSV row, preserving user
+ * hints.
+ * Use it, for example, to incorporate detected CSV settings before parsing.
+ */
+export function mergeSniffCsvRowIntoParseOptions(
+  options: MergeSniffCsvRowOptions,
+): CsvParseResolvedOptions {
   const { base, sniffRow, userHints } = options;
   const sniffColumns = columnsFromSniffRow(sniffRow.Columns);
 
@@ -100,7 +107,10 @@ export function mergeSniffCsvRowIntoParseOptions(options: {
 }
 
 /**
- * Applies best-guess fixes after a failed or partial parse.
+ * Returns adjusted CSV options for recoverable rejected rows, or the original
+ * options.
+ * Use it, for example, when preparing another parse attempt after rejected
+ * rows.
  */
 export function refineCsvParseOptionsAfterFailure(options: {
   parseOptions: CsvParseResolvedOptions;
@@ -115,16 +125,16 @@ export function refineCsvParseOptionsAfterFailure(options: {
     return parseOptions;
   }
 
-  const next = { ...parseOptions };
+  const refinedOptions = { ...parseOptions };
 
-  if (next.quoteChar == null) {
-    next.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
-    if (next.escapeChar == null) {
-      next.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
+  if (refinedOptions.quoteChar == null) {
+    refinedOptions.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
+    if (refinedOptions.escapeChar == null) {
+      refinedOptions.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
     }
   }
 
-  return next;
+  return refinedOptions;
 }
 
 /**

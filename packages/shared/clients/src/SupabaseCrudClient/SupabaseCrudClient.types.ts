@@ -29,9 +29,7 @@ type DefaultDBPrimaryKey<
   dbTablePrimaryKey: keyof RegisteredSupabaseTableRow<TableName>;
 };
 
-/**
- * A wrapper type to create the Supabase CRUD types for a model.
- */
+/** A wrapper type to create the Supabase CRUD types for a model. */
 export type SupabaseCrudModelSpec<
   ModelTypes extends DefaultModelTypes,
   DBPrimaryKey extends DefaultDBPrimaryKey<ModelTypes["tableName"]>,
@@ -69,7 +67,8 @@ export type SupabaseCrudModelSpec<
 } & ExtraTypes;
 
 export type AnySupabaseCrudModelSpec =
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches a spec for any model's types and primary key */
   SupabaseCrudModelSpec<any, any>;
 
 export type SupabaseCrudClient<

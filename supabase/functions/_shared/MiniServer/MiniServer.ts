@@ -1,15 +1,12 @@
 import { authMiddleware } from "@sbfn/_shared/authMiddleware.ts";
 import { corsHeaders } from "@sbfn/_shared/cors.ts";
 import { BAD_REQUEST, INTERNAL_SERVER_ERROR } from "@sbfn/_shared/httpCodes.ts";
-import { createDefaultRouteHandler } from "@sbfn/_shared/MiniServer/createServerRouteHandler.ts";
-import {
-  parseURLPathParams,
-  ValidPathParamsSchemaShape,
-} from "@sbfn/_shared/MiniServer/parseURLPathParams.ts";
+import { parseURLPathParams } from "@sbfn/_shared/MiniServer/parseURLPathParams.ts";
 import { isRedirect } from "@sbfn/_shared/MiniServer/redirect.ts";
 import { responseError } from "@sbfn/_shared/MiniServer/responseError.ts";
 import { responseSuccess } from "@sbfn/_shared/MiniServer/responseSuccess.ts";
-import { AvaSupabaseClient, SupabaseAdmin } from "@sbfn/_shared/supabase.ts";
+import { parseBodyParams } from "@sbfn/_shared/MiniServer/RouteMethodHelpers.ts";
+import { SupabaseAdmin } from "@sbfn/_shared/supabase.ts";
 import { z } from "zod";
 import type {
   AnyValidPathParamsRecord,
@@ -18,21 +15,34 @@ import type {
   HTTPMethod,
   URLPathPattern,
   ValidBody,
-  ValidPathParams,
   ValidReturnType,
 } from "@sbfn/_shared/MiniServer/api.types.ts";
-import type { AnyZodType } from "@sbfn/_shared/MiniServer/createServerRouteHandler.ts";
 import type {
   MiniServerAPIDef,
   MiniServerRoutesDef,
   QueryParamsSchema,
   ServerRouteHandler,
-  URLPathWithoutParams,
   ValidQueryParams,
 } from "@sbfn/_shared/MiniServer/MiniServer.types.ts";
+import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { User } from "@supabase/supabase-js";
 
-function parseSearchParamsFromURL<
+type ErasedRouteHandler = ServerRouteHandler<
+  HTTPMethod,
+  URLPathPattern,
+  ValidReturnType,
+  AnyValidPathParamsRecord | undefined,
+  ValidQueryParams | undefined,
+  ValidBody,
+  boolean
+>;
+
+type MatchedRoute = {
+  handler: ErasedRouteHandler;
+  pathParams: AnyValidPathParamsRecord;
+};
+
+function _parseSearchParamsFromURL<
   QParamsSchema extends QueryParamsSchema<ValidQueryParams | undefined>,
 >(
   url: string,
@@ -66,197 +76,112 @@ function parseSearchParamsFromURL<
   }
 }
 
-async function parseBodyParams<Body extends AnyZodType>(
-  req: Request,
-  bodySchema: Body,
-): Promise<z.infer<Body>> {
-  try {
-    const reqBody = await req.json();
-    return bodySchema.parse(reqBody);
-  } catch (error) {
-    const baseMessage = "Error parsing body params";
-    if (error instanceof z.ZodError) {
-      throw new Error(`${baseMessage}. ${z.prettifyError(error)}`);
+function _findMatchingRoute(options: {
+  functionName: string;
+  routeNames: readonly string[];
+  routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
+  request: Request;
+}): MatchedRoute | undefined {
+  const { functionName, routeNames, routeHandlers, request } = options;
+  return routeNames.reduce<MatchedRoute | undefined>((matched, routeName) => {
+    if (matched) {
+      return matched;
     }
-    if (error instanceof Error) {
-      throw new Error(`${baseMessage}: ${String(error.message)}`);
+    const methodHandlers = routeHandlers[routeName];
+    const handler = methodHandlers?.[request.method];
+    if (!handler || handler.state.method !== request.method) {
+      return undefined;
     }
-    throw new Error(`${baseMessage}: ${String(error)}`);
+    const parsedPathParams = parseURLPathParams({
+      pattern: `/${functionName}${handler.state.path}`,
+      url: request.url,
+      paramSchema: handler.state.pathParamsSchema,
+    });
+    if (!parsedPathParams.success) {
+      return undefined;
+    }
+    return {
+      handler,
+      pathParams: parsedPathParams.params as AnyValidPathParamsRecord,
+    };
+  }, undefined);
+}
+
+async function _invokeMatchedRoute(options: {
+  matched: MatchedRoute;
+  request: Request;
+  info: Deno.ServeHandlerInfo<Deno.NetAddr>;
+}): Promise<Response> {
+  const { matched, request, info } = options;
+  const { action, querySchema, bodySchema, isJWTVerificationDisabled } =
+    matched.handler.state;
+  console.log(`Received request for path: '${matched.handler.state.path}'`);
+
+  return await authMiddleware({
+    request,
+    skipJWTVerification: isJWTVerificationDisabled,
+    callback: async ({
+      req,
+      supabaseClient,
+      user,
+    }: {
+      req: Request;
+      supabaseClient: AvaSupabaseClient | undefined;
+      user: User | undefined;
+    }) => {
+      const queryParams = _parseSearchParamsFromURL(req.url, querySchema) as
+        | ValidQueryParams
+        | undefined;
+      const body =
+        req.method === "GET"
+          ? undefined
+          : await parseBodyParams(req, bodySchema);
+      const response = await action({
+        body,
+        request: req,
+        info,
+        supabaseClient,
+        user,
+        queryParams,
+        pathParams: matched.pathParams,
+        supabaseAdminClient: SupabaseAdmin,
+      });
+      return response instanceof Response
+        ? response
+        : responseSuccess(response);
+    },
+  });
+}
+
+async function _serveRequest(options: {
+  functionName: string;
+  routeNames: readonly string[];
+  routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
+  request: Request;
+  info: Deno.ServeHandlerInfo<Deno.NetAddr>;
+}): Promise<Response> {
+  const { request, info, functionName, routeNames, routeHandlers } = options;
+  // This is needed for functions invoked from a browser.
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
   }
-}
-
-export function GET<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
->(
-  path: URLPathWithoutParams<Path>,
-): ServerRouteHandler<
-  "GET",
-  Path,
-  ReturnType,
-  undefined,
-  undefined,
-  undefined,
-  false
->;
-export function GET<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path>,
->(options: {
-  path: Path;
-  schema: ValidPathParamsSchemaShape<PathParams>;
-}): ServerRouteHandler<
-  "GET",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  undefined,
-  false
->;
-export function GET<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path>,
->(
-  path:
-    | Path
-    | {
-        path: Path;
-        schema: ValidPathParamsSchemaShape<PathParams>;
-      } = "/" as Path,
-): ServerRouteHandler<
-  "GET",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  undefined,
-  false
-> {
-  return createDefaultRouteHandler({
-    method: "GET",
-    path: typeof path === "string" ? path : path.path,
-    pathSchema:
-      typeof path === "object" && "schema" in path ? path.schema : undefined,
-  });
-}
-
-export function POST<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
->(
-  path: URLPathWithoutParams<Path>,
-): ServerRouteHandler<
-  "POST",
-  Path,
-  ReturnType,
-  undefined,
-  undefined,
-  Record<string, never>,
-  false
->;
-export function POST<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path>,
->(options: {
-  path: Path;
-  schema: ValidPathParamsSchemaShape<PathParams>;
-}): ServerRouteHandler<
-  "POST",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  Record<string, never>,
-  false
->;
-export function POST<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path> | undefined,
->(
-  path:
-    | Path
-    | {
-        path: Path;
-        schema: ValidPathParamsSchemaShape<PathParams>;
-      } = "/" as Path,
-): ServerRouteHandler<
-  "POST",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  Record<string, never>,
-  false
-> {
-  return createDefaultRouteHandler({
-    method: "POST",
-    path: typeof path === "string" ? path : path.path,
-    pathSchema:
-      typeof path === "object" && "schema" in path ? path.schema : undefined,
-  });
-}
-
-export function PATCH<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
->(
-  path: URLPathWithoutParams<Path>,
-): ServerRouteHandler<
-  "PATCH",
-  Path,
-  ReturnType,
-  undefined,
-  undefined,
-  Record<string, never>,
-  false
->;
-export function PATCH<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path>,
->(options: {
-  path: Path;
-  schema: ValidPathParamsSchemaShape<PathParams>;
-}): ServerRouteHandler<
-  "PATCH",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  Record<string, never>,
-  false
->;
-export function PATCH<
-  Path extends URLPathPattern,
-  ReturnType extends ValidReturnType,
-  PathParams extends ValidPathParams<Path> | undefined,
->(
-  path:
-    | Path
-    | {
-        path: Path;
-        schema: ValidPathParamsSchemaShape<PathParams>;
-      } = "/" as Path,
-): ServerRouteHandler<
-  "PATCH",
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  Record<string, never>,
-  false
-> {
-  return createDefaultRouteHandler({
-    method: "PATCH",
-    path: typeof path === "string" ? path : path.path,
-    pathSchema:
-      typeof path === "object" && "schema" in path ? path.schema : undefined,
-  });
+  try {
+    const matched = _findMatchingRoute({
+      functionName,
+      routeNames,
+      routeHandlers,
+      request,
+    });
+    if (matched) {
+      return await _invokeMatchedRoute({ matched, request, info });
+    }
+    return responseError("Method not allowed", BAD_REQUEST);
+  } catch (error) {
+    if (isRedirect(error)) {
+      return error.response;
+    }
+    return responseError(error, INTERNAL_SERVER_ERROR);
+  }
 }
 
 /**
@@ -295,9 +220,13 @@ export function MiniServer<API extends GenericRouteAPIRecord>(
       "Only one function name is allowed. All routes should be nested under it.",
     );
   }
-  const functionName = functionNames[0];
-
-  const routeHandlers = routeAPI[functionName as keyof typeof routeAPI];
+  const functionName = functionNames[0]!;
+  const routeHandlers = routeAPI[
+    functionName as keyof typeof routeAPI
+  ] as unknown as Record<
+    string,
+    Record<string, ErasedRouteHandler | undefined>
+  >;
   const routeNames = Object.keys(routeHandlers);
   if (routeNames.length === 0) {
     throw new Error("At least one route is required.");
@@ -306,118 +235,22 @@ export function MiniServer<API extends GenericRouteAPIRecord>(
   return {
     serve: () => {
       Deno.serve(
-        async (r: Request, info: Deno.ServeHandlerInfo<Deno.NetAddr>) => {
-          // This is needed for functions invoked from a browser.
-          if (r.method === "OPTIONS") {
-            return new Response("ok", { headers: corsHeaders });
-          }
-
-          try {
-            let handler = undefined;
-            let pathParams = {} as AnyValidPathParamsRecord;
-
-            for (const routeName of routeNames) {
-              const methodHandlers =
-                routeHandlers[routeName as keyof typeof routeHandlers];
-              const h = methodHandlers[r.method as keyof typeof methodHandlers];
-
-              // find the first handler that matches the requested method and
-              // that parses the path params successfully
-              if (h && h.state.method === r.method) {
-                const parsedPathParams = parseURLPathParams({
-                  pattern: `/${functionName}${h.state.path}`,
-                  url: r.url,
-
-                  // oxlint-disable-next-line typescript/no-explicit-any
-                  paramSchema: h.state.pathParamsSchema as any,
-                });
-
-                if (parsedPathParams.success) {
-                  handler = h;
-                  pathParams =
-                    parsedPathParams.params as AnyValidPathParamsRecord;
-                  break;
-                }
-              }
-            }
-
-            if (handler) {
-              console.log(`Received request for path: '${handler.state.path}'`);
-
-              const {
-                action,
-                querySchema,
-                bodySchema,
-                isJWTVerificationDisabled,
-              } = (
-                handler as unknown as ServerRouteHandler<
-                  HTTPMethod,
-                  URLPathPattern,
-                  ValidReturnType,
-                  AnyValidPathParamsRecord | undefined,
-                  ValidQueryParams | undefined,
-                  ValidBody,
-                  boolean
-                >
-              ).state;
-
-              return await authMiddleware({
-                request: r,
-                skipJWTVerification: isJWTVerificationDisabled,
-                callback: async (options: {
-                  req: Request;
-                  supabaseClient: AvaSupabaseClient | undefined;
-                  user: User | undefined;
-                }) => {
-                  const { req, supabaseClient, user } = options;
-
-                  const queryParams = parseSearchParamsFromURL(
-                    req.url,
-                    querySchema,
-                  ) as ValidQueryParams | undefined;
-                  if (req.method === "GET") {
-                    const response = await action({
-                      body: undefined,
-                      request: req,
-                      info,
-                      supabaseClient,
-                      user,
-                      queryParams,
-                      pathParams,
-                      supabaseAdminClient: SupabaseAdmin,
-                    });
-                    return response instanceof Response
-                      ? response
-                      : responseSuccess(response);
-                  }
-
-                  const body = await parseBodyParams(req, bodySchema);
-                  const response = await action({
-                    body,
-                    request: req,
-                    info,
-                    supabaseClient,
-                    user,
-                    pathParams,
-                    queryParams,
-                    supabaseAdminClient: SupabaseAdmin,
-                  });
-                  return response instanceof Response
-                    ? response
-                    : responseSuccess(response);
-                },
-              });
-            }
-
-            return responseError("Method not allowed", BAD_REQUEST);
-          } catch (error) {
-            if (isRedirect(error)) {
-              return error.response;
-            }
-            return responseError(error, INTERNAL_SERVER_ERROR);
-          }
+        async (request: Request, info: Deno.ServeHandlerInfo<Deno.NetAddr>) => {
+          return _serveRequest({
+            functionName,
+            routeNames,
+            routeHandlers,
+            request,
+            info,
+          });
         },
       );
     },
   };
 }
+
+export {
+  GET,
+  PATCH,
+  POST,
+} from "@sbfn/_shared/MiniServer/RouteMethodHelpers.ts";

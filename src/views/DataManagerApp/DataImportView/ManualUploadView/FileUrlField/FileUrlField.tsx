@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack, Text, TextInput } from "@mantine/core";
 import { useId } from "react";
 import css from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlField/FileUrlField.module.css";
+import { FileUrlStatusLine } from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlField/FileUrlStatusLine";
 import type { FileUrlStatus } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useFileUrlImport/useFileUrlImport";
 import type { ReactNode, RefObject } from "react";
 
@@ -19,15 +20,9 @@ type Props = {
  * The other way onto the upload page: paste a link instead of choosing a
  * file. Submitting starts the download. A refusal stays on the field.
  */
-export function FileUrlField({
-  url,
-  errorMessage,
-  isBusy,
-  status,
-  fieldRef,
-  onUrlChange,
-  onSubmit,
-}: Readonly<Props>): ReactNode {
+export function FileUrlField(props: Readonly<Props>): ReactNode {
+  const { url, errorMessage, isBusy, status, fieldRef, onUrlChange, onSubmit } =
+    props;
   const fieldId = useId();
 
   return (
@@ -66,22 +61,5 @@ export function FileUrlField({
       </Group>
       {status ? <FileUrlStatusLine status={status} /> : null}
     </Stack>
-  );
-}
-
-function FileUrlStatusLine({ status }: { status: FileUrlStatus }): ReactNode {
-  if (status.fileName) {
-    return (
-      <Text size="sm">
-        <Trans>
-          Getting {status.fileName} from {status.sourceLabel}
-        </Trans>
-      </Text>
-    );
-  }
-  return (
-    <Text size="sm">
-      <Trans>Downloading from {status.sourceLabel}</Trans>
-    </Text>
   );
 }

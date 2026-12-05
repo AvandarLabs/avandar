@@ -19,59 +19,71 @@ type Props = {
   actions: StatusSetEditorActions;
 };
 
+function _buildRowCallbacks(
+  status: ConceptStatus.Draft,
+  actions: StatusSetEditorActions,
+): {
+  onMoveByOffset: (offset: -1 | 1) => void;
+  onColorChange: (color: string) => void;
+  onRemove: () => void;
+} {
+  return {
+    onMoveByOffset: (offset) => {
+      actions.moveStatus({ statusId: status.id, offset });
+    },
+    onColorChange: (color) => {
+      actions.updateStatus({ ...status, color });
+    },
+    onRemove: () => {
+      actions.removeStatus(status.id);
+    },
+  };
+}
+
 /**
  * One status in the editor: a reorder handle, its color, its name and
  * description, the default radio, and a remove button. Every control is
  * named after the status, so a screen reader user knows which row it is in.
  */
-export function StatusSetEditorRow({
-  status,
-  index,
-  isDefault,
-  radioName,
-  nameError,
-  actions,
-}: Readonly<Props>): ReactNode {
+export function StatusSetEditorRow(props: Readonly<Props>): ReactNode {
+  const { status, index, actions } = props;
   const { t } = useLingui();
-  const { ref, handleRef, isDragging } = useSortable({ id: status.id, index });
+  const sortable = useSortable({ id: status.id, index });
   const displayName = status.name.trim() || t`Untitled status`;
+  const removeLabel = t`Remove ${displayName}`;
+  const { onMoveByOffset, onColorChange, onRemove } = _buildRowCallbacks(
+    status,
+    actions,
+  );
 
   return (
     <li
-      ref={ref}
+      ref={sortable.ref}
       className={css.statusSetEditorRow}
-      data-dragging={isDragging}
+      data-dragging={sortable.isDragging}
       aria-label={displayName}
     >
       <StatusDragHandle
         statusName={displayName}
-        handleRef={handleRef}
-        isDragging={isDragging}
-        onMoveByOffset={(offset) => {
-          actions.moveStatus({ statusId: status.id, offset });
-        }}
+        dragHandleRef={sortable.handleRef}
+        isDragging={sortable.isDragging}
+        onMoveByOffset={onMoveByOffset}
       />
       <div className={css.statusSetEditorColor}>
         <StatusColorPicker
           color={status.color}
           statusName={displayName}
-          onChange={(color) => {
-            actions.updateStatus({ ...status, color });
-          }}
+          onChange={onColorChange}
         />
       </div>
-      <StatusSetEditorFields
-        {...{ status, displayName, isDefault, radioName, nameError, actions }}
-      />
+      <StatusSetEditorFields {...props} displayName={displayName} />
       <div className={css.statusSetEditorRemove}>
         <ActionIcon
           variant="subtle"
           color="neutral"
-          tooltip={t`Remove ${displayName}`}
-          aria-label={t`Remove ${displayName}`}
-          onClick={() => {
-            actions.removeStatus(status.id);
-          }}
+          tooltip={removeLabel}
+          aria-label={removeLabel}
+          onClick={onRemove}
         >
           <IconTrash size={14} aria-hidden />
         </ActionIcon>

@@ -3,7 +3,7 @@ import { isPlainObject } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Group, NumberInput, Stack } from "@mantine/core";
 import { FieldLabel } from "@puckeditor/core";
-import { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
 
 export type ContainerMaxWidthUnit = "%" | "px";
@@ -62,6 +62,46 @@ function _clampValue(options: {
   return Math.round(options.value);
 }
 
+type WidthChangeHandlers = {
+  onUnitChange: (nextUnit: ContainerMaxWidthUnit) => void;
+  onValueChange: (nextValue: string | number) => void;
+};
+
+function _buildWidthChangeHandlers({
+  normalizedUnit,
+  readOnly,
+  onChange,
+}: {
+  normalizedUnit: ContainerMaxWidthUnit;
+  readOnly: boolean | undefined;
+  onChange: (value: ContainerMaxWidthValue) => void;
+}): WidthChangeHandlers {
+  return {
+    onUnitChange: (nextUnit: ContainerMaxWidthUnit): void => {
+      if (readOnly === true) {
+        return;
+      }
+      onChange({
+        unit: nextUnit,
+        value: nextUnit === "px" ? DEFAULT_PX_VALUE : DEFAULT_PERCENT_VALUE,
+      });
+    },
+    onValueChange: (nextValue: string | number): void => {
+      if (
+        readOnly === true ||
+        typeof nextValue !== "number" ||
+        !Number.isFinite(nextValue)
+      ) {
+        return;
+      }
+      onChange({
+        unit: normalizedUnit,
+        value: _clampValue({ unit: normalizedUnit, value: nextValue }),
+      });
+    },
+  };
+}
+
 /**
  * A custom field that allows the user to set the maximum width of a container.
  * It provides an editable text input and a toggle button to switch between
@@ -74,32 +114,11 @@ export function ContainerMaxWidthPField({
 }: Props): ReactElement {
   const { t } = useLingui();
   const normalized = _normalizeContainerMaxWidth(value);
-
-  const onUnitChange = (nextUnit: ContainerMaxWidthUnit): void => {
-    if (readOnly === true) {
-      return;
-    }
-
-    onChange({
-      unit: nextUnit,
-      value: nextUnit === "px" ? DEFAULT_PX_VALUE : DEFAULT_PERCENT_VALUE,
-    });
-  };
-
-  const onValueChange = (nextValue: string | number): void => {
-    if (readOnly === true) {
-      return;
-    }
-
-    if (typeof nextValue !== "number" || !Number.isFinite(nextValue)) {
-      return;
-    }
-
-    onChange({
-      unit: normalized.unit,
-      value: _clampValue({ unit: normalized.unit, value: nextValue }),
-    });
-  };
+  const { onUnitChange, onValueChange } = _buildWidthChangeHandlers({
+    normalizedUnit: normalized.unit,
+    readOnly,
+    onChange,
+  });
 
   return (
     <Stack gap={0}>

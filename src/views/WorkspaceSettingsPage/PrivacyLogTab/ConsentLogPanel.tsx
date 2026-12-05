@@ -1,27 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { modals } from "@mantine/modals";
-import { IconDownload, IconTrash } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { buildConsentAuditCsv } from "@/clients/privacy/buildConsentAuditCsv/buildConsentAuditCsv";
 import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifySuccess } from "@/utils/notifications/notify";
-import { PrivacyLogTableHeader } from "./PrivacyLogTableHeader";
+import { ConsentLogTable } from "./ConsentLogTable";
+import { ConsentLogToolbar } from "./ConsentLogToolbar";
+import type { ConsentFilterValue } from "./ConsentLogToolbar";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
-
-type FilterValue = "all" | ConsentAuditEntry.T["decision"];
+import type { Dispatch, SetStateAction } from "react";
 
 /** Returns localized labels for consent decisions. */
 function useDecisionLabels(): Record<ConsentAuditEntry.T["decision"], string> {
@@ -33,13 +22,6 @@ function useDecisionLabels(): Record<ConsentAuditEntry.T["decision"], string> {
     edited: t`Edited`,
   };
 }
-
-const DECISION_COLOR: Record<ConsentAuditEntry.T["decision"], string> = {
-  approved: "green",
-  used_suggestion: "blue",
-  cancelled: "neutral",
-  edited: "yellow",
-};
 
 /** Returns localized labels for consent contexts. */
 function useContextLabels(): Record<ConsentAuditEntry.T["context"], string> {
@@ -53,66 +35,111 @@ function useContextLabels(): Record<ConsentAuditEntry.T["context"], string> {
   };
 }
 
-/** Renders consent decisions recorded on the current device. */
-export function ConsentLogPanel(): React.ReactNode {
+function _downloadConsentAuditCsv(
+  entries: readonly ConsentAuditEntry.T[],
+): void {
+  if (entries.length === 0) {
+    return;
+  }
+  const csv = buildConsentAuditCsv([...entries]);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `avandar-privacy-log-${new Date().toISOString().slice(0, 10)}.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+type ConsentLogActions = {
+  onDownloadCsv: () => void;
+  onConfirmClear: () => void;
+};
+
+type ConsentLogState = {
+  entries: ConsentAuditEntry.T[];
+  filtered: ConsentAuditEntry.T[];
+  isLoading: boolean;
+  filter: ConsentFilterValue;
+  setFilter: Dispatch<SetStateAction<ConsentFilterValue>>;
+  decisionLabels: Record<ConsentAuditEntry.T["decision"], string>;
+  contextLabels: Record<ConsentAuditEntry.T["context"], string>;
+  onDownloadCsv: () => void;
+  onConfirmClear: () => void;
+};
+
+function useConsentLogActions(
+  entries: readonly ConsentAuditEntry.T[],
+): ConsentLogActions {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-  const [entries = [], isLoading] = ConsentAuditEntryClient.useListConsentLog({
-    workspaceId: workspace.id,
-  });
   const [clearConsentLog] = ConsentAuditEntryClient.useClearConsentLog({
     queryToInvalidate: ConsentAuditEntryClient.QueryKeys.listConsentLog({
       workspaceId: workspace.id,
     }),
   });
-  const [filter, setFilter] = useState<FilterValue>("all");
+  return {
+    onDownloadCsv: () => {
+      _downloadConsentAuditCsv(entries);
+    },
+    onConfirmClear: () => {
+      modals.openConfirmModal({
+        title: t`Clear privacy log`,
+        children: (
+          <Text size="sm">
+            <Trans>
+              Permanently delete all consent decisions on this device? This
+              action cannot be undone, and the log on other devices is not
+              affected.
+            </Trans>
+          </Text>
+        ),
+        labels: { confirm: t`Clear log`, cancel: t`Cancel` },
+        confirmProps: { color: "red" },
+        onConfirm: async () => {
+          await clearConsentLog.async(undefined);
+          notifySuccess(t`Privacy log cleared.`);
+        },
+      });
+    },
+  };
+}
+
+function useConsentLogState(): ConsentLogState {
+  const workspace = useCurrentWorkspace();
+  const [entries = [], isLoading] = ConsentAuditEntryClient.useListConsentLog({
+    workspaceId: workspace.id,
+  });
+  const [filter, setFilter] = useState<ConsentFilterValue>("all");
   const decisionLabels = useDecisionLabels();
   const contextLabels = useContextLabels();
-
+  const { onDownloadCsv, onConfirmClear } = useConsentLogActions(entries);
   const filtered = useMemo(() => {
-    if (filter === "all") {
-      return entries;
-    }
-    return entries.filter((entry) => {
-      return entry.decision === filter;
-    });
+    return filter === "all"
+      ? entries
+      : entries.filter((entry) => {
+          return entry.decision === filter;
+        });
   }, [entries, filter]);
 
-  const downloadCsv = (): void => {
-    if (entries.length === 0) {
-      return;
-    }
-    const csv = buildConsentAuditCsv(entries);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `avandar-privacy-log-${new Date().toISOString().slice(0, 10)}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  return {
+    entries,
+    filtered,
+    isLoading,
+    filter,
+    setFilter,
+    decisionLabels,
+    contextLabels,
+    onDownloadCsv,
+    onConfirmClear,
   };
+}
 
-  const confirmClear = (): void => {
-    modals.openConfirmModal({
-      title: t`Clear privacy log`,
-      children: (
-        <Text size="sm">
-          <Trans>
-            Permanently delete all consent decisions on this device? This action
-            cannot be undone, and the log on other devices is not affected.
-          </Trans>
-        </Text>
-      ),
-      labels: { confirm: t`Clear log`, cancel: t`Cancel` },
-      confirmProps: { color: "red" },
-      onConfirm: async () => {
-        await clearConsentLog.async(undefined);
-        notifySuccess(t`Privacy log cleared.`);
-      },
-    });
-  };
+/** Renders consent decisions recorded on the current device. */
+export function ConsentLogPanel(): React.ReactNode {
+  const state = useConsentLogState();
 
-  if (isLoading) {
+  if (state.isLoading) {
     return (
       <Group justify="center" py="xl">
         <Loader />
@@ -134,140 +161,18 @@ export function ConsentLogPanel(): React.ReactNode {
           </Trans>
         </Text>
       </Stack>
-
-      <Group justify="space-between">
-        <Select
-          label={t`Decision`}
-          data={[
-            { value: "all", label: t`All decisions` },
-            { value: "approved", label: t`Approved` },
-            { value: "used_suggestion", label: t`Used suggestion` },
-            { value: "cancelled", label: t`Cancelled` },
-            { value: "edited", label: t`Edited` },
-          ]}
-          value={filter}
-          onChange={(value) => {
-            return setFilter((value as FilterValue) ?? "all");
-          }}
-          w={260}
-        />
-
-        <Group gap="xs">
-          <Button
-            variant="outline"
-            color="neutral"
-            leftSection={<IconDownload size={16} />}
-            disabled={entries.length === 0}
-            onClick={downloadCsv}
-            size="sm"
-          >
-            <Trans>Export CSV</Trans>
-          </Button>
-          <Button
-            variant="outline"
-            color="red"
-            leftSection={<IconTrash size={16} />}
-            disabled={entries.length === 0}
-            onClick={confirmClear}
-            size="sm"
-          >
-            <Trans>Clear log</Trans>
-          </Button>
-        </Group>
-      </Group>
-
-      {filtered.length === 0 ? (
-        <Card withBorder>
-          <Text size="sm" c="dimmed" ta="center">
-            <Trans>
-              No entries yet. The log fills in as the chat panel asks for
-              consent.
-            </Trans>
-          </Text>
-        </Card>
-      ) : (
-        <Table striped withTableBorder>
-          <PrivacyLogTableHeader
-            labels={[
-              t`When`,
-              t`Context`,
-              t`Decision`,
-              t`Detected`,
-              t`Source column`,
-            ]}
-          />
-          <Table.Tbody>
-            {filtered.map((entry) => {
-              return (
-                <Table.Tr key={entry.id}>
-                  <Table.Td>
-                    <Text size="xs">
-                      {new Date(entry.timestamp).toLocaleString()}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{contextLabels[entry.context]}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge
-                      color={DECISION_COLOR[entry.decision]}
-                      size="sm"
-                      variant="light"
-                    >
-                      {decisionLabels[entry.decision]}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap={4} wrap="wrap">
-                      {entry.detectedPii.map((label) => {
-                        return (
-                          <Badge
-                            key={`pii-${label}`}
-                            size="xs"
-                            color="red"
-                            variant="light"
-                          >
-                            {label}
-                          </Badge>
-                        );
-                      })}
-                      {entry.detectedBias.map((label) => {
-                        return (
-                          <Badge
-                            key={`bias-${label}`}
-                            size="xs"
-                            color="blue"
-                            variant="light"
-                          >
-                            {label}
-                          </Badge>
-                        );
-                      })}
-                      {entry.detectedPii.length === 0 &&
-                      entry.detectedBias.length === 0 ? (
-                        <Text size="xs" c="dimmed">
-                          <Trans>(clean)</Trans>
-                        </Text>
-                      ) : null}
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.sourceColumn ? (
-                      <Text size="xs" ff="monospace">
-                        {entry.sourceColumn}
-                      </Text>
-                    ) : (
-                      <Text size="xs" c="dimmed">
-                        —
-                      </Text>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              );
-            })}
-          </Table.Tbody>
-        </Table>
-      )}
+      <ConsentLogToolbar
+        filter={state.filter}
+        onFilterChange={state.setFilter}
+        hasEntries={state.entries.length > 0}
+        onDownloadCsv={state.onDownloadCsv}
+        onConfirmClear={state.onConfirmClear}
+      />
+      <ConsentLogTable
+        entries={state.filtered}
+        contextLabels={state.contextLabels}
+        decisionLabels={state.decisionLabels}
+      />
     </Stack>
   );
 }

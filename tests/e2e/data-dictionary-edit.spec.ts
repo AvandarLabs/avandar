@@ -124,15 +124,15 @@ test.describe("data dictionaries", () => {
       await expect(
         savedCodeListsPanel.getByLabel("Name", { exact: true }),
       ).toHaveValue("Sex (1/2/9)");
-      for (const [rowNumber, label] of [
-        [1, "Male"],
-        [2, "Female"],
-        [3, "Unknown"],
-      ] as const) {
-        await expect(
-          savedCodeListsPanel.getByLabel(`Target value ${rowNumber}`),
-        ).toHaveValue(label);
-      }
+      await expect(
+        savedCodeListsPanel.getByLabel("Target value 1"),
+      ).toHaveValue("Male");
+      await expect(
+        savedCodeListsPanel.getByLabel("Target value 2"),
+      ).toHaveValue("Female");
+      await expect(
+        savedCodeListsPanel.getByLabel("Target value 3"),
+      ).toHaveValue("Unknown");
     } finally {
       await admin
         .from("data_dictionaries")

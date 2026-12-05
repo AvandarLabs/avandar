@@ -41,49 +41,71 @@ function _reasonToMessage(reason: PlaceInputInvalidReason, i18n: I18n): string {
   );
 }
 
+function _submitPlaceValues(options: {
+  values: PlaceDraftValues;
+  coordinate: PlaceCoordinate;
+  i18n: I18n;
+  setErrorMessage: (message: string | undefined) => void;
+  onSubmit: (input: PlaceInput) => void;
+}): void {
+  const result = validatePlaceInput({
+    ...options.values,
+    ...options.coordinate,
+  });
+  if (result.type === "invalid") {
+    options.setErrorMessage(_reasonToMessage(result.reason, options.i18n));
+    return;
+  }
+  options.setErrorMessage(undefined);
+  options.onSubmit(result.input);
+}
+
+function _renderLocationHeader(options: {
+  label: string;
+  actionLabel: string;
+  onChangeLocation: () => void;
+}): ReactNode {
+  return (
+    <Group justify="space-between" gap="xs" wrap="nowrap">
+      <Text size="xs" c="dimmed">
+        {options.label}
+      </Text>
+      <Button
+        size="compact-xs"
+        variant="subtle"
+        color="neutral"
+        onClick={options.onChangeLocation}
+      >
+        {options.actionLabel}
+      </Button>
+    </Group>
+  );
+}
+
 /**
  * Names and dates one place at a picked location, then hands a validated
  * `PlaceInput` to `onSubmit`. Shown by the place tool once a location is set.
  */
-export function PlaceForm({
-  draft,
-  coordinate,
-  isSaving,
-  onChangeLocation,
-  onSubmit,
-}: Props): ReactNode {
+export function PlaceForm(props: Readonly<Props>): ReactNode {
+  const { draft, coordinate, isSaving, onChangeLocation, onSubmit } = props;
   const { t, i18n } = useLingui();
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const form = useForm<PlaceDraftValues>({ initialValues: draft.values });
   const latitude = coordinate.latitude.toFixed(5);
   const longitude = coordinate.longitude.toFixed(5);
-  const submitValues = (values: PlaceDraftValues): void => {
-    const result = validatePlaceInput({ ...values, ...coordinate });
-    if (result.type === "invalid") {
-      setErrorMessage(_reasonToMessage(result.reason, i18n));
-      return;
-    }
-    setErrorMessage(undefined);
-    onSubmit(result.input);
-  };
+  const onFormSubmit = form.onSubmit((values) => {
+    _submitPlaceValues({ values, coordinate, i18n, setErrorMessage, onSubmit });
+  });
   return (
-    <form onSubmit={form.onSubmit(submitValues)}>
+    <form onSubmit={onFormSubmit}>
       <Stack gap="xs">
-        <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Text size="xs" c="dimmed">
-            {t`Location: ${latitude}, ${longitude}`}
-          </Text>
-          <Button
-            size="compact-xs"
-            variant="subtle"
-            color="neutral"
-            onClick={() => {
-              onChangeLocation(form.getValues());
-            }}
-          >
-            {t`Change location`}
-          </Button>
-        </Group>
+        {_renderLocationHeader({
+          label: t`Location: ${latitude}, ${longitude}`,
+          actionLabel: t`Change location`,
+          onChangeLocation: () => {
+            onChangeLocation(form.getValues());
+          },
+        })}
         <PlaceFormFields
           form={form}
           isAddressFromSearch={draft.isAddressFromSearch}

@@ -1,11 +1,10 @@
 import { Tabs } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Text } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { ManualQueryTabPanel } from "@/views/DashboardApp/AvaPage/pfields/NLQueryPField/ManualQueryTabPanel";
 import { PromptTabPanel } from "@/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel";
 import { SqlTabPanel } from "@/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel";
 import { useDashboardManualQueryState } from "@/views/DashboardApp/AvaPage/pfields/NLQueryPField/useDashboardManualQueryState/useDashboardManualQueryState";
-import { ManualQueryForm } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
 import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
@@ -44,9 +43,14 @@ export type NLQuery = {
 
 type Props = AvaPageFieldProps<NLQuery>;
 
-/** Edits a visualization query through prompt, structured, and SQL tabs. */
-export function NLQueryPField({ value, onChange }: Props): ReactElement {
-  const { t } = useLingui();
+type NLQueryFieldState = {
+  isRunningQuery: boolean;
+  manualState: ReturnType<typeof useDashboardManualQueryState>;
+  onSubmitPrompt: (promptStr: string) => void;
+  onSubmitSql: (nextSql: string) => void;
+};
+
+function useNLQueryFieldState({ value, onChange }: Props): NLQueryFieldState {
   const workspace = useCurrentWorkspace();
   const [generateAndRunQuery, isRunningQuery] = useNLPQuery({
     workspaceId: workspace.id,
@@ -56,22 +60,31 @@ export function NLQueryPField({ value, onChange }: Props): ReactElement {
         rawSql: sql,
         generations: [
           ...value.generations,
-          {
-            prompt: mutationVars.prompt,
-            rawSql: sql,
-          },
+          { prompt: mutationVars.prompt, rawSql: sql },
         ],
       });
     },
   });
-  const { prompt, rawSql } = value;
-
+  const onSubmitSql = (nextSql: string): void => {
+    onChange({ ...value, rawSql: nextSql });
+  };
   const manualState = useDashboardManualQueryState({
-    rawSql,
-    onRawSqlChange: (nextSql) => {
-      onChange({ ...value, rawSql: nextSql });
-    },
+    rawSql: value.rawSql,
+    onRawSqlChange: onSubmitSql,
   });
+  const onSubmitPrompt = (promptStr: string): void => {
+    onChange({ ...value, prompt: promptStr });
+    if (promptStr) {
+      generateAndRunQuery({ prompt: promptStr });
+    }
+  };
+  return { isRunningQuery, manualState, onSubmitPrompt, onSubmitSql };
+}
+
+/** Edits a visualization query through prompt, structured, and SQL tabs. */
+export function NLQueryPField(props: Props): ReactElement {
+  const { t } = useLingui();
+  const state = useNLQueryFieldState(props);
 
   return (
     <Tabs
@@ -88,43 +101,24 @@ export function NLQueryPField({ value, onChange }: Props): ReactElement {
         prompt: () => {
           return (
             <PromptTabPanel
-              prompt={prompt}
-              isRunningQuery={isRunningQuery}
-              onSubmitPrompt={(promptStr) => {
-                onChange({ ...value, prompt: promptStr });
-                if (promptStr) {
-                  generateAndRunQuery({ prompt: promptStr });
-                }
-              }}
+              prompt={props.value.prompt}
+              isRunningQuery={state.isRunningQuery}
+              onSubmitPrompt={state.onSubmitPrompt}
             />
           );
         },
         "manual-query": () => {
-          if (!manualState.isParserReady) {
-            return (
-              <Text size="sm" c="dimmed" px="sm">
-                <Trans>Loading datasets…</Trans>
-              </Text>
-            );
-          }
-          return (
-            <ManualQueryForm
-              query={manualState.query}
-              isStructuredQueryInSync={manualState.isStructuredQueryInSync}
-              handlers={manualState.handlers}
-              withinPortal
-            />
-          );
+          return <ManualQueryTabPanel manualState={state.manualState} />;
         },
         sql: () => {
           return (
             <SqlTabPanel
-              rawSql={rawSql}
-              isStructuredQueryInSync={manualState.isStructuredQueryInSync}
-              sqlSyncWarnings={manualState.sqlSyncWarnings}
-              onSubmitSql={(nextSql) => {
-                onChange({ ...value, rawSql: nextSql });
-              }}
+              rawSql={props.value.rawSql}
+              isStructuredQueryInSync={
+                state.manualState.isStructuredQueryInSync
+              }
+              sqlSyncWarnings={state.manualState.sqlSyncWarnings}
+              onSubmitSql={state.onSubmitSql}
             />
           );
         },

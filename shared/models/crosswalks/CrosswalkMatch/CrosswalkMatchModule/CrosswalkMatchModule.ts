@@ -1,14 +1,18 @@
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping.ts";
+import { prefillLayout as _prefillLayout } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatchModule/prefillLayout.ts";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
-import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn.ts";
 import type {
   CrosswalkMatchT,
   CrosswalkMatchTarget,
   CrosswalkPrefill,
 } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch.types.ts";
+import type {
+  CarriedFill,
+  PrefillLayoutOptions,
+} from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatchModule/prefillLayout.ts";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
-import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
+import type { DictionaryMatch as DictionaryMatchTypes } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
@@ -17,26 +21,9 @@ const SAME_VALUES_SCORE = 0.9;
 
 const DIGITS_PATTERN = /^[0-9]+$/;
 
-type CarriedFill = {
-  columnId: CrosswalkColumn.Id;
-  fill: CrosswalkMapping.Fill;
-};
-
-/** A column of the combined dataset, as prefilling reads it. */
-type PrefillColumn = {
-  id: CrosswalkColumn.Id;
-  entryId: DataDictionaryEntry.Id | undefined;
-  dataType: AvaDataType.T;
-};
-
 type Candidate = CrosswalkMatchT & { targetIndex: number; sourceIndex: number };
 
-/**
- * Profiles that hold only a dataset's column names and types, with no
- * values, for a dataset that has not been read yet. The scorer rescales to
- * name and type when values are missing.
- */
-function toNameAndTypeProfiles(
+function _toNameAndTypeProfiles(
   options: Readonly<{
     datasetId: Dataset.Id;
     datasetName: string;
@@ -81,13 +68,7 @@ function _toCandidate(
   };
 }
 
-/**
- * The source column each target is filled with, one to one: every pair in
- * the match or suggestion band, best score first, ties by target order and
- * then source order. Returned in target order. Used to prefill a layout
- * from the scorer.
- */
-function matchLayoutColumns(
+function _matchLayoutColumns(
   options: Readonly<{
     targets: readonly CrosswalkMatchTarget[];
     sources: readonly ColumnProfile.T[];
@@ -159,13 +140,7 @@ function _carryOverFill(
   return fill;
 }
 
-/**
- * The fills of a similar layout that still work for a layout with these
- * column names: a column fill whose source column exists here, ignoring
- * case and renamed to this layout's spelling; every constant and empty; and
- * a Combine expression whose placeholders all exist here.
- */
-function carryOverFills(
+function _carryOverFills(
   options: Readonly<{
     fills: readonly CarriedFill[];
     columnNames: readonly string[];
@@ -177,16 +152,10 @@ function carryOverFills(
   });
 }
 
-/**
- * The code list a governed column should translate with, and whether its
- * source holds the list's labels: the entry's list covering the most of
- * the profiled values, or its primary list holding codes when the values
- * were not compared. Undefined when the entry has no code list.
- */
-function chooseCodeList(
+function _chooseCodeList(
   options: Readonly<{
     profile: ColumnProfile.T;
-    entry: DictionaryMatch.Entry;
+    entry: DictionaryMatchTypes.Entry;
   }>,
 ):
   | {
@@ -244,12 +213,7 @@ function _needsPadding(
   );
 }
 
-/**
- * The conversion a source column likely needs to fill a target, such as
- * reading text as a date or padding ZIP `501` to `00501`. Undefined when
- * none applies.
- */
-function suggestConvert(
+function _suggestConvert(
   options: Readonly<{
     source: ColumnProfile.T;
     target: ColumnProfile.T;
@@ -275,167 +239,6 @@ function suggestConvert(
     : undefined;
 }
 
-function _toMatchedFill(
-  options: Readonly<{
-    column: PrefillColumn;
-    source: ColumnProfile.T;
-    target: ColumnProfile.T;
-    entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-    dateFormat: string | undefined;
-  }>,
-): CrosswalkMapping.Fill {
-  const { column, source } = options;
-  const entry =
-    column.entryId === undefined
-      ? undefined
-      : options.entriesById.get(column.entryId);
-  if (entry !== undefined) {
-    const codeList = chooseCodeList({ profile: source, entry });
-    return {
-      kind: "column",
-      sourceColumn: source.columnName,
-      convert: undefined,
-      codeListId: codeList?.codeListId,
-      holdsLabels: codeList?.holdsLabels ?? false,
-    };
-  }
-  return {
-    kind: "column",
-    sourceColumn: source.columnName,
-    convert: suggestConvert({
-      source,
-      target: options.target,
-      targetDataType: column.dataType,
-      dateFormat: options.dateFormat,
-    }),
-    codeListId: undefined,
-    holdsLabels: false,
-  };
-}
-
-function _toCarriedPrefill(item: CarriedFill): CrosswalkPrefill {
-  return {
-    columnId: item.columnId,
-    fill: item.fill,
-    status: "suggested",
-    confidence: undefined,
-    reason: "similar_layout",
-  };
-}
-
-function _getSourceKeysUsedBy(fills: readonly CarriedFill[]): Set<string> {
-  return new Set(
-    fills.flatMap((item) => {
-      return item.fill.kind === "column"
-        ? [item.fill.sourceColumn.toLowerCase()]
-        : [];
-    }),
-  );
-}
-
-type PrefillOptions = Readonly<{
-  columns: readonly PrefillColumn[];
-  targets: readonly CrosswalkMatchTarget[];
-  sources: readonly ColumnProfile.T[];
-  carriedOver?: readonly CarriedFill[];
-  entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-  dateFormatsBySourceColumn?: ReadonlyMap<string, string>;
-}>;
-
-function _toMatchPrefill(
-  match: CrosswalkMatchT,
-  options: PrefillOptions,
-  pool: Readonly<{
-    targets: readonly CrosswalkMatchTarget[];
-    sources: readonly ColumnProfile.T[];
-  }>,
-): CrosswalkPrefill | undefined {
-  const column = options.columns.find((candidate) => {
-    return candidate.id === match.columnId;
-  });
-  const source = pool.sources.find((candidate) => {
-    return candidate.columnName === match.sourceColumn;
-  });
-  const target = pool.targets.find((candidate) => {
-    return candidate.columnId === match.columnId;
-  });
-  if (!column || !source || !target) {
-    return undefined;
-  }
-  const fill = _toMatchedFill({
-    column,
-    source,
-    target: target.profile,
-    entriesById: options.entriesById,
-    dateFormat: options.dateFormatsBySourceColumn?.get(source.columnName),
-  });
-  return {
-    columnId: column.id,
-    fill,
-    status: match.band === "match" ? "confirmed" : "suggested",
-    confidence: match.score,
-    reason: match.reason,
-  };
-}
-
-/** The scorer's fills for the columns and sources no carried fill took. */
-function _getMatchPrefills(
-  options: PrefillOptions,
-  carried: readonly CarriedFill[],
-): CrosswalkPrefill[] {
-  const carriedIds = new Set(
-    carried.map((item) => {
-      return item.columnId;
-    }),
-  );
-  const usedSourceKeys = _getSourceKeysUsedBy(carried);
-  const pool = {
-    targets: options.targets.filter((target) => {
-      return !carriedIds.has(target.columnId);
-    }),
-    sources: options.sources.filter((source) => {
-      return !usedSourceKeys.has(source.columnName.toLowerCase());
-    }),
-  };
-  return matchLayoutColumns(pool).flatMap((match) => {
-    const prefill = _toMatchPrefill(match, options, pool);
-    return prefill ? [prefill] : [];
-  });
-}
-
-/**
- * The fills a layout starts with, in column order, each with its status and
- * how sure the match was. Use it when a layout is first added to a
- * crosswalk and again once its values are read.
- */
-function prefillLayout(options: PrefillOptions): CrosswalkPrefill[] {
-  // Fills carried over from a similar layout come first, as suggestions.
-  // The scorer then fills the rest from the source columns no carried fill
-  // uses: a match is confirmed, a suggestion is not, and the score is the
-  // confidence. A governed column's fill translates codes with
-  // `chooseCodeList`; any other column's gets `suggestConvert`.
-  const columnIds = new Set(
-    options.columns.map((column) => {
-      return column.id;
-    }),
-  );
-  const carried = (options.carriedOver ?? []).filter((item) => {
-    return columnIds.has(item.columnId);
-  });
-  const prefillsByColumnId = new Map<string, CrosswalkPrefill>(
-    [
-      ...carried.map(_toCarriedPrefill),
-      ..._getMatchPrefills(options, carried),
-    ].map((prefill) => {
-      return [prefill.columnId, prefill] as const;
-    }),
-  );
-  return options.columns.flatMap((column) => {
-    const prefill = prefillsByColumnId.get(column.id);
-    return prefill ? [prefill] : [];
-  });
-}
-
 /**
  * Pure helpers for mapping a layout onto a crosswalk's columns: scoring its
  * columns against the combined dataset's, carrying fills over from a
@@ -445,10 +248,48 @@ function prefillLayout(options: PrefillOptions): CrosswalkPrefill[] {
  * new column layout are added to a crosswalk.
  */
 export const CrosswalkMatchModule = {
-  toNameAndTypeProfiles,
-  matchLayoutColumns,
-  carryOverFills,
-  chooseCodeList,
-  suggestConvert,
-  prefillLayout,
+  /**
+   * Profiles that hold only a dataset's column names and types, with no
+   * values, for a dataset that has not been read yet. The scorer rescales to
+   * name and type when values are missing.
+   */
+  toNameAndTypeProfiles: _toNameAndTypeProfiles,
+
+  /**
+   * The source column each target is filled with, one to one: every pair in
+   * the match or suggestion band, best score first, ties by target order and
+   * then source order. Returned in target order.
+   */
+  matchLayoutColumns: _matchLayoutColumns,
+
+  /**
+   * The fills of a similar layout that still work for a layout with these
+   * column names: matching column fills renamed to this layout's spelling,
+   * every constant and empty, and expressions whose placeholders all exist.
+   */
+  carryOverFills: _carryOverFills,
+
+  /**
+   * The code list a governed column should translate with, and whether its
+   * source holds labels. Undefined when the entry has no code list.
+   */
+  chooseCodeList: _chooseCodeList,
+
+  /**
+   * The conversion a source column likely needs to fill a target, such as
+   * reading text as a date or padding ZIP `501` to `00501`.
+   */
+  suggestConvert: _suggestConvert,
+
+  /**
+   * The fills a layout starts with, in column order, each with its status and
+   * how sure the match was.
+   */
+  prefillLayout: (options: PrefillLayoutOptions): CrosswalkPrefill[] => {
+    return _prefillLayout(options, {
+      matchLayoutColumns: _matchLayoutColumns,
+      chooseCodeList: _chooseCodeList,
+      suggestConvert: _suggestConvert,
+    });
+  },
 };

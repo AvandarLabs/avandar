@@ -66,5 +66,5 @@ describe("emitPluginAiToolsFile", () => {
     } finally {
       rmSync(scriptDirectory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

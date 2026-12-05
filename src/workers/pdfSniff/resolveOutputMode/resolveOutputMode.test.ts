@@ -80,14 +80,14 @@ describe("resolveOutputMode", () => {
   });
 
   it("normalises prose and repeating blocks", () => {
-    for (const shape of ["prose_measures", "repeating_blocks"] as const) {
+    (["prose_measures", "repeating_blocks"] as const).forEach((shape) => {
       expect(
         _resolve({
           tables: [_table("r1", CHART_CELLS)],
           shapes: { r1: shape },
         }).mode,
       ).toBe("observations");
-    }
+    });
   });
 
   it("forces normalising when the regions print different columns", () => {

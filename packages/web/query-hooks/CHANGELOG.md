@@ -1,5 +1,31 @@
 # @avandar/query-hooks
 
+## 0.5.0
+
+### Minor Changes
+
+- feat: Added deterministic linting for several rules and removed them from non-deterministic reviews ([#330](https://github.com/AvandarLabs/avandar/issues/330))
+
+- feat(lint)!: enforce guided rules with encoded exceptions ([#347](https://github.com/AvandarLabs/avandar/issues/347))
+
+### Patch Changes
+
+- refactor: clear lint backlog for native guided rules ([#342](https://github.com/AvandarLabs/avandar/issues/342))
+
+- chore: upgrade TypeScript to 6.0 ([#351](https://github.com/AvandarLabs/avandar/issues/351))
+
+- Updated dependencies []:
+  - @avandar/clients@0.5.0
+  - @avandar/utils@0.5.0
+
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @avandar/clients@0.4.0
+  - @avandar/utils@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

@@ -22,6 +22,7 @@ import { findRepoRoot } from "@ava-cli/utils/findRepoRoot";
 import { Acclimate } from "@avandar/acclimate";
 import { match } from "ts-pattern";
 import type { ReleaseCommands } from "@ava-cli/ReleaseCli/createReleaseCommands";
+import type { PublishReleaseNotesOutcome } from "@ava-cli/ReleaseCli/releaseChangelog/publishReleaseNotes/publishReleaseNotes";
 
 const USAGE = `ava release notes: publish GitHub release notes for an existing release.
 
@@ -81,31 +82,13 @@ async function _promptForReleasedVersion(
   });
 }
 
-/** `ava release notes`: generate and publish GitHub release notes for a tag. */
-async function _runReleaseNotes(
-  args: Readonly<ReleaseNotesCliArgs>,
-): Promise<void> {
-  const repoRoot = findRepoRoot();
-  if (repoRoot === undefined) {
-    throw new Error(
-      "Could not find the Avandar repo root. Run this from inside the repository.",
-    );
-  }
-  const git = createReleaseCommands({ repoRoot, dryRun: args.dryRun });
-
-  const version = args.version ?? (await _promptForReleasedVersion(git));
-  const validation = validateReleaseVersion(version, "Version");
-  if (!validation.valid) {
-    throw new Error(validation.message);
-  }
-  const releaseTag = toReleaseTag(version);
-
-  const outcome = await publishReleaseNotes(git, {
-    releaseTag,
-    dryRun: args.dryRun,
-    update: args.update,
-  });
-
+function _reportPublishOutcome(
+  options: Readonly<{
+    releaseTag: string;
+    outcome: PublishReleaseNotesOutcome;
+  }>,
+): void {
+  const { releaseTag, outcome } = options;
   match(outcome)
     .with({ kind: "tag-not-found" }, () => {
       throw new Error(
@@ -138,11 +121,39 @@ async function _runReleaseNotes(
     .exhaustive();
 }
 
+/** `ava release notes`: generate and publish GitHub release notes for a tag. */
+async function _runReleaseNotes(
+  args: Readonly<ReleaseNotesCliArgs>,
+): Promise<void> {
+  const repoRoot = findRepoRoot();
+  if (repoRoot === undefined) {
+    throw new Error(
+      "Could not find the Avandar repo root. Run this from inside the repository.",
+    );
+  }
+  const git = createReleaseCommands({ repoRoot, dryRun: args.dryRun });
+
+  const version = args.version ?? (await _promptForReleasedVersion(git));
+  const validation = validateReleaseVersion(version, "Version");
+  if (!validation.valid) {
+    throw new Error(validation.message);
+  }
+  const releaseTag = toReleaseTag(version);
+
+  const outcome = await publishReleaseNotes(git, {
+    releaseTag,
+    dryRun: args.dryRun,
+    update: args.update,
+  });
+
+  _reportPublishOutcome({ releaseTag, outcome });
+}
+
 /**
  * `ava release notes`: generate and publish GitHub release notes for an
  * existing release tag.
  */
-export const ReleaseNotesCli = Acclimate.createCLI("notes")
+export const ReleaseNotesCli = Acclimate.createCli("notes")
   .description(
     "Generate and publish GitHub release notes for an existing release tag, via an LLM.",
   )

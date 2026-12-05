@@ -18,7 +18,7 @@ export function ResultRowLabel({ row }: Readonly<Props>): ReactNode {
     >
       <span>{row.label}</span>
       <span style={{ color: semantic.color.scene.mutedForeground }}>
-        {row.n.toLocaleString("en-US")}
+        {row.count.toLocaleString("en-US")}
       </span>
     </div>
   );

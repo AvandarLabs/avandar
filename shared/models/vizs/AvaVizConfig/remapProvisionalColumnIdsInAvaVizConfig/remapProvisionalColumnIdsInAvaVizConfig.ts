@@ -52,6 +52,92 @@ function _createTransitionMap({
   return mappings;
 }
 
+function _mapId(
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
+  id: QueryColumn.Id,
+): QueryColumn.Id {
+  return mappings.get(id) ?? id;
+}
+
+function _mapOptionalId(
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
+  id: QueryColumn.Id | undefined,
+): QueryColumn.Id | undefined {
+  return id ? _mapId(mappings, id) : undefined;
+}
+
+function _remapCoordinateChart(
+  chart: Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }>,
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
+): Extract<AvaVizConfig.T, { vizType: "scatter" | "bubble" }> {
+  if (chart.vizType === "scatter") {
+    return {
+      ...chart,
+      series: chart.series.map((series) => {
+        return {
+          ...series,
+          key: _mapId(mappings, series.key),
+          xKey: _mapId(mappings, series.xKey),
+        };
+      }),
+    };
+  }
+  return {
+    ...chart,
+    series: chart.series.map((series) => {
+      return {
+        ...series,
+        key: _mapId(mappings, series.key),
+        xKey: _mapId(mappings, series.xKey),
+        sizeKey: _mapId(mappings, series.sizeKey),
+      };
+    }),
+  };
+}
+
+function _remapSeriesKeyChart(
+  chart: Extract<
+    AvaVizConfig.T,
+    { vizType: "bar" | "line" | "area" | "radar" }
+  >,
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
+): Extract<AvaVizConfig.T, { vizType: "bar" | "line" | "area" | "radar" }> {
+  if (chart.vizType === "radar") {
+    return {
+      ...chart,
+      nameKey: _mapOptionalId(mappings, chart.nameKey),
+      series: chart.series.map((series) => {
+        return { ...series, key: _mapId(mappings, series.key) };
+      }),
+    };
+  }
+  return {
+    ...chart,
+    xAxisKey: _mapOptionalId(mappings, chart.xAxisKey),
+    series: chart.series.map((series) => {
+      return { ...series, key: _mapId(mappings, series.key) };
+    }),
+  };
+}
+
+function _remapPluginChart(
+  chart: AvaVizConfig.Plugin,
+  mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
+): AvaVizConfig.Plugin {
+  // A stored config can lack its column settings. Keep it as it is, so
+  // the renderer's config check rejects it.
+  const storedColumnSettings: unknown = chart.columnSettings;
+  if (!isPlainObject(storedColumnSettings)) {
+    return chart;
+  }
+  return {
+    ...chart,
+    columnSettings: objectValuesMap(chart.columnSettings, (id) => {
+      return _mapOptionalId(mappings, id);
+    }),
+  };
+}
+
 /**
  * Replaces provisional SQL column IDs in a chart config with the IDs of the
  * same expressions in the current result, when that match is unique. Slots
@@ -70,13 +156,7 @@ export function remapProvisionalColumnIdsInAvaVizConfig({
   previous: QueryResultColumnBindingRegistry;
   current: QueryResultColumnBindingRegistry;
 }>): AvaVizConfig.T {
-  const mappings = _createTransitionMap({
-    previous: previous,
-    current: current,
-  });
-  const mapKey = (id: QueryColumn.Id | undefined) => {
-    return id ? (mappings.get(id) ?? id) : undefined;
-  };
+  const mappings = _createTransitionMap({ previous, current });
   if (mappings.size === 0) {
     return config;
   }
@@ -85,77 +165,24 @@ export function remapProvisionalColumnIdsInAvaVizConfig({
     .with({ vizType: "pie" }, { vizType: "funnel" }, (chart) => {
       return {
         ...chart,
-        nameKey: mapKey(chart.nameKey),
-        valueKey: mapKey(chart.valueKey),
+        nameKey: _mapOptionalId(mappings, chart.nameKey),
+        valueKey: _mapOptionalId(mappings, chart.valueKey),
       };
     })
-    .with({ vizType: "scatter" }, (chart) => {
-      return {
-        ...chart,
-        series: chart.series.map((series) => {
-          return {
-            ...series,
-            key: mappings.get(series.key) ?? series.key,
-            xKey: mappings.get(series.xKey) ?? series.xKey,
-          };
-        }),
-      };
-    })
-    .with({ vizType: "bubble" }, (chart) => {
-      return {
-        ...chart,
-        series: chart.series.map((series) => {
-          return {
-            ...series,
-            key: mappings.get(series.key) ?? series.key,
-            xKey: mappings.get(series.xKey) ?? series.xKey,
-            sizeKey: mappings.get(series.sizeKey) ?? series.sizeKey,
-          };
-        }),
-      };
-    })
-    .with({ vizType: "radar" }, (chart) => {
-      return {
-        ...chart,
-        nameKey: mapKey(chart.nameKey),
-        series: chart.series.map((series) => {
-          return {
-            ...series,
-            key: mappings.get(series.key) ?? series.key,
-          };
-        }),
-      };
+    .with({ vizType: "scatter" }, { vizType: "bubble" }, (chart) => {
+      return _remapCoordinateChart(chart, mappings);
     })
     .with(
+      { vizType: "radar" },
       { vizType: "bar" },
       { vizType: "line" },
       { vizType: "area" },
       (chart) => {
-        return {
-          ...chart,
-          xAxisKey: mapKey(chart.xAxisKey),
-          series: chart.series.map((series) => {
-            return {
-              ...series,
-              key: mappings.get(series.key) ?? series.key,
-            };
-          }),
-        };
+        return _remapSeriesKeyChart(chart, mappings);
       },
     )
     .with({ vizType: "plugin" }, (chart) => {
-      // A stored config can lack its column settings. Keep it as it is, so
-      // the renderer's config check rejects it.
-      const storedColumnSettings: unknown = chart.columnSettings;
-      if (!isPlainObject(storedColumnSettings)) {
-        return chart;
-      }
-      return {
-        ...chart,
-        columnSettings: objectValuesMap(chart.columnSettings, (id) => {
-          return mapKey(id);
-        }),
-      };
+      return _remapPluginChart(chart, mappings);
     })
     .exhaustive();
 }

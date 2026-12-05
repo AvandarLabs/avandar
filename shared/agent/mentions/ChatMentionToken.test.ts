@@ -32,15 +32,15 @@ describe("ChatMentionToken", () => {
   });
 
   it("keeps a case, an unknown type, or a bad id as text", () => {
-    for (const text of [
+    [
       `@{individual:${CASE_ID}}`,
       `@{person:${CASE_ID}}`,
       "@{dataset:not-a-uuid}",
       `@{dashboard:${DASHBOARD.gadgetId}/extra}`,
       `@{dashboard_tile:${DASHBOARD.gadgetId}}`,
-    ]) {
+    ].forEach((text) => {
       expect(ChatMentionToken.parse(text)).toEqual([{ kind: "text", text }]);
-    }
+    });
   });
 
   it("lists each ref once, in order", () => {

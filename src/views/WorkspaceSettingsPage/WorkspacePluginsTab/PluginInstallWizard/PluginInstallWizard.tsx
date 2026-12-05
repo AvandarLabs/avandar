@@ -48,33 +48,28 @@ function useCanGoNext(wizard: InstallWizardState): boolean {
  * Opened in a modal by `openPluginInstallWizard` from a plugin's settings
  * card.
  */
-export function PluginInstallWizard({
-  pluginName,
-  manifestModule,
-  onClose,
-  modalId,
-}: Props): JSX.Element {
-  const wizard = useInstallWizardState(manifestModule.manifest);
+export function PluginInstallWizard(props: Props): JSX.Element {
+  const wizard = useInstallWizardState(props.manifestModule.manifest);
   const content = useInstallWizardContent({
-    manifestModule,
+    manifestModule: props.manifestModule,
     chosenContentIds: wizard.chosenContentIds,
   });
   const installer = useInstallPlugin({
-    pluginName,
-    manifest: manifestModule.manifest,
+    pluginName: props.pluginName,
+    manifest: props.manifestModule.manifest,
     onInstalled: () => {
       void content.contentImports.importItems(content.itemsToImport);
     },
   });
-  useKeepModalOpenWhile(content.contentImports.isImporting, modalId);
+  useKeepModalOpenWhile(content.contentImports.isImporting, props.modalId);
   const canGoNext = useCanGoNext(wizard);
   return (
     <Stack gap="lg">
       <InstallWizardStepper steps={wizard.steps} activeStep={wizard.page.step}>
         <Stack key={wizard.page.key} pt="md">
           <InstallWizardPageContent
-            pluginName={pluginName}
-            manifestModule={manifestModule}
+            pluginName={props.pluginName}
+            manifestModule={props.manifestModule}
             wizard={wizard}
             installer={installer}
             content={content}
@@ -89,7 +84,7 @@ export function PluginInstallWizard({
         onInstall={() => {
           installer.install(wizard.bindings);
         }}
-        onClose={onClose}
+        onClose={props.onClose}
       />
     </Stack>
   );

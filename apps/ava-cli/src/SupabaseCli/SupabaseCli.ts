@@ -25,7 +25,7 @@ import type { CommandHelpSpec } from "@ava-cli/utils/CommandHelp/CommandHelp";
 
 /**
  * The `ava supabase` commands with their own `--help` screen. The entry point
- * hands them to `CommandHelp.handleArgv`, which also refuses a flag one of
+ * hands them to `CommandHelp.processArgv`, which also refuses a flag one of
  * them does not accept.
  */
 export const SUPABASE_COMMAND_HELP_SPECS: CommandHelpSpec[] = [
@@ -39,7 +39,7 @@ export const SUPABASE_COMMAND_HELP_SPECS: CommandHelpSpec[] = [
 ];
 
 /** A CLI for managing Avandar's Supabase database. */
-export const SupabaseCli = Acclimate.createCLI("supabase")
+export const SupabaseCli = Acclimate.createCli("supabase")
   .description(
     "Manage Supabase in Avandar. All commands default to the local database.",
   )

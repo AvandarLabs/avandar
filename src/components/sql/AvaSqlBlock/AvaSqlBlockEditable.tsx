@@ -1,4 +1,3 @@
-import { EditorView } from "@codemirror/view";
 import { clsx } from "clsx";
 import { useMemo, useRef, useState } from "react";
 import { computeSqlScope } from "@/components/sql/sql-helpers/computeSqlScope/computeSqlScope";
@@ -7,53 +6,67 @@ import css from "./AvaSqlBlock.module.css";
 import { PillEditPopover } from "./PillEditPopover/PillEditPopover";
 import type { SqlPillClickInfo } from "@/components/sql/sql-helpers/createSqlDisplayCodeMirrorExtension";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
+import type { EditorView } from "@codemirror/view";
 import type { ReactNode } from "react";
 
-type EditableProps = {
+type Props = {
   value: string;
   catalog: SqlDisplayCatalog;
-  onChange: (next: string) => void;
+  onChange: (nextSql: string) => void;
   minRows: number;
   className: string | undefined;
   dataTestId: string | undefined;
 };
 
-export function AvaSqlBlockEditable({
-  value,
-  catalog,
-  onChange,
-  minRows,
-  className,
-  dataTestId,
-}: EditableProps): ReactNode {
+type EditablePillController = {
+  activePill: SqlPillClickInfo | null;
+  outOfScopeCount: number;
+  onEditorReady: (view: EditorView) => void;
+  onPillClick: (info: SqlPillClickInfo) => void;
+  onClose: () => void;
+  onSelect: (replacement: { insert: string }) => void;
+};
+
+function useEditablePillController(
+  value: string,
+  catalog: SqlDisplayCatalog,
+): EditablePillController {
   const editorViewRef = useRef<EditorView | null>(null);
   const [activePill, setActivePill] = useState<SqlPillClickInfo | null>(null);
-
   const scope = useMemo(() => {
     return computeSqlScope({ sql: value, catalog });
   }, [value, catalog]);
 
-  const onPillClick = (info: SqlPillClickInfo): void => {
-    setActivePill(info);
+  return {
+    activePill,
+    outOfScopeCount: scope.outOfScopeColumnTokens.length,
+    onEditorReady: (view) => {
+      editorViewRef.current = view;
+    },
+    onPillClick: setActivePill,
+    onClose: () => {
+      setActivePill(null);
+    },
+    onSelect: (replacement) => {
+      if (editorViewRef.current === null || activePill === null) {
+        return;
+      }
+      editorViewRef.current.dispatch({
+        changes: {
+          from: activePill.start,
+          to: activePill.end,
+          insert: replacement.insert,
+        },
+      });
+      setActivePill(null);
+    },
   };
+}
 
-  const onClose = (): void => {
-    setActivePill(null);
-  };
-
-  const onSelect = (replacement: { insert: string }): void => {
-    if (editorViewRef.current === null || activePill === null) {
-      return;
-    }
-    editorViewRef.current.dispatch({
-      changes: {
-        from: activePill.start,
-        to: activePill.end,
-        insert: replacement.insert,
-      },
-    });
-    setActivePill(null);
-  };
+export function AvaSqlBlockEditable(props: Readonly<Props>): ReactNode {
+  const { value, catalog, onChange, minRows, className, dataTestId } = props;
+  const controller = useEditablePillController(value, catalog);
+  const { outOfScopeCount } = controller;
 
   return (
     <div className={clsx(css.editableWrap, className)} data-testid={dataTestId}>
@@ -62,24 +75,22 @@ export function AvaSqlBlockEditable({
         onChange={onChange}
         catalog={catalog}
         minRows={minRows}
-        onPillClick={onPillClick}
-        onEditorReady={(view) => {
-          editorViewRef.current = view;
-        }}
+        onPillClick={controller.onPillClick}
+        onEditorReady={controller.onEditorReady}
       />
-      {scope.outOfScopeColumnTokens.length > 0 ? (
+      {outOfScopeCount > 0 ? (
         <div className={css.errorNotice} data-testid="ava-sql-out-of-scope">
-          {scope.outOfScopeColumnTokens.length === 1
+          {outOfScopeCount === 1
             ? `1 column is not in the current dataset scope.`
-            : `${scope.outOfScopeColumnTokens.length} columns are not in the current dataset scope.`}
+            : `${outOfScopeCount} columns are not in the current dataset scope.`}
         </div>
       ) : null}
       <PillEditPopover
-        pill={activePill}
+        pill={controller.activePill}
         catalog={catalog}
         sql={value}
-        onClose={onClose}
-        onSelect={onSelect}
+        onClose={controller.onClose}
+        onSelect={controller.onSelect}
       />
     </div>
   );

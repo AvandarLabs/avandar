@@ -38,9 +38,8 @@ export function objectValuesMap<T extends UnknownObject, V>(
   const { excludeUndefinedFromResult = false } = options;
   const newObj = {} as { [K in keyof T]: V };
 
-  // intentionally using a for loop here since this is a low-level
-  // function that we really need to be performant if it is used
-  // in huge arrays
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Avoids allocating a keys array for large objects */
   for (const key in obj) {
     if (Object.hasOwn(obj, key)) {
       const mappedValue = fn(obj[key], key);

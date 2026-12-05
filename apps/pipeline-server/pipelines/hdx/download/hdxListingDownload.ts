@@ -5,7 +5,7 @@ import { createHdxListingDownload } from "@pipelines/hdx/download/createHdxListi
  * The download script `hdx.pipeline.yaml` names: how the pipeline server
  * downloads one HDX listing for its Parquet copy.
  */
-export default createHdxListingDownload({
+export const hdxListingDownload = createHdxListingDownload({
   createHttp: (baseUrl) => {
     return createHdxHttpClient({ baseUrl });
   },

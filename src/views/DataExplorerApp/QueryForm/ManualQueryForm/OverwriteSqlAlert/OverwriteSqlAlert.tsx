@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Alert, Group, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import css from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/OverwriteSqlAlert/OverwriteSqlAlert.module.css";
+import { OverwriteSqlAlertActions } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/OverwriteSqlAlert/OverwriteSqlAlertActions";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -41,29 +41,10 @@ export function OverwriteSqlAlert({
             Continuing overwrites it with SQL generated from the form.
           </Trans>
         </Text>
-        <Text
-          component="button"
-          type="button"
-          size="xs"
-          fw={600}
-          c="red"
-          onClick={onOverwrite}
-          data-testid="overwrite-sql-confirm"
-          className={css.unstyledButton}
-        >
-          <Trans>Overwrite SQL with form changes</Trans>
-        </Text>
-        <Text
-          component="button"
-          type="button"
-          size="xs"
-          c="dimmed"
-          onClick={onDismiss}
-          data-testid="overwrite-sql-cancel"
-          className={css.unstyledButton}
-        >
-          <Trans>Keep SQL as-is</Trans>
-        </Text>
+        <OverwriteSqlAlertActions
+          onOverwrite={onOverwrite}
+          onDismiss={onDismiss}
+        />
       </Group>
     </Alert>
   );

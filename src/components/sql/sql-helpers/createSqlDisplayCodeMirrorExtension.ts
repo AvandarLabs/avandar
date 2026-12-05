@@ -1,16 +1,14 @@
-import { Extension, RangeSetBuilder } from "@codemirror/state";
-import {
-  Decoration,
-  DecorationSet,
-  EditorView,
-  ViewPlugin,
-  ViewUpdate,
-  WidgetType,
-} from "@codemirror/view";
+import { RangeSetBuilder } from "@codemirror/state";
+import { Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { buildSqlDisplaySegments } from "@/components/sql/sql-helpers/buildSqlDisplaySegments/buildSqlDisplaySegments";
 import { computeSqlScope } from "@/components/sql/sql-helpers/computeSqlScope/computeSqlScope";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
+import type {
+  SqlDisplayCatalog,
+  SqlDisplaySegment,
+} from "@/components/sql/sql-helpers/sqlDisplay.types";
+import type { Extension } from "@codemirror/state";
+import type { DecorationSet, EditorView, ViewUpdate } from "@codemirror/view";
 
 export type SqlPillClickInfo =
   | {
@@ -118,6 +116,33 @@ class SqlPillWidget extends WidgetType {
   }
 }
 
+function _segmentToPillPayload(
+  segment: Exclude<SqlDisplaySegment, { kind: "text" }>,
+  outOfScopeStarts: ReadonlySet<number>,
+): SqlPillClickInfo {
+  if (segment.kind === "dataset") {
+    return {
+      kind: "dataset",
+      label: segment.label,
+      datasetId: segment.datasetId,
+      start: segment.start,
+      end: segment.end,
+      raw: segment.raw,
+      anchorRect: new DOMRect(),
+    };
+  }
+  return {
+    kind: "column",
+    label: segment.label,
+    name: segment.name,
+    start: segment.start,
+    end: segment.end,
+    raw: segment.raw,
+    isError: outOfScopeStarts.has(segment.start),
+    anchorRect: new DOMRect(),
+  };
+}
+
 function _buildDecorationSet(
   view: EditorView,
   catalog: SqlDisplayCatalog,
@@ -127,8 +152,8 @@ function _buildDecorationSet(
   const segments = buildSqlDisplaySegments({ sql, catalog });
   const scope = computeSqlScope({ sql, catalog });
   const outOfScopeStarts = new Set(
-    scope.outOfScopeColumnTokens.map((t) => {
-      return t.start;
+    scope.outOfScopeColumnTokens.map((token) => {
+      return token.start;
     }),
   );
   const builder = new RangeSetBuilder<Decoration>();
@@ -137,28 +162,7 @@ function _buildDecorationSet(
     if (segment.kind === "text") {
       return;
     }
-    const payload: SqlPillClickInfo =
-      segment.kind === "dataset"
-        ? {
-            kind: "dataset",
-            label: segment.label,
-            datasetId: segment.datasetId,
-            start: segment.start,
-            end: segment.end,
-            raw: segment.raw,
-            anchorRect: new DOMRect(),
-          }
-        : {
-            kind: "column",
-            label: segment.label,
-            name: segment.name,
-            start: segment.start,
-            end: segment.end,
-            raw: segment.raw,
-            isError: outOfScopeStarts.has(segment.start),
-            anchorRect: new DOMRect(),
-          };
-
+    const payload = _segmentToPillPayload(segment, outOfScopeStarts);
     builder.add(
       segment.start,
       segment.end,
@@ -186,23 +190,21 @@ export function createSqlDisplayCodeMirrorExtension(
   getCatalog: () => SqlDisplayCatalog,
   options: ExtensionOptions = {},
 ): Extension {
-  return ViewPlugin.fromClass(
-    class {
-      decorations: DecorationSet;
-
-      constructor(view: EditorView) {
-        this.decorations = _buildDecorationSet(view, getCatalog(), options);
-      }
-
-      update(update: ViewUpdate): void {
-        if (update.docChanged || update.viewportChanged) {
-          this.decorations = _buildDecorationSet(
-            update.view,
-            getCatalog(),
-            options,
-          );
-        }
-      }
+  return ViewPlugin.define(
+    (view) => {
+      const state = {
+        decorations: _buildDecorationSet(view, getCatalog(), options),
+        update(update: ViewUpdate): void {
+          if (update.docChanged || update.viewportChanged) {
+            state.decorations = _buildDecorationSet(
+              update.view,
+              getCatalog(),
+              options,
+            );
+          }
+        },
+      };
+      return state;
     },
     {
       decorations: (plugin) => {

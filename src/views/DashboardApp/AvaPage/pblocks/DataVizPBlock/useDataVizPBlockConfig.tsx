@@ -1,8 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
-import { Dashboard } from "$/models/Dashboard/Dashboard";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import { DataVizPBlock } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import { makeDataVizPBlockStateFromProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/makeDataVizPBlockStateFromProps/makeDataVizPBlockStateFromProps";
@@ -12,7 +11,9 @@ import { useNLQueryPFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/NLQ
 import { useVizConfigPFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/VizConfigPField/useVizConfigPFieldConfig";
 import { useVizTypePFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/VizTypePField/useVizTypePFieldConfig";
 import { DashboardColumnBindingPreparation } from "../../utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { AvaPageConfig } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { Props as DataVizPBlockProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import type { DataVizConfigMemory } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/makeDataVizPBlockStateFromProps/makeDataVizPBlockStateFromProps";
@@ -101,6 +102,20 @@ function _getDataVizPBlockConfig(
   };
 }
 
+function useDataVizQueryAuth(
+  options: Readonly<UseDataVizPBlockConfigOptions>,
+): StructuredQueryAuth {
+  return useMemo(() => {
+    return options.workspaceId
+      ? { auth: "workspace" as const, workspaceId: options.workspaceId }
+      : {
+          auth: "public" as const,
+          publicAvaPageId: options.dashboardId,
+          snapshotRevision: options.snapshotRevision ?? "",
+        };
+  }, [options.workspaceId, options.dashboardId, options.snapshotRevision]);
+}
+
 /**
  * Builds the Puck component config for the dashboard's DataViz block: the
  * query, viz type, viz settings, and filter fields, and `DataVizPBlock` as
@@ -116,54 +131,44 @@ export function useDataVizPBlockConfig(
 ): AvaPageConfig["components"]["DataViz"] {
   const { t } = useLingui();
   const queryClient = useQueryClient();
-  const auth = useMemo(() => {
-    return options.workspaceId
-      ? { auth: "workspace" as const, workspaceId: options.workspaceId }
-      : {
-          auth: "public" as const,
-          publicAvaPageId: options.dashboardId,
-          snapshotRevision: options.snapshotRevision ?? "",
-        };
-  }, [options.workspaceId, options.dashboardId, options.snapshotRevision]);
-
+  const auth = useDataVizQueryAuth(options);
   const vizConfigMemoryRef = useRef<DataVizConfigMemory>({});
-  const nlQueryFieldConfig = useNLQueryPFieldConfig();
-  const vizConfigFieldConfig = useVizConfigPFieldConfig({
+  const nlQueryField = useNLQueryPFieldConfig();
+  const vizConfigField = useVizConfigPFieldConfig({
     workspaceId: options.workspaceId,
     dashboardId: options.dashboardId,
     snapshotRevision: options.snapshotRevision,
   });
-  const vizTypeFieldConfig = useVizTypePFieldConfig(auth);
-  const globalFilterSubscriptionFieldConfig =
-    useGlobalFilterSubscriptionPFieldConfig();
-  const localFiltersFieldConfig = useLocalFiltersPFieldConfig(auth);
+  const vizTypeField = useVizTypePFieldConfig(auth);
+  const globalFilterField = useGlobalFilterSubscriptionPFieldConfig();
+  const localFiltersField = useLocalFiltersPFieldConfig(auth);
 
   return useMemo(() => {
     return _getDataVizPBlockConfig({
       prepareColumnBindings: (props) => {
         return DashboardColumnBindingPreparation.prepareChart({
-          props: props,
-          auth: auth,
-          queryClient: queryClient,
+          props,
+          auth,
+          queryClient,
           filters: [],
         });
       },
       label: t`Data Visualization`,
-      nlQueryField: nlQueryFieldConfig,
-      vizConfigField: vizConfigFieldConfig,
-      globalFilterField: globalFilterSubscriptionFieldConfig,
-      localFiltersField: localFiltersFieldConfig,
-      vizTypeField: vizTypeFieldConfig,
+      nlQueryField,
+      vizConfigField,
+      globalFilterField,
+      localFiltersField,
+      vizTypeField,
       vizConfigMemoryRef,
     });
   }, [
     t,
     auth,
     queryClient,
-    nlQueryFieldConfig,
-    vizConfigFieldConfig,
-    vizTypeFieldConfig,
-    globalFilterSubscriptionFieldConfig,
-    localFiltersFieldConfig,
+    nlQueryField,
+    vizConfigField,
+    vizTypeField,
+    globalFilterField,
+    localFiltersField,
   ]);
 }

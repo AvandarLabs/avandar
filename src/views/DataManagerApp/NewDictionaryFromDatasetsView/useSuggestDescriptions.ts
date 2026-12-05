@@ -45,6 +45,10 @@ type SuggestOptions = Readonly<{
 }>;
 
 type Latest = RefObject<SuggestOptions>;
+type StatusSetter = (
+  entryKey: string,
+  status: DescriptionSuggestionStatus | undefined,
+) => void;
 
 /**
  * Asks for one entry's description. Undefined when the user did not let the
@@ -77,6 +81,115 @@ async function _requestDescription(
   return description;
 }
 
+async function _suggestSingleDescription(
+  options: Readonly<{
+    latestRef: Latest;
+    entryKey: string;
+    rewritableEntryKeys: readonly string[];
+    locale: string;
+    setStatus: StatusSetter;
+  }>,
+): Promise<boolean> {
+  const { latestRef, entryKey, rewritableEntryKeys, locale, setStatus } =
+    options;
+  // Read once so a late reply still lands on the read it was asked for.
+  const { readId, dispatch } = latestRef.current;
+  setStatus(entryKey, "pending");
+  try {
+    const description = await _requestDescription({
+      latest: latestRef,
+      entryKey,
+      locale,
+    });
+    setStatus(entryKey, undefined);
+    if (description === undefined) {
+      return false;
+    }
+    dispatch({
+      type: "descriptions_suggested",
+      readId,
+      suggestions: [{ entryKey, description }],
+      rewritableEntryKeys,
+    });
+    return true;
+  } catch {
+    setStatus(entryKey, "failed");
+    return false;
+  }
+}
+
+async function _runSequentialDescriptionSuggestions(
+  options: Readonly<{
+    request: SuggestDescriptionsOptions;
+    latestRef: Latest;
+    isMountedRef: RefObject<boolean>;
+    i18n: Readonly<{ locale: string }>;
+    setStatus: StatusSetter;
+    setProgress: (progress: DescriptionSuggestionProgress | undefined) => void;
+    onFilledSeveral: () => void;
+  }>,
+): Promise<void> {
+  const { request, latestRef, isMountedRef, i18n, setStatus, setProgress } =
+    options;
+  const { entryKeys } = request;
+  const hasSeveral = entryKeys.length > 1;
+  let filledCount = 0;
+  for (const [index, entryKey] of entryKeys.entries()) {
+    if (hasSeveral && isMountedRef.current) {
+      setProgress({ done: index, total: entryKeys.length });
+    }
+    const isFilled = await _suggestSingleDescription({
+      latestRef,
+      entryKey,
+      rewritableEntryKeys: request.rewritableEntryKeys,
+      locale: i18n.locale,
+      setStatus,
+    });
+    if (isFilled) {
+      filledCount += 1;
+    }
+  }
+  if (isMountedRef.current) {
+    setProgress(undefined);
+    if (hasSeveral && filledCount > 0) {
+      options.onFilledSeveral();
+    }
+  }
+}
+
+function useEntrySuggestionStatuses(isMountedRef: RefObject<boolean>): {
+  statusByEntryKey: ReadonlyMap<string, DescriptionSuggestionStatus>;
+  setStatus: StatusSetter;
+} {
+  const [statusByEntryKey, setStatusByEntryKey] = useState<
+    ReadonlyMap<string, DescriptionSuggestionStatus>
+  >(new Map());
+
+  const setStatus: StatusSetter = (entryKey, status) => {
+    if (!isMountedRef.current) {
+      return;
+    }
+    setStatusByEntryKey((current) => {
+      const nextStatuses = new Map(current);
+      if (status) {
+        nextStatuses.set(entryKey, status);
+      } else {
+        nextStatuses.delete(entryKey);
+      }
+      return nextStatuses;
+    });
+  };
+  return { statusByEntryKey, setStatus };
+}
+
+function useLatestSuggestOptionsRef(options: SuggestOptions): Latest {
+  const latestRef = useRef(options);
+  useEffect(() => {
+    latestRef.current = options;
+  });
+  return latestRef;
+}
+
 /**
  * Asks the suggestion model for descriptions, one entry after another, and
  * fills each in as it arrives. One at a time keeps the first online send
@@ -90,88 +203,14 @@ export function useSuggestDescriptions(
 ): SuggestDescriptions {
   const { t, i18n } = useLingui();
   const isMountedRef = useIsMounted();
-  const latestRef = useRef(options);
-  useEffect(() => {
-    latestRef.current = options;
-  });
-  const [statusByEntryKey, setStatusByEntryKey] = useState<
-    ReadonlyMap<string, DescriptionSuggestionStatus>
-  >(new Map());
+  const latestRef = useLatestSuggestOptionsRef(options);
+  const { statusByEntryKey, setStatus } =
+    useEntrySuggestionStatuses(isMountedRef);
   const [progress, setProgress] = useState<
     DescriptionSuggestionProgress | undefined
   >();
   const [isSuggesting, setIsSuggesting] = useState(false);
   const isRunningRef = useRef(false);
-
-  function setStatus(
-    entryKey: string,
-    status: DescriptionSuggestionStatus | undefined,
-  ): void {
-    if (!isMountedRef.current) {
-      return;
-    }
-    setStatusByEntryKey((current) => {
-      const next = new Map(current);
-      if (status) {
-        next.set(entryKey, status);
-      } else {
-        next.delete(entryKey);
-      }
-      return next;
-    });
-  }
-
-  async function suggestOne(
-    entryKey: string,
-    rewritableEntryKeys: readonly string[],
-  ): Promise<boolean> {
-    // Read once so a late reply still lands on the read it was asked for.
-    const { readId, dispatch } = latestRef.current;
-    setStatus(entryKey, "pending");
-    try {
-      const description = await _requestDescription({
-        latest: latestRef,
-        entryKey,
-        locale: i18n.locale,
-      });
-      setStatus(entryKey, undefined);
-      if (description === undefined) {
-        return false;
-      }
-      dispatch({
-        type: "descriptions_suggested",
-        readId,
-        suggestions: [{ entryKey, description }],
-        rewritableEntryKeys,
-      });
-      return true;
-    } catch {
-      setStatus(entryKey, "failed");
-      return false;
-    }
-  }
-
-  async function run(request: SuggestDescriptionsOptions): Promise<void> {
-    const { entryKeys } = request;
-    const hasSeveral = entryKeys.length > 1;
-    let filledCount = 0;
-    for (const [index, entryKey] of entryKeys.entries()) {
-      if (hasSeveral && isMountedRef.current) {
-        setProgress({ done: index, total: entryKeys.length });
-      }
-      if (await suggestOne(entryKey, request.rewritableEntryKeys)) {
-        filledCount += 1;
-      }
-    }
-    if (isMountedRef.current) {
-      setProgress(undefined);
-      if (hasSeveral && filledCount > 0) {
-        notifySuccess(
-          t`Suggested descriptions filled in. Check them before saving.`,
-        );
-      }
-    }
-  }
 
   return {
     suggestDescriptions: (request) => {
@@ -181,7 +220,19 @@ export function useSuggestDescriptions(
       }
       isRunningRef.current = true;
       setIsSuggesting(true);
-      void run(request).finally(() => {
+      void _runSequentialDescriptionSuggestions({
+        request,
+        latestRef,
+        isMountedRef,
+        i18n,
+        setStatus,
+        setProgress,
+        onFilledSeveral: () => {
+          notifySuccess(
+            t`Suggested descriptions filled in. Check them before saving.`,
+          );
+        },
+      }).finally(() => {
         isRunningRef.current = false;
         if (isMountedRef.current) {
           setIsSuggesting(false);

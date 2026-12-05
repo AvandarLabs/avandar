@@ -10,6 +10,7 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   OfflineChatPipelineCopy,
+  OfflineChatSchema,
   OfflineChatTurnResult,
 } from "$/types/offlineChat.types";
 
@@ -25,15 +26,9 @@ export type RunOfflineChatTurnArgs = {
   onPhase?: (label: string) => void;
 };
 
-/**
- * Runs the full offline chat turn: schema, engine, multi-pass pipeline.
- */
-export async function runOfflineChatTurn(
+async function _loadOfflineChatSchema(
   args: RunOfflineChatTurnArgs,
-): Promise<OfflineChatTurnResult> {
-  const lastUserPrompt =
-    [...args.messages].reverse().find(propEq("role", "user"))?.content ?? "";
-
+): Promise<OfflineChatSchema> {
   const fetchedSchema = await fetchOfflineChatSchema({
     workspace: args.workspace,
     openDatasetId: args.pageContext.openDatasetId,
@@ -43,7 +38,6 @@ export async function runOfflineChatTurn(
     schema: fetchedSchema,
     openDatasetId: args.pageContext.openDatasetId,
   });
-
   devLogOfflineChat("runOfflineChatTurn:schema", {
     navigatorOnLine: args.navigatorOnLine,
     pageContext: args.pageContext,
@@ -53,14 +47,23 @@ export async function runOfflineChatTurn(
       return { id: dataset.id, name: dataset.name };
     }),
   });
+  return schema;
+}
 
+/**
+ * Runs an offline chat turn and returns assistant text, generated SQL, and any
+ * clarification.
+ * Use it, for example, to answer a chat prompt with the local model.
+ */
+export async function runOfflineChatTurn(
+  args: RunOfflineChatTurnArgs,
+): Promise<OfflineChatTurnResult> {
+  const lastUserPrompt =
+    [...args.messages].reverse().find(propEq("role", "user"))?.content ?? "";
+  const schema = await _loadOfflineChatSchema(args);
   const engine = await OfflineChatEngineStore.ensureEngine();
-
   const pipelineMessages = args.messages.map((message) => {
-    return {
-      role: message.role,
-      content: message.content,
-    };
+    return { role: message.role, content: message.content };
   });
 
   const result = await runOfflineChatPipeline({

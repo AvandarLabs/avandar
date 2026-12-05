@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Popover, Stack, Text } from "@mantine/core";
+import { Button, Popover } from "@mantine/core";
 import { IconSparkles } from "@tabler/icons-react";
 import { useState } from "react";
-import css from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsStep.module.css";
 import { hasWrittenDescription } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/describeEntriesHelpers";
+import { SuggestEntryConfirmDropdown } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryConfirmDropdown";
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { SuggestDescriptionsOptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import type { ReactNode } from "react";
@@ -17,30 +17,40 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
+function useSuggestEntryState(
+  entry: DictionaryProposal.Entry,
+  onSuggest: Props["onSuggest"],
+) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const suggest = (): void => {
+    setIsConfirming(false);
+    onSuggest({ entryKeys: [entry.key], rewritableEntryKeys: [entry.key] });
+  };
+  const onTriggerClick = (): void => {
+    if (hasWrittenDescription(entry)) {
+      setIsConfirming(true);
+    } else {
+      suggest();
+    }
+  };
+  return { isConfirming, setIsConfirming, suggest, onTriggerClick };
+}
+
 /**
  * Suggests a description for one entry. An empty box fills right away. When
  * the user has written something, a short note first says the suggestion
  * uses it and may rewrite it, and waits for them to confirm.
  */
-export function SuggestEntryButton({
-  entry,
-  isPending,
-  isOff,
-  onSuggest,
-}: Readonly<Props>): ReactNode {
+export function SuggestEntryButton(props: Readonly<Props>): ReactNode {
+  const { entry, isPending, isOff, onSuggest } = props;
   const { t } = useLingui();
-  const [isConfirming, setIsConfirming] = useState(false);
   const entryName = entry.name;
-
-  function suggest(): void {
-    setIsConfirming(false);
-    onSuggest({ entryKeys: [entry.key], rewritableEntryKeys: [entry.key] });
-  }
+  const state = useSuggestEntryState(entry, onSuggest);
 
   return (
     <Popover
-      opened={isConfirming}
-      onChange={setIsConfirming}
+      opened={state.isConfirming}
+      onChange={state.setIsConfirming}
       position="bottom-end"
       trapFocus
       returnFocus
@@ -54,39 +64,18 @@ export function SuggestEntryButton({
           aria-label={t`Suggest a description for ${entryName}`}
           loading={isPending}
           disabled={isOff && !isPending}
-          onClick={() => {
-            if (hasWrittenDescription(entry)) {
-              setIsConfirming(true);
-            } else {
-              suggest();
-            }
-          }}
+          onClick={state.onTriggerClick}
         >
           <Trans>Suggest</Trans>
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
-        <Stack gap="sm" className={css.describeConfirm}>
-          <Text size="sm">
-            <Trans>
-              The suggestion uses what you wrote and may rewrite it.
-            </Trans>
-          </Text>
-          <Group gap="xs" justify="flex-end">
-            <Button
-              variant="default"
-              size="compact-sm"
-              onClick={() => {
-                setIsConfirming(false);
-              }}
-            >
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button size="compact-sm" onClick={suggest}>
-              <Trans>Suggest and rewrite</Trans>
-            </Button>
-          </Group>
-        </Stack>
+        <SuggestEntryConfirmDropdown
+          onCancel={() => {
+            state.setIsConfirming(false);
+          }}
+          onConfirm={state.suggest}
+        />
       </Popover.Dropdown>
     </Popover>
   );

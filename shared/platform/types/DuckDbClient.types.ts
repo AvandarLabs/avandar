@@ -5,7 +5,7 @@
  * client that talks to a native DuckDB instance running in the Bun main
  * process. Consumers depend only on this interface.
  */
-export interface DuckDbClient {
+export type DuckDbClient = {
   runStructuredQuery<TRow extends Record<string, unknown>>(
     query: StructuredQuery,
   ): Promise<TRow[]>;
@@ -18,7 +18,7 @@ export interface DuckDbClient {
     source: UploadSource,
     options: DatasetImportOptions,
   ): Promise<DatasetImportResult>;
-}
+};
 
 /**
  * Placeholder for the concrete structured-query AST.
@@ -40,9 +40,7 @@ export type UploadSource =
   | { kind: "browser-file"; file: File }
   | { kind: "filesystem-path"; path: string };
 
-/**
- * Configuration for ingesting an upload into DuckDB.
- */
+/** Configuration for ingesting an upload into DuckDB. */
 export type DatasetImportOptions = {
   datasetId: string;
   format: "csv" | "xlsx" | "parquet";
@@ -50,9 +48,7 @@ export type DatasetImportOptions = {
   hasHeader?: boolean;
 };
 
-/**
- * Result of a successful dataset import.
- */
+/** Result of a successful dataset import. */
 export type DatasetImportResult = {
   datasetId: string;
   rowCount: number;

@@ -3,10 +3,7 @@ import { TEMPLATES_DIR } from "@ava-cli/DevCli/NewBoilerplateCli/NewAvaModelCli/
 import { writeFileFromTemplate } from "@ava-cli/utils/writeFileFromTemplate/writeFileFromTemplate";
 import { Acclimate } from "@avandar/acclimate";
 
-/**
- * Writes a Supabase-backed model folder with parsers and a client stub.
- */
-export function writeSupabaseModelBoilerplate(options: {
+type WriteSupabaseModelOptions = Readonly<{
   modelName: string;
   modelsDirRelative: string;
   clientsDir: string;
@@ -17,7 +14,67 @@ export function writeSupabaseModelBoilerplate(options: {
     TABLE_NAME: string;
     MODEL_PATH_FROM_MODELS_ROOT: string;
   };
-}): void {
+}>;
+
+type ModelTemplateSpec = Readonly<{
+  templateFileName: string;
+  outputDir: string;
+  outputFileName: string;
+}>;
+
+function _buildSupabaseModelFileSpecs(
+  options: Readonly<{
+    modelName: string;
+    outputDir: string;
+    clientsDir: string;
+    addModule: boolean;
+  }>,
+): readonly ModelTemplateSpec[] {
+  const { modelName, outputDir, clientsDir, addModule } = options;
+  const baseSpecs: ModelTemplateSpec[] = [
+    {
+      templateFileName: addModule
+        ? "SupabaseModel.main.withModule.ts.template"
+        : "SupabaseModel.main.ts.template",
+      outputDir,
+      outputFileName: `${modelName}.ts`,
+    },
+    {
+      templateFileName: "SupabaseModel.types.ts.template",
+      outputDir,
+      outputFileName: `${modelName}.types.ts`,
+    },
+    {
+      templateFileName: "SupabaseModelParsers.ts.template",
+      outputDir,
+      outputFileName: `${modelName}Parsers.ts`,
+    },
+    {
+      templateFileName: "SupabaseModelClient.ts.template",
+      outputDir: clientsDir,
+      outputFileName: `${modelName}Client.ts`,
+    },
+  ];
+  if (!addModule) {
+    return baseSpecs;
+  }
+  return [
+    ...baseSpecs,
+    {
+      templateFileName: "ModelModule.ts.template",
+      outputDir,
+      outputFileName: `${modelName}Module.ts`,
+    },
+  ];
+}
+
+/**
+ * Creates model types, parsers, and a client stub for a Supabase table.
+ * Use it, for example, when scaffolding a database-backed model.
+ */
+export function writeSupabaseModelBoilerplate(
+  options: WriteSupabaseModelOptions,
+): void {
   const {
     modelName,
     modelsDirRelative,
@@ -25,54 +82,21 @@ export function writeSupabaseModelBoilerplate(options: {
     addModule,
     templateParams,
   } = options;
-
   const outputDir = path.posix.join(modelsDirRelative, modelName);
-
-  const mainTemplate = addModule
-    ? "SupabaseModel.main.withModule.ts.template"
-    : "SupabaseModel.main.ts.template";
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: mainTemplate,
-    params: templateParams,
+  const files = _buildSupabaseModelFileSpecs({
+    modelName,
     outputDir,
-    outputFileName: `${modelName}.ts`,
+    clientsDir,
+    addModule,
   });
 
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: "SupabaseModel.types.ts.template",
-    params: templateParams,
-    outputDir,
-    outputFileName: `${modelName}.types.ts`,
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: "SupabaseModelParsers.ts.template",
-    params: templateParams,
-    outputDir,
-    outputFileName: `${modelName}Parsers.ts`,
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: "SupabaseModelClient.ts.template",
-    params: templateParams,
-    outputDir: clientsDir,
-    outputFileName: `${modelName}Client.ts`,
-  });
-
-  if (addModule) {
+  files.forEach((fileSpec) => {
     writeFileFromTemplate({
       templateDir: TEMPLATES_DIR,
-      templateFileName: "ModelModule.ts.template",
       params: templateParams,
-      outputDir,
-      outputFileName: `${modelName}Module.ts`,
+      ...fileSpec,
     });
-  }
+  });
 
   Acclimate.log(
     `|green|📦 Created Supabase model at shared/models/${templateParams.MODEL_PATH_FROM_MODELS_ROOT}/`,

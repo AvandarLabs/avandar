@@ -25,7 +25,7 @@ import {
   startParquetCopyBuild,
 } from "@sbfn/open-data/startParquetCopyBuild/startParquetCopyBuild.ts";
 import { object, string } from "zod";
-import { OpenDataAcquisitionFailed } from "$/connectors/open-data/openDataErrors.ts";
+import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import { readOpenDataFreshnessToken } from "$/connectors/open-data/readOpenDataFreshnessToken/readOpenDataFreshnessToken.ts";
 import { DataCatalogListingParsers } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListingParsers.ts";
 import { HttpClientFactory } from "$/utils/HttpClientFactory/HttpClientFactory.ts";
@@ -65,6 +65,40 @@ async function _recordFreshnessCheck(
   }
 }
 
+async function _claimParquetCacheBuild(
+  catalogListingId: string,
+): Promise<string | undefined> {
+  const { data, error } = await SupabaseAdmin.rpc(
+    "rpc_data_catalog_listings__request_parquet_cache",
+    {
+      p_catalog_listing_id: catalogListingId,
+      p_lost_build_after: LOST_BUILD_AFTER,
+    },
+  );
+  if (error) {
+    throw error;
+  }
+  return data ?? undefined;
+}
+
+async function _failParquetCacheBuild(
+  catalogListingId: string,
+  buildId: string,
+  failureCode: string,
+): Promise<void> {
+  const { error } = await SupabaseAdmin.rpc(
+    "rpc_data_catalog_listings__fail_parquet_cache",
+    {
+      p_catalog_listing_id: catalogListingId,
+      p_build_id: buildId,
+      p_failure_code: failureCode,
+    },
+  );
+  if (error) {
+    throw error;
+  }
+}
+
 /**
  * Wires a copy request to its listing's freshness check, the build claim,
  * and the pipeline server. Claims and failures are written with the admin
@@ -87,18 +121,8 @@ function _createParquetCacheDependencies(
     readFreshnessToken: () => {
       return readOpenDataFreshnessToken({ entry, http });
     },
-    claimBuild: async () => {
-      const { data, error } = await SupabaseAdmin.rpc(
-        "rpc_data_catalog_listings__request_parquet_cache",
-        {
-          p_catalog_listing_id: entry.id,
-          p_lost_build_after: LOST_BUILD_AFTER,
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      return data ?? undefined;
+    claimBuild: () => {
+      return _claimParquetCacheBuild(entry.id);
     },
     startBuild: async (buildId) => {
       if (target === undefined) {
@@ -111,18 +135,8 @@ function _createParquetCacheDependencies(
         completeSampleCsv,
       });
     },
-    recordStartFailure: async (buildId, failureCode) => {
-      const { error } = await SupabaseAdmin.rpc(
-        "rpc_data_catalog_listings__fail_parquet_cache",
-        {
-          p_catalog_listing_id: entry.id,
-          p_build_id: buildId,
-          p_failure_code: failureCode,
-        },
-      );
-      if (error) {
-        throw error;
-      }
+    recordStartFailure: (buildId, failureCode) => {
+      return _failParquetCacheBuild(entry.id, buildId, failureCode);
     },
     recordFreshnessCheck: (sourceVersion) => {
       return _recordFreshnessCheck(entry.id, sourceVersion);
@@ -197,7 +211,7 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
       try {
         return await respondWithColumnTypeSample(entry);
       } catch (caught) {
-        if (OpenDataAcquisitionFailed.is(caught)) {
+        if (OpenDataAcquisitionFailedError.is(caught)) {
           return await respondWithSampleFailure({
             catalogListingId: entry.id,
             error: caught,

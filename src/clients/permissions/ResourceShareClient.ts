@@ -145,163 +145,179 @@ async function _insertShare(
   return _mapResourceShareRow(data);
 }
 
+type ShareOpDeps = {
+  dbClient: AvaSupabaseDBClient;
+  baseLogger: ILogger;
+};
+
+async function _getResourceSharingState(
+  { dbClient, baseLogger }: ShareOpDeps,
+  options: {
+    workspaceId: WorkspaceId;
+    resourceType: ResourceType;
+    resourceId: string;
+  },
+): Promise<ResourceSharingState> {
+  const logger = baseLogger.appendName("getResourceSharingState");
+  logger.log("fetch sharing state", options);
+
+  const resourceTable = matchLiteral(options.resourceType, {
+    dashboard: "dashboards",
+    dataset: "datasets",
+    map: "maps",
+  } as const);
+
+  const [{ data: resourceRow }, { data: shareRows }] = await Promise.all([
+    dbClient
+      .from(resourceTable)
+      .select("is_restricted, owner_id")
+      .eq("id", options.resourceId)
+      .eq("workspace_id", options.workspaceId)
+      .single()
+      .throwOnError(),
+    dbClient
+      .from("resource_shares")
+      .select(_SHARE_ROW_PROJECTION)
+      .eq("workspace_id", options.workspaceId)
+      .eq("resource_type", options.resourceType)
+      .eq("resource_id", options.resourceId)
+      .throwOnError(),
+  ]);
+
+  return {
+    isRestricted: resourceRow.is_restricted,
+    ownerId: resourceRow.owner_id,
+    shares: (shareRows ?? []).map(_mapResourceShareRow),
+  };
+}
+
+async function _upsertResourceShare(
+  { dbClient, baseLogger }: ShareOpDeps,
+  options: UpsertShareOptions,
+): Promise<ResourceShareRow> {
+  const logger = baseLogger.appendName("upsertResourceShare");
+  logger.log("upsert share", options);
+
+  if (
+    options.requiresAppAccess === true &&
+    options.principalType !== "user_group"
+  ) {
+    throw new Error("requiresAppAccess applies only to user_group shares.");
+  }
+  if (options.principalType !== "workspace" && !options.principalId) {
+    throw new Error("principalId is required for user and user_group.");
+  }
+
+  const existingId = await _findExistingShareId(dbClient, options);
+  if (existingId) {
+    return _updateShareById(dbClient, existingId, {
+      role: options.role,
+      principalId:
+        options.principalType === "workspace"
+          ? undefined
+          : (options.principalId ?? undefined),
+      requiresAppAccess: options.requiresAppAccess,
+    });
+  }
+  return _insertShare(dbClient, options);
+}
+
+async function _deleteResourceShare(
+  { dbClient, baseLogger }: ShareOpDeps,
+  options: { shareId: string },
+): Promise<void> {
+  const logger = baseLogger.appendName("deleteResourceShare");
+  logger.log("delete share", options);
+  await dbClient
+    .from("resource_shares")
+    .delete()
+    .eq("id", options.shareId)
+    .throwOnError();
+}
+
+async function _setResourceRestricted(
+  { dbClient, baseLogger }: ShareOpDeps,
+  options: {
+    workspaceId: WorkspaceId;
+    resourceType: ResourceType;
+    resourceId: string;
+    isRestricted: boolean;
+  },
+): Promise<void> {
+  const logger = baseLogger.appendName("setResourceRestricted");
+  logger.log("set restricted", options);
+  const resourceTable = matchLiteral(options.resourceType, {
+    dashboard: "dashboards",
+    dataset: "datasets",
+    map: "maps",
+  } as const);
+  await dbClient
+    .from(resourceTable)
+    .update({ is_restricted: options.isRestricted })
+    .eq("id", options.resourceId)
+    .eq("workspace_id", options.workspaceId)
+    .throwOnError();
+}
+
+async function _makeResourcePrivate(
+  { dbClient, baseLogger }: ShareOpDeps,
+  options: Readonly<{ resourceType: ResourceType; resourceId: string }>,
+): Promise<void> {
+  const logger = baseLogger.appendName("makeResourcePrivate");
+  logger.log("make resource private", options);
+  await dbClient
+    .rpc("rpc_resources__make_private", {
+      p_resource_type: options.resourceType,
+      p_resource_id: options.resourceId,
+    })
+    .throwOnError();
+}
+
+function _buildResourceShareMembers(deps: ShareOpDeps) {
+  return {
+    getResourceSharingState: (options: {
+      workspaceId: WorkspaceId;
+      resourceType: ResourceType;
+      resourceId: string;
+    }) => {
+      return _getResourceSharingState(deps, options);
+    },
+    upsertResourceShare: (options: UpsertShareOptions) => {
+      return _upsertResourceShare(deps, options);
+    },
+    deleteResourceShare: (options: { shareId: string }) => {
+      return _deleteResourceShare(deps, options);
+    },
+    setResourceRestricted: (options: {
+      workspaceId: WorkspaceId;
+      resourceType: ResourceType;
+      resourceId: string;
+      isRestricted: boolean;
+    }) => {
+      return _setResourceRestricted(deps, options);
+    },
+    makeResourcePrivate: (
+      options: Readonly<{ resourceType: ResourceType; resourceId: string }>,
+    ) => {
+      return _makeResourcePrivate(deps, options);
+    },
+  };
+}
+
 /**
- * CRUD for `resource_shares` and `is_restricted` on resources.
+ * Creates the client for reading and managing resource shares and restrictions.
+ * Called by `ResourceShareClient` to provide its sharing operations.
  */
-function createResourceShareClient(supabaseClient: AvaSupabaseDBClient) {
+function _createResourceShareClient(supabaseClient: AvaSupabaseDBClient) {
   const baseClient = createServiceClient("ResourceShareClient").mixin(
     withSupabaseClient(supabaseClient),
   );
 
-  const finalClient = withLogger(baseClient, (baseLogger: ILogger) => {
-    const dbClient = baseClient.getDb();
+  return withLogger(baseClient, (baseLogger: ILogger) => {
+    const deps: ShareOpDeps = { dbClient: baseClient.getDb(), baseLogger };
     const newClient = baseClient.mixin(
-      withNewMembers({
-        /**
-         * Loads shares and restriction flag for one resource.
-         */
-        getResourceSharingState: async (options: {
-          workspaceId: WorkspaceId;
-          resourceType: ResourceType;
-          resourceId: string;
-        }): Promise<ResourceSharingState> => {
-          const logger = baseLogger.appendName("getResourceSharingState");
-          logger.log("fetch sharing state", options);
-
-          const resourceTable = matchLiteral(options.resourceType, {
-            dashboard: "dashboards",
-            dataset: "datasets",
-            map: "maps",
-          } as const);
-
-          const [{ data: resourceRow }, { data: shareRows }] =
-            await Promise.all([
-              dbClient
-                .from(resourceTable)
-                .select("is_restricted, owner_id")
-                .eq("id", options.resourceId)
-                .eq("workspace_id", options.workspaceId)
-                .single()
-                .throwOnError(),
-              dbClient
-                .from("resource_shares")
-                .select(_SHARE_ROW_PROJECTION)
-                .eq("workspace_id", options.workspaceId)
-                .eq("resource_type", options.resourceType)
-                .eq("resource_id", options.resourceId)
-                .throwOnError(),
-            ]);
-
-          return {
-            isRestricted: resourceRow.is_restricted,
-            ownerId: resourceRow.owner_id,
-            shares: (shareRows ?? []).map(_mapResourceShareRow),
-          };
-        },
-
-        /**
-         * Upserts one share row (user, user_group, or workspace principal).
-         * Throws if `requiresAppAccess` is true for any principal other than
-         * `user_group` (mirrors the SQL check constraint).
-         */
-        upsertResourceShare: async (
-          options: UpsertShareOptions,
-        ): Promise<ResourceShareRow> => {
-          const logger = baseLogger.appendName("upsertResourceShare");
-          logger.log("upsert share", options);
-
-          if (
-            options.requiresAppAccess === true &&
-            options.principalType !== "user_group"
-          ) {
-            throw new Error(
-              "requiresAppAccess applies only to user_group shares.",
-            );
-          }
-          if (options.principalType !== "workspace" && !options.principalId) {
-            throw new Error("principalId is required for user and user_group.");
-          }
-
-          const existingId = await _findExistingShareId(dbClient, options);
-          if (existingId) {
-            return _updateShareById(dbClient, existingId, {
-              role: options.role,
-              principalId:
-                options.principalType === "workspace"
-                  ? undefined
-                  : (options.principalId ?? undefined),
-              requiresAppAccess: options.requiresAppAccess,
-            });
-          }
-          return _insertShare(dbClient, options);
-        },
-
-        /**
-         * Removes a share by id.
-         */
-        deleteResourceShare: async (options: {
-          shareId: string;
-        }): Promise<void> => {
-          const logger = baseLogger.appendName("deleteResourceShare");
-          logger.log("delete share", options);
-          await dbClient
-            .from("resource_shares")
-            .delete()
-            .eq("id", options.shareId)
-            .throwOnError();
-        },
-
-        /**
-         * Sets `is_restricted` on a dashboard, dataset, or map row.
-         */
-        setResourceRestricted: async (options: {
-          workspaceId: WorkspaceId;
-          resourceType: ResourceType;
-          resourceId: string;
-          isRestricted: boolean;
-        }): Promise<void> => {
-          const logger = baseLogger.appendName("setResourceRestricted");
-          logger.log("set restricted", options);
-          const resourceTable = matchLiteral(options.resourceType, {
-            dashboard: "dashboards",
-            dataset: "datasets",
-            map: "maps",
-          } as const);
-          await dbClient
-            .from(resourceTable)
-            .update({ is_restricted: options.isRestricted })
-            .eq("id", options.resourceId)
-            .eq("workspace_id", options.workspaceId)
-            .throwOnError();
-        },
-
-        /**
-         * Makes a resource private to its owner: clears every non-owner share
-         * and sets `is_restricted`, atomically.
-         *
-         * Owner-only, enforced by the RPC. `workspaceId` is deliberately not a
-         * parameter: the function derives it from the resource row, and a
-         * second client-supplied copy could disagree with it.
-         */
-        makeResourcePrivate: async (
-          options: Readonly<{
-            resourceType: ResourceType;
-            resourceId: string;
-          }>,
-        ): Promise<void> => {
-          const logger = baseLogger.appendName("makeResourcePrivate");
-          logger.log("make resource private", options);
-
-          await dbClient
-            .rpc("rpc_resources__make_private", {
-              p_resource_type: options.resourceType,
-              p_resource_id: options.resourceId,
-            })
-            .throwOnError();
-        },
-      }),
+      withNewMembers(_buildResourceShareMembers(deps)),
     );
-
     return withQueryHooks(newClient, {
       queryFns: ["getResourceSharingState"],
       mutationFns: [
@@ -312,8 +328,6 @@ function createResourceShareClient(supabaseClient: AvaSupabaseDBClient) {
       ],
     });
   });
-
-  return finalClient;
 }
 
-export const ResourceShareClient = createResourceShareClient(AvaSupabase.db());
+export const ResourceShareClient = _createResourceShareClient(AvaSupabase.db());

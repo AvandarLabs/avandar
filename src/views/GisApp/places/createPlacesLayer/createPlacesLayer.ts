@@ -5,6 +5,29 @@ import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/wi
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
+function _getSortedDatasetQueryColumns(
+  datasetId: Dataset.Id,
+  datasetColumns: readonly DatasetColumn.T[],
+): QueryColumn.T[] {
+  return datasetColumns
+    .filter((column) => {
+      return column.datasetId === datasetId;
+    })
+    .sort((left, right) => {
+      return left.columnIdx - right.columnIdx;
+    })
+    .map(QueryColumn.makeFromDatasetColumn);
+}
+
+function _findDerivedColumn(
+  columns: readonly QueryColumn.T[],
+  name: string,
+): QueryColumn.T | undefined {
+  return columns.find((column) => {
+    return QueryColumn.getDerivedColumnName(column) === name;
+  });
+}
+
 /**
  * A point layer showing a places dataset: bound by `latitude` and
  * `longitude`, every column but the internal `place_id` in its popup, and
@@ -17,21 +40,12 @@ export function createPlacesLayer(
     datasetColumns: readonly DatasetColumn.T[];
   }>,
 ): MapLayer.T {
-  const columns = options.datasetColumns
-    .filter((column) => {
-      return column.datasetId === options.dataset.id;
-    })
-    .sort((left, right) => {
-      return left.columnIdx - right.columnIdx;
-    })
-    .map(QueryColumn.makeFromDatasetColumn);
-  const findColumn = (name: string): QueryColumn.T | undefined => {
-    return columns.find((column) => {
-      return QueryColumn.getDerivedColumnName(column) === name;
-    });
-  };
-  const latitude = findColumn("latitude");
-  const longitude = findColumn("longitude");
+  const columns = _getSortedDatasetQueryColumns(
+    options.dataset.id,
+    options.datasetColumns,
+  );
+  const latitude = _findDerivedColumn(columns, "latitude");
+  const longitude = _findDerivedColumn(columns, "longitude");
   if (!latitude || !longitude) {
     throw new Error(
       `Dataset '${options.dataset.id}' has no latitude and longitude columns.`,
@@ -57,7 +71,7 @@ export function createPlacesLayer(
       return QueryColumn.getDerivedColumnName(column) !== PLACE_ID_COLUMN_NAME;
     }),
   });
-  const startsAt = findColumn("starts_at");
+  const startsAt = _findDerivedColumn(columns, "starts_at");
   return startsAt
     ? MapLayerUpdates.withTimeColumn({ layer: withPopup, column: startsAt })
     : withPopup;

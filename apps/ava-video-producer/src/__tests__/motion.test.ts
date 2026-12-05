@@ -41,7 +41,9 @@ test("loop motion is bounded, periodic, and deterministic under out-of-order see
 
 test("loop envelopes preserve a full reading hold and meet the same boundary ground", () => {
   MotionLoopAssertions.assertEnvelopeBoundary();
-  for (let frame = 0; frame < 180; frame++) {
+  Array.from({ length: 180 }, (_, frame) => {
+    return frame;
+  }).forEach((frame) => {
     const opacity = Motion.loopEnvelope({
       frame,
       duration: 180,
@@ -53,7 +55,7 @@ test("loop envelopes preserve a full reading hold and meet the same boundary gro
     if (frame >= 12 && frame <= 167) {
       assert.equal(opacity, 1);
     }
-  }
+  });
   assert.ok(
     Motion.loopEnvelope({
       frame: 1,
@@ -268,4 +270,70 @@ test("film periodic helpers preserve negative offsets and exact loop endpoints",
     assert.equal(easing(2), 1);
     assert.ok(Math.abs(easing(0.25) - 0.25) < 1e-6);
   });
+});
+
+test("positional compatibility calls dispatch through the current Motion method", async () => {
+  const vocabulary = await import("../motion");
+  const originalMix = vocabulary.Motion.mix;
+  try {
+    vocabulary.Motion.mix = ({ t, from, to }) => {
+      return (from + to) * t + 100;
+    };
+    assert.equal(vocabulary.mix(0.5, 10, 30), 120);
+  } finally {
+    vocabulary.Motion.mix = originalMix;
+  }
+});
+
+test("Motion.pop reads config fields before boundary early returns", () => {
+  let massReads = 0;
+  const config = {
+    get mass(): number {
+      massReads += 1;
+      return 1;
+    },
+  };
+  assert.equal(Motion.pop({ frame: 0, at: 10, config }), 0);
+  assert.equal(massReads, 1);
+  assert.equal(Motion.pop({ frame: 50, at: 10, config }), 1);
+  assert.equal(massReads, 2);
+});
+
+test("Motion.wave forwards explicit defaulted offset to Motion.loopPhase", () => {
+  const originalLoopPhase = Motion.loopPhase;
+  const seenCalls: Array<Record<string, unknown>> = [];
+  try {
+    Motion.loopPhase = (options) => {
+      seenCalls.push({ ...options });
+      return originalLoopPhase(options);
+    };
+    assert.equal(Motion.wave({ frame: 90, period: 180 }), 1);
+    assert.deepEqual(seenCalls, [{ frame: 90, period: 180, offset: 0 }]);
+  } finally {
+    Motion.loopPhase = originalLoopPhase;
+  }
+});
+
+test("Motion.loopEnvelope reads EASE.inOut separately for fadeIn and fadeOut", () => {
+  const originalRamp = Motion.ramp;
+  const originalInOut = EASE.inOut;
+  const mutableEase = EASE as { inOut: typeof EASE.inOut };
+  const replacementEasing = (progress: number) => {
+    return progress;
+  };
+  const seenOriginalEasing: boolean[] = [];
+  try {
+    Motion.ramp = (options) => {
+      seenOriginalEasing.push(options.easing === originalInOut);
+      if (seenOriginalEasing.length === 1) {
+        mutableEase.inOut = replacementEasing;
+      }
+      return originalRamp(options);
+    };
+    Motion.loopEnvelope({ frame: 20, duration: 60, fadeFrames: 10 });
+    assert.deepEqual(seenOriginalEasing, [true, false]);
+  } finally {
+    Motion.ramp = originalRamp;
+    mutableEase.inOut = originalInOut;
+  }
 });

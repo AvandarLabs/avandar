@@ -1,4 +1,4 @@
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import { synchronizeUiVizType } from "./synchronizeUiVizType";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -45,6 +45,73 @@ function _getEmptyConfigVizType(
     : vizType;
 }
 
+type ColumnIdProps = Extract<DataVizPBlockProps, { columnBindingVersion: 1 }>;
+
+function _buildDefaultColumnIdProps(
+  columnIdProps: Partial<ColumnIdProps>,
+  blockId: string,
+): ColumnIdProps {
+  return {
+    columnBindingVersion: 1,
+    columnBindings: columnIdProps.columnBindings ?? {
+      version: 1,
+      scopeKey: blockId,
+      sqlKey: "",
+      columns: [],
+    },
+    globalFilterTargets: columnIdProps.globalFilterTargets ?? {},
+    nlQuery: columnIdProps.nlQuery ?? DEFAULT_NL_QUERY,
+    vizType: columnIdProps.vizType ?? DEFAULT_VIZ_TYPE,
+    vizConfig:
+      columnIdProps.vizConfig ??
+      AvaVizConfigs.makeEmptyConfig(
+        _getEmptyConfigVizType(columnIdProps.vizType),
+      ),
+    globalFilterSubscription:
+      columnIdProps.globalFilterSubscription ??
+      DataVizFilters.defaultGlobalFilterSubscription,
+    localFilters: columnIdProps.localFilters ?? [],
+  };
+}
+
+function _applyVizTypeSwitch({
+  nextProps,
+  blockId,
+  vizConfigMemory,
+}: {
+  nextProps: ColumnIdProps;
+  blockId: string;
+  vizConfigMemory: DataVizConfigMemory;
+}): { props: DataVizPBlockProps; vizConfigMemory: DataVizConfigMemory } {
+  const outgoingVizConfig = nextProps.vizConfig;
+  const blockVizConfigMemory = vizConfigMemory[blockId] ?? {};
+  const targetType = nextProps.vizType as AvaVizConfig.BuiltInType;
+  const rememberedVizConfig = blockVizConfigMemory[targetType];
+
+  // A remembered config can name columns the current query no longer returns.
+  // `DataVizPBlock` runs `AvaVizConfigs.hydrateFromQueryResult` on every
+  // render, so it is reconciled there where result columns are available.
+  nextProps.vizConfig =
+    rememberedVizConfig ??
+    AvaVizConfigs.convertVizConfig(outgoingVizConfig, targetType);
+
+  // TypeScript widens the computed union key to `string` and so cannot see
+  // that the outgoing config lands under its own `vizType`. The key is taken
+  // from the value itself, so the correlation holds by construction.
+  const nextBlockVizConfigMemory = {
+    ...blockVizConfigMemory,
+    [outgoingVizConfig.vizType]: outgoingVizConfig,
+  } as Partial<AvaVizConfig.Registry>;
+
+  return {
+    props: nextProps,
+    vizConfigMemory: {
+      ...vizConfigMemory,
+      [blockId]: nextBlockVizConfigMemory,
+    },
+  };
+}
+
 /**
  * Creates synchronized DataViz block props and type-specific config memory
  * from the current props. Returns defaults for incomplete saved blocks and
@@ -66,40 +133,13 @@ export function makeDataVizPBlockStateFromProps(options: {
   if (trigger === "load") {
     return { props: props as DataVizPBlockProps, vizConfigMemory };
   }
-
   if (props.columnBindingVersion === 0) {
-    return synchronizeUiVizType({
-      props,
-      changed,
-      blockId,
-      vizConfigMemory,
-    });
+    return synchronizeUiVizType({ props, changed, blockId, vizConfigMemory });
   }
-  const columnIdProps = props as Partial<
-    Extract<DataVizPBlockProps, { columnBindingVersion: 1 }>
-  >;
-  const nextProps: Extract<DataVizPBlockProps, { columnBindingVersion: 1 }> = {
-    columnBindingVersion: 1,
-    columnBindings: columnIdProps.columnBindings ?? {
-      version: 1,
-      scopeKey: blockId,
-      sqlKey: "",
-      columns: [],
-    },
-    globalFilterTargets: columnIdProps.globalFilterTargets ?? {},
-    nlQuery: columnIdProps.nlQuery ?? DEFAULT_NL_QUERY,
-    vizType: columnIdProps.vizType ?? DEFAULT_VIZ_TYPE,
-    vizConfig:
-      columnIdProps.vizConfig ??
-      AvaVizConfigs.makeEmptyConfig(
-        _getEmptyConfigVizType(columnIdProps.vizType),
-      ),
-    globalFilterSubscription:
-      columnIdProps.globalFilterSubscription ??
-      DataVizFilters.defaultGlobalFilterSubscription,
-    localFilters: columnIdProps.localFilters ?? [],
-  };
-
+  const nextProps = _buildDefaultColumnIdProps(
+    props as Partial<ColumnIdProps>,
+    blockId,
+  );
   // Converting needs a built-in target. A plugin chart's config is built from
   // its manifest, so a bare "plugin" type leaves the config as it is.
   if (
@@ -107,38 +147,10 @@ export function makeDataVizPBlockStateFromProps(options: {
     nextProps.vizType !== "plugin" &&
     nextProps.vizConfig.vizType !== nextProps.vizType
   ) {
-    const outgoingVizConfig = nextProps.vizConfig;
-    const blockVizConfigMemory = vizConfigMemory[blockId] ?? {};
-    const rememberedVizConfig = blockVizConfigMemory[nextProps.vizType];
-
-    // A remembered config can name columns the current query no longer
-    // returns. `DataVizPBlock` runs `AvaVizConfigs.hydrateFromQueryResult` on
-    // every render, so it is reconciled there rather than here, where the
-    // result columns are not available.
-    nextProps.vizConfig =
-      rememberedVizConfig ??
-      AvaVizConfigs.convertVizConfig(outgoingVizConfig, nextProps.vizType);
-
-    // TypeScript widens the computed union key to `string` and so cannot see
-    // that the outgoing config lands under its own `vizType`. The key is taken
-    // from the value itself, so the correlation holds by construction.
-    const nextBlockVizConfigMemory = {
-      ...blockVizConfigMemory,
-      [outgoingVizConfig.vizType]: outgoingVizConfig,
-    } as Partial<AvaVizConfig.Registry>;
-
-    return {
-      props: nextProps,
-      vizConfigMemory: {
-        ...vizConfigMemory,
-        [blockId]: nextBlockVizConfigMemory,
-      },
-    };
+    return _applyVizTypeSwitch({ nextProps, blockId, vizConfigMemory });
   }
-
   if (changed.vizConfig && nextProps.vizConfig.vizType !== nextProps.vizType) {
     nextProps.vizType = nextProps.vizConfig.vizType;
   }
-
   return { props: nextProps, vizConfigMemory };
 }

@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * source of truth.
  */
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { INITIAL_DATA_EXPLORER_STATE } from "../DataExplorerAppState.types";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -44,10 +44,13 @@ function syncVizFromQueryResultReducer(
   state: DataExplorerAppState,
   columns: readonly QueryResult.ColumnWithId[],
 ): DataExplorerAppState {
-  const next = AvaVizConfigs.hydrateFromQueryResult(state.vizConfig, columns);
+  const nextVizConfig = AvaVizConfigs.hydrateFromQueryResult(
+    state.vizConfig,
+    columns,
+  );
   return {
     ...state,
-    vizConfig: next,
+    vizConfig: nextVizConfig,
     lastResultColumns: columns,
   };
 }
@@ -133,8 +136,8 @@ describe("Data Explorer state sync", () => {
       { id: "count" as QueryColumn.Id, name: "count", dataType: "bigint" },
     ]);
 
-    const next = syncVizFromQueryResultReducer(startingState, columns);
-    expect(next.lastResultColumns).toEqual(columns);
+    const nextState = syncVizFromQueryResultReducer(startingState, columns);
+    expect(nextState.lastResultColumns).toEqual(columns);
   });
 
   it("preserves bound IDs without case-insensitive name fallback", () => {

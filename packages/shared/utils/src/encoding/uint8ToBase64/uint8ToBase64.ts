@@ -9,10 +9,11 @@ export function uint8ToBase64(bytes: Uint8Array): string {
   // Encode in chunks so a large input does not overflow the argument limit of
   // `String.fromCharCode(...spread)`. `btoa` takes the byte-valued chars.
   const CHUNK_SIZE = 0x8000;
-  let binary = "";
-  for (let offset = 0; offset < bytes.byteLength; offset += CHUNK_SIZE) {
+  const numChunks = Math.ceil(bytes.byteLength / CHUNK_SIZE);
+  const binary = Array.from({ length: numChunks }, (_, idx) => {
+    const offset = idx * CHUNK_SIZE;
     const chunk = bytes.subarray(offset, offset + CHUNK_SIZE);
-    binary += String.fromCharCode(...chunk);
-  }
+    return String.fromCharCode(...chunk);
+  }).join("");
   return btoa(binary);
 }

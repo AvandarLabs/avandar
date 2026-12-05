@@ -1,9 +1,9 @@
 import { noop, prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import css from "@/views/GisApp/panels/LayerPanel/LayerList/LayerList.module.css";
 import { makeLayerPanelItemsFromRows } from "@/views/GisApp/panels/LayerPanel/LayerList/makeLayerPanelItemsFromRows";
 import { OrderedLayerRows } from "@/views/GisApp/panels/LayerPanel/LayerList/OrderedLayerRows";
+import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { ReactNode } from "react";
@@ -34,25 +34,8 @@ function _noopMove(_offset: -1 | 1): void {
 }
 
 /** Renders the ordered layer rows and connects pointer and keyboard reorder. */
-export function LayerList({
-  rows,
-  viewStates,
-  selectedLayerId,
-  annotations,
-  annotationsZIndex,
-  isAnnotationRowSelected = false,
-  onStackOrderChange,
-  onSelectLayer,
-  onSelectAnnotationRow = noop,
-  onToggleLayerVisible,
-  onToggleAnnotationsVisible = noop,
-  onMoveAnnotationsByOffset = _noopMove,
-  onRenameLayer,
-  onDuplicateLayer,
-  onZoomToLayer,
-  onDeleteLayer,
-  onOpenFeatureList,
-}: Props): ReactNode {
+export function LayerList(props: Readonly<Props>): ReactNode {
+  const { rows, annotations, annotationsZIndex, ...rest } = props;
   const { t } = useLingui();
   const rowIds = rows.map(prop("id"));
   const items = makeLayerPanelItemsFromRows({
@@ -65,23 +48,14 @@ export function LayerList({
   }
   return (
     <OrderedLayerRows
+      {...rest}
       items={items}
       rowIds={rowIds}
-      viewStates={viewStates}
-      selectedLayerId={selectedLayerId}
       annotations={annotations}
-      isAnnotationRowSelected={isAnnotationRowSelected}
-      onStackOrderChange={onStackOrderChange}
-      onSelectLayer={onSelectLayer}
-      onSelectAnnotationRow={onSelectAnnotationRow}
-      onToggleLayerVisible={onToggleLayerVisible}
-      onToggleAnnotationsVisible={onToggleAnnotationsVisible}
-      onMoveAnnotationsByOffset={onMoveAnnotationsByOffset}
-      onRenameLayer={onRenameLayer}
-      onDuplicateLayer={onDuplicateLayer}
-      onZoomToLayer={onZoomToLayer}
-      onDeleteLayer={onDeleteLayer}
-      onOpenFeatureList={onOpenFeatureList}
+      isAnnotationRowSelected={rest.isAnnotationRowSelected ?? false}
+      onSelectAnnotationRow={rest.onSelectAnnotationRow ?? noop}
+      onToggleAnnotationsVisible={rest.onToggleAnnotationsVisible ?? noop}
+      onMoveAnnotationsByOffset={rest.onMoveAnnotationsByOffset ?? _noopMove}
     />
   );
 }

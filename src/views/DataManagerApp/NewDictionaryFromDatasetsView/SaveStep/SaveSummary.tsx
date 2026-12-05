@@ -13,13 +13,10 @@ type Props = {
   learnedFromNames: readonly string[];
 };
 
-/** What the new dictionary will hold, and where it was learned from. */
-export function SaveSummary({
-  draft,
-  proposal,
-  labels,
-  learnedFromNames,
-}: Readonly<Props>): ReactNode {
+function useSaveSummaryFacts(
+  props: Readonly<Props>,
+): Array<{ label: string; value: string }> {
+  const { draft, proposal, labels, learnedFromNames } = props;
   const { t, i18n } = useLingui();
   const { codeLists } = useMemo(() => {
     return DictionaryProposal.getCodings(proposal);
@@ -33,7 +30,7 @@ export function SaveSummary({
   ).valueCount;
   const mappedText = i18n.number(valueCount - unlabeledCount);
   const valueText = i18n.number(valueCount);
-  const facts = [
+  return [
     { label: t`Entries`, value: i18n.number(draft.entries.length) },
     { label: t`Code lists`, value: i18n.number(draft.codeLists.length) },
     { label: t`Values mapped`, value: t`${mappedText} of ${valueText}` },
@@ -44,6 +41,12 @@ export function SaveSummary({
       ),
     },
   ];
+}
+
+/** What the new dictionary will hold, and where it was learned from. */
+export function SaveSummary(props: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const facts = useSaveSummaryFacts(props);
 
   return (
     <AppViewSection title={t`What you're saving`}>

@@ -1,4 +1,3 @@
-import { DefaultError, QueryClient, QueryKey } from "@query-hooks/core.types";
 import type {
   CrudModelSpec,
   ModelCrudClient,
@@ -9,6 +8,11 @@ import type {
   AnyFunctionWithReturn,
   AnyFunctionWithSignature,
 } from "@avandar/utils";
+import type {
+  DefaultError,
+  QueryClient,
+  QueryKey,
+} from "@query-hooks/core.types";
 import type {
   UseMutationOptions,
   UseMutationResultTuple,
@@ -25,14 +29,13 @@ import type { ConditionalKeys, Simplify } from "type-fest";
  * `useQuery` or `useMutation` hooks.
  */
 export type FnNameReturningPromise<T extends object> = Extract<
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches every one-argument async function; parameters are contravariant */
   ConditionalKeys<T, AnyFunctionWithSignature<[any], Promise<any>>>,
   string
 >;
 
-/**
- * Get the first parameter of a function's array of parameters.
- */
+/** Get the first parameter of a function's array of parameters. */
 export type ClientFnFirstParameter<
   Client extends ServiceClient,
   FnName extends keyof Client,
@@ -133,7 +136,8 @@ export type QueryKeysRecord<
   QueryFnName extends FnNameReturningPromise<Client>,
 > = {
   [QName in QueryFnName]: Client[QName] extends AnyFunctionWithReturn<
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Matches a client function whatever type its promise resolves to */
     Promise<any>
   >
     ? ClientQueryKeyBuilderFn<Client, QName>

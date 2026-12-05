@@ -16,6 +16,8 @@
   before building or restyling any app view.
 - How to write a bundled plugin (manifest, `when`, the `avandar` API, import
   rules): `docs/plugin-authoring.md`.
+- What a lint diagnostic means and how to repair it, including built-in codes
+  such as `eslint(max-lines)`: `packages/lint/docs/rules/README.md`.
 - If Context7 MCP is configured, use it to reference the most up-to-date
   documentation of any library when you need it.
 

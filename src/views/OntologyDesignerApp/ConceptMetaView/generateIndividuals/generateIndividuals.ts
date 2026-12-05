@@ -1,19 +1,5 @@
-import {
-  assertIsDefined,
-  hasDefinedProps,
-  isDefined,
-  makeBucketRecord,
-  makeMap,
-  makeObject,
-  objectValuesMap,
-  prop,
-  propEq,
-  sqlTemplate,
-  where,
-} from "@avandar/utils";
+import { hasDefinedProps, makeMap, sqlTemplate, where } from "@avandar/utils";
 import { t } from "@lingui/core/macro";
-import { Concept } from "$/models/ontology/Concept/Concept";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { getStagingIndividualsTableName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { IndividualClient } from "@/clients/ontology/IndividualClient";
@@ -26,15 +12,12 @@ import {
   getNewlyStaleIndividuals,
   makeBulkInsertRowsFromUpsertRows,
 } from "@/views/OntologyDesignerApp/ConceptMetaView/generateIndividuals/diffStagedIndividualsHelpers/diffStagedIndividualsHelpers";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumnRead } from "$/models/datasets/DatasetColumn/DatasetColumn.types";
+import { resolveIndividualSourceMappings } from "./resolveIndividualSourceMappings";
 import type { AttributeMapping } from "$/models/ontology/AttributeMapping/AttributeMapping.types";
-import type {
-  DatasetColumnMapping,
-  DatasetColumnMappingId,
-} from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping.types";
+import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { BuildableConcept } from "$/models/ontology/Concept/Concept.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { IndividualSourceMappings } from "./resolveIndividualSourceMappings";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   ExistingIndividual,
@@ -91,11 +74,7 @@ async function _getExistingIndividualsByExternalId(
   });
 }
 
-/**
- * Diffs one staged page against the concept's existing individuals, upserting
- * only the rows that changed, and reports this page's progress.
- */
-async function _diffAndUpsertPage(options: {
+type DiffAndUpsertPageOptions = {
   stagedRows: readonly StagedIndividualRow[];
   existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
   externalIdsSeenInSync: Set<string>;
@@ -105,40 +84,16 @@ async function _diffAndUpsertPage(options: {
   conceptName: string;
   pageNum: number;
   totalPages: number;
-}): Promise<void> {
-  const {
-    stagedRows,
-    existingByExternalId,
-    externalIdsSeenInSync,
-    workspaceId,
-    conceptId,
-    jobId,
-    conceptName,
-    pageNum,
-    totalPages,
-  } = options;
+};
 
-  JobProgressStore.updateJob(jobId, {
-    status: "determinate",
-    label: t`Refreshing ${conceptName} records…`,
-    current: pageNum + 1,
-    total: totalPages,
-  });
-
-  const diffResult = diffStagedIndividualsPage({
-    stagedRows,
-    existingByExternalId,
-    workspaceId,
-    conceptId,
-  });
-  diffResult.matchedExternalIds.forEach((externalId) => {
-    externalIdsSeenInSync.add(externalId);
-  });
-  if (diffResult.rowsToWrite.length === 0) {
+async function _upsertIndividualRows(
+  rowsToWrite: Parameters<typeof makeBulkInsertRowsFromUpsertRows>[0],
+): Promise<void> {
+  if (rowsToWrite.length === 0) {
     return;
   }
   await IndividualClient.crudFunctions.bulkInsert({
-    data: makeBulkInsertRowsFromUpsertRows(diffResult.rowsToWrite),
+    data: makeBulkInsertRowsFromUpsertRows(rowsToWrite),
     upsert: true,
     onConflict: {
       columnNames: ["external_id", "concept_id"],
@@ -149,137 +104,47 @@ async function _diffAndUpsertPage(options: {
 }
 
 /**
- * The dataset-column mapping lookups needed to build the staging SQL: which
- * mappings identify an individual, which one supplies its label, and the
- * dataset columns and column lists each of those mappings resolves to.
+ * Diffs one staged page against the concept's existing individuals, upserting
+ * only the rows that changed, and reports this page's progress.
  */
-type IndividualSourceMappings = {
-  identifierMappings: DatasetColumnMapping[];
-  labelMapping: DatasetColumnMapping;
-  titleColumn: DatasetColumnRead;
-  titleDatasetPrimaryKeyColumn: DatasetColumnRead;
-  mappingColumnsLookup: Record<DatasetColumnMappingId, DatasetColumnRead>;
-  neededColumnsByDatasetId: Record<Dataset.Id, string[]>;
-};
-
-/**
- * Resolves a concept's identifier and label attributes down to the dataset
- * columns they map to, returning everything the staging SQL needs to select
- * external ids and names from those columns.
- */
-async function _resolveIndividualSourceMappings(
-  concept: BuildableConcept,
-): Promise<IndividualSourceMappings> {
-  const entConfig = Concept.bind(concept);
-
-  const identifierAttributes = entConfig.getIdentifierAttributes();
-  const labelAttribute = entConfig.getLabelAttribute();
-  const allAttributes = [...identifierAttributes, labelAttribute];
-
-  const datasetColumnMappings = allAttributes
-    .map((attribute) => {
-      return attribute.mapping.type === "dataset_column"
-        ? attribute.mapping
-        : undefined;
-    })
-    .filter(isDefined);
-
-  // get all columns that we need to extract values from
-  const sourceDatasetColumns = await DatasetColumnClient.getAll(
-    where("id", "in", datasetColumnMappings.map(prop("datasetColumnId"))),
-  );
-  const columnsById = makeObject(sourceDatasetColumns, { key: "id" });
-
-  // map each mapping to its column and table name
-  const mappingColumnsLookup = makeObject(datasetColumnMappings, {
-    key: "id",
-    valueFn: (mapping) => {
-      const column = columnsById[mapping.datasetColumnId];
-      assertIsDefined(
-        column,
-        `Could not find column "${mapping.datasetColumnId}"`,
-      );
-      return column;
-    },
+async function _diffAndUpsertPage(
+  options: DiffAndUpsertPageOptions,
+): Promise<void> {
+  const { conceptName } = options;
+  JobProgressStore.updateJob(options.jobId, {
+    status: "determinate",
+    label: t`Refreshing ${conceptName} records…`,
+    current: options.pageNum + 1,
+    total: options.totalPages,
   });
 
-  // Get the dataset columns to use for external IDs and the individual title
-  const identifierMappings = datasetColumnMappings.filter((mapping) => {
-    return identifierAttributes.some(propEq("id", mapping.conceptAttributeId));
+  const diffResult = diffStagedIndividualsPage({
+    stagedRows: options.stagedRows,
+    existingByExternalId: options.existingByExternalId,
+    workspaceId: options.workspaceId,
+    conceptId: options.conceptId,
   });
-  const labelMapping = datasetColumnMappings.find((mapping) => {
-    return mapping.conceptAttributeId === labelAttribute.id;
-  })!;
-  // The label names each record with one value, so its mapping must name the
-  // rule that picks it.
-  if (labelMapping.valuePickerRuleType === undefined) {
-    throw new Error(
-      `Label attribute '${labelAttribute.name}' (${labelAttribute.id}) keeps ` +
-        `one value, but its mapping names no value rule.`,
-    );
-  }
-  const identifierMappingsByDatasetId = makeObject(identifierMappings, {
-    key: "datasetId",
+  diffResult.matchedExternalIds.forEach((externalId) => {
+    options.externalIdsSeenInSync.add(externalId);
   });
-  const titleColumn = mappingColumnsLookup[labelMapping.id]!;
-  const titleDatasetPrimaryKeyColumn =
-    mappingColumnsLookup[
-      identifierMappingsByDatasetId[titleColumn.datasetId]!.id
-    ]!;
-
-  const neededColumnsByDatasetId = objectValuesMap(
-    makeBucketRecord(
-      datasetColumnMappings.map((mapping) => {
-        return mappingColumnsLookup[mapping.id]!;
-      }),
-      { key: "datasetId" },
-    ),
-    (columns) => {
-      return columns.map(prop("name"));
-    },
-  );
-
-  return {
-    identifierMappings,
-    labelMapping,
-    titleColumn,
-    titleDatasetPrimaryKeyColumn,
-    mappingColumnsLookup,
-    neededColumnsByDatasetId,
-  };
+  await _upsertIndividualRows(diffResult.rowsToWrite);
 }
 
-/**
- * Builds and runs the `CREATE TABLE AS SELECT` that stages a concept's
- * individuals into DuckDB under `stagingTableName`, keyed by external id with
- * one resolved name column.
- */
-async function _stageIndividuals(options: {
-  workspaceId: Workspace.Id;
-  stagingTableName: string;
-  mappings: IndividualSourceMappings;
-}): Promise<void> {
-  const { workspaceId, stagingTableName, mappings } = options;
-  const {
-    identifierMappings,
-    labelMapping,
-    titleColumn,
-    titleDatasetPrimaryKeyColumn,
-    mappingColumnsLookup,
-    neededColumnsByDatasetId,
-  } = mappings;
+function _buildExternalIdSelectors(mappings: IndividualSourceMappings): string {
+  return mappings.identifierMappings
+    .map((mapping) => {
+      const column = mappings.mappingColumnsLookup[mapping.id]!;
+      return `SELECT "${column.name}" AS external_id FROM "${column.datasetId}"`;
+    })
+    .join(" UNION ALL ");
+}
 
-  // Spelling out the columns is what keeps this from downloading whole
-  // datasets. The statement below is a `CREATE TABLE AS SELECT`, and column
-  // inference reads a top-level select list, which that shape does not have,
-  // so every relation it names would otherwise be acquired as `"all"`.
-  // Generating individuals reads exactly two columns per contributing dataset:
-  // the identifier the spine is keyed by, and the label the title is picked
-  // from. The staged table itself carries only `external_id` and `name`;
-  // every other column the diff needs (workspace_id, concept_id) is already a
-  // plain JS value and does not need a DuckDB round-trip.
-  await WorkspaceQuerySession.runQuery({
-    rawSql: sqlTemplate(`
+function _buildStageIndividualsSql(
+  stagingTableName: string,
+  mappings: IndividualSourceMappings,
+): string {
+  const { labelMapping, titleColumn, titleDatasetPrimaryKeyColumn } = mappings;
+  return sqlTemplate(`
       DROP TABLE IF EXISTS "$stagingTableName$";
 
       CREATE TABLE "$stagingTableName$" AS (
@@ -298,39 +163,96 @@ async function _stageIndividuals(options: {
         FROM external_ids
       );
     `).parse({
-      stagingTableName,
-      externalIdSelectors: identifierMappings
-        .map((mapping) => {
-          const column = mappingColumnsLookup[mapping.id]!;
-          return `SELECT "${column.name}" AS external_id FROM "${column.datasetId}"`;
-        })
-        .join(" UNION ALL "),
-      titleSelector: buildAttributeValueSql({
-        selectColumnName: titleColumn.name,
-        primaryKeyColumnName: titleDatasetPrimaryKeyColumn.name,
-        datasetId: titleColumn.datasetId,
-        columnDataType: titleColumn.dataType,
-        valuePickerRuleType: labelMapping.valuePickerRuleType,
-        valueShape: "single",
-        outputColumnName: "name",
-        externalIdsTable: "external_ids",
-        externalIdColumn: "external_id",
-      }),
+    stagingTableName,
+    externalIdSelectors: _buildExternalIdSelectors(mappings),
+    titleSelector: buildAttributeValueSql({
+      selectColumnName: titleColumn.name,
+      primaryKeyColumnName: titleDatasetPrimaryKeyColumn.name,
+      datasetId: titleColumn.datasetId,
+      columnDataType: titleColumn.dataType,
+      valuePickerRuleType: labelMapping.valuePickerRuleType,
+      valueShape: "single",
+      outputColumnName: "name",
+      externalIdsTable: "external_ids",
+      externalIdColumn: "external_id",
     }),
+  });
+}
+
+/**
+ * Builds and runs the `CREATE TABLE AS SELECT` that stages a concept's
+ * individuals into DuckDB under `stagingTableName`, keyed by external id with
+ * one resolved name column.
+ */
+async function _stageIndividuals(options: {
+  workspaceId: Workspace.Id;
+  stagingTableName: string;
+  mappings: IndividualSourceMappings;
+}): Promise<void> {
+  const { workspaceId, stagingTableName, mappings } = options;
+
+  // Spelling out the columns is what keeps this from downloading whole
+  // datasets. The statement below is a `CREATE TABLE AS SELECT`, and column
+  // inference reads a top-level select list, which that shape does not have,
+  // so every relation it names would otherwise be acquired as `"all"`.
+  // Generating individuals reads exactly two columns per contributing dataset:
+  // the identifier the spine is keyed by, and the label the title is picked
+  // from. The staged table itself carries only `external_id` and `name`;
+  // every other column the diff needs (workspace_id, concept_id) is already a
+  // plain JS value and does not need a DuckDB round-trip.
+  await WorkspaceQuerySession.runQuery({
+    rawSql: _buildStageIndividualsSql(stagingTableName, mappings),
     workspaceId,
-    neededColumnsByDatasetId,
+    neededColumnsByDatasetId: mappings.neededColumnsByDatasetId,
   });
   Logger.log("Successfully generated all individuals. Starting diff/upsert...");
 }
 
+async function _syncStagedTable(options: {
+  concept: BuildableConcept;
+  jobId: JobId;
+  stagingTableName: string;
+  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
+}): Promise<void> {
+  const { concept, jobId, stagingTableName, existingByExternalId } = options;
+  const externalIdsSeenInSync = new Set<string>();
+  const jobSummary = await DuckDbClient.forEachQueryPage<StagedIndividualRow>({
+    query: { tableName: stagingTableName, castTimestampsToISO: true },
+    callback: async (page) => {
+      await _diffAndUpsertPage({
+        stagedRows: page.data,
+        existingByExternalId,
+        externalIdsSeenInSync,
+        workspaceId: concept.workspaceId,
+        conceptId: concept.id,
+        jobId,
+        conceptName: concept.name,
+        pageNum: page.pageNum,
+        totalPages: page.totalPages,
+      });
+    },
+  });
+  Logger.log(`Finished upserting all pages`, jobSummary);
+
+  const staleRows = getNewlyStaleIndividuals({
+    existingByExternalId,
+    externalIdsSeenInSync,
+    workspaceId: concept.workspaceId,
+    conceptId: concept.id,
+    nowIso: new Date().toISOString(),
+  });
+  await _upsertIndividualRows(staleRows);
+}
+
 /**
- * Runs the sync for one concept once its progress job already exists.
+ * Synchronizes individuals for a concept using an existing progress job.
+ * Called by `generateIndividuals`, resolving when the sync is complete.
  */
 async function _runGenerateIndividuals(
   concept: BuildableConcept,
   jobId: JobId,
 ): Promise<void> {
-  const mappings = await _resolveIndividualSourceMappings(concept);
+  const mappings = await resolveIndividualSourceMappings(concept);
 
   // Read every existing individual for this concept before touching DuckDB,
   // so a failure here never creates a staging table that then needs cleanup.
@@ -349,48 +271,13 @@ async function _runGenerateIndividuals(
     mappings,
   });
 
-  const externalIdsSeenInSync = new Set<string>();
-
   try {
-    const jobSummary = await DuckDbClient.forEachQueryPage<StagedIndividualRow>(
-      {
-        query: { tableName: stagingTableName, castTimestampsToISO: true },
-        callback: async (page) => {
-          await _diffAndUpsertPage({
-            stagedRows: page.data,
-            existingByExternalId,
-            externalIdsSeenInSync,
-            workspaceId: concept.workspaceId,
-            conceptId: concept.id,
-            jobId,
-            conceptName: concept.name,
-            pageNum: page.pageNum,
-            totalPages: page.totalPages,
-          });
-        },
-      },
-    );
-
-    Logger.log(`Finished upserting all pages`, jobSummary);
-
-    const staleRows = getNewlyStaleIndividuals({
+    await _syncStagedTable({
+      concept,
+      jobId,
+      stagingTableName,
       existingByExternalId,
-      externalIdsSeenInSync,
-      workspaceId: concept.workspaceId,
-      conceptId: concept.id,
-      nowIso: new Date().toISOString(),
     });
-    if (staleRows.length > 0) {
-      await IndividualClient.crudFunctions.bulkInsert({
-        data: makeBulkInsertRowsFromUpsertRows(staleRows),
-        upsert: true,
-        onConflict: {
-          columnNames: ["external_id", "concept_id"],
-          ignoreDuplicates: false,
-        },
-        logger: Logger,
-      });
-    }
   } finally {
     // Postgres holds the individuals once the upsert is done, so nothing reads
     // the staging table afterwards. Dropped in a `finally` rather than after

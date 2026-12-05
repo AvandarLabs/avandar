@@ -1,20 +1,16 @@
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { NodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
+import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import type { DuckDbSniffableDataType } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 
-/**
- * Column metadata for CSV → Parquet conversion (DuckDB cast names).
- */
+/** Column metadata for CSV → Parquet conversion (DuckDB cast names). */
 export type TransformedColumnDescription = Readonly<{
   name: string;
   type: DuckDbSniffableDataType;
 }>;
 
-/**
- * One transformed table: `<name>.csv` under the transform output directory.
- */
+/** One transformed table: `<name>.csv` under the transform output directory. */
 export type TransformedDataDescriptionForParquet = Readonly<{
   name: string;
   columns: readonly TransformedColumnDescription[];
@@ -31,7 +27,7 @@ export async function transformedCsvsToParquetBlobs(options: {
   descriptions: readonly TransformedDataDescriptionForParquet[];
 }): Promise<Blob[]> {
   const { transformOutputDir, descriptions } = options;
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     const blobs: Blob[] = [];
 

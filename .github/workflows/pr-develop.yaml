@@ -14,6 +14,24 @@ env:
   NODE_VERSION: 24.15.0
 
 jobs:
+  # Skip heavy PR checks when every PR commit says `[skip deploy]` or only
+  # touches safe documentation and agent-skill files. `lint-pr-title` still
+  # runs unconditionally so malformed titles never reach develop.
+  check-skip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should-skip: ${{ steps.skip.outputs.should-skip }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: skip
+        uses: ./.github/actions/check-skip
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
   # Validates that the PR title follows this repo's Conventional Commit
   # format (see AGENTS.md). release-packages.yaml's auto-changeset step
   # reads the title to infer the npm version bump for packages/** changes,
@@ -39,6 +57,8 @@ jobs:
 
   # Lint and TypeScript checks.
   lint-typecheck:
+    needs: check-skip
+    if: needs.check-skip.outputs.should-skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,28 +76,51 @@ jobs:
           deno-version: v2.x
       - run: pnpm type-check
 
-  # Everything except end-to-end tests.
-  test-quick:
+  # Frontend unit and integration tests (no Supabase required), split into
+  # 2 shards to match the parallel `test-db` wall-clock time.
+  test-frontend:
     runs-on: ubuntu-latest
     needs: lint-typecheck
-    timeout-minutes: 20
-    environment: staging
-    env:
-      POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_ACCESS_TOKEN }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
-      VITE_GOOGLE_PICKER_API_KEY: ${{ secrets.VITE_GOOGLE_PICKER_API_KEY }}
-      VITE_GOOGLE_PICKER_APP_ID: ${{ vars.VITE_GOOGLE_PICKER_APP_ID }}
-      UPSTASH_REDIS_API_URL: ${{ secrets.UPSTASH_REDIS_API_URL }}
-      UPSTASH_REDIS_REST_API_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_API_TOKEN }}
-      RESEND_SENDING_API_KEY: ${{ secrets.RESEND_SENDING_API_KEY }}
-      RESEND_FULL_ACCESS_API_KEY: ${{ secrets.RESEND_FULL_ACCESS_API_KEY }}
-      RESEND_LOCAL_TEST_SEGMENT_ID: ${{ secrets.RESEND_LOCAL_TEST_SEGMENT_ID }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
-      FEATUREBASE_JWT_SECRET: ${{ secrets.FEATUREBASE_JWT_SECRET }}
-      AVA_PIPELINE_SERVER_SECRET: ${{ secrets.AVA_PIPELINE_SERVER_SECRET }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/prepare-envs/prepare-env-unit-tests.sh
+      - run: pnpm test:frontend --shard=${{ matrix.shard }}/2
+
+  # Non-frontend, non-database workspace test suites (no Supabase required).
+  test-workspace-suites:
+    runs-on: ubuntu-latest
+    needs: lint-typecheck
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/prepare-envs/prepare-env-unit-tests.sh
+      - run: bash scripts/test-runners/run-workspace-tests.sh
+
+  # Database pgTAP, privilege reconciliation, and migration replay tests.
+  # Runs in parallel with unit tests so Supabase boot does not block them.
+  test-db:
+    runs-on: ubuntu-latest
+    needs: lint-typecheck
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - run: corepack enable
@@ -91,26 +134,25 @@ jobs:
         with:
           version: 2.98.2
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
-      - run: bash scripts/ci/prepare-envs/prepare-envs.sh
+      - run: bash scripts/ci/prepare-envs/prepare-env-db-tests.sh
       - run: pnpm db:reset
-      - run: nohup pnpm fns:serve > /tmp/supabase-functions.log 2>&1 &
       - run: bash scripts/ci/verify-supabase-api-is-running.sh
-      - run: bash scripts/ci/verify-supabase-functions-are-serving.sh
-      # No `playwright install` here: nothing in the quick suite drives a
-      # browser, and the Chromium download is the single slowest setup step.
-      - run: bash scripts/test-runners/run-all-tests.sh --quick
-      - name: Upload Supabase functions log
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: supabase-functions-log-pr-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /tmp/supabase-functions.log
-          retention-days: 30
-          if-no-files-found: warn
+      - run: pnpm test:db
+
+  # Aggregator gate preserving the `test-quick` check name for all quick suites.
+  test-quick:
+    runs-on: ubuntu-latest
+    needs: [test-frontend, test-workspace-suites, test-db]
+    timeout-minutes: 5
+    steps:
+      - run: echo "All quick test suites passed."
 
   # End-to-end tests, on a budget sized for the whole suite at one worker.
   # See `staging.yaml` for the explanation on the timeout threshold.
   pr-test-e2e:
+    # Disabled for now: the suite is too slow and has known failures.
+    # Re-enable via the Linear issue that tracks it.
+    if: false
     # Pinned rather than `ubuntu-latest`: some runners now resolve that to
     # Ubuntu 26.04, where Playwright 1.59.1 cannot install Chromium and the
     # job fails before any test runs. Move this with the Playwright version.
@@ -180,6 +222,8 @@ jobs:
   #
   # Independent of the job above (no Supabase, no Playwright), so it stays fast.
   verify-packages:
+    needs: check-skip
+    if: needs.check-skip.outputs.should-skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

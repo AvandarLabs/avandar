@@ -46,7 +46,7 @@ function _render({ terminal, rows, index, query }) {
   );
   const nameWidth = Math.max(8, (terminal.output.columns || 80) - idWidth - 4);
   let group;
-  for (const [rowIndex, row] of page.rows.entries()) {
+  page.rows.forEach((row, rowIndex) => {
     if (row.group !== group) {
       group = row.group;
       terminal.output.write(`${CliOutput.heading(group ?? "Items")}\n`);
@@ -55,7 +55,7 @@ function _render({ terminal, rows, index, query }) {
     terminal.output.write(
       `${rowIndex === page.index ? CliOutput.selection(text) : `  ${text}`}\n`,
     );
-  }
+  });
   if (query !== undefined) terminal.output.write(`Search: ${query}\n`);
   terminal.output.write(
     `Page ${page.page}/${page.pages}. Arrows/j/k: move. g/G: endpoints. /: search. Enter: details. Esc/Ctrl-C: exit.\n`,
@@ -103,8 +103,9 @@ async function _browse({ terminal, rows }) {
 }
 
 function _printRows(rows) {
-  for (const row of rows)
+  rows.forEach((row) => {
     process.stdout.write(`${row.id}\t${row.group ?? ""}\t${row.name}\n`);
+  });
 }
 
 /** Prints filtered terminal results a screen at a time, with data on stdout. */

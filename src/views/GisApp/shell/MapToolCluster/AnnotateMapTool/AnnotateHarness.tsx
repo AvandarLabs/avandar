@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { vi } from "vitest";
-/**
- * Shared map-tool harness for AnnotateMapTool tests.
- */
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { useMapToolGestures } from "@/views/GisApp/MapCanvas/useMapToolGestures/useMapToolGestures";
-import { AnnotationFeatureInspector } from "@/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureInspector";
 import { LayerList } from "@/views/GisApp/panels/LayerPanel/LayerList/LayerList";
-import { AnnotationTextOverlay } from "@/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextOverlay";
-import { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/annotateMapToolHarness";
+import { AnnotateHarnessOverlays } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateHarnessOverlays";
 import { MapToolCluster } from "@/views/GisApp/shell/MapToolCluster/MapToolCluster";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
+import type { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/annotateMapToolHarness";
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
-function readyViewState(): MapLayerViewState {
+type TextAnnotation = Extract<AvaMapConfig.AnnotationFeature, { kind: "text" }>;
+
+type Props = {
+  fakeMap: ReturnType<typeof createFakeMap>;
+  initialConfig?: AvaMapConfig.T;
+  onConfigChange?: (config: AvaMapConfig.T) => void;
+};
+
+function _readyViewState(): MapLayerViewState {
   return {
     status: "ready",
     error: undefined,
@@ -27,19 +31,92 @@ function readyViewState(): MapLayerViewState {
   };
 }
 
-type Props = {
-  fakeMap: ReturnType<typeof createFakeMap>;
-  initialConfig?: AvaMapConfig.T;
-  onConfigChange?: (config: AvaMapConfig.T) => void;
+function _replaceAnnotationInConfig(
+  current: AvaMapConfig.T,
+  nextFeature: AvaMapConfig.AnnotationFeature,
+): AvaMapConfig.T {
+  return {
+    ...current,
+    annotations: {
+      ...current.annotations,
+      features: current.annotations.features.map((feature) => {
+        return feature.id === nextFeature.id ? nextFeature : feature;
+      }),
+    },
+  };
+}
+
+function useNotifyConfigChange(
+  config: AvaMapConfig.T,
+  onConfigChange: ((config: AvaMapConfig.T) => void) | undefined,
+): void {
+  const onConfigChangeRef = useRef(onConfigChange);
+  onConfigChangeRef.current = onConfigChange;
+  const isFirstRef = useRef(true);
+  useEffect(() => {
+    if (isFirstRef.current) {
+      isFirstRef.current = false;
+      return;
+    }
+    onConfigChangeRef.current?.(config);
+  }, [config]);
+}
+
+function _renderHarnessLayerList(config: AvaMapConfig.T): ReactNode {
+  const dataLayer = config.layers[0];
+  return (
+    <LayerList
+      rows={AvaMapConfig.toStackOrder(config)}
+      viewStates={
+        dataLayer ? new Map([[dataLayer.id, _readyViewState()]]) : new Map()
+      }
+      selectedLayerId={undefined}
+      isAnnotationRowSelected
+      annotations={config.annotations}
+      annotationsZIndex={config.annotationsZIndex}
+      onStackOrderChange={vi.fn()}
+      onSelectLayer={vi.fn()}
+      onSelectAnnotationRow={vi.fn()}
+      onToggleLayerVisible={vi.fn()}
+      onToggleAnnotationsVisible={vi.fn()}
+      onMoveAnnotationsByOffset={vi.fn()}
+      onRenameLayer={vi.fn()}
+      onDuplicateLayer={vi.fn()}
+      onZoomToLayer={vi.fn()}
+      onDeleteLayer={vi.fn()}
+    />
+  );
+}
+
+function _findTextFeature(
+  config: AvaMapConfig.T,
+  featureId: AvaMapConfig.AnnotationFeatureId | undefined,
+): TextAnnotation | undefined {
+  const feature = config.annotations.features.find((item) => {
+    return item.id === featureId && item.kind === "text";
+  });
+  return feature?.kind === "text" ? feature : undefined;
+}
+
+type AnnotateHarnessState = {
+  config: AvaMapConfig.T;
+  setConfig: Dispatch<SetStateAction<AvaMapConfig.T>>;
+  mapToolMode: MapToolMode;
+  setMapToolMode: Dispatch<SetStateAction<MapToolMode>>;
+  setSelectedFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  editingFeature: TextAnnotation | undefined;
+  setEditingTextFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  gestures: ReturnType<typeof useMapToolGestures>;
+  selectedFeature: AvaMapConfig.AnnotationFeature | undefined;
 };
 
-export function AnnotateHarness({
-  fakeMap,
-  initialConfig,
-  onConfigChange,
-}: Props): ReactNode {
+function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
   const [config, setConfig] = useState(
-    initialConfig ?? AvaMapConfig.makeEmpty(),
+    props.initialConfig ?? AvaMapConfig.makeEmpty(),
   );
   const [mapToolMode, setMapToolMode] = useState<MapToolMode>({ type: "pan" });
   const [selectedFeatureId, setSelectedFeatureId] = useState<
@@ -48,136 +125,69 @@ export function AnnotateHarness({
   const [editingTextFeatureId, setEditingTextFeatureId] = useState<
     AvaMapConfig.AnnotationFeatureId | undefined
   >();
-  const mapRef = useRef(fakeMap.map);
-  const onConfigChangeRef = useRef(onConfigChange);
-  onConfigChangeRef.current = onConfigChange;
-  const isFirstConfigEffectRef = useRef(true);
-  useEffect(() => {
-    if (isFirstConfigEffectRef.current) {
-      isFirstConfigEffectRef.current = false;
-      return;
-    }
-    onConfigChangeRef.current?.(config);
-  }, [config]);
-  const updateConfig = (
-    update: (current: AvaMapConfig.T) => AvaMapConfig.T,
-  ): void => {
-    setConfig((current) => {
-      return update(current);
-    });
-  };
-  const {
-    lastCreatedAnnotationId,
-    inProgressVertices,
-    annotationPreviewVertices,
-  } = useMapToolGestures({
+  const mapRef = useRef(props.fakeMap.map);
+  useNotifyConfigChange(config, props.onConfigChange);
+  const gestures = useMapToolGestures({
     mapRef,
     mapToolMode,
     onMapToolModeChange: setMapToolMode,
-    updateConfig,
+    updateConfig: setConfig,
     onEditingTextFeatureIdChange: setEditingTextFeatureId,
   });
-  const selectedFeatureIdOrCreated =
-    selectedFeatureId ?? lastCreatedAnnotationId;
+  const activeId = selectedFeatureId ?? gestures.lastCreatedAnnotationId;
   const selectedFeature = config.annotations.features.find((feature) => {
-    return feature.id === selectedFeatureIdOrCreated;
+    return feature.id === activeId;
   });
-  const editingFeature = config.annotations.features.find((feature) => {
-    return feature.id === editingTextFeatureId && feature.kind === "text";
-  });
-  const replaceFeature = (
-    nextFeature: AvaMapConfig.AnnotationFeature,
-  ): void => {
-    setConfig((current) => {
-      return {
-        ...current,
-        annotations: {
-          ...current.annotations,
-          features: current.annotations.features.map((feature) => {
-            return feature.id === nextFeature.id ? nextFeature : feature;
-          }),
-        },
-      };
-    });
+  return {
+    config,
+    setConfig,
+    mapToolMode,
+    setMapToolMode,
+    setSelectedFeatureId,
+    editingFeature: _findTextFeature(config, editingTextFeatureId),
+    setEditingTextFeatureId,
+    gestures,
+    selectedFeature,
   };
-  const dataLayer = config.layers[0];
+}
+
+/** Shared map-tool harness for AnnotateMapTool tests. */
+export function AnnotateHarness(props: Readonly<Props>): ReactNode {
+  const state = useAnnotateHarnessState(props);
   return (
     <>
       <MapToolCluster
-        mapToolMode={mapToolMode}
-        onMapToolModeChange={setMapToolMode}
+        mapToolMode={state.mapToolMode}
+        onMapToolModeChange={state.setMapToolMode}
       />
-      <LayerList
-        rows={AvaMapConfig.toStackOrder(config)}
-        viewStates={
-          dataLayer ? new Map([[dataLayer.id, readyViewState()]]) : new Map()
-        }
-        selectedLayerId={undefined}
-        isAnnotationRowSelected
-        annotations={config.annotations}
-        annotationsZIndex={config.annotationsZIndex}
-        onStackOrderChange={vi.fn()}
-        onSelectLayer={vi.fn()}
-        onSelectAnnotationRow={vi.fn()}
-        onToggleLayerVisible={vi.fn()}
-        onToggleAnnotationsVisible={vi.fn()}
-        onMoveAnnotationsByOffset={vi.fn()}
-        onRenameLayer={vi.fn()}
-        onDuplicateLayer={vi.fn()}
-        onZoomToLayer={vi.fn()}
-        onDeleteLayer={vi.fn()}
-      />
+      {_renderHarnessLayerList(state.config)}
       <span data-testid="aoi-in-progress">
-        {JSON.stringify(inProgressVertices)}
+        {JSON.stringify(state.gestures.inProgressVertices)}
       </span>
       <span data-testid="annotation-preview">
-        {JSON.stringify(annotationPreviewVertices)}
+        {JSON.stringify(state.gestures.annotationPreviewVertices)}
       </span>
-      {editingFeature?.kind === "text" ? (
-        <AnnotationTextOverlay
-          map={fakeMap.map}
-          feature={editingFeature}
-          onTextChange={(text) => {
-            replaceFeature({ ...editingFeature, text });
-          }}
-          onCommit={() => {
-            setEditingTextFeatureId(undefined);
-          }}
-        />
-      ) : selectedFeature?.kind === "text" ? (
-        <AnnotationTextOverlay
-          map={fakeMap.map}
-          feature={selectedFeature}
-          mode="select"
-          onMove={(coordinates) => {
-            replaceFeature({
-              ...selectedFeature,
-              geometry: { type: "Point", coordinates },
+      <AnnotateHarnessOverlays
+        map={props.fakeMap.map}
+        isAnnotationsVisible={state.config.annotations.isVisible}
+        editingFeature={state.editingFeature}
+        selectedFeature={state.selectedFeature}
+        onReplaceFeature={(nextFeature) => {
+          state.setConfig((current) => {
+            return _replaceAnnotationInConfig(current, nextFeature);
+          });
+        }}
+        onEditingTextFeatureIdChange={state.setEditingTextFeatureId}
+        onDeleteFeature={(featureId) => {
+          state.setConfig((current) => {
+            return AvaMapConfig.withoutAnnotationFeature({
+              config: current,
+              featureId,
             });
-          }}
-          onResize={(sizePx) => {
-            replaceFeature({ ...selectedFeature, sizePx });
-          }}
-          onStartEdit={() => {
-            setEditingTextFeatureId(selectedFeature.id);
-          }}
-        />
-      ) : null}
-      {selectedFeature && config.annotations.isVisible ? (
-        <AnnotationFeatureInspector
-          feature={selectedFeature}
-          onFeatureChange={replaceFeature}
-          onDelete={() => {
-            setConfig((current) => {
-              return AvaMapConfig.withoutAnnotationFeature({
-                config: current,
-                featureId: selectedFeature.id,
-              });
-            });
-            setSelectedFeatureId(undefined);
-          }}
-        />
-      ) : null}
+          });
+          state.setSelectedFeatureId(undefined);
+        }}
+      />
     </>
   );
 }

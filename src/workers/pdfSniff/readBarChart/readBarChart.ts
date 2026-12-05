@@ -1,4 +1,3 @@
-import { assembleLabels } from "../assembleLabels/assembleLabels";
 import { assembleQuantities } from "../assembleQuantities/assembleQuantities";
 import {
   applyCalibration,
@@ -6,22 +5,21 @@ import {
   invertCalibration,
 } from "../calibrateAxis/calibrateAxis";
 import { findBarFamily } from "../findBarFamily/findBarFamily";
-import { findPlotFrame } from "../findPlotFrame/findPlotFrame";
-import { normalizeCellValue } from "../normalizeCellValue/normalizeCellValue";
-import { partitionTextByFrame } from "../partitionTextByFrame/partitionTextByFrame";
-import type { AssembledQuantity } from "../assembleQuantities/assembleQuantities";
+import {
+  barNumericValue,
+  buildBarChartRows,
+  resolveBarValueScale,
+} from "./readBarChartRows";
 import type { AxisCalibration, AxisTick } from "../calibrateAxis/calibrateAxis";
-import type { Bar, BarFamily } from "../findBarFamily/findBarFamily";
 import type {
-  AssembledLabel,
   BBox,
   ChartAxisFit,
   ExtractedTable,
   PdfCellFlag,
   PdfValueUnit,
   RegionGeometry,
-  TextItem,
 } from "../pdfSniff.types";
+import type { BarChartRow, TickSource, ValueScale } from "./readBarChartRows";
 
 /**
  * How far a printed figure may sit from the length its own bar was drawn at
@@ -30,199 +28,6 @@ import type {
  * prints `3M` for 3,041,000 already carries.
  */
 const RESIDUAL_TOLERANCE = 2;
-
-/** Where the numbers behind the value axis came from. */
-type TickSource = "hints" | "axis" | "labels";
-
-type ValueScale = {
-  source: TickSource;
-  ticks: readonly AxisTick[];
-  /** Tick labels the chart printed, which are scaffolding rather than rows. */
-  consumed: readonly TextItem[];
-};
-
-type Row = {
-  label: string;
-  /** The bar on this row, if the chart drew one. */
-  bar: Bar | undefined;
-  /** The figure printed on this row, if the chart printed one. */
-  quantity: AssembledQuantity | undefined;
-  /** Where this row sits along the category axis. */
-  category: number;
-};
-
-function _numericValue(quantity: AssembledQuantity): number | undefined {
-  const value = Number(quantity.value);
-  return Number.isFinite(value) ? value : undefined;
-}
-
-function _isNumeric(text: string): boolean {
-  return Number.isFinite(Number(normalizeCellValue(text)));
-}
-
-/** The coordinate the category axis runs along: y for bars, x for columns. */
-function _categoryOfItem(item: TextItem, family: BarFamily): number {
-  return family.orientation === "bar"
-    ? item.y + item.height / 2
-    : item.x + item.width / 2;
-}
-
-function _categoryOfLabel(label: AssembledLabel, family: BarFamily): number {
-  return family.orientation === "bar" ? label.cy : label.cx;
-}
-
-function _categorySpan(bar: Bar, family: BarFamily): [number, number] {
-  return family.orientation === "bar"
-    ? [bar.bbox[1], bar.bbox[3]]
-    : [bar.bbox[0], bar.bbox[2]];
-}
-
-function _categoryCenterOf(bar: Bar): number {
-  return bar.categoryCenter;
-}
-
-function _barAt(category: number, family: BarFamily): Bar | undefined {
-  return family.bars.find((bar) => {
-    const [low, high] = _categorySpan(bar, family);
-    return category >= low && category <= high;
-  });
-}
-
-function _thickness(family: BarFamily): number {
-  const first = family.bars[0];
-  if (first === undefined) {
-    return 0;
-  }
-  const [low, high] = _categorySpan(first, family);
-  return high - low;
-}
-
-/**
- * Groups a region's bars, names and figures into category rows.
- *
- * Every bar is a row before any text is read, because a bar with no figure
- * beside it is the case this reader exists for. A name and a figure that line
- * up with each other on a row where nothing was drawn are a row too: a pillar
- * funded at zero has a name, a printed `0`, and nothing to draw.
- */
-function _rows(
-  family: BarFamily,
-  labelItems: readonly TextItem[],
-  quantities: readonly AssembledQuantity[],
-): Row[] {
-  const labels = assembleLabels(labelItems);
-  const rowOf = new Map<Bar | number, Row>(
-    family.bars.map((bar) => {
-      return [
-        bar,
-        {
-          label: "",
-          bar,
-          quantity: undefined,
-          category: _categoryCenterOf(bar),
-        },
-      ];
-    }),
-  );
-  const tolerance = Math.max(_thickness(family), 1) / 2;
-
-  const rowAt = (category: number): Row => {
-    const bar = _barAt(category, family);
-    if (bar !== undefined) {
-      return rowOf.get(bar)!;
-    }
-    const nearby = [...rowOf.keys()].find((key) => {
-      return typeof key === "number" && Math.abs(key - category) <= tolerance;
-    });
-    const key = nearby ?? category;
-    const row = rowOf.get(key) ?? {
-      label: "",
-      bar: undefined,
-      quantity: undefined,
-      category,
-    };
-    rowOf.set(key, row);
-    return row;
-  };
-
-  labels.forEach((label) => {
-    const row = rowAt(_categoryOfLabel(label, family));
-    // The first name on a row wins it. A second one is an annotation printed
-    // inside the plot, not a competing category.
-    if (row.label === "") {
-      row.label = label.text;
-    }
-  });
-  quantities.forEach((quantity) => {
-    const row = rowAt(_categoryOfItem(quantity.item, family));
-    row.quantity ??= quantity;
-  });
-
-  return [...rowOf.values()].sort((left, right) => {
-    return family.orientation === "bar"
-      ? right.category - left.category
-      : left.category - right.category;
-  });
-}
-
-/** Numeric ticks printed along the value axis of a framed chart. */
-function _axisScale(
-  region: RegionGeometry,
-  family: BarFamily,
-): Omit<ValueScale, "source"> {
-  const frame = findPlotFrame(region);
-  if (frame === undefined) {
-    return { ticks: [], consumed: [] };
-  }
-  const partition = partitionTextByFrame(region, frame);
-  const items = (
-    family.orientation === "bar" ? partition.xTicks : partition.yTicks
-  ).filter((item) => {
-    return _isNumeric(item.text);
-  });
-  return {
-    ticks: items.map((item) => {
-      return {
-        position:
-          family.orientation === "bar" ? item.x + item.width / 2 : item.y,
-        value: Number(normalizeCellValue(item.text)),
-      };
-    }),
-    consumed: items,
-  };
-}
-
-/**
- * What the value axis is fitted through.
- *
- * A user's two points beat the document, the document's own axis beats the
- * figures printed on the bars, and the printed figures come last because a
- * chart that rounds 3,041,000 to `3M` calibrates to that rounding.
- */
-function _valueScale(
-  region: RegionGeometry,
-  family: BarFamily,
-  rows: readonly Row[],
-  hints: readonly AxisTick[],
-): ValueScale {
-  if (hints.length >= 2) {
-    return { source: "hints", ticks: hints, consumed: [] };
-  }
-  const axis = _axisScale(region, family);
-  if (axis.ticks.length >= 2) {
-    return { source: "axis", ...axis };
-  }
-  return {
-    source: "labels",
-    consumed: [],
-    ticks: rows.flatMap((row) => {
-      const value = row.quantity && _numericValue(row.quantity);
-      return row.bar === undefined || value === undefined
-        ? []
-        : [{ position: row.bar.freeEdge, value }];
-    }),
-  };
-}
 
 function _chartAxis(
   calibration: AxisCalibration,
@@ -256,7 +61,7 @@ type Reading = {
  * is the only reading there is.
  */
 function _readingFor(
-  row: Row,
+  row: BarChartRow,
   calibration: AxisCalibration | undefined,
 ): Reading | undefined {
   if (row.quantity !== undefined) {
@@ -278,10 +83,10 @@ function _readingFor(
 
 /** How far a row's printed figure is from the length its bar was drawn at. */
 function _residualOf(
-  row: Row,
+  row: BarChartRow,
   calibration: AxisCalibration | undefined,
 ): number | undefined {
-  const value = row.quantity && _numericValue(row.quantity);
+  const value = row.quantity && barNumericValue(row.quantity);
   if (
     row.bar === undefined ||
     calibration === undefined ||
@@ -296,7 +101,7 @@ function _residualOf(
 }
 
 function _flagsFor(
-  row: Row,
+  row: BarChartRow,
   rowIndex: number,
   calibration: AxisCalibration | undefined,
   source: TickSource,
@@ -359,6 +164,42 @@ function _regionFlags(
   ];
 }
 
+function _buildBarChartTable(params: {
+  regionId: string;
+  pageIndex: number;
+  readable: ReadonlyArray<{ row: BarChartRow; reading: Reading }>;
+  calibration: AxisCalibration | undefined;
+  scale: ValueScale;
+}): ExtractedTable {
+  const { regionId, pageIndex, readable, calibration, scale } = params;
+  return {
+    regionId,
+    cells: [
+      ["label", "value"],
+      ...readable.map(({ row, reading }) => {
+        return [row.label, reading.value];
+      }),
+    ],
+    headerRows: 1,
+    flags: [
+      ...readable.flatMap(({ row }, rowIndex) => {
+        return _flagsFor(row, rowIndex, calibration, scale.source);
+      }),
+      ...(calibration === undefined ? [] : _regionFlags(calibration, scale)),
+    ],
+    extractedBy: "rules",
+    rowProvenance: readable.map(({ reading }) => {
+      return { page: pageIndex, bbox: reading.bbox };
+    }),
+    rowUnits: readable.map(({ reading }) => {
+      return reading.unit;
+    }),
+    ...(calibration === undefined
+      ? {}
+      : { chartAxis: _chartAxis(calibration, scale.ticks) }),
+  };
+}
+
 /** Options for {@link readBarChart}. */
 export type BarChartOptions = {
   regionId: string;
@@ -391,22 +232,18 @@ export function readBarChart(
   if (family === undefined) {
     return undefined;
   }
-  const scaleText = _valueScale(
-    region,
-    family,
-    [],
-    options.valueAxisHints ?? [],
-  );
+  const hints = options.valueAxisHints ?? [];
+  const scaleText = resolveBarValueScale(region, family, [], hints);
   const { quantities, labelItems } = assembleQuantities(
     region.textItems.filter((item) => {
       return !scaleText.consumed.includes(item);
     }),
   );
-  const rows = _rows(family, labelItems, quantities);
+  const rows = buildBarChartRows(family, labelItems, quantities);
   const scale =
     scaleText.ticks.length >= 2
       ? scaleText
-      : _valueScale(region, family, rows, options.valueAxisHints ?? []);
+      : resolveBarValueScale(region, family, rows, hints);
   const calibration = calibrateAxis(scale.ticks);
 
   const readable = rows.flatMap((row) => {
@@ -417,30 +254,11 @@ export function readBarChart(
     return undefined;
   }
 
-  return {
+  return _buildBarChartTable({
     regionId: options.regionId,
-    cells: [
-      ["label", "value"],
-      ...readable.map(({ row, reading }) => {
-        return [row.label, reading.value];
-      }),
-    ],
-    headerRows: 1,
-    flags: [
-      ...readable.flatMap(({ row }, rowIndex) => {
-        return _flagsFor(row, rowIndex, calibration, scale.source);
-      }),
-      ...(calibration === undefined ? [] : _regionFlags(calibration, scale)),
-    ],
-    extractedBy: "rules",
-    rowProvenance: readable.map(({ reading }) => {
-      return { page: region.pageIndex, bbox: reading.bbox };
-    }),
-    rowUnits: readable.map(({ reading }) => {
-      return reading.unit;
-    }),
-    ...(calibration === undefined
-      ? {}
-      : { chartAxis: _chartAxis(calibration, scale.ticks) }),
-  };
+    pageIndex: region.pageIndex,
+    readable,
+    calibration,
+    scale,
+  });
 }

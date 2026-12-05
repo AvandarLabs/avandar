@@ -1,21 +1,15 @@
 import { useMutation } from "@avandar/query-hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Button,
-  Divider,
-  Group,
-  NumberInput,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { NumberInput, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { useState } from "react";
 import { APIClient } from "@/clients/APIClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { notifySuccess } from "@/utils/notifications/notify";
-import { goToBillingPortal } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal";
+import { PurchaseSeatsActions } from "./PurchaseSeatsActions";
 import type { SubscriptionRead } from "$/models/Subscription/Subscription.types";
 import type { UserId } from "$/models/User/User.types";
+import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
 type Props = {
   subscription: SubscriptionRead;
@@ -24,33 +18,20 @@ type Props = {
   onSeatsAdded: () => void;
 };
 
-/**
- * Modal body that lets a workspace owner buy additional seats on a Polar
- * subscription, or open the Polar billing portal to manage seats there.
- */
-export function PurchaseSeatsModalContents({
-  subscription,
-  currentSeatUsage,
-  userId,
-  onSeatsAdded,
-}: Props): JSX.Element {
+function usePurchaseSeatsMutation(
+  subscription: SubscriptionRead,
+  onSeatsAdded: () => void,
+): UseMutationResultTuple<unknown, { seatsToAdd: number }> {
   const { t } = useLingui();
-  const [seatsToAdd, setSeatsToAdd] = useState(1);
-
-  const [purchaseSeats, isPurchasing] = useMutation({
+  return useMutation({
     mutationFn: (variables: { seatsToAdd: number }) => {
       if (subscription.polarSubscriptionId === undefined) {
         throw new Error("Seat purchases require a Polar-backed subscription.");
       }
-
       return APIClient.patch({
         route: "subscriptions/:subscriptionId/seats",
-        pathParams: {
-          subscriptionId: subscription.polarSubscriptionId,
-        },
-        body: {
-          seatsToAdd: variables.seatsToAdd,
-        },
+        pathParams: { subscriptionId: subscription.polarSubscriptionId },
+        body: { seatsToAdd: variables.seatsToAdd },
       });
     },
     onSuccess: () => {
@@ -60,8 +41,21 @@ export function PurchaseSeatsModalContents({
     },
     queryToInvalidate: WorkspaceClient.QueryKeys.getWorkspacesOfCurrentUser(),
   });
+}
 
-  const totalSeats = subscription.maxSeatsAllowed;
+/**
+ * Modal body that lets a workspace owner buy additional seats on a Polar
+ * subscription, or open the Polar billing portal to manage seats there.
+ */
+export function PurchaseSeatsModalContents(props: Props): JSX.Element {
+  const { currentSeatUsage } = props;
+  const { t } = useLingui();
+  const [seatsToAdd, setSeatsToAdd] = useState(1);
+  const [purchaseSeats, isPurchasing] = usePurchaseSeatsMutation(
+    props.subscription,
+    props.onSeatsAdded,
+  );
+  const totalSeats = props.subscription.maxSeatsAllowed;
 
   return (
     <Stack>
@@ -78,7 +72,6 @@ export function PurchaseSeatsModalContents({
           </Trans>
         )}
       </Text>
-
       <NumberInput
         label={t`Number of seats to add`}
         min={1}
@@ -87,43 +80,14 @@ export function PurchaseSeatsModalContents({
           setSeatsToAdd(Number(value) || 1);
         }}
       />
-
-      <Group justify="flex-end">
-        <Button
-          variant="default"
-          onClick={() => {
-            modals.closeAll();
-          }}
-        >
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button
-          loading={isPurchasing}
-          onClick={() => {
-            purchaseSeats({ seatsToAdd });
-          }}
-        >
-          {seatsToAdd === 1 ? (
-            <Trans>Purchase {seatsToAdd} seat</Trans>
-          ) : (
-            <Trans>Purchase {seatsToAdd} seats</Trans>
-          )}
-        </Button>
-      </Group>
-
-      <Divider label={t`or`} labelPosition="center" />
-
-      <Text
-        size="sm"
-        c="blue"
-        style={{ cursor: "pointer" }}
-        onClick={() => {
-          modals.closeAll();
-          goToBillingPortal({ userId });
+      <PurchaseSeatsActions
+        seatsToAdd={seatsToAdd}
+        isPurchasing={isPurchasing}
+        userId={props.userId}
+        onPurchase={() => {
+          purchaseSeats({ seatsToAdd });
         }}
-      >
-        <Trans>Manage seats in billing portal →</Trans>
-      </Text>
+      />
     </Stack>
   );
 }

@@ -8,6 +8,33 @@ import type { WdiYearCoverage } from "@pipelines/world-bank__wdi/getWdiYearCover
 const WDI_SOURCE_URL =
   "https://data.worldbank.org/data-catalog/world-development-indicators";
 
+function _buildYearCoverageFields(
+  yearCoverage: WdiYearCoverage | undefined,
+): Pick<
+  PipelineParquetRelation,
+  "coverageStartDate" | "coverageEndDate" | "metadata"
+> {
+  if (yearCoverage === undefined) {
+    return {
+      coverageStartDate: undefined,
+      coverageEndDate: undefined,
+      metadata: undefined,
+    };
+  }
+  return {
+    coverageStartDate: new Date(Date.UTC(yearCoverage.minYear, 0, 1)),
+    coverageEndDate: new Date(
+      Date.UTC(yearCoverage.maxYear, 11, 31, 23, 59, 59, 999),
+    ),
+    metadata: {
+      year_coverage: {
+        min_year: yearCoverage.minYear,
+        max_year: yearCoverage.maxYear,
+      },
+    },
+  };
+}
+
 /**
  * Builds the Parquet relation one WDI CSV becomes, with the World Bank's
  * descriptive fields and, when the table has a `Year` column, its coverage.
@@ -19,7 +46,6 @@ export function makeWdiParquetRelation(args: {
   csvColumns: readonly TransformedColumnDescription[];
   yearCoverage: WdiYearCoverage | undefined;
 }): PipelineParquetRelation {
-  const { yearCoverage } = args;
   const presentation = getWdiCatalogDatasetPresentation({
     tableBaseName: args.tableBaseName,
   });
@@ -42,22 +68,6 @@ export function makeWdiParquetRelation(args: {
     license: "CC BY 4.0",
     updateFrequency: "Annual",
     sourceUpdatedAt: undefined,
-    coverageStartDate:
-      yearCoverage === undefined
-        ? undefined
-        : new Date(Date.UTC(yearCoverage.minYear, 0, 1)),
-    coverageEndDate:
-      yearCoverage === undefined
-        ? undefined
-        : new Date(Date.UTC(yearCoverage.maxYear, 11, 31, 23, 59, 59, 999)),
-    metadata:
-      yearCoverage === undefined
-        ? undefined
-        : {
-            year_coverage: {
-              min_year: yearCoverage.minYear,
-              max_year: yearCoverage.maxYear,
-            },
-          },
+    ..._buildYearCoverageFields(args.yearCoverage),
   };
 }

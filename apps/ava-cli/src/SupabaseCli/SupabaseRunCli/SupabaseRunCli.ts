@@ -42,8 +42,101 @@ async function _printUsage(): Promise<void> {
   await _printScriptsList();
 }
 
+async function _spawnSupabaseScriptRunner(
+  options: Readonly<{ dbLocation: string; sql: string; scriptToRun: string }>,
+): Promise<void> {
+  const scriptFilePath = path.join(
+    PROJECT_ROOT,
+    ".ava",
+    "scripts",
+    `${options.scriptToRun}.ts`,
+  );
+
+  // Spawn a child process so `tsx` loads `tsconfig.node.json` for user scripts.
+  const child = spawn(
+    "npx",
+    [
+      "tsx",
+      "--tsconfig",
+      path.join(PROJECT_ROOT, "tsconfig.node.json"),
+      SUPABASE_SCRIPT_RUNNER_PATH,
+      "--dbLocationType",
+      options.dbLocation,
+      "--sql",
+      options.sql,
+      "--absolutePathToScript",
+      scriptFilePath,
+    ],
+    {
+      cwd: PROJECT_ROOT,
+      stdio: "inherit",
+      env: { ...process.env },
+    },
+  );
+
+  await new Promise<void>((resolve, reject) => {
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`Process exited with ${code}`));
+      }
+    });
+  });
+}
+
+async function _runSupabaseScriptAction(
+  options: Readonly<{
+    script?: string;
+    sql?: string;
+    listScripts?: boolean;
+  }>,
+): Promise<void> {
+  const { script, sql, listScripts } = options;
+  if (listScripts) {
+    await _printScriptsList();
+    return;
+  }
+  if (!script) {
+    await _printUsage();
+    Acclimate.log("|red|ERROR: No script name provided.");
+    return;
+  }
+  if (!sql) {
+    await _printUsage();
+    Acclimate.log("|red|ERROR: No SQL was provided.");
+    return;
+  }
+
+  const validScripts = await getSupabaseScriptsList();
+  const scriptToRun = validScripts.find((candidate: string) => {
+    return candidate === script;
+  });
+  if (!scriptToRun) {
+    Acclimate.log(
+      "|red|ERROR: Script '$script$' not found in .ava/scripts directory.",
+      { script },
+    );
+    await _printScriptsList();
+    return;
+  }
+
+  Acclimate.log("|yellow|Running script: $scriptName$", {
+    scriptName: scriptToRun,
+  });
+  // The runner only connects without SSL to a database typed `local`.
+  const dbLocation = AvaEnv.isLocal() ? "local" : AvaEnv.getLoadedEnvName();
+  AvaEnv.requireVar("SUPABASE_POSTGRES_URL");
+  Acclimate.log("|yellow|Using $envFile$ ($dbLocation$)", {
+    envFile: AvaEnv.getLoadedEnvFile(),
+    dbLocation,
+  });
+
+  await _spawnSupabaseScriptRunner({ dbLocation, sql, scriptToRun });
+}
+
 /** A CLI for running an abitrary .ts file with a Supabase Admin Client */
-export const SupabaseRunCli = Acclimate.createCLI("run")
+export const SupabaseRunCli = Acclimate.createCli("run")
   .description("Run an arbitrary .ts function with a Supabase Admin Client")
   .addOption({
     name: "--script",
@@ -66,94 +159,4 @@ export const SupabaseRunCli = Acclimate.createCLI("run")
     required: false,
     type: "string",
   })
-  .action(async ({ script, sql, listScripts }) => {
-    if (listScripts) {
-      await _printScriptsList();
-      return;
-    }
-
-    if (!script) {
-      await _printUsage();
-      Acclimate.log("|red|ERROR: No script name provided.");
-      return;
-    }
-
-    if (!sql) {
-      await _printUsage();
-      Acclimate.log("|red|ERROR: No SQL was provided.");
-      return;
-    }
-
-    // find the requested script module
-    const validScripts = await getSupabaseScriptsList();
-    const scriptToRun = validScripts.find((s: string) => {
-      return s === script;
-    });
-    if (!scriptToRun) {
-      Acclimate.log(
-        "|red|ERROR: Script '$script$' not found in .ava/scripts directory.",
-        { script },
-      );
-      return _printScriptsList();
-    }
-
-    Acclimate.log("|yellow|Running script: $scriptName$", {
-      scriptName: scriptToRun,
-    });
-
-    // The runner only connects without SSL to a database typed `local`.
-    const dbLocation = AvaEnv.isLocal() ? "local" : AvaEnv.getLoadedEnvName();
-
-    // Validated here, in the parent, so an env whose file has no
-    // connection string fails by name instead of the child silently using
-    // whatever `SUPABASE_POSTGRES_URL` happened to be in the shell.
-    AvaEnv.requireVar("SUPABASE_POSTGRES_URL");
-
-    Acclimate.log("|yellow|Using $envFile$ ($dbLocation$)", {
-      envFile: AvaEnv.getLoadedEnvFile(),
-      dbLocation,
-    });
-
-    const scriptFilePath = path.join(
-      PROJECT_ROOT,
-      ".ava",
-      "scripts",
-      `${scriptToRun}.ts`,
-    );
-
-    // we spawn a child process to execute the supabase script runner so that
-    // we can use `tsx` to load the `tsconfig.node.json` file. That way
-    // the user-supplied script module can run with the correct TypeScript
-    // compiler options.
-    const child = spawn(
-      "npx",
-      [
-        "tsx",
-        "--tsconfig",
-        path.join(PROJECT_ROOT, "tsconfig.node.json"),
-        SUPABASE_SCRIPT_RUNNER_PATH,
-        "--dbLocationType",
-        dbLocation,
-        "--sql",
-        sql,
-        "--absolutePathToScript",
-        scriptFilePath,
-      ],
-      {
-        cwd: PROJECT_ROOT,
-        stdio: "inherit",
-        // pass through the env we loaded
-        env: { ...process.env },
-      },
-    );
-
-    await new Promise<void>((resolve, reject) => {
-      child.on("close", (code) => {
-        if (code === 0) {
-          resolve();
-        } else {
-          reject(new Error(`Process exited with ${code}`));
-        }
-      });
-    });
-  });
+  .action(_runSupabaseScriptAction);

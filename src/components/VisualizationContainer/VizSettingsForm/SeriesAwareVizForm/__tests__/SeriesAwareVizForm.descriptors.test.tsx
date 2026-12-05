@@ -10,7 +10,7 @@
  */
 import { getValue } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { SeriesAwareVizForm } from "@/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareVizForm";
 import { fireEvent, render, screen, within } from "@/test-utils";
@@ -77,34 +77,34 @@ const TEST_VALUES: Record<ControlSpec["kind"], unknown> = {
   columnPicker: "score",
 };
 
-function valueForControl(spec: ControlSpec, currentValue: unknown): unknown {
+function _valueForControl(spec: ControlSpec, currentValue: unknown): unknown {
   switch (spec.kind) {
     case "switch":
       return !(currentValue === true);
     case "segmented": {
-      const next = spec.options.find((o) => {
-        return o.value !== currentValue;
+      const nextOption = spec.options.find((option) => {
+        return option.value !== currentValue;
       });
-      return next?.value;
+      return nextOption?.value;
     }
     case "select": {
-      const next = spec.options.find((o) => {
-        return o.value !== currentValue;
+      const nextOption = spec.options.find((option) => {
+        return option.value !== currentValue;
       });
-      return next?.value;
+      return nextOption?.value;
     }
     default:
       return TEST_VALUES[spec.kind];
   }
 }
 
-function renderForm<
+function _renderForm<
   TConfig extends Parameters<typeof SeriesAwareVizForm>[0]["config"],
 >(
   config: TConfig,
 ): {
   onConfigChange: ReturnType<typeof vi.fn>;
-  rerender: (next: TConfig) => void;
+  rerender: (nextConfig: TConfig) => void;
 } {
   const onConfigChange = vi.fn();
   const result = render(
@@ -118,12 +118,12 @@ function renderForm<
   );
   return {
     onConfigChange,
-    rerender: (next) => {
+    rerender: (nextConfig) => {
       result.rerender(
         <AvandarAppProvider>
           <SeriesAwareVizForm
             fields={COLUMNS}
-            config={next}
+            config={nextConfig}
             onConfigChange={onConfigChange}
           />
         </AvandarAppProvider>,
@@ -146,91 +146,81 @@ const BASELINE_CONFIGS: ConfigsByVizType = {
   radar: radarConfig,
 };
 
-function exactLabel(label: string): RegExp {
+function _exactLabel(label: string): RegExp {
   return new RegExp(`^${label}$`, "i");
 }
 
-function driveControl(
+function _driveOptionControl(
+  label: string,
+  spec: Extract<ControlSpec, { kind: "segmented" | "select" | "columnPicker" }>,
+  nextValue: unknown,
+): void {
+  if (spec.kind === "columnPicker") {
+    const dropdown = getMantineSelectDropdown(_exactLabel(label));
+    const option = within(dropdown).getByRole("option", {
+      name: new RegExp(`^${String(nextValue)}$`, "i"),
+      hidden: true,
+    });
+    fireEvent.click(option);
+    return;
+  }
+  const target = spec.options.find((option) => {
+    return option.value === nextValue;
+  });
+  if (target === undefined) {
+    throw new Error(`No option for ${spec.kind} control "${label}"`);
+  }
+  if (spec.kind === "segmented") {
+    const radio = screen.getByRole("radio", {
+      name: _exactLabel(target.label),
+    });
+    fireEvent.click(radio);
+    return;
+  }
+  const dropdown = getMantineSelectDropdown(_exactLabel(label));
+  const option = within(dropdown).getByRole("option", {
+    name: target.label,
+    hidden: true,
+  });
+  fireEvent.click(option);
+}
+
+function _driveControl(
   label: string,
   spec: ControlSpec,
   nextValue: unknown,
 ): void {
-  switch (spec.kind) {
-    case "switch": {
-      const toggle = screen.getByRole("switch", { name: exactLabel(label) });
-      fireEvent.click(toggle);
-      return;
-    }
-    case "color": {
-      const input = screen.getByLabelText(exactLabel(label));
-      fireEvent.change(input, { target: { value: nextValue } });
-      return;
-    }
-    case "number": {
-      const input = screen.getByLabelText(exactLabel(label));
-      fireEvent.change(input, { target: { value: String(nextValue) } });
-      return;
-    }
-    case "text": {
-      const input = screen.getByLabelText(exactLabel(label));
-      fireEvent.change(input, { target: { value: nextValue } });
-      return;
-    }
-    case "segmented": {
-      const target = spec.options.find((o) => {
-        return o.value === nextValue;
-      });
-      if (target === undefined) {
-        throw new Error(`No option for segmented control "${label}"`);
-      }
-      const radio = screen.getByRole("radio", {
-        name: exactLabel(target.label),
-      });
-      fireEvent.click(radio);
-      return;
-    }
-    case "select": {
-      const target = spec.options.find((o) => {
-        return o.value === nextValue;
-      });
-      if (target === undefined) {
-        throw new Error(`No option for select control "${label}"`);
-      }
-      const dropdown = getMantineSelectDropdown(exactLabel(label));
-      const option = within(dropdown).getByRole("option", {
-        name: target.label,
-        hidden: true,
-      });
-      fireEvent.click(option);
-      return;
-    }
-    case "columnPicker": {
-      const dropdown = getMantineSelectDropdown(exactLabel(label));
-      const option = within(dropdown).getByRole("option", {
-        name: new RegExp(`^${String(nextValue)}$`, "i"),
-        hidden: true,
-      });
-      fireEvent.click(option);
-      return;
-    }
+  if (
+    spec.kind === "segmented" ||
+    spec.kind === "select" ||
+    spec.kind === "columnPicker"
+  ) {
+    _driveOptionControl(label, spec, nextValue);
+    return;
   }
+  if (spec.kind === "switch") {
+    fireEvent.click(screen.getByRole("switch", { name: _exactLabel(label) }));
+    return;
+  }
+  const input = screen.getByLabelText(_exactLabel(label));
+  const targetValue = spec.kind === "number" ? String(nextValue) : nextValue;
+  fireEvent.change(input, { target: { value: targetValue } });
 }
 
-(["bar", "line", "area", "radar"] as const).forEach((vizType) => {
+function _registerChartDescriptorTests(vizType: keyof ConfigsByVizType): void {
   describe(`SeriesAwareVizForm — ${vizType} chart-level descriptors`, () => {
     const config = BASELINE_CONFIGS[vizType];
     const chartDescriptors = AvaVizConfigs.getDescriptors(vizType).chart;
 
     chartDescriptors.forEach((desc: AnyChartSettingDescriptor) => {
       it(`changes the "${desc.label}" setting via its ${desc.control.kind} control`, () => {
-        const { onConfigChange } = renderForm(config);
+        const { onConfigChange } = _renderForm(config);
         const currentValue = readSetting(config, desc.key);
-        const nextValue = valueForControl(desc.control, currentValue);
+        const nextValue = _valueForControl(desc.control, currentValue);
         if (nextValue === undefined && desc.control.kind !== "switch") {
-          // No other-than-current option to flip to; skip rather than fail.
           return;
         }
-        driveControl(desc.label, desc.control, nextValue);
+        _driveControl(desc.label, desc.control, nextValue);
         expect(onConfigChange).toHaveBeenCalled();
         const lastCall: unknown = onConfigChange.mock.lastCall?.[0];
         const actual = readSetting(lastCall, desc.key);
@@ -240,22 +230,24 @@ function driveControl(
       });
     });
   });
+}
 
+function _registerSeriesDescriptorTests(vizType: keyof ConfigsByVizType): void {
   describe(`SeriesAwareVizForm — ${vizType} series-level descriptors`, () => {
     const config = BASELINE_CONFIGS[vizType];
     const seriesDescriptors = AvaVizConfigs.getDescriptors(vizType).series;
 
     seriesDescriptors.forEach((desc: AnySeriesSettingDescriptor) => {
       it(`changes the "${desc.label}" series setting via its ${desc.control.kind} control`, () => {
-        const { onConfigChange } = renderForm(config);
+        const { onConfigChange } = _renderForm(config);
         const firstSeries: unknown = (config as { series: unknown[] })
           .series[0];
         const currentValue = readSetting(firstSeries, desc.key);
-        const nextValue = valueForControl(desc.control, currentValue);
+        const nextValue = _valueForControl(desc.control, currentValue);
         if (nextValue === undefined && desc.control.kind !== "switch") {
           return;
         }
-        driveControl(desc.label, desc.control, nextValue);
+        _driveControl(desc.label, desc.control, nextValue);
         expect(onConfigChange).toHaveBeenCalled();
         const lastCall = onConfigChange.mock.lastCall?.[0] as {
           series: unknown[];
@@ -268,4 +260,9 @@ function driveControl(
       });
     });
   });
+}
+
+(["bar", "line", "area", "radar"] as const).forEach((vizType) => {
+  _registerChartDescriptorTests(vizType);
+  _registerSeriesDescriptorTests(vizType);
 });

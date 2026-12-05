@@ -56,31 +56,10 @@ function _tryPushStatement(options: PushStatementOptions): void {
   }
 }
 
-function _advanceInsideDelimiter(
+function _advanceInsideQuote(
   options: Readonly<{ sql: string; index: number; flags: ScanFlags }>,
 ): { index: number; flags: ScanFlags } | undefined {
   const { sql, index, flags } = options;
-  const nextTwoChars = sql.slice(index, index + 2);
-
-  if (flags.inLineComment) {
-    return {
-      index: index + 1,
-      flags: sql[index] === "\n" ? { ...flags, inLineComment: false } : flags,
-    };
-  }
-  if (flags.inBlockComment) {
-    return nextTwoChars === "*/"
-      ? { index: index + 2, flags: { ...flags, inBlockComment: false } }
-      : { index: index + 1, flags };
-  }
-  if (flags.dollarTag !== undefined) {
-    return sql.startsWith(flags.dollarTag, index)
-      ? {
-          index: index + flags.dollarTag.length,
-          flags: { ...flags, dollarTag: undefined },
-        }
-      : { index: index + 1, flags };
-  }
   if (flags.inSingleQuote) {
     if (flags.isEscapeString && sql[index] === "\\") {
       return { index: index + 2, flags };
@@ -106,6 +85,34 @@ function _advanceInsideDelimiter(
     };
   }
   return undefined;
+}
+
+function _advanceInsideDelimiter(
+  options: Readonly<{ sql: string; index: number; flags: ScanFlags }>,
+): { index: number; flags: ScanFlags } | undefined {
+  const { sql, index, flags } = options;
+  const nextTwoChars = sql.slice(index, index + 2);
+
+  if (flags.inLineComment) {
+    return {
+      index: index + 1,
+      flags: sql[index] === "\n" ? { ...flags, inLineComment: false } : flags,
+    };
+  }
+  if (flags.inBlockComment) {
+    return nextTwoChars === "*/"
+      ? { index: index + 2, flags: { ...flags, inBlockComment: false } }
+      : { index: index + 1, flags };
+  }
+  if (flags.dollarTag !== undefined) {
+    return sql.startsWith(flags.dollarTag, index)
+      ? {
+          index: index + flags.dollarTag.length,
+          flags: { ...flags, dollarTag: undefined },
+        }
+      : { index: index + 1, flags };
+  }
+  return _advanceInsideQuote(options);
 }
 
 /** Whether the character before `index` could end an identifier or number. */
