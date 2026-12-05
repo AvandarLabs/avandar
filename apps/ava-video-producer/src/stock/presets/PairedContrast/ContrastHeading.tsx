@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
@@ -20,7 +21,11 @@ export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
           <g key={field} opacity={opacity} aria-label={label.text}>
             <FitText
               {...label}
-              fit={{ slotId: field, fieldPath: [field] }}
+              fit={{
+                slotId: field,
+                fieldPath: [field],
+                bounds: STOCK_TEXT_CANVAS,
+              }}
               x={480}
               width={840}
               breakLongWords

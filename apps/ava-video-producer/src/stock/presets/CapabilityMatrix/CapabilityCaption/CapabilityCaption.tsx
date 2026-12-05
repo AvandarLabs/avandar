@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -39,7 +40,11 @@ export function CapabilityCaption({
       >
         <FitText
           {...caption}
-          fit={{ slotId: "caption", fieldPath: ["caption"] }}
+          fit={{
+            slotId: "caption",
+            fieldPath: ["caption"],
+            bounds: STOCK_TEXT_CANVAS,
+          }}
           breakLongWords
           normalizeWhitespace
           anchor="middle"

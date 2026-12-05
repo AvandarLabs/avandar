@@ -27,51 +27,6 @@ type CornerOptions = {
   cosine: number;
 };
 
-/**
- * Checks each upright ink box against the rounded sheet painted by
- * ProvenanceSource. The returned rectangle stays in the label's local
- * coordinates so the text fitter can report the limiting edge.
- */
-export function getSourceCopyBounds(
-  sheet: Readonly<SourceCopySheet>,
-  slot: WrappedTextSlot,
-): StockTextRectangle {
-  const canvas = sheet.poses.reduce<StockTextRectangle>((bounds, pose) => {
-    return getLocalCopyBoundsWithinCanvas(bounds, pose);
-  }, STOCK_TEXT_CANVAS);
-  const corners = getStockSlotLineBounds(slot).flatMap((line) => {
-    return [
-      { x: line.xMin, y: line.yMin },
-      { x: line.xMin, y: line.yMax },
-      { x: line.xMax, y: line.yMin },
-      { x: line.xMax, y: line.yMax },
-    ];
-  });
-  if (!corners.length) {
-    return canvas;
-  }
-  const edges = {
-    left: canvas.x,
-    right: canvas.x + canvas.width,
-    top: canvas.y,
-    bottom: canvas.y + canvas.height,
-  };
-  const angles = new Set(
-    sheet.poses.map(({ angle }) => {
-      return angle;
-    }),
-  );
-  const clipped = Array.from(angles).reduce((bounds, angle) => {
-    return _clipToSheet({ bounds, corners, sheet, angle });
-  }, edges);
-  return {
-    x: clipped.left,
-    y: clipped.top,
-    width: clipped.right - clipped.left,
-    height: clipped.bottom - clipped.top,
-  };
-}
-
 type ClipOptions = {
   bounds: Edges;
   corners: readonly Point[];
@@ -128,4 +83,49 @@ function _clipAtCorner(
   return normalY < 0
     ? { ...edges, top: Math.max(edges.top, limit) }
     : { ...edges, bottom: Math.min(edges.bottom, limit) };
+}
+
+/**
+ * Checks each upright ink box against the rounded sheet painted by
+ * ProvenanceSource. The returned rectangle stays in the label's local
+ * coordinates so the text fitter can report the limiting edge.
+ */
+export function getSourceCopyBounds(
+  sheet: Readonly<SourceCopySheet>,
+  slot: WrappedTextSlot,
+): StockTextRectangle {
+  const canvas = sheet.poses.reduce<StockTextRectangle>((bounds, pose) => {
+    return getLocalCopyBoundsWithinCanvas(bounds, pose);
+  }, STOCK_TEXT_CANVAS);
+  const corners = getStockSlotLineBounds(slot).flatMap((line) => {
+    return [
+      { x: line.xMin, y: line.yMin },
+      { x: line.xMin, y: line.yMax },
+      { x: line.xMax, y: line.yMin },
+      { x: line.xMax, y: line.yMax },
+    ];
+  });
+  if (!corners.length) {
+    return canvas;
+  }
+  const edges = {
+    left: canvas.x,
+    right: canvas.x + canvas.width,
+    top: canvas.y,
+    bottom: canvas.y + canvas.height,
+  };
+  const angles = new Set(
+    sheet.poses.map(({ angle }) => {
+      return angle;
+    }),
+  );
+  const clipped = Array.from(angles).reduce((bounds, angle) => {
+    return _clipToSheet({ bounds, corners, sheet, angle });
+  }, edges);
+  return {
+    x: clipped.left,
+    y: clipped.top,
+    width: clipped.right - clipped.left,
+    height: clipped.bottom - clipped.top,
+  };
 }

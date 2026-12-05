@@ -1,5 +1,5 @@
-import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getContrastRowPose } from "./getContrastRowPose";
 import type { Input } from "../PairedContrast.schema.ts";
 
 /** Values needed to derive this visual's layout and appearance. */
@@ -57,6 +57,7 @@ type Presentation = {
   y: number;
   stagger: number;
   entrance: number;
+  rise: number;
   labels: ReturnType<typeof _getLabelsFromCriterion>;
 };
 
@@ -76,12 +77,7 @@ export function useContrastRowPresentation({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const y = 274 + index * 100;
   const stagger = index * motion.scaleStagger(ROW_STAGGER_FRAMES);
-  const entrance = Motion.ramp({
-    frame,
-    at: 36 + stagger,
-    dur: motion.hero,
-    easing: motion.entrance.easing,
-  });
+  const { entrance, rise } = getContrastRowPose(frame, stagger, motion);
   const labels = _getLabelsFromCriterion({ row, y, color: tokens.color });
   return {
     row,
@@ -93,6 +89,7 @@ export function useContrastRowPresentation({
     y,
     stagger,
     entrance,
+    rise,
     labels,
   };
 }

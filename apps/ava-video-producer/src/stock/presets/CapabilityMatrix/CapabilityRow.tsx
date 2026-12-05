@@ -1,7 +1,6 @@
-import { propEq } from "@avandar/utils";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityCell } from "./CapabilityCell";
+import { CapabilityRowCells } from "./CapabilityRowCells";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -48,35 +47,7 @@ export function CapabilityRow({
           normalizeWhitespace
         />
       </g>
-      {_renderCells({ input, row, index, y, columnWidth })}
+      <CapabilityRowCells {...{ input, row, index, y, columnWidth }} />
     </g>
   );
-}
-
-type CellRowOptions = Omit<Props, "frame"> & { y: number; columnWidth: number };
-
-function _renderCells({
-  input,
-  row,
-  index,
-  y,
-  columnWidth,
-}: Readonly<CellRowOptions>): ReactNode {
-  return input.options.map((option, optionIndex) => {
-    const cellIndex = row.cells.findIndex(propEq("optionId", option.id));
-    const cell = row.cells[cellIndex];
-    return (
-      <CapabilityCell
-        key={option.id}
-        cell={cell}
-        rowId={row.id}
-        fieldPath={["capabilities", index, "cells", cellIndex, "note"]}
-        label={input.stateLabels[cell.state]}
-        x={302 + columnWidth * optionIndex}
-        y={y}
-        width={columnWidth}
-        showNotes={input.showNotes}
-      />
-    );
-  });
 }
