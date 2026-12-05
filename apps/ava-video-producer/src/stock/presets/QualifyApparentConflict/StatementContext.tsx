@@ -1,15 +1,17 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { TranslatedStatementLabel } from "./TranslatedStatementLabel";
 import type { Input } from "./QualifyApparentConflict.schema";
 import type { ReactNode } from "react";
 /** Inputs for StatementContext. */
+const CONTEXT_FONT_SIZE = 16;
+
 type Props = {
   frame: number;
   accent: string;
   statement: Input["statements"][number];
   index: number;
   contextY: number;
+  offsetX: number;
 };
 /** One original claim receives its own authored context label. */
 export function StatementContext({
@@ -18,16 +20,14 @@ export function StatementContext({
   statement,
   index,
   contextY,
+  offsetX,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const contextSlot = useStockWrappedTextSlot(`statements.${index}.context`);
-  const contextMarker =
-    index === 0 ? { "data-context-0": true } : { "data-context-1": true };
   return (
     <>
       <g
-        {...contextMarker}
+        {...{ [`data-context-${index}`]: true }}
         data-y={contextY}
         opacity={motion.ramp(
           frame,
@@ -35,13 +35,14 @@ export function StatementContext({
           motion.scale(24),
         )}
       >
-        <FitText
-          slotContext={contextSlot}
+        <TranslatedStatementLabel
           text={statement.context}
           x={0}
+          offsetX={offsetX}
+          fieldPath={["statements", index, "context"]}
           y={contextY}
           width={360}
-          fontSize={16}
+          fontSize={CONTEXT_FONT_SIZE}
           maxLines={3}
           anchor="middle"
           color={index ? tokens.color.positive : accent}

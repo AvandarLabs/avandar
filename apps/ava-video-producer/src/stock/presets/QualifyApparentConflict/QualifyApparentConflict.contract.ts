@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getQualifyApparentConflictTextSlots } from "./getQualifyApparentConflictTextSlots/getQualifyApparentConflictTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./QualifyApparentConflict.fixtures";
 import {
   METADATA,
@@ -12,12 +10,9 @@ import { inputSchema, SEMANTIC_RULES } from "./QualifyApparentConflict.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./QualifyApparentConflict.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const qualifyApparentConflictContract = {
+export const qualifyApparentConflictContract: StockContract<Input> = {
   id: "qualify-apparent-conflict",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getQualifyApparentConflictTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -31,4 +26,4 @@ export const qualifyApparentConflictContract = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};
