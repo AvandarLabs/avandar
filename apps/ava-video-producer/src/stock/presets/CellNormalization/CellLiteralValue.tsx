@@ -1,17 +1,13 @@
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { buildCellLiteralPresentation } from "./CellNormalizationTextGeometry";
-import { GenericCellLiteralValue } from "./GenericCellLiteralValue";
-import type {
-  SingleLineTextSlot,
-  StockTextLayout,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../../textFit/textFit.types";
+import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
   value: string;
+  fit: TextFitHint;
+  offset: RowTextPlacement["offset"];
   x: number;
   y: number;
   showWhitespace: boolean;
@@ -19,69 +15,65 @@ type Props = {
   opacity?: number;
   letterSpacing?: number;
 };
-
-function _getCheckedLayout(
-  slot: SingleLineTextSlot,
-  displayText: string,
-  x: number,
-  y: number,
-): StockTextLayout {
-  if (slot.text !== displayText || slot.x !== x || slot.y !== y) {
-    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
-  }
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
-  }
-  return measured.value;
+function _valuePresentation({
+  value,
+  showWhitespace,
+}: {
+  value: string;
+  showWhitespace: boolean;
+}): string {
+  return showWhitespace
+    ? value.replace(/[ \t\n\r]/g, (character) => {
+        return (
+          { " ": "·", "\t": "⇥", "\n": "↵", "\r": "␍" }[character] ?? character
+        );
+      })
+    : value;
 }
-
 /**
  * Whitespace substitution is presentation-only. Aria retains the exact data.
  */
-export function CellLiteralValue(props: Readonly<Props>): ReactNode {
-  const { slotId, value, x, y, showWhitespace, color } = props;
-  const opacity = props.opacity ?? 1;
-  const letterSpacing = props.letterSpacing ?? 0;
-  const valueStyle = GraphicThemeHooks.useGraphicTokens().text.graphic.value;
-  const slot = useStockRawTextSlot(slotId);
-  const displayText = buildCellLiteralPresentation(value, showWhitespace);
-  const layout = _getCheckedLayout(slot, displayText, x, y);
-  if (layout.profile === "classic") {
-    return (
+export function CellLiteralValue({
+  value,
+  fit,
+  offset,
+  x,
+  y,
+  showWhitespace,
+  color,
+  opacity = 1,
+  letterSpacing = 0,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  return (
+    <MeasuredSvgText
+      role="value"
+      fit={{
+        ...fit,
+        classicValidation: { policy: "unbounded", allowParagraphs: true },
+      }}
+      offset={offset}
+      nativePresentation={{
+        "aria-label": value,
+        xmlSpace: "preserve",
+        opacity,
+        letterSpacing,
+      }}
+    >
       <text
         aria-label={value}
         x={x}
         y={y}
-        fontSize={valueStyle.fontSize}
-        fontFamily={valueStyle.fontFamily}
-        fontWeight={valueStyle.fontWeight}
+        fontSize={tokens.text.graphic.value.fontSize}
+        fontFamily={tokens.text.graphic.value.fontFamily}
+        fontWeight={tokens.text.graphic.value.fontWeight}
         xmlSpace="preserve"
-        fill={color ?? valueStyle.color}
+        fill={color ?? tokens.text.graphic.value.color}
         opacity={opacity}
         letterSpacing={letterSpacing}
       >
-        {displayText}
+        {_valuePresentation({ value, showWhitespace })}
       </text>
-    );
-  }
-  return (
-    <GenericCellLiteralValue
-      slot={slot}
-      value={value}
-      x={x}
-      y={y}
-      style={layout.style}
-      preflightRun={layout.layout.lines[0]?.run}
-      color={color}
-      opacity={opacity}
-      letterSpacing={letterSpacing}
-    />
+    </MeasuredSvgText>
   );
 }

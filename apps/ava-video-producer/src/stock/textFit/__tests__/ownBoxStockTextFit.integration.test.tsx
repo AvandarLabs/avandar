@@ -46,6 +46,7 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "contact-window-overlap": ["dense"],
   "convoy-route-detour": [],
   "retail-shelf-replenishment": [],
+  "cell-normalization": [],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {

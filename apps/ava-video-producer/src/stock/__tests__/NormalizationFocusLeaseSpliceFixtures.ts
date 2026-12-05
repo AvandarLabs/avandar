@@ -16,10 +16,9 @@ import type {
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 type NormalizationFocusLeaseSplicePreset =
-  | "cell-normalization"
-  | "chart-focus-edit"
   | "expiring-lease"
-  | "pipeline-step-splice";
+  | "pipeline-step-splice"
+  | "chart-focus-edit";
 
 function _createProps<Id extends NormalizationFocusLeaseSplicePreset>(
   preset: Id,
@@ -43,9 +42,7 @@ function _createProps<Id extends NormalizationFocusLeaseSplicePreset>(
 }
 
 /**
- * Pure Node preflight and checked SSR render harness for
- * `cell-normalization`, `chart-focus-edit`, `expiring-lease`, and
- * `pipeline-step-splice` integration suites.
+ * Pure Node preflight and checked SSR harness for declared text-slot suites.
  */
 export const NormalizationFocusLeaseSpliceFixtures = {
   /**
@@ -115,25 +112,20 @@ export const NormalizationFocusLeaseSpliceFixtures = {
     frame = 150,
   ): string => {
     const graphic =
-      preset === "cell-normalization"
+      preset === "expiring-lease"
         ? createElement(
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : preset === "chart-focus-edit"
+        : preset === "pipeline-step-splice"
           ? createElement(
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : preset === "expiring-lease"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

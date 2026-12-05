@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./CellNormalization.fixtures";
 import {
   METADATA,
@@ -12,15 +11,11 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CellNormalization.schema";
-import { getCellNormalizationTextSlots } from "./getCellNormalizationTextSlots/getCellNormalizationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const cellNormalizationContract = {
+export const cellNormalizationContract: StockContract<Input> = {
   id: "cell-normalization",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getCellNormalizationTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -34,4 +29,4 @@ export const cellNormalizationContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

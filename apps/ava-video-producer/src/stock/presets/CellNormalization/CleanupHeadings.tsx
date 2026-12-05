@@ -1,5 +1,4 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { CleanupComparisonHeading } from "./CleanupComparisonHeading";
 import { CleanupPrimaryHeading } from "./CleanupPrimaryHeading";
 import type { Input } from "./CellNormalization.schema";
@@ -12,12 +11,11 @@ export function CleanupHeadings({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const titleSlot = useStockWrappedTextSlot("title");
   return (
     <g>
       <FitText
-        slotContext={titleSlot}
         text={input.title}
+        fit={{ slotId: "title", fieldPath: ["title"] }}
         x={64}
         y={54}
         width={830}
