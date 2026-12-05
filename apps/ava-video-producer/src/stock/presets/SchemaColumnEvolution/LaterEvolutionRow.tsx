@@ -20,24 +20,25 @@ export function LaterEvolutionRow({
   expansion,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const offsetY = Motion.mix({
+    t: motion.ramp(frame, 93, motion.scale(39), motion.travel.easing),
+    from: 38,
+    to: 0,
+  });
   return frame >= 93 ? (
     <g
       opacity={motion.ramp(frame, 93, motion.scale(20))}
-      transform={`translate(0 ${Motion.mix({
-        t: motion.ramp(frame, 93, motion.scale(39), motion.travel.easing),
-        from: 38,
-        to: 0,
-      })})`}
+      transform={`translate(0 ${offsetY})`}
     >
       <EvolutionRow
         record={input.laterRecord}
-        slotPrefix="laterRecord"
         x={x}
         y={220 + input.earlierRecords.length * 65}
         accent={accent}
         expansion={expansion}
         missingLabel={input.fields.missingLabel}
         missingOpacity={1}
+        offsetY={offsetY}
         isLater
       />
     </g>

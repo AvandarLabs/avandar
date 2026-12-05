@@ -1,38 +1,25 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { translateSchemaEvolutionSlot } from "./SchemaEvolutionTextGeometry";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
   id: string;
-  slotId: string;
-  value: string;
-  x: number;
-  y: number;
+  label: Parameters<typeof LabelSlots>[0]["labels"][number];
   opacity: number;
   isMissing: boolean;
+  fit: TextFitHint;
 };
 /** Missing evidence remains explicit in the added field. */
 export function EvolutionAddedValue({
   id,
-  slotId,
-  value,
-  x,
-  y,
+  label,
   opacity,
   isMissing,
+  fit,
 }: Readonly<Props>): ReactNode {
-  const addedSlot = translateSchemaEvolutionSlot(
-    useStockWrappedTextSlot(slotId),
-    x + 535,
-    y + 15,
-  );
   return (
     <g opacity={opacity} data-missing-value={isMissing ? id : undefined}>
-      <LabelSlots
-        labels={[[value, x + 535, y + 15, 230, 12, 3]]}
-        slotContexts={[addedSlot]}
-      />
+      <LabelSlots labels={[label]} fits={[fit]} />
     </g>
   );
 }
