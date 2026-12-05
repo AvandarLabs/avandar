@@ -50,8 +50,20 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "boundary-regrouping-effect": [],
+  "bounded-location-displacement": [],
+  "carbon-storage-accounting": [],
+  "catchment-union-gaps": ["dense"],
+  "chosen-service-access": [],
+  "classroom-day-presence": ["dense", "horseshoe-dense", "hidden-impressions"],
+  "cluster-epicurve-link": [],
+  "cold-chain-custody": ["dense"],
+  "classroom-access-rearrangement": ["dense"],
+  "household-market-choice": [],
+  "school-lunch-tray-composition": ["dense"],
+  "shared-experiment-predictions": ["dense"],
+  "actor-attribution-split": [],
 };
-
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
   THEME_IDS.forEach((themeId) => {
@@ -93,7 +105,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-
 function _isRejectedFixture(
   rejected: readonly string[],
   themeId: (typeof THEME_IDS)[number],
@@ -104,7 +115,6 @@ function _isRejectedFixture(
     (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
   );
 }
-
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -255,7 +265,6 @@ test("Classic chart and network width gates keep their authored Arial references
     );
   });
 });
-
 const STRESSED_CLASSIC_PRESETS = [
   "metric-counter",
   "network-graph",
