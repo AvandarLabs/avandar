@@ -1,10 +1,8 @@
 import { Motion } from "../../../../motion";
 import { Text } from "../../../graphics-common/Text";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialLabels } from "../../geospatial/GeospatialLabels";
-import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
 import { DetailEventLedger } from "../DetailEventLedger";
-import { useDetailTextSlots } from "../DetailTextSlotsContext";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
 import { LedgerCount } from "./LedgerCount";
 import type { Input } from "../GeometryDetailBudget.schema";
@@ -17,59 +15,59 @@ type Props = {
 const COUNT_AT = 111;
 const COUNT_FRAMES = 28;
 const TOLERANCE_SIZE = "md";
-function _getCounts(input: Input, counted: number) {
-  const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
-  const keptCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: keptIndices.length,
-    }),
-  );
-  const removedCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: removed.length,
-    }),
-  );
-  return { keptCount, removedCount };
-}
-
 /** Retained and removed counts accompany their actual algorithm outputs. */
 export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
-  const slots = useDetailTextSlots();
-  const tolerance = getGeospatialRawTextSlot(slots, "tolerance");
   const motion = GraphicThemeHooks.useGraphicMotion();
   const counted = motion.ramp(frame, COUNT_AT, motion.scale(COUNT_FRAMES));
-  const { keptCount, removedCount } = _getCounts(input, counted);
+  const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
+  const countFromTotal = (total: number) => {
+    return Math.round(Motion.mix({ t: counted, from: 0, to: total }));
+  };
+  const keptCount = countFromTotal(keptIndices.length);
+  const removedCount = countFromTotal(removed.length);
   return (
     <g>
-      <GeospatialLabels
-        slots={slots}
-        ids={["labels.kept", "labels.removed", "labels.unit"]}
-      />
+      {_renderLedgerLabels(input.labels)}
       <LedgerCount
-        slotId="vertices.kept"
         data-kept-count={keptCount}
+        kind="kept"
         y={210}
         count={keptCount}
+        total={keptIndices.length}
       />
       <LedgerCount
-        slotId="vertices.removed"
         data-removed-count={removedCount}
+        kind="removed"
         y={274}
         count={removedCount}
+        total={removed.length}
       />
       <Text
-        x={tolerance.x}
-        y={tolerance.y}
+        x={480}
+        y={382}
         size={TOLERANCE_SIZE}
-        slotContext={tolerance}
+        fit={{ slotId: "tolerance", fieldPath: ["tolerance"] }}
       >
         ≤ {input.tolerance}
       </Text>
       <DetailEventLedger input={input} />
     </g>
+  );
+}
+
+function _renderLedgerLabels(labels: Input["labels"]): ReactNode {
+  return (
+    <LabelSlots
+      fits={[
+        { slotId: "labels.kept", fieldPath: ["labels", "kept"] },
+        { slotId: "labels.removed", fieldPath: ["labels", "removed"] },
+        { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+      ]}
+      labels={[
+        [labels.kept, 480, 206, 340, 16, 3],
+        [labels.removed, 480, 270, 340, 16, 3],
+        [labels.unit, 480, 334, 420, 14, 2],
+      ]}
+    />
   );
 }
