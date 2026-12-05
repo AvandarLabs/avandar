@@ -1,21 +1,33 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PlannerCheckedLabel } from "./PlannerCheckedLabel";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
+type Props = { input: Input; board: TextFitContainer };
 /** Day headings remain outside the participant's handling corridor. */
-export function PlannerColumns({ input }: Readonly<Props>): ReactNode {
+export function PlannerColumns({ input, board }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const isRough = Boolean(tokens.sketch.box.roughness);
   return (
     <g>
       {input.days.map((day, column) => {
         return (
           <g key={day.id}>
-            <g>
-              <PlannerCheckedLabel slotId={`days.${column}.label`} />
-            </g>
+            <LabelSlots
+              fits={_getDayLabelFits(column, board, isRough)}
+              labels={[
+                [
+                  day.label,
+                  248 + (column * 540) / input.days.length,
+                  134,
+                  540 / input.days.length - 16,
+                  12,
+                  4,
+                ],
+              ]}
+            />
             {input.timeBands.map((band, row) => {
               return (
                 <StockRect
@@ -35,4 +47,19 @@ export function PlannerColumns({ input }: Readonly<Props>): ReactNode {
       })}
     </g>
   );
+}
+
+function _getDayLabelFits(
+  column: number,
+  board: TextFitContainer,
+  isRough: boolean,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: `days.${column}.label`,
+      fieldPath: ["days", column, "label"],
+      container: board,
+      unsupportedGeometry: isRough ? "rough-pill" : undefined,
+    },
+  ];
 }
