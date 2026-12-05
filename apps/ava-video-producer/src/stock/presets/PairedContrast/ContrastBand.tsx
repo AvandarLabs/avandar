@@ -2,7 +2,6 @@ import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ContrastGeometry } from "./ContrastGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -49,7 +48,7 @@ export function ContrastBand({
         strokeOpacity={focus}
       />
       <SketchedShape
-        shape={ContrastGeometry.underline({ y })}
+        shape={{ kind: "line", x1: 80, x2: 880, y1: y + 70, y2: y + 70 }}
         profile={tokens.sketch.shape}
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.default)}
