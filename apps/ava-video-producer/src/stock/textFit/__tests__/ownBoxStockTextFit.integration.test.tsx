@@ -50,6 +50,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "fictional-conflict-globe": [],
+  "contour-sediment-retention": [],
+  "custody-transfer": [],
+  "exception-detour": ["dense"],
+  "peer-contribution-recognition": [],
+  "effective-permission-grants": [],
+  "expertise-role-exchange": [],
+  "equal-count-unequal-volume": [],
+  "choropleth-class-breaks": [],
+  "disclosure-aperture": [],
+  "dose-cohort-return-paths": ["dense"],
+  "dashboard-slot-assembly": [],
+  "environmental-observation-gaps": ["dense", "separated-checks"],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
@@ -93,7 +106,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-
 function _isRejectedFixture(
   rejected: readonly string[],
   themeId: (typeof THEME_IDS)[number],
@@ -104,7 +116,6 @@ function _isRejectedFixture(
     (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
   );
 }
-
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -128,7 +139,6 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     return drawStock(request, outerSource, 40);
   }, /parcels\.0\.ordinal.*overflow/);
 });
-
 test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
   const preset = "aid-cargo-mode-handoff";
   const input = stockContracts[preset].defaultInput;
@@ -161,7 +171,6 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-
 function _assertCanvasOverflow(
   request: StockRequest,
   field: string,
