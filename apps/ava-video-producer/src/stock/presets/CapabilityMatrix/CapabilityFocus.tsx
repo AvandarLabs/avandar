@@ -2,6 +2,10 @@ import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  CAPABILITY_FOCUS_CORNER,
+  getCapabilityColumnFocusBox,
+} from "./getCapabilityColumnFocusBox";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -24,8 +28,6 @@ type Props = {
 };
 /** Frames the scanning rule takes to cross every row. */
 const SCAN_FRAMES = 72;
-/** The focus outline's corner before the corner style scales it. */
-const FOCUS_CORNER = 7;
 /** The collapsed height a focused row opens from. */
 const COLLAPSED_ROW_HEIGHT = 2;
 
@@ -60,15 +62,21 @@ function _getCapabilityFocusGeometry({
         dur: motion.scale(SCAN_FRAMES),
         easing: motion.travel.easing,
       });
-  const bounds = {
-    x: isRow ? 54 : 302 + focusIndex * columnWidth,
-    y: isRow ? 176 + focusIndex * 66 : 94,
-    width: isRow ? 854 : columnWidth,
-    height: isRow
-      ? Motion.mix({ t: focus, from: COLLAPSED_ROW_HEIGHT, to: 66 })
-      : height + 82,
-    rx: scales.corner(FOCUS_CORNER),
-  };
+  const radius = scales.corner(CAPABILITY_FOCUS_CORNER);
+  const bounds = isRow
+    ? {
+        x: 54,
+        y: 176 + focusIndex * 66,
+        width: 854,
+        height: Motion.mix({ t: focus, from: COLLAPSED_ROW_HEIGHT, to: 66 }),
+        rx: radius,
+      }
+    : getCapabilityColumnFocusBox({
+        x: 302 + focusIndex * columnWidth,
+        width: columnWidth,
+        tableHeight: height,
+        radius,
+      });
   return { focus, y, bounds };
 }
 

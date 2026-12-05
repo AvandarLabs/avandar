@@ -1,8 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityCell } from "./CapabilityCell/CapabilityCell";
+import { CapabilityCell } from "./CapabilityCell";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -15,8 +14,12 @@ type Props = {
 /** Frames the scanning rule takes to pass one row, which staggers the rows. */
 const ROW_SCAN_FRAMES = 12;
 /** All alternatives in one row resolve together on matching baselines. */
-export function CapabilityRow(props: Readonly<Props>): ReactNode {
-  const { input, row, index, frame } = props;
+export function CapabilityRow({
+  input,
+  row,
+  index,
+  frame,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const y = 176 + index * 66;
   const columnWidth = 606 / input.options.length;
@@ -28,7 +31,6 @@ export function CapabilityRow(props: Readonly<Props>): ReactNode {
     fontSize: 16 as const,
     maxLines: 3,
   };
-  const slot = useStockWrappedTextSlot(`capabilities.${row.id}.label`);
   return (
     <g
       data-capability={row.id}
@@ -36,27 +38,45 @@ export function CapabilityRow(props: Readonly<Props>): ReactNode {
     >
       <g aria-label={row.label}>
         <FitText
-          slotContext={slot}
           {...label}
+          fit={{
+            slotId: `capabilities.${row.id}.label`,
+            fieldPath: ["capabilities", index, "label"],
+            bounds: { x: 54.5, y: y + 0.5, width: 247, height: 65 },
+          }}
           breakLongWords
           normalizeWhitespace
         />
       </g>
-      {input.options.map((option, optionIndex) => {
-        const cell = row.cells.find(propEq("optionId", option.id))!;
-        return (
-          <CapabilityCell
-            key={option.id}
-            cell={cell}
-            rowId={row.id}
-            label={input.stateLabels[cell.state]}
-            x={302 + columnWidth * optionIndex}
-            y={y}
-            width={columnWidth}
-            showNotes={input.showNotes}
-          />
-        );
-      })}
+      {_renderCells({ input, row, index, y, columnWidth })}
     </g>
   );
+}
+
+type CellRowOptions = Omit<Props, "frame"> & { y: number; columnWidth: number };
+
+function _renderCells({
+  input,
+  row,
+  index,
+  y,
+  columnWidth,
+}: Readonly<CellRowOptions>): ReactNode {
+  return input.options.map((option, optionIndex) => {
+    const cellIndex = row.cells.findIndex(propEq("optionId", option.id));
+    const cell = row.cells[cellIndex];
+    return (
+      <CapabilityCell
+        key={option.id}
+        cell={cell}
+        rowId={row.id}
+        fieldPath={["capabilities", index, "cells", cellIndex, "note"]}
+        label={input.stateLabels[cell.state]}
+        x={302 + columnWidth * optionIndex}
+        y={y}
+        width={columnWidth}
+        showNotes={input.showNotes}
+      />
+    );
+  });
 }

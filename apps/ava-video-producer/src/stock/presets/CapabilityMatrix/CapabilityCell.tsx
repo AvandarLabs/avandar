@@ -1,12 +1,13 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityGlyph } from "../CapabilityGlyph";
-import { CapabilityNote } from "./CapabilityNote";
-import type { Input } from "../CapabilityMatrix.schema";
+import { FitText } from "../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CapabilityGlyph } from "./CapabilityGlyph";
+import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   cell: Input["capabilities"][number]["cells"][number];
   rowId: string;
+  fieldPath: ReadonlyArray<string | number>;
   label: string;
   x: number;
   y: number;
@@ -19,6 +20,7 @@ type Props = {
 export function CapabilityCell({
   cell,
   rowId,
+  fieldPath,
   label,
   x,
   y,
@@ -43,9 +45,13 @@ export function CapabilityCell({
       <CapabilityGlyph state={cell.state} x={x + 24} y={y + 30} />
       {showNotes ? (
         <g aria-label={cell.note}>
-          <CapabilityNote
-            slotId={`cells.${rowId}.${cell.optionId}`}
+          <FitText
             {...note}
+            fit={{
+              slotId: `capabilities.${rowId}.cells.${cell.optionId}.note`,
+              fieldPath,
+              bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 65 },
+            }}
             breakLongWords
             normalizeWhitespace
             color={tokens.color.textMuted}

@@ -1,7 +1,7 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityGlyph } from "../CapabilityGlyph";
-import { CapabilityLegendLabel } from "./CapabilityLegendLabel";
-import type { Input } from "../CapabilityMatrix.schema";
+import { FitText } from "../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CapabilityGlyph } from "./CapabilityGlyph";
+import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
@@ -24,9 +24,12 @@ export function CapabilityLegend({ frame, input }: Readonly<Props>): ReactNode {
         return (
           <g key={state} aria-label={label.text}>
             <CapabilityGlyph state={state} x={76 + index * 218} y={553} />
-            <CapabilityLegendLabel
-              slotId={`stateLabels.${state}`}
+            <FitText
               {...label}
+              fit={{
+                slotId: `stateLabels.${state}`,
+                fieldPath: ["stateLabels", state],
+              }}
               breakLongWords
               normalizeWhitespace
               color={tokens.color.textMuted}

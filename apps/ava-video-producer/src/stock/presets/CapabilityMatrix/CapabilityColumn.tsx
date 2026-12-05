@@ -1,7 +1,11 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  CAPABILITY_FOCUS_CORNER,
+  getCapabilityColumnFocusBox,
+} from "./getCapabilityColumnFocusBox";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -10,6 +14,7 @@ type Props = {
   index: number;
   columnWidth: number;
   height: number;
+  isFocused: boolean;
 };
 /** One option heading aligns with its table column. */
 export function CapabilityColumn({
@@ -17,23 +22,33 @@ export function CapabilityColumn({
   index,
   columnWidth,
   height,
+  isFocused,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const x = 302 + columnWidth * index;
-  const label = {
-    text: option.label,
-    x: x + columnWidth / 2,
-    y: 108,
-    width: columnWidth - 24,
-    fontSize: 18 as const,
-    maxLines: 3,
+  const container = isFocused
+    ? _getFocusContainer(
+        { x, columnWidth, height },
+        scales,
+        tokens.stroke.default,
+      )
+    : undefined;
+  const fit = {
+    slotId: `options.${option.id}.label`,
+    fieldPath: ["options", index, "label"],
+    container,
   };
-  const slot = useStockWrappedTextSlot(`options.${option.id}.label`);
   return (
     <g aria-label={option.label}>
       <FitText
-        slotContext={slot}
-        {...label}
+        fit={fit}
+        text={option.label}
+        x={x + columnWidth / 2}
+        y={108}
+        width={columnWidth - 24}
+        fontSize={18}
+        maxLines={3}
         breakLongWords
         normalizeWhitespace
         anchor="middle"
@@ -45,4 +60,29 @@ export function CapabilityColumn({
       />
     </g>
   );
+}
+
+function _getFocusContainer(
+  {
+    x,
+    columnWidth,
+    height,
+  }: Readonly<Pick<Props, "columnWidth" | "height"> & { x: number }>,
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
+  stroke: number,
+): TextFitContainer {
+  const box = getCapabilityColumnFocusBox({
+    x,
+    width: columnWidth,
+    tableHeight: height,
+    radius: scales.corner(CAPABILITY_FOCUS_CORNER),
+  });
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius: box.rx,
+    stroke: scales.stroke(stroke) / 2,
+  };
 }
