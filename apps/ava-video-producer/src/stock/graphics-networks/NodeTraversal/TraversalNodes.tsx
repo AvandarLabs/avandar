@@ -1,69 +1,57 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import { Caption } from "../../graphics-common/Caption";
 import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
-import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
-import { TraversalCaption } from "./TraversalCaption";
-import type {
-  SingleLineTextSlot,
-  TextSlot,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { CAPTION_CUE } from "./NodeTraversal.constants";
 import type { TraversalNodesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
 type Props = TraversalNodesData;
 
-function _getNodeTextSlots(
-  options: Readonly<{
-    textSlots: readonly TextSlot[];
-    index: number;
-    hasDetail: boolean;
-  }>,
-): { label: SingleLineTextSlot; detail?: SingleLineTextSlot } {
-  const { textSlots, index, hasDetail } = options;
-  return {
-    label: getNodeTraversalSingleLineSlot(textSlots, `nodes.${index}.label`),
-    detail: hasDetail
-      ? getNodeTraversalSingleLineSlot(textSlots, `nodes.${index}.detail`)
-      : undefined,
-  };
-}
-
 /** Renders the traversal nodes layer for NodeTraversal. */
-export function TraversalNodes({
-  nodes,
-  route,
-  textSlots,
-  frame,
-  color,
-  accent,
-  progress,
-  motion,
-}: Readonly<Props>): ReactNode {
+export function TraversalNodes(options: Readonly<Props>): ReactNode {
   return (
     <>
-      {nodes.map((node, index) => {
-        const routeIndex = route.indexOf(index);
+      {options.nodes.map((node, i) => {
+        const routeIndex = options.route.indexOf(i);
         return (
           <CircleNode
             key={node.label}
-            textSlots={_getNodeTextSlots({
-              textSlots,
-              index,
-              hasDetail: node.detail !== undefined,
-            })}
             {...node}
-            frame={frame}
-            index={index}
-            accent={routeIndex < 0 ? color.inactive : accent}
+            frame={options.frame}
+            index={i}
+            fit={{ slotIdPrefix: `nodes.${i}`, fieldPrefix: ["nodes", i] }}
+            accent={routeIndex < 0 ? options.color.inactive : options.accent}
             active={
               routeIndex < 0
                 ? 0
-                : getClampedUnitFromValue(progress - routeIndex + 1)
+                : getClampedUnitFromValue(options.progress - routeIndex + 1)
             }
             size="lg"
           />
         );
       })}
-      <TraversalCaption frame={frame} motion={motion} textSlots={textSlots} />
+      <g
+        opacity={options.motion.ramp(
+          options.frame,
+          CAPTION_CUE,
+          options.motion.sheet,
+        )}
+      >
+        <Caption
+          fit={{
+            slotId: "displayCopy.aSelectedPathThroughAConnectedSystem",
+            fieldPath: ["displayCopy", "aSelectedPathThroughAConnectedSystem"],
+          }}
+        >
+          {getStockDisplayCopyFromDescriptor({
+            descriptor:
+              LEGACY_DISPLAY_COPY["node-traversal"]
+                .aSelectedPathThroughAConnectedSystem,
+          })}
+        </Caption>
+      </g>
     </>
   );
 }

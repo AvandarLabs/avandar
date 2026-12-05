@@ -1,4 +1,3 @@
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -19,7 +18,6 @@ export type TraversalEdgesData = {
 };
 /** Rendering data shared within NodeTraversal. */
 export type TraversalNodesData = {
-  textSlots: readonly TextSlot[];
   frame: Props["frame"];
   accent: Props["accent"];
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
