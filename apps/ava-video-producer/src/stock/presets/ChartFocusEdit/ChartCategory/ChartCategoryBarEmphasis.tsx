@@ -15,7 +15,7 @@ type ParentProps = {
 
 type Props = {
   category: Readonly<ParentProps>["category"];
-  index: Readonly<ParentProps>["index"];
+  index: number;
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];

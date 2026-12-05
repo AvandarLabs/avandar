@@ -1,6 +1,5 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RefinementMotion } from "./RefinementMotion";
 import type { Input } from "./ChartFocusEdit.schema";
@@ -15,10 +14,18 @@ type Props = {
   accent: string;
 };
 /** Both focus-bearing treatments place context beside the selected mark. */
-export function CategoryContextHeading(props: Readonly<Props>): ReactNode {
-  const { category, index, input, y, frame, accent } = props;
+export function CategoryContextHeading({
+  category,
+  index,
+  input,
+  y,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slot = useStockWrappedTextSlot(`categories.${index}.contextHeading`);
+  if (input.treatment === "direct-labels" || input.focusId !== category.id) {
+    return undefined;
+  }
   const direct = input.treatment === "both";
   // Beside direct labels, the context fades in over the refinement's last
   // whip.
@@ -33,8 +40,11 @@ export function CategoryContextHeading(props: Readonly<Props>): ReactNode {
   return (
     <g data-context={category.id} opacity={opacity}>
       <FitText
-        slotContext={slot}
         text={input.headings.after}
+        fit={{
+          slotId: `categories.${index}.contextHeading`,
+          fieldPath: ["headings", "after"],
+        }}
         x={344}
         y={y - 12}
         width={520}

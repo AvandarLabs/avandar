@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ChartScaleEndpoints } from "./ChartScaleEndpoints";
+import { ChartScaleLabel } from "./ChartScaleLabel";
 import { ChartScaleMinorGrid } from "./ChartScaleMinorGrid";
 import type { ReactNode } from "react";
 
@@ -33,7 +33,8 @@ export function ChartScale({
           strokeWidth={scales.stroke(tokens.stroke.hairline)}
         />
       </g>
-      <ChartScaleEndpoints axisMaximum={axisMaximum} />
+      <ChartScaleLabel value={0} x={344} anchor="start" />
+      <ChartScaleLabel value={axisMaximum} x={744} anchor="end" />
     </g>
   );
 }

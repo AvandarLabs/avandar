@@ -49,6 +49,7 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "cell-normalization": [],
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
+  "chart-focus-edit": [],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
