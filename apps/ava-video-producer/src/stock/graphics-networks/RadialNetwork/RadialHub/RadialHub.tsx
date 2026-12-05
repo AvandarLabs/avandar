@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 /** Renders RadialHub within the authored stock graphics. */
 export function RadialHub({
   input,
-  textSlots,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -34,7 +33,7 @@ export function RadialHub({
         strokeOpacity={style.hubStrokeAlpha}
         strokeWidth={shapes.stroke(style.hubStrokeWidth)}
       />
-      <HubLabels {...{ input, accent, style, shapes, textSlots }} />
+      <HubLabels {...{ input, accent, style, shapes }} />
     </Arrive>
   );
 }
