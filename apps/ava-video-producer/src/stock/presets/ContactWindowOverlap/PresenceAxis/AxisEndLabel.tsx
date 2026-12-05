@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = { x: number; anchor?: "end"; children: ReactNode };
 
-/** The axis value at one end, above the axis line. */
+/** Paints an endpoint value above the axis line for PresenceAxis. */
 export function AxisEndLabel({
   x,
   anchor,

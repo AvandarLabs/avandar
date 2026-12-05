@@ -5,6 +5,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ConvoyRouteDetour } from "./ConvoyRouteDetour";
 import { convoyRouteDetourContract } from "./ConvoyRouteDetour.contract";
 import {
@@ -228,5 +234,74 @@ test("route shape bounds reject malformed points and out-of-range coordinates", 
     },
   ].forEach((input) => {
     return assert.equal(inputSchema.safeParse(input).success, false);
+  });
+});
+
+function _getClassicConvoySource(lineHeight: number) {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+  });
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    data: { lineHeight },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
+test("Classic convoy routes accept the last canvas baseline and reject the next pixel", () => {
+  const routes = DEFAULT_INPUT.routes.map((route, index) => {
+    return index === 0 ? { ...route, label: "W".repeat(24) } : route;
+  });
+  const request = {
+    preset: "convoy-route-detour",
+    input: { ...DEFAULT_INPUT, routes, showRouteLabels: true },
+  } as const;
+  [
+    { baseline: 600, fits: true },
+    { baseline: 601, fits: false },
+  ].forEach(({ baseline, fits }) => {
+    const lineHeight = (baseline - 505) / 14;
+    const outerSource = _getClassicConvoySource(lineHeight);
+    const report = getRenderedTextFitReport({
+      request,
+      outerSource,
+      frames: [150],
+    });
+    const render = () => {
+      return renderToStaticMarkup(
+        createElement(VideoThemeProvider, {
+          source: outerSource,
+          element: "none",
+          children: createElement(StockGraphic, { ...request, frame: 150 }),
+        }),
+      );
+    };
+    assert.equal(report.ok, fits);
+    if (fits) {
+      assert.match(render(), /<tspan x="350" dy="95">W/u);
+    } else {
+      assert.ok(
+        report.issues.some(({ slotId, reason }) => {
+          return slotId === "routes.0.label" && reason === "height-overflow";
+        }),
+      );
+      assert.throws(render, /routes\.0\.label.*height-overflow/u);
+    }
   });
 });

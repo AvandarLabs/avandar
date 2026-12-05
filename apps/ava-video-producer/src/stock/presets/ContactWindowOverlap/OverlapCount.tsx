@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = { index: number; count: number; total: number };
 
-/** Paints one bucket's count over the full number of records. */
+/** Paints one OverlapLedger bucket's count over the full record total. */
 export function OverlapCount({
   index,
   count,

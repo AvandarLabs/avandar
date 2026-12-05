@@ -3,7 +3,7 @@ import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-/** Paints the denominator of the presence records. */
+/** Paints the full presence-record count for OverlapSetting. */
 export function RecordsCount({
   count,
 }: Readonly<{ count: number }>): ReactNode {

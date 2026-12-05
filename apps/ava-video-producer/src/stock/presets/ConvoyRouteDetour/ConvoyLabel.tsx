@@ -1,3 +1,4 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
 import { GenericFitText } from "../../primitives/FitText/GenericFitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
@@ -13,7 +14,16 @@ type Props = Pick<
   "text" | "x" | "y" | "width" | "fontSize" | "maxLines" | "color"
 > & { fieldPath: ReadonlyArray<string | number> };
 
-/** Paints measured lines at their authored positions on the caption rails. */
+function _getClassicHeight(slot: ReturnType<typeof getWrappedSlotFromHint>) {
+  if (VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated") {
+    return undefined;
+  }
+  // Classic height counts the first line too. The canvas checks its baseline.
+  const lineHeight = slot.fontSize * (slot.role.lineHeight ?? 1.3);
+  return STOCK_TEXT_CANVAS.height - slot.y + lineHeight;
+}
+
+/** Paints measured text for ConvoyCaptionSlots and ConvoyRouteLabels. */
 export function ConvoyLabel({
   fieldPath,
   color,
@@ -31,7 +41,10 @@ export function ConvoyLabel({
     breakLongWords: true,
     hint: { slotId, fieldPath, bounds: STOCK_TEXT_CANVAS },
   });
-  const fitted = measureSlotForPaint({ collector, slot });
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: { ...slot, height: _getClassicHeight(slot) },
+  });
   if (!fitted) {
     return null;
   }

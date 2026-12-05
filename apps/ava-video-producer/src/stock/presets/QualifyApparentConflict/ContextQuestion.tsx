@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { QuestionMark } from "./QuestionMark";
 import type { Props } from "./QualifyApparentConflict";
@@ -17,7 +18,11 @@ export function ContextQuestion({ frame, input }: Readonly<Props>): ReactNode {
       >
         <FitText
           text={input.openingLabel}
-          fit={{ slotId: "openingLabel", fieldPath: ["openingLabel"] }}
+          fit={{
+            slotId: "openingLabel",
+            fieldPath: ["openingLabel"],
+            bounds: STOCK_TEXT_CANVAS,
+          }}
           x={480}
           y={66}
           width={840}

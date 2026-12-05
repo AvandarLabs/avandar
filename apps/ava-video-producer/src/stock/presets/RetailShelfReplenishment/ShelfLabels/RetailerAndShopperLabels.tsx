@@ -1,20 +1,23 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = { input: Input; shelfQuantities: number[] };
-
-type Props = {
-  input: Readonly<ParentProps>["input"];
-};
+type Props = { labels: Input["labels"] };
 
 /** Renders the retailer and shopper labels in authored paint order. */
-export function RetailerAndShopperLabels(options: Readonly<Props>): ReactNode {
+export function RetailerAndShopperLabels({
+  labels,
+}: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
-        text={options.input.labels.retailer}
-        fit={{ slotId: "labels.retailer", fieldPath: ["labels", "retailer"] }}
+        text={labels.retailer}
+        fit={{
+          slotId: "labels.retailer",
+          fieldPath: ["labels", "retailer"],
+          bounds: STOCK_TEXT_CANVAS,
+        }}
         x={570}
         y={70}
         width={340}
@@ -24,8 +27,12 @@ export function RetailerAndShopperLabels(options: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
-        text={options.input.labels.shopper}
-        fit={{ slotId: "labels.shopper", fieldPath: ["labels", "shopper"] }}
+        text={labels.shopper}
+        fit={{
+          slotId: "labels.shopper",
+          fieldPath: ["labels", "shopper"],
+          bounds: STOCK_TEXT_CANVAS,
+        }}
         x={570}
         y={520}
         width={340}

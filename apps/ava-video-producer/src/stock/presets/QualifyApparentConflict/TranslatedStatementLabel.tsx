@@ -13,7 +13,7 @@ type Props = Omit<ComponentProps<typeof FitText>, "fit" | "slotContext"> & {
   fieldPath: ReadonlyArray<string | number>;
 };
 
-/** Measures statement labels on the canvas and paints inside the group. */
+/** Measures canvas bounds for ContextStatement and StatementContext. */
 export function TranslatedStatementLabel({
   x,
   offsetX,

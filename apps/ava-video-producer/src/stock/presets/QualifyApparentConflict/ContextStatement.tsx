@@ -16,6 +16,38 @@ type Props = {
   index: number;
   placement: Input["contextPlacement"];
 };
+/** A statement arriving inward, then splitting outward from its partner. */
+function _getStatementMotion({
+  frame,
+  index,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+}>) {
+  const arrival = motion.ramp(
+    frame,
+    12 + index * motion.scaleStagger(6),
+    motion.hero,
+  );
+  const split = motion.ramp(frame, 48, motion.scale(36), motion.travel.easing);
+  return {
+    arrival,
+    x:
+      Motion.mix({
+        t: split,
+        from: index ? 680 : 280,
+        to: index ? 710 : 250,
+      }) +
+      Motion.mix({
+        t: arrival,
+        from: index ? 14 : -14,
+        to: 0,
+      }),
+  };
+}
+
 /** The unchanged claim moves outward into its own labeled context region. */
 export function ContextStatement({
   frame,
@@ -60,35 +92,4 @@ export function ContextStatement({
       />
     </g>
   );
-}
-/** A statement arriving inward, then splitting outward from its partner. */
-function _getStatementMotion({
-  frame,
-  index,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>) {
-  const arrival = motion.ramp(
-    frame,
-    12 + index * motion.scaleStagger(6),
-    motion.hero,
-  );
-  const split = motion.ramp(frame, 48, motion.scale(36), motion.travel.easing);
-  return {
-    arrival,
-    x:
-      Motion.mix({
-        t: split,
-        from: index ? 680 : 280,
-        to: index ? 710 : 250,
-      }) +
-      Motion.mix({
-        t: arrival,
-        from: index ? 14 : -14,
-        to: 0,
-      }),
-  };
 }

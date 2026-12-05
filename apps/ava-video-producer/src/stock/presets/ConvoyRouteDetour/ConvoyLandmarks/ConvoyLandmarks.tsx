@@ -9,6 +9,38 @@ import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+function _renderOrdinals(
+  points: ReadonlyArray<Input["routes"][number]["points"][number]>,
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
+): ReactNode {
+  const landmarks = ["depot", "destination", "junction"] as const;
+  return points.map((point, index) => {
+    return (
+      <MeasuredSvgText
+        key={landmarks[index]}
+        role="value"
+        fit={{
+          slotId: `landmarks.${index}`,
+          fieldPath: ["routes"],
+          bounds: STOCK_TEXT_CANVAS,
+        }}
+      >
+        <text
+          x={80 + point.x * 800}
+          y={180 + point.y * 280 + 44}
+          fill={tokens.color.accentAlt}
+          fontFamily={tokens.text.graphic.value.fontFamily}
+          fontWeight={tokens.text.graphic.value.fontWeight}
+          fontSize={tokens.text.graphic.value.fontSize}
+          textAnchor="middle"
+        >
+          {index + 1}
+        </text>
+      </MeasuredSvgText>
+    );
+  });
+}
+
 /** Numbered depot, receiving gate and branch junction match the label rail. */
 export function ConvoyLandmarks({
   input,
@@ -35,35 +67,4 @@ export function ConvoyLandmarks({
       <ArrivalGate destination={destination} frame={frame} accent={accent} />
     </g>
   );
-}
-
-function _renderOrdinals(
-  points: ReadonlyArray<Input["routes"][number]["points"][number]>,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-): ReactNode {
-  return points.map((point, index) => {
-    return (
-      <MeasuredSvgText
-        key={index}
-        role="value"
-        fit={{
-          slotId: `landmarks.${index}`,
-          fieldPath: ["routes"],
-          bounds: STOCK_TEXT_CANVAS,
-        }}
-      >
-        <text
-          x={80 + point.x * 800}
-          y={180 + point.y * 280 + 44}
-          fill={tokens.color.accentAlt}
-          fontFamily={tokens.text.graphic.value.fontFamily}
-          fontWeight={tokens.text.graphic.value.fontWeight}
-          fontSize={tokens.text.graphic.value.fontSize}
-          textAnchor="middle"
-        >
-          {index + 1}
-        </text>
-      </MeasuredSvgText>
-    );
-  });
 }

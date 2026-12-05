@@ -110,6 +110,9 @@ test("partial, containing and exact intersections have correct geometry while en
     [469, 469, 469],
   );
   assert.equal((markup.match(/data-state="none"/g) ?? []).length, 2);
+  assert.match(markup, /<text data-overlap-count="0"[^>]*>3\/6<\/text>/u);
+  assert.match(markup, /<text data-overlap-count="1"[^>]*>2\/6<\/text>/u);
+  assert.match(markup, /<text data-overlap-count="2"[^>]*>1\/6<\/text>/u);
   assert.equal((markup.match(/data-state="unknown"/g) ?? []).length, 1);
   assert.doesNotMatch(
     _render({ frame: 150, input: fixtures[1].input }),

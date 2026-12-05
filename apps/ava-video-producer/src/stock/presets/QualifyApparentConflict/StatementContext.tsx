@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { TranslatedStatementLabel } from "./TranslatedStatementLabel";
 import type { Input } from "./QualifyApparentConflict.schema";
 import type { ReactNode } from "react";
-/** Inputs for StatementContext. */
+
 const CONTEXT_FONT_SIZE = 16;
 
 type Props = {

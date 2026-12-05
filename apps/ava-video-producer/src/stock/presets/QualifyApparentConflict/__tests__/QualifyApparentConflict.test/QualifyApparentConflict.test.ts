@@ -3,14 +3,17 @@ import { QualifyApparentConflictTestState } from "./QualifyApparentConflictTestS
 const { render: _render } = QualifyApparentConflictTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { StockGraphic } from "../../../../../stock/StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { ContextQuestion } from "../../ContextQuestion";
 import { qualifyApparentConflictContract as contract } from "../../QualifyApparentConflict.contract";
 import {
   DEFAULT_INPUT,
@@ -30,6 +33,20 @@ registerStockPresetAssertions({
   excludedTextFields: ["id", "contextPlacement"],
 });
 
+function _getMarkEffects(element: Element | null): {
+  opacity: number;
+  isHidden: boolean;
+} {
+  if (!element) {
+    return { opacity: 1, isHidden: false };
+  }
+  const parent = _getMarkEffects(element.parentElement);
+  return {
+    opacity: parent.opacity * Number(element.getAttribute("opacity") ?? 1),
+    isHidden: parent.isHidden || element.getAttribute("aria-hidden") === "true",
+  };
+}
+
 test("the curated decorative question mark fades out and stays hidden from assistive technology", () => {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -39,24 +56,29 @@ test("the curated decorative question mark fades out and stays hidden from assis
     snapshot: theme,
     overrideIds: ["qualify-apparent-conflict"],
   });
-  [48, 150].forEach((frame, index) => {
+  [48, 108, 150].forEach((frame) => {
     const markup = renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
         element: "none",
-        children: createElement(ContextQuestion, {
+        children: createElement(StockGraphic, {
+          preset: "qualify-apparent-conflict",
           frame,
           input: DEFAULT_INPUT,
-          accent: "#aabbcc",
-          id: "question-mark",
         }),
       }),
     );
-    const mark = markup.match(
-      /<g[^>]*aria-hidden="true"[^>]*><text[^>]*data-text-slot="mark"/u,
-    )?.[0];
+    const mark = JSDOM.fragment(markup).querySelector(
+      'text[data-text-slot="mark"]',
+    );
     assert.ok(mark);
-    assert.ok(mark.includes(`opacity="${1 - index}"`));
+    const { opacity, isHidden } = _getMarkEffects(mark);
+    assert.equal(isHidden, true);
+    if (frame === 108) {
+      assert.ok(opacity > 0 && opacity < 1);
+    } else {
+      assert.equal(opacity, frame === 48 ? 1 : 0);
+    }
   });
 });
 
@@ -101,4 +123,54 @@ test("original claims survive under their authored contexts before the qualifier
     /opacity="1"/,
   );
   assert.notEqual(early, held);
+});
+
+test("a qualifier beyond the canvas fails preflight and drawing", () => {
+  const request = {
+    preset: "qualify-apparent-conflict",
+    input: { ...DEFAULT_INPUT, qualifier: "W".repeat(64) },
+  } as const;
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+  });
+  const outerSource = getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    data: { lineHeight: 6 },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [150],
+  });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "qualifier" && reason === "height-overflow";
+    }),
+  );
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source: outerSource,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 150 }),
+      }),
+    );
+  }, /qualifier.*height-overflow/u);
 });

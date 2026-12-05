@@ -1,7 +1,15 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props } from "./QualifyApparentConflict";
 import type { ReactNode } from "react";
+
+const QUALIFIER_FIT = {
+  slotId: "qualifier",
+  fieldPath: ["qualifier"],
+  bounds: STOCK_TEXT_CANVAS,
+};
+
 /** The joining language and qualifier follow the completed context split. */
 export function ContextQualifier({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -12,7 +20,11 @@ export function ContextQualifier({ frame, input }: Readonly<Props>): ReactNode {
       <g opacity={resolution}>
         <FitText
           text={input.connectorLabel}
-          fit={{ slotId: "connectorLabel", fieldPath: ["connectorLabel"] }}
+          fit={{
+            slotId: "connectorLabel",
+            fieldPath: ["connectorLabel"],
+            bounds: STOCK_TEXT_CANVAS,
+          }}
           x={480}
           y={460}
           width={840}
@@ -27,7 +39,7 @@ export function ContextQualifier({ frame, input }: Readonly<Props>): ReactNode {
       <g data-qualifier="true" opacity={resolution}>
         <FitText
           text={input.qualifier}
-          fit={{ slotId: "qualifier", fieldPath: ["qualifier"] }}
+          fit={QUALIFIER_FIT}
           x={480}
           y={502}
           width={840}

@@ -11,7 +11,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints optional route captions along the bottom rail for ConvoyCopy. */
 export function ConvoyRouteLabels({
   input,
   accent,

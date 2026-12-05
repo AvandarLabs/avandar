@@ -4,7 +4,7 @@ import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-/** Fades the decorative question mark as the authored qualifier appears. */
+/** Fades ContextQuestion's decorative mark as the qualifier appears. */
 export function QuestionMark({
   opacity,
 }: Readonly<{ opacity: number }>): ReactNode {

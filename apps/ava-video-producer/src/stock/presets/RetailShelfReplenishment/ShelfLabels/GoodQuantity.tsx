@@ -1,32 +1,23 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../RetailShelfReplenishment.schema";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
-  good: Input["goods"][number];
+  goodId: string;
   index: number;
   quantity: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  envelopeTexts: readonly string[];
 };
 
-/** Paints the current shelf count and checks its possible animation states. */
+/** Paints the measured animated count for GoodQuantityLabel. */
 export function GoodQuantity({
-  good,
+  goodId,
   index,
   quantity,
-  tokens,
+  envelopeTexts,
 }: Readonly<Props>): ReactNode {
-  const available = good.openingUnits + good.incomingUnits;
-  const minimum = Math.max(0, good.openingUnits - good.selectedUnits);
-  const envelopeTexts = Array.from(
-    { length: available - minimum + 1 },
-    (_, offset) => {
-      return String(minimum + offset);
-    },
-  );
-  const role = tokens.text.graphic.secondary;
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.secondary;
   return (
     <MeasuredSvgText
       role="secondary"
@@ -38,7 +29,7 @@ export function GoodQuantity({
       }}
     >
       <text
-        data-quantity={good.id}
+        data-quantity={goodId}
         x={42}
         y={252 + index * 105}
         fontSize={role.fontSize}
