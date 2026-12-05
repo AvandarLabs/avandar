@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPeerContributionRecognitionTextSlots } from "./getPeerContributionRecognitionTextSlots/getPeerContributionRecognitionTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -14,7 +12,7 @@ import {
 } from "./PeerContributionRecognition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const peerContributionRecognitionContract = {
+export const peerContributionRecognitionContract: StockContract<Input> = {
   id: "peer-contribution-recognition",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -54,8 +52,5 @@ export const peerContributionRecognitionContract = {
       input: DEFAULT_INPUT,
     },
   ],
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPeerContributionRecognitionTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

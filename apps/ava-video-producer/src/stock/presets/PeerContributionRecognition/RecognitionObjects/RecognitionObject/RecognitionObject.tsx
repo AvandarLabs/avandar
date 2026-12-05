@@ -1,10 +1,10 @@
+import { LabelSlots } from "../../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../../primitives/SketchedShape";
-import { RecognitionCheckedSlot } from "../../RecognitionCheckedSlot";
 import { getRecognitionObjectLayout } from "./getRecognitionObjectLayout";
 import { RecognitionArtifactGlyph } from "./RecognitionArtifactGlyph";
 import { RecognitionObjectBody } from "./RecognitionObjectBody";
 import type { useRecognitionObjectsPresentation } from "../useRecognitionObjectsPresentation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useRecognitionObjectsPresentation>,
@@ -19,6 +19,9 @@ type Props = Pick<
 export function RecognitionObject(props: Readonly<Props>): ReactNode {
   const presentation = getRecognitionObjectLayout(props);
 
+  const authorship = (
+    <LabelSlots {..._getAuthorshipProps(props, presentation.x)} />
+  );
   return (
     <g
       key={props.item.id}
@@ -29,7 +32,15 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
       )}
     >
       <g data-contribution-caption={props.item.id}>
-        <RecognitionCheckedSlot slotId={`contributions.${props.index}.label`} />
+        <LabelSlots
+          fits={[
+            {
+              slotId: `contributions.${props.index}.label`,
+              fieldPath: ["contributions", props.index, "label"],
+            },
+          ]}
+          labels={[[props.item.label, presentation.x - 10, 145, 180, 16, 4]]}
+        />
       </g>
       <RecognitionObjectBody {...presentation} />
       <RecognitionArtifactGlyph {...presentation} />
@@ -41,17 +52,26 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
             fill="none"
             stroke={props.accent}
           />
-          <RecognitionCheckedSlot
-            slotId={`contributions.${props.index}.author`}
-          />
+          {authorship}
         </g>
       ) : presentation.focused ? (
-        <g data-authorship-byline="true">
-          <RecognitionCheckedSlot
-            slotId={`contributions.${props.index}.author`}
-          />
-        </g>
+        <g data-authorship-byline="true">{authorship}</g>
       ) : undefined}
     </g>
   );
+}
+
+function _getAuthorshipProps(
+  { input, index }: Readonly<Props>,
+  x: number,
+): ComponentProps<typeof LabelSlots> {
+  return {
+    fits: [
+      {
+        slotId: `contributions.${index}.authorship`,
+        fieldPath: ["people", "contributor"],
+      },
+    ],
+    labels: [[input.people.contributor, x, 365, 180, 14, 3]],
+  };
 }
