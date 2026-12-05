@@ -1,6 +1,6 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClusterCheckedFitLabel } from "../ClusterCheckedFitLabel";
-import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { BinLabel } from "./BinLabel";
 import type { Input } from "../ClusterEpicurveLink.schema";
 import type { ReactNode } from "react";
@@ -12,11 +12,11 @@ export function HistogramLabels({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       {input.timeBins.map((bin, index) => {
-        return <BinLabel key={bin.id} index={index} />;
+        return <BinLabel key={bin.id} label={bin.label} index={index} />;
       })}
-      <ClusterCheckedRawText
-        slotId="copy.unknownMarker"
-        fill={tokens.color.textMuted}
+      <MeasuredSvgText
+        role="data"
+        fit={{ slotId: "copy.unknownMarker", fieldPath: ["copy", "unknown"] }}
       >
         <text
           x={620}
@@ -28,10 +28,11 @@ export function HistogramLabels({ input }: Readonly<Props>): ReactNode {
         >
           ?
         </text>
-      </ClusterCheckedRawText>
-      <g>
-        <ClusterCheckedFitLabel slotId="copy.unknown" />
-      </g>
+      </MeasuredSvgText>
+      <LabelSlots
+        fits={[{ slotId: "copy.unknown", fieldPath: ["copy", "unknown"] }]}
+        labels={[[input.copy.unknown, 640, 84, 290, 12, 4]]}
+      />
     </g>
   );
 }
