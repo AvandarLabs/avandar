@@ -1,12 +1,7 @@
 import { Motion } from "../../../../motion";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  ExpectationGeometry,
-  getExpectationSheetPose,
-} from "../ExpectationGeometry";
-import { ExpectedSheetLinks } from "./ExpectedSheetLinks";
+import { ExpectedSheetValue } from "./ExpectedSheetValue";
 import { HingedSheet } from "./HingedSheet";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../ExpectationOverlayCheck.schema";
@@ -48,10 +43,20 @@ function _getSheetGeometry({
     dur: motion.scale(SEPARATE_FRAMES),
     easing: motion.travel.easing,
   });
-  return {
-    registration,
-    ...getExpectationSheetPose({ y, input, state, registration, separation }),
-  };
+  const top =
+    (input.sheetMotion === "hinge"
+      ? y + 20
+      : Motion.mix({
+          t: registration,
+          from: y - 45,
+          to: y + 20,
+        })) -
+    (state === "match" ? 0 : 39) * separation;
+  const scale =
+    input.sheetMotion === "hinge"
+      ? Math.cos(((1 - registration) * 80 * Math.PI) / 180)
+      : 1;
+  return { registration, top, scale };
 }
 /** The upper edge stays fixed during a hinge, then the sheets register. */
 export function ExpectedSheet({
@@ -63,7 +68,7 @@ export function ExpectedSheet({
   state,
   accent,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`tests.${index}.expected`);
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { registration, top, scale } = _getSheetGeometry({
     frame,
@@ -74,26 +79,27 @@ export function ExpectedSheet({
   });
   return (
     <g>
-      <g
-        data-expected-sheet={item.id}
-        transform={`translate(${ExpectationGeometry.sheet.x} ${top})`}
-      >
+      <g data-expected-sheet={item.id} transform={`translate(510 ${top})`}>
         <HingedSheet
           isHinge={input.sheetMotion === "hinge"}
           scale={scale}
           accent={accent}
         />
-        <g opacity={input.sheetMotion === "hinge" ? registration : 1}>
-          <LiteralDataText
-            value={item.expected}
-            x={slot.x}
-            y={slot.y}
-            color={accent}
-            slotContext={slot}
-          />
-        </g>
+        <ExpectedSheetValue
+          value={item.expected}
+          {...{ index, accent, top }}
+          opacity={input.sheetMotion === "hinge" ? registration : 1}
+        />
       </g>
-      <ExpectedSheetLinks y={y} top={top} />
+      <SketchedShape
+        shape={{
+          kind: "path",
+          d: `M490 ${y - 20} H500 V${top + 6} H510 M490 ${y + 65} H500 V${y + 50} H510`,
+        }}
+        profile={tokens.sketch.shape}
+        stroke={tokens.color.line}
+        fill="none"
+      />
     </g>
   );
 }
