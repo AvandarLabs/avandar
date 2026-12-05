@@ -4,12 +4,17 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SentinelVideoTheme } from "../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { DECISION_FORK_DENSE_INPUT } from "./DecisionFork.fixtures";
+import {
+  DECISION_FORK_DEFAULT_INPUT,
+  DECISION_FORK_DENSE_INPUT,
+} from "./DecisionFork.fixtures";
+import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../contracts/StockContract.types";
 
 const SENTINEL_REQUEST = {
@@ -46,22 +51,57 @@ function _drawThemedRequest(
   );
 }
 
-function _assertCuratedConditionOverflows(): void {
-  const figtree = VideoThemeSnapshots.fromLibrary({
+function _createConditionRequest(condition: string): StockRequest {
+  const input = DECISION_FORK_DEFAULT_INPUT;
+  return {
+    preset: "decision-fork",
+    input: {
+      ...input,
+      branches: input.branches.map((branch, index) => {
+        return index === 2 ? { ...branch, condition } : branch;
+      }),
+    },
+  };
+}
+
+function _createFigtreeTheme(size: string, componentPatch?: VideoThemePatch) {
+  return VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "figtree-studio",
     patches: [
       {
+        ...componentPatch,
         other: {
-          video: {
-            semantic: { text: { graphic: { choice: { size: "24px" } } } },
-          },
+          video: { semantic: { text: { graphic: { choice: { size } } } } },
         },
       },
     ],
   });
+}
+
+function _assertPublishedConditionOverflow(
+  request: StockRequest,
+  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
+  reason: "line-overflow" | "word-overflow",
+): void {
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  const issue = report.issues.find(({ slotId, reason: issueReason }) => {
+    return slotId === "branches.2.condition" && issueReason === reason;
+  });
+  assert.ok(issue, JSON.stringify(report.issues));
+  assert.deepEqual(issue.fieldPath, ["input", "branches", 2, "condition"]);
+  assert.throws(
+    () => {
+      return _drawThemedRequest(request, theme);
+    },
+    new RegExp(`branches\\.2\\.condition: ${reason}`, "u"),
+  );
+}
+
+test("Figtree rejects a condition over its line budget", () => {
   const { input } = SENTINEL_REQUEST;
-  const curatedRequest = {
+  const request = {
     ...SENTINEL_REQUEST,
     input: {
       ...input,
@@ -72,25 +112,34 @@ function _assertCuratedConditionOverflows(): void {
       ],
     },
   };
-  const curatedReport = getRenderedTextFitReport({
-    request: curatedRequest,
-    theme: figtree,
-    frames: [150],
-  });
-  assert.equal(curatedReport.ok, false);
-  assert.ok(
-    curatedReport.issues.some(({ slotId, reason }) => {
-      return slotId === "branches.2.condition" && reason === "line-overflow";
-    }),
-    JSON.stringify(curatedReport.issues),
+  _assertPublishedConditionOverflow(
+    request,
+    _createFigtreeTheme("24px"),
+    "line-overflow",
   );
-  assert.throws(() => {
-    return _drawThemedRequest(curatedRequest, figtree);
-  }, /branches\.2\.condition: line-overflow/u);
-}
+});
 
-test("Classic keeps the sentinel condition lines while Figtree checks the condition card", () => {
-  _assertCuratedConditionOverflows();
+test("Figtree rejects one line that crosses the condition card corner", () => {
+  const request = _createConditionRequest("W".repeat(9));
+  const theme = _createFigtreeTheme("19px", {
+    components: { DecisionFork: { defaultProps: { conditionRadius: 36 } } },
+  });
+  _assertPublishedConditionOverflow(request, theme, "word-overflow");
+});
+
+test("Classic admits and paints explicit condition line breaks", () => {
+  const request = _createConditionRequest("A\nB");
+  const classic = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+  });
+  const report = getStockRequestTextFitReport({ request, theme: classic });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = _drawThemedRequest(request, classic);
+  assert.match(markup, /<g aria-label="A\nB"><text\b[^>]*>A\nB<\/text><\/g>/u);
+});
+
+test("Classic keeps the sentinel condition lines", () => {
   const classic = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "classic",

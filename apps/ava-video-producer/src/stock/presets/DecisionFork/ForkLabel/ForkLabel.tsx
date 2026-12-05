@@ -61,7 +61,7 @@ function _wrap({
       : _append({ lines: result, text: token, width, size: fontSize });
   }, []);
 }
-/** Stable, bounded SVG lines preserve every authored character. */
+/** Preserves authored wrapping and applies the caller's fit policy. */
 export function ForkLabel({
   text,
   x,
