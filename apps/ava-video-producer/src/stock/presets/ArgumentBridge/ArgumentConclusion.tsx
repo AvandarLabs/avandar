@@ -1,17 +1,16 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
-import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CONCLUSION_GEOMETRY } from "./argumentShape";
-import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
 import type { Props } from "./ArgumentBridge";
 import type { ReactNode } from "react";
 /** Frames the conclusion takes to rise into place. */
 const RISE_FRAMES = 24;
 /** The authored conclusion rises above the completed support deck. */
-export function ArgumentConclusion({ frame }: Readonly<Props>): ReactNode {
-  const slot = useArgumentTextSlot("conclusion");
+export function ArgumentConclusion({
+  frame,
+  input,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const conclusion = Motion.ramp({
@@ -27,17 +26,24 @@ export function ArgumentConclusion({ frame }: Readonly<Props>): ReactNode {
         opacity={conclusion}
         transform={`translate(0 ${Motion.mix({
           t: conclusion,
-          from: CONCLUSION_GEOMETRY.rise,
+          from: 18,
           to: 0,
         })})`}
       >
         <FitText
-          {...slot}
-          slotContext={slot}
-          fontSize={getFitTextSizeFromSlot(slot)}
+          fit={{ slotId: "conclusion", fieldPath: ["conclusion"] }}
+          text={input.conclusion}
+          x={480}
+          y={162}
+          width={800}
+          fontSize={24}
+          maxLines={4}
+          anchor="middle"
+          breakLongWords
+          normalizeWhitespace
         />
         <SketchedShape
-          shape={{ kind: "path", d: CONCLUSION_GEOMETRY.path }}
+          shape={{ kind: "path", d: "M400 266 H560 M480 266 V278" }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.line}
           fill="none"
