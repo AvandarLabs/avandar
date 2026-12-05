@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import Module, { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -68,14 +69,36 @@ async function _copyCatalogSources(root: string): Promise<void> {
   );
 }
 
-async function _withCatalogCopy(
-  action: (
-    root: string,
-    load: typeof ShowcaseFilms.load,
-    retain: typeof ShowcaseFilms.retainContracts,
-    fingerprint: typeof ShowcaseFilms.getFingerprintFromFilm,
-  ) => Promise<void>,
-) {
+type CatalogCopyAction = (
+  root: string,
+  load: typeof ShowcaseFilms.load,
+  retain: typeof ShowcaseFilms.retainContracts,
+  fingerprint: typeof ShowcaseFilms.getFingerprintFromFilm,
+) => Promise<void>;
+
+async function _withLoadedCatalog(
+  root: string,
+  tsconfig: string,
+  action: CatalogCopyAction,
+): Promise<void> {
+  const { register } = await import("tsx/esm/api");
+  const loader = register({ namespace: root, tsconfig });
+  try {
+    const catalog: typeof import("../ShowcaseFilms") = await loader.import(
+      pathToFileURL(
+        path.join(root, "scripts/showcase/ShowcaseFilms/ShowcaseFilms.ts"),
+      ).href,
+      import.meta.url,
+    );
+    const { load, retainContracts, getFingerprintFromFilm } =
+      catalog.ShowcaseFilms;
+    await action(root, load, retainContracts, getFingerprintFromFilm);
+  } finally {
+    await loader.unregister();
+  }
+}
+
+async function _withCatalogCopy(action: CatalogCopyAction): Promise<void> {
   const tempDir = await fs.realpath(os.tmpdir());
   const root = await fs.mkdtemp(path.join(tempDir, "showcase-catalog-"));
   try {
@@ -98,20 +121,39 @@ async function _withCatalogCopy(
       path.join(root, "src/composition-timing.ts"),
       "export const TITLE_LEN=12; export const TITLE_STUDY_LEN=90; export const MOTION_LAB_LEN=42;",
     );
-    const { tsImport } = await import("tsx/esm/api");
-    const catalog: typeof import("../ShowcaseFilms") = await tsImport(
-      pathToFileURL(
-        path.join(root, "scripts/showcase/ShowcaseFilms/ShowcaseFilms.ts"),
-      ).href,
-      { parentURL: import.meta.url, tsconfig },
-    );
-    const { load, retainContracts, getFingerprintFromFilm } =
-      catalog.ShowcaseFilms;
-    await action(root, load, retainContracts, getFingerprintFromFilm);
+    await _withLoadedCatalog(root, tsconfig, action);
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
 }
+
+test("a failed catalog copy action cleans up the directory and loader handlers", async () => {
+  const require = createRequire(import.meta.url);
+  const nodeModule = Module as typeof Module & { _resolveFilename: unknown };
+  const resolveFilename = nodeModule._resolveFilename;
+  const loadJavaScript = require.extensions[".js"];
+  const actionError = new Error("Catalog action failed");
+  let copyRoot: string | undefined;
+
+  await assert.rejects(
+    _withCatalogCopy(async (root) => {
+      copyRoot = root;
+      throw actionError;
+    }),
+    actionError,
+  );
+
+  assert.ok(copyRoot);
+  await assert.rejects(fs.stat(copyRoot), { code: "ENOENT" });
+  assert.ok(
+    nodeModule._resolveFilename === resolveFilename,
+    "CommonJS resolver leaked",
+  );
+  assert.ok(
+    require.extensions[".js"] === loadJavaScript,
+    "CommonJS extension loader leaked",
+  );
+});
 
 test("stock exports use edited source duration without restarting the catalog", async () => {
   await _withCatalogCopy(async (root, load) => {
