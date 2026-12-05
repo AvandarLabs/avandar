@@ -1,31 +1,49 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationLegendKeyFit } from "../coordinationTextFitHelpers";
-import type { Input } from "../CommunityCoordinationTable.schema";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
+  y: number;
+  radius: number;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   index: number;
 };
 
-/** Renders the team's number in its legend marker. */
+/** Renders the team legend key with authored geometry. */
 export function CoordinationTeamCopyTeamLegendKey({
-  input,
+  y,
+  radius,
   tokens,
   index,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const rowY = 130 + 100 * index;
   return (
-    <CoordinationKey
-      text={String(index + 1)}
-      x={642}
-      y={rowY}
-      dataAttribute="team-legend-key"
-      fill={tokens.color.text}
-      fit={getCoordinationLegendKeyFit({ theme, input, index, rowY })}
-    />
+    <MeasuredSvgText
+      role="data"
+      fit={{
+        slotId: `teams.${index}.legendKey`,
+        fieldPath: ["teams", index],
+        container: {
+          left: 634,
+          top: y - 14,
+          width: 16,
+          height: 18,
+          radius,
+          stroke: 0.5,
+        },
+      }}
+    >
+      <text
+        data-team-legend-key
+        x={642}
+        y={y}
+        textAnchor="middle"
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        fontSize={tokens.text.graphic.data.fontSize}
+        fill={tokens.color.text}
+      >
+        {index + 1}
+      </text>
+    </MeasuredSvgText>
   );
 }

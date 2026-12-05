@@ -1,9 +1,5 @@
 import { DrawPath } from "../../graphics-common/DrawPath";
 import { DecisionBranch } from "./DecisionBranch";
-import {
-  DECISION_GEOMETRY,
-  getDecisionBranchXFromSpacing,
-} from "./decisionGeometry";
 import { DecisionHeading } from "./DecisionHeading";
 import { DecisionMarker } from "./DecisionMarker/DecisionMarker";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -29,7 +25,7 @@ export function DecisionBranches(options: Readonly<Props>): ReactNode {
     <>
       <DecisionHeading frame={options.frame} input={options.input} />
       <DrawPath
-        d={`M${DECISION_GEOMETRY.center} ${DECISION_GEOMETRY.stem.top} L${DECISION_GEOMETRY.center} ${DECISION_GEOMETRY.stem.bottom}`}
+        d="M480 174 L480 235"
         frame={options.frame}
         at={16}
         color={options.accent}
@@ -39,7 +35,7 @@ export function DecisionBranches(options: Readonly<Props>): ReactNode {
           <DecisionBranch
             key={branch.id}
             branch={branch}
-            x={getDecisionBranchXFromSpacing(index, options.branchSpacing)}
+            x={40 + options.branchSpacing * (index + 0.5)}
             frame={options.frame}
             index={index}
             accent={options.accent}

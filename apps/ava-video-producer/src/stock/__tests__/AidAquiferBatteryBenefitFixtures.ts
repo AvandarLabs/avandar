@@ -24,7 +24,6 @@ import type {
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 type PresetId =
-  | "aid-cargo-mode-handoff"
   | "aquifer-allocation-balance"
   | "battery-dispatch-balance"
   | "benefit-shortfall-correction";
@@ -217,19 +216,17 @@ function _createGraphicElement(
   frame: number,
 ): ReturnType<typeof createElement> {
   const props =
-    preset === "aid-cargo-mode-handoff"
+    preset === "aquifer-allocation-balance"
       ? _createProps(preset, input, source, frame)
-      : preset === "aquifer-allocation-balance"
+      : preset === "battery-dispatch-balance"
         ? _createProps(preset, input, source, frame)
-        : preset === "battery-dispatch-balance"
-          ? _createProps(preset, input, source, frame)
-          : _createProps(preset, input, source, frame);
+        : _createProps(preset, input, source, frame);
   return createElement(StockGraphic, props);
 }
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `aid-cargo-mode-handoff`, `aquifer-allocation-balance`,
+ * `aquifer-allocation-balance`,
  * `battery-dispatch-balance`, and `benefit-shortfall-correction` suites.
  */
 export const AidAquiferBatteryBenefitFixtures = {

@@ -1,11 +1,6 @@
-import { StockLabel } from "../../primitives/StockLabel";
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  CARGO_HEADING_SIZE,
-  CARGO_LABEL_SIZE,
-} from "./AidCargoModeHandoff.constants";
 import { CargoParcelLabels } from "./CargoParcelLabels/CargoParcelLabels";
-import { getCargoLabelFit } from "./cargoTextFitHelpers";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -15,39 +10,52 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <StockLabel
+      <FitText
         text={input.scenarioCaption}
+        fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
         x={40}
         y={38}
         width={880}
-        fontSize={CARGO_HEADING_SIZE}
+        fontSize={16}
         maxLines={2}
-        fit={getCargoLabelFit(["scenarioCaption"])}
+        normalizeWhitespace
+        breakLongWords
       />
-      <StockLabel
+      <FitText
         text={input.receivingLabel}
+        fit={{ slotId: "receivingLabel", fieldPath: ["receivingLabel"] }}
         x={625}
         y={100}
         width={280}
-        fontSize={CARGO_LABEL_SIZE}
+        fontSize={14}
         maxLines={3}
-        fit={getCargoLabelFit(["receivingLabel"])}
+        normalizeWhitespace
+        breakLongWords
       />
-      {input.carriers.map((carrier, index) => {
-        return (
-          <StockLabel
-            key={carrier.id}
-            text={carrier.handoffLabel}
-            x={60 + (index * 620) / (input.carriers.length - 1)}
-            y={410}
-            width={250}
-            fontSize={CARGO_LABEL_SIZE}
-            maxLines={3}
-            fit={getCargoLabelFit(["carriers", index, "handoffLabel"])}
-          />
-        );
-      })}
-      <CargoParcelLabels input={input} accent={accent} tokens={tokens} />
+      <CarrierLabels carriers={input.carriers} />
+      <CargoParcelLabels {...{ input, accent, tokens }} />
     </g>
   );
+}
+
+function CarrierLabels({
+  carriers,
+}: Readonly<Pick<Input, "carriers">>): ReactNode {
+  return carriers.map((carrier, index) => (
+    <FitText
+      key={carrier.id}
+      text={carrier.handoffLabel}
+      fit={{
+        slotId: `carriers.${index}.handoffLabel`,
+        fieldPath: ["carriers", index, "handoffLabel"],
+      }}
+      x={60 + (index * 620) / (carriers.length - 1)}
+      y={410}
+      width={250}
+      fontSize={14}
+      maxLines={3}
+      normalizeWhitespace
+      breakLongWords
+    />
+  ));
 }

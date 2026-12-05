@@ -1,40 +1,50 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { buildPlaceKeyLetter } from "../buildPlaceKeyLetter";
-import { CoordinationKey } from "../CoordinationKey";
-import { getCoordinationRingFit } from "../coordinationTextFitHelpers";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { getCoordinationRingFit } from "../getCoordinationRingFit";
+import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
+  y: number;
   teamIndex: number;
-  placeIndex: number;
+  slotId: string;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   color: ReturnType<typeof getCoordinationPlaceColorFromIndex>;
+  placeIndex: number;
 };
 
-/** Renders the assignment letter in the ring beside the team's name. */
+/** Renders the assignment key with authored geometry. */
 export function CoordinationTeamCopyAssignmentKey({
-  slotId,
+  y,
   teamIndex,
-  placeIndex,
+  slotId,
+  tokens,
   color,
+  placeIndex,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const rowY = 130 + 100 * teamIndex;
   return (
-    <CoordinationKey
-      text={buildPlaceKeyLetter(placeIndex)}
-      x={642}
-      y={rowY + 47}
-      dataAttribute="assignment-key"
-      fill={color}
+    <MeasuredSvgText
+      role="data"
       fit={getCoordinationRingFit({
-        theme,
         slotId,
         fieldPath: ["teams", teamIndex],
-        centerX: 642,
-        centerY: rowY + 43,
+        cx: 642,
+        cy: y + 43,
+        r: 9,
       })}
-    />
+    >
+      <text
+        data-assignment-key
+        x={642}
+        y={y + 47}
+        textAnchor="middle"
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        fontSize={tokens.text.graphic.data.fontSize}
+        fill={color}
+      >
+        {String.fromCharCode(65 + placeIndex)}
+      </text>
+    </MeasuredSvgText>
   );
 }

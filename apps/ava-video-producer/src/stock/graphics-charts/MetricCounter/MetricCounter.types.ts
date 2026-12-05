@@ -27,9 +27,7 @@ export type MetricFigureData = {
   value: number;
 };
 /** Rendering data shared within MetricCounter. */
-export type MetricHeadingData = {
-  accent: Props["accent"];
-};
+export type MetricHeadingData = { accent: Props["accent"] };
 /** Rendering data shared within MetricCounter. */
 export type GetMetricCounterBarsAndValueOptions = {
   input: Props["input"];

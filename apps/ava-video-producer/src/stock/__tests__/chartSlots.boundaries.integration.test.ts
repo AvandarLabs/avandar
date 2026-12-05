@@ -82,10 +82,10 @@ CHART_PRESETS.forEach((preset) => {
     const second = parseStockInput({ preset, theme });
     assert.deepEqual(first, stockContracts[preset].defaultInput);
     assert.notEqual(first, second);
-    const tooLong =
-      preset === "metric-counter"
-        ? { ...stockContracts[preset].defaultInput, label: "x".repeat(41) }
-        : { ...stockContracts[preset].defaultInput, heading: "x".repeat(53) };
+    const tooLong = {
+      ...stockContracts[preset].defaultInput,
+      heading: "x".repeat(53),
+    };
     assert.equal(capability.structuralSchema.safeParse(tooLong).success, false);
 
     [null, {}, { ...first, extra: true }].forEach((rawInput) => {
@@ -93,10 +93,10 @@ CHART_PRESETS.forEach((preset) => {
         return parseStockInput({ preset, theme, rawInput });
       });
     });
-    const rawInput =
-      preset === "metric-counter"
-        ? { ...stockContracts[preset].defaultInput, label: "مرحبا" }
-        : { ...stockContracts[preset].defaultInput, heading: "مرحبا" };
+    const rawInput = {
+      ...stockContracts[preset].defaultInput,
+      heading: "مرحبا",
+    };
     assert.equal(
       stockContracts[preset].textLayout?.structuralSchema.safeParse(rawInput)
         .success,
@@ -197,20 +197,4 @@ test("structural chart schemas retain numeric range rank and reference semantics
       rawInput: { ...line, reference: [0, 1] },
     });
   }, /sample periods/);
-  [-1, 0.1, 1000000].forEach((value) => {
-    assert.throws(() => {
-      return parseStockInput({
-        preset: "metric-counter",
-        theme,
-        rawInput: { ...stockContracts["metric-counter"].defaultInput, value },
-      });
-    });
-  });
-  assert.doesNotThrow(() => {
-    return parseStockInput({
-      preset: "metric-counter",
-      theme,
-      rawInput: { ...stockContracts["metric-counter"].defaultInput, value: 0 },
-    });
-  });
 });

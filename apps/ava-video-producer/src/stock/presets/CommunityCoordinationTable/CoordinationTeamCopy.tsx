@@ -11,24 +11,6 @@ import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; frame: number; accent: string };
-
-type AssignmentSlotOptions = {
-  team: Input["teams"][number];
-  index: number;
-  frame: number;
-};
-
-/** A team that changes place shows its first assignment until the switch. */
-function _buildAssignmentSlotId({
-  team,
-  index,
-  frame,
-}: Readonly<AssignmentSlotOptions>): string {
-  return team.initialPlaceId !== team.agreedPlaceId && frame < 108
-    ? `teams.${index}.initialAssignmentKey`
-    : `teams.${index}.assignmentKey`;
-}
-
 /**
  * A token number and destination letter make each named team's assignment
  * explicit.
@@ -49,30 +31,25 @@ export function CoordinationTeamCopy({
       accent,
       color: tokens.color,
     });
+  const radius =
+    input.markerStyle === "flags" ? 0 : scales.corner(tokens.corner.chip);
   const y = 130 + 100 * index;
   return (
     <g data-team-legend={team.id} data-assignment-place={reference}>
-      <CoordinationTeamLegendMarker
-        y={y}
-        input={input}
-        scales={scales}
-        tokens={tokens}
-        color={color}
-      />
-      <CoordinationTeamCopyTeamLegendKey
-        input={input}
-        tokens={tokens}
-        index={index}
-      />
-      <CoordinationAssignmentConnector tokens={tokens} color={color} y={y} />
+      <CoordinationTeamLegendMarker {...{ y, input, scales, tokens, color }} />
+      <CoordinationTeamCopyTeamLegendKey {...{ y, radius, tokens, index }} />
+      <CoordinationAssignmentConnector {...{ tokens, color, y }} />
       <CoordinationTeamCopyAssignmentKey
-        slotId={_buildAssignmentSlotId({ team, index, frame })}
+        {...{ y, tokens, color, placeIndex }}
         teamIndex={index}
-        placeIndex={placeIndex}
-        color={color}
+        slotId={
+          frame < 108 && team.initialPlaceId !== team.agreedPlaceId
+            ? `teams.${index}.initialAssignmentKey`
+            : `teams.${index}.assignmentKey`
+        }
       />
-      <CoordinationTeamName team={team} index={index} />
-      <CoordinationTeamServiceLabel team={team} index={index} />
+      <CoordinationTeamName team={team} y={y} index={index} />
+      <CoordinationTeamServiceLabel team={team} y={y} index={index} />
     </g>
   );
 }

@@ -81,6 +81,8 @@ function _formatStockInputIssues(
 
 /**
  * Validates a complete authored input or returns an independent full example.
+ * Painted-fit contracts are structural here because this parser also runs
+ * inside the renderer. Their cross-frame preflight uses the scoped source.
  */
 export function parseStockInput<Id extends StockPresetId>({
   preset,

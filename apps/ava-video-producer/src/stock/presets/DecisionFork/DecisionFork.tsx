@@ -1,9 +1,8 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { Text } from "../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DecisionBranches } from "./DecisionBranches";
-import { DECISION_GEOMETRY, getDecisionBranchX } from "./decisionGeometry";
-import { DecisionSecondary } from "./DecisionSecondary";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DecisionForkInput } from "./DecisionFork.schema";
 import type { ReactNode } from "react";
@@ -18,11 +17,11 @@ export type Props = GraphicProps & {
  */
 export function DecisionFork({ frame, accent, input }: Props): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const branchSpacing = DECISION_GEOMETRY.branchWidth / input.branches.length;
+  const branchSpacing = 880 / input.branches.length;
   const selectedIndex = input.branches.findIndex(
     propEq("id", input.selectedBranchId),
   );
-  const selectedX = getDecisionBranchX(selectedIndex, input.branches.length);
+  const selectedX = 40 + branchSpacing * (selectedIndex + 0.5);
   return (
     <g>
       <DecisionBranches
@@ -40,7 +39,15 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
           easing: motion.reveal.easing,
         })}
       >
-        <DecisionSecondary field="selectionLabel" text={input.selectionLabel} />
+        <Text
+          role="secondary"
+          x={480}
+          y={557}
+          anchor="middle"
+          fit={{ slotId: "selectionLabel", fieldPath: ["selectionLabel"] }}
+        >
+          {input.selectionLabel}
+        </Text>
       </g>
     </g>
   );

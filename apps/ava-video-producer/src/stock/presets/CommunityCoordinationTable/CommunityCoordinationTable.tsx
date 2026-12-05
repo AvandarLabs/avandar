@@ -1,4 +1,3 @@
-import { TextFitObstacles } from "../../textFit/TextFitObstacles/TextFitObstacles";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DEFAULT_INPUT } from "./CommunityCoordinationTable.fixtures";
 import { CommunityCoordinationTableRequestTag } from "./CommunityCoordinationTableRequestTag/CommunityCoordinationTableRequestTag";
@@ -20,32 +19,19 @@ export function CommunityCoordinationTable({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <TextFitObstacles>
-      <g>
-        <CoordinationTableSurface
-          atomic={theme.atomic}
-          tokens={tokens}
-          scales={scales}
-        />
-        <CommunityCoordinationTableRequestTag
-          input={input}
-          tokens={tokens}
-          accent={accent}
-          frame={frame}
-        />
-        <CoordinationPlaceConnections input={input} accent={accent} />
-        <CoordinationActors input={input} frame={frame} accent={accent} />
-        <CommunityCoordinationTableTeamsLayer
-          input={input}
-          frame={frame}
-          accent={accent}
-        />
-        <CoordinationLabels input={input} frame={frame} accent={accent} />
-      </g>
-    </TextFitObstacles>
+    <g>
+      <CoordinationTableSurface {...{ atomic, tokens, scales }} />
+      <CommunityCoordinationTableRequestTag
+        {...{ input, tokens, accent, frame }}
+      />
+      <CoordinationPlaceConnections input={input} accent={accent} />
+      <CoordinationActors {...{ input, frame, accent }} />
+      <CommunityCoordinationTableTeamsLayer {...{ input, frame, accent }} />
+      <CoordinationLabels {...{ input, frame, accent }} />
+    </g>
   );
 }

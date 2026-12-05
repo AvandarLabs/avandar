@@ -11,22 +11,12 @@ type Props = MetricHeadingData;
 export function MetricHeading(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <Eyebrow
-        fit={{
-          slotId: "displayCopy.metricCounter",
-          fieldPath: ["displayCopy", "metricCounter"],
-          bounds: { x: 0, y: 0, width: 747.5, height: 90 },
-        }}
-      >
+      <Eyebrow>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["metric-counter"].metricCounter,
         })}
       </Eyebrow>
       <Pill
-        fit={{
-          slotId: "displayCopy.fictionalData",
-          fieldPath: ["displayCopy", "fictionalData"],
-        }}
         x={748}
         y={44}
         width={148}

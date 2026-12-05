@@ -1,10 +1,8 @@
-import { StockLabel } from "../../primitives/StockLabel";
-import { COORDINATION_HEADING_SIZE } from "./CommunityCoordinationTable.constants";
+import { FitText } from "../../primitives/FitText/FitText";
 import { CoordinationContextLabels } from "./CoordinationContextLabels/CoordinationContextLabels";
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
 import { CoordinationOpenRequests } from "./CoordinationOpenRequests/CoordinationOpenRequests";
-import { getCoordinationLabelFit } from "./coordinationTextFitHelpers";
 import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
@@ -15,30 +13,25 @@ export function CoordinationLabels({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const state = frame >= 108 ? "agreed" : "initial";
   return (
     <g>
-      <StockLabel
-        text={frame >= 108 ? input.planLabels.agreed : input.planLabels.initial}
+      <FitText
+        text={input.planLabels[state]}
+        fit={{
+          slotId: `planLabels.${state}`,
+          fieldPath: ["planLabels", state],
+        }}
         x={50}
         y={60}
         width={860}
-        fontSize={COORDINATION_HEADING_SIZE}
+        fontSize={16}
         maxLines={2}
-        fit={getCoordinationLabelFit({
-          slotId: frame >= 108 ? "planLabels.agreed" : "planLabels.initial",
-          fieldPath: ["planLabels", frame >= 108 ? "agreed" : "initial"],
-        })}
+        breakLongWords
+        normalizeWhitespace
       />
-      <CoordinationLabelsPlacesLayer
-        input={input}
-        frame={frame}
-        accent={accent}
-      />
-      <CoordinationLabelsTeamsLayer
-        input={input}
-        frame={frame}
-        accent={accent}
-      />
+      <CoordinationLabelsPlacesLayer {...{ input, frame, accent }} />
+      <CoordinationLabelsTeamsLayer {...{ input, frame, accent }} />
       {input.showUnassignedRequests && frame >= 108 ? (
         <CoordinationOpenRequests input={input} accent={accent} />
       ) : undefined}

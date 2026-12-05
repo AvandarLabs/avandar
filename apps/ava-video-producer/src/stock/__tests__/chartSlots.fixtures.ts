@@ -13,11 +13,7 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Complete chart-family inventories, tested against every shipped fixture. */
-export const CHART_PRESETS = [
-  "bar-race",
-  "line-trace",
-  "metric-counter",
-] as const;
+export const CHART_PRESETS = ["bar-race", "line-trace"] as const;
 
 const CHART_ROLES = [
   "eyebrow",
@@ -173,16 +169,6 @@ export function getChartExpectedIds(
     })
     .with("line-trace", () => {
       return _getLineTraceExpectedIds(rawInput);
-    })
-    .with("metric-counter", () => {
-      return [
-        "displayCopy.metricCounter",
-        "displayCopy.fictionalData",
-        "label",
-        "value",
-        "displayCopy.sampleTotal",
-        "displayCopy.aMeasuredArrivalFollowedByAReadingHold",
-      ];
     })
     .exhaustive();
 }

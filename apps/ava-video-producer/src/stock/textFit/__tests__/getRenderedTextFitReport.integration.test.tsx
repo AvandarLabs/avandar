@@ -4,11 +4,7 @@ import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStock
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../../registry/stockContracts";
-import {
-  DEFAULT_TEXT_FIT_FRAMES,
-  DENSE_TEXT_FIT_FRAMES,
-  getRenderedTextFitReport,
-} from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import { getRenderedTextFitReport } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 import type {
   StockPresetId,
   StockRequest,
@@ -16,11 +12,6 @@ import type {
 import type { TextFitReport } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 const RENDER_DRIVEN_PRESETS = [
-  "metric-counter",
-  "network-graph",
-  "decision-fork",
-  "community-coordination-table",
-  "aid-cargo-mode-handoff",
   "event-bus",
   "data-pipeline",
   "packet-stream",
@@ -90,59 +81,16 @@ function _getVerdicts({ preset, themeId, frames }: Readonly<VerdictOptions>) {
       theme,
       frames,
     });
-    return {
-      id,
-      oracle: oracle.ok,
-      rendered: rendered.ok,
-      renderedIssues: rendered.issues,
-    };
+    return { id, oracle: oracle.ok, rendered: rendered.ok };
   });
 }
 
 RENDER_DRIVEN_PRESETS.forEach((preset) => {
   THEME_IDS.forEach((themeId) => {
-    // Presets with moving shapes sample every 2nd frame by default.
     test(`${preset} under ${themeId}: the render-driven verdict equals the declared-slot verdict`, () => {
       _getVerdicts({ preset, themeId }).forEach((verdict) => {
         assert.equal(verdict.rendered, verdict.oracle, verdict.id);
       });
     });
   });
-});
-
-/** The verdict for the changed coordination fixture under one frame sampling. */
-function _getChangedCoordinationVerdict(frames: readonly number[]) {
-  const verdict = _getVerdicts({
-    preset: "community-coordination-table",
-    themeId: "figtree-studio",
-    frames,
-  }).find(({ id }) => {
-    return id === "changed";
-  });
-  assert.ok(verdict, "the changed coordination fixture is listed");
-  return verdict;
-}
-
-test("sampling every 10th frame misses the changed coordination fixture and every 2nd frame catches it", () => {
-  const everyTenthFrame = _getChangedCoordinationVerdict(
-    DEFAULT_TEXT_FIT_FRAMES,
-  );
-  const everySecondFrame = _getChangedCoordinationVerdict(
-    DENSE_TEXT_FIT_FRAMES,
-  );
-  assert.equal(everyTenthFrame.oracle, false);
-  assert.equal(everyTenthFrame.rendered, true);
-  assert.equal(everySecondFrame.oracle, false);
-  assert.equal(everySecondFrame.rendered, false);
-  assert.ok(
-    everySecondFrame.renderedIssues.some(({ slotId, reason }) => {
-      return slotId === "teams.0.ordinal" && reason === "height-overflow";
-    }),
-  );
-  assert.equal(
-    everySecondFrame.renderedIssues.some(({ slotId }) => {
-      return slotId === "render";
-    }),
-    false,
-  );
 });

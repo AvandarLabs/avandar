@@ -1,7 +1,6 @@
 import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
-import { getTextFitReportFromContent } from "../../stock/contracts/stockTextLayout/getTextFitReportFromContent";
-import { STOCK_TEXT_CANVAS } from "../../stock/primitives/stockTextSlots";
 import { stockContracts } from "../../stock/registry/stockContracts";
+import { getStockFitFromParsedRequest } from "../../stock/textFit/getStockFitFromParsedRequest";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeThemePatchFromStockColors } from "../../videoTheme/makeThemePatchFromStockColors/makeThemePatchFromStockColors";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -48,7 +47,7 @@ type IssueContext = {
 
 type ParsedStockSlotsOptions = IssueContext & {
   contract: StockContract<StockInputByPreset[StockPresetId]>;
-  input: StockInputByPreset[StockPresetId];
+  outerSource: VideoThemeSource;
   theme: ResolvedVideoTheme;
   revision: string;
   normalizedRequest: StockRequest;
@@ -149,7 +148,7 @@ function _evaluateParsedStockSlots(
 ): StockFitEvaluation {
   const {
     contract,
-    input,
+    outerSource,
     theme,
     revision,
     item,
@@ -157,18 +156,12 @@ function _evaluateParsedStockSlots(
     fieldPrefix,
     normalizedRequest,
   } = options;
-  if (!contract.textLayout) {
-    return { layouts: {}, issues: [], normalizedRequest, fontSlots: [] };
-  }
-  const slots = contract.textLayout.getSlots({
-    input,
+  const { report, slots } = getStockFitFromParsedRequest({
+    contract,
+    request: normalizedRequest,
+    outerSource,
     theme,
-    canvas: STOCK_TEXT_CANVAS,
-  });
-  const report = getTextFitReportFromContent({
-    item: contract.id,
     revision,
-    slots,
   });
   const layouts = Object.fromEntries(
     Object.entries(report.layouts).map(([slotId, layout]) => {
@@ -217,7 +210,7 @@ export function evaluateStockRequestTextFit(
   const normalizedRequest = { ...request, input: parsed.data } as StockRequest;
   return _evaluateParsedStockSlots({
     contract,
-    input: parsed.data,
+    outerSource,
     theme: scopedTheme,
     revision,
     item,

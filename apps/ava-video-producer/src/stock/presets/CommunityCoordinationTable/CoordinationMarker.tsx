@@ -1,7 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CoordinationMarkerShape } from "./CoordinationMarkerShape/CoordinationMarkerShape";
-import { CoordinationTeamOrdinal } from "./CoordinationTeamOrdinal/CoordinationTeamOrdinal";
 import { getCoordinationPlaceColorFromIndex } from "./getCoordinationPlaceColorFromIndex";
 import { getTeamMarkerPoseFromInputAndFrame } from "./getTeamMarkerPoseFromInputAndFrame";
 import type { Input } from "./CommunityCoordinationTable.schema";
@@ -38,8 +37,9 @@ export function CoordinationMarker({
       data-x={x}
       data-y={y}
     >
-      <CoordinationMarkerShape {...{ input, x, y, tokens, color, scales }} />
-      <CoordinationTeamOrdinal {...{ input, index, tokens, x, y }} />
+      <CoordinationMarkerShape
+        {...{ input, index, x, y, tokens, color, scales }}
+      />
     </g>
   );
 }

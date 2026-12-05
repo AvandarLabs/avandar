@@ -1,8 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
-import { TextFitObstacle } from "../../../textFit/TextFitObstacle";
-import { TextFitTranslate } from "../../../textFit/TextFitTranslate/TextFitTranslate";
-import { CARGO_SYMBOL_BOXES } from "../AidCargoModeHandoff.constants";
 import { CargoParcelOrdinal } from "../CargoParcelOrdinal/CargoParcelOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
@@ -30,34 +27,55 @@ export function CargoParcelBody({
   symbols: SYMBOLS,
   parcelIndex,
 }: Readonly<Props>): ReactNode {
+  const box = { x: -18, y: -18, width: 36, height: 36 };
+  const radius = scales.corner(tokens.corner.chip);
+  const strokeWidth = scales.stroke(tokens.stroke.default);
   return (
-    <TextFitTranslate x={position.x} y={position.y}>
-      <g
-        data-parcel={parcel.id}
-        data-owner={position.owner}
-        data-x={position.x}
-        data-y={position.y}
-        transform={`translate(${position.x} ${position.y})`}
-      >
-        <StockRect
-          x={-18}
-          y={-18}
-          width={36}
-          height={36}
-          rx={scales.corner(tokens.corner.chip)}
-          fill={tokens.color.surface}
-          stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
-        />
-        <SketchedShape
-          shape={{ kind: "path", d: SYMBOLS[parcel.symbol] }}
-          profile={tokens.sketch.shape}
-          fill="none"
-          stroke={accent}
-        />
-        <CargoParcelOrdinal tokens={tokens} parcelIndex={parcelIndex} />
-        <TextFitObstacle box={CARGO_SYMBOL_BOXES[parcel.symbol]} />
-      </g>
-    </TextFitTranslate>
+    <g
+      data-parcel={parcel.id}
+      data-owner={position.owner}
+      data-x={position.x}
+      data-y={position.y}
+      transform={`translate(${position.x} ${position.y})`}
+    >
+      <StockRect
+        {...box}
+        rx={radius}
+        fill={tokens.color.surface}
+        stroke={accent}
+        strokeWidth={strokeWidth}
+      />
+      <SketchedShape
+        shape={{ kind: "path", d: SYMBOLS[parcel.symbol] }}
+        profile={tokens.sketch.shape}
+        fill="none"
+        stroke={accent}
+      />
+      <CargoParcelOrdinal
+        tokens={tokens}
+        parcelIndex={parcelIndex}
+        offset={position}
+        container={_getOrdinalContainer({ box, radius, strokeWidth })}
+      />
+    </g>
   );
+}
+
+function _getOrdinalContainer({
+  box,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  box: { x: number; y: number; width: number; height: number };
+  radius: number;
+  strokeWidth: number;
+}>) {
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius,
+    stroke: strokeWidth / 2,
+  };
 }

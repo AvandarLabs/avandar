@@ -77,15 +77,20 @@ import {
   getCounterEnvelopeTexts,
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
-import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
-import { stockContracts } from "../registry/stockContracts";
 
 ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
   test(`${font} bounded witnesses equal exhaustive legal run envelopes with signed tracking and units`, () => {
     const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
-    const original = getMetricCounterValueSlot({
-      input: stockContracts["metric-counter"].defaultInput,
+    const original = getChartTextSlot({
+      item: "counter",
+      slotId: "value",
+      fieldPath: ["value"],
       theme,
+      text: "0",
+      roleName: "figure",
+      x: 0,
+      y: 100,
+      width: 624,
     });
     [0.03, -0.8].forEach((tracking) => {
       const slot = {
@@ -143,9 +148,16 @@ import { stockContracts } from "../registry/stockContracts";
 
 test("proportional intermediate integers overflow when both endpoint strings fit", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const original = getMetricCounterValueSlot({
-    input: { ...stockContracts["metric-counter"].defaultInput, value: 111 },
+  const original = getChartTextSlot({
+    item: "counter",
+    slotId: "value",
+    fieldPath: ["value"],
     theme,
+    text: "0",
+    roleName: "figure",
+    x: 0,
+    y: 100,
+    width: 624,
   });
   const slot = {
     ...original,
@@ -196,12 +208,21 @@ test("proportional intermediate integers overflow when both endpoint strings fit
 
 test("canonical layouts keep primary run while reporting a bounded union and reject invalid collections", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const slot = getMetricCounterValueSlot({
-    input: { ...stockContracts["metric-counter"].defaultInput, value: 111 },
+  const slot = getChartTextSlot({
+    item: "counter",
+    slotId: "value",
+    fieldPath: ["value"],
     theme,
-    value: 0,
+    text: "0",
+    roleName: "figure",
+    x: 0,
+    y: 100,
+    width: 624,
   });
-  const result = getStockTextLayoutFromSlot(slot);
+  const result = getStockTextLayoutFromSlot({
+    ...slot,
+    envelopeTexts: getCounterEnvelopeTexts({ maximum: 111, slot }),
+  });
   assert.ok(result.ok && result.value.profile === "generic");
   assert.equal(result.value.layout.originalText, "0");
   assert.ok(result.value.envelope);

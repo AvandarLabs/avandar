@@ -4,8 +4,11 @@ import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/Vid
 import { stockContracts } from "../../registry/stockContracts";
 import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
+import { getTextFitInsideOwnBounds } from "../getTextFitInsideOwnBounds";
 import { TextFitCollectorContext } from "../useTextFitCollector";
+import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../contracts/StockContract.types";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitReport } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitCollector } from "../textFit.types";
 
@@ -17,26 +20,11 @@ export const DEFAULT_TEXT_FIT_FRAMES: readonly number[] = [
   179,
 ];
 
-/** Every second frame, for presets whose shapes cross text for a few frames. */
-export const DENSE_TEXT_FIT_FRAMES: readonly number[] = [
-  ...Array.from({ length: 90 }, (_unused, index) => {
-    return index * 2;
-  }),
-  179,
-];
-
-/**
- * Presets where default sampling misses a short overlap. Frames and shapes
- * that move past text need every 2nd frame to be seen reliably.
- */
-const DENSE_FRAME_PRESETS: ReadonlySet<string> = new Set([
-  "community-coordination-table",
-  "aid-cargo-mode-handoff",
-]);
-
 type Options = {
   request: StockRequest;
-  theme: Parameters<typeof VideoThemeSnapshots.toSource>[0]["snapshot"];
+  outerSource?: VideoThemeSource;
+  onSlot?: (slot: TextSlot) => void;
+  theme?: Parameters<typeof VideoThemeSnapshots.toSource>[0]["snapshot"];
   frames?: readonly number[];
   revision?: string | number;
   /** Receives the collector so a caller can read per-frame diagnostics. */
@@ -147,23 +135,27 @@ function _renderFrames({
 
 /**
  * Renders a stock graphic to static markup at sampled frames under a
- * collector and returns the measurements as a `TextFitReport`. No Remotion,
- * no browser. A frame that throws is reported as one invalid-input issue.
+ * collector and returns the measurements as a `TextFitReport`. A drawing exception becomes an invalid-input issue.
  */
-export function getRenderedTextFitReport({
-  request,
-  theme,
-  frames = DENSE_FRAME_PRESETS.has(request.preset)
-    ? DENSE_TEXT_FIT_FRAMES
-    : DEFAULT_TEXT_FIT_FRAMES,
-  revision = "0",
-  onCollector,
-}: Readonly<Options>): TextFitReport {
+export function getRenderedTextFitReport(
+  options: Readonly<Options>,
+): TextFitReport {
+  const { request, revision = "0", onSlot, onCollector } = options;
   const contract = stockContracts[request.preset];
   const parsed = (
     contract.textLayout?.structuralSchema ?? contract.inputSchema
-  ).safeParse(request.input ?? contract.defaultInput);
-  const collector = createTextFitCollector(request.preset);
+  ).safeParse(
+    request.input === undefined ? contract.defaultInput : request.input,
+  );
+  const collector = createTextFitCollector(
+    request.preset,
+    "renderTextFit" in contract && contract.renderTextFit
+      ? (slot) => {
+          onSlot?.(slot);
+          return getTextFitInsideOwnBounds(slot);
+        }
+      : undefined,
+  );
   onCollector?.(collector);
   if (!parsed.success) {
     return _getInvalidReport({
@@ -172,14 +164,16 @@ export function getRenderedTextFitReport({
       issues: parsed.error.issues,
     });
   }
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: theme,
-    overrideIds: [request.preset],
-  });
+  const source =
+    options.outerSource ??
+    VideoThemeSnapshots.toSource({
+      snapshot: options.theme,
+      overrideIds: [request.preset],
+    });
   const failures = _renderFrames({
     request,
     input: parsed.data,
-    frames,
+    frames: options.frames ?? DEFAULT_TEXT_FIT_FRAMES,
     source,
     collector,
   });

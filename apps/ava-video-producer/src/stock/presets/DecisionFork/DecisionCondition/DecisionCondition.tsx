@@ -44,7 +44,6 @@ export function DecisionCondition({
       frame={frame}
       index={index}
       accent={accent}
-      isSelected={isSelected}
       style={style}
       color={color}
       scales={scales}
