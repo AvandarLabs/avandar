@@ -2,7 +2,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { AquiferOwnershipKey } from "../AquiferOwnershipKey";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { AquiferCutawayDrawOnLengthValue } from "../AquiferCutaway";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   itemKey: string;
@@ -19,41 +19,65 @@ type Props = {
   y: number;
 };
 
-/** Renders the flow guide with authored geometry. */
+/** Paints the two flow paths and their shared ownership number. */
 export function AquiferCutawayFlowGuide(props: Readonly<Props>): ReactNode {
-  const { itemKey: key, tokens, scales, drawOnLength } = props;
+  const { itemKey, number, x, y } = props;
   return (
-    <g key={key}>
-      <SketchedShape
-        shape={{ kind: "path", d: props.path }}
-        profile={tokens.sketch.shape}
-        data-flow-guide={key}
-        stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
-        strokeDasharray={props.atomic.dash.short.join(" ")}
-        fill="none"
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: props.path }}
-        profile={tokens.sketch.shape}
-        data-flow={key}
-        data-quantity={props.value}
-        pathLength={drawOnLength}
-        strokeDasharray={drawOnLength}
-        strokeDashoffset={drawOnLength - props.progress}
-        opacity={props.value ? 1 : 0}
-        stroke={props.color}
-        strokeWidth={scales.stroke(7)}
-        fill="none"
-      />
-      <g data-flow-ownership={key}>
+    <g key={itemKey}>
+      <SketchedShape {..._getGuidePaint(props)} />
+      <SketchedShape {..._getFlowPaint(props)} />
+      <g data-flow-ownership={itemKey}>
         <AquiferOwnershipKey
-          number={props.number}
-          x={props.x}
-          y={props.y}
-          slotId={`flowKeys.${key}`}
+          {...{ number, x, y }}
+          slotId={`flowKeys.${itemKey}`}
+          fieldPath={["flows"]}
         />
       </g>
     </g>
   );
+}
+
+function _getGuidePaint({
+  itemKey,
+  path,
+  atomic,
+  tokens,
+  scales,
+}: Readonly<Props>): ComponentProps<typeof SketchedShape> &
+  Record<`data-${string}`, unknown> {
+  return {
+    shape: { kind: "path", d: path },
+    profile: tokens.sketch.shape,
+    "data-flow-guide": itemKey,
+    stroke: tokens.color.inactive,
+    strokeWidth: scales.stroke(tokens.stroke.hairline),
+    strokeDasharray: atomic.dash.short.join(" "),
+    fill: "none",
+  };
+}
+
+function _getFlowPaint({
+  itemKey,
+  path,
+  tokens,
+  scales,
+  value,
+  color,
+  drawOnLength,
+  progress,
+}: Readonly<Props>): ComponentProps<typeof SketchedShape> &
+  Record<`data-${string}`, unknown> {
+  return {
+    shape: { kind: "path", d: path },
+    profile: tokens.sketch.shape,
+    "data-flow": itemKey,
+    "data-quantity": value,
+    pathLength: drawOnLength,
+    strokeDasharray: drawOnLength,
+    strokeDashoffset: drawOnLength - progress,
+    opacity: value ? 1 : 0,
+    stroke: color,
+    strokeWidth: scales.stroke(7),
+    fill: "none",
+  };
 }

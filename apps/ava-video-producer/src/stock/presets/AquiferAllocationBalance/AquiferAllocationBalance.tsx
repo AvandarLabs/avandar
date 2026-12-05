@@ -1,10 +1,7 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AllocationPlanner } from "./AllocationPlanner/AllocationPlanner";
 import { AquiferBudget } from "./AquiferBudget";
 import { AquiferCaptions } from "./AquiferCaptions";
 import { AquiferCutaway } from "./AquiferCutaway";
-import { getAquiferAllocationBalanceTextSlots } from "./getAquiferAllocationBalanceTextSlots/getAquiferAllocationBalanceTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./AquiferAllocationBalance.schema";
 import type { ReactNode } from "react";
@@ -19,16 +16,12 @@ export function AquiferAllocationBalance({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getAquiferAllocationBalanceTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <AquiferCaptions />
-        <AllocationPlanner frame={frame} accent={accent} input={input} />
-        <AquiferCutaway frame={frame} accent={accent} input={input} />
-        <AquiferBudget input={input} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <AquiferCaptions input={input} />
+      <AllocationPlanner frame={frame} accent={accent} input={input} />
+      <AquiferCutaway frame={frame} accent={accent} input={input} />
+      <AquiferBudget input={input} />
+    </g>
   );
 }

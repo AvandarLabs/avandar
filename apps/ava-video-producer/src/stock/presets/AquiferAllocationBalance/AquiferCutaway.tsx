@@ -1,6 +1,5 @@
 import { interpolateFiniteRange } from "../../numeric/interpolateFiniteRange/interpolateFiniteRange";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AquiferCutawayRequestedLabel } from "./AquiferCutawayRequestedLabel/AquiferCutawayRequestedLabel";
 import { AquiferCutawayUnallocated } from "./AquiferCutawayUnallocated/AquiferCutawayUnallocated";
 import { AquiferFlowPaths } from "./AquiferFlowPaths/AquiferFlowPaths";
 import { AquiferRequestBoundary } from "./AquiferRequestBoundary/AquiferRequestBoundary";
@@ -135,18 +134,17 @@ export function AquiferCutaway({
   return (
     <g>
       <AquiferReservoirBoundary tokens={tokens} scales={scales} />
-      <AquiferStorageFill height={height} accent={accent} tokens={tokens} />
+      <AquiferStorageFill {...{ height, accent, tokens }} />
       <AquiferStorageBoundary tokens={tokens} scales={scales} />
       <AquiferFlowPaths
-        paths={paths}
-        tokens={tokens}
-        scales={scales}
-        atomic={atomic}
+        {...{ paths, tokens, scales, atomic }}
         drawOnLength={DRAW_ON_LENGTH}
       />
-      <AquiferRequestBoundary scales={scales} tokens={tokens} atomic={atomic} />
-      <AquiferCutawayRequestedLabel />
-      <AquiferCutawayUnallocated input={input} flows={flows} tokens={tokens} />
+      <AquiferRequestBoundary
+        label={input.copy.requested}
+        {...{ scales, tokens, atomic }}
+      />
+      <AquiferCutawayUnallocated {...{ input, flows, tokens }} />
     </g>
   );
 }
