@@ -1,36 +1,83 @@
-import { VolumeCheckedText } from "./VolumeCheckedText";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ByteItemShared } from "./ByteItem/ByteItemShared";
+import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 
 type Props = {
+  item: Input["groups"][number]["items"][number];
   input: Input;
-  groupIndex: number;
   itemIndex: number;
+  groupIndex: number;
   x: number;
+  y: number;
 };
 /** Full authored item labels and optional rounded byte display. */
 export function ByteItemLabels({
-  input,
-  groupIndex,
+  item,
   itemIndex,
+  groupIndex,
+  input,
   x,
+  y,
 }: Readonly<Props>): ReactNode {
+  const boxFit = useCountTabFit(x, y);
+  const itemPath = ["groups", groupIndex, "items", itemIndex] as const;
   return (
     <g>
-      <g>
-        <VolumeCheckedText
-          slotId={`groups.${groupIndex}.items.${itemIndex}.label`}
-          x={x + 10}
-        />
-      </g>
+      <LabelSlots
+        fits={[_getItemFit(itemPath, "label", boxFit)]}
+        labels={[[item.label, x + 10, y - 1, 220, 12, 2]]}
+      />
       {input.showItemSizes ? (
-        <g>
-          <VolumeCheckedText
-            slotId={`groups.${groupIndex}.items.${itemIndex}.size`}
-            x={x + 225}
-          />
-        </g>
+        <LabelSlots
+          fits={[_getItemFit(itemPath, "bytes", boxFit)]}
+          labels={[
+            [
+              getByteLabelFromBytes({
+                bytes: item.bytes,
+                displayUnit: input.measure.displayUnit,
+              }),
+              x + 225,
+              y,
+              130,
+              12,
+              2,
+            ],
+          ]}
+        />
       ) : null}
     </g>
   );
+}
+
+function useCountTabFit(x: number, y: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = {
+    left: x,
+    top: y - 15,
+    width: 365,
+    height: 34,
+    stroke: 0.5,
+    radius: tokens.sketch.box.roughness
+      ? 0
+      : scales.corner(ByteItemShared.TAB_CORNER),
+  };
+  return {
+    container,
+    unsupportedGeometry: tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
+  };
+}
+
+function _getItemFit(
+  itemPath: readonly ["groups", number, "items", number],
+  field: "label" | "bytes",
+  boxFit: ReturnType<typeof useCountTabFit>,
+) {
+  const fieldPath = [...itemPath, field];
+  return { ...boxFit, fieldPath, slotId: fieldPath.join(".") };
 }

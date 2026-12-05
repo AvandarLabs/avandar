@@ -47,7 +47,7 @@ export function VolumeShelf({
         y={y}
         alignment={alignment}
       />
-      <VolumeTotal group={group} groupIndex={index} frame={frame} />
+      <VolumeTotal {...{ input, group, index, frame, y }} />
     </g>
   );
 }
