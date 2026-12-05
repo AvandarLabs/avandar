@@ -355,9 +355,9 @@ test("default-text paths exclude stable IDs, selection references and booleans",
 test("reuses the declared-slot report for the same theme and input", () => {
   const theme = VideoThemeSnapshots.toResolvedTheme({
     snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
-    overrideIds: ["bar-race"],
+    overrideIds: ["line-trace"],
   });
-  const capability = stockContracts["bar-race"].textLayout!;
+  const capability = stockContracts["line-trace"].textLayout!;
   const original = capability.getSlots;
   let calls = 0;
   Object.assign(capability, {
@@ -367,15 +367,15 @@ test("reuses the declared-slot report for the same theme and input", () => {
     },
   });
   try {
-    const input = structuredClone(stockContracts["bar-race"].defaultInput);
-    parseStockInput({ preset: "bar-race", rawInput: input, theme });
-    parseStockInput({ preset: "bar-race", rawInput: input, theme });
+    const input = structuredClone(stockContracts["line-trace"].defaultInput);
+    parseStockInput({ preset: "line-trace", rawInput: input, theme });
+    parseStockInput({ preset: "line-trace", rawInput: input, theme });
     assert.equal(calls, 1);
-    input.bars[0].label = "Changed";
-    parseStockInput({ preset: "bar-race", rawInput: input, theme });
+    input.heading = "Changed";
+    parseStockInput({ preset: "line-trace", rawInput: input, theme });
     assert.equal(calls, 2);
     parseStockInput({
-      preset: "bar-race",
+      preset: "line-trace",
       rawInput: input,
       theme,
       canvas: { width: 1200, height: 600 },

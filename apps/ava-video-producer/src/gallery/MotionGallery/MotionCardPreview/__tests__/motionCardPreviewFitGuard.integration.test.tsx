@@ -1,7 +1,7 @@
 /**
  * Integration tests verifying that MotionCard thumbnails guard against
  * text-fit failures (such as switching primary font to JetBrains Mono or
- * mounting a preset whose default copy overflows in a studio theme) instead
+ * mounting a preset with copy that fails in a studio theme) instead
  * of throwing an uncaught `parseStockInput` error during React render.
  */
 import assert from "node:assert/strict";
@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 import { noop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
+import { stockContracts } from "../../../../stock/registry/stockContracts";
 import { FontHostProvider } from "../../../../textMetrics/loading/FontHostProvider";
 import { makeResolvedVideoThemeFromLibrary } from "../../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -51,6 +52,7 @@ const CLASS_NAMES = {
 type SavedDescriptor = readonly [string, PropertyDescriptor | undefined];
 
 function _createFakeFontFaceClass(): typeof FontFace {
+  // oxlint-disable-next-line avandar/class-declarations -- Needs a constructor.
   class FakeFontFace {
     family: string;
     weight: string;
@@ -163,6 +165,44 @@ function _installCardDomGlobals(browser: JSDOM): void {
   });
 }
 
+function _createRenderCard(
+  root: Root,
+  container: HTMLElement,
+  hostConfig: FontHostConfig,
+) {
+  return async (
+    options: Readonly<{
+      themeId: string;
+      draft: ThemeDraft;
+      request: StockRequest;
+    }>,
+  ) => {
+    const value = _createGalleryValue({
+      themeId: options.themeId,
+      draft: options.draft,
+    });
+    await act(async () => {
+      const provider = createElement(
+        GalleryVideoThemeContext.Provider,
+        { value },
+        createElement(LiveMotionCardGraphic, {
+          presetId: options.request.preset,
+          request: options.request,
+          frame: 45,
+          classNames: CLASS_NAMES,
+        }),
+      );
+      root.render(
+        createElement(FontHostProvider, {
+          config: hostConfig,
+          children: provider,
+        }),
+      );
+    });
+    await _waitForCardToSettle(container);
+  };
+}
+
 function _createCardHarness() {
   const browser = new JSDOM("<div id='root'></div>", {
     url: "http://127.0.0.1/",
@@ -182,37 +222,7 @@ function _createCardHarness() {
   };
   return {
     container,
-    renderCard: async (
-      options: Readonly<{
-        themeId: string;
-        draft: ThemeDraft;
-        request: StockRequest;
-      }>,
-    ) => {
-      const value = _createGalleryValue({
-        themeId: options.themeId,
-        draft: options.draft,
-      });
-      await act(async () => {
-        const provider = createElement(
-          GalleryVideoThemeContext.Provider,
-          { value },
-          createElement(LiveMotionCardGraphic, {
-            presetId: options.request.preset,
-            request: options.request,
-            frame: 45,
-            classNames: CLASS_NAMES,
-          }),
-        );
-        root.render(
-          createElement(FontHostProvider, {
-            config: hostConfig,
-            children: provider,
-          }),
-        );
-      });
-      await _waitForCardToSettle(container);
-    },
+    renderCard: _createRenderCard(root, container, hostConfig),
     cleanup: async () => {
       await act(async () => {
         root.unmount();
@@ -242,12 +252,12 @@ test("LiveMotionCardGraphic keeps the last valid network-graph SVG instead of cr
       request,
     });
     assert.ok(
-      harness.container.querySelector("svg"),
+      Boolean(harness.container.querySelector("svg")),
       "initial fitting render should paint the network-graph SVG",
     );
     assert.equal(
-      harness.container.querySelector('[data-card-fit-stale="true"]'),
-      null,
+      Boolean(harness.container.querySelector('[data-card-fit-stale="true"]')),
+      false,
     );
     const overflowingDraft = ThemeDrafts.setTokenInDraft({
       draft: EMPTY_THEME_DRAFT,
@@ -261,11 +271,11 @@ test("LiveMotionCardGraphic keeps the last valid network-graph SVG instead of cr
       request,
     });
     assert.ok(
-      harness.container.querySelector("svg"),
+      Boolean(harness.container.querySelector("svg")),
       "stale preview should retain the prior valid SVG without throwing",
     );
     assert.ok(
-      harness.container.querySelector('[data-card-fit-stale="true"]'),
+      Boolean(harness.container.querySelector('[data-card-fit-stale="true"]')),
       "stale preview should mark the card stale when fit fails",
     );
   } finally {
@@ -273,22 +283,44 @@ test("LiveMotionCardGraphic keeps the last valid network-graph SVG instead of cr
   }
 });
 
-test("LiveMotionCardGraphic renders a non-crashing fit-blocked state on initial mount when a preset overflows in the active theme", async () => {
+test("LiveMotionCardGraphic paints the default Argument Bridge under Figtree Studio", async () => {
   const harness = _createCardHarness();
   try {
-    const request: StockRequest = {
-      preset: "argument-bridge",
-      schemaVersion: 1,
-    };
     await harness.renderCard({
       themeId: "figtree-studio",
       draft: EMPTY_THEME_DRAFT,
-      request,
+      request: { preset: "argument-bridge", schemaVersion: 1 },
     });
-    assert.equal(harness.container.querySelector("svg"), null);
-    assert.ok(
-      harness.container.querySelector('[data-card-fit-error="true"]'),
-      "initial overflowing card should surface fit-blocked state instead of throwing",
+    assert.equal(Boolean(harness.container.querySelector("svg")), true);
+    assert.equal(
+      Boolean(harness.container.querySelector('[data-card-fit-error="true"]')),
+      false,
+    );
+  } finally {
+    await harness.cleanup();
+  }
+});
+
+test("LiveMotionCardGraphic shows a fit-blocked state when dense Argument Bridge first mounts", async () => {
+  const harness = _createCardHarness();
+  try {
+    const dense = stockContracts["argument-bridge"].fixtures.find(({ id }) => {
+      return id === "dense";
+    });
+    assert.ok(dense, "Argument Bridge has a dense fixture");
+    await harness.renderCard({
+      themeId: "figtree-studio",
+      draft: EMPTY_THEME_DRAFT,
+      request: {
+        preset: "argument-bridge",
+        schemaVersion: 1,
+        input: dense.input,
+      },
+    });
+    assert.equal(Boolean(harness.container.querySelector("svg")), false);
+    assert.equal(
+      Boolean(harness.container.querySelector('[data-card-fit-error="true"]')),
+      true,
     );
   } finally {
     await harness.cleanup();

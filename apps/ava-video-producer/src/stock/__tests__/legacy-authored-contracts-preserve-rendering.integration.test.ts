@@ -5,12 +5,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LEGACY_IDS } from "../../../tests/fixtures/legacyStockIds";
 import classicTheme from "../../../themes/classic.theme.json";
+import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
 import { assertChartValuesCollectionLengthsMarkup as _assertChartValuesCollectionLengthsMarkup } from "./assertChartValuesCollectionLengthsMarkup";
 import { applyApprovedMoves } from "./legacyContractSupport/legacyApprovedMoves";
 import { LegacyRenderHarness } from "./legacyContractSupport/LegacyRenderHarness";
+import type { StockRequest } from "../contracts/StockContract.types";
 
 test("original twenty samples preserve every SVG label and geometry at all sixty gates", () => {
   assert.equal(LegacyRenderHarness.BASELINE.records.length, 60);
@@ -227,45 +234,95 @@ test("masked words reject content wider than the fixed authored masks", () => {
   }, /words/);
 });
 
-test("wide authored labels fail before overflowing fixed node slots", () => {
+const CLASSIC_SOURCE = VideoThemeSnapshots.toSource({
+  snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+  overrideIds: [],
+});
+
+function _renderClassicStock(request: StockRequest): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source: CLASSIC_SOURCE,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame: 150 }),
+    }),
+  );
+}
+
+function _assertClassicOverflow(
+  request: StockRequest,
+  fieldPath: ReadonlyArray<string | number>,
+): void {
+  const report = getStockRequestTextFitReport({
+    request,
+    theme: CLASSIC_VIDEO_THEME_SNAPSHOT,
+  });
+  const field = fieldPath.join(".");
+  assert.equal(report.ok, false, field);
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.field === `input.${field}` && issue.reason === "word-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(
+    () => {
+      return _renderClassicStock(request);
+    },
+    (error) => {
+      return (
+        error instanceof Error &&
+        error.message.includes(`${field}: word-overflow`)
+      );
+    },
+  );
+}
+
+function _assertClassicFits(request: StockRequest): void {
+  const report = getStockRequestTextFitReport({
+    request,
+    theme: CLASSIC_VIDEO_THEME_SNAPSHOT,
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.doesNotThrow(() => {
+    return _renderClassicStock(request);
+  });
+}
+
+test("wide authored labels fail before overflowing fixed node and bar slots", () => {
   const graph = stockContracts["network-graph"].defaultInput;
-  assert.throws(() => {
-    return parseStockInput({
+  _assertClassicOverflow(
+    {
       preset: "network-graph",
-      rawInput: {
+      input: {
         ...graph,
         nodes: [
           { ...graph.nodes[0], label: "W".repeat(12) },
           ...graph.nodes.slice(1),
         ],
       },
-    });
-  }, /nodes.0.label/);
-});
+    },
+    ["nodes", 0, "label"],
+  );
 
-test("wide authored labels fail before overflowing fixed bar slots", () => {
-  const bars = stockContracts["bar-race"].defaultInput;
-  assert.throws(() => {
-    return LegacyRenderHarness.render({
+  const race = stockContracts["bar-race"].defaultInput;
+  const requestWithLabel = (label: string): StockRequest => {
+    return {
       preset: "bar-race",
       input: {
-        ...bars,
-        bars: [
-          { ...bars.bars[0], label: "W".repeat(12) },
-          ...bars.bars.slice(1),
-        ],
+        ...race,
+        bars: [{ ...race.bars[0], label }, ...race.bars.slice(1)],
       },
-    });
-  }, /bars.0.label/);
-  assert.doesNotThrow(() => {
-    return LegacyRenderHarness.render({
-      preset: "bar-race",
-      input: {
-        ...bars,
-        bars: [{ ...bars.bars[0], label: "WWWW" }, ...bars.bars.slice(1)],
-      },
-    });
-  });
+    };
+  };
+  _assertClassicOverflow(requestWithLabel("W".repeat(12)), [
+    "bars",
+    0,
+    "label",
+  ]);
+  _assertClassicFits(requestWithLabel("WWWW"));
 });
 
 test("dense traversal summaries expand within the header instead of overflowing the pill", () => {
@@ -321,16 +378,15 @@ test("baseline normalization preserves semantic SVG definition suffixes", () => 
 
 test("large weighted metric and unit pairs cannot overflow the fixed display", () => {
   const input = stockContracts["metric-counter"].defaultInput;
-  assert.throws(() => {
-    return parseStockInput({
+  _assertClassicOverflow(
+    {
       preset: "metric-counter",
-      rawInput: { ...input, value: 0, unit: " mmmmmm" },
-    });
-  }, /unit/);
-  assert.doesNotThrow(() => {
-    return parseStockInput({
-      preset: "metric-counter",
-      rawInput: { ...input, value: 725, unit: " kg" },
-    });
+      input: { ...input, value: 0, unit: " mmmmmm" },
+    },
+    ["value"],
+  );
+  _assertClassicFits({
+    preset: "metric-counter",
+    input: { ...input, value: 725, unit: " kg" },
   });
 });
