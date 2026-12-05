@@ -1,46 +1,75 @@
+import { prop } from "@avandar/utils";
 import { getTextPresentationFromRun } from "../../../textMetrics/theme/getTextPresentationFromRun";
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CodeSpans } from "./CodeSpans";
-import type { TextPresentation } from "../../../textMetrics/theme/getTextPresentationFromRun";
-import type { getCodeFocusLineLayout } from "../../presets/CodeFocus/getCodeFocusTextSlots";
-import type { ReactNode } from "react";
+import type { CodeFocusInput } from "../../presets/CodeFocus/CodeFocus.schema";
+import type { ReactElement, ReactNode, SVGProps } from "react";
 
 type Props = {
-  line: ReturnType<typeof getCodeFocusLineLayout>;
+  codeTokens: CodeFocusInput["lines"][number];
+  index: number;
   accent: string;
+  children: ReactElement<SVGProps<SVGTextElement>>;
 };
 
-function _getPresentation(line: Props["line"]): TextPresentation {
-  const measured = getStockTextLayoutFromSlot(line.slot);
-  if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
-  }
-  if (measured.value.profile !== "generic") {
-    throw new Error("CodeTokenText requires a generic measured line");
-  }
-  return getTextPresentationFromRun({
-    style: measured.value.style,
-    run: measured.value.layout.lines[0]?.run,
+function useCodeLineSlot({ codeTokens, index, children }: Readonly<Props>) {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const style = getEffectiveStockTextStyle({
+    role: theme.semantic.text.graphic.code,
+    codeRole: theme.semantic.text.graphic.code,
+    fontSizes: theme.mantine.fontSizes,
+  });
+  const inset = shapes.stroke(theme.components.Panel.strokeWidth) / 2;
+  const top = 164 + shapes.stroke(theme.components.CodeWindow.dividerWidth) / 2;
+  const bottom =
+    478 - shapes.stroke(theme.components.CodeFocus.dividerWidth) / 2;
+  return getSingleLineSlotFromHint({
+    item: "code-focus",
+    tokenPath: "text.graphic.code",
+    ...style,
+    text: codeTokens.map(prop("text")).join(""),
+    x: Number(children.props.x),
+    y: Number(children.props.y),
+    hint: {
+      slotId: `lines.${index}`,
+      fieldPath: ["lines", index],
+      width: 718,
+      bounds: {
+        x: 70 + inset,
+        y: top,
+        width: 820 - 2 * inset,
+        height: bottom - top,
+      },
+      classicReference: { fontId: "courier", fontSize: 21 },
+    },
   });
 }
 
-/** Paints colored tokens from one run, retaining authored source ids. */
-export function CodeTokenText({ line, accent }: Readonly<Props>): ReactNode {
+/** Measures the joined code line to preserve color boundaries. */
+export function CodeTokenText(props: Readonly<Props>): ReactNode {
+  const { children, codeTokens, index, accent } = props;
+  const slot = useCodeLineSlot(props);
+  const collector = useTextFitCollector();
   const filter = GraphicThemeHooks.useGraphicFilter("text.graphic.code");
-  const presentation = _getPresentation(line);
-  const role = line.slot.role;
+  const measured = measureSlotForPaint({ collector, slot });
+  if (!measured || measured.profile === "classic") {
+    return measured ? children : null;
+  }
+  const { role } = slot;
+  const presentation = getTextPresentationFromRun({
+    style: measured.style,
+    run: measured.layout.lines[0]?.run,
+  });
   return (
     <text
       style={presentation.attributes}
-      aria-label={line.slot.text}
-      data-text-slot={line.slot.slotId}
+      aria-label={slot.text}
+      data-text-slot={slot.slotId}
       textAnchor="start"
       filter={filter}
       fillOpacity={role.alpha < 1 ? role.alpha : undefined}
@@ -48,7 +77,7 @@ export function CodeTokenText({ line, accent }: Readonly<Props>): ReactNode {
       paintOrder={role.strokeWidth ? "stroke" : undefined}
       xmlSpace="preserve"
     >
-      <CodeSpans line={line} accent={accent} presentation={presentation} />
+      <CodeSpans {...{ slot, codeTokens, index, accent, presentation }} />
     </text>
   );
 }
