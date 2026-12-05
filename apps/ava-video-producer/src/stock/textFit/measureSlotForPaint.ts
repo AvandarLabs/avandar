@@ -1,5 +1,7 @@
-import { buildSlotIssuesMessage } from "./buildSlotIssuesMessage";
-import { getTextFitInsideOwnBounds } from "./getTextFitInsideOwnBounds";
+import {
+  buildOwnBoundsIssuesMessage,
+  getTextFitInsideOwnBounds,
+} from "./getTextFitInsideOwnBounds";
 import type {
   StockTextLayout,
   TextSlot,
@@ -29,5 +31,5 @@ export function measureSlotForPaint({
   if (collector) {
     return undefined;
   }
-  throw new Error(buildSlotIssuesMessage(measured.issues));
+  throw new Error(buildOwnBoundsIssuesMessage(measured.issues));
 }

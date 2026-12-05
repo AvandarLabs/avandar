@@ -1,0 +1,293 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
+import { Pill } from "../../graphics-common/Pill";
+import { Text } from "../../graphics-common/Text";
+import { FitText } from "../../primitives/FitText/FitText";
+import { stockContracts } from "../../registry/stockContracts";
+import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
+import { getRenderedTextFitReport } from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import { getTextFitInsideOwnBounds } from "../getTextFitInsideOwnBounds";
+import { PaintMeasuredTextFitContext } from "../usePaintMeasuredTextFit";
+import { TextFitCollectorContext } from "../useTextFitCollector";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "./ownBoxStockTextFitTestHelpers";
+import type {
+  VideoThemePatch,
+  VideoThemeSource,
+} from "../../../videoTheme/videoTheme.types";
+import type { ReactNode } from "react";
+
+const CLASSIC = getSourceWithThemePatch("classic", {});
+const CURATED = getSourceWithThemePatch("figtree-studio", {});
+const FIT = { slotId: "badge", fieldPath: ["labels", 0, "title"] };
+const CLASSIC_WRAP_DETAIL =
+  "An unbreakable word cannot fit within the declared width.";
+
+type DrawOptions = {
+  node: ReactNode;
+  source: VideoThemeSource;
+  mode: boolean | undefined;
+  collector?: ReturnType<typeof createTextFitCollector>;
+};
+
+function _draw({ node, source, mode, collector }: Readonly<DrawOptions>) {
+  return renderToStaticMarkup(
+    <VideoThemeProvider source={source} element="none">
+      <PaintMeasuredTextFitContext.Provider value={mode}>
+        <TextFitCollectorContext.Provider value={collector}>
+          {node}
+        </TextFitCollectorContext.Provider>
+      </PaintMeasuredTextFitContext.Provider>
+    </VideoThemeProvider>,
+  );
+}
+
+test("Capability Matrix drawing names the indexed field in its fit issue", () => {
+  const preset = "capability-matrix";
+  const input = stockContracts[preset].defaultInput;
+  const options = input.options.map((option, index) => {
+    return index === 0 ? { ...option, label: "W".repeat(18) } : option;
+  });
+  const outerSource = getSourceWithThemePatch(
+    "classic",
+    createGraphicTextPatch({ data: { lineHeight: 35 } }),
+  );
+  const request = { preset, input: { ...input, options } } as const;
+  const frame = 150;
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [frame],
+  });
+  const issue = report.issues.find(({ slotId, reason }) => {
+    return slotId === "options.pocket.label" && reason === "height-overflow";
+  });
+  assert.ok(issue, JSON.stringify(report.issues));
+  assert.deepEqual(issue.fieldPath, ["options", 0, "label"]);
+  assert.throws(() => {
+    return drawStock(request, outerSource, frame);
+  }, /Text slot stock-graphic\/options\.pocket\.label: height-overflow.*options\.0\.label/u);
+});
+
+const ALIASED_PRIMITIVES = {
+  Text: (
+    <Text x={970} y={300} fit={FIT}>
+      Badge
+    </Text>
+  ),
+  Pill: (
+    <Pill
+      x={910}
+      y={300}
+      width={140}
+      text="Badge"
+      color="currentColor"
+      fit={FIT}
+    />
+  ),
+  MeasuredSvgText: (
+    <MeasuredSvgText role="data" fit={FIT}>
+      <text x={970} y={300} fontSize={16}>
+        Badge
+      </text>
+    </MeasuredSvgText>
+  ),
+};
+
+Object.entries(ALIASED_PRIMITIVES).forEach(([name, node]) => {
+  test(`${name} includes its distinct authored field in the fit error`, () => {
+    const collector = createTextFitCollector(
+      "test-stock",
+      getTextFitInsideOwnBounds,
+    );
+    _draw({ node, source: CURATED, mode: true, collector });
+    const issue = collector.toReport(0).issues[0];
+    assert.equal(issue?.slotId, FIT.slotId);
+    assert.equal(issue.reason, "word-overflow");
+    assert.deepEqual(issue.fieldPath, FIT.fieldPath);
+    assert.throws(() => {
+      return _draw({ node, source: CURATED, mode: true });
+    }, /stock-graphic\/badge: word-overflow.*labels\.0\.title/u);
+  });
+});
+
+const CLASSIC_FIT_TEXT = (
+  <FitText
+    x={100}
+    y={300}
+    width={18}
+    maxLines={1}
+    fontSize={16}
+    text="Wide label"
+    fit={FIT}
+  />
+);
+
+test("paint-measured FitText keeps the original Classic wrapping detail alongside its identity", () => {
+  const collector = createTextFitCollector(
+    "test-stock",
+    getTextFitInsideOwnBounds,
+  );
+  _draw({ node: CLASSIC_FIT_TEXT, source: CLASSIC, mode: true, collector });
+  const issue = collector.toReport(0).issues[0];
+  assert.equal(issue?.message, CLASSIC_WRAP_DETAIL);
+  assert.throws(
+    () => {
+      return _draw({ node: CLASSIC_FIT_TEXT, source: CLASSIC, mode: true });
+    },
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.match(
+        error.message,
+        /Text slot stock-graphic\/badge: word-overflow.*labels\.0\.title/u,
+      );
+      assert.ok(error.message.includes(CLASSIC_WRAP_DETAIL));
+      return true;
+    },
+  );
+});
+
+test("declared FitText retains the original Classic wrapping error", () => {
+  assert.throws(
+    () => {
+      return _draw({ node: CLASSIC_FIT_TEXT, source: CLASSIC, mode: false });
+    },
+    { message: CLASSIC_WRAP_DETAIL },
+  );
+});
+
+test("declared Text retains its slot-only overflow message", () => {
+  const node = (
+    <Text x={100} y={300} fit={{ ...FIT, width: 2 }}>
+      Badge
+    </Text>
+  );
+  assert.throws(
+    () => {
+      return _draw({ node, source: CURATED, mode: false });
+    },
+    { message: "stock-graphic/badge: word-overflow" },
+  );
+});
+
+test("own-bounds Text omits missing or redundant authored fields", () => {
+  [[], ["badge"]].forEach((fieldPath) => {
+    const node = (
+      <Text x={970} y={300} fit={{ ...FIT, fieldPath }}>
+        Badge
+      </Text>
+    );
+    assert.throws(
+      () => {
+        return _draw({ node, source: CURATED, mode: true });
+      },
+      { message: "stock-graphic/badge: word-overflow" },
+    );
+  });
+});
+
+test("a checked slotContext retains its slot-only overflow message", () => {
+  const { body } =
+    makeResolvedVideoThemeFromSource(CURATED).semantic.text.graphic;
+  const node = (
+    <Text
+      x={100}
+      y={300}
+      slotContext={{
+        ...FIT,
+        item: "declared",
+        tokenPath: "text.graphic.body",
+        text: "Badge",
+        x: 100,
+        y: 300,
+        fontSize: body.fontSize,
+        policy: "single-line",
+        width: 2,
+        role: body,
+      }}
+    >
+      Badge
+    </Text>
+  );
+  assert.throws(
+    () => {
+      return _draw({ node, source: CURATED, mode: true });
+    },
+    { message: "declared/badge: word-overflow" },
+  );
+});
+
+test("paint-measured text with explicit slotContext retains its original error", () => {
+  const { body } =
+    makeResolvedVideoThemeFromSource(CLASSIC).semantic.text.graphic;
+  const node = (
+    <Text
+      x={100}
+      y={300}
+      slotContext={{
+        ...FIT,
+        item: "declared",
+        tokenPath: "text.graphic.body",
+        text: "Expected context text",
+        x: 100,
+        y: 300,
+        fontSize: body.fontSize,
+        policy: "single-line",
+        width: 150,
+        role: body,
+      }}
+    >
+      Different text
+    </Text>
+  );
+  assert.throws(
+    () => {
+      return _draw({ node, source: CLASSIC, mode: true });
+    },
+    { message: "declared/badge: invalid-input slotContext" },
+  );
+});
+
+const SHADOWED_PILL: VideoThemePatch = {
+  other: {
+    video: {
+      atomic: {
+        textShadow: { soft: { offsetX: 0, offsetY: 2, blur: 4, alpha: 0.5 } },
+      },
+      semantic: {
+        text: { graphic: { pill: { textShadow: "$atomic.textShadow.soft" } } },
+      },
+    },
+  },
+};
+
+["classic", "figtree-studio", "inter-studio"].forEach((themeId) => {
+  test(`${themeId} Pill draws the same markup in paint-measured and declared modes`, () => {
+    const source = getSourceWithThemePatch(themeId, SHADOWED_PILL);
+    [undefined, FIT].forEach((fit) => {
+      const node = (
+        <Pill
+          x={100}
+          y={300}
+          width={140}
+          text="Badge"
+          color="currentColor"
+          fit={fit}
+        />
+      );
+      const drawn = _draw({ node, source, mode: true });
+      assert.equal(drawn, _draw({ node, source, mode: false }));
+      assert.match(drawn, /<text\b[^>]*filter="url\(#/u);
+      if (themeId !== "classic") {
+        assert.ok(drawn.includes(`data-text-slot="${fit?.slotId ?? "pill"}"`));
+      }
+    });
+  });
+});

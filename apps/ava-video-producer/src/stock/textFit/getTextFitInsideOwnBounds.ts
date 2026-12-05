@@ -5,6 +5,7 @@ import type {
   StockTextLayout,
   StockTextLayoutResult,
   TextSlot,
+  TextSlotIssue,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 function _getCanvasClippedSlot(slot: TextSlot): TextSlot {
@@ -80,4 +81,18 @@ export function getTextFitInsideOwnBounds(
   }
   const issues = _getClassicBoundsIssues(measured.value);
   return issues.length ? { ok: false, issues } : measured;
+}
+
+/** Adds authored fields and issue details to own-bounds drawing errors. */
+export function buildOwnBoundsIssuesMessage(
+  issues: readonly TextSlotIssue[],
+): string {
+  return issues
+    .map(({ item, slotId, reason, fieldPath, message }) => {
+      const field = fieldPath.join(".");
+      const fieldDetail = field && field !== slotId ? ` (field ${field})` : "";
+      const issueDetail = message ? `: ${message}` : "";
+      return `${item}/${slotId}: ${reason}${fieldDetail}${issueDetail}`;
+    })
+    .join("\n");
 }

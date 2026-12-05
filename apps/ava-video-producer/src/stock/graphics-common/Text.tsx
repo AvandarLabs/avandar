@@ -1,7 +1,10 @@
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { buildSlotIssuesMessage } from "../textFit/buildSlotIssuesMessage";
-import { getTextFitInsideOwnBounds } from "../textFit/getTextFitInsideOwnBounds";
+import {
+  buildOwnBoundsIssuesMessage,
+  getTextFitInsideOwnBounds,
+} from "../textFit/getTextFitInsideOwnBounds";
 import { getSingleLineSlotFromHint } from "../textFit/textFitSlotHelpers";
 import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
@@ -140,7 +143,11 @@ function _getFitLayout({
       ? getStockTextLayoutFromSlot(slot)
       : getTextFitInsideOwnBounds(slot);
   if (!measured.ok) {
-    throw new Error(buildSlotIssuesMessage(measured.issues));
+    throw new Error(
+      isPaintMeasured === false
+        ? buildSlotIssuesMessage(measured.issues)
+        : buildOwnBoundsIssuesMessage(measured.issues),
+    );
   }
   // Unhinted text paints with its default single-line style.
   return fit ? measured.value : undefined;

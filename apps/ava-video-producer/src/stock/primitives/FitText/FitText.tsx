@@ -1,5 +1,8 @@
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
+import {
+  buildOwnBoundsIssuesMessage,
+  getTextFitInsideOwnBounds,
+} from "../../textFit/getTextFitInsideOwnBounds";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { usePaintMeasuredTextFit } from "../../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -71,6 +74,11 @@ function _getCheckedLayout(
     ? getTextFitInsideOwnBounds(slot)
     : getStockTextLayoutFromSlot(slot);
   if (!checked.ok) {
+    if (checksOwnBounds) {
+      throw new Error(
+        `Text slot ${buildOwnBoundsIssuesMessage(checked.issues)}`,
+      );
+    }
     const issue = checked.issues[0];
     throw new Error(
       issue.message ??
@@ -95,13 +103,13 @@ function _getFitTextLayout({
   ) {
     return undefined;
   }
-  const hintedSlot =
+  const drawingSlot =
     !collector && !slotContext && !fit?.skip && (fit || isPaintMeasured)
       ? _getFitTextSlot({ props, data, item: "stock-graphic" })
       : undefined;
-  if (hintedSlot) {
+  if (drawingSlot) {
     const checkedLayout = _getCheckedLayout(
-      hintedSlot,
+      drawingSlot,
       isPaintMeasured !== false,
     );
     if (isPaintMeasured !== false) {
@@ -111,7 +119,7 @@ function _getFitTextLayout({
   return getFittedStockTextLayout({
     ...props,
     role: data,
-    slotContext: slotContext ?? hintedSlot,
+    slotContext: slotContext ?? drawingSlot,
     anchor: props.anchor ?? "start",
     breakLongWords: props.breakLongWords ?? false,
     normalizeWhitespace: props.normalizeWhitespace ?? false,
