@@ -30,15 +30,18 @@ export function PresenceRibbon({
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
       <PersonGlyph x={45} y={y} size={28} color={accent} />
-      <SceneLabel slotId={`records.${index}.label`} />
+      <SceneLabel
+        text={record.label}
+        fieldPath={["records", index, "label"]}
+        x={70}
+        y={y - 3}
+        width={195}
+        lines={3}
+      />
       <RecordedInterval record={record} axisEnd={input.axis.end} y={y} />
       {hasOverlap ? (
         <OverlapBand
-          record={record}
-          index={index}
-          frame={frame}
-          accent={accent}
-          y={y}
+          {...{ record, index, frame, accent, y }}
           start={overlapStart}
           end={overlapEnd}
           axisEnd={input.axis.end}

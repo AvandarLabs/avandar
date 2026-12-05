@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ContactWindowOverlap.fixtures";
 import {
   METADATA,
@@ -12,10 +11,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ContactWindowOverlap.schema";
-import { getContactWindowOverlapTextSlots } from "./getContactWindowOverlapTextSlots/getContactWindowOverlapTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
-export const contactWindowOverlapContract = {
+export const contactWindowOverlapContract: StockContract<Input> = {
   id: "contact-window-overlap",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const contactWindowOverlapContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getContactWindowOverlapTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

@@ -1,34 +1,54 @@
+import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { OverlapCheckedRawText } from "./OverlapCheckedRawText";
+import { OverlapCount } from "./OverlapCount";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ContactWindowOverlap.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
-
-const LEDGER_INDICES = [0, 1, 2] as const;
-
+function _getCounts(input: Input) {
+  const unknown = input.records.filter(propEq("start", null)).length;
+  const overlapping = input.records.filter((record) => {
+    return (
+      record.start !== null &&
+      record.end !== null &&
+      Math.max(record.start, input.investigationWindow.start) <
+        Math.min(record.end, input.investigationWindow.end)
+    );
+  }).length;
+  return [overlapping, input.records.length - unknown - overlapping, unknown];
+}
 /**
  * Review candidates, nonintersections and unknown people partition the input.
  */
 export function OverlapLedger({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const counts = _getCounts(input);
   return (
     <g opacity={motion.ramp(frame, 116, motion.scale(10))}>
-      {LEDGER_INDICES.map((index) => {
-        return (
-          <g key={index}>
-            <SceneLabel slotId={`ledger.${index}.label`} />
-            {input.showOverlapFractions ? (
-              <OverlapCheckedRawText
-                slotId={`ledger.${index}.count`}
-                roleName="body"
-                overlapCountIndex={index}
+      {[input.copy.overlap, input.copy.none, input.copy.unknown].map(
+        (label, index) => {
+          return (
+            <g key={index}>
+              <SceneLabel
+                text={label}
+                fieldPath={["copy", ["overlap", "none", "unknown"][index]]}
+                x={32 + index * 305}
+                y={520}
+                width={280}
+                lines={3}
               />
-            ) : undefined}
-          </g>
-        );
-      })}
+              {input.showOverlapFractions ? (
+                <OverlapCount
+                  index={index}
+                  count={counts[index]}
+                  total={input.records.length}
+                />
+              ) : undefined}
+            </g>
+          );
+        },
+      )}
     </g>
   );
 }

@@ -1,45 +1,42 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
-import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
-import { getFittedStockTextLayout } from "../../primitives/FitText/wrapTextToLines";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  lines?: number;
   color?: string;
 };
-
-/**
- * Renders one checked `contact-window-overlap` label while preserving exact
- * Classic SVG markup on legacy themes.
- */
-export function SceneLabel({ slotId, color }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(slotId);
-  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const resolvedColor = color ?? data.color;
-  const fitted = getFittedStockTextLayout({
-    role: data,
-    slotContext: slot,
-    x: slot.x,
-    y: slot.y,
-    anchor: slot.anchor,
-    text: slot.text,
-    width: slot.width,
-    fontSize: getFitTextSizeFromSlot(slot),
-    maxLines: slot.maxLines,
-    breakLongWords: slot.breakLongWords,
-    normalizeWhitespace: slot.normalizeWhitespace,
-  });
-  if (fitted.profile === "generic") {
-    return (
-      <GenericFitText
-        fitted={fitted}
-        color={resolvedColor}
-        slotId={slot.slotId}
-      />
-    );
-  }
-  return <ClassicFitText fitted={fitted} color={resolvedColor} />;
+/** Fixed readable labels preserve original authored copy in aria. */
+export function SceneLabel({
+  text,
+  fieldPath,
+  x,
+  y,
+  width,
+  lines = 3,
+  color,
+}: Readonly<Props>): ReactNode {
+  return (
+    <FitText
+      text={text}
+      fit={{
+        slotId: fieldPath.join("."),
+        fieldPath,
+        bounds: STOCK_TEXT_CANVAS,
+      }}
+      x={x}
+      y={y}
+      width={width}
+      fontSize={12}
+      maxLines={lines}
+      breakLongWords
+      normalizeWhitespace
+      color={color}
+    />
+  );
 }

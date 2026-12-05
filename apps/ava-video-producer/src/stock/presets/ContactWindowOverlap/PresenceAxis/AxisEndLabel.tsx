@@ -1,11 +1,38 @@
-import { OverlapCheckedRawText } from "../OverlapCheckedRawText";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-type Props = { slotId: string; anchor?: "end" };
+type Props = { x: number; anchor?: "end"; children: ReactNode };
 
 /** The axis value at one end, above the axis line. */
-export function AxisEndLabel({ slotId, anchor }: Readonly<Props>): ReactNode {
+export function AxisEndLabel({
+  x,
+  anchor,
+  children,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const kind = anchor === "end" ? "end" : "start";
   return (
-    <OverlapCheckedRawText slotId={slotId} roleName="data" anchor={anchor} />
+    <MeasuredSvgText
+      role="data"
+      fit={{
+        slotId: `axis.${kind}`,
+        fieldPath: ["axis", kind],
+        bounds: STOCK_TEXT_CANVAS,
+      }}
+    >
+      <text
+        x={x}
+        y={170}
+        fill={tokens.color.text}
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        fontSize={tokens.text.graphic.data.fontSize}
+        textAnchor={anchor}
+      >
+        {children}
+      </text>
+    </MeasuredSvgText>
   );
 }
