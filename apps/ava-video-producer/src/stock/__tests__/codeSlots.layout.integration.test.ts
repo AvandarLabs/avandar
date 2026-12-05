@@ -279,3 +279,67 @@ test("rejected code window titles still expose issues from the body", () => {
     );
   });
 });
+
+test("Terminal Type reports the prompt mark escaping the window", () => {
+  const preset = "terminal-type";
+  const request = {
+    preset,
+    input: { ...stockContracts[preset].defaultInput, command: "." },
+  } satisfies StockRequest;
+  const outerSource = _figtreeSource({ fontSizes: { "4xl": "128px" } });
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [150],
+  });
+  assert.ok(report.layouts.command, JSON.stringify(report.issues));
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "prompt.symbol" && reason === "height-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return _drawStock(request, outerSource, 150);
+  }, /prompt\.symbol: height-overflow/u);
+});
+
+test("Terminal Type measures response ink against the actual rounded corners", () => {
+  const preset = "terminal-type";
+  const request = {
+    preset,
+    input: { ...stockContracts[preset].defaultInput, response: "W".repeat(31) },
+  } satisfies StockRequest;
+  const fontSizes = { "2xl": "40px" };
+  const outerSource = _figtreeSource({
+    fontSizes,
+    other: { video: { semantic: { corner: { cell: 100 } } } },
+  });
+  const rectangular = _figtreeSource({
+    fontSizes,
+    other: {
+      video: {
+        semantic: {
+          corner: { cell: 0 },
+        },
+      },
+    },
+  });
+  assert.doesNotThrow(() => {
+    return _drawStock(request, rectangular, 150);
+  });
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [150],
+  });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "response" && reason === "word-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return _drawStock(request, outerSource, 150);
+  }, /response: word-overflow/u);
+});

@@ -47,6 +47,7 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   THEME_IDS.forEach((themeId) => {
     test(`${preset} under ${themeId} measures own text boxes`, () => {
       assert.equal(contract.textLayout, undefined);
+      assert.ok("renderTextFit" in contract && contract.renderTextFit === true);
       const theme = VideoThemeSnapshots.fromLibrary({
         library: BUILT_IN_VIDEO_THEMES,
         themeId,

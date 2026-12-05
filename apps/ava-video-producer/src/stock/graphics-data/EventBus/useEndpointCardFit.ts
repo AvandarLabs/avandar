@@ -8,7 +8,7 @@ type EndpointCard = {
   height: number;
 };
 
-/** Measures an endpoint label against its painted card and frozen width. */
+/** Builds the fit hint for an endpoint label and its painted card. */
 export function useEndpointCardFit(
   panel: Readonly<EndpointCard>,
   field: "producers" | "subscribers",

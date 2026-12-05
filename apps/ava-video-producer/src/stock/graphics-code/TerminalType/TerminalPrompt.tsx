@@ -1,8 +1,10 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { Text } from "../../graphics-common/Text";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCodeWindowBodyBounds } from "../CodeFocus/useCodeWindowBodyBounds";
 import { STEPS_AT, PROMPT_SIZE, CARET_CORNER } from "./TerminalType.constants";
 import { useTerminalCommandPaint } from "./useTerminalCommandPaint";
 import type { Motion } from "../../../motion";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as TerminalProps } from "./TerminalType.types";
 import type { ReactNode } from "react";
 
@@ -16,12 +18,28 @@ type Props = {
   terminalX: number;
 };
 
+function usePromptFit(bounds: ReturnType<typeof useCodeWindowBodyBounds>) {
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.field;
+  return VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
+    ? { slotId: "prompt.symbol", fieldPath: ["command"], bounds }
+    : undefined;
+}
+
 /** Renders the terminal prompt layer for TerminalType. */
 export function TerminalPrompt(props: Readonly<Props>): ReactNode {
-  const command = useTerminalCommandPaint(props);
+  const bounds = useCodeWindowBodyBounds();
+  const promptFit = usePromptFit(bounds);
+  const command = useTerminalCommandPaint({ ...props, bounds });
   return (
     <>
-      <Text role="field" x={101} y={211} size={PROMPT_SIZE} fill={props.accent}>
+      <Text
+        role="field"
+        x={101}
+        y={211}
+        size={PROMPT_SIZE}
+        fill={props.accent}
+        fit={promptFit}
+      >
         $
       </Text>
       {command ? (

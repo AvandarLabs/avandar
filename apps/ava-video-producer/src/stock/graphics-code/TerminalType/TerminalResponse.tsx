@@ -36,7 +36,6 @@ export function TerminalResponse(props: Readonly<Props>): ReactNode {
         fit={{
           slotId: "response",
           fieldPath: ["response"],
-          width: 732,
           container: {
             left: responseBox.x,
             top: responseBox.y,

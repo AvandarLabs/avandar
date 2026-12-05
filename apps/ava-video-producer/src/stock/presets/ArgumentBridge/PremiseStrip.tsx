@@ -12,6 +12,31 @@ type Props = {
   center: number;
   slotWidth: number;
 };
+
+function _getPremiseFit({
+  strip,
+  index,
+  isRough,
+}: Readonly<{
+  strip: { x: number; y: number; width: number; height: number; rx: number };
+  index: number;
+  isRough: boolean;
+}>): TextFitHint {
+  return {
+    slotId: `premises.${index}.text`,
+    fieldPath: ["premises", index, "text"],
+    container: {
+      left: strip.x,
+      top: strip.y,
+      width: strip.width,
+      height: strip.height,
+      radius: strip.rx,
+      stroke: 0.5,
+    },
+    unsupportedGeometry: isRough ? "rough-shape" : undefined,
+  };
+}
+
 /** A fixed-size strip keeps the complete premise readable below the deck. */
 export function PremiseStrip({
   premise,
@@ -54,28 +79,4 @@ export function PremiseStrip({
       />
     </>
   );
-}
-
-function _getPremiseFit({
-  strip,
-  index,
-  isRough,
-}: Readonly<{
-  strip: { x: number; y: number; width: number; height: number; rx: number };
-  index: number;
-  isRough: boolean;
-}>): TextFitHint {
-  return {
-    slotId: `premises.${index}.text`,
-    fieldPath: ["premises", index, "text"],
-    container: {
-      left: strip.x,
-      top: strip.y,
-      width: strip.width,
-      height: strip.height,
-      radius: strip.rx,
-      stroke: 0.5,
-    },
-    unsupportedGeometry: isRough ? "rough-shape" : undefined,
-  };
 }

@@ -151,7 +151,8 @@ function _getRenderSource({
 
 /**
  * Measures a stock graphic by rendering its sampled frames to static markup.
- * A drawing exception becomes an invalid-input issue.
+ * A drawing exception adds an invalid-input issue if collection found no
+ * fit issues.
  */
 export function getRenderedTextFitReport(
   options: Readonly<Options>,
