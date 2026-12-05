@@ -1,9 +1,6 @@
-import { GenericText } from "../../../graphics-common/GenericText";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
-import {
-  getCheckedReleaseRawLayout,
-  translateReleaseRawSlot,
-} from "../ReleaseRepairTextGeometry";
+import { ReleaseOrdinalText } from "../ReleaseOrdinalText";
+import { getReleaseIssueTabRect } from "./getReleaseIssueTabRect";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -17,6 +14,8 @@ type ParentProps = {
 };
 
 type Props = {
+  input: Input;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   artifactX: Readonly<ParentProps>["artifactX"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   y: ReturnType<typeof getVisibleReleaseIssueRowsFromInput>[number]["y"];
@@ -25,40 +24,60 @@ type Props = {
   >[number]["ordinal"];
 };
 
-/** Renders the release artifact ordinal in checked generic or Classic SVG. */
+/** Paints the issue ordinal inside its tab or margin notch. */
 export function ReleaseIssueOrdinal(options: Readonly<Props>): ReactNode {
-  const slot = translateReleaseRawSlot(
-    useStockRawTextSlot(`artifact.issues.${options.ordinal - 1}.ordinal`),
-    options.artifactX + 5,
-    options.y + 4,
-  );
-  const measured = getCheckedReleaseRawLayout(slot);
-  if (measured.profile === "generic") {
-    return (
-      <GenericText
-        x={slot.x}
-        y={slot.y}
-        anchor="middle"
-        role={slot.role}
-        style={measured.style}
-        run={measured.layout.lines[0]?.run}
-        slotId={slot.slotId}
-      >
-        {slot.text}
-      </GenericText>
-    );
-  }
+  const hasTab = options.input.issueMarks === "tabs";
   return (
-    <text
-      x={options.artifactX + 5}
-      y={options.y + 4}
-      textAnchor="middle"
-      fontFamily={options.tokens.text.graphic.data.fontFamily}
-      fontWeight={options.tokens.text.graphic.data.fontWeight}
-      fontSize={options.tokens.text.graphic.data.fontSize}
-      fill={options.tokens.text.graphic.data.color}
+    <ReleaseOrdinalText
+      notch={
+        hasTab
+          ? undefined
+          : {
+              x: options.artifactX,
+              y: options.y,
+              halfStroke:
+                options.scales.stroke(options.tokens.stroke.default) / 2,
+            }
+      }
+      fit={_getOrdinalFit(options, hasTab)}
     >
-      {options.ordinal}
-    </text>
+      <text
+        x={options.artifactX + 5}
+        y={options.y + 4}
+        textAnchor="middle"
+        fontFamily={options.tokens.text.graphic.data.fontFamily}
+        fontWeight={options.tokens.text.graphic.data.fontWeight}
+        fontSize={options.tokens.text.graphic.data.fontSize}
+        fill={options.tokens.text.graphic.data.color}
+      >
+        {options.ordinal}
+      </text>
+    </ReleaseOrdinalText>
   );
+}
+
+function _getOrdinalFit(
+  options: Readonly<Props>,
+  hasTab: boolean,
+): TextFitHint {
+  const index = options.ordinal - 1;
+  const rect = getReleaseIssueTabRect(options.artifactX, options.y);
+  return {
+    slotId: `issues.${index}.artifact.ordinal`,
+    fieldPath: ["issues", index],
+    container: hasTab
+      ? {
+          left: rect.x,
+          top: rect.y,
+          width: rect.width,
+          height: rect.height,
+          radius: options.scales.corner(2),
+          stroke: 0.5,
+        }
+      : undefined,
+    unsupportedGeometry: options.tokens.sketch[hasTab ? "box" : "shape"]
+      .roughness
+      ? "rough-pill"
+      : undefined,
+  };
 }

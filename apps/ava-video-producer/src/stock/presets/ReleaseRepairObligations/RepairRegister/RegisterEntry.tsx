@@ -1,20 +1,13 @@
-import { useContext } from "react";
-import { CheckedLabels } from "../../../primitives/CheckedLabels";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RegisterEntryOrdinal } from "./RegisterEntryOrdinal";
+import { ReleaseOrdinalText } from "../ReleaseOrdinalText";
 import { type RegisterEntryProps as Props } from "./RepairRegisterShared.types";
 import type { ReactNode } from "react";
-
 /** The follow-up's register entry: its port, number, owner, and due date. */
 export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = useContext(StockTextSlotsContext);
-  if (!slots) {
-    throw new Error("Missing stock text slots provider");
-  }
-  const issueIndex = ordinal - 1;
+  const index = ordinal - 1;
   return (
     <>
       <SketchedShape
@@ -29,15 +22,42 @@ export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
         profile={tokens.sketch.shape}
         stroke={accent}
       />
-      <RegisterEntryOrdinal ordinal={ordinal} x={x} />
-      <CheckedLabels
-        slots={slots}
-        ids={[
-          `register.${issueIndex}.label`,
-          `register.${issueIndex}.owner`,
-          `register.${issueIndex}.dueLabel`,
+      <ReleaseOrdinalText
+        fit={{
+          slotId: `issues.${index}.register.ordinal`,
+          fieldPath: ["issues", index],
+        }}
+      >
+        <text
+          x={x - 12}
+          y={452}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+          fill={tokens.text.graphic.data.color}
+        >
+          {ordinal}
+        </text>
+      </ReleaseOrdinalText>
+      <LabelSlots
+        fits={_getRegisterFits(index)}
+        labels={[
+          [issue.label, x, 452, 200, 12, 3],
+          [issue.owner, x, 500, 200, 12, 3],
+          [issue.dueLabel, x, 548, 200, 12, 3],
         ]}
       />
     </>
   );
+}
+
+function _getRegisterFits(
+  index: number,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return ["label", "owner", "dueLabel"].map((field) => {
+    return {
+      slotId: `issues.${index}.register.${field}`,
+      fieldPath: ["issues", index, field],
+    };
+  });
 }
