@@ -371,7 +371,7 @@ test("reuses the declared-slot report for the same theme and input", () => {
     parseStockInput({ preset: "line-trace", rawInput: input, theme });
     parseStockInput({ preset: "line-trace", rawInput: input, theme });
     assert.equal(calls, 1);
-    input.heading = "Changed";
+    input.points[0] = input.points[0] === 0 ? 1 : 0;
     parseStockInput({ preset: "line-trace", rawInput: input, theme });
     assert.equal(calls, 2);
     parseStockInput({

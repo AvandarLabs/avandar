@@ -13,43 +13,6 @@ type Options = {
 
 type CommandPaint = { text: string; advance: number };
 
-/** Measures a terminal command and positions its caret at an atomic prefix. */
-export function useTerminalCommandPaint({
-  input,
-  command,
-  terminalX,
-}: Readonly<Options>): CommandPaint | undefined {
-  const collector = useTextFitCollector();
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const slot = _getCommandSlot({ input, terminalX, theme, shapes });
-  const measured = measureSlotForPaint({ collector, slot });
-  if (!measured || measured.profile === "classic") {
-    return measured
-      ? { text: command, advance: command.length * 13.2 }
-      : undefined;
-  }
-  const groups = measured.layout.lines[0]?.run.graphemes ?? [];
-  const envelopeTexts = [
-    "",
-    ...groups.map(({ end }) => {
-      return input.command.slice(0, end);
-    }),
-  ];
-  if (!measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } })) {
-    return undefined;
-  }
-  const last = groups
-    .filter(({ end }) => {
-      return end <= command.length;
-    })
-    .at(-1);
-  return {
-    text: input.command.slice(0, last?.end ?? 0),
-    advance: last ? last.x + last.advance : 0,
-  };
-}
-
 function _getCommandSlot({
   input,
   terminalX,
@@ -82,4 +45,47 @@ function _getCommandSlot({
     },
     classicReference: { fontId: "courier", fontSize: 22 },
   });
+}
+
+/** Measures a terminal command and positions its caret at an atomic prefix. */
+export function useTerminalCommandPaint({
+  input,
+  command,
+  terminalX,
+}: Readonly<Options>): CommandPaint | undefined {
+  const collector = useTextFitCollector();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const slot = _getCommandSlot({ input, terminalX, theme, shapes });
+  const measured = measureSlotForPaint({ collector, slot });
+  if (!measured || measured.profile === "classic") {
+    return measured
+      ? { text: command, advance: command.length * 13.2 }
+      : undefined;
+  }
+  const groups = measured.layout.lines[0]?.run.graphemes ?? [];
+  const envelopeTexts = [
+    "",
+    ...[
+      ...new Set(
+        groups.map(({ end }) => {
+          return end;
+        }),
+      ),
+    ].map((end) => {
+      return input.command.slice(0, end);
+    }),
+  ];
+  if (!measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } })) {
+    return undefined;
+  }
+  const last = groups
+    .filter(({ end }) => {
+      return end <= command.length;
+    })
+    .at(-1);
+  return {
+    text: input.command.slice(0, last?.end ?? 0),
+    advance: last ? last.x + last.advance : 0,
+  };
 }

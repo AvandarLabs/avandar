@@ -1,81 +1,80 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { getChartCounterRange } from "../../presets/legacy/getChartCounterRange";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
+import { STOCK_LOOP_FRAMES } from "../../registry/legacyStockEntry";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getBarPoseFromProgress } from "./getBarLayoutFromPhase";
+import { getRaceRampsFromFrame } from "./getRaceProgressFromFrame";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { RacingBarData } from "./BarRace.types";
+import type {
+  GetBarRaceValueStateResult,
+  RacingBarData,
+} from "./BarRace.types";
 
-type Options = Pick<RacingBarData, "bar" | "i"> & {
-  x: number;
-  y: number;
-  value: number;
+type ValuePose = { x: number; y: number; text: string };
+
+type Options = {
+  bar: RacingBarData["bar"];
+  barIndex: number;
+  pose: ValuePose;
 };
 
-const MAX_ENVELOPE_TEXTS = 64;
+/** Resolves the animated value's text and anchor from the painted bar. */
+export function getRacingBarValuePose({
+  value,
+  y,
+}: Readonly<Pick<GetBarRaceValueStateResult, "value" | "y">>): ValuePose {
+  return { x: 220 + value * 6, y: y + 29, text: String(Math.round(value)) };
+}
 
-/** Checks every rounded display value from the two themed ramps. */
+function _getLoopPoses(
+  bar: RacingBarData["bar"],
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+): readonly ValuePose[] {
+  const poses = Array.from({ length: STOCK_LOOP_FRAMES }, (_, frame) => {
+    const progress = getRaceRampsFromFrame({ frame, motion });
+    const pose = getRacingBarValuePose(
+      getBarPoseFromProgress({ bar, ...progress }),
+    );
+    return [`${pose.text}:${pose.x},${pose.y}`, pose] as const;
+  });
+  return [...new Map(poses).values()];
+}
+
+/** Checks the moving value at the same positions the renderer paints. */
 export function useRacingBarValueFit({
   bar,
-  i,
-  x,
-  y,
-  value,
+  barIndex,
+  pose,
 }: Readonly<Options>): TextFitHint | undefined {
   const theme = GraphicThemeHooks.useGraphicTheme();
+  const motion = GraphicThemeHooks.useGraphicMotion();
   const collector = useTextFitCollector();
   const role = theme.semantic.text.graphic.code;
-  const hint = {
-    slotId: `bars.${i}.value`,
-    fieldPath: ["bars", i],
-    width: 140,
-    bounds: STOCK_TEXT_CANVAS,
-  };
+  const hint = { skip: true, slotId: `bars.${barIndex}.value` };
   const slot = getSingleLineSlotFromHint({
     item: "bar-race",
     tokenPath: "text.graphic.code",
     role,
     fontSize: role.fontSize,
-    text: String(Math.round(value)),
-    x,
-    y,
-    hint,
-  });
-  const ranges =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-      ? _getValueEnvelopes(
-          getChartCounterRange({
-            theme,
-            from: bar.start,
-            to: bar.end,
-            isBar: true,
-          }),
-        )
-      : [undefined];
-  const fits = ranges.every((envelopeTexts) => {
-    return measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } });
-  });
-  return fits ? { skip: true, slotId: hint.slotId } : undefined;
-}
-
-/** Keeps each group within the shared limit on animation witnesses. */
-function _getValueEnvelopes({
-  minimum,
-  maximum,
-}: ReturnType<typeof getChartCounterRange>) {
-  const count = maximum - minimum + 1;
-  return Array.from(
-    { length: Math.ceil(count / MAX_ENVELOPE_TEXTS) },
-    (_group, groupIndex) => {
-      const offset = groupIndex * MAX_ENVELOPE_TEXTS;
-      return Array.from(
-        { length: Math.min(count - offset, MAX_ENVELOPE_TEXTS) },
-        (_value, valueIndex) => {
-          return String(minimum + offset + valueIndex);
-        },
-      );
+    ...pose,
+    hint: {
+      slotId: hint.slotId,
+      fieldPath: ["bars", barIndex],
+      width: 140,
+      bounds: STOCK_TEXT_CANVAS,
     },
-  );
+  });
+  if (VIDEO_FONT_REGISTRY[role.fontId].source !== "curated") {
+    // Classic leaves the moving value unbounded and still records its font.
+    collector?.report({ ...slot, text: "" });
+    return hint;
+  }
+  const poses = collector ? [pose, ..._getLoopPoses(bar, motion)] : [pose];
+  const fits = poses.every((position) => {
+    return measureSlotForPaint({ collector, slot: { ...slot, ...position } });
+  });
+  return fits ? hint : undefined;
 }

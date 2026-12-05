@@ -2,7 +2,10 @@ import { Text } from "../../graphics-common/Text";
 import { BAR_LABEL_SIZE } from "./BarRace.constants";
 import { BarShape } from "./BarShape";
 import { getBarLayoutFromPhase } from "./getBarLayoutFromPhase";
-import { useRacingBarValueFit } from "./useRacingBarValueFit";
+import {
+  getRacingBarValuePose,
+  useRacingBarValueFit,
+} from "./useRacingBarValueFit";
 import type { RacingBarData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -11,13 +14,8 @@ type Props = RacingBarData;
 export function RacingBar(props: Readonly<Props>): ReactNode {
   const { bar, i } = props;
   const { value, y, barColor } = getBarLayoutFromPhase(props);
-  const valueFit = useRacingBarValueFit({
-    bar,
-    i,
-    x: 220 + value * 6,
-    y: y + 29,
-    value,
-  });
+  const valuePose = getRacingBarValuePose({ value, y });
+  const valueFit = useRacingBarValueFit({ bar, barIndex: i, pose: valuePose });
   return (
     <g key={props.bar.label}>
       <g opacity={props.labelOpacity}>
@@ -41,12 +39,12 @@ export function RacingBar(props: Readonly<Props>): ReactNode {
         {valueFit ? (
           <Text
             role="code"
-            x={220 + value * 6}
-            y={y + 29}
+            x={valuePose.x}
+            y={valuePose.y}
             fill={barColor}
             fit={valueFit}
           >
-            {Math.round(value)}
+            {valuePose.text}
           </Text>
         ) : null}
       </g>

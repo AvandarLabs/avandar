@@ -15,11 +15,8 @@ export function FocusedCodeWindow(options: Readonly<Props>): ReactNode {
     "code-focus",
     options.input.title,
   );
-  if (!titleSlot) {
-    return null;
-  }
-  return (
-    <CodeWindow title={options.input.title} titleSlot={titleSlot}>
+  const body = (
+    <>
       {options.input.showHighlight ? (
         <CodeHighlight line={options.line} accent={options.accent} />
       ) : null}
@@ -36,6 +33,13 @@ export function FocusedCodeWindow(options: Readonly<Props>): ReactNode {
         },
       )}
       <CodeFooter footer={options.input.footer} accent={options.accent} />
+    </>
+  );
+  return titleSlot ? (
+    <CodeWindow title={options.input.title} titleSlot={titleSlot}>
+      {body}
     </CodeWindow>
+  ) : (
+    body
   );
 }

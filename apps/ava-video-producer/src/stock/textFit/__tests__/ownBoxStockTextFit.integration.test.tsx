@@ -12,6 +12,7 @@ import {
   DEFAULT_TEXT_FIT_FRAMES,
   getRenderedTextFitReport,
 } from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type {
   StockPresetId,
   StockRequest,
@@ -226,3 +227,96 @@ function _getClassicWidthChecks(): ReadonlyArray<{
     },
   ];
 }
+
+function _withThemePatch(
+  themeId: (typeof THEME_IDS)[number],
+  patch: VideoThemePatch,
+) {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+  });
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: { patches: [patch] },
+  });
+}
+
+function _drawStock(
+  request: StockRequest,
+  source: ReturnType<typeof getScopedVideoThemeSource>,
+  frame: number,
+): string {
+  return renderToStaticMarkup(
+    <VideoThemeProvider source={source} element="none">
+      <StockGraphic {...request} frame={frame} />
+    </VideoThemeProvider>,
+  );
+}
+
+function _oneBarRequest(): StockRequest {
+  const input = stockContracts["bar-race"].defaultInput;
+  return {
+    preset: "bar-race",
+    input: {
+      ...input,
+      bars: [{ ...input.bars[0], start: 100, end: 100, from: 0, to: 0 }],
+      showLegend: false,
+    },
+  };
+}
+
+test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => {
+  const request = _oneBarRequest();
+  const outerSource = _withThemePatch("classic", {
+    other: {
+      video: {
+        semantic: {
+          motion: {
+            reveal: { easing: [0.3, 2, 0.6, 2] },
+            travel: { easing: [0.3, 2, 0.6, 2] },
+          },
+          text: { graphic: { code: { size: "200" } } },
+        },
+      },
+    },
+  });
+  const markup = _drawStock(request, outerSource, 24);
+  const value = markup.match(
+    /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u,
+  )?.[0];
+  assert.ok(value);
+  assert.ok(Number(value.replace(/<[^>]+>/gu, "")) > 100);
+  assert.doesNotMatch(value, /aria-label|data-text-slot/u);
+  const report = getRenderedTextFitReport({ request, outerSource });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.equal(report.layouts["bars.0.value"]?.slot.role.fontId, "courier");
+});
+
+test("curated Bar Race checks value positions between the default sample frames", () => {
+  const request = _oneBarRequest();
+  const outerSource = _withThemePatch("figtree-studio", {
+    other: {
+      video: {
+        semantic: {
+          motion: {
+            easingProfile: "authored",
+            tempo: 1,
+            hero: 4,
+            reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
+          },
+        },
+      },
+    },
+  });
+  assert.throws(() => {
+    return _drawStock(request, outerSource, 14);
+  }, /bars\.0\.value: word-overflow/u);
+  const report = getRenderedTextFitReport({ request, outerSource });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "bars.0.value" && reason === "word-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+});

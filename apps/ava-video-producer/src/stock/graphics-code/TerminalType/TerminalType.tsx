@@ -10,38 +10,6 @@ import { TYPING_AT, STEPS_AT, STEP_INTERVAL } from "./TerminalType.constants";
 import type { Props } from "./TerminalType.types";
 import type { ReactNode } from "react";
 
-/** Renders the authored terminal study for StockGraphic at a given frame. */
-export function TerminalType(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent } = props;
-  const drawing = useTerminalDrawing(props);
-  const titleSlot = useMeasuredCodeWindowTitle("terminal-type", input.title);
-  if (!titleSlot) {
-    return null;
-  }
-  return (
-    <g>
-      <TerminalHeading />
-      <CodeWindow title={input.title} titleSlot={titleSlot}>
-        <TerminalPrompt {...drawing} />
-        {input.steps.map((step, stepIndex) => {
-          return (
-            <TerminalStep
-              key={STEPS_AT + stepIndex * STEP_INTERVAL}
-              {...{
-                frame,
-                accent,
-                step: { ...step, at: STEPS_AT + stepIndex * STEP_INTERVAL },
-                stepIndex,
-              }}
-            />
-          );
-        })}
-        <TerminalResponse {...drawing} />
-      </CodeWindow>
-    </g>
-  );
-}
-
 function useTerminalDrawing({ input, frame, accent }: Readonly<Props>) {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { corner } = GraphicThemeHooks.useGraphicTokens();
@@ -63,4 +31,42 @@ function useTerminalDrawing({ input, frame, accent }: Readonly<Props>) {
     atomic,
     corner,
   };
+}
+
+/** Renders the authored terminal study for StockGraphic at a given frame. */
+export function TerminalType(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
+  const drawing = useTerminalDrawing(props);
+  const titleSlot = useMeasuredCodeWindowTitle("terminal-type", input.title);
+  const body = (
+    <>
+      <TerminalPrompt {...drawing} />
+      {input.steps.map((step, stepIndex) => {
+        return (
+          <TerminalStep
+            key={STEPS_AT + stepIndex * STEP_INTERVAL}
+            {...{
+              frame,
+              accent,
+              step: { ...step, at: STEPS_AT + stepIndex * STEP_INTERVAL },
+              stepIndex,
+            }}
+          />
+        );
+      })}
+      <TerminalResponse {...drawing} />
+    </>
+  );
+  return (
+    <g>
+      <TerminalHeading />
+      {titleSlot ? (
+        <CodeWindow title={input.title} titleSlot={titleSlot}>
+          {body}
+        </CodeWindow>
+      ) : (
+        body
+      )}
+    </g>
+  );
 }
