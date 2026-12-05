@@ -1,44 +1,28 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getBoundaryZoneFirstCell } from "./BoundaryRegroupingEffectTextGeometry";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { getGroupingFromCells } from "./getGroupingFromCells";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   zone: ReturnType<typeof getGroupingFromCells>[number];
-  groupingIndex: 0 | 1;
   accent: string;
-  slots: readonly TextSlot[];
+  groupingIndex: number;
 };
-
-function _createZoneSlotIds(
-  groupingIndex: 0 | 1,
-  zoneIndex: number,
-): readonly string[] {
-  const prefix = `groupings.${groupingIndex}.zones.${zoneIndex}`;
-  return [
-    `${prefix}.cellKey`,
-    `${prefix}.summaryKey`,
-    `${prefix}.label`,
-    `${prefix}.fraction`,
-    `${prefix}.value`,
-  ];
-}
-
 /** Matching visible keys attach each arithmetic summary to its zone seam. */
 export function GroupingZone({
   zone,
-  groupingIndex,
   accent,
-  slots,
+  groupingIndex,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const cell = getBoundaryZoneFirstCell(zone.cells);
+  const cell = [...zone.cells].sort((first, second) => {
+    return first.row - second.row || first.column - second.column;
+  })[0];
   const color = [accent, tokens.color.accentAlt, tokens.color.highlight][
     zone.zoneIndex
   ];
+  const keyCenter = { cx: 70 + cell.column * 120, cy: 150 + cell.row * 110 };
   return (
     <g
       data-zone-summary={zone.id}
@@ -49,8 +33,7 @@ export function GroupingZone({
       <SketchedShape
         shape={{
           kind: "circle",
-          cx: 70 + cell.column * 120,
-          cy: 150 + cell.row * 110,
+          ...keyCenter,
           r: 9,
         }}
         profile={tokens.sketch.shape}
@@ -58,10 +41,55 @@ export function GroupingZone({
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <CheckedLabels
-        slots={slots}
-        ids={_createZoneSlotIds(groupingIndex, zone.zoneIndex)}
+      <LabelSlots
+        labels={_buildZoneLabels({ zone, cell })}
+        fits={_getZoneFits(groupingIndex, zone.zoneIndex, keyCenter)}
       />
     </g>
   );
+}
+/** The zone key on its first cell and by its summary, then the summary. */
+function _buildZoneLabels({
+  zone,
+  cell,
+}: Readonly<{
+  zone: Props["zone"];
+  cell: Props["zone"]["cells"][number];
+}>): ComponentProps<typeof LabelSlots>["labels"] {
+  const summaryY = 160 + zone.zoneIndex * 108;
+  const keyLabel = String(zone.zoneIndex + 1);
+  return [
+    [keyLabel, 66 + cell.column * 120, 154 + cell.row * 110, 16, 12, 1],
+    [keyLabel, 480, summaryY, 24, 14, 1],
+    [zone.label, 520, summaryY, 370, 14, 2],
+    [`${zone.records} / ${zone.population}`, 520, summaryY + 44, 370, 16, 1],
+    [String(zone.value), 520, summaryY + 71, 370, 18, 1],
+  ];
+}
+
+function _getZoneFits(
+  groupingIndex: number,
+  zoneIndex: number,
+  keyCenter: { cx: number; cy: number },
+): NonNullable<ComponentProps<typeof LabelSlots>["fits"]> {
+  const prefix = `groupings.${groupingIndex}.zones.${zoneIndex}`;
+  const zonePath = ["groupings", groupingIndex, "zones", zoneIndex];
+  return [
+    {
+      slotId: `${prefix}.cellKey`,
+      fieldPath: zonePath,
+      container: {
+        left: keyCenter.cx - 9,
+        top: keyCenter.cy - 9,
+        width: 18,
+        height: 18,
+        radius: 9,
+        stroke: 0.5,
+      },
+    },
+    { slotId: `${prefix}.summaryKey`, fieldPath: zonePath },
+    { slotId: `${prefix}.label`, fieldPath: [...zonePath, "label"] },
+    { slotId: `${prefix}.fraction`, fieldPath: [...zonePath, "cellIds"] },
+    { slotId: `${prefix}.value`, fieldPath: [...zonePath, "cellIds"] },
+  ];
 }

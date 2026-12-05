@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./BoundaryRegroupingEffect.controls";
 import { DEFAULT_INPUT, fixtures } from "./BoundaryRegroupingEffect.fixtures";
 import {
@@ -12,10 +11,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./BoundaryRegroupingEffect.schema";
-import { getBoundaryRegroupingTextSlots } from "./getBoundaryRegroupingTextSlots/getBoundaryRegroupingTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const boundaryRegroupingEffectContract = {
+export const boundaryRegroupingEffectContract: StockContract<Input> = {
   id: "boundary-regrouping-effect",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,11 +25,8 @@ export const boundaryRegroupingEffectContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getBoundaryRegroupingTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};
