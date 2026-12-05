@@ -14,7 +14,6 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { ComponentMaterialReturn } from "../presets/ComponentMaterialReturn/ComponentMaterialReturn";
 import { ComputeCapacityConsolidation } from "../presets/ComputeCapacityConsolidation/ComputeCapacityConsolidation";
-import { ContactWindowOverlap } from "../presets/ContactWindowOverlap/ContactWindowOverlap";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -27,10 +26,7 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId =
-  | "component-material-return"
-  | "compute-capacity-consolidation"
-  | "contact-window-overlap";
+type PresetId = "component-material-return" | "compute-capacity-consolidation";
 type PatchThemeOptions = {
   font?: string;
   lineHeight?: number;
@@ -74,13 +70,6 @@ function _createStockGraphicElement(
         frame,
       });
     })
-    .with("contact-window-overlap", (id) => {
-      return createElement(StockGraphic, {
-        preset: id,
-        input: parseStockInput({ preset: id, rawInput: input, theme }),
-        frame,
-      });
-    })
     .exhaustive();
 }
 
@@ -102,11 +91,6 @@ function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
         ...common,
         input: parsed,
       });
-    })
-    .with("contact-window-overlap", (id) => {
-      const parsed =
-        stockContracts[id].textLayout.structuralSchema.parse(input);
-      return createElement(ContactWindowOverlap, { ...common, input: parsed });
     })
     .exhaustive();
 }
@@ -270,7 +254,7 @@ function _renderWithTheme(
 /**
  * Pure Node preflight and checked SSR render harness for
  * `component-material-return`,
- * `compute-capacity-consolidation`, and `contact-window-overlap` suites.
+ * `compute-capacity-consolidation` suites.
  */
 export const CommunityMaterialComputeContactFixtures = {
   /** Returns the built-in Classic theme source. */

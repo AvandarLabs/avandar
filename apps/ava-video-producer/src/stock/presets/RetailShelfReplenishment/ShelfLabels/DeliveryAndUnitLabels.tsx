@@ -1,18 +1,37 @@
-import { ShelfCheckedLabel } from "../ShelfCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
+type ParentProps = { input: Input; shelfQuantities: number[] };
+
+type Props = { input: Readonly<ParentProps>["input"] };
 
 /** Renders the delivery and unit labels in authored paint order. */
-export function DeliveryAndUnitLabels({ input }: Readonly<Props>): ReactNode {
+export function DeliveryAndUnitLabels(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <ShelfCheckedLabel
-        slotId="labels.delivery"
-        text={input.labels.delivery}
+      <FitText
+        text={options.input.labels.delivery}
+        fit={{ slotId: "labels.delivery", fieldPath: ["labels", "delivery"] }}
+        x={42}
+        y={116}
+        width={470}
+        fontSize={14}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
       />
-      <ShelfCheckedLabel slotId="labels.unit" text={input.labels.unit} />
+      <FitText
+        text={options.input.labels.unit}
+        fit={{ slotId: "labels.unit", fieldPath: ["labels", "unit"] }}
+        x={42}
+        y={512}
+        width={470}
+        fontSize={14}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
+      />
     </>
   );
 }

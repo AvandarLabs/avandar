@@ -36,6 +36,10 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "capability-matrix": ["dense", "inter-studio:changed"],
   "contribution-weave": [],
   "provenance-peelback": [],
+  "qualify-apparent-conflict": ["dense"],
+  "contact-window-overlap": ["dense"],
+  "convoy-route-detour": [],
+  "retail-shelf-replenishment": [],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {

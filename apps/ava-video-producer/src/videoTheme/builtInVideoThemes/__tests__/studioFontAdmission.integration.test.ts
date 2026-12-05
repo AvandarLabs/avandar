@@ -250,7 +250,6 @@ test("studio themes preserve admitted measured faces across nested override scop
 const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "component-material-return",
   "compute-capacity-consolidation",
-  "contact-window-overlap",
   "disclosure-aperture",
   "environmental-observation-gaps",
   "gis-layer-intersection-tally",
@@ -263,7 +262,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "practice-to-work-sample",
   "private-case-conversation",
   "public-works-measurement-check",
-  "qualify-apparent-conflict",
   "referral-return-acknowledgement",
   "report-page-bind",
   "resident-budget-ballots",

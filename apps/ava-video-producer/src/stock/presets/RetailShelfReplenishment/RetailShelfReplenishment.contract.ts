@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getRetailShelfReplenishmentTextSlots } from "./getRetailShelfReplenishmentTextSlots/getRetailShelfReplenishmentTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RetailShelfReplenishment.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./RetailShelfReplenishment.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const retailShelfReplenishmentContract = {
+export const retailShelfReplenishmentContract: StockContract<Input> = {
   id: "retail-shelf-replenishment",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const retailShelfReplenishmentContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getRetailShelfReplenishmentTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

@@ -15,7 +15,6 @@ import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTex
 import { ReferralConsentWithdrawal } from "../presets/ReferralConsentWithdrawal/ReferralConsentWithdrawal";
 import { ReferralReturnAcknowledgement } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgement";
 import { ResidentBudgetBallots } from "../presets/ResidentBudgetBallots/ResidentBudgetBallots";
-import { RetailShelfReplenishment } from "../presets/RetailShelfReplenishment/RetailShelfReplenishment";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -31,8 +30,7 @@ import type {
 type PresetId =
   | "referral-consent-withdrawal"
   | "referral-return-acknowledgement"
-  | "resident-budget-ballots"
-  | "retail-shelf-replenishment";
+  | "resident-budget-ballots";
 
 type PatchThemeOptions = {
   font?: string;
@@ -87,13 +85,6 @@ function _createStockGraphicElement(
         frame,
       });
     })
-    .with("retail-shelf-replenishment", (id) => {
-      return createElement(StockGraphic, {
-        preset: id,
-        input: parseStockInput({ preset: id, rawInput: input, theme }),
-        frame,
-      });
-    })
     .exhaustive();
 }
 
@@ -120,14 +111,6 @@ function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
       const parsed =
         stockContracts[id].textLayout.structuralSchema.parse(input);
       return createElement(ResidentBudgetBallots, { ...common, input: parsed });
-    })
-    .with("retail-shelf-replenishment", (id) => {
-      const parsed =
-        stockContracts[id].textLayout.structuralSchema.parse(input);
-      return createElement(RetailShelfReplenishment, {
-        ...common,
-        input: parsed,
-      });
     })
     .exhaustive();
 }
@@ -291,7 +274,7 @@ function _paintWithTheme(
 /**
  * Pure Node preflight and checked SSR render harness for
  * `referral-consent-withdrawal`, `referral-return-acknowledgement`,
- * `resident-budget-ballots`, and `retail-shelf-replenishment`.
+ * and `resident-budget-ballots`.
  */
 export const ConsentReturnBallotShelfFixtures = {
   /** Returns the built-in Classic theme source. */
