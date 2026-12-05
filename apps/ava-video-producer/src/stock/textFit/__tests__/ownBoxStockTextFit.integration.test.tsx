@@ -100,7 +100,7 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
   const preset = "aid-cargo-mode-handoff";
   const outerSource = _withThemePatch(
     "figtree-studio",
-    _graphicTextPatch({ value: { size: "103" } }),
+    _createGraphicTextPatch({ value: { size: "103" } }),
   );
   const request = { preset, schemaVersion: 1 } as const;
   const report = getRenderedTextFitReport({
@@ -157,7 +157,7 @@ test("Classic network details retain the original 170-unit width gate", () => {
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
   const outerSource = _withThemePatch(
     "classic",
-    _graphicTextPatch({
+    _createGraphicTextPatch({
       body: { size: "12px" },
       label: { size: "12px" },
       figure: { family: "$atomic.fontFamily.courier" },
@@ -254,12 +254,12 @@ function _getClassicStressPatches(): Array<[string, VideoThemePatch]> {
     }),
   );
   return [
-    ["tall lines", _graphicTextPatch(graphic)],
+    ["tall lines", _createGraphicTextPatch(graphic)],
     ["large type", { fontSizes }],
   ];
 }
 
-function _graphicTextPatch(
+function _createGraphicTextPatch(
   graphic: Readonly<Record<string, unknown>>,
 ): VideoThemePatch {
   return { other: { video: { semantic: { text: { graphic } } } } };
@@ -362,12 +362,11 @@ test("capability legend overflow fails preflight and direct drawing", () => {
       stateLabels: { ...input.stateLabels, unknown: "W".repeat(14) },
     },
   } as const;
+  const graphicText = { data: { lineHeight: 4.2, letterSpacing: 0.18 } };
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "figtree-studio",
-    patches: [
-      _graphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
-    ],
+    patches: [_createGraphicTextPatch(graphicText)],
   });
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
