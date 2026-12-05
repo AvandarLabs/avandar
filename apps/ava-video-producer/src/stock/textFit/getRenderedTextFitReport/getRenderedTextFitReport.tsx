@@ -8,8 +8,10 @@ import { getTextFitInsideOwnBounds } from "../getTextFitInsideOwnBounds";
 import { TextFitCollectorContext } from "../useTextFitCollector";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../contracts/StockContract.types";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { TextFitReport } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  TextFitReport,
+  TextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitCollector } from "../textFit.types";
 
 /** Every tenth frame of the 180 frame loop, plus its last frame. */
@@ -133,9 +135,23 @@ function _renderFrames({
   return failures;
 }
 
+function _getRenderSource({
+  request,
+  outerSource,
+  theme,
+}: Readonly<Options>): VideoThemeSource {
+  return (
+    outerSource ??
+    VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [request.preset],
+    })
+  );
+}
+
 /**
- * Renders a stock graphic to static markup at sampled frames under a
- * collector and returns the measurements as a `TextFitReport`. A drawing exception becomes an invalid-input issue.
+ * Measures a stock graphic by rendering its sampled frames to static markup.
+ * A drawing exception becomes an invalid-input issue.
  */
 export function getRenderedTextFitReport(
   options: Readonly<Options>,
@@ -164,17 +180,11 @@ export function getRenderedTextFitReport(
       issues: parsed.error.issues,
     });
   }
-  const source =
-    options.outerSource ??
-    VideoThemeSnapshots.toSource({
-      snapshot: options.theme,
-      overrideIds: [request.preset],
-    });
   const failures = _renderFrames({
     request,
     input: parsed.data,
     frames: options.frames ?? DEFAULT_TEXT_FIT_FRAMES,
-    source,
+    source: _getRenderSource(options),
     collector,
   });
   return _withRenderFailure({

@@ -61,7 +61,7 @@ function _getRenderedFit({
   return fit;
 }
 
-/** Evaluates the selected stock text layout and returns its font-bearing roles. */
+/** Evaluates stock text fit and returns the roles that contribute fonts. */
 export function getStockFitFromParsedRequest(options: Readonly<Options>): Fit {
   const { contract, request, theme, revision, fontsOnly } = options;
   if (contract.renderTextFit) {
