@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
 import { renderUnderCollector } from "../../textFit/__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "../../textFit/createTextFitCollector/createTextFitCollector";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
@@ -19,7 +20,13 @@ const FIT = {
 };
 
 function _createText(props: SVGProps<SVGTextElement>): NativeText {
-  return <text x={100} y={100} fontSize={20} data-native="sample" {...props} />;
+  return createElement("text", {
+    x: 100,
+    y: 100,
+    fontSize: 20,
+    "data-native": "sample",
+    ...props,
+  });
 }
 
 function _draw(children: ReactNode, themeId = "figtree-studio"): string {
@@ -27,11 +34,12 @@ function _draw(children: ReactNode, themeId = "figtree-studio"): string {
 }
 
 function _wrap(element: NativeText, props: PainterProps = {}): ReactElement {
-  return (
-    <MeasuredSvgText role="value" fit={FIT} {...props}>
-      {element}
-    </MeasuredSvgText>
-  );
+  return createElement(MeasuredSvgText, {
+    role: "value",
+    fit: FIT,
+    ...props,
+    children: element,
+  });
 }
 
 function _assertClassicUnchanged(

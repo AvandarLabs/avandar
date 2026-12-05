@@ -3,6 +3,14 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
+type Props = {
+  value: string;
+  isOutput: boolean;
+  y: number;
+  color: string;
+  container: TextFitContainer;
+};
+
 /** Measures preview data while preserving its raw SVG copy. */
 export function PreviewLiteralValue({
   value,
@@ -10,14 +18,9 @@ export function PreviewLiteralValue({
   y,
   color,
   container,
-}: Readonly<{
-  value: string;
-  isOutput: boolean;
-  y: number;
-  color: string;
-  container: TextFitContainer;
-}>): ReactNode {
-  const valueStyle = GraphicThemeHooks.useGraphicTokens().text.graphic.value;
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const valueStyle = tokens.text.graphic.value;
   const field = isOutput ? "outputValue" : "inputValue";
   return (
     <MeasuredSvgText
@@ -26,6 +29,9 @@ export function PreviewLiteralValue({
         slotId: `preview.${field}`,
         fieldPath: ["preview", field],
         container,
+        unsupportedGeometry: tokens.sketch.box.roughness
+          ? "rough-box"
+          : undefined,
         classicValidation: { policy: "unbounded", allowParagraphs: true },
       }}
       nativePresentation={{ "aria-label": value, xmlSpace: "preserve" }}

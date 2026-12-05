@@ -30,6 +30,14 @@ function _valuePresentation({
       })
     : value;
 }
+function _getLiteralFit(fit: TextFitHint, hasRoughBox: boolean): TextFitHint {
+  return {
+    ...fit,
+    unsupportedGeometry: hasRoughBox ? "rough-box" : fit.unsupportedGeometry,
+    classicValidation: { policy: "unbounded", allowParagraphs: true },
+  };
+}
+
 /**
  * Whitespace substitution is presentation-only. Aria retains the exact data.
  */
@@ -48,10 +56,7 @@ export function CellLiteralValue({
   return (
     <MeasuredSvgText
       role="value"
-      fit={{
-        ...fit,
-        classicValidation: { policy: "unbounded", allowParagraphs: true },
-      }}
+      fit={_getLiteralFit(fit, Boolean(tokens.sketch.box.roughness))}
       offset={offset}
       nativePresentation={{
         "aria-label": value,

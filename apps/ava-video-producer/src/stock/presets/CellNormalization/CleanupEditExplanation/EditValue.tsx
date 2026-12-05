@@ -24,6 +24,9 @@ export function EditValue({
           slotId: `rows.${rowText.index}.editLabel`,
           fieldPath: ["rows", rowText.index, "editLabel"],
           container: rowText.container,
+          unsupportedGeometry: tokens.sketch.box.roughness
+            ? "rough-box"
+            : undefined,
         }}
         x={isInline ? 514 : 88}
         y={isInline ? 22 : 62}

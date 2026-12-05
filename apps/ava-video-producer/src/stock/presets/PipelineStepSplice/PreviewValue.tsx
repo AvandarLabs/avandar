@@ -1,7 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PreviewLiteralValue } from "./PreviewLiteralValue";
-import { PREVIEW_PANEL } from "./SplicePreview/splicePreviewPanel";
+import { PREVIEW_PANEL } from "./SplicePreview/SplicePreview.constants";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -20,6 +20,11 @@ export function PreviewValue({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { corner, ...panel } = PREVIEW_PANEL;
+  /**
+   * The fixed preview lanes fade in before the unfolding backdrop reaches
+   * them. They use the settled, stroke-inset panel throughout this reveal.
+   * A label that travels with its box uses the box at its painted pose.
+   */
   const container = { ...panel, radius: scales.corner(corner), stroke: 0.5 };
   const y = isOutput ? 516 : 441;
   const field = isOutput ? "outputLabel" : "inputLabel";
@@ -33,6 +38,9 @@ export function PreviewValue({
           slotId: `preview.${field}`,
           fieldPath: ["preview", field],
           container,
+          unsupportedGeometry: tokens.sketch.box.roughness
+            ? "rough-box"
+            : undefined,
         }}
         x={88}
         y={y}

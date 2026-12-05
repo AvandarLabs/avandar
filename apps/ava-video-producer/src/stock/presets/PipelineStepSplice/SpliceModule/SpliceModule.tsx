@@ -52,6 +52,9 @@ export function SpliceModule({
           slotId: `steps.${index}.label`,
           fieldPath: ["steps", index, "label"],
           container,
+          unsupportedGeometry: tokens.sketch.box.roughness
+            ? "rough-box"
+            : undefined,
         }}
         x={70}
         y={38}

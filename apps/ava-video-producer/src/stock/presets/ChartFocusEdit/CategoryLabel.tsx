@@ -67,16 +67,16 @@ export function CategoryLabel({
       data-category-label={category.id}
       transform={`translate(${x} ${baselineY})`}
     >
-      {fitted?.profile === "classic" && (
+      {fitted?.profile === "classic" ? (
         <ClassicFitText fitted={fitted} color={role.color} />
-      )}
-      {fitted?.profile === "generic" && (
+      ) : null}
+      {fitted?.profile === "generic" ? (
         <GenericFitText
           fitted={fitted}
           color={role.color}
           slotId={slot.slotId}
         />
-      )}
+      ) : null}
     </g>
   );
 }

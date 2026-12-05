@@ -89,7 +89,13 @@ function _getDataAttributes(props: SVGProps<SVGTextElement>) {
   );
 }
 
-/** Measures a native SVG text element and preserves its Classic attributes. */
+/**
+ * Measures native SVG text and returns the authored element unchanged in
+ * Classic. The child and its fit box use local coordinates. An offset moves
+ * both for measurement, and the enclosing SVG group moves the painted text.
+ * Use nativePresentation to supply per-frame tracking or to keep an original
+ * accessible label while the visible text shows whitespace markers.
+ */
 export function MeasuredSvgText({
   children,
   role,

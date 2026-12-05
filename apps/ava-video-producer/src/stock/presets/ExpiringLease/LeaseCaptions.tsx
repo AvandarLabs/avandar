@@ -24,12 +24,16 @@ const TEXT = {
 >;
 type Caption = Pick<
   Parameters<typeof FitText>[0],
-  "text" | "y" | "fontSize"
+  "text" | "y" | "fontSize" | "color"
 > & {
   fieldPath: readonly string[];
 };
 
-function _getCaptions(input: Input, hasExpired: boolean): Caption[] {
+function _getCaptions(
+  input: Input,
+  hasExpired: boolean,
+  mutedColor: string,
+): Caption[] {
   const custodyState = hasExpired ? "expired" : "held";
   return [
     {
@@ -55,6 +59,7 @@ function _getCaptions(input: Input, hasExpired: boolean): Caption[] {
       fieldPath: ["copy", "example"],
       y: 585,
       fontSize: 12,
+      color: mutedColor,
     },
   ];
 }
@@ -65,7 +70,7 @@ function _getCaptions(input: Input, hasExpired: boolean): Caption[] {
 export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const hasExpired = frame >= EXPIRY_CUE;
-  const captions = _getCaptions(input, hasExpired);
+  const captions = _getCaptions(input, hasExpired, tokens.color.textMuted);
   return (
     <g>
       {captions.map(({ fieldPath, ...caption }) => {
@@ -75,9 +80,6 @@ export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
             key={slotId}
             {...TEXT}
             {...caption}
-            color={
-              slotId === "copy.example" ? tokens.color.textMuted : undefined
-            }
             fit={{ slotId, fieldPath }}
           />
         );

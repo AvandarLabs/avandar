@@ -15,6 +15,31 @@ type Props = {
   isSublabel?: boolean;
   fit?: TextFitHint;
 };
+
+function _getLaneFit(
+  {
+    fit,
+    labelRole,
+    placement,
+  }: Readonly<Pick<Props, "fit" | "labelRole" | "placement">>,
+  hasRoughBox: boolean,
+): TextFitHint {
+  return fit
+    ? {
+        ...fit,
+        unsupportedGeometry: hasRoughBox
+          ? "rough-box"
+          : fit.unsupportedGeometry,
+      }
+    : {
+        slotId:
+          placement === "primary"
+            ? `headings.primary.${labelRole}`
+            : "headings.comparison",
+        fieldPath: ["columnLabels", labelRole],
+      };
+}
+
 /** A supplied label stays attached to the value lane it actually describes. */
 export function CleanupLaneHeading({
   text,
@@ -36,15 +61,10 @@ export function CleanupLaneHeading({
     >
       <FitText
         text={text}
-        fit={
-          fit ?? {
-            slotId:
-              placement === "primary"
-                ? `headings.primary.${labelRole}`
-                : "headings.comparison",
-            fieldPath: ["columnLabels", labelRole],
-          }
-        }
+        fit={_getLaneFit(
+          { fit, labelRole, placement },
+          Boolean(tokens.sketch.box.roughness),
+        )}
         x={x}
         y={y}
         width={352}

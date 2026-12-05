@@ -2,7 +2,7 @@ import { Motion } from "../../../../motion";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { PreviewValue } from "../PreviewValue";
-import { PREVIEW_PANEL } from "./splicePreviewPanel";
+import { PREVIEW_PANEL } from "./SplicePreview.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PipelineStepSplice.schema";
 import type { ReactNode } from "react";

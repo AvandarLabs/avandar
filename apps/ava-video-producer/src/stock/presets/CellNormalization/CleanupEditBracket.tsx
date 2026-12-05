@@ -2,12 +2,14 @@ import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
+type Props = { rowId: string; edit: number; accent: string };
+
 /** Fades the change brackets in around a replacement cell. */
 export function CleanupEditBracket({
   rowId,
   edit,
   accent,
-}: Readonly<{ rowId: string; edit: number; accent: string }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (

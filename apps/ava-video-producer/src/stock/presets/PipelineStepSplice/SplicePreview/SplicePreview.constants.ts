@@ -5,4 +5,4 @@ export const PREVIEW_PANEL = {
   width: 832,
   height: 154,
   corner: 5,
-};
+} as const;

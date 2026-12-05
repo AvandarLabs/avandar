@@ -4,6 +4,8 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { Input } from "./ExpiringLease.schema";
 import type { ReactNode } from "react";
 
+type Props = { lifetime: Input["lifetime"] };
+
 const UNIT = {
   x: 86,
   y: 151,
@@ -23,9 +25,7 @@ const UNIT = {
   | "normalizeWhitespace"
 >;
 /** Draws the authored numeric lease lifetime and its fitted unit. */
-export function LeaseLifetime({
-  lifetime,
-}: Readonly<{ lifetime: Input["lifetime"] }>): ReactNode {
+export function LeaseLifetime({ lifetime }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const valueStyle = tokens.text.graphic.value;
   return (
