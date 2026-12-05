@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ExperimentCheckedLabel } from "./ExperimentCheckedLabel";
+import { FlagOrdinal as FitText } from "./FlagOrdinal";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
@@ -13,14 +13,8 @@ type Props = {
   accent: string;
 };
 /** Prediction Flag for the authored scene. */
-export function PredictionFlag({
-  learner,
-  frame,
-  index,
-  flagX,
-  y,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function PredictionFlag(props: Readonly<Props>): ReactNode {
+  const { learner, frame, index, flagX, y, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return frame >= 36 + index * 6 ? (
@@ -41,7 +35,22 @@ export function PredictionFlag({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <ExperimentCheckedLabel slotId={`learners.${index}.flag`} x={13} y={-9} />
+      <FitText
+        offset={{ x: flagX, y }}
+        fit={{
+          slotId: `learners.${index}.flag`,
+          fieldPath: ["learners", index, "predictionDistance"],
+          bounds: { x: flagX + 0.5, y: y - 23.5, width: 25, height: 20 },
+        }}
+        text={String(index + 1)}
+        x={13}
+        y={-9}
+        width={18}
+        fontSize={12}
+        maxLines={1}
+        anchor="middle"
+        normalizeWhitespace
+      />
     </g>
   ) : undefined;
 }
