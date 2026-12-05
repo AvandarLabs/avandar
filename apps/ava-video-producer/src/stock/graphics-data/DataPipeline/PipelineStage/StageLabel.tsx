@@ -1,34 +1,57 @@
 import { Text } from "../../../graphics-common/Text";
-import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
-import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
-  label: SingleLineTextSlot;
-  detail: SingleLineTextSlot;
-}>;
+  x: number;
+  label: string;
+  detail: string;
+  index: number;
+}> &
+  Pick<TextFitHint, "container" | "unsupportedGeometry">;
 
 /** The stage's title and note, centred under its icon. */
-export function StageLabel({ label, detail }: Props): ReactNode {
+export function StageLabel({
+  x,
+  label,
+  detail,
+  index,
+  container,
+  unsupportedGeometry,
+}: Props): ReactNode {
   return (
     <>
       <Text
         role="cardTitle"
-        x={label.x}
-        y={label.y}
+        x={x}
+        y={341}
         anchor="middle"
-        fit={getFitFromSlot(label)}
+        fit={{
+          slotId: `stages.${index}.label`,
+          fieldPath: ["stages", index, "label"],
+          width: 152,
+          classicReference: { fontId: "arial", fontSize: 22, width: 152 },
+          container,
+          unsupportedGeometry,
+        }}
       >
-        {label.text}
+        {label}
       </Text>
       <Text
         role="note"
-        x={detail.x}
-        y={detail.y}
+        x={x}
+        y={371}
         anchor="middle"
-        fit={getFitFromSlot(detail)}
+        fit={{
+          slotId: `stages.${index}.detail`,
+          fieldPath: ["stages", index, "detail"],
+          width: 152,
+          classicReference: { fontId: "arial", fontSize: 15, width: 152 },
+          container,
+          unsupportedGeometry,
+        }}
       >
-        {detail.text}
+        {detail}
       </Text>
     </>
   );
