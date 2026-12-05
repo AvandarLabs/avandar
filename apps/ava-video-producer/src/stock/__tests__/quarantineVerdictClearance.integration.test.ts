@@ -5,11 +5,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
-import { InvalidTableQuarantine } from "../presets/InvalidTableQuarantine/InvalidTableQuarantine";
 import { stockContracts } from "../registry/stockContracts";
+import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { getChartSource } from "./chartSlots.fixtures";
-import { GeneralLiteralFixtures as fixtures } from "./GeneralLiteralFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 const preset = "invalid-table-quarantine";
 const input = {
@@ -20,7 +20,12 @@ const input = {
   labels: { readable: "A", invalid: "A", blocked: "A", reload: "AǺ" },
   showAttempt: false,
 };
-function _getSource(font = "inter", emphasis = 12, scale = 3) {
+function _getSource(
+  font = "inter",
+  emphasis = 12,
+  scale = 3,
+  letterSpacing?: number,
+) {
   return getScopedVideoThemeSource({
     outer: getChartSource(font),
     inner: {
@@ -30,7 +35,14 @@ function _getSource(font = "inter", emphasis = 12, scale = 3) {
             video: {
               semantic: {
                 stroke: { emphasis, scale },
-                text: { graphic: { data: { weight: "400" } } },
+                text: {
+                  graphic: {
+                    data: {
+                      weight: "400",
+                      ...(letterSpacing === undefined ? {} : { letterSpacing }),
+                    },
+                  },
+                },
               },
             },
           },
@@ -40,50 +52,79 @@ function _getSource(font = "inter", emphasis = 12, scale = 3) {
   });
 }
 
-test("quarantine rejects the Inter acute that intersects the completed tick miter", () => {
+function _drawQuarantine(
+  requestInput: Readonly<typeof input>,
+  source: VideoThemeSource,
+  frame: number,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, {
+        preset,
+        input: requestInput,
+        frame,
+        schemaVersion: 1,
+      }),
+    }),
+  );
+}
+
+test("quarantine checks the reload caption independently of the completed tick", () => {
   const source = _getSource();
   const theme = makeResolvedVideoThemeFromSource(source);
   assert.equal(theme.semantic.sketch.shape.roughness, 0);
   assert.equal(theme.semantic.sketch.box.roughness, 0);
-  const report = fixtures.report(preset, input, source);
-  assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return [issue.slotId, issue.reason];
-    }),
-    [["labels.reload", "height-overflow"]],
-  );
-  assert.throws(() => {
-    return parseStockInput({ preset, rawInput: input, theme });
-  }, /labels.reload/);
-  assert.throws(() => {
-    return renderToStaticMarkup(
-      createElement(VideoThemeProvider, {
-        source,
-        element: "none",
-        children: createElement(InvalidTableQuarantine, {
-          id: "tick-miter",
-          input,
-          frame: 150,
-          accent: "red",
-        }),
-      }),
-    );
-  }, /labels.reload/);
+  const report = getRenderedTextFitReport({
+    request: { preset, input, schemaVersion: 1 },
+    outerSource: source,
+  });
+  assert.equal(report.ok, true);
+  const markup = _drawQuarantine(input, source, 150);
+  assert.match(markup, /data-reload-outcome="complete"/u);
+  assert.match(markup, /aria-label="AǺ"/u);
 });
 
-test("quarantine keeps safe copy beside the thick tick and admits the acute at ordinary stroke", () => {
+test("quarantine accepts safe copy beside a thick or ordinary completed tick", () => {
   const safe = { ...input, labels: { ...input.labels, reload: "A" } };
-  assert.equal(fixtures.report(preset, safe, _getSource()).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, safe, _getSource(), 150);
+  const cases = [
+    [safe, _getSource()],
+    [input, _getSource("inter", 1, 1)],
+    [input, _getSource("arial")],
+  ] as const;
+  cases.forEach(([requestInput, source]) => {
+    assert.equal(
+      getRenderedTextFitReport({
+        request: { preset, input: requestInput, schemaVersion: 1 },
+        outerSource: source,
+      }).ok,
+      true,
+    );
+    assert.match(
+      _drawQuarantine(requestInput, source, 150),
+      /data-reload-outcome="complete"/u,
+    );
   });
-  assert.equal(
-    fixtures.report(preset, input, _getSource("inter", 1, 1)).ok,
-    true,
+});
+
+test("quarantine rejects literal text that exceeds the painted row", () => {
+  const overflowing = { ...input, originalRows: ["A", "W".repeat(18)] };
+  const source = _getSource("inter", 12, 3, 2);
+  const report = getRenderedTextFitReport({
+    request: { preset, input: overflowing, schemaVersion: 1 },
+    outerSource: source,
+    frames: [0],
+  });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "originalRows.1" && issue.reason === "word-overflow"
+      );
+    }),
   );
-  assert.equal(fixtures.report(preset, input, _getSource("arial")).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, _getSource("arial"), 150);
-  });
+  assert.throws(() => {
+    return _drawQuarantine(overflowing, source, 0);
+  }, /originalRows\.1: word-overflow/u);
 });

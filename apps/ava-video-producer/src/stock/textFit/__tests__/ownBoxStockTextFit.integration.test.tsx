@@ -50,8 +50,23 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "charge-reference-alignment": [],
+  "expectation-overlay-check": [],
+  "gis-layer-intersection-tally": ["dense"],
+  "invalid-table-quarantine": ["dense"],
+  "late-type-evidence": [],
+  "person-led-support-calendar": [],
+  "pooled-donor-allocation":
+    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
+      " ",
+    ),
+  "release-repair-obligations": ["changed"],
+  "resumable-byte-transfer": [],
+  "schema-column-evolution": ["minimum"],
+  "aquifer-allocation-balance": ["dense"],
+  "battery-dispatch-balance": ["dense", "vertical-dense"],
+  "benefit-shortfall-correction": [],
 };
-
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
   THEME_IDS.forEach((themeId) => {
@@ -75,11 +90,8 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
         const expected = !_isRejectedFixture(rejected, themeId, id);
-        assert.equal(
-          rendered.ok,
-          expected,
-          `${id}: ${JSON.stringify(rendered.issues)}`,
-        );
+        const diagnostic = `${id}: ${JSON.stringify(rendered.issues)}`;
+        assert.equal(rendered.ok, expected, diagnostic);
         assert.equal(published.ok, expected, id);
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
@@ -93,7 +105,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-
 function _isRejectedFixture(
   rejected: readonly string[],
   themeId: (typeof THEME_IDS)[number],
@@ -104,7 +115,6 @@ function _isRejectedFixture(
     (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
   );
 }
-
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -128,7 +138,6 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     return drawStock(request, outerSource, 40);
   }, /parcels\.0\.ordinal.*overflow/);
 });
-
 test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
   const preset = "aid-cargo-mode-handoff";
   const input = stockContracts[preset].defaultInput;
@@ -141,7 +150,6 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
   );
 });
-
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;
