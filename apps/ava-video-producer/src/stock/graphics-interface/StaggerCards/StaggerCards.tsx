@@ -1,30 +1,34 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { ChartText } from "../../graphics-charts/ChartText";
-import { useChartTextSlots } from "../../graphics-charts/useChartTextSlots";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getStaggerCardsTextSlots } from "../../presets/StaggerCards/getStaggerCardsTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CardsFooter } from "./CardsFooter";
 import { StaggerCard } from "./StaggerCard";
-import type { Props } from "./StaggerCards.types";
+import { HEADING_SIZE } from "./StaggerCards.constants";
+import type { Drawing, Props } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
-/** Renders the authored card study for StockGraphic at a given frame. */
-export function StaggerCards(props: Readonly<Props>): ReactNode {
-  const { atomic, textSlots } = useChartTextSlots(
-    props.input,
-    getStaggerCardsTextSlots,
-  );
+const ASSEMBLY_FIT = {
+  slotId: "displayCopy.staggeredAssembly",
+  fieldPath: ["displayCopy", "staggeredAssembly"],
+} as const;
+const HEADING_FIT = {
+  slotId: "heading",
+  fieldPath: ["heading"],
+  width: 832,
+  classicReference: { fontId: "arial", fontSize: 31, width: 832 },
+} as const;
+
+function useStaggerDrawing(props: Readonly<Props>): Drawing {
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const drawing = {
+  return {
     ...props,
     atomic,
-    textSlots,
     tokens,
     alpha,
     sketch,
@@ -32,24 +36,27 @@ export function StaggerCards(props: Readonly<Props>): ReactNode {
     motion,
     hairline: shapes.stroke(stroke.hairline),
   };
+}
+
+/** Renders the authored card study for StockGraphic at a given frame. */
+export function StaggerCards(props: Readonly<Props>): ReactNode {
+  const drawing = useStaggerDrawing(props);
   return (
     <g>
-      <Eyebrow
-        slotContext={getChartSlot(textSlots, "displayCopy.staggeredAssembly")}
-      >
+      <Eyebrow fit={ASSEMBLY_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["stagger-cards"].staggeredAssembly,
         })}
       </Eyebrow>
-      <ChartText slot={getChartSlot(textSlots, "heading")} role="title">
+      <Text role="title" x={64} y={111} size={HEADING_SIZE} fit={HEADING_FIT}>
         {props.input.heading}
-      </ChartText>
+      </Text>
       {props.input.cards.map((card, cardIndex) => {
         return (
           <StaggerCard key={card.label} {...{ ...drawing, card, cardIndex }} />
         );
       })}
-      <CardsFooter textSlots={textSlots} />
+      <CardsFooter />
     </g>
   );
 }
