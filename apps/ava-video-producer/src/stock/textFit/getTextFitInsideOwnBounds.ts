@@ -19,10 +19,6 @@ function _getCanvasClippedSlot(slot: TextSlot): TextSlot {
       width: Math.min(bounds.x + bounds.width, STOCK_TEXT_CANVAS.width) - x,
       height: Math.min(bounds.y + bounds.height, STOCK_TEXT_CANVAS.height) - y,
     },
-    ...(slot.policy === "single-line" &&
-    slot.classicValidation?.policy === "unbounded"
-      ? { classicValidation: undefined }
-      : {}),
   };
 }
 
@@ -31,7 +27,10 @@ function _getClassicBoundsIssues(
 ) {
   const { slot, width, lines, style } = layout;
   const { x, y, anchor = "start", availableBounds = STOCK_TEXT_CANVAS } = slot;
-  if (!lines.length) {
+  const isUnbounded =
+    slot.policy === "single-line" &&
+    slot.classicValidation?.policy === "unbounded";
+  if (!lines.length || isUnbounded) {
     return [];
   }
   const left =
@@ -69,7 +68,8 @@ function _getClassicBoundsIssues(
 
 /**
  * Checks a run against its local box (if present) and the stock canvas.
- * Classic checks frozen widths and line baselines. Curated roles check ink.
+ * Classic checks frozen widths and line baselines for bounded runs.
+ * Curated roles check ink.
  */
 export function getTextFitInsideOwnBounds(
   slot: TextSlot,

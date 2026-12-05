@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import classicTheme from "../../../../themes/classic.theme.json";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -75,11 +76,7 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
           assert.notEqual(published.filmFontSignature, "");
           DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
             assert.doesNotThrow(() => {
-              return renderToStaticMarkup(
-                <VideoThemeProvider source={source} element="none">
-                  <StockGraphic {...request} frame={frame} />
-                </VideoThemeProvider>,
-              );
+              return _drawStock(request, source, frame);
             });
           });
         }
@@ -101,26 +98,10 @@ function _isRejectedFixture(
 
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
-  const snapshot = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "figtree-studio",
-  });
-  const outerSource = getScopedVideoThemeSource({
-    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
-    inner: {
-      patches: [
-        {
-          other: {
-            video: {
-              semantic: {
-                text: { graphic: { value: { size: "103" } } },
-              },
-            },
-          },
-        },
-      ],
-    },
-  });
+  const outerSource = _withThemePatch(
+    "figtree-studio",
+    _graphicTextPatch({ value: { size: "103" } }),
+  );
   const request = { preset, schemaVersion: 1 } as const;
   const report = getRenderedTextFitReport({
     request,
@@ -135,11 +116,7 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     }),
   );
   assert.throws(() => {
-    return renderToStaticMarkup(
-      <VideoThemeProvider source={outerSource} element="none">
-        <StockGraphic {...request} frame={40} />
-      </VideoThemeProvider>,
-    );
+    return _drawStock(request, outerSource, 40);
   }, /parcels\.0\.ordinal.*overflow/);
 });
 
@@ -178,32 +155,14 @@ test("Classic network details retain the original 170-unit width gate", () => {
 });
 
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
-  const theme = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "classic",
-  });
-  const outerSource = getScopedVideoThemeSource({
-    outer: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds: [] }),
-    inner: {
-      patches: [
-        {
-          other: {
-            video: {
-              semantic: {
-                text: {
-                  graphic: {
-                    body: { size: "12px" },
-                    label: { size: "12px" },
-                    figure: { family: "$atomic.fontFamily.courier" },
-                  },
-                },
-              },
-            },
-          },
-        },
-      ],
-    },
-  });
+  const outerSource = _withThemePatch(
+    "classic",
+    _graphicTextPatch({
+      body: { size: "12px" },
+      label: { size: "12px" },
+      figure: { family: "$atomic.fontFamily.courier" },
+    }),
+  );
   _getClassicWidthChecks().forEach(({ request, slotId }) => {
     const report = getRenderedTextFitReport({
       request,
@@ -275,6 +234,54 @@ function _drawStock(
     </VideoThemeProvider>,
   );
 }
+
+const STRESSED_CLASSIC_PRESETS = [
+  "metric-counter",
+  "network-graph",
+  "bar-race",
+  "code-focus",
+] as const;
+
+function _getClassicStressPatches(): Array<[string, VideoThemePatch]> {
+  const graphic = Object.fromEntries(
+    Object.keys(classicTheme.other.video.semantic.text.graphic).map((role) => {
+      return [role, { lineHeight: 3 }];
+    }),
+  );
+  const fontSizes = Object.fromEntries(
+    Object.entries(classicTheme.fontSizes).map(([step, size]) => {
+      return [step, `${Math.round(Number.parseFloat(size) * 1.5)}px`];
+    }),
+  );
+  return [
+    ["tall lines", _graphicTextPatch(graphic)],
+    ["large type", { fontSizes }],
+  ];
+}
+
+function _graphicTextPatch(
+  graphic: Readonly<Record<string, unknown>>,
+): VideoThemePatch {
+  return { other: { video: { semantic: { text: { graphic } } } } };
+}
+
+STRESSED_CLASSIC_PRESETS.forEach((preset) => {
+  test(`Classic ${preset} admits its default under typography stress`, () => {
+    const request = { preset };
+    _getClassicStressPatches().forEach(([stress, patch]) => {
+      const outerSource = _withThemePatch("classic", patch);
+      const report = getRenderedTextFitReport({ request, outerSource });
+      assert.doesNotThrow(() => {
+        return _drawStock(request, outerSource, 150);
+      }, stress);
+      assert.equal(
+        report.ok,
+        true,
+        `${stress}: ${JSON.stringify(report.issues)}`,
+      );
+    });
+  });
+});
 
 function _oneBarRequest(): StockRequest {
   const input = stockContracts["bar-race"].defaultInput;
@@ -355,8 +362,12 @@ test("capability legend overflow fails preflight and direct drawing", () => {
       stateLabels: { ...input.stateLabels, unknown: "W".repeat(14) },
     },
   } as const;
-  const theme = _getFigtreeSnapshot({
-    text: { graphic: { data: { lineHeight: 4.2, letterSpacing: 0.18 } } },
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      _graphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
+    ],
   });
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
@@ -373,17 +384,9 @@ test("capability legend overflow fails preflight and direct drawing", () => {
   }, /stateLabels\.unknown.*height-overflow/u);
 });
 
-function _getFigtreeSnapshot(semantic: Readonly<Record<string, unknown>>) {
-  return VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "figtree-studio",
-    patches: [{ other: { video: { semantic } } }],
-  });
-}
-
 function _assertPublishedIssue(
   request: StockRequest,
-  theme: ReturnType<typeof _getFigtreeSnapshot>,
+  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
   slotId: string,
   reason: string,
 ): void {
