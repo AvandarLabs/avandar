@@ -5,13 +5,20 @@ import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/Graphic
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
-type Props = {
+type ParentProps = {
+  input: Input;
+  index: number;
   frame: number;
   accent: string;
+};
+
+type Props = {
+  frame: Readonly<ParentProps>["frame"];
+  accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  grant: Input["grants"][number];
+  grant: Readonly<ParentProps>["input"]["grants"][number];
   index: number;
-  isExcluded: boolean;
+  isExcluded: boolean | Readonly<ParentProps>["input"]["restricted"] | boolean;
   closure: number;
   x: number;
   y: number;
