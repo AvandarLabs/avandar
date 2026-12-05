@@ -76,13 +76,20 @@ async function _withCatalogCopy(
     fingerprint: typeof ShowcaseFilms.getFingerprintFromFilm,
   ) => Promise<void>,
 ) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "showcase-catalog-"));
+  const tempDir = await fs.realpath(os.tmpdir());
+  const root = await fs.mkdtemp(path.join(tempDir, "showcase-catalog-"));
   try {
     await _copyCatalogSources(root);
     await fs.writeFile(
       path.join(root, "package.json"),
       JSON.stringify({ type: "module" }),
     );
+    const tsconfig = path.join(root, "tsconfig.json");
+    const config = {
+      extends: path.join(appRoot, "tsconfig.json"),
+      include: ["src", "scripts"],
+    };
+    await fs.writeFile(tsconfig, JSON.stringify(config));
     await fs.symlink(
       path.join(appRoot, "node_modules"),
       path.join(root, "node_modules"),
@@ -91,17 +98,16 @@ async function _withCatalogCopy(
       path.join(root, "src/composition-timing.ts"),
       "export const TITLE_LEN=12; export const TITLE_STUDY_LEN=90; export const MOTION_LAB_LEN=42;",
     );
-    const catalog: typeof import("../ShowcaseFilms") = await import(
+    const { tsImport } = await import("tsx/esm/api");
+    const catalog: typeof import("../ShowcaseFilms") = await tsImport(
       pathToFileURL(
         path.join(root, "scripts/showcase/ShowcaseFilms/ShowcaseFilms.ts"),
-      ).href
+      ).href,
+      { parentURL: import.meta.url, tsconfig },
     );
-    await action(
-      root,
-      catalog.ShowcaseFilms.load,
-      catalog.ShowcaseFilms.retainContracts,
-      catalog.ShowcaseFilms.getFingerprintFromFilm,
-    );
+    const { load, retainContracts, getFingerprintFromFilm } =
+      catalog.ShowcaseFilms;
+    await action(root, load, retainContracts, getFingerprintFromFilm);
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
