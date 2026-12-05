@@ -42,7 +42,7 @@ function _getFirstLineWidth(fitted: StockTextLayout): number {
       fitted.slot.width,
       getConservativeWidthFromText({
         text: fitted.lines[0] ?? "",
-        fontSize: 14,
+        fontSize: fitted.slot.fontSize,
       }),
     );
   }
