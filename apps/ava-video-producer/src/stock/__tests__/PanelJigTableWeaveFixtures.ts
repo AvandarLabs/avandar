@@ -23,8 +23,7 @@ import type {
 type PresetId =
   | "serviceable-panel-swap"
   | "shared-jig-preparation"
-  | "wide-table-to-observations"
-  | "contribution-weave";
+  | "wide-table-to-observations";
 
 type PatchThemeOptions = {
   font?: string;
@@ -195,8 +194,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `serviceable-panel-swap`, `shared-jig-preparation`,
- * `wide-table-to-observations`, and `contribution-weave` suites.
+ * `serviceable-panel-swap`, `shared-jig-preparation`, and
+ * `wide-table-to-observations` suites.
  */
 export const PanelJigTableWeaveFixtures = {
   /**

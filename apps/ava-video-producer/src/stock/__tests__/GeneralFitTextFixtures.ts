@@ -18,7 +18,6 @@ import type {
 export type GeneralFitTextPreset =
   | "tradeoff-pivot"
   | "queue-relief"
-  | "paired-contrast"
   | "retry-backoff";
 /** Real-theme preflight and drawing fixtures for general preset integration. */
 export const GeneralFitTextFixtures = {
@@ -110,15 +109,10 @@ export const GeneralFitTextFixtures = {
               StockGraphic,
               _createGraphicPropsFromInput(preset, input, source, frame),
             )
-          : preset === "paired-contrast"
-            ? createElement(
-                StockGraphic,
-                _createGraphicPropsFromInput(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createGraphicPropsFromInput(preset, input, source, frame),
-              );
+          : createElement(
+              StockGraphic,
+              _createGraphicPropsFromInput(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

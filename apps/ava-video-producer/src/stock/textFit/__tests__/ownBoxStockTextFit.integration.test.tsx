@@ -19,6 +19,7 @@ import type {
 } from "../../contracts/StockContract.types";
 
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
+// Theme-specific fixture rejections use a theme prefix.
 const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "metric-counter": [],
   "network-graph": [],
@@ -30,6 +31,11 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "code-focus": [],
   "terminal-type": [],
   "argument-bridge": ["dense"],
+  "paired-contrast": ["dense"],
+  "geometry-detail-budget": [],
+  "capability-matrix": ["dense", "inter-studio:changed"],
+  "contribution-weave": [],
+  "provenance-peelback": [],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
@@ -53,7 +59,7 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
-        const expected = themeId === "classic" || !rejected.includes(id);
+        const expected = !_isRejectedFixture(rejected, themeId, id);
         assert.equal(
           rendered.ok,
           expected,
@@ -76,6 +82,17 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
+
+function _isRejectedFixture(
+  rejected: readonly string[],
+  themeId: (typeof THEME_IDS)[number],
+  id: string,
+): boolean {
+  return (
+    themeId !== "classic" &&
+    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
+  );
+}
 
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";

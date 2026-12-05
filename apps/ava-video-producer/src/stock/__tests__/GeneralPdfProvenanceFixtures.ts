@@ -14,10 +14,8 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-/** PDF grid and provenance preset identities under the checked campaign. */
-export type GeneralPdfProvenancePreset =
-  | "pdf-grid-reconstruction"
-  | "provenance-peelback";
+/** PDF grid preset identity for declared-slot tests. */
+export type GeneralPdfProvenancePreset = "pdf-grid-reconstruction";
 
 function _createProps<Id extends GeneralPdfProvenancePreset>(
   preset: Id,
@@ -37,8 +35,7 @@ function _createProps<Id extends GeneralPdfProvenancePreset>(
 }
 
 /**
- * Real preflight and drawing fixtures for `pdf-grid-reconstruction` and
- * `provenance-peelback` integration suites.
+ * Real preflight and drawing fixtures for the `pdf-grid-reconstruction` suite.
  */
 export const GeneralPdfProvenanceFixtures = {
   /** Resolves declared text slots for one preset and theme source. */

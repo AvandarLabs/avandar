@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getProvenanceTextSlots } from "./getProvenanceTextSlots/getProvenanceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ProvenancePeelback.fixtures";
 import {
   METADATA,
@@ -15,12 +13,9 @@ import {
 } from "./ProvenancePeelback.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const provenancePeelbackContract = {
+export const provenancePeelbackContract: StockContract<Input> = {
   id: "provenance-peelback",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getProvenanceTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -34,4 +29,4 @@ export const provenancePeelbackContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

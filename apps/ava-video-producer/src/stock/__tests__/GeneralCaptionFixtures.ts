@@ -17,7 +17,6 @@ import type {
 /** General caption preset identities under the checked campaign. */
 export type GeneralCaptionPreset =
   | "batch-release"
-  | "capability-matrix"
   | "feedback-refinement"
   | "workspace-capacity-extension";
 
@@ -81,20 +80,15 @@ export const GeneralCaptionFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : preset === "capability-matrix"
+        : preset === "feedback-refinement"
           ? createElement(
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : preset === "feedback-refinement"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
