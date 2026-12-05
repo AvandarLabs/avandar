@@ -15,6 +15,14 @@ type Props = {
   role: GraphicTextRole;
   fit?: TextFitHint;
   offset?: { x: number; y: number };
+  /** Authored SVG presentation to apply to the curated run. */
+  nativePresentation?: Pick<
+    SVGProps<SVGTextElement>,
+    "aria-label" | "opacity" | "xmlSpace"
+  > & {
+    /** Tracking in SVG viewBox pixels at this frame. */
+    letterSpacing?: number;
+  };
 };
 
 function _offsetSlot(
@@ -37,6 +45,7 @@ function _offsetSlot(
 type SlotOptions = Pick<Props, "children" | "role" | "fit"> & {
   tokens: ResolvedTypeStyle;
   item: string;
+  letterSpacingPx?: number;
 };
 
 function _getNativeTextSlot({
@@ -45,22 +54,25 @@ function _getNativeTextSlot({
   fit,
   tokens,
   item,
+  letterSpacingPx,
 }: Readonly<SlotOptions>): SingleLineTextSlot {
   const { x, y, fontSize, textAnchor } = children.props;
+  const sizePx = Number(fontSize);
   return getSingleLineSlotFromHint({
-    item: item,
+    item,
     tokenPath: `text.graphic.${role}`,
     role: {
       ...tokens,
       fontStyle: undefined,
-      letterSpacing: undefined,
+      letterSpacing:
+        letterSpacingPx === undefined ? undefined : letterSpacingPx / sizePx,
       textTransform: undefined,
       fontVariantNumeric: undefined,
       strokeWidth: undefined,
       alpha: 1,
     },
     text: getScalarTextFromChildren(children.props.children),
-    fontSize: Number(fontSize),
+    fontSize: sizePx,
     x: Number(x),
     y: Number(y),
     anchor:
@@ -69,12 +81,21 @@ function _getNativeTextSlot({
   });
 }
 
+function _getDataAttributes(props: SVGProps<SVGTextElement>) {
+  return Object.fromEntries(
+    Object.entries(props).filter(([key]) => {
+      return key.startsWith("data-");
+    }),
+  );
+}
+
 /** Measures a native SVG text element and preserves its Classic attributes. */
 export function MeasuredSvgText({
   children,
   role,
   fit,
   offset,
+  nativePresentation,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const tokens = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
@@ -84,6 +105,7 @@ export function MeasuredSvgText({
     fit,
     tokens,
     item: collector?.item ?? "stock-graphic",
+    letterSpacingPx: nativePresentation?.letterSpacing,
   });
   const measured = measureSlotForPaint({
     collector,
@@ -92,14 +114,9 @@ export function MeasuredSvgText({
   if (!measured || measured.profile === "classic") {
     return measured ? children : null;
   }
-  const dataAttributes = Object.fromEntries(
-    Object.entries(children.props).filter(([key]) => {
-      return key.startsWith("data-");
-    }),
-  );
   return (
     <GenericText
-      dataAttributes={dataAttributes}
+      dataAttributes={_getDataAttributes(children.props)}
       x={slot.x}
       y={slot.y}
       anchor={slot.anchor ?? "start"}
@@ -108,6 +125,9 @@ export function MeasuredSvgText({
       style={measured.style}
       run={measured.layout.lines[0]?.run}
       slotId={fit?.slotId}
+      ariaLabel={nativePresentation?.["aria-label"]}
+      opacity={nativePresentation?.opacity}
+      xmlSpace={nativePresentation?.xmlSpace}
     >
       {slot.text}
     </GenericText>

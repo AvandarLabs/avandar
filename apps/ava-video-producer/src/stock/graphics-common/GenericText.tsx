@@ -3,7 +3,7 @@ import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPrese
 import { getScalarTextFromChildren } from "./getScalarTextFromChildren";
 import type { TextRun, TextStyle } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
-import type { ReactNode } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 type Props = {
   x: number;
@@ -17,6 +17,9 @@ type Props = {
   run?: Readonly<TextRun>;
   slotId?: string;
   dataAttributes?: Record<`data-${string}`, unknown>;
+  ariaLabel?: string;
+  opacity?: SVGProps<SVGTextElement>["opacity"];
+  xmlSpace?: SVGProps<SVGTextElement>["xmlSpace"];
 };
 
 function _getPresentation({
@@ -55,7 +58,9 @@ export function GenericText(props: Readonly<Props>): ReactNode {
     <text
       {...props.dataAttributes}
       style={presentation.attributes}
-      aria-label={text}
+      aria-label={props.ariaLabel ?? text}
+      xmlSpace={props.xmlSpace}
+      opacity={props.opacity}
       data-text-slot={props.slotId}
       textAnchor="start"
       filter={filter}
