@@ -1,0 +1,55 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
+import { FitText } from "../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Input } from "./ExpiringLease.schema";
+import type { ReactNode } from "react";
+
+const UNIT = {
+  x: 86,
+  y: 151,
+  width: 400,
+  fontSize: 14 as const,
+  maxLines: 2,
+  breakLongWords: true,
+  normalizeWhitespace: true,
+} satisfies Pick<
+  Parameters<typeof FitText>[0],
+  | "x"
+  | "y"
+  | "width"
+  | "fontSize"
+  | "maxLines"
+  | "breakLongWords"
+  | "normalizeWhitespace"
+>;
+/** Draws the authored numeric lease lifetime and its fitted unit. */
+export function LeaseLifetime({
+  lifetime,
+}: Readonly<{ lifetime: Input["lifetime"] }>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const valueStyle = tokens.text.graphic.value;
+  return (
+    <g>
+      <MeasuredSvgText
+        role="value"
+        fit={{ slotId: "lifetime.value", fieldPath: ["lifetime", "value"] }}
+      >
+        <text
+          x={52}
+          y={151}
+          fontSize={valueStyle.fontSize}
+          fill={tokens.color.textMuted}
+          fontFamily={valueStyle.fontFamily}
+          fontWeight={valueStyle.fontWeight}
+        >
+          {lifetime.value}
+        </text>
+      </MeasuredSvgText>
+      <FitText
+        {...UNIT}
+        text={lifetime.unit}
+        fit={{ slotId: "lifetime.unit", fieldPath: ["lifetime", "unit"] }}
+      />
+    </g>
+  );
+}

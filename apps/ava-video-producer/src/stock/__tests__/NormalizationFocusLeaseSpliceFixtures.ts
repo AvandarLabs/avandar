@@ -16,7 +16,6 @@ import type {
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 type NormalizationFocusLeaseSplicePreset =
-  | "expiring-lease"
   | "pipeline-step-splice"
   | "chart-focus-edit";
 
@@ -112,20 +111,15 @@ export const NormalizationFocusLeaseSpliceFixtures = {
     frame = 150,
   ): string => {
     const graphic =
-      preset === "expiring-lease"
+      preset === "pipeline-step-splice"
         ? createElement(
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : preset === "pipeline-step-splice"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

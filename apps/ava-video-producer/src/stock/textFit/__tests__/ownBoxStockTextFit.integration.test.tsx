@@ -47,6 +47,7 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "convoy-route-detour": [],
   "retail-shelf-replenishment": [],
   "cell-normalization": [],
+  "expiring-lease": [],
 };
 
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
