@@ -1,8 +1,7 @@
 import { Motion } from "../../../motion";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { ChartText } from "../ChartText";
 import type { BarRaceFooterData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -10,44 +9,35 @@ type Props = BarRaceFooterData;
 
 /** Renders the bar race footer layer for BarRace. */
 export function BarRaceFooter(options: Readonly<Props>): ReactNode {
+  const periodTexts = [
+    getStockDisplayCopyFromDescriptor({
+      descriptor: LEGACY_DISPLAY_COPY["bar-race"].periodTransition,
+    }),
+    getStockDisplayCopyFromDescriptor({
+      descriptor: LEGACY_DISPLAY_COPY["bar-race"].periodFinal,
+    }),
+  ];
+  const period = Math.round(Motion.mix({ t: options.t, from: 1, to: 2 }));
   return (
     <>
-      <ChartText
-        role="data"
-        slot={getChartSlot(
-          options.textSlots,
-          "displayCopy.illustrativeValuesFixed0100Scale",
-        )}
-        fill={options.color.textMuted}
-      >
+      <Text role="data" x={64} y={580} fill={options.color.textMuted}>
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["bar-race"].illustrativeValuesFixed0100Scale,
         })}
-      </ChartText>
-      <ChartText
+      </Text>
+      <Text
         role="detail"
-        slot={getChartSlot(
-          options.textSlots,
-          Math.round(Motion.mix({ t: options.t, from: 1, to: 2 })) === 1
-            ? "displayCopy.periodTransition"
-            : "displayCopy.periodFinal",
-        )}
+        x={896}
+        y={580}
+        anchor="end"
+        fit={{
+          slotId: "displayCopy.period",
+          envelopeTexts: periodTexts,
+        }}
       >
-        {Math.round(
-          Motion.mix({
-            t: options.t,
-            from: 1,
-            to: 2,
-          }),
-        ) === 1
-          ? getStockDisplayCopyFromDescriptor({
-              descriptor: LEGACY_DISPLAY_COPY["bar-race"].periodTransition,
-            })
-          : getStockDisplayCopyFromDescriptor({
-              descriptor: LEGACY_DISPLAY_COPY["bar-race"].periodFinal,
-            })}
-      </ChartText>
+        {period === 1 ? periodTexts[0] : periodTexts[1]}
+      </Text>
     </>
   );
 }

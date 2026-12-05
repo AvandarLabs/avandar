@@ -1,6 +1,4 @@
-import { getBarRaceTextSlots } from "../../presets/BarRace/getBarRaceTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useChartTextSlots } from "../useChartTextSlots";
 import { BarGrid } from "./BarGrid";
 import { BarLegend } from "./BarLegend";
 import { BarRaceFooter } from "./BarRaceFooter";
@@ -12,7 +10,7 @@ import type { ReactNode } from "react";
 
 /** Renders BarRace within the authored stock graphics. */
 export function BarRace({ input, frame, accent }: Readonly<Props>): ReactNode {
-  const { atomic, textSlots } = useChartTextSlots(input, getBarRaceTextSlots);
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { color, stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -26,8 +24,8 @@ export function BarRace({ input, frame, accent }: Readonly<Props>): ReactNode {
   });
   return (
     <g>
-      <BarRaceHeading {...{ input, accent, textSlots }} />
-      <BarGrid {...{ color, alpha, sketch, hairline, textSlots }} />
+      <BarRaceHeading {...{ input, accent }} />
+      <BarGrid {...{ color, alpha, sketch, hairline }} />
       {bars.map((bar, i) => {
         return (
           <RacingBar
@@ -48,8 +46,8 @@ export function BarRace({ input, frame, accent }: Readonly<Props>): ReactNode {
           />
         );
       })}
-      <BarLegend {...{ input, accent, tokens, bars, textSlots }} />
-      <BarRaceFooter {...{ color, t, textSlots }} />
+      <BarLegend {...{ input, accent, tokens, bars }} />
+      <BarRaceFooter {...{ color, t }} />
     </g>
   );
 }

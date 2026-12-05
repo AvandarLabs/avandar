@@ -1,39 +1,54 @@
-import { getBarRaceRowSlots } from "../../presets/BarRace/getBarRaceTextSlots";
-import { getPosedChartTextSlot } from "../../presets/legacy/getChartTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ChartText } from "../ChartText";
+import { Text } from "../../graphics-common/Text";
+import { BAR_LABEL_SIZE } from "./BarRace.constants";
 import { BarShape } from "./BarShape";
 import { getBarLayoutFromPhase } from "./getBarLayoutFromPhase";
+import { useRacingBarValueFit } from "./useRacingBarValueFit";
 import type { RacingBarData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
 type Props = RacingBarData;
 /** Renders BarRace's bar, its label and its interpolated value. */
 export function RacingBar(props: Readonly<Props>): ReactNode {
+  const { bar, i } = props;
   const { value, y, barColor } = getBarLayoutFromPhase(props);
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const [labelSlot, valueSlot] = getBarRaceRowSlots({
-    bar: props.bar,
-    index: props.i,
-    theme,
+  const valueFit = useRacingBarValueFit({
+    bar,
+    i,
+    x: 220 + value * 6,
+    y: y + 29,
     value,
   });
   return (
     <g key={props.bar.label}>
       <g opacity={props.labelOpacity}>
-        <ChartText slot={getPosedChartTextSlot(labelSlot, 0, y)}>
+        <Text
+          x={177}
+          y={y + 29}
+          size={BAR_LABEL_SIZE}
+          anchor="end"
+          fit={{
+            slotId: `bars.${i}.label`,
+            fieldPath: ["bars", i, "label"],
+            width: 113,
+            classicReference: { fontId: "arial", fontSize: 23 },
+          }}
+        >
           {props.bar.label}
-        </ChartText>
+        </Text>
       </g>
       <BarShape {...props} value={value} y={y} barColor={barColor} />
       <g opacity={props.labelOpacity}>
-        <ChartText
-          role="code"
-          slot={getPosedChartTextSlot(valueSlot, 220 + value * 6, y)}
-          fill={barColor}
-        >
-          {Math.round(value)}
-        </ChartText>
+        {valueFit ? (
+          <Text
+            role="code"
+            x={220 + value * 6}
+            y={y + 29}
+            fill={barColor}
+            fit={valueFit}
+          >
+            {Math.round(value)}
+          </Text>
+        ) : null}
       </g>
     </g>
   );

@@ -1,4 +1,3 @@
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { BarRaceInput } from "../../presets/BarRace/BarRace.schema";
 import type { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
@@ -21,7 +20,6 @@ export type BarShapeData = {
 };
 /** Rendering data shared within BarRace. */
 export type BarLegendData = {
-  textSlots: readonly SingleLineTextSlot[];
   input: Props["input"];
   accent: Props["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -29,7 +27,6 @@ export type BarLegendData = {
 };
 /** Rendering data shared within BarRace. */
 export type BarGridData = {
-  textSlots: readonly SingleLineTextSlot[];
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   alpha: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["alpha"];
   sketch: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["sketch"];
@@ -37,13 +34,11 @@ export type BarGridData = {
 };
 /** Rendering data shared within BarRace. */
 export type BarRaceFooterData = {
-  textSlots: readonly SingleLineTextSlot[];
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   t: number;
 };
 /** Rendering data shared within BarRace. */
 export type BarRaceHeadingData = {
-  textSlots: readonly SingleLineTextSlot[];
   input: Props["input"];
   accent: Props["accent"];
 };

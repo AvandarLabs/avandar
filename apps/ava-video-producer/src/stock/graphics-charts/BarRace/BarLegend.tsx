@@ -1,6 +1,5 @@
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
-import { ChartText } from "../ChartText";
 import type { BarLegendData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -30,12 +29,9 @@ export function BarLegend(options: Readonly<Props>): ReactNode {
                         })
                   }
                 />
-                <ChartText
-                  role="choice"
-                  slot={getChartSlot(options.textSlots, `bars.${i}.legend`)}
-                >
+                <Text role="choice" x={86 + i * 216} y={552}>
                   {bar.label}
-                </ChartText>
+                </Text>
               </g>
             );
           })

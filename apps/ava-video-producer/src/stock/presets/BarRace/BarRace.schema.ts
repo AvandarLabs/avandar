@@ -25,35 +25,8 @@ function _refineBarRanks(
   });
 }
 
-/** Strict authored content within the fixed BarRace layout. */
-export const barRaceInputSchema = z
-  .strictObject({
-    bars: z
-      .array(
-        z.strictObject({
-          label: createLabelSchema({
-            maxLength: 12,
-            bounds: { fontSize: 23, width: 113 },
-          }),
-          start: z.number().min(0).max(100),
-          end: z.number().min(0).max(100),
-          from: z.number().int().min(0).max(3),
-          to: z.number().int().min(0).max(3),
-          color: contentColorSchema,
-        }),
-      )
-      .min(1)
-      .max(4),
-    heading: createLabelSchema({
-      maxLength: 52,
-      bounds: { fontSize: 29, width: 832 },
-    }),
-    showLegend: z.boolean(),
-  })
-  .superRefine(_refineBarRanks) satisfies z.ZodType;
-
 /** Content shape and limits without a font-specific width gate. */
-export const barRaceStructuralInputSchema = z
+export const barRaceInputSchema = z
   .strictObject({
     bars: z
       .array(
