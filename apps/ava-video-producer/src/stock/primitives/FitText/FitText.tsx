@@ -1,5 +1,7 @@
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
+import { usePaintMeasuredTextFit } from "../../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicFitText } from "./ClassicFitText";
@@ -9,7 +11,7 @@ import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 /** Data for Props. */
 type PropsResult = {
-  /** Local geometry for the collector measurement. Ignored while drawing. */
+  /** Slot identity and local geometry for fit checks. */
   fit?: TextFitHint;
   x: number;
   y: number;
@@ -35,6 +37,7 @@ type FitTextLayoutOptions = {
   props: Readonly<LayoutProps>;
   data: DataRole;
   collector: ReturnType<typeof useTextFitCollector>;
+  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
 };
 
 function _getFitTextSlot({
@@ -60,10 +63,13 @@ function _getFitTextSlot({
   });
 }
 
-function _checkHintedSlot(
+function _getCheckedLayout(
   slot: ReturnType<typeof getWrappedSlotFromHint>,
-): void {
-  const checked = getStockTextLayoutFromSlot(slot);
+  checksOwnBounds: boolean,
+) {
+  const checked = checksOwnBounds
+    ? getTextFitInsideOwnBounds(slot)
+    : getStockTextLayoutFromSlot(slot);
   if (!checked.ok) {
     const issue = checked.issues[0];
     throw new Error(
@@ -71,12 +77,14 @@ function _checkHintedSlot(
         `Text slot ${issue.item}/${issue.slotId}: ${issue.reason}`,
     );
   }
+  return checked.value;
 }
 
 function _getFitTextLayout({
   props,
   data,
   collector,
+  isPaintMeasured,
 }: Readonly<FitTextLayoutOptions>) {
   const { slotContext, fit } = props;
   if (
@@ -88,22 +96,22 @@ function _getFitTextLayout({
     return undefined;
   }
   const hintedSlot =
-    !collector && !slotContext && fit && !fit.skip
+    !collector && !slotContext && !fit?.skip && (fit || isPaintMeasured)
       ? _getFitTextSlot({ props, data, item: "stock-graphic" })
       : undefined;
   if (hintedSlot) {
-    _checkHintedSlot(hintedSlot);
+    const checkedLayout = _getCheckedLayout(
+      hintedSlot,
+      isPaintMeasured !== false,
+    );
+    if (isPaintMeasured !== false) {
+      return checkedLayout;
+    }
   }
-  const { text, x, y, width, fontSize, maxLines } = props;
   return getFittedStockTextLayout({
+    ...props,
     role: data,
     slotContext: slotContext ?? hintedSlot,
-    x,
-    y,
-    text,
-    width,
-    fontSize,
-    maxLines,
     anchor: props.anchor ?? "start",
     breakLongWords: props.breakLongWords ?? false,
     normalizeWhitespace: props.normalizeWhitespace ?? false,
@@ -120,7 +128,13 @@ function _getFitTextLayout({
 export function FitText({ color, ...layoutProps }: Readonly<Props>): ReactNode {
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const fitted = _getFitTextLayout({ props: layoutProps, data, collector });
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  const fitted = _getFitTextLayout({
+    props: layoutProps,
+    data,
+    collector,
+    isPaintMeasured,
+  });
   if (!fitted) {
     return null;
   }

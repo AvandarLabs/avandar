@@ -1,5 +1,7 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
+import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
 import { TextFitSlot } from "../textFit/TextFitSlot";
+import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
@@ -17,7 +19,7 @@ type Props = {
   width: number;
   alignment?: "cap" | "ink";
   slotContext?: SingleLineTextSlot;
-  /** Identity for the collector. The pill derives its own bounds. */
+  /** Text-slot identity. The pill derives its own bounds. */
   fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
 type CheckedSlotOptions = {
@@ -100,6 +102,18 @@ function _getReportedSlot({
   };
 }
 
+function _checkOwnBounds(slot: SingleLineTextSlot, fit: Props["fit"]): void {
+  measureSlotForPaint({
+    collector: undefined,
+    slot: _getReportedSlot({
+      slot,
+      fit,
+      text: slot.text,
+      item: "stock-graphic",
+    }),
+  });
+}
+
 /** A themed pill-shaped tag in the caller's colour and width. */
 export function Pill({
   color,
@@ -108,12 +122,21 @@ export function Pill({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  const { x, y, width, text, fit } = slotProps;
   const slot = _getPillSlot({ ...slotProps, theme, collector });
   const isCollecting = collector !== undefined && slotContext === undefined;
+  const checksOwnBounds =
+    !collector &&
+    !slotContext &&
+    isPaintMeasured !== false &&
+    (fit || isPaintMeasured);
+  if (checksOwnBounds) {
+    _checkOwnBounds(slot, fit);
+  }
   const checkedSlot = isCollecting
     ? undefined
     : _getCheckedSlot({ slot, context: slotContext });
-  const { x, y, width, text, fit } = slotProps;
   return (
     <g>
       <PillShape x={x} y={y} width={width} color={color} />
@@ -129,7 +152,7 @@ export function Pill({
         fill={color}
         anchor="middle"
         slotContext={checkedSlot}
-        fit={isCollecting ? { skip: true } : undefined}
+        fit={isCollecting || checksOwnBounds ? { skip: true } : undefined}
       >
         {text}
       </Text>

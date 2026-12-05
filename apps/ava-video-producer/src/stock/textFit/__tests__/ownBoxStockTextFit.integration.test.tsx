@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { renderToStaticMarkup } from "react-dom/server";
-import classicTheme from "../../../../themes/classic.theme.json";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { getScopedVideoThemeSource } from "../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../../registry/stockContracts";
-import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import {
   DEFAULT_TEXT_FIT_FRAMES,
   getRenderedTextFitReport,
 } from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import {
+  assertPublishedIssue,
+  createGraphicTextPatch,
+  createLargeTypePatch,
+  createOneBarRequest,
+  drawStock,
+  getClassicStressPatches,
+  getClassicWidthChecks,
+  getSourceWithThemePatch,
+} from "./ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type {
   StockPresetId,
@@ -76,7 +81,7 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
           assert.notEqual(published.filmFontSignature, "");
           DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
             assert.doesNotThrow(() => {
-              return _drawStock(request, source, frame);
+              return drawStock(request, source, frame);
             });
           });
         }
@@ -98,9 +103,9 @@ function _isRejectedFixture(
 
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
-  const outerSource = _withThemePatch(
+  const outerSource = getSourceWithThemePatch(
     "figtree-studio",
-    _createGraphicTextPatch({ value: { size: "103" } }),
+    createGraphicTextPatch({ value: { size: "103" } }),
   );
   const request = { preset, schemaVersion: 1 } as const;
   const report = getRenderedTextFitReport({
@@ -116,9 +121,78 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     }),
   );
   assert.throws(() => {
-    return _drawStock(request, outerSource, 40);
+    return drawStock(request, outerSource, 40);
   }, /parcels\.0\.ordinal.*overflow/);
 });
+
+test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
+  const preset = "aid-cargo-mode-handoff";
+  const input = stockContracts[preset].defaultInput;
+  const parcels = input.parcels.map((parcel, index) => {
+    return index === 0 ? { ...parcel, label: "W".repeat(26) } : parcel;
+  });
+  _assertCanvasOverflow(
+    { preset, input: { ...input, parcels } },
+    "parcels.0.label",
+    createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
+  );
+});
+
+test("Community Coordination rejects canvas overflow in the scenario caption", () => {
+  const preset = "community-coordination-table";
+  const input = stockContracts[preset].defaultInput;
+  _assertCanvasOverflow(
+    { preset, input: { ...input, scenarioCaption: "W".repeat(54) } },
+    "scenarioCaption",
+    createGraphicTextPatch({ data: { lineHeight: 3, letterSpacing: 0.6 } }),
+  );
+});
+
+test("Decision Fork rejects canvas overflow in the selection label", () => {
+  const preset = "decision-fork";
+  const input = stockContracts[preset].defaultInput;
+  _assertCanvasOverflow(
+    { preset, input: { ...input, scenarioLabel: "A", selectionLabel: "g" } },
+    "selectionLabel",
+    createGraphicTextPatch({ secondary: { size: "220px" } }),
+  );
+});
+
+function _assertCanvasOverflow(
+  request: StockRequest,
+  field: string,
+  patch: VideoThemePatch,
+): void {
+  const frame = 150;
+  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [frame],
+  });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some(({ slotId, fieldPath, reason }) => {
+      return (
+        slotId === field &&
+        fieldPath.join(".") === field &&
+        reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(
+    () => {
+      return drawStock(request, outerSource, frame);
+    },
+    (error) => {
+      return (
+        error instanceof Error &&
+        error.message.includes(`/${field}: height-overflow`)
+      );
+    },
+  );
+}
 
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
@@ -155,15 +229,15 @@ test("Classic network details retain the original 170-unit width gate", () => {
 });
 
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
-  const outerSource = _withThemePatch(
+  const outerSource = getSourceWithThemePatch(
     "classic",
-    _createGraphicTextPatch({
+    createGraphicTextPatch({
       body: { size: "12px" },
       label: { size: "12px" },
       figure: { family: "$atomic.fontFamily.courier" },
     }),
   );
-  _getClassicWidthChecks().forEach(({ request, slotId }) => {
+  getClassicWidthChecks().forEach(({ request, slotId }) => {
     const report = getRenderedTextFitReport({
       request,
       outerSource,
@@ -178,63 +252,6 @@ test("Classic chart and network width gates keep their authored Arial references
   });
 });
 
-function _getClassicWidthChecks(): ReadonlyArray<{
-  request: StockRequest;
-  slotId: string;
-}> {
-  const metric = stockContracts["metric-counter"].defaultInput;
-  const network = stockContracts["network-graph"].defaultInput;
-  const nodes = network.nodes.map((node, index) => {
-    return index === 0 ? { ...node, label: "W".repeat(9) } : node;
-  });
-  return [
-    {
-      request: { preset: "network-graph", input: { ...network, nodes } },
-      slotId: "nodes.0.label",
-    },
-    {
-      request: {
-        preset: "metric-counter",
-        input: { ...metric, label: "W".repeat(33) },
-      },
-      slotId: "label",
-    },
-    {
-      request: {
-        preset: "metric-counter",
-        input: { ...metric, value: 999999, unit: "WWW" },
-      },
-      slotId: "value",
-    },
-  ];
-}
-
-function _withThemePatch(
-  themeId: (typeof THEME_IDS)[number],
-  patch: VideoThemePatch,
-) {
-  const snapshot = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId,
-  });
-  return getScopedVideoThemeSource({
-    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
-    inner: { patches: [patch] },
-  });
-}
-
-function _drawStock(
-  request: StockRequest,
-  source: ReturnType<typeof getScopedVideoThemeSource>,
-  frame: number,
-): string {
-  return renderToStaticMarkup(
-    <VideoThemeProvider source={source} element="none">
-      <StockGraphic {...request} frame={frame} />
-    </VideoThemeProvider>,
-  );
-}
-
 const STRESSED_CLASSIC_PRESETS = [
   "metric-counter",
   "network-graph",
@@ -242,37 +259,35 @@ const STRESSED_CLASSIC_PRESETS = [
   "code-focus",
 ] as const;
 
-function _getClassicStressPatches(): Array<[string, VideoThemePatch]> {
-  const graphic = Object.fromEntries(
-    Object.keys(classicTheme.other.video.semantic.text.graphic).map((role) => {
-      return [role, { lineHeight: 3 }];
-    }),
-  );
-  const fontSizes = Object.fromEntries(
-    Object.entries(classicTheme.fontSizes).map(([step, size]) => {
-      return [step, `${Math.round(Number.parseFloat(size) * 1.5)}px`];
-    }),
-  );
-  return [
-    ["tall lines", _createGraphicTextPatch(graphic)],
-    ["large type", { fontSizes }],
-  ];
-}
-
-function _createGraphicTextPatch(
-  graphic: Readonly<Record<string, unknown>>,
-): VideoThemePatch {
-  return { other: { video: { semantic: { text: { graphic } } } } };
-}
+(["figtree-studio", "inter-studio"] as const).forEach((themeId) => {
+  test(`Aid Cargo admits the translated parcel ordinal under ${themeId} large type`, () => {
+    const request = { preset: "aid-cargo-mode-handoff" } as const;
+    const frame = 150;
+    const outerSource = getSourceWithThemePatch(
+      themeId,
+      createLargeTypePatch(),
+    );
+    const report = getRenderedTextFitReport({
+      request,
+      outerSource,
+      frames: [frame],
+    });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    assert.match(
+      drawStock(request, outerSource, frame),
+      /data-text-slot="parcels\.0\.ordinal"/u,
+    );
+  });
+});
 
 STRESSED_CLASSIC_PRESETS.forEach((preset) => {
   test(`Classic ${preset} admits its default under typography stress`, () => {
     const request = { preset };
-    _getClassicStressPatches().forEach(([stress, patch]) => {
-      const outerSource = _withThemePatch("classic", patch);
+    getClassicStressPatches().forEach(([stress, patch]) => {
+      const outerSource = getSourceWithThemePatch("classic", patch);
       const report = getRenderedTextFitReport({ request, outerSource });
       assert.doesNotThrow(() => {
-        return _drawStock(request, outerSource, 150);
+        return drawStock(request, outerSource, 150);
       }, stress);
       assert.equal(
         report.ok,
@@ -283,21 +298,9 @@ STRESSED_CLASSIC_PRESETS.forEach((preset) => {
   });
 });
 
-function _oneBarRequest(): StockRequest {
-  const input = stockContracts["bar-race"].defaultInput;
-  return {
-    preset: "bar-race",
-    input: {
-      ...input,
-      bars: [{ ...input.bars[0], start: 100, end: 100, from: 0, to: 0 }],
-      showLegend: false,
-    },
-  };
-}
-
 test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => {
-  const request = _oneBarRequest();
-  const outerSource = _withThemePatch("classic", {
+  const request = createOneBarRequest();
+  const outerSource = getSourceWithThemePatch("classic", {
     other: {
       video: {
         semantic: {
@@ -310,7 +313,7 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
       },
     },
   });
-  const markup = _drawStock(request, outerSource, 24);
+  const markup = drawStock(request, outerSource, 24);
   const value = markup.match(
     /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u,
   )?.[0];
@@ -323,8 +326,8 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
 });
 
 test("curated Bar Race checks value positions between the default sample frames", () => {
-  const request = _oneBarRequest();
-  const outerSource = _withThemePatch("figtree-studio", {
+  const request = createOneBarRequest();
+  const outerSource = getSourceWithThemePatch("figtree-studio", {
     other: {
       video: {
         semantic: {
@@ -339,7 +342,7 @@ test("curated Bar Race checks value positions between the default sample frames"
     },
   });
   assert.throws(() => {
-    return _drawStock(request, outerSource, 14);
+    return drawStock(request, outerSource, 14);
   }, /bars\.0\.value: word-overflow/u);
   const report = getRenderedTextFitReport({ request, outerSource });
   assert.ok(
@@ -366,34 +369,19 @@ test("capability legend overflow fails preflight and direct drawing", () => {
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "figtree-studio",
-    patches: [_createGraphicTextPatch(graphicText)],
+    patches: [createGraphicTextPatch(graphicText)],
   });
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
     overrideIds: [],
   });
-  _assertPublishedIssue(
+  assertPublishedIssue(
     request,
     theme,
     "stateLabels.unknown",
     "height-overflow",
   );
   assert.throws(() => {
-    return _drawStock(request, source, 150);
+    return drawStock(request, source, 150);
   }, /stateLabels\.unknown.*height-overflow/u);
 });
-
-function _assertPublishedIssue(
-  request: StockRequest,
-  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
-  slotId: string,
-  reason: string,
-): void {
-  const report = getStockRequestTextFitReport({ request, theme });
-  assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === slotId && issue.reason === reason;
-    }),
-    JSON.stringify(report.issues),
-  );
-}
