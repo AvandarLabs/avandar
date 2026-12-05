@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ClassroomDayPresence.fixtures";
 import {
   METADATA,
@@ -8,11 +7,10 @@ import {
   bindingExamples,
 } from "./ClassroomDayPresence.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./ClassroomDayPresence.schema";
-import { getClassroomDayPresenceTextSlots } from "./getClassroomDayPresenceTextSlots/getClassroomDayPresenceTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ClassroomDayPresence.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const classroomDayPresenceContract = {
+export const classroomDayPresenceContract: StockContract<Input> = {
   id: "classroom-day-presence",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,10 +23,7 @@ export const classroomDayPresenceContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getClassroomDayPresenceTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};
