@@ -1,4 +1,3 @@
-import { getEventBusEndpointPosition } from "../../presets/EventBus/getEventBusEndpointLayout";
 import { ProducerConnection } from "./ProducerConnection";
 import { ProducerOrdinal } from "./ProducerOrdinal";
 import type { BusProducerData } from "./EventBus.types";
@@ -15,7 +14,8 @@ export function BusProducer({
   name,
   i,
 }: Readonly<Props>): ReactNode {
-  const { x, center } = getEventBusEndpointPosition(i);
+  const x = 160 + i * 260;
+  const center = x + 60;
   const to = { x: center, y: 277 };
   const from = { x: center, y: 193 };
   return (
