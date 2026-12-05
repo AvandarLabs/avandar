@@ -3,8 +3,125 @@ import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SentinelVideoTheme } from "../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { StockGraphic } from "../../StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DECISION_FORK_DENSE_INPUT } from "./DecisionFork.fixtures";
+import type { StockRequest } from "../../contracts/StockContract.types";
+
+const SENTINEL_REQUEST = {
+  preset: "decision-fork",
+  schemaVersion: 1,
+  input: {
+    prompt: "Where should this request run?",
+    branches: [
+      { id: "local", condition: "Data available locally", outcome: "Device" },
+      { id: "remote", condition: "Source can compute", outcome: "Source" },
+      { id: "cloud", condition: "Remote capacity needed", outcome: "Cloud" },
+    ],
+    selectedBranchId: "local",
+    scenarioLabel: "Illustrative placement choice",
+    selectionLabel: "Local execution in this example",
+    showUnchosenOutcomes: true,
+  },
+} satisfies StockRequest;
+
+function _drawThemedRequest(
+  request: StockRequest,
+  theme: ReturnType<typeof VideoThemeSnapshots.fromLibrary>,
+): string {
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame: 150 }),
+    }),
+  );
+}
+
+function _assertCuratedConditionOverflows(): void {
+  const figtree = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { choice: { size: "24px" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const { input } = SENTINEL_REQUEST;
+  const curatedRequest = {
+    ...SENTINEL_REQUEST,
+    input: {
+      ...input,
+      branches: [
+        { ...input.branches[0], condition: "A" },
+        { ...input.branches[1], condition: "B" },
+        { ...input.branches[2], condition: "W".repeat(24) },
+      ],
+    },
+  };
+  const curatedReport = getRenderedTextFitReport({
+    request: curatedRequest,
+    theme: figtree,
+    frames: [150],
+  });
+  assert.equal(curatedReport.ok, false);
+  assert.ok(
+    curatedReport.issues.some(({ slotId, reason }) => {
+      return slotId === "branches.2.condition" && reason === "line-overflow";
+    }),
+    JSON.stringify(curatedReport.issues),
+  );
+  assert.throws(() => {
+    return _drawThemedRequest(curatedRequest, figtree);
+  }, /branches\.2\.condition: line-overflow/u);
+}
+
+test("Classic keeps the sentinel condition lines while Figtree checks the condition card", () => {
+  _assertCuratedConditionOverflows();
+  const classic = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [SentinelVideoTheme.SENTINEL_THEME],
+  });
+  const classicReport = getRenderedTextFitReport({
+    request: SENTINEL_REQUEST,
+    theme: classic,
+    frames: [150],
+  });
+  assert.equal(classicReport.ok, true, JSON.stringify(classicReport.issues));
+  const markup = _drawThemedRequest(SENTINEL_REQUEST, classic);
+  const condition =
+    markup.match(/<g aria-label="Remote capacity needed">(.*?)<\/g>/u)?.[1] ??
+    "";
+  const lines = [
+    ...condition.matchAll(
+      /<text\b[^>]*\by="(\d+)"[^>]*font-size="41"[^>]*>([^<]*)<\/text>/gu,
+    ),
+  ];
+  assert.deepEqual(
+    lines.map(([, y, text]) => {
+      return [Number(y), text];
+    }),
+    [
+      [321, "Remote "],
+      [366, "capacity "],
+      [411, "needed"],
+    ],
+  );
+});
 
 test("the SVG shows the authored selected outcome without default-only content", () => {
   const input = structuredClone(DECISION_FORK_DENSE_INPUT);

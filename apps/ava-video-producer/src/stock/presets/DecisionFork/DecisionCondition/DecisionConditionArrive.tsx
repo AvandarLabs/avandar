@@ -45,6 +45,8 @@ export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
         fit={{
           slotId: `branches.${options.index}.condition`,
           fieldPath: ["branches", options.index, "condition"],
+          // Classic condition admission follows the wrapper's line breaks.
+          classicValidation: { policy: "unbounded" },
           bounds: {
             x: box.x + inset,
             y: box.y + inset,
