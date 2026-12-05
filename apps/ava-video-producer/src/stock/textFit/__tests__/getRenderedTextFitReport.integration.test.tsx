@@ -12,14 +12,12 @@ import type {
 import type { TextFitReport } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 const RENDER_DRIVEN_PRESETS = [
-  "event-bus",
   "data-pipeline",
   "packet-stream",
   "schema-mapping",
   "source-merge",
   "node-traversal",
   "radial-network",
-  "bar-race",
   "line-trace",
   "orbital-system",
 ] as const satisfies readonly StockPresetId[];

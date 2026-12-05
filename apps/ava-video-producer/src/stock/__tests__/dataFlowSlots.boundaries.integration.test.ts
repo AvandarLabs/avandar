@@ -17,7 +17,6 @@ import {
     ["data-pipeline", "W", 8, "stages.0.label"],
     ["schema-mapping", "W", 12, "sourceLabel"],
     ["packet-stream", "Ŵ", 10, "lanes.0.label"],
-    ["event-bus", "W", 6, "producers.0"],
   ] as const
 ).forEach(([preset, character, count, slotId]) => {
   test(`${preset} accepts narrower real ink beyond classic limits and rejects a wider face`, () => {
@@ -56,7 +55,6 @@ import {
     ["data-pipeline", "cardTitle", "stages.0.label"],
     ["schema-mapping", "panelTitle", "sourceLabel"],
     ["packet-stream", "field", "lanes.0.label"],
-    ["event-bus", "itemLabel", "producers.0"],
   ] as const
 ).forEach(([preset, role, slotId]) => {
   test(`${preset} scoped role changes fail with the same preflight and drawing identity`, () => {

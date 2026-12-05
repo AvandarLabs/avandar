@@ -227,7 +227,7 @@ test("masked words reject content wider than the fixed authored masks", () => {
   }, /words/);
 });
 
-test("wide authored labels fail before overflowing fixed node and bar slots", () => {
+test("wide authored labels fail before overflowing fixed node slots", () => {
   const graph = stockContracts["network-graph"].defaultInput;
   assert.throws(() => {
     return parseStockInput({
@@ -241,11 +241,14 @@ test("wide authored labels fail before overflowing fixed node and bar slots", ()
       },
     });
   }, /nodes.0.label/);
+});
+
+test("wide authored labels fail before overflowing fixed bar slots", () => {
   const bars = stockContracts["bar-race"].defaultInput;
   assert.throws(() => {
-    return parseStockInput({
+    return LegacyRenderHarness.render({
       preset: "bar-race",
-      rawInput: {
+      input: {
         ...bars,
         bars: [
           { ...bars.bars[0], label: "W".repeat(12) },
@@ -255,9 +258,9 @@ test("wide authored labels fail before overflowing fixed node and bar slots", ()
     });
   }, /bars.0.label/);
   assert.doesNotThrow(() => {
-    return parseStockInput({
+    return LegacyRenderHarness.render({
       preset: "bar-race",
-      rawInput: {
+      input: {
         ...bars,
         bars: [{ ...bars.bars[0], label: "WWWW" }, ...bars.bars.slice(1)],
       },

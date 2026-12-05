@@ -1,10 +1,6 @@
 import { Text } from "../../graphics-common/Text";
-import {
-  getTerminalResponseSlot,
-  getTerminalResponseRectangle,
-} from "../../presets/TerminalType/getTerminalTypeTextSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RESPONSE_AT, RESPONSE_SIZE } from "./TerminalType.constants";
+import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as TerminalProps } from "./TerminalType.types";
 import type { ReactNode } from "react";
 
@@ -19,36 +15,40 @@ type Props = {
 };
 
 /** Renders the terminal response layer for TerminalType. */
-export function TerminalResponse({
-  input,
-  motion,
-  frame,
-  shapes,
-  corner,
-  accent,
-  atomic,
-}: Readonly<Props>): ReactNode {
-  const slot = getTerminalResponseSlot({
-    text: input.response,
-    theme: GraphicThemeHooks.useGraphicTheme(),
-  });
+export function TerminalResponse(props: Readonly<Props>): ReactNode {
+  const responseBox = { x: 96, y: 429, width: 768, height: 55 };
   return (
-    <g opacity={motion.ramp(frame, RESPONSE_AT, motion.sheet)}>
+    <g
+      opacity={props.motion.ramp(props.frame, RESPONSE_AT, props.motion.sheet)}
+    >
       <rect
-        {...getTerminalResponseRectangle()}
-        rx={shapes.corner(corner.cell)}
-        fill={accent}
-        fillOpacity={shapes.wash(atomic.opacity["6"])}
+        {...responseBox}
+        rx={props.shapes.corner(props.corner.cell)}
+        fill={props.accent}
+        fillOpacity={props.shapes.wash(props.atomic.opacity["6"])}
       />
       <Text
-        slotContext={slot}
         role="field"
-        x={slot.x}
-        y={slot.y}
+        x={114}
+        y={463}
         size={RESPONSE_SIZE}
-        fill={accent}
+        fill={props.accent}
+        fit={{
+          slotId: "response",
+          fieldPath: ["response"],
+          width: 732,
+          container: {
+            left: responseBox.x,
+            top: responseBox.y,
+            width: responseBox.width,
+            height: responseBox.height,
+            radius: props.shapes.corner(props.corner.cell),
+            stroke: 0,
+          },
+          classicReference: { fontId: "courier", fontSize: 20, width: 732 },
+        }}
       >
-        {input.response}
+        {props.input.response}
       </Text>
     </g>
   );

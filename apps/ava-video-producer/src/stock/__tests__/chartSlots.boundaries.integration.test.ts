@@ -4,10 +4,7 @@ import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
-import {
-  barRaceInputSchema,
-  barRaceStructuralInputSchema,
-} from "../presets/BarRace/BarRace.schema";
+import { barRaceInputSchema } from "../presets/BarRace/BarRace.schema";
 import { stockContracts } from "../registry/stockContracts";
 import {
   CHART_PRESETS,
@@ -21,7 +18,7 @@ import {
     { name: "duplicate", ranks: [0, 0] },
     { name: "outside the authored collection", ranks: [0, 2] },
   ].forEach(({ name, ranks }) => {
-    test(`both BarRace schemas report exact ${name} ${field} rank issues`, () => {
+    test(`BarRace schema reports exact ${name} ${field} rank issues`, () => {
       const input = {
         ...stockContracts["bar-race"].defaultInput,
         bars: stockContracts["bar-race"].defaultInput.bars
@@ -35,24 +32,22 @@ import {
             };
           }),
       };
-      [barRaceInputSchema, barRaceStructuralInputSchema].forEach((schema) => {
-        const result = schema.safeParse(input);
-        assert.equal(result.success, false);
-        if (!result.success) {
-          assert.deepEqual(result.error.issues, [
-            {
-              code: "custom",
-              path: ["bars"],
-              message: "Each period needs one distinct rank per authored bar.",
-            },
-          ]);
-        }
-      });
+      const result = barRaceInputSchema.safeParse(input);
+      assert.equal(result.success, false);
+      if (!result.success) {
+        assert.deepEqual(result.error.issues, [
+          {
+            code: "custom",
+            path: ["bars"],
+            message: "Each period needs one distinct rank per authored bar.",
+          },
+        ]);
+      }
     });
   });
 });
 
-test("both BarRace schemas accept complete two-bar rank permutations", () => {
+test("BarRace schema accepts complete two-bar rank permutations", () => {
   const input = {
     ...stockContracts["bar-race"].defaultInput,
     bars: stockContracts["bar-race"].defaultInput.bars
@@ -62,7 +57,6 @@ test("both BarRace schemas accept complete two-bar rank permutations", () => {
       }),
   };
   assert.deepEqual(barRaceInputSchema.parse(input), input);
-  assert.deepEqual(barRaceStructuralInputSchema.parse(input), input);
 });
 
 CHART_PRESETS.forEach((preset) => {
@@ -109,6 +103,8 @@ CHART_PRESETS.forEach((preset) => {
       return renderChart(preset, rawInput, source);
     }, /unsupported-sequence/);
   });
+});
+CHART_PRESETS.forEach((preset) => {
   test(`${preset} keeps unsupported rough geometry and narrow line height failures explicit`, () => {
     const rough = getScopedVideoThemeSource({
       outer: getChartSource(),
@@ -145,7 +141,7 @@ CHART_PRESETS.forEach((preset) => {
     );
   });
 });
-(["bar-race", "line-trace"] as const).forEach((preset) => {
+CHART_PRESETS.forEach((preset) => {
   test(`${preset} generic parser enters structural shape before actual font width`, () => {
     const input = {
       ...stockContracts[preset].defaultInput,

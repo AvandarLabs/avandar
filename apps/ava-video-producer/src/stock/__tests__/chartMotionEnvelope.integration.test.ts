@@ -5,7 +5,6 @@ import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
 import { getChartCounterRange } from "../presets/legacy/getChartCounterRange";
 import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
 import {
@@ -55,25 +54,6 @@ function _bounds(texts: readonly string[], slot: SingleLineTextSlot) {
     }),
   );
 }
-test("bar producer bounds both overlapping ramps using all interval products", () => {
-  const theme = _overshoot();
-  const bar = {
-    ...stockContracts["bar-race"].defaultInput.bars[0],
-    start: 20,
-    end: 80,
-  };
-  const slot = getBarRaceRowSlots({ bar, index: 0, theme })[1];
-  assert.ok(slot.envelopeTexts);
-  const range = getChartCounterRange({ theme, from: 20, to: 80, isBar: true });
-  assert.deepEqual(range, {
-    minimum: -140,
-    maximum: 280,
-    hasNegativeZero: true,
-  });
-  const expected = getCounterEnvelopeTexts({ ...range, slot });
-  assert.ok(expected);
-  assert.deepEqual(_bounds(slot.envelopeTexts, slot), _bounds(expected, slot));
-});
 test("signed bounded DP matches exhaustive formatted intervals including locale negative zero", () => {
   const theme = _overshoot();
   const input = {
@@ -155,9 +135,6 @@ test("valid schema extremes stay within the derived seven-digit range guard", ()
         isBar: true,
       });
       assert.ok(Math.max(-interval.minimum, interval.maximum) <= 600);
-      assert.doesNotThrow(() => {
-        return getBarRaceRowSlots({ bar, index: 0, theme });
-      });
     });
   });
 });

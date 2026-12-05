@@ -38,6 +38,9 @@ PRESETS.forEach((preset) => {
       });
     });
   });
+});
+
+PRESETS.forEach((preset) => {
   test(`${preset} rejects partial, extra and overlength content before slot production`, () => {
     const capability = stockContracts[preset].textLayout;
     assert.ok(capability);
@@ -87,7 +90,7 @@ test("every explicit classic fixture preserves its complete inventory and indepe
   });
 });
 
-test("all seventeen migrated classic budgets retain exact frozen fonts, sizes and widths", () => {
+test("all fourteen declared classic budgets retain exact frozen fonts, sizes and widths", () => {
   const rows: Array<{
     preset: string;
     paths: string[];
@@ -107,39 +110,51 @@ test("all seventeen migrated classic budgets retain exact frozen fonts, sizes an
     snapshot: undefined,
     overrideIds: [],
   });
-  let checked = 0;
-  for (const preset of PRESETS) {
+  const checked = PRESETS.flatMap((preset) => {
     const report = _report(preset, stockContracts[preset].defaultInput, source);
-    for (const row of rows.filter((candidate) => {
-      return candidate.preset === preset;
-    })) {
-      const matching = Object.values(report.layouts).filter(({ slot }) => {
-        return (
-          slot.policy === "single-line" &&
-          slot.classicReference !== undefined &&
-          row.paths.includes(
-            slot.fieldPath
-              .map((part) => {
-                return typeof part === "number" ? "*" : part;
-              })
-              .join("."),
-          )
-        );
-      });
-      assert.ok(matching.length > 0, `${preset}/${row.paths.join(",")}`);
-      for (const { slot } of matching) {
-        assert.equal(slot.policy, "single-line");
-        if (slot.policy !== "single-line") {
-          continue;
-        }
-        assert.deepEqual(slot.classicReference, {
-          fontId: row.mono ? "courier" : "arial",
-          fontSize: row.fontSize,
-        });
-        assert.equal(slot.width, row.width);
-      }
-      checked += 1;
-    }
-  }
-  assert.equal(checked, 17);
+    const candidates = rows.filter((row) => {
+      return row.preset === preset;
+    });
+    candidates.forEach((row) => {
+      _assertBudgetRow(report, row);
+    });
+    return candidates;
+  });
+  assert.equal(checked.length, 14);
 });
+
+function _assertBudgetRow(
+  report: ReturnType<typeof _report>,
+  row: Readonly<{
+    preset: string;
+    paths: string[];
+    fontSize: number;
+    mono: boolean;
+    width: number;
+  }>,
+): void {
+  const matching = Object.values(report.layouts).filter(({ slot }) => {
+    return (
+      slot.policy === "single-line" &&
+      slot.classicReference !== undefined &&
+      row.paths.includes(
+        slot.fieldPath
+          .map((part) => {
+            return typeof part === "number" ? "*" : part;
+          })
+          .join("."),
+      )
+    );
+  });
+  assert.ok(matching.length > 0, `${row.preset}/${row.paths.join(",")}`);
+  matching.forEach(({ slot }) => {
+    assert.equal(slot.policy, "single-line");
+    if (slot.policy === "single-line") {
+      assert.deepEqual(slot.classicReference, {
+        fontId: row.mono ? "courier" : "arial",
+        fontSize: row.fontSize,
+      });
+      assert.equal(slot.width, row.width);
+    }
+  });
+}

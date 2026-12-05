@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -13,11 +12,7 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Complete code-family inventories, tested against every shipped fixture. */
-export const CODE_PRESETS = [
-  "code-focus",
-  "terminal-type",
-  "scan-lines",
-] as const;
+export const CODE_PRESETS = ["scan-lines"] as const;
 /** Curated fixtures declare the admitted line height for every actual role. */
 export function getCodeSource(
   font = "figtreeStudio",
@@ -90,24 +85,11 @@ export function renderCode(
   frame = 150,
 ): string {
   const theme = makeResolvedVideoThemeFromSource(source);
-  const graphic =
-    preset === "code-focus"
-      ? createElement(StockGraphic, {
-          preset,
-          input: parseStockInput({ preset, rawInput: input, theme }),
-          frame,
-        })
-      : preset === "terminal-type"
-        ? createElement(StockGraphic, {
-            preset,
-            input: parseStockInput({ preset, rawInput: input, theme }),
-            frame,
-          })
-        : createElement(StockGraphic, {
-            preset,
-            input: parseStockInput({ preset, rawInput: input, theme }),
-            frame,
-          });
+  const graphic = createElement(StockGraphic, {
+    preset,
+    input: parseStockInput({ preset, rawInput: input, theme }),
+    frame,
+  });
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -115,33 +97,6 @@ export function renderCode(
       children: graphic,
     }),
   );
-}
-
-function _getCodeFocusExpectedIds(rawInput: unknown): readonly string[] {
-  const input = parseStockInput({ preset: "code-focus", rawInput });
-  return [
-    "displayCopy.codeFocus",
-    "displayCopy.exampleCode",
-    "title",
-    ...input.lines.flatMap((_, index) => {
-      return [`lines.${index}.gutter`, `lines.${index}`];
-    }),
-    "footer",
-  ];
-}
-
-function _getTerminalTypeExpectedIds(rawInput: unknown): readonly string[] {
-  const input = parseStockInput({ preset: "terminal-type", rawInput });
-  return [
-    "displayCopy.terminalType",
-    "title",
-    "prompt.symbol",
-    "command",
-    ...input.steps.flatMap((_, index) => {
-      return [`steps.${index}.text`, `steps.${index}.detail`];
-    }),
-    "response",
-  ];
 }
 
 function _getScanLinesExpectedIds(rawInput: unknown): readonly string[] {
@@ -159,18 +114,8 @@ function _getScanLinesExpectedIds(rawInput: unknown): readonly string[] {
 
 /** Expected identities expose jointly omitted preflight/SVG copy. */
 export function getCodeExpectedIds(
-  preset: (typeof CODE_PRESETS)[number],
+  _preset: (typeof CODE_PRESETS)[number],
   rawInput: unknown,
 ): readonly string[] {
-  return match(preset)
-    .with("code-focus", () => {
-      return _getCodeFocusExpectedIds(rawInput);
-    })
-    .with("terminal-type", () => {
-      return _getTerminalTypeExpectedIds(rawInput);
-    })
-    .with("scan-lines", () => {
-      return _getScanLinesExpectedIds(rawInput);
-    })
-    .exhaustive();
+  return _getScanLinesExpectedIds(rawInput);
 }

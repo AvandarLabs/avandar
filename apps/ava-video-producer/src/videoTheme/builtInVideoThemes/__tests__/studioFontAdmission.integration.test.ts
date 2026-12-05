@@ -248,7 +248,6 @@ test("studio themes preserve admitted measured faces across nested override scop
 });
 
 const KNOWN_SVG_OVERLAP_PRESETS = new Set([
-  "argument-bridge",
   "component-material-return",
   "compute-capacity-consolidation",
   "contact-window-overlap",

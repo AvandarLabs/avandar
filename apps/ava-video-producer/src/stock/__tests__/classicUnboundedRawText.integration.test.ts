@@ -76,9 +76,6 @@ function _makeLargeRoleTheme(
 }
 
 const REPRESENTATIVE_GENERIC_PRESETS = [
-  "code-focus",
-  "bar-race",
-  "event-bus",
   "schema-mapping",
   "packet-stream",
   "scan-lines",
@@ -131,33 +128,4 @@ test("generic mode rejects the same oversized role edits across representative p
     });
     assert.equal(report.ok, false, `${id} must reject oversized generic roles`);
   });
-});
-
-test("historical classicReference slots still enforce frozen width limits in Classic", () => {
-  const classicLarge = _makeLargeRoleTheme();
-  const capability = stockContracts["bar-race"].textLayout;
-  assert.ok(capability);
-  const barRaceSlots = capability.getSlots({
-    input: {
-      ...stockContracts["bar-race"].defaultInput,
-      bars: stockContracts["bar-race"].defaultInput.bars.map((bar, index) => {
-        return index === 0 ? { ...bar, label: "W".repeat(10) } : bar;
-      }),
-    },
-    theme: classicLarge,
-    canvas: { width: 960, height: 600 },
-  });
-  const report = getTextFitReportFromContent({
-    item: "bar-race",
-    revision: 1,
-    slots: barRaceSlots,
-  });
-  assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "bars.0.label" && issue.reason === "word-overflow"
-      );
-    }),
-  );
 });

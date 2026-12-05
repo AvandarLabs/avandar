@@ -3,7 +3,7 @@ import test from "node:test";
 import { valNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 
-(["bar-race", "line-trace"] as const).forEach((preset) => {
+(["line-trace"] as const).forEach((preset) => {
   test(`${preset} registers complete checked typography`, () => {
     assert.ok(stockContracts[preset].textLayout);
   });

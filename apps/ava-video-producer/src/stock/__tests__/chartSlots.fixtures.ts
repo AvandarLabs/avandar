@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -13,7 +12,7 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Complete chart-family inventories, tested against every shipped fixture. */
-export const CHART_PRESETS = ["bar-race", "line-trace"] as const;
+export const CHART_PRESETS = ["line-trace"] as const;
 
 const CHART_ROLES = [
   "eyebrow",
@@ -91,24 +90,11 @@ export function renderChart(
   frame = 150,
 ): string {
   const theme = makeResolvedVideoThemeFromSource(source);
-  const graphic =
-    preset === "bar-race"
-      ? createElement(StockGraphic, {
-          preset,
-          input: parseStockInput({ preset, rawInput: input, theme }),
-          frame,
-        })
-      : preset === "line-trace"
-        ? createElement(StockGraphic, {
-            preset,
-            input: parseStockInput({ preset, rawInput: input, theme }),
-            frame,
-          })
-        : createElement(StockGraphic, {
-            preset,
-            input: parseStockInput({ preset, rawInput: input, theme }),
-            frame,
-          });
+  const graphic = createElement(StockGraphic, {
+    preset,
+    input: parseStockInput({ preset, rawInput: input, theme }),
+    frame,
+  });
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
@@ -116,29 +102,6 @@ export function renderChart(
       children: graphic,
     }),
   );
-}
-
-function _getBarRaceExpectedIds(rawInput: unknown): readonly string[] {
-  const input = parseStockInput({ preset: "bar-race", rawInput });
-  return [
-    "displayCopy.rankingInMotion",
-    "displayCopy.fictionalData",
-    "heading",
-    ...[0, 25, 50, 75, 100].map((value) => {
-      return `ticks.${value}`;
-    }),
-    ...input.bars.flatMap((_, index) => {
-      return [`bars.${index}.label`, `bars.${index}.value`];
-    }),
-    ...(input.showLegend
-      ? input.bars.map((_, index) => {
-          return `bars.${index}.legend`;
-        })
-      : []),
-    "displayCopy.illustrativeValuesFixed0100Scale",
-    "displayCopy.periodTransition",
-    "displayCopy.periodFinal",
-  ];
 }
 
 function _getLineTraceExpectedIds(rawInput: unknown): readonly string[] {
@@ -160,15 +123,8 @@ function _getLineTraceExpectedIds(rawInput: unknown): readonly string[] {
 
 /** Independent inventory includes conditional legends and captions. */
 export function getChartExpectedIds(
-  preset: (typeof CHART_PRESETS)[number],
+  _preset: (typeof CHART_PRESETS)[number],
   rawInput: unknown,
 ): readonly string[] {
-  return match(preset)
-    .with("bar-race", () => {
-      return _getBarRaceExpectedIds(rawInput);
-    })
-    .with("line-trace", () => {
-      return _getLineTraceExpectedIds(rawInput);
-    })
-    .exhaustive();
+  return _getLineTraceExpectedIds(rawInput);
 }

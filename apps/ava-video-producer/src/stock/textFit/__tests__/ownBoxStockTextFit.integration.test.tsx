@@ -24,11 +24,16 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "decision-fork": ["dense"],
   "aid-cargo-mode-handoff": [],
   "community-coordination-table": [],
+  "event-bus": [],
+  "bar-race": [],
+  "code-focus": [],
+  "terminal-type": [],
+  "argument-bridge": ["dense"],
 };
 
-for (const [preset, rejected] of Object.entries(REJECTED_FIXTURES)) {
+Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
-  for (const themeId of THEME_IDS) {
+  THEME_IDS.forEach((themeId) => {
     test(`${preset} under ${themeId} measures own text boxes`, () => {
       assert.equal(contract.textLayout, undefined);
       const theme = VideoThemeSnapshots.fromLibrary({
@@ -43,7 +48,7 @@ for (const [preset, rejected] of Object.entries(REJECTED_FIXTURES)) {
         { id: "__default", input: contract.defaultInput },
         ...contract.fixtures,
       ];
-      for (const { id, input } of inputs) {
+      inputs.forEach(({ id, input }) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
@@ -56,20 +61,20 @@ for (const [preset, rejected] of Object.entries(REJECTED_FIXTURES)) {
         assert.equal(published.ok, expected, id);
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
-          for (const frame of DEFAULT_TEXT_FIT_FRAMES) {
-            assert.doesNotThrow(() =>
-              renderToStaticMarkup(
+          DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
+            assert.doesNotThrow(() => {
+              return renderToStaticMarkup(
                 <VideoThemeProvider source={source} element="none">
                   <StockGraphic {...request} frame={frame} />
                 </VideoThemeProvider>,
-              ),
-            );
-          }
+              );
+            });
+          });
         }
-      }
+      });
     });
-  }
-}
+  });
+});
 
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
@@ -100,21 +105,19 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     frames: [40],
   });
   assert.ok(
-    report.issues.some(
-      (issue) =>
-        issue.slotId === "parcels.0.ordinal" &&
-        issue.reason === "word-overflow",
-    ),
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "parcels.0.ordinal" && issue.reason === "word-overflow"
+      );
+    }),
   );
-  assert.throws(
-    () =>
-      renderToStaticMarkup(
-        <VideoThemeProvider source={outerSource} element="none">
-          <StockGraphic {...request} frame={40} />
-        </VideoThemeProvider>,
-      ),
-    /parcels\.0\.ordinal.*overflow/,
-  );
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      <VideoThemeProvider source={outerSource} element="none">
+        <StockGraphic {...request} frame={40} />
+      </VideoThemeProvider>,
+    );
+  }, /parcels\.0\.ordinal.*overflow/);
 });
 
 test("Classic network details retain the original 170-unit width gate", () => {
@@ -124,13 +127,15 @@ test("Classic network details retain the original 170-unit width gate", () => {
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "classic",
   });
-  for (const [length, shouldFit] of [
-    [12, true],
-    [16, false],
-  ] as const) {
-    const nodes = input.nodes.map((node, index) =>
-      index === 0 ? { ...node, detail: "W".repeat(length) } : node,
-    );
+  (
+    [
+      [12, true],
+      [16, false],
+    ] as const
+  ).forEach(([length, shouldFit]) => {
+    const nodes = input.nodes.map((node, index) => {
+      return index === 0 ? { ...node, detail: "W".repeat(length) } : node;
+    });
     const report = getStockRequestTextFitReport({
       request: { preset, input: { ...input, nodes } },
       theme,
@@ -138,14 +143,15 @@ test("Classic network details retain the original 170-unit width gate", () => {
     assert.equal(report.ok, shouldFit, `${length} W characters`);
     if (!shouldFit) {
       assert.ok(
-        report.issues.some(
-          (issue) =>
+        report.issues.some((issue) => {
+          return (
             issue.slotId === "nodes.0.detail" &&
-            issue.reason === "word-overflow",
-        ),
+            issue.reason === "word-overflow"
+          );
+        }),
       );
     }
-  }
+  });
 });
 
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
@@ -175,19 +181,19 @@ test("Classic chart and network width gates keep their authored Arial references
       ],
     },
   });
-  for (const { request, slotId } of _getClassicWidthChecks()) {
+  _getClassicWidthChecks().forEach(({ request, slotId }) => {
     const report = getRenderedTextFitReport({
       request,
       outerSource,
       frames: [0],
     });
     assert.ok(
-      report.issues.some(
-        (issue) => issue.slotId === slotId && issue.reason === "word-overflow",
-      ),
+      report.issues.some((issue) => {
+        return issue.slotId === slotId && issue.reason === "word-overflow";
+      }),
       `${request.preset}/${slotId}: ${JSON.stringify(report.issues)}`,
     );
-  }
+  });
 });
 
 function _getClassicWidthChecks(): ReadonlyArray<{
@@ -196,9 +202,9 @@ function _getClassicWidthChecks(): ReadonlyArray<{
 }> {
   const metric = stockContracts["metric-counter"].defaultInput;
   const network = stockContracts["network-graph"].defaultInput;
-  const nodes = network.nodes.map((node, index) =>
-    index === 0 ? { ...node, label: "W".repeat(9) } : node,
-  );
+  const nodes = network.nodes.map((node, index) => {
+    return index === 0 ? { ...node, label: "W".repeat(9) } : node;
+  });
   return [
     {
       request: { preset: "network-graph", input: { ...network, nodes } },

@@ -22,7 +22,6 @@ export const PRESETS = [
   "data-pipeline",
   "schema-mapping",
   "packet-stream",
-  "event-bus",
 ] as const;
 const ROLES = [
   "eyebrow",
@@ -158,18 +157,6 @@ function _createPacketStreamGraphic(
   });
 }
 
-function _createEventBusGraphic(
-  rawInput: unknown,
-  theme: ResolvedVideoTheme,
-  frame: number,
-) {
-  return createElement(StockGraphic, {
-    preset: "event-bus",
-    input: parseStockInput({ preset: "event-bus", rawInput, theme }),
-    frame,
-  });
-}
-
 function _getGraphic(
   preset: (typeof PRESETS)[number],
   input: unknown,
@@ -189,9 +176,6 @@ function _getGraphic(
     })
     .with("packet-stream", () => {
       return _createPacketStreamGraphic(input, theme, frame);
-    })
-    .with("event-bus", () => {
-      return _createEventBusGraphic(input, theme, frame);
     })
     .exhaustive();
 }
@@ -255,15 +239,6 @@ export function getDataFlowBoundaryInput(
     })
     .with("packet-stream", () => {
       return _getPacketStreamBoundary(text);
-    })
-    .with("event-bus", () => {
-      const input = stockContracts["event-bus"].defaultInput;
-      return {
-        ...input,
-        producers: _replaceFirst(input.producers, () => {
-          return text;
-        }),
-      };
     })
     .exhaustive();
 }
@@ -330,19 +305,6 @@ function _getPacketStreamExpectedIds(rawInput: unknown): string[] {
   ];
 }
 
-function _getEventBusExpectedIds(rawInput: unknown): string[] {
-  const input = parseStockInput({ preset: "event-bus", rawInput });
-  return [
-    "heading",
-    ...input.producers.flatMap((_, index) => {
-      return [`producers.${index}`, `producers.${index}.ordinal`];
-    }),
-    ...input.subscribers.flatMap((_, index) => {
-      return [`subscribers.${index}`, `subscribers.${index}.ordinal`];
-    }),
-  ];
-}
-
 /** Independent expected inventory makes omitted renderer text visible. */
 export function getDataFlowExpectedIds(
   preset: (typeof PRESETS)[number],
@@ -360,9 +322,6 @@ export function getDataFlowExpectedIds(
     })
     .with("packet-stream", () => {
       return _getPacketStreamExpectedIds(rawInput);
-    })
-    .with("event-bus", () => {
-      return _getEventBusExpectedIds(rawInput);
     })
     .exhaustive();
 }

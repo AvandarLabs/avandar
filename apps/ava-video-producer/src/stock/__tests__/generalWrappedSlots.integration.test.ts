@@ -40,42 +40,16 @@ test("general inventories retain every repeated source and opacity-hidden string
       "events.3.account",
     ],
   );
-  assert.deepEqual(
-    _slots(
-      "argument-bridge",
-      stockContracts["argument-bridge"].defaultInput,
-    ).map(prop("slotId")),
-    [
-      "premiseHeading",
-      "premises.0.text",
-      "premises.1.text",
-      "connectorText",
-      "conclusion",
-    ],
-  );
 });
-test("general defaults either match every generic line or reject the coexisting rising decoration", () => {
-  for (const preset of PRESETS) {
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+test("general defaults match every generic line", () => {
+  PRESETS.forEach((preset) => {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
       const slots = _slots(preset, stockContracts[preset].defaultInput, font);
       const report = getTextFitReportFromContent({
         item: preset,
         revision: 0,
         slots,
       });
-      if (preset === "argument-bridge") {
-        assert.equal(report.ok, false);
-        assert.deepEqual(
-          report.issues.map((issue) => {
-            return [issue.slotId, issue.reason];
-          }),
-          [["connectorText", "height-overflow"]],
-        );
-        assert.throws(() => {
-          return _render(preset, font);
-        }, /argument-bridge\/connectorText/);
-        continue;
-      }
       assert.equal(
         report.ok,
         true,
@@ -86,8 +60,8 @@ test("general defaults either match every generic line or reject the coexisting 
       Object.values(report.layouts).forEach((layout) => {
         return assertGeospatialSlotPaint(layout, markup);
       });
-    }
-  }
+    });
+  });
 });
 
 test("all shipped fixtures declare explicit Classic and curated outcomes", () => {
@@ -100,9 +74,7 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
           revision: fixture.id,
           slots,
         });
-        const supported =
-          font === "arial" ||
-          (preset === "actor-attribution-split" && fixture.id !== "dense");
+        const supported = font === "arial" || fixture.id !== "dense";
         assert.equal(
           report.ok,
           supported,
@@ -120,22 +92,7 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
           assert.throws(() => {
             return _render(preset, font, 150, fixture.input);
           }, new RegExp(preset));
-          if (preset === "argument-bridge" && fixture.id === "dense") {
-            assert.ok(
-              report.issues.some(propEq("reason", "unsupported-sequence")),
-            );
-          } else {
-            assert.ok(
-              report.issues.some((issue) => {
-                return (
-                  issue.slotId ===
-                  (preset === "argument-bridge"
-                    ? "connectorText"
-                    : "copy.choice")
-                );
-              }),
-            );
-          }
+          assert.ok(report.issues.some(propEq("slotId", "copy.choice")));
         }
       });
     });
@@ -308,8 +265,6 @@ test("missing generic glyphs produce contextual issues while Classic keeps autho
 test("checked general schemas preserve every original invalid fixture and omitted Classic defaults", async () => {
   const { invalidInputs: actorInvalid } =
     await import("../presets/ActorAttributionSplit/ActorAttributionSplit.fixtures");
-  const { invalidInputs: argumentInvalid } =
-    await import("../presets/ArgumentBridge/ArgumentBridge.fixtures");
   const { parseStockInput } =
     await import("../contracts/parseStockInput/parseStockInput");
   PRESETS.forEach((preset) => {
@@ -318,10 +273,7 @@ test("checked general schemas preserve every original invalid fixture and omitte
       parseStockInput({ preset, rawInput: undefined }),
       contract.defaultInput,
     );
-    (preset === "actor-attribution-split"
-      ? actorInvalid
-      : argumentInvalid
-    ).forEach((input) => {
+    actorInvalid.forEach((input) => {
       const original = contract.inputSchema.safeParse(input),
         structural = contract.textLayout.structuralSchema.safeParse(input);
       assert.ok(!original.success && !structural.success);

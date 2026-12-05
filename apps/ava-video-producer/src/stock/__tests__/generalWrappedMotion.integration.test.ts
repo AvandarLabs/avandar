@@ -11,46 +11,6 @@ import {
 } from "./generalWrappedSlots.fixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
-test("overshooting conclusion ink cannot cross the visible premise heading", () => {
-  const source = getScopedVideoThemeSource({
-    outer: getChartSource(),
-    inner: {
-      patches: [
-        {
-          other: {
-            video: {
-              semantic: {
-                motion: {
-                  easingProfile: "authored",
-                  travel: { easing: [0.3, 2, 0.6, 2] },
-                },
-                text: {
-                  graphic: { data: { lineHeight: 4.5, letterSpacing: 0.6 } },
-                },
-              },
-            },
-          },
-        },
-      ],
-    },
-  });
-  const input = {
-    ...stockContracts["argument-bridge"].defaultInput,
-    premiseHeading: "W".repeat(42),
-  };
-  const report = getTextFitReportFromContent({
-    item: "argument-bridge",
-    revision: 0,
-    slots: _slots("argument-bridge", input, "figtreeStudio", source),
-  });
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "premiseHeading" && issue.reason === "height-overflow"
-      );
-    }),
-  );
-});
 test("overshooting retired stamp clearance follows actual intersecting example ink", () => {
   const original = stockContracts["actor-attribution-split"].defaultInput;
   const input = {
@@ -122,6 +82,33 @@ test("uncertified rough actor outlines reject adjacent generic collaborator labe
   );
 });
 
+function _getAttributionWeightSource(font: string, weight: string) {
+  return getScopedVideoThemeSource({
+    outer: getChartSource(font),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    data: {
+                      weight,
+                      letterSpacing: 0.01,
+                      numeric: "tabular-nums",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
 test("all twelve admitted primary instances paint attribution labels at checked authored sizes", () => {
   const original = stockContracts["actor-attribution-split"].defaultInput;
   const input = {
@@ -130,30 +117,7 @@ test("all twelve admitted primary instances paint attribution labels at checked 
   };
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     ["400", "500", "600", "700"].forEach((weight) => {
-      const source = getScopedVideoThemeSource({
-        outer: getChartSource(font),
-        inner: {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    text: {
-                      graphic: {
-                        data: {
-                          weight,
-                          letterSpacing: 0.01,
-                          numeric: "tabular-nums",
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          ],
-        },
-      });
+      const source = _getAttributionWeightSource(font, weight);
       const report = getTextFitReportFromContent({
         item: "actor-attribution-split",
         revision: 0,
@@ -220,107 +184,5 @@ test("repeated attribution paint points to actual source accounts after source r
   assert.equal(report.ok, true);
   Object.values(report.layouts).forEach((layout) => {
     return assertGeospatialSlotPaint(layout, markup);
-  });
-});
-
-test("certified argument labels paint their generic runs while the connector relation stays rejected", async () => {
-  const { createElement } = await import("react");
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const { VideoThemeProvider } =
-    await import("../../videoTheme/VideoThemeProvider/VideoThemeProvider");
-  const { makeResolvedVideoThemeFromSource } =
-    await import("../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
-  const { makeVideoMotionFromTokens } =
-    await import("../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens");
-  const { ArgumentTextSlots } =
-    await import("../presets/ArgumentBridge/ArgumentTextSlots");
-  const { PremiseHeading } =
-    await import("../presets/ArgumentBridge/PremiseHeading");
-  const { ArgumentPremise } =
-    await import("../presets/ArgumentBridge/ArgumentPremise");
-  const { ArgumentConclusion } =
-    await import("../presets/ArgumentBridge/ArgumentConclusion");
-  const input = stockContracts["argument-bridge"].defaultInput;
-  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-    const source = getChartSource(font);
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const report = getTextFitReportFromContent({
-      item: "argument-bridge",
-      revision: 0,
-      slots: _slots("argument-bridge", input, font, source),
-    });
-    assert.deepEqual(report.issues.map(prop("slotId")), ["connectorText"]);
-    [13, 85, 150].forEach((frame) => {
-      const children = [
-        createElement(PremiseHeading, {
-          key: "heading",
-          frame,
-          input,
-          motion: makeVideoMotionFromTokens(theme.semantic.motion),
-        }),
-        ...input.premises.map((premise, index) => {
-          return createElement(ArgumentPremise, {
-            key: premise.id,
-            frame,
-            accent: "#3caeff",
-            premise,
-            index,
-            count: input.premises.length,
-            showSupport: input.showIndividualSupports,
-            relationship: input.relationship,
-          });
-        }),
-        createElement(ArgumentConclusion, {
-          key: "conclusion",
-          frame,
-          input,
-          accent: "#3caeff",
-          id: "argument",
-        }),
-      ];
-      const markup = renderToStaticMarkup(
-        createElement(VideoThemeProvider, {
-          source,
-          element: "none",
-          children: createElement(ArgumentTextSlots, { input, children }),
-        }),
-      );
-      assert.equal((markup.match(/data-text-slot=/g) ?? []).length, 4);
-      Object.values(report.layouts).forEach((layout) => {
-        return assertGeospatialSlotPaint(layout, markup);
-      });
-    });
-  });
-});
-
-test("a scoped Classic data override admits Argument within a curated parent theme", () => {
-  const input = stockContracts["argument-bridge"].defaultInput;
-  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-    const source = getScopedVideoThemeSource({
-      outer: getChartSource(font),
-      inner: {
-        patches: [
-          {
-            other: {
-              video: {
-                semantic: { text: { graphic: { data: { family: "arial" } } } },
-              },
-            },
-          },
-        ],
-      },
-    });
-    const report = getTextFitReportFromContent({
-      item: "argument-bridge",
-      revision: 0,
-      slots: _slots("argument-bridge", input, font, source),
-    });
-    assert.equal(report.ok, true);
-    assert.ok(
-      Object.values(report.layouts).every(propEq("profile", "classic")),
-    );
-    const markup = _render("argument-bridge", font, 85, input, source);
-    assert.match(markup, /font-family="Arial, sans-serif"/);
-    assert.doesNotMatch(markup, /data-text-slot=/);
   });
 });
