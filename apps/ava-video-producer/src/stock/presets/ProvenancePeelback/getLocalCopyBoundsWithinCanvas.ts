@@ -1,8 +1,11 @@
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
-/** Clips a sheet's local copy box to the canvas at its painted origin. */
-export function getTranslatedCopyBounds(
+/**
+ * Clips copy to the canvas in local coordinates. CitationTab,
+ * ProvenanceSummary and getSourceCopyBounds supply their painted origins.
+ */
+export function getLocalCopyBoundsWithinCanvas(
   box: Readonly<StockTextRectangle>,
   origin: Readonly<Pick<StockTextRectangle, "x" | "y">>,
 ): StockTextRectangle {

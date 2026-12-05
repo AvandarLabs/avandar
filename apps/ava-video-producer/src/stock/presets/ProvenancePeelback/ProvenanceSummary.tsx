@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CitationTab } from "./CitationTab";
-import { getTranslatedCopyBounds } from "./getTranslatedCopyBounds";
+import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
 import { SummaryCopy } from "./SummaryCopy";
 import type { Input } from "./ProvenancePeelback.schema";
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ export function ProvenanceSummary({
   const origin = _getSummaryOrigin(frame, motion);
   const card = { x: 0, y: 0, width: 400, height: 250, rx: scales.corner(3) };
   const inset = card.rx + 0.5;
-  const bounds = getTranslatedCopyBounds(
+  const bounds = getLocalCopyBoundsWithinCanvas(
     {
       x: inset,
       y: 0.5,

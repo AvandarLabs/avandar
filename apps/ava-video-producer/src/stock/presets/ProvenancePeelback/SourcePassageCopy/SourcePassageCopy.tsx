@@ -4,19 +4,18 @@ import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
 import { CitationUnderline } from "../CitationUnderline";
 import { useMeasuredCitationExcerpt } from "./useMeasuredCitationExcerpt";
 import { useSourcePassageCopyPresentation } from "./useSourcePassageCopyPresentation";
-import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ProvenancePeelback.schema.ts";
+import type { SourceCopySheet } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ReactNode } from "react";
 
 type Props = {
   source: Input["sources"][number];
   selected: boolean;
   showLocators: boolean;
-  height: number;
   accent: string;
   index: number;
   frame: number;
-  bounds: StockTextRectangle;
+  sheet: SourceCopySheet;
 };
 /** Source text stays upright even when its background sheet fans out. */
 export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
@@ -25,7 +24,7 @@ export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
 
   return (
     <>
-      <g data-copy-block={props.source.id} data-bottom={props.height - 8}>
+      <g data-copy-block={props.source.id} data-bottom={props.sheet.height - 8}>
         {headings.map((label) => {
           return <FitText key={label.y} {...label} />;
         })}

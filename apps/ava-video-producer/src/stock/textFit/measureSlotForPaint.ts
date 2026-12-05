@@ -1,20 +1,20 @@
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { buildSlotIssuesMessage } from "./buildSlotIssuesMessage";
 import type {
-  SingleLineTextSlot,
   StockTextLayout,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitCollector } from "./textFit.types";
 
 type Options = {
   collector: TextFitCollector | undefined;
-  slot: SingleLineTextSlot;
+  slot: TextSlot;
 };
 
 /**
- * Measures a slot a custom painter needs the run of. Under a collector a
- * failure is recorded and nothing is drawn. Otherwise it throws, as drawing
- * an unchecked line would.
+ * Measures the wrapped or single-line layout a custom painter needs.
+ * During preflight, a failed measurement records its issues and returns
+ * undefined. During drawing, a failed measurement throws.
  */
 export function measureSlotForPaint({
   collector,

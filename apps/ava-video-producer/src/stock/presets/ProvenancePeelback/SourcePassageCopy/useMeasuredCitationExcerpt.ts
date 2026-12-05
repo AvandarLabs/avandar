@@ -1,5 +1,4 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { buildSlotIssuesMessage } from "../../../textFit/buildSlotIssuesMessage";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -26,9 +25,5 @@ export function useMeasuredCitationExcerpt(
     breakLongWords: true,
     hint: excerpt.fit,
   });
-  const measured = collector?.report(slot) ?? getStockTextLayoutFromSlot(slot);
-  if (!measured.ok && !collector) {
-    throw new Error(buildSlotIssuesMessage(measured.issues));
-  }
-  return measured.ok ? measured.value : undefined;
+  return measureSlotForPaint({ collector, slot });
 }

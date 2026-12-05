@@ -1,14 +1,12 @@
-import { GenericText } from "../../../graphics-common/GenericText";
+import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getStockRawSlot } from "../../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getChartCounterRange } from "../../legacy/getChartCounterRange";
+import { CuratedLedgerCount } from "./CuratedLedgerCount";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type {
-  SingleLineTextSlot,
-  StockTextLayout,
-} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -31,13 +29,14 @@ export function LedgerCount({
   const collector = useTextFitCollector();
   const figure = theme.semantic.text.graphic.question;
   const slot = _getCountSlot(theme, { y, count: detailCount, total, kind });
-  const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
+  if (VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated") {
+    const fitted = measureSlotForPaint({ collector, slot });
+    return fitted?.profile === "generic" ? (
+      <CuratedLedgerCount slot={slot} fitted={fitted} />
+    ) : null;
   }
-  if (measured.profile === "generic") {
-    return _renderGenericCount(slot, measured);
-  }
+  // Record the font while preserving Classic's unbounded native count.
+  collector?.report({ ...slot, text: "", envelopeTexts: undefined });
   return (
     <text
       {...dataAttributes}
@@ -82,23 +81,4 @@ function _getCountSlot(
     inheritedFamily: true,
     envelopeTexts,
   });
-}
-
-function _renderGenericCount(
-  slot: SingleLineTextSlot,
-  measured: StockTextLayout & { profile: "generic" },
-): ReactNode {
-  return (
-    <GenericText
-      x={slot.x}
-      y={slot.y}
-      anchor="end"
-      role={slot.role}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    >
-      {slot.text}
-    </GenericText>
-  );
 }

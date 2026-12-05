@@ -1,5 +1,4 @@
 import { Motion } from "../../../../motion";
-import { DrawPath } from "../../../graphics-common/DrawPath";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContrastBand } from "../ContrastBand";
@@ -7,6 +6,7 @@ import {
   getAlternativePanel,
   getAlternativePanelContainer,
 } from "../getAlternativePanel";
+import { ContrastPairBrackets } from "./ContrastPairBrackets";
 import { useContrastRowPresentation } from "./useContrastRowPresentation";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../PairedContrast.schema.ts";
@@ -28,6 +28,7 @@ export function ContrastRow(props: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const radius = scales.corner(presentation.tokens.corner.panel);
   const rise = Motion.mix({ t: presentation.entrance, from: 10, to: 0 });
+  const brackets = { rowId: props.row.id, frame: props.frame, presentation };
 
   return (
     <g
@@ -43,7 +44,7 @@ export function ContrastRow(props: Readonly<Props>): ReactNode {
           accent={props.accent}
         />
       ) : null}
-      {props.showBrackets ? _renderBrackets(props, presentation) : null}
+      {props.showBrackets ? <ContrastPairBrackets {...brackets} /> : null}
       {presentation.labels.map(({ field, ...label }) => {
         return (
           <g key={field} aria-label={label.text}>
@@ -63,22 +64,6 @@ export function ContrastRow(props: Readonly<Props>): ReactNode {
           </g>
         );
       })}
-    </g>
-  );
-}
-
-function _renderBrackets(
-  { row, frame }: Readonly<Props>,
-  { y, stagger, tokens }: ReturnType<typeof useContrastRowPresentation>,
-): ReactNode {
-  return (
-    <g data-pair-bracket={row.id}>
-      <DrawPath
-        d={`M388 ${y - 24} H404 V${y + 62} H388 M572 ${y - 24} H556 V${y + 62} H572`}
-        frame={frame}
-        at={42 + stagger}
-        color={tokens.color.line}
-      />
     </g>
   );
 }

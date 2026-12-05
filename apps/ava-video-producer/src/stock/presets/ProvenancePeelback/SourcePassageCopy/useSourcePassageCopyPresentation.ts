@@ -1,7 +1,10 @@
+import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import { getSourceCopyBounds } from "../ProvenanceSource/getSourceCopyBounds";
+import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../ProvenancePeelback.schema.ts";
+import type { SourceCopySheet } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ComponentProps } from "react";
 
 type Options = {
@@ -10,7 +13,7 @@ type Options = {
   showLocators: boolean;
   accent: string;
   index: number;
-  bounds: StockTextRectangle;
+  sheet: SourceCopySheet;
 };
 
 type LabelProps = ComponentProps<typeof FitText>;
@@ -24,25 +27,27 @@ type Presentation = {
 export function useSourcePassageCopyPresentation(
   options: Readonly<Options>,
 ): Presentation {
-  const { source, selected, showLocators, accent, index, bounds } = options;
+  const { source, selected, showLocators, accent, index, sheet } = options;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const createLabel = (
     field: "title" | "locator" | "excerpt",
     props: Pick<LabelProps, "y" | "fontSize" | "maxLines" | "color">,
   ): LabelProps => {
-    return {
+    const label = {
       ...props,
       text: source[field],
       x: 16,
       width: 368,
-      breakLongWords: true,
-      normalizeWhitespace: true,
-      fit: {
-        slotId: `sources.${index}.${field}`,
-        fieldPath: ["sources", index, field],
-        bounds,
-      },
     };
+    const fit = {
+      slotId: `sources.${index}.${field}`,
+      fieldPath: ["sources", index, field],
+    };
+    return _withSourceCopyFit(
+      { ...label, fit },
+      sheet,
+      tokens.text.graphic.data,
+    );
   };
   const title = createLabel("title", {
     y: 26,
@@ -62,4 +67,25 @@ export function useSourcePassageCopyPresentation(
     maxLines: 8,
   });
   return { headings: showLocators ? [title, locator] : [title], excerpt };
+}
+
+function _withSourceCopyFit(
+  label: LabelProps,
+  sheet: SourceCopySheet,
+  role: ResolvedTypeStyle,
+): LabelProps {
+  const wrapping = { breakLongWords: true, normalizeWhitespace: true };
+  const slot = getWrappedSlotFromHint({
+    ...label,
+    ...wrapping,
+    item: "provenance-peelback",
+    role,
+    tokenPath: "text.graphic.data",
+    hint: label.fit,
+  });
+  return {
+    ...label,
+    ...wrapping,
+    fit: { ...label.fit, bounds: getSourceCopyBounds(sheet, slot) },
+  };
 }

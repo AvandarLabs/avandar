@@ -1,9 +1,7 @@
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSourceSheetGeometryFromSelectionAndFrame } from "../getSourceSheetGeometryFromSelectionAndFrame";
 import { SourcePassageCopy } from "../SourcePassageCopy/SourcePassageCopy";
-import { getSourceCopyBounds } from "./getSourceCopyBounds";
 import { SourceSheet } from "./SourceSheet";
+import { useSourceCopySheet } from "./useSourceCopySheet";
 import type { Input } from "../ProvenancePeelback.schema";
 import type { ReactNode } from "react";
 
@@ -26,9 +24,8 @@ export function ProvenanceSource({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const selected = source.id === input.selectedSourceId;
-  const { x, y, height, angle } = getSourceSheetGeometryFromSelectionAndFrame({
+  const { pose, sheet } = useSourceCopySheet({
     motion,
     index,
     otherIndex,
@@ -36,9 +33,8 @@ export function ProvenanceSource({
     frame,
     arrangement: input.sourceArrangement,
   });
-  const width = 400;
-  const radius = scales.corner(3);
-  const bounds = getSourceCopyBounds({ x, y, width, height, angle, radius });
+  const { x, y, angle } = pose;
+  const { width, height, radius } = sheet;
   return (
     <g
       data-source-sheet={source.id}
@@ -53,7 +49,7 @@ export function ProvenanceSource({
         stroke={selected ? accent : tokens.color.line}
       />
       <SourcePassageCopy
-        {...{ source, selected, index, frame, bounds, height, accent }}
+        {...{ source, selected, index, frame, sheet, accent }}
         showLocators={input.showLocators}
       />
     </g>

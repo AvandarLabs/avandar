@@ -1,9 +1,9 @@
 import { Motion } from "../../../../motion";
 import { Text } from "../../../graphics-common/Text";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DetailEventLedger } from "../DetailEventLedger";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
+import { DetailLedgerLabels } from "./DetailLedgerLabels";
 import { LedgerCount } from "./LedgerCount";
 import type { Input } from "../GeometryDetailBudget.schema";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
   const removedCount = countFromTotal(removed.length);
   return (
     <g>
-      {_renderLedgerLabels(input.labels)}
+      <DetailLedgerLabels labels={input.labels} />
       <LedgerCount
         data-kept-count={keptCount}
         kind="kept"
@@ -52,22 +52,5 @@ export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
       </Text>
       <DetailEventLedger input={input} />
     </g>
-  );
-}
-
-function _renderLedgerLabels(labels: Input["labels"]): ReactNode {
-  return (
-    <LabelSlots
-      fits={[
-        { slotId: "labels.kept", fieldPath: ["labels", "kept"] },
-        { slotId: "labels.removed", fieldPath: ["labels", "removed"] },
-        { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
-      ]}
-      labels={[
-        [labels.kept, 480, 206, 340, 16, 3],
-        [labels.removed, 480, 270, 340, 16, 3],
-        [labels.unit, 480, 334, 420, 14, 2],
-      ]}
-    />
   );
 }

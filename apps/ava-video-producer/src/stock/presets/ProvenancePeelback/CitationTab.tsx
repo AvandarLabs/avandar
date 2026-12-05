@@ -1,7 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTranslatedCopyBounds } from "./getTranslatedCopyBounds";
+import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -38,7 +38,7 @@ export function CitationTab({
         fit={{
           slotId: "citationLabel",
           fieldPath: ["citationLabel"],
-          bounds: getTranslatedCopyBounds(
+          bounds: getLocalCopyBoundsWithinCanvas(
             {
               x: tab.x + 0.5,
               y: tab.y + 0.5,

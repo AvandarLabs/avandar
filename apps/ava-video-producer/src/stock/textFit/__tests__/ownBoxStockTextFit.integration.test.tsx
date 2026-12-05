@@ -337,3 +337,56 @@ test("curated Bar Race checks value positions between the default sample frames"
     JSON.stringify(report.issues),
   );
 });
+
+test("capability legend overflow fails preflight and direct drawing", () => {
+  const preset = "capability-matrix";
+  const input = stockContracts[preset].fixtures.find(({ id }) => {
+    return id === "minimum";
+  })!.input;
+  const request = {
+    preset,
+    input: {
+      ...input,
+      stateLabels: { ...input.stateLabels, unknown: "W".repeat(14) },
+    },
+  } as const;
+  const theme = _getFigtreeSnapshot({
+    text: { graphic: { data: { lineHeight: 4.2, letterSpacing: 0.18 } } },
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  _assertPublishedIssue(
+    request,
+    theme,
+    "stateLabels.unknown",
+    "height-overflow",
+  );
+  assert.throws(() => {
+    return _drawStock(request, source, 150);
+  }, /stateLabels\.unknown.*height-overflow/u);
+});
+
+function _getFigtreeSnapshot(semantic: Readonly<Record<string, unknown>>) {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [{ other: { video: { semantic } } }],
+  });
+}
+
+function _assertPublishedIssue(
+  request: StockRequest,
+  theme: ReturnType<typeof _getFigtreeSnapshot>,
+  slotId: string,
+  reason: string,
+): void {
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.ok(
+    report.issues.some((issue) => {
+      return issue.slotId === slotId && issue.reason === reason;
+    }),
+    JSON.stringify(report.issues),
+  );
+}

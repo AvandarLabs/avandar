@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CapabilityGlyph } from "./CapabilityGlyph";
 import type { Input } from "./CapabilityMatrix.schema";
@@ -29,6 +30,7 @@ export function CapabilityLegend({ frame, input }: Readonly<Props>): ReactNode {
               fit={{
                 slotId: `stateLabels.${state}`,
                 fieldPath: ["stateLabels", state],
+                bounds: STOCK_TEXT_CANVAS,
               }}
               breakLongWords
               normalizeWhitespace
