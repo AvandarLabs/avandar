@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getRecipientConfirmedHandoverTextSlots } from "./getRecipientConfirmedHandoverTextSlots/getRecipientConfirmedHandoverTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RecipientConfirmedHandover.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./RecipientConfirmedHandover.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const recipientConfirmedHandoverContract = {
+export const recipientConfirmedHandoverContract: StockContract<Input> = {
   id: "recipient-confirmed-handover",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const recipientConfirmedHandoverContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getRecipientConfirmedHandoverTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

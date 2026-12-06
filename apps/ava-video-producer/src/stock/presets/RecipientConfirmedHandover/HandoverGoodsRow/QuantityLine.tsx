@@ -1,5 +1,5 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HandoverCheckedRawText } from "../HandoverCheckedRawText";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
@@ -9,9 +9,12 @@ type Props = { content: Input["contents"][number]; index: number };
 export function QuantityLine({ content, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-    <HandoverCheckedRawText
-      slotId={`contents.${index}.quantity`}
-      fill={tokens.color.textMuted}
+    <MeasuredSvgText
+      role="data"
+      fit={{
+        slotId: `contents.${index}.quantity`,
+        fieldPath: ["contents", index, "offeredUnits"],
+      }}
     >
       <text
         x={40}
@@ -23,6 +26,6 @@ export function QuantityLine({ content, index }: Readonly<Props>): ReactNode {
       >
         {content.offeredUnits} → {content.selectedUnits}
       </text>
-    </HandoverCheckedRawText>
+    </MeasuredSvgText>
   );
 }

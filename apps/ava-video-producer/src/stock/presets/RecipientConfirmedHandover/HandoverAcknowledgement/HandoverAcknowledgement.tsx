@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HandoverCheckedLabel } from "../HandoverCheckedLabel";
 import { AcknowledgementMark } from "./AcknowledgementMark";
 import { type Props } from "./HandoverAcknowledgementShared.types";
 import type { ReactNode } from "react";
@@ -11,6 +11,7 @@ export function HandoverAcknowledgement({
   input,
   frame,
   accent,
+  container,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
@@ -18,8 +19,26 @@ export function HandoverAcknowledgement({
       opacity={motion.reveal(frame, 114)}
       data-acknowledgement={input.acknowledgementMark}
     >
-      <HandoverCheckedLabel slotId="receiptLabels.acknowledgement" />
-      <AcknowledgementMark input={input} accent={accent} />
+      <FitText
+        fit={{
+          slotId: "receiptLabels.acknowledgement",
+          fieldPath: ["receiptLabels", "acknowledgement"],
+          container,
+        }}
+        text={input.receiptLabels.acknowledgement}
+        x={718}
+        y={510}
+        width={188}
+        fontSize={12}
+        maxLines={3}
+        normalizeWhitespace
+        breakLongWords
+      />
+      <AcknowledgementMark
+        input={input}
+        accent={accent}
+        container={container}
+      />
     </g>
   );
 }
