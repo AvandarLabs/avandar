@@ -95,7 +95,7 @@ function _paintFork({
   const firstBaseline = fitted.layout.lines[0]?.baseline ?? 0;
   return (
     <g aria-label={text}>
-      {fitted.layout.lines.map((line) => (
+      {fitted.layout.lines.map((line) => {return (
         <GenericText
           key={line.start}
           x={x}
@@ -110,7 +110,7 @@ function _paintFork({
         >
           {text.slice(line.start, line.end)}
         </GenericText>
-      ))}
+      )})}
     </g>
   );
 }

@@ -93,7 +93,7 @@ export function MeasuredSvgText({
     return measured ? children : null;
   }
   const dataAttributes = Object.fromEntries(
-    Object.entries(children.props).filter(([key]) => key.startsWith("data-")),
+    Object.entries(children.props).filter(([key]) => {return key.startsWith("data-")}),
   );
   return (
     <GenericText

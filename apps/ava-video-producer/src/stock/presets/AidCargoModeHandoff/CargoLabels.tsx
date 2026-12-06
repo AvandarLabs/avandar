@@ -41,7 +41,7 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
 function CarrierLabels({
   carriers,
 }: Readonly<Pick<Input, "carriers">>): ReactNode {
-  return carriers.map((carrier, index) => (
+  return carriers.map((carrier, index) => {return (
     <FitText
       key={carrier.id}
       text={carrier.handoffLabel}
@@ -57,5 +57,5 @@ function CarrierLabels({
       normalizeWhitespace
       breakLongWords
     />
-  ));
+  )});
 }

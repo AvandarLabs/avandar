@@ -332,7 +332,11 @@ test("Code Focus keeps color ownership, source offsets and positions across a sp
       children: createElement(StockGraphic, { ...request, frame: 150 }),
     }),
   );
-  const tokenRanges = [[0, 2], [2, 5], [5, 8]];
+  const tokenRanges = [
+    [0, 2],
+    [2, 5],
+    [5, 8],
+  ];
   const expected = run.graphemes.map((group) => {
     const tokenIndex = tokenRanges.findIndex(([start, end]) => {
       return start <= group.start && group.start < end;
