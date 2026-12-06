@@ -70,27 +70,25 @@ export function makeTestFontAsset(
   };
 }
 
-function _createFakeFontFaceClass(): typeof FontFace {
-  class FakeFontFace {
-    family: string;
-    weight: string;
-    style: string;
-    constructor(
-      family: string,
-      _source: ArrayBuffer,
-      descriptors?: FontFaceDescriptors,
-    ) {
-      this.family = family;
-      this.weight = descriptors?.weight ?? "normal";
-      this.style = descriptors?.style ?? "normal";
-    }
-    async load(): Promise<this> {
-      return this;
-    }
-  }
-  // Minimal JSDOM test double: the loader only reads family, weight, style,
-  // and load() rather than the full DOM FontFace interface.
-  return FakeFontFace as typeof FontFace;
+/**
+ * A minimal stand-in for the DOM `FontFace` constructor, installed as the
+ * global. The loader reads only family, weight, and style and calls load(), so
+ * the double provides exactly those rather than the full DOM interface.
+ */
+function FakeFontFace(
+  family: string,
+  _source: ArrayBuffer,
+  descriptors?: FontFaceDescriptors,
+): FontFaceLike {
+  const face: FontFaceLike = {
+    family,
+    weight: descriptors?.weight ?? "normal",
+    style: descriptors?.style ?? "normal",
+    load: async () => {
+      return face;
+    },
+  };
+  return face;
 }
 
 function _installDomGlobals(
@@ -122,7 +120,7 @@ function _installDomGlobals(
     document: browser.window.document,
     location: browser.window.location,
     fetch: fetchStub,
-    FontFace: _createFakeFontFaceClass(),
+    FontFace: FakeFontFace,
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   Object.entries(values).forEach(([key, value]) => {

@@ -11,6 +11,84 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
 const preset = "readiness-latch";
 
+type ReadinessInput = (typeof stockContracts)[typeof preset]["defaultInput"];
+type ReadinessSource = ReturnType<typeof fixtures.theme>;
+type ReadinessReport = ReturnType<typeof fixtures.report>;
+type ReadinessMotion = ReturnType<typeof makeVideoMotionFromTokens>;
+
+/**
+ * Asserts the horizontal exchange at each frame: the shared action at its
+ * release pose, the participant labels, and the copy for the frame.
+ */
+function _assertHorizontalFrames(
+  options: Readonly<{
+    input: ReadinessInput;
+    source: ReadinessSource;
+    report: ReadinessReport;
+    motion: ReadinessMotion;
+  }>,
+): void {
+  const { input, source, report, motion } = options;
+  [36, 138, 150].forEach((frame) => {
+    const markup = fixtures.render(preset, input, source, frame);
+    const release = motion.ramp(
+      frame,
+      130,
+      motion.scale(16),
+      motion.travel.easing,
+    );
+    const resultPose = { x: 500 + 300 * release - 88, y: 500 - 16 };
+    assertGeospatialSlotPaint(report.layouts.sharedAction, markup, resultPose);
+    assertGeospatialSlotPaint(report.layouts["participants.0.label"], markup);
+    assertGeospatialSlotPaint(
+      report.layouts["participants.0.workUnits"],
+      markup,
+    );
+    assertGeospatialSlotPaint(
+      report.layouts["participants.0.unitLabel"],
+      markup,
+    );
+    assertGeospatialSlotPaint(
+      report.layouts[frame >= 122 ? "copy.released" : "copy.held"],
+      markup,
+    );
+    assertGeospatialSlotPaint(report.layouts["copy.example"], markup);
+  });
+}
+
+/**
+ * Asserts the vertical exchange once it settles: the shared action and both
+ * participants' readiness states.
+ */
+function _assertVerticalSettled(
+  options: Readonly<{
+    font: string;
+    input: ReadinessInput;
+    source: ReadinessSource;
+  }>,
+): void {
+  const { font, input, source } = options;
+  const verticalReport = fixtures.report(preset, input, source);
+  assert.equal(
+    verticalReport.ok,
+    true,
+    `vertical/${font}:${JSON.stringify(verticalReport.issues)}`,
+  );
+  const verticalMarkup = fixtures.render(preset, input, source, 150);
+  assertGeospatialSlotPaint(
+    verticalReport.layouts.sharedAction,
+    verticalMarkup,
+  );
+  assertGeospatialSlotPaint(
+    verticalReport.layouts["participants.0.ready"],
+    verticalMarkup,
+  );
+  assertGeospatialSlotPaint(
+    verticalReport.layouts["participants.1.waiting"],
+    verticalMarkup,
+  );
+}
+
 test("readiness latch checked paint matches Node preflight across upstream, mid-travel, and settled poses", () => {
   const base = stockContracts[preset].defaultInput;
   const horizontalInput = { ...base, showWorkValues: true };
@@ -26,61 +104,13 @@ test("readiness latch checked paint matches Node preflight across upstream, mid-
     );
 
     const motion = makeVideoMotionFromTokens(theme.semantic.motion);
-    [36, 138, 150].forEach((frame) => {
-      const markup = fixtures.render(preset, horizontalInput, source, frame);
-      const release = motion.ramp(
-        frame,
-        130,
-        motion.scale(16),
-        motion.travel.easing,
-      );
-      const resultPose = { x: 500 + 300 * release - 88, y: 500 - 16 };
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts.sharedAction,
-        markup,
-        resultPose,
-      );
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts["participants.0.label"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts["participants.0.workUnits"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts["participants.0.unitLabel"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts[frame >= 122 ? "copy.released" : "copy.held"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        horizontalReport.layouts["copy.example"],
-        markup,
-      );
+    _assertHorizontalFrames({
+      input: horizontalInput,
+      source,
+      report: horizontalReport,
+      motion,
     });
-
-    const verticalReport = fixtures.report(preset, verticalInput, source);
-    assert.equal(
-      verticalReport.ok,
-      true,
-      `vertical/${font}:${JSON.stringify(verticalReport.issues)}`,
-    );
-    const verticalMarkup = fixtures.render(preset, verticalInput, source, 150);
-    assertGeospatialSlotPaint(
-      verticalReport.layouts.sharedAction,
-      verticalMarkup,
-    );
-    assertGeospatialSlotPaint(
-      verticalReport.layouts["participants.0.ready"],
-      verticalMarkup,
-    );
-    assertGeospatialSlotPaint(
-      verticalReport.layouts["participants.1.waiting"],
-      verticalMarkup,
-    );
+    _assertVerticalSettled({ font, input: verticalInput, source });
   });
 });
 

@@ -115,6 +115,46 @@ async function _verifyNativeLineBaseline({
   });
 }
 
+async function _verifyLayoutLineBaselines({
+  text,
+  style,
+  baseline,
+  run,
+  sample,
+}: Readonly<{
+  text: string;
+  style: TextStyle;
+  baseline: number;
+  run: ReturnType<typeof getOracleRunFromText>;
+  sample: OracleSample;
+}>): Promise<void> {
+  const layout = getTextLayoutFromText({
+    text: `${text}\n${text}`,
+    style,
+    constraints: { width: 100000, maxLines: 2 },
+  });
+  assert.ok(layout.ok, JSON.stringify(layout));
+  assert.equal(layout.value.lines.length, 2);
+  const indexedLines = layout.value.lines.map((line, index) => {
+    return { line, index };
+  });
+  await promiseMapSequential(indexedLines, async ({ line, index }) => {
+    const expected = baseline + index * style.lineHeight;
+    assertOracleNear({
+      observed: line.baseline,
+      expected,
+      tolerance: 1 / 64,
+      context: `${getOracleContextFromRun(run)} layout baseline`,
+    });
+    await _verifyNativeLineBaseline({
+      sample,
+      baseline: line.baseline,
+      expected,
+      context: getOracleContextFromRun(run),
+    });
+  });
+}
+
 async function _verifyDerivedLineBaselines({
   style,
   text,
@@ -144,31 +184,7 @@ async function _verifyDerivedLineBaselines({
   const baseline =
     (style.lineHeight - measured.ascent - measured.descent) / 2 +
     measured.ascent;
-  const layout = getTextLayoutFromText({
-    text: `${text}\n${text}`,
-    style,
-    constraints: { width: 100000, maxLines: 2 },
-  });
-  assert.ok(layout.ok, JSON.stringify(layout));
-  assert.equal(layout.value.lines.length, 2);
-  const indexedLines = layout.value.lines.map((line, index) => {
-    return { line, index };
-  });
-  await promiseMapSequential(indexedLines, async ({ line, index }) => {
-    const expected = baseline + index * style.lineHeight;
-    assertOracleNear({
-      observed: line.baseline,
-      expected,
-      tolerance: 1 / 64,
-      context: `${getOracleContextFromRun(run)} layout baseline`,
-    });
-    await _verifyNativeLineBaseline({
-      sample,
-      baseline: line.baseline,
-      expected,
-      context: getOracleContextFromRun(run),
-    });
-  });
+  await _verifyLayoutLineBaselines({ text, style, baseline, run, sample });
 }
 
 before(

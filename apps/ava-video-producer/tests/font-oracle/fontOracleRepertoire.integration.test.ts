@@ -109,16 +109,14 @@ async function _verifyRepertoire({
   });
 }
 
-async function _verifyTabRun({
-  run,
-  style,
-  baseline,
-}: Readonly<{
-  run: TextRun;
-  style: TextStyle;
-  baseline: number;
-}>): Promise<void> {
-  const sample = makeOracleSampleFromRun({ run, style });
+/**
+ * Measures the run with each tab replaced by a space, so the native identity
+ * check covers the same glyphs without the tab stops.
+ */
+async function _assertTabFreeIdentity(
+  options: Readonly<{ run: TextRun; style: TextStyle }>,
+): Promise<void> {
+  const { run, style } = options;
   const identityRun = getOracleRunFromText({
     text: run.text.replaceAll("\t", " "),
     style,
@@ -131,6 +129,19 @@ async function _verifyTabRun({
     run: identityRun,
     native: identityNative,
   });
+}
+
+async function _verifyTabRun({
+  run,
+  style,
+  baseline,
+}: Readonly<{
+  run: TextRun;
+  style: TextStyle;
+  baseline: number;
+}>): Promise<void> {
+  const sample = makeOracleSampleFromRun({ run, style });
+  await _assertTabFreeIdentity({ run, style });
   const native = await FontOracle.tabs(sample);
   const tolerance = Math.max(0.1, 0.001 * Math.abs(native.width));
   assertOracleNear({

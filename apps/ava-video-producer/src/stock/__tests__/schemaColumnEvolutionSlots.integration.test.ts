@@ -65,11 +65,10 @@ test("schema column evolution classifies all shipped fixtures honestly across Cl
         return fixtures.render(preset, fixture.input, classicSource, frame);
       });
     });
-    const isClassicOnlyCjk = fixture.id === "minimum";
     curatedFonts.forEach((font) => {
       const source = getChartSource(font);
       const report = fixtures.report(preset, fixture.input, source);
-      if (isClassicOnlyCjk) {
+      if (fixture.id === "minimum") {
         assert.equal(report.ok, false, `${fixture.id}/${font}`);
         assert.ok(
           report.issues.some((issue) => {
@@ -90,11 +89,10 @@ test("schema column evolution classifies all shipped fixtures honestly across Cl
         true,
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
-      const expectedFullCount = Object.keys(report.layouts).length;
       const markup = fixtures.render(preset, fixture.input, source, 150);
       assert.equal(
         (markup.match(/<text\b/g) ?? []).length,
-        expectedFullCount,
+        Object.keys(report.layouts).length,
         `${fixture.id}/${font}/frame-150`,
       );
     });

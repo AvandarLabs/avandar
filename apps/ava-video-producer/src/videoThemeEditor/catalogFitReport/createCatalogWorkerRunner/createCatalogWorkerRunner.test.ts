@@ -10,19 +10,32 @@ import {
 } from "./createCatalogWorkerRunner";
 import type { CatalogFitSnapshot } from "../catalogFitReport.types";
 
+type FakeWorker = CatalogWorker & {
+  terminated: boolean;
+  messages: unknown[];
+};
+
+/**
+ * A worker that records every message posted to it and whether it was
+ * terminated.
+ */
+function _makeFakeWorker(): FakeWorker {
+  const worker: FakeWorker = {
+    onmessage: null,
+    terminated: false,
+    messages: [],
+    postMessage: (message: unknown) => {
+      worker.messages.push(message);
+    },
+    terminate: () => {
+      worker.terminated = true;
+    },
+  };
+  return worker;
+}
+
 test("superseding a catalog revision terminates its worker and ignores stale progress", () => {
   const workers: FakeWorker[] = [];
-  class FakeWorker implements CatalogWorker {
-    onmessage: CatalogWorker["onmessage"] = null;
-    terminated = false;
-    messages: unknown[] = [];
-    postMessage(message: unknown) {
-      this.messages.push(message);
-    }
-    terminate() {
-      this.terminated = true;
-    }
-  }
   const fixtures = makeCatalogFitFixturesFromContracts({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "classic",
@@ -33,7 +46,7 @@ test("superseding a catalog revision terminates its worker and ignores stale pro
   const updates: string[] = [];
   const runner = createCatalogWorkerRunner({
     createWorker: () => {
-      const worker = new FakeWorker();
+      const worker = _makeFakeWorker();
       workers.push(worker);
       return worker;
     },

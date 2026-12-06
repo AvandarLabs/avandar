@@ -78,6 +78,93 @@ import {
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
 
+type CounterSlot = ReturnType<typeof getChartTextSlot>;
+type CounterTextStyle = Parameters<typeof getTextRunFromText>[0]["style"];
+
+/** The union of the run bounds of each text, measured in one style. */
+function _getUnionBoundsOfTexts(
+  options: Readonly<{
+    texts: readonly string[];
+    style: CounterTextStyle;
+  }>,
+): ReturnType<typeof getUnionFromBounds> {
+  const { texts, style } = options;
+  return getUnionFromBounds(
+    texts.map((text) => {
+      const run = getTextRunFromText({ text, style });
+      assert.ok(run.ok);
+      return run.value.bounds;
+    }),
+  );
+}
+
+/**
+ * Asserts that the bounded witnesses for one maximum and unit are all legal
+ * counter texts and span the same bounds as every legal text up to it.
+ */
+function _assertWitnessesMatchLegal(
+  options: Readonly<{
+    slot: CounterSlot;
+    style: CounterTextStyle;
+    tracking: number;
+    maximum: number;
+    unit: string;
+  }>,
+): void {
+  const { slot, style, tracking, maximum, unit } = options;
+  const witnesses = getCounterEnvelopeTexts({
+    maximum,
+    unit,
+    grouped: true,
+    slot,
+  });
+  assert.ok(witnesses && witnesses.length <= 6);
+  const legal = Array.from({ length: maximum + 1 }, (_, value) => {
+    return buildChartCounterText(value, unit, true);
+  });
+  assert.ok(
+    witnesses.every((text) => {
+      return legal.includes(text);
+    }),
+  );
+  assert.deepEqual(
+    _getUnionBoundsOfTexts({ texts: witnesses, style }),
+    _getUnionBoundsOfTexts({ texts: legal, style }),
+    `${tracking}/${maximum}/${unit}`,
+  );
+}
+
+/**
+ * Checks the bounded witnesses at every maximum and unit for one signed
+ * tracking value of the counter's figure.
+ */
+function _assertTrackingWitnesses(
+  options: Readonly<{ original: CounterSlot; tracking: number }>,
+): void {
+  const { original, tracking } = options;
+  const slot = {
+    ...original,
+    role: {
+      ...original.role,
+      letterSpacing: tracking,
+      fontVariantNumeric: "normal" as const,
+      textTransform: "uppercase" as const,
+    },
+  };
+  const resolved = getTextStyleFromTypeStyle({
+    role: slot.role,
+    sizePx: slot.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  assert.ok(resolved.ok && resolved.value.profile === "generic");
+  const style = resolved.value;
+  [0, 9, 11, 111, 999, 1001].forEach((maximum) => {
+    ["", "-ß↦."].forEach((unit) => {
+      _assertWitnessesMatchLegal({ slot, style, tracking, maximum, unit });
+    });
+  });
+}
+
 ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
   test(`${font} bounded witnesses equal exhaustive legal run envelopes with signed tracking and units`, () => {
     const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
@@ -93,55 +180,7 @@ import {
       width: 624,
     });
     [0.03, -0.8].forEach((tracking) => {
-      const slot = {
-        ...original,
-        role: {
-          ...original.role,
-          letterSpacing: tracking,
-          fontVariantNumeric: "normal" as const,
-          textTransform: "uppercase" as const,
-        },
-      };
-      const resolved = getTextStyleFromTypeStyle({
-        role: slot.role,
-        sizePx: slot.fontSize,
-        defaultLineHeight: 1.3,
-      });
-      assert.ok(resolved.ok && resolved.value.profile === "generic");
-      const style = resolved.value;
-      [0, 9, 11, 111, 999, 1001].forEach((maximum) => {
-        ["", "-ß↦."].forEach((unit) => {
-          const witnesses = getCounterEnvelopeTexts({
-            maximum,
-            unit,
-            grouped: true,
-            slot,
-          });
-          assert.ok(witnesses && witnesses.length <= 6);
-          const legal = Array.from({ length: maximum + 1 }, (_, value) => {
-            return buildChartCounterText(value, unit, true);
-          });
-          assert.ok(
-            witnesses.every((text) => {
-              return legal.includes(text);
-            }),
-          );
-          const bounds = (texts: readonly string[]) => {
-            return getUnionFromBounds(
-              texts.map((text) => {
-                const run = getTextRunFromText({ text, style });
-                assert.ok(run.ok);
-                return run.value.bounds;
-              }),
-            );
-          };
-          assert.deepEqual(
-            bounds(witnesses),
-            bounds(legal),
-            `${tracking}/${maximum}/${unit}`,
-          );
-        });
-      });
+      _assertTrackingWitnesses({ original, tracking });
     });
   });
 });

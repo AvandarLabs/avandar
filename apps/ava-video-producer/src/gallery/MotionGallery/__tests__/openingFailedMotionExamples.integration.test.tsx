@@ -8,6 +8,16 @@ import { stockContracts } from "../../../stock/registry/stockContracts";
 import { useMotionGalleryState } from "../useMotionGalleryState/useMotionGalleryState";
 import type { Props as PreviewProps } from "../PreviewDialog/PreviewDialogContent/PreviewDialogContent";
 
+/**
+ * A stand-in for the browser `EventSource`. It is a function rather than an
+ * arrow so that `new EventSource(url)` still constructs an object with close().
+ */
+function FakeEventSource() {
+  return {
+    close: () => {},
+  };
+}
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
@@ -40,9 +50,7 @@ test("opening an example selects its preset and loads its fixture input", async 
     document: dom.window.document,
     localStorage: dom.window.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true,
-    EventSource: class {
-      close() {}
-    },
+    EventSource: FakeEventSource,
   });
   const { MotionLibraryPreview } =
     await import("../MotionLibraryPreview/MotionLibraryPreview");

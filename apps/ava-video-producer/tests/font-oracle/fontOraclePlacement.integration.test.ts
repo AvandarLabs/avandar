@@ -115,6 +115,44 @@ function _assertEndpoints({
   });
 }
 
+/**
+ * Checks the HTML spans of one anchored placement: their overall endpoints and
+ * the baseline of each span.
+ */
+function _assertHtmlAnchor(
+  options: Readonly<{
+    run: TextRun;
+    painted: Awaited<ReturnType<typeof FontOracle.positioned>>;
+    expected: Placement["endpoints"][number];
+    index: number;
+    tolerance: number;
+    anchor: (typeof ORACLE_ANCHORS)[number];
+  }>,
+): void {
+  const { run, painted, expected, index, tolerance, anchor } = options;
+  const html = {
+    ...painted.svg,
+    start: painted.html[0]!.start,
+    end: painted.html.at(-1)!.end,
+    baseline: painted.html[0]!.baseline,
+  };
+  _assertEndpoints({
+    run,
+    observed: html,
+    expected,
+    factor: index / 2,
+    tolerance,
+  });
+  painted.html.forEach((span) => {
+    assertOracleNear({
+      observed: span.baseline,
+      expected: 73.375,
+      tolerance: 1 / 64,
+      context: `${getOracleContextFromRun(run)} ${anchor} HTML span baseline`,
+    });
+  });
+}
+
 async function _verifyAnchor({
   run,
   sample,
@@ -143,27 +181,7 @@ async function _verifyAnchor({
     factor: index / 2,
     tolerance,
   });
-  const html = {
-    ...painted.svg,
-    start: painted.html[0]!.start,
-    end: painted.html.at(-1)!.end,
-    baseline: painted.html[0]!.baseline,
-  };
-  _assertEndpoints({
-    run,
-    observed: html,
-    expected,
-    factor: index / 2,
-    tolerance,
-  });
-  painted.html.forEach((span) => {
-    assertOracleNear({
-      observed: span.baseline,
-      expected: 73.375,
-      tolerance: 1 / 64,
-      context: `${getOracleContextFromRun(run)} ${anchor} HTML span baseline`,
-    });
-  });
+  _assertHtmlAnchor({ run, painted, expected, index, tolerance, anchor });
   _assertAnchoredBounds({ run, native, anchor, baseline: 73.375 });
 }
 

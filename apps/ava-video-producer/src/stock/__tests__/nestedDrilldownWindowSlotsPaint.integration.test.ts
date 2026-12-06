@@ -14,8 +14,115 @@ import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldo
 
 const preset = "nested-drilldown-window";
 
+type NestedDrilldownInput =
+  (typeof stockContracts)[typeof preset]["defaultInput"];
+type NestedDrilldownSource = ReturnType<typeof getChartSource>;
+type NestedDrilldownReport = ReturnType<typeof fixtures.report>;
+type NestedDrilldownMotion = ReturnType<typeof makeVideoMotionFromTokens>;
+
 function _pair(first: string, second: string): [string, string] {
   return [first, second];
+}
+
+/** Asserts the setup frame: the context heading and the first record label. */
+function _assertSetupFrame(
+  options: Readonly<{
+    input: NestedDrilldownInput;
+    source: NestedDrilldownSource;
+    report: NestedDrilldownReport;
+  }>,
+): void {
+  const { input, source, report } = options;
+  const setupMarkup = fixtures.render(preset, input, source, 36);
+  const earlyHeading = getStockTextLayoutFromSlot({
+    ...report.layouts["contextHeading"].slot,
+    text: input.dimensions[0],
+  });
+  assert.ok(earlyHeading.ok);
+  assertGeospatialSlotPaint(earlyHeading.value, setupMarkup);
+  assertGeospatialSlotPaint(report.layouts["records.0.label"], setupMarkup, {
+    x: 52,
+    y: 231,
+  });
+}
+
+/**
+ * Asserts the subgroup frame: the heading, a dimension, and the subgroup
+ * labels.
+ */
+function _assertSubgroupFrame(
+  options: Readonly<{
+    input: NestedDrilldownInput;
+    source: NestedDrilldownSource;
+    report: NestedDrilldownReport;
+  }>,
+): void {
+  const { input, source, report } = options;
+  const subgroupMarkup = fixtures.render(preset, input, source, 74);
+  assertGeospatialSlotPaint(report.layouts["contextHeading"], subgroupMarkup);
+  assertGeospatialSlotPaint(report.layouts["dimensions.1"], subgroupMarkup);
+  assertGeospatialSlotPaint(
+    report.layouts["subgroups.0.label"],
+    subgroupMarkup,
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["subgroups.1.label"],
+    subgroupMarkup,
+  );
+}
+
+/**
+ * Asserts the moving frame: the first record label at its frame-92 position.
+ */
+function _assertMovingFrame(
+  options: Readonly<{
+    input: NestedDrilldownInput;
+    source: NestedDrilldownSource;
+    report: NestedDrilldownReport;
+    motion: NestedDrilldownMotion;
+  }>,
+): void {
+  const { input, source, report, motion } = options;
+  const midMarkup = fixtures.render(preset, input, source, 92);
+  const midRec0 = getDrillRecordLayoutFromInputAndFrame({
+    frame: 92,
+    input,
+    record: input.records[0],
+    motion,
+  });
+  assertGeospatialSlotPaint(report.layouts["records.0.label"], midMarkup, {
+    x: midRec0.x + 4,
+    y: midRec0.y + 17,
+  });
+}
+
+/**
+ * Asserts the settled frame: every slot that is painted once the frame holds.
+ */
+function _assertSettledFrame(
+  options: Readonly<{
+    input: NestedDrilldownInput;
+    source: NestedDrilldownSource;
+    report: NestedDrilldownReport;
+  }>,
+): void {
+  const { input, source, report } = options;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  [
+    "labels.title",
+    "labels.root",
+    "selectionPath.0",
+    "selectionPath.1",
+    "contextHeading",
+    "parentGroups.0.label",
+    "parentGroups.1.label",
+    "labels.detail",
+    "dimensions.1",
+    "records.0.label",
+    "records.3.label",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
 }
 
 test("nested drilldown window checked paint matches Node preflight across setup, subgroup, moving, and settled frames", () => {
@@ -27,59 +134,10 @@ test("nested drilldown window checked paint matches Node preflight across setup,
     );
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const setupMarkup = fixtures.render(preset, input, source, 36);
-    const earlyHeading = getStockTextLayoutFromSlot({
-      ...report.layouts["contextHeading"].slot,
-      text: input.dimensions[0],
-    });
-    assert.ok(earlyHeading.ok);
-    assertGeospatialSlotPaint(earlyHeading.value, setupMarkup);
-    assertGeospatialSlotPaint(report.layouts["records.0.label"], setupMarkup, {
-      x: 52,
-      y: 231,
-    });
-
-    const subgroupMarkup = fixtures.render(preset, input, source, 74);
-    assertGeospatialSlotPaint(report.layouts["contextHeading"], subgroupMarkup);
-    assertGeospatialSlotPaint(report.layouts["dimensions.1"], subgroupMarkup);
-    assertGeospatialSlotPaint(
-      report.layouts["subgroups.0.label"],
-      subgroupMarkup,
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["subgroups.1.label"],
-      subgroupMarkup,
-    );
-
-    const midMarkup = fixtures.render(preset, input, source, 92);
-    const midRec0 = getDrillRecordLayoutFromInputAndFrame({
-      frame: 92,
-      input,
-      record: input.records[0],
-      motion,
-    });
-    assertGeospatialSlotPaint(report.layouts["records.0.label"], midMarkup, {
-      x: midRec0.x + 4,
-      y: midRec0.y + 17,
-    });
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    [
-      "labels.title",
-      "labels.root",
-      "selectionPath.0",
-      "selectionPath.1",
-      "contextHeading",
-      "parentGroups.0.label",
-      "parentGroups.1.label",
-      "labels.detail",
-      "dimensions.1",
-      "records.0.label",
-      "records.3.label",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    _assertSetupFrame({ input, source, report });
+    _assertSubgroupFrame({ input, source, report });
+    _assertMovingFrame({ input, source, report, motion });
+    _assertSettledFrame({ input, source, report });
   });
 });
 
