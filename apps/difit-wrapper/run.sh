@@ -1,63 +1,73 @@
 #!/bin/sh
-# run.sh — resolve and exec the `dif` review TUI binary.
+# run.sh - build (if needed) and exec the `dif` review TUI binary.
 #
-# This is the directly-runnable entry point the repo's `diff-review` package.json
-# script points at (see scripts/ensure-command.py). It prefers a locally-built
-# release binary, falls back to the prebuilt binary shipped in bin/, and rebuilds
-# from source only when cargo is available and sources changed. A user without a
-# Rust toolchain just runs the prebuilt binary. All args are forwarded to `dif`.
+# Entry point invoked by the root `pnpm diff-review` script and the optional
+# `dif` zsh wrapper in this directory. Rebuilds target/release/dif via Cargo
+# whenever Cargo.toml, Cargo.lock, or any file under src/ is newer than the
+# binary, then forwards all arguments to `dif`.
 set -eu
 
-# Directory containing this script (the bundled dif/ crate).
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-PREBUILT="$SCRIPT_DIR/bin/dif"
 BUILT="$SCRIPT_DIR/target/release/dif"
 MANIFEST="$SCRIPT_DIR/Cargo.toml"
+LOCKFILE="$SCRIPT_DIR/Cargo.lock"
 SRC_DIR="$SCRIPT_DIR/src"
 
-# Prefer a locally-built binary if one exists, else the shipped prebuilt one.
-if [ -x "$BUILT" ]; then
-  BIN="$BUILT"
-else
-  BIN="$PREBUILT"
+need_build=0
+if [ ! -x "$BUILT" ]; then
+  need_build=1
+elif [ "$MANIFEST" -nt "$BUILT" ]; then
+  need_build=1
+elif [ -f "$LOCKFILE" ] && [ "$LOCKFILE" -nt "$BUILT" ]; then
+  need_build=1
+elif [ -n "$(find "$SRC_DIR" -type f -newer "$BUILT" -print 2>/dev/null | head -n 1)" ]; then
+  # Any file under src/ - not just *.rs. The web-shell frontend
+  # (src/web/frontend/*.js|css|html) is `include_str!`'d into the binary, so a
+  # frontend-only edit must rebuild too; a *.rs-only check silently ships a
+  # stale UI.
+  need_build=1
 fi
 
-# Rebuild when sources are newer than the chosen binary (or none exists) and
-# cargo is available — the contributor path. Public users without cargo skip
-# straight to running the prebuilt binary.
-if command -v cargo >/dev/null 2>&1; then
-  need_build=0
-  if [ ! -x "$BIN" ]; then
-    need_build=1
-  elif [ "$MANIFEST" -nt "$BIN" ]; then
-    need_build=1
-  elif [ -n "$(find "$SRC_DIR" -type f -newer "$BIN" -print 2>/dev/null | head -n 1)" ]; then
-    # Any file under src/ — not just *.rs. The web-shell frontend
-    # (src/web/frontend/*.js|css|html) is `include_str!`'d into the binary, so a
-    # frontend-only edit must rebuild too; a *.rs-only check silently ships a
-    # stale UI.
-    need_build=1
+if [ "$need_build" -eq 1 ]; then
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo "dif: cargo is required to build apps/difit-wrapper from source." >&2
+    echo "Install Rust (https://rustup.rs) and re-run." >&2
+    exit 1
   fi
-  if [ "$need_build" -eq 1 ]; then
-    echo "Building dif…" >&2
-    ( cd "$SCRIPT_DIR" && cargo build --release ) || exit 1
-    touch "$BUILT" 2>/dev/null || true
-    BIN="$BUILT"
-  fi
+  echo "Building dif..." >&2
+  ( cd "$SCRIPT_DIR" && cargo build --release ) || exit 1
+  touch "$BUILT" 2>/dev/null || true
 fi
 
-if [ ! -x "$BIN" ]; then
-  echo "dif: no runnable binary; build one with 'cargo build --release' in $SCRIPT_DIR" >&2
+if [ ! -x "$BUILT" ]; then
+  echo "dif: expected runnable binary at $BUILT after cargo build --release" >&2
   exit 1
 fi
 
-# Attribute the reviewer's own difit comments to their real handle (git/gh) so
-# they read as e.g. "jpsyx" rather than difit's generic default. Resolved
-# deterministically by get-reviewer-name.sh (defaults to "reviewer"). Respect an
+# Attribute the reviewer's own difit comments to their real handle (gh/git) so
+# they read as e.g. "jpsyx" rather than difit's generic default. Respect an
 # already-set value so callers can override.
+resolve_reviewer_name() {
+  if command -v gh >/dev/null 2>&1; then
+    login=$(gh api user --jq .login 2>/dev/null || true)
+    if [ -n "${login:-}" ] && [ "$login" != "null" ]; then
+      printf '%s\n' "$login"
+      return 0
+    fi
+  fi
+
+  name=$(git config user.name 2>/dev/null || true)
+  if [ -n "${name:-}" ]; then
+    printf '%s\n' "$name"
+    return 0
+  fi
+
+  printf 'reviewer\n'
+}
+
 if [ -z "${DIFF_REVIEW_REVIEWER:-}" ]; then
-  DIFF_REVIEW_REVIEWER=$(sh "$SCRIPT_DIR/../get-reviewer-name.sh" 2>/dev/null || echo reviewer)
+  DIFF_REVIEW_REVIEWER=$(resolve_reviewer_name 2>/dev/null || echo reviewer)
   export DIFF_REVIEW_REVIEWER
 fi
 
-exec "$BIN" "$@"
+exec "$BUILT" "$@"

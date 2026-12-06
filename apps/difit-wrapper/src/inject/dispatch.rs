@@ -20,7 +20,7 @@ use crate::difit::imports::Snapshot;
 ///
 /// The *effective* reviewer handle is resolved at runtime by
 /// [`crate::difit::imports::reviewer_name`] (from the `DIFF_REVIEW_REVIEWER`
-/// env var, set by `run.sh` via `scripts/get-reviewer-name.sh`), which relabels
+/// env var, set by `run.sh`), which relabels
 /// difit's `"User"` default to the reviewer's real handle. Reviewer *matching*
 /// is independent of the label: [`is_reviewer`] treats any non-[`AGENT`] author
 /// as a reviewer.

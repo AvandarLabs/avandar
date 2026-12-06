@@ -1,9 +1,9 @@
 # AGENTS.md
 
-You are an AI agent working in the `dif/` directory of the `diff-review` skill.
+You are an AI agent working in `apps/difit-wrapper/`.
 This file is the single entry point for anything an agent needs to know about
-the project. **Read it before changing code.** (Other agent tools — Codex,
-opencode, Cursor — also resolve `AGENTS.md`; `CLAUDE.md` is a symlink to this
+the app. **Read it before changing code.** (Other agent tools - Codex,
+opencode, Cursor - also resolve `AGENTS.md`; `CLAUDE.md` is a symlink to this
 file so Claude Code picks it up too.)
 
 ## What this project is
@@ -32,33 +32,23 @@ This crate **replaces** the old zsh `dif` function and the Python helpers
 
 For a deeper map, see [docs/architecture.md](docs/architecture.md).
 
-## This project is coupled to the `diff-review` skill
+## Review workflow boundary
 
-`dif` and the `/diff-review` skill are two halves of one workflow: the
-skill **writes** the review transcript and the diff guide; `dif` **runs** the
-server, injects comments, and **renders** the guide. They share an on-disk
-contract under `.difit/` (filenames, JSON/markdown shapes). You cannot reason
-about one without the other.
+`dif` renders and orchestrates live reviews against the on-disk `.difit/`
+artifacts (transcript, diff guide, summary, test plan, and reviewed state)
+documented in `docs/data-model.md` and `docs/integrations.md`. Keep this crate
+self-contained: never add upward path references into external skill directories.
 
-- **Always load the `diff-review` skill as reference before changing code
-  here.** Its source of truth is the skill two directories up: `../../SKILL.md`
-  and the files it routes to (`../../modes/`, `../../contracts/`,
-  `../../walkthrough/`). This crate is bundled inside that skill at
-  `scripts/dif/`. Read them, don't guess what it produces.
-- **"Update the skill" always means those files**, even though they do not
-  live in this directory. When the user asks to change diff-guide content
-  rules, the reviewed-state behavior, or the group/file review semantics, edit
-  `../../contracts/guide.md`; for the transcript shape, edit
-  `../../contracts/transcript.md`; for the summary format, edit
-  `../../contracts/reporting.md`, not this crate. The Rust crate only renders
-  and triggers; the *content* rules live in the skill.
+- **Respect the artifact boundary.** This Rust crate renders, watches, mirrors,
+  and triggers review artifacts; prose and content generation rules belong to
+  the external review skill that writes those files, not this crate.
 - **The diff guide must stay current.** Whenever code changes during a review,
   the guide markdown under `.difit/` must be regenerated so it always reflects
-  the present diff. That regeneration is the skill's job; `dif` only triggers
-  it (`Ctrl+G`) and renders the result.
+  the present diff. `dif` triggers regeneration (`Ctrl+G`) and renders the
+  result.
 - **The diff never waits on the LLM.** difit needs only git, so `dif` always
   starts difit, the poller, the session metadata, and the browser shell at
-  launch — even with no prepared review. It creates the transcript as `[]`
+  launch - even with no prepared review. It creates the transcript as `[]`
   first and shows the diff immediately. Nothing in this crate may reintroduce a
   wait for review artifacts before showing the diff.
 - **A launch never starts a review.** The LLM pane comes up **idle**: nothing is
@@ -66,13 +56,13 @@ about one without the other.
   in the start-review modal (`tui/start_review/`), and *only* an explicit Yes
   injects `/diff-review [comparison]`; a No starts nothing. Generating a review
   costs the user real tokens and time, so it is always their call. Nothing in
-  this crate may reintroduce an automatic kickoff — if you find yourself passing
+  this crate may reintroduce an automatic kickoff - if you find yourself passing
   a prompt to `session::build_llm_command` on a launch path, stop.
   Once a review *is* running, the guide, summary, test plan, and `claude` threads
-  fill in as the skill writes them.
+  fill in as they are written.
 - **The transcript is a two-way channel.** The poller mirrors difit's state into
-  it, *and* imports back out of it: a write the poller did not make is the
-  skill authoring a round, so entries difit has never held are POSTed to
+  it, *and* imports back out of it: a write the poller did not make is an
+  out-of-band round, so entries difit has never held are POSTed to
   `/api/comment-imports` instead of being overwritten. difit remains the source
   of truth for the conversation; see `docs/integrations.md`.
 
@@ -141,9 +131,9 @@ cargo test --release
 cargo test --release session::
 ```
 
-The `dif` zsh wrapper in this directory is the entry point (it execs the
-prebuilt `bin/dif`, rebuilding from source first if sources changed). Users
-never type `cargo run`.
+The `run.sh` script (invoked by `pnpm diff-review` and the optional `dif` zsh
+wrapper) builds `target/release/dif` via Cargo whenever sources change and
+execs it. Users never need to run `cargo run` manually.
 
 ## Red/Green TDD — the iron law
 
