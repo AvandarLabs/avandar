@@ -133,6 +133,25 @@ function useStockProposedFixes(
 }
 
 /**
+ * The stock request for one motion with its resolved content, memoized on the
+ * motion and its resolved input so fit checks keep their identity.
+ */
+function useStockPresetRequest(
+  options: Readonly<{ preset: Preset; contentState: ContentDraft }>,
+): StockRequest {
+  const { preset, contentState } = options;
+  return useMemo(() => {
+    // TypeScript cannot correlate `preset.id` and `resolvedInput` into one
+    // `StockRequest` union member. `ContentDraftModule` validates the pair.
+    return {
+      preset: preset.id,
+      schemaVersion: 1,
+      input: contentState.resolvedInput,
+    } as StockRequest;
+  }, [preset.id, contentState.resolvedInput]);
+}
+
+/**
  * Remounts for each motion to isolate playback, pending exports, fit status,
  * and the editor's scope.
  */
@@ -143,23 +162,9 @@ export function PreviewDialogContent({
   const { preset, contentState } = detailsProps;
   const [tab, setTab] = useRememberedPanelTab(preset.id);
   const usage = useObservedTokenUsage();
-  const request = useMemo(() => {
-    // TypeScript cannot correlate `preset.id` and `resolvedInput` into one
-    // `StockRequest` union member. `ContentDraftModule` validates the pair.
-    return {
-      preset: preset.id,
-      schemaVersion: 1,
-      input: contentState.resolvedInput,
-    } as StockRequest;
-  }, [preset.id, contentState.resolvedInput]);
+  const request = useStockPresetRequest({ preset, contentState });
   const fitState = useStockPreviewFitState({ presetId: preset.id, request });
-  const {
-    evaluateDraft,
-    proposedFixes,
-    capabilityIssues,
-    capabilityFixes,
-    applyFix,
-  } = useStockProposedFixes({
+  const fixes = useStockProposedFixes({
     presetId: preset.id,
     request,
     issues: fitState.fitReport.issues,
@@ -175,10 +180,10 @@ export function PreviewDialogContent({
           initialPlaying={initialPlaying}
           loopFrames={preset.loopFrames}
           usage={usage}
-          capabilityIssues={capabilityIssues}
-          capabilityFixes={capabilityFixes}
-          proposedFixes={proposedFixes}
-          onApplyFix={applyFix}
+          capabilityIssues={fixes.capabilityIssues}
+          capabilityFixes={fixes.capabilityFixes}
+          proposedFixes={fixes.proposedFixes}
+          onApplyFix={fixes.applyFix}
         />
       </div>
       <MotionPreviewTabs
@@ -188,7 +193,7 @@ export function PreviewDialogContent({
         isFitReady={fitState.isReady}
         usedTokens={usage.paths}
         currentFitIssues={fitState.fitReport.issues}
-        evaluateDraft={evaluateDraft}
+        evaluateDraft={fixes.evaluateDraft}
       />
     </div>
   );

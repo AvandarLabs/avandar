@@ -30,6 +30,17 @@ type RankFixesOptions = {
   request: CreateProposedFitFixesOptions;
 };
 
+type VerifiedFixes = {
+  draft: ThemeDraft;
+  report: CatalogFitSnapshot;
+  fixes: ProposedFitFix[];
+};
+
+type StartVerificationOptions = CandidateFixturesOptions & {
+  request: CreateProposedFitFixesOptions;
+  setVerified: (verified: VerifiedFixes) => void;
+};
+
 /** The fix request a completed catalog report asks suggestions for. */
 function _buildFixRequest({
   library,
@@ -49,6 +60,16 @@ function _buildFixRequest({
       : [],
     evaluationExampleCount: report.failed,
   };
+}
+
+/** Every suggestion the request can produce, unranked, to be verified. */
+function _createCandidateFixes(
+  request: Readonly<CreateProposedFitFixesOptions>,
+): ProposedFitFix[] {
+  return createProposedFitFixesFromIssues({
+    ...request,
+    maxFixes: Number.MAX_SAFE_INTEGER,
+  });
 }
 
 function _buildCandidateFixtures(options: Readonly<CandidateFixturesOptions>) {
@@ -105,6 +126,35 @@ function _rankVerifiedFixes({
   });
 }
 
+/**
+ * Verifies the candidate fixes against the report's failing examples, then
+ * reports the ranked fixes. Returns the cancel callback, or `undefined` when
+ * there is nothing to verify.
+ */
+function _startFixVerification(
+  options: Readonly<StartVerificationOptions>,
+): (() => void) | undefined {
+  const { library, themeId, draft, report, candidates, request, setVerified } =
+    options;
+  const fixtures = _buildCandidateFixtures({
+    library,
+    themeId,
+    draft,
+    report,
+    candidates,
+  });
+  if (!fixtures) {
+    return undefined;
+  }
+  return startCatalogFixVerification({
+    fixtures,
+    onComplete: (snapshot) => {
+      const fixes = _rankVerifiedFixes({ snapshot, candidates, request });
+      setVerified({ draft, report, fixes });
+    },
+  });
+}
+
 /** Generates suggestions and verifies examples in idle chunks. */
 export function useCatalogProposedFitFixes({
   library,
@@ -116,37 +166,22 @@ export function useCatalogProposedFitFixes({
     return _buildFixRequest({ library, themeId, draft, report });
   }, [library, themeId, draft, report]);
   const candidates = useMemo(() => {
-    return createProposedFitFixesFromIssues({
-      ...request,
-      maxFixes: Number.MAX_SAFE_INTEGER,
-    });
+    return _createCandidateFixes(request);
   }, [request]);
-  const [verified, setVerified] = useState<{
-    draft: ThemeDraft;
-    report: CatalogFitSnapshot;
-    fixes: ProposedFitFix[];
-  }>();
+  const [verified, setVerified] = useState<VerifiedFixes>();
   useEffect(
     function verifyCatalogFixes() {
       if (!report.isComplete || !report.failed || !candidates.length) {
         return;
       }
-      const fixtures = _buildCandidateFixtures({
+      return _startFixVerification({
         library,
         themeId,
         draft,
         report,
         candidates,
-      });
-      if (!fixtures) {
-        return;
-      }
-      return startCatalogFixVerification({
-        fixtures,
-        onComplete: (snapshot) => {
-          const fixes = _rankVerifiedFixes({ snapshot, candidates, request });
-          setVerified({ draft, report, fixes });
-        },
+        request,
+        setVerified,
       });
     },
     [library, themeId, draft, report, request, candidates],

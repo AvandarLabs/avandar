@@ -45,6 +45,25 @@ function useCopyThemeJson(state: VideoThemeDraftState): () => Promise<void> {
   }, [library, themeId, draft, setCopyStatus]);
 }
 /**
+ * The video context for the saved theme: the theme as it is saved, with the
+ * library and theme ID it came from. Its identity changes only when the saved
+ * theme does.
+ */
+function useSavedVideoContext(
+  options: Pick<VideoThemeDraftState, "library" | "themeId">,
+) {
+  const { library, themeId } = options;
+  const savedTheme = useMemo(() => {
+    return makeResolvedVideoThemeFromLibrary({
+      library,
+      themeId,
+    });
+  }, [library, themeId]);
+  return useMemo(() => {
+    return { theme: savedTheme, source: { library, themeId } };
+  }, [savedTheme, library, themeId]);
+}
+/**
  * Owns the one theme draft every Atlas modal edits, and makes the saved
  * active theme the ambient video theme source. It sets no Mantine theme:
  * each preview gets its own `GalleryItemTheme`, so the gallery chrome never
@@ -63,15 +82,7 @@ export function GalleryVideoTheme({ children }: Readonly<Props>): ReactNode {
   });
   const valid = useValidThemeDraft({ library, themeId, draft });
   const copyThemeJson = useCopyThemeJson(state);
-  const savedTheme = useMemo(() => {
-    return makeResolvedVideoThemeFromLibrary({
-      library,
-      themeId,
-    });
-  }, [library, themeId]);
-  const videoContext = useMemo(() => {
-    return { theme: savedTheme, source: { library, themeId } };
-  }, [savedTheme, library, themeId]);
+  const videoContext = useSavedVideoContext({ library, themeId });
   const value = useMemo<GalleryVideoThemeValue>(() => {
     return {
       ...state,

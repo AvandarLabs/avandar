@@ -17,7 +17,10 @@ import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.ty
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { FontReadinessState } from "../../../textMetrics/loading/fontReadiness.types";
 import type { FontDependencies } from "../../../videoTheme/typographyDependencies.types";
-import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
+import type {
+  VideoThemeLibrary,
+  VideoThemeSource,
+} from "../../../videoTheme/videoTheme.types";
 import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 /**
@@ -43,6 +46,20 @@ type StockFitContext = {
   dependencies: FontDependencies;
   hasIssues: boolean;
 };
+
+/**
+ * The inputs a motion's fit check reads from the gallery draft: the library and
+ * theme, the draft's theme patch, this motion's own override, and whether the
+ * draft is a built-in theme draft.
+ */
+type FitInputs = Readonly<{
+  library: VideoThemeLibrary;
+  themeId: string;
+  themePatch: ThemeDraft["patch"];
+  itemOverride: ThemeDraft["patch"] | undefined;
+  hasBuiltInDraft: boolean;
+  hasIssues: boolean;
+}>;
 
 const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
 const OTHER_ITEM_OVERRIDES: ThemeDraft["overrides"] = { __other__: {} };
@@ -105,6 +122,36 @@ function _buildScopedDraft(
   };
 }
 
+/**
+ * The theme snapshot a motion's fit check runs against: the theme with the
+ * draft's patch, plus the motion's own override when it has one.
+ */
+function useScopedFitSnapshot(
+  options: Readonly<{ presetId: string; inputs: FitInputs }>,
+): VideoThemeSnapshot {
+  const { presetId, inputs } = options;
+  return useMemo(() => {
+    return ThemeDrafts.toSnapshot({
+      library: inputs.library,
+      themeId: inputs.themeId,
+      draft: _buildScopedDraft({
+        presetId,
+        themePatch: inputs.themePatch,
+        itemOverride: inputs.itemOverride,
+        hasBuiltInDraft: inputs.hasBuiltInDraft,
+      }),
+      itemId: presetId,
+    });
+  }, [
+    inputs.library,
+    inputs.themeId,
+    inputs.themePatch,
+    inputs.itemOverride,
+    inputs.hasBuiltInDraft,
+    presetId,
+  ]);
+}
+
 function useStockFitContext(
   options: Readonly<{
     presetId: string;
@@ -132,26 +179,7 @@ function useStockFitContext(
   }, [library, themeId, themePatch, itemOverride, hasBuiltInDraft, hasIssues]);
   const deferredThemeInputs = useDeferredValue(themeInputs);
   const activeInputs = isDeferred ? deferredThemeInputs : themeInputs;
-  const snapshot = useMemo(() => {
-    return ThemeDrafts.toSnapshot({
-      library: activeInputs.library,
-      themeId: activeInputs.themeId,
-      draft: _buildScopedDraft({
-        presetId,
-        themePatch: activeInputs.themePatch,
-        itemOverride: activeInputs.itemOverride,
-        hasBuiltInDraft: activeInputs.hasBuiltInDraft,
-      }),
-      itemId: presetId,
-    });
-  }, [
-    activeInputs.library,
-    activeInputs.themeId,
-    activeInputs.themePatch,
-    activeInputs.itemOverride,
-    activeInputs.hasBuiltInDraft,
-    presetId,
-  ]);
+  const snapshot = useScopedFitSnapshot({ presetId, inputs: activeInputs });
   const identity = useMemo(() => {
     return getStockPreviewFitIdentityFromSnapshot({
       presetId,
@@ -188,6 +216,38 @@ function useStockLastValidFrame(
 }
 
 /**
+ * The fit report for one motion's request under its scoped snapshot. Reports
+ * are cached by request and overrides, so an unchanged check is not repeated.
+ */
+function useStockFitReport(
+  options: Readonly<{
+    presetId: string;
+    request: Readonly<StockRequest>;
+    context: StockFitContext;
+    requestKey: string;
+  }>,
+): FilmTextFitReport {
+  const { presetId, request, context, requestKey } = options;
+  return useMemo(() => {
+    const cacheKey = `${requestKey}|${context.outerOverrideIds.join(",")}`;
+    return _getCachedStockFitReport({
+      cacheKey,
+      request,
+      snapshot: context.snapshot,
+      requestKey,
+      presetId,
+      outerOverrideIds: context.outerOverrideIds,
+    });
+  }, [
+    request,
+    context.snapshot,
+    requestKey,
+    presetId,
+    context.outerOverrideIds,
+  ]);
+}
+
+/**
  * Evaluates themed text fit and document font readiness for the active stock
  * motion modal under the exact `stock-<presetId>` export outer scope so
  * previews keep stale-labeled last frames and export identities match delivery.
@@ -205,23 +265,12 @@ export function useStockPreviewFitState(
     return JSON.stringify(request);
   }, [request]);
   const requestKey = `${presetId}:${context.themeHash}:${context.dependencies.filmFontSignature}:${contentKey}`;
-  const fitReport = useMemo(() => {
-    const cacheKey = `${requestKey}|${context.outerOverrideIds.join(",")}`;
-    return _getCachedStockFitReport({
-      cacheKey,
-      request,
-      snapshot: context.snapshot,
-      requestKey,
-      presetId,
-      outerOverrideIds: context.outerOverrideIds,
-    });
-  }, [
-    request,
-    context.snapshot,
-    requestKey,
+  const fitReport = useStockFitReport({
     presetId,
-    context.outerOverrideIds,
-  ]);
+    request,
+    context,
+    requestKey,
+  });
   const fontReadiness = useDocumentFontReadiness({
     assets: fitReport.ok ? context.dependencies.assets : EMPTY_FONT_ASSETS,
     requestKey,

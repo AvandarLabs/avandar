@@ -2,6 +2,7 @@ import { formatCapabilityDiagnostic } from "../FontFitStatus/capabilityIssues/ca
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { CurrentFitDiagnostics } from "./CurrentFitDiagnostics/CurrentFitDiagnostics";
 import css from "./FitReportPanel.module.css";
+import { FitSaveWarning } from "./FitSaveWarning";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
 import type { ThemeSavePolicy } from "../FontFitStatus/FontFitStatus.types";
@@ -63,13 +64,7 @@ export function FitReportPanel({
         onApplyFix={onApplyFix}
       />
       {savePolicy.hasFitWarning && savePolicy.warningMessage ? (
-        <p
-          className={css.fitReportPanelWarning}
-          role="status"
-          data-fit-save-warning="true"
-        >
-          {savePolicy.warningMessage}
-        </p>
+        <FitSaveWarning message={savePolicy.warningMessage} />
       ) : null}
     </div>
   );

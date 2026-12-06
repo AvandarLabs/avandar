@@ -1,6 +1,6 @@
-import { FitDiagnosticAlert } from "../../../../../showcase/FitDiagnosticAlert";
 import { ProposedFitFixesList } from "../../../../../videoThemeEditor/FitReportPanel/ProposedFitFixesList/ProposedFitFixesList";
 import { formatCapabilityDiagnostic } from "../../../../../videoThemeEditor/FontFitStatus/capabilityIssues/capabilityIssueGuidance";
+import { StockPreviewFitStatus } from "./StockPreviewFitStatus";
 import css from "./StockPreviewStatus.module.css";
 import type { VideoThemeIssue } from "../../../../../videoTheme/videoTheme.types";
 import type { ProposedFitFix } from "../../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
@@ -69,19 +69,10 @@ export function StockPreviewStatus({
   }
   if (!fitState.fitReport.ok) {
     return (
-      <FitDiagnosticAlert
-        item={fitState.fitReport.item}
-        issues={fitState.fitReport.issues}
-        fallbackMessage="Themed text cannot fit in this motion."
-        className={css.stockPreviewStatusFitAlert}
-        actions={
-          onApplyFix && proposedFixes.length > 0 ? (
-            <ProposedFitFixesList
-              fixes={proposedFixes}
-              onApplyFix={onApplyFix}
-            />
-          ) : null
-        }
+      <StockPreviewFitStatus
+        fitReport={fitState.fitReport}
+        proposedFixes={proposedFixes}
+        onApplyFix={onApplyFix}
       />
     );
   }

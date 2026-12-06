@@ -28,6 +28,21 @@ const DEFAULT_CONTRACT_ENTRIES: readonly StockContractEntry[] =
   objectEntries(stockContracts);
 
 /**
+ * The contract entries to check: the ones passed in with a contract, or every
+ * shipped default when none are passed.
+ */
+function _getContractEntries(
+  contracts: MakeCatalogFixturesOptions["contracts"],
+): readonly StockContractEntry[] {
+  if (!contracts) {
+    return DEFAULT_CONTRACT_ENTRIES;
+  }
+  return objectEntries(contracts).flatMap(([presetId, contract]) => {
+    return contract ? ([[presetId, contract]] as const) : [];
+  });
+}
+
+/**
  * Checks each shipped default once and every declared variant with the
  * effective overrides for its motion.
  */
@@ -41,11 +56,7 @@ export function makeCatalogFitFixturesFromContracts(
     revision,
     excludeLegacyScriptStressFixtures = false,
   } = options;
-  const entries: readonly StockContractEntry[] = options.contracts
-    ? objectEntries(options.contracts).flatMap(([presetId, contract]) => {
-        return contract ? ([[presetId, contract]] as const) : [];
-      })
-    : DEFAULT_CONTRACT_ENTRIES;
+  const entries = _getContractEntries(options.contracts);
   return entries.flatMap(([presetId, contract]) => {
     const defaultFixture = makeCatalogFixtureCheck({
       presetId,

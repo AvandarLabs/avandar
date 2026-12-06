@@ -22,6 +22,22 @@ type Props = {
   hasCatalogError?: boolean;
   onOpen: (preset: Preset) => void;
 };
+
+/** The stock request a card renders: its motion with the resolved content. */
+function _makeCardRequest(
+  options: Readonly<{
+    presetId: Preset["id"];
+    resolvedInput: ContentDraft["resolvedInput"] | undefined;
+  }>,
+): StockRequest {
+  const { presetId, resolvedInput } = options;
+  return {
+    preset: presetId,
+    schemaVersion: 1,
+    input: resolvedInput,
+  } as StockRequest;
+}
+
 /** Renders the visible MotionCard thumbnail and its preview-opening button. */
 export function MotionCardPreview({
   element,
@@ -34,11 +50,10 @@ export function MotionCardPreview({
 }: Readonly<Props>): ReactNode {
   const errorId = useId();
   const request = useMemo(() => {
-    return {
-      preset: preset.id,
-      schemaVersion: 1,
-      input: contentState?.resolvedInput,
-    } as StockRequest;
+    return _makeCardRequest({
+      presetId: preset.id,
+      resolvedInput: contentState?.resolvedInput,
+    });
   }, [preset.id, contentState?.resolvedInput]);
   return (
     <button

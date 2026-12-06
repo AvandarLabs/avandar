@@ -47,7 +47,14 @@ type CatalogCheckPassOptions = {
   library: VideoThemeLibrary;
   themeId: string;
   draft: ThemeDraft;
-  onSnapshot: (next: CatalogFitSnapshot) => void;
+  onSnapshot: (nextSnapshot: CatalogFitSnapshot) => void;
+};
+
+type ScheduleCatalogCheckOptions = Omit<
+  CatalogCheckPassOptions,
+  "onSnapshot"
+> & {
+  setSnapshot: (snapshot: CatalogFitSnapshot) => void;
 };
 
 const CATALOG_CHECK_DEBOUNCE_MS = 250;
@@ -184,6 +191,74 @@ function _runCatalogCheckPass({
 }
 
 /**
+ * Creates the runner the hook keeps in a ref. Each update it reports is
+ * recorded as the completed run once it finishes, then pushed to the hook's
+ * state.
+ */
+function _createSnapshotRunner(
+  options: Readonly<{
+    completedRef: { current: CompletedCatalogRun | undefined };
+    activeRunMetaRef: { current: ActiveRunMeta | undefined };
+    setSnapshot: (snapshot: CatalogFitSnapshot) => void;
+  }>,
+): CatalogFitRunner {
+  const { completedRef, activeRunMetaRef, setSnapshot } = options;
+  return createCatalogWorkerRunner({
+    chunkSize: 3,
+    onUpdate: (updated) => {
+      if (updated.isComplete && activeRunMetaRef.current) {
+        completedRef.current = {
+          ...activeRunMetaRef.current,
+          snapshot: { ...updated },
+        };
+      }
+      startTransition(() => {
+        setSnapshot({ ...updated });
+      });
+    },
+  });
+}
+
+/**
+ * Schedules one check pass after the debounce delay. Returns the cleanup that
+ * cancels the pending pass and stops the runner.
+ */
+function _scheduleCatalogCheckPass(
+  options: Readonly<ScheduleCatalogCheckOptions>,
+): () => void {
+  const {
+    runner,
+    completedRef,
+    activeRunMetaRef,
+    revisionInfo,
+    library,
+    themeId,
+    draft,
+    setSnapshot,
+  } = options;
+  const timerId = window.setTimeout(() => {
+    _runCatalogCheckPass({
+      runner,
+      completedRef,
+      activeRunMetaRef,
+      revisionInfo,
+      library,
+      themeId,
+      draft,
+      onSnapshot: (nextSnapshot) => {
+        startTransition(() => {
+          setSnapshot(nextSnapshot);
+        });
+      },
+    });
+  }, CATALOG_CHECK_DEBOUNCE_MS);
+  return () => {
+    window.clearTimeout(timerId);
+    runner.cancel();
+  };
+}
+
+/**
  * Schedules debounced, non-blocking background text-fit checks across shipped
  * motions with effective per-item overrides. When only a single item's
  * override changes, re-checks only that item's fixtures and merges the result.
@@ -201,45 +276,26 @@ export function useCatalogFitReport(
   const activeRunMetaRef = useRef<ActiveRunMeta | undefined>(undefined);
   useEffect(
     function runCatalogFitChecks() {
-      runnerRef.current ??= createCatalogWorkerRunner({
-        chunkSize: 3,
-        onUpdate: (updated) => {
-          if (updated.isComplete && activeRunMetaRef.current) {
-            completedRef.current = {
-              ...activeRunMetaRef.current,
-              snapshot: { ...updated },
-            };
-          }
-          startTransition(() => {
-            setSnapshot({ ...updated });
-          });
-        },
+      runnerRef.current ??= _createSnapshotRunner({
+        completedRef,
+        activeRunMetaRef,
+        setSnapshot,
       });
       const runner = runnerRef.current;
       runner.cancel();
       if (!revisionInfo) {
         return;
       }
-      const timerId = window.setTimeout(() => {
-        _runCatalogCheckPass({
-          runner,
-          completedRef,
-          activeRunMetaRef,
-          revisionInfo,
-          library,
-          themeId,
-          draft,
-          onSnapshot: (next) => {
-            startTransition(() => {
-              setSnapshot(next);
-            });
-          },
-        });
-      }, CATALOG_CHECK_DEBOUNCE_MS);
-      return () => {
-        window.clearTimeout(timerId);
-        runner.cancel();
-      };
+      return _scheduleCatalogCheckPass({
+        runner,
+        completedRef,
+        activeRunMetaRef,
+        revisionInfo,
+        library,
+        themeId,
+        draft,
+        setSnapshot,
+      });
     },
     [revisionInfo, library, themeId, draft],
   );

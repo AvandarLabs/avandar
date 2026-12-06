@@ -2,7 +2,7 @@ import { capitalize } from "@avandar/utils";
 import { getValueAtPath } from "../../../videoTheme/getValueAtPath";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { CustomScaleKeys } from "../../CustomScaleKeys/CustomScaleKeys";
-import { ThemeDrafts } from "../../ThemeDrafts/ThemeDrafts";
+import { ThemeDrafts, type ThemeDraft } from "../../ThemeDrafts/ThemeDrafts";
 import {
   findLinkedAtomicFontPaths,
   formatRoleLabelFromTokenPath,
@@ -199,26 +199,27 @@ function _estimateTargetFontSizePx(
   );
 }
 
-function _buildSizeCandidateForEntry(
-  options: Readonly<{
-    context: Readonly<ProposedFixBuildContext>;
-    entries: readonly FontSizeScaleEntry[];
-    primaryRolePath: string;
-    primaryFontSize: number;
-    roleLabel: string;
-    entry: FontSizeScaleEntry;
-  }>,
-): ProposedFixCandidate | undefined {
-  const {
-    context,
-    entries,
-    primaryRolePath,
-    primaryFontSize,
-    roleLabel,
-    entry,
-  } = options;
+/** The inputs one font-size candidate is built from. */
+type SizeCandidateEntryOptions = Readonly<{
+  context: Readonly<ProposedFixBuildContext>;
+  entries: readonly FontSizeScaleEntry[];
+  primaryRolePath: string;
+  primaryFontSize: number;
+  roleLabel: string;
+  entry: FontSizeScaleEntry;
+}>;
+
+/**
+ * The draft that sets the primary role to the entry's size and every other
+ * role to the size at the same scale ratio, or `undefined` when no draft can
+ * take those sizes.
+ */
+function _setSizesForEntry(
+  options: SizeCandidateEntryOptions,
+): ThemeDraft | undefined {
+  const { context, entries, primaryRolePath, primaryFontSize, entry } = options;
   const scaleRatio = entry.px / primaryFontSize;
-  const updatedDraft = setCompositeFieldOnRolesInDraft({
+  return setCompositeFieldOnRolesInDraft({
     draft: context.draft,
     scope: context.scope,
     merged: context.merged,
@@ -235,6 +236,13 @@ function _buildSizeCandidateForEntry(
         : entry.reference;
     },
   });
+}
+
+function _buildSizeCandidateForEntry(
+  options: SizeCandidateEntryOptions,
+): ProposedFixCandidate | undefined {
+  const { primaryFontSize, roleLabel, entry } = options;
+  const updatedDraft = _setSizesForEntry(options);
   if (!updatedDraft) {
     return undefined;
   }
@@ -315,6 +323,22 @@ function _buildTightLetterSpacingCandidate(
 }
 
 /**
+ * Candidates for overlapping lines: more line spacing, a compact font, or a
+ * smaller size.
+ */
+function _buildLineOverlapCandidates(
+  context: Readonly<ProposedFixBuildContext>,
+): ProposedFixCandidate[] {
+  return [
+    ..._buildLineSpacingCandidates(context),
+    ..._buildFontSwitchCandidates(context, ["figtreeStudio", "inter"], () => {
+      return "More compact font that fits the current line spacing.";
+    }),
+    ..._buildFontSizeCandidates(context),
+  ];
+}
+
+/**
  * Generates candidate token fixes tailored to the primary text-fit error type.
  */
 export function buildCandidateFixesForReason(
@@ -322,13 +346,7 @@ export function buildCandidateFixesForReason(
 ): ProposedFixCandidate[] {
   const reason = context.issues[0]?.reason;
   if (reason === "line-overlap") {
-    return [
-      ..._buildLineSpacingCandidates(context),
-      ..._buildFontSwitchCandidates(context, ["figtreeStudio", "inter"], () => {
-        return "More compact font that fits the current line spacing.";
-      }),
-      ..._buildFontSizeCandidates(context),
-    ];
+    return _buildLineOverlapCandidates(context);
   }
   if (
     reason === "word-overflow" ||

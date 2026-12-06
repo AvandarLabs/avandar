@@ -70,6 +70,36 @@ function _rankCandidateFix(
   return undefined;
 }
 
+/**
+ * Resolves one candidate against the request's theme, then ranks it. Returns
+ * `undefined` when the candidate does not resolve or does not reduce the
+ * issues.
+ */
+function _rankRequestCandidate(
+  options: Readonly<{
+    candidate: ProposedFixCandidate;
+    request: Readonly<CreateProposedFitFixesOptions>;
+  }>,
+): { fix: ProposedFitFix; priority: number } | undefined {
+  const { candidate, request } = options;
+  const { library, themeId, scope, issues, evaluateDraft } = request;
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library,
+    themeId,
+    draft: candidate.draft,
+    scope,
+  });
+  if (!resolved.ok) {
+    return undefined;
+  }
+  return _rankCandidateFix({
+    candidate,
+    initialIssueCount: request.evaluationExampleCount ?? issues.length,
+    isCatalog: request.evaluationExampleCount !== undefined,
+    evaluation: evaluateDraft?.(candidate.draft),
+  });
+}
+
 function _filterAndRankCandidates(
   options: Readonly<{
     candidates: readonly ProposedFixCandidate[];
@@ -77,15 +107,7 @@ function _filterAndRankCandidates(
   }>,
 ): ProposedFitFix[] {
   const { candidates, request } = options;
-  const {
-    library,
-    themeId,
-    draft,
-    scope,
-    issues,
-    evaluateDraft,
-    maxFixes = DEFAULT_MAX_FIXES,
-  } = request;
+  const { draft, maxFixes = DEFAULT_MAX_FIXES } = request;
   const seenDraftKeys = new Set<string>([JSON.stringify(draft)]);
   const ranked = candidates.flatMap((candidate) => {
     const draftKey = JSON.stringify(candidate.draft);
@@ -93,21 +115,7 @@ function _filterAndRankCandidates(
       return [];
     }
     seenDraftKeys.add(draftKey);
-    const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
-      library,
-      themeId,
-      draft: candidate.draft,
-      scope,
-    });
-    if (!resolved.ok) {
-      return [];
-    }
-    const outcome = _rankCandidateFix({
-      candidate,
-      initialIssueCount: request.evaluationExampleCount ?? issues.length,
-      isCatalog: request.evaluationExampleCount !== undefined,
-      evaluation: evaluateDraft?.(candidate.draft),
-    });
+    const outcome = _rankRequestCandidate({ candidate, request });
     return outcome ? [outcome] : [];
   });
   return ranked

@@ -98,6 +98,17 @@ export type DraftIssueSummary = Readonly<{
   issues: readonly VideoThemeIssue[];
 }>;
 /**
+ * Summarizes the issues one scope has, or `undefined` when that scope resolves
+ * cleanly.
+ */
+function _summarizeScopeIssues(
+  input: DraftInput & Readonly<{ scope: ThemeEditScope }>,
+): DraftIssueSummary | undefined {
+  const result = _makeDraftThemeResultFromDraft(input);
+  return result.ok ? undefined : { scope: input.scope, issues: result.issues };
+}
+
+/**
  * Finds the first failing scope (theme scope first, then overridden items)
  * and its issues, or `undefined` when every scope resolves cleanly.
  */
@@ -110,13 +121,10 @@ function _findFirstDraftIssues(
       return { kind: "item", itemId };
     }),
   ];
-  for (const scope of scopes) {
-    const result = _makeDraftThemeResultFromDraft({ ...input, scope });
-    if (!result.ok) {
-      return { scope, issues: result.issues };
-    }
-  }
-  return undefined;
+  // Scopes after the first failing one are never resolved.
+  return scopes.reduce<DraftIssueSummary | undefined>((firstIssues, scope) => {
+    return firstIssues ?? _summarizeScopeIssues({ ...input, scope });
+  }, undefined);
 }
 /**
  * Whether every part of a draft resolves: the theme scope and each item it

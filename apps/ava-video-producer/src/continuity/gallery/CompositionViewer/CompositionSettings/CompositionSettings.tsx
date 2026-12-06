@@ -4,13 +4,13 @@ import {
   type AtlasPanelTab,
 } from "../../../../gallery/AtlasLayout/AtlasPanelTabs/AtlasPanelTabs";
 import { useGalleryVideoTheme } from "../../../../gallery/GalleryVideoTheme/useGalleryVideoTheme";
-import { VideoThemePanel } from "../../../../gallery/VideoThemePanel/VideoThemePanel";
 import {
   ThemeDrafts,
   type ExportTheme,
 } from "../../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { isSceneEntry } from "../../../isSceneEntry";
 import { useCompositionTheme } from "../useCompositionTheme/useCompositionTheme";
+import { CompositionDesignTokens } from "./CompositionDesignTokens";
 import { CompositionSettingsDetails } from "./CompositionSettingsDetails";
 import type { ContinuityCatalogEntry } from "../../../isSceneEntry";
 import type { useCompositionAppearance } from "../useCompositionAppearance/useCompositionAppearance";
@@ -125,16 +125,10 @@ export function CompositionSettings({
         }
         tokens={
           isScene ? undefined : (
-            <VideoThemePanel
+            <CompositionDesignTokens
               key={selected.id}
-              item={{
-                id: selected.id,
-                scopeLabel: "This composition only",
-                name: "This composition",
-                surface: "composition",
-              }}
-              usedTokens={theme.usedTokens}
-              currentFitIssues={theme.fitIssues}
+              id={selected.id}
+              theme={theme}
             />
           )
         }

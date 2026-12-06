@@ -2,6 +2,7 @@ import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { Icon } from "../Icon";
 import { useStockPreviewFitState } from "../PreviewDialog/useStockPreviewFitState";
+import { FitBlockedCardGraphic } from "./FitBlockedCardGraphic";
 import type {
   StockPresetId,
   StockRequest,
@@ -54,17 +55,11 @@ export function LiveMotionCardGraphic({
   }
   if (!fitReport.ok || fontReadiness.status === "error") {
     return (
-      <span
+      <FitBlockedCardGraphic
         className={classNames.fitBlocked}
-        data-card-fit-error={!fitReport.ok ? "true" : undefined}
-        data-card-font-error={
-          fontReadiness.status === "error" ? "true" : undefined
-        }
-      >
-        {!fitReport.ok
-          ? "Preview paused: text doesn't fit"
-          : "Preview paused: font unavailable"}
-      </span>
+        hasFitError={!fitReport.ok}
+        hasFontError={fontReadiness.status === "error"}
+      />
     );
   }
   return (

@@ -28,6 +28,50 @@ type TokenEditorValueOptions = Readonly<{
   usedTokens?: readonly string[];
   onDraftChange: (draft: ThemeDraft) => void;
 }>;
+
+/** The colors a theme offers as swatches: its atomic and primary colors. */
+function _listSwatchColors(theme: ResolvedVideoTheme): string[] {
+  return [
+    ...new Set([
+      ...Object.values(theme.atomic.swatch),
+      ...(theme.mantine.colors.primary ?? []),
+    ]),
+  ].filter((color) => {
+    return OPAQUE_HEX_COLOR.test(color);
+  });
+}
+
+/**
+ * The actions a token control calls. Each applies its change to `draft` for
+ * `scope` and hands the resulting draft to `onDraftChange`.
+ */
+function _makeTokenEditorSetters(
+  options: Readonly<{
+    draft: ThemeDraft;
+    scope: ThemeEditScope;
+    onDraftChange: (draft: ThemeDraft) => void;
+  }>,
+): Pick<TokenEditorContextValue, "setToken" | "setCustomValue" | "resetToken"> {
+  const { draft, scope, onDraftChange } = options;
+  return {
+    setToken: (tokenPath, value) => {
+      return onDraftChange(
+        ThemeDrafts.setTokenInDraft({ draft, scope, tokenPath, value }),
+      );
+    },
+    setCustomValue: (request) => {
+      return onDraftChange(
+        CustomTokenValues.setCustomValueInDraft({ draft, scope, request }),
+      );
+    },
+    resetToken: (tokenPath) => {
+      return onDraftChange(
+        ThemeDrafts.resetTokenInDraft({ draft, scope, tokenPath }),
+      );
+    },
+  };
+}
+
 /** The context `VideoThemeEditor` gives its controls; tightly coupled to it. */
 export function useTokenEditorValue(
   options: TokenEditorValueOptions,
@@ -44,14 +88,7 @@ export function useTokenEditorValue(
     onDraftChange,
   } = options;
   const swatches = useMemo(() => {
-    return [
-      ...new Set([
-        ...Object.values(theme.atomic.swatch),
-        ...(theme.mantine.colors.primary ?? []),
-      ]),
-    ].filter((color) => {
-      return OPAQUE_HEX_COLOR.test(color);
-    });
+    return _listSwatchColors(theme);
   }, [theme]);
   return useMemo(() => {
     return {
@@ -63,21 +100,7 @@ export function useTokenEditorValue(
       swatches,
       item,
       usedTokens,
-      setToken: (tokenPath, value) => {
-        return onDraftChange(
-          ThemeDrafts.setTokenInDraft({ draft, scope, tokenPath, value }),
-        );
-      },
-      setCustomValue: (request) => {
-        return onDraftChange(
-          CustomTokenValues.setCustomValueInDraft({ draft, scope, request }),
-        );
-      },
-      resetToken: (tokenPath) => {
-        return onDraftChange(
-          ThemeDrafts.resetTokenInDraft({ draft, scope, tokenPath }),
-        );
-      },
+      ..._makeTokenEditorSetters({ draft, scope, onDraftChange }),
     };
   }, [
     draft,

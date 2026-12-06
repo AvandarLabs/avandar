@@ -1,6 +1,6 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCoordinationRequestCardBox } from "../CoordinationPlaceCopyRequestCard/CoordinationPlaceCopyRequestCard";
+import { getCoordinationRequestCardBox } from "../CoordinationPlaceCopyRequestCard/getCoordinationRequestCardBox";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 

@@ -8,7 +8,6 @@ import {
   propEq,
   valNotEq,
 } from "@avandar/utils";
-import { z } from "zod";
 import { STARTER_VIDEO_THEME_ID } from "../../../src/compositions/StarterVideoTheme/makeStarterVideoThemeSourceFromItemId/makeStarterVideoThemeSourceFromItemId";
 import { createContinuityPlanFromOptions } from "../../../src/continuity/continuityAppearance/continuityAppearance";
 import { ContinuityThemePlans } from "../../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
@@ -24,10 +23,6 @@ import {
   storyboardStructureSchema,
 } from "../../../src/storyboard/schema/storyboardSchema/storyboardSchema";
 import { StoryboardTimeline } from "../../../src/storyboard/schema/StoryboardTimeline";
-import {
-  VIDEO_THEME_SLUG_PATTERN,
-  videoThemePatchSchema,
-} from "../../../src/videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
   buildStockContracts,
@@ -38,6 +33,7 @@ import {
   StockFingerprintModule,
 } from "../../stock/StockFingerprintModule/StockFingerprintModule";
 import { loadVideoThemeSnapshot } from "../../videoTheme/loadVideoThemeSnapshot/loadVideoThemeSnapshot";
+import { ShowcaseFilmOptions, type FilmOptions } from "./ShowcaseFilmOptions";
 import type { Film } from "../../../src/showcase/showcase.types";
 /**
  * App location derived from this module, independent of the shell directory.
@@ -86,24 +82,6 @@ async function _fingerprintStockFilm(
     expectedSourceHash: generation.sourceHash,
   });
 }
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/) satisfies z.ZodType;
-const optionsSchema = z.strictObject({
-  captions: z.boolean().optional(),
-  cameraMotion: z.boolean().optional(),
-  motionBlur: z.boolean().optional(),
-  annotations: z.boolean().optional(),
-  schemaVersion: z.literal(1).optional(),
-  input: z.unknown().optional(),
-  accent: color.optional(),
-  background: color.optional(),
-  theme: z
-    .strictObject({
-      id: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
-      patch: videoThemePatchSchema.optional(),
-      expectedTypographySignature: z.string().min(1).max(128).optional(),
-    })
-    .optional(),
-}) satisfies z.ZodType;
 function _freezeSnapshot<Value>(value: Value): Value {
   if (value && typeof value === "object") {
     Object.values(value).forEach((child) => {
@@ -165,22 +143,6 @@ function _assertExportable(film: Readonly<Film>): void {
   }
 }
 /**
- * The options a continuity film's shots take. Colours, sketch roughness, and
- * the camera preset are theme tokens, so they reach the film through `theme`.
- */
-function _renderOptions(
-  options: z.infer<typeof optionsSchema>,
-): Record<string, boolean> {
-  const { captions, cameraMotion, motionBlur, annotations } = options;
-  return excludeUndefinedShallow({
-    captions,
-    cameraMotion,
-    motionBlur,
-    annotations,
-  });
-}
-type FilmOptions = z.infer<typeof optionsSchema>;
-/**
  * The fixed compositions authored on the starter palette. They render in the
  * `starter` theme unless the viewer picks another.
  */
@@ -211,37 +173,6 @@ async function _loadBaseFilm({
   };
 }
 type BaseFilm = Awaited<ReturnType<typeof _loadBaseFilm>>;
-/** Refuses options the film's kind does not take. */
-function _assertOptionsFit({
-  options,
-  isStock,
-  isContinuity,
-}: Readonly<{
-  options: FilmOptions;
-  isStock: boolean;
-  isContinuity: boolean;
-}>): void {
-  if (
-    !isStock &&
-    !isContinuity &&
-    Object.keys(options).some((key) => {
-      return key !== "captions" && key !== "theme";
-    })
-  ) {
-    throw new Error("Stock options require an Atlas preset");
-  }
-  if (
-    isContinuity &&
-    (options.input !== undefined ||
-      options.schemaVersion !== undefined ||
-      options.accent !== undefined ||
-      options.background !== undefined)
-  ) {
-    throw new Error(
-      "Continuity input and colours come from the storyboard and theme",
-    );
-  }
-}
 /** A stock film bound to the contract generation that validated its content. */
 function _loadStockFilm({
   base,
@@ -362,7 +293,7 @@ async function _loadStoryboardFilm({
   const configuredPlan = isContinuity
     ? createContinuityPlanFromOptions({
         plan,
-        raw: _renderOptions(options),
+        raw: ShowcaseFilmOptions.renderOptions(options),
       })
     : plan;
   return _buildAndVerifyStoryboardFilm({ base, id, source, configuredPlan });
@@ -377,7 +308,7 @@ async function _loadFilm({
   id: string;
   rawOptions?: unknown;
 }>): Promise<Film> {
-  const options = optionsSchema.parse(rawOptions);
+  const options = ShowcaseFilmOptions.optionsSchema.parse(rawOptions);
   const helperFilm = await _loadHelperFilm({ id, options });
   if (helperFilm) {
     return helperFilm;
@@ -387,7 +318,11 @@ async function _loadFilm({
     return `stock-${entry.id}` === id;
   });
   const isContinuity = CONTINUITY_CATALOG.some(propEq("id", id));
-  _assertOptionsFit({ options, isStock: Boolean(stock), isContinuity });
+  ShowcaseFilmOptions.assertOptionsFit({
+    options,
+    isStock: Boolean(stock),
+    isContinuity,
+  });
   const base = await _loadBaseFilm({ id, options });
   if (stock) {
     return _loadStockFilm({ base, stock, contracts, options });

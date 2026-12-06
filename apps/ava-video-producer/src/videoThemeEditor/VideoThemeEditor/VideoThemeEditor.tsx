@@ -40,44 +40,58 @@ type Props = Readonly<{
   onDraftChange: (draft: ThemeDraft) => void;
   onScopeChange: (scope: ThemeEditScope) => void;
 }>;
+
+type EditorRowsOptions = Pick<
+  Props,
+  | "library"
+  | "themeId"
+  | "draft"
+  | "scope"
+  | "item"
+  | "usedTokens"
+  | "currentFitIssues"
+  | "onDraftChange"
+>;
+
+/** How many token overrides the previewed item has, or 0 with no item. */
+function _getItemOverrideCount(
+  options: Readonly<{
+    library: VideoThemeLibrary;
+    themeId: string;
+    draft: ThemeDraft;
+    item: EditorItem | undefined;
+  }>,
+): number {
+  const { library, themeId, draft, item } = options;
+  if (!item) {
+    return 0;
+  }
+  return ThemeDrafts.countItemOverrides({
+    library,
+    themeId,
+    draft,
+    itemId: item.id,
+  });
+}
+
 function useEditorView(
   options: Props,
 ): Readonly<
   ReturnType<typeof useEditorRows> &
     ReturnType<typeof useEditorFilters> & { overrideCount: number }
 > {
-  const {
-    library,
-    themeId,
-    draft,
-    scope,
-    item,
-    usedTokens,
-    currentFitIssues,
-    onDraftChange,
-  } = options;
-  const { rows, context } = useEditorRows({
-    library,
-    themeId,
-    draft,
-    scope,
-    item,
-    usedTokens,
-    currentFitIssues,
-    onDraftChange,
-  });
+  const { library, themeId, draft, item, usedTokens } = options;
+  const { rows, context } = useEditorRows(options);
   const { filters, setFilters, visibleRows, emptyGroups } = useEditorFilters({
     rows,
     usedTokens,
   });
-  const overrideCount = item
-    ? ThemeDrafts.countItemOverrides({
-        library,
-        themeId,
-        draft,
-        itemId: item.id,
-      })
-    : 0;
+  const overrideCount = _getItemOverrideCount({
+    library,
+    themeId,
+    draft,
+    item,
+  });
   return {
     rows,
     context,
@@ -156,27 +170,12 @@ function useItemTheme({
   }, [item]);
   return useDraftTheme({ library, themeId, draft, scope: itemScope }).theme;
 }
-/** The draft's rows and the context its controls read. */
-function useEditorRows({
-  library,
-  themeId,
-  draft,
-  scope,
-  item,
-  usedTokens,
-  currentFitIssues,
-  onDraftChange,
-}: Pick<
-  Props,
-  | "library"
-  | "themeId"
-  | "draft"
-  | "scope"
-  | "item"
-  | "usedTokens"
-  | "currentFitIssues"
-  | "onDraftChange"
->) {
+/**
+ * The token rows the editor lists for the draft and scope, with the previewed
+ * item's own rows included when an item is open, and the draft's theme.
+ */
+function useEditorTokenRows(options: EditorRowsOptions) {
+  const { library, themeId, draft, scope, item } = options;
   const draftTheme = useDraftTheme({ library, themeId, draft, scope });
   const itemTheme = useItemTheme({ library, themeId, draft, item });
   const rows = useMemo(() => {
@@ -199,6 +198,13 @@ function useEditorRows({
     item,
     itemTheme,
   ]);
+  return { rows, draftTheme };
+}
+/** The draft's rows and the context its controls read. */
+function useEditorRows(options: EditorRowsOptions) {
+  const { draft, scope, item, usedTokens, currentFitIssues, onDraftChange } =
+    options;
+  const { rows, draftTheme } = useEditorTokenRows(options);
   const context = useTokenEditorValue({
     draft,
     scope,

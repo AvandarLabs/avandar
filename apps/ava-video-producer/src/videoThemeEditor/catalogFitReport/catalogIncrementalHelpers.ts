@@ -46,15 +46,17 @@ export function selectChangedStockContracts(
   if (itemIds.length === 0) {
     return undefined;
   }
-  const selected: PartialStockContracts = {};
-  for (const itemId of itemIds) {
-    if (!(itemId in stockContracts)) {
-      return undefined;
-    }
+  const areAllStockPresets = itemIds.every((itemId) => {
+    return itemId in stockContracts;
+  });
+  if (!areAllStockPresets) {
+    return undefined;
+  }
+  return itemIds.reduce<PartialStockContracts>((selected, itemId) => {
     const presetKey = itemId as StockPresetKey;
     selected[presetKey] = stockContracts[presetKey];
-  }
-  return selected;
+    return selected;
+  }, {});
 }
 
 /**

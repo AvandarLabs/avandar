@@ -21,6 +21,7 @@ import {
 import { withNarration } from "../narrationHelpers/narrationHelpers";
 import { appRoot, ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
 import { StaticFiles } from "../StaticFiles/StaticFiles";
+import { sendJson as _sendJson } from "./sendJson";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -121,20 +122,6 @@ const requestSchema = z.strictObject({
  * An export body: the film id, its options, and a theme patch of up to 256 KB.
  */
 const EXPORT_BODY_MAX_BYTES = 8192 + THEME_FILE_MAX_BYTES;
-function _sendJson(
-  options: Readonly<{
-    response: ServerResponse;
-    status: number;
-    body: unknown;
-  }>,
-): void {
-  options.response
-    .writeHead(options.status, {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-    })
-    .end(JSON.stringify(options.body));
-}
 async function _getPlayerFilmFromId({
   id,
   media,

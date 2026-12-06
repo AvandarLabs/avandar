@@ -12,9 +12,18 @@ import { TokenRowFitIssue } from "./TokenRowFitIssue/TokenRowFitIssue";
 import { TokenRowHeader } from "./TokenRowHeader/TokenRowHeader";
 import { TokenRowIssue } from "./TokenRowIssue/TokenRowIssue";
 import { useTokenRowLabel } from "./useTokenRowLabel";
+import type { TokenEditorContextValue } from "../TokenEditorContext";
 import type { ReactNode } from "react";
 
 type Props = { row: TokenRow };
+
+type TokenRowFacts = Readonly<{
+  issue: ReturnType<typeof findLinkedCapabilityIssueForRow>;
+  fitGuidance: ReturnType<typeof getFitIssuesForTokenRow>;
+  hasProblem: boolean;
+  isInherited: boolean;
+  description: string;
+}>;
 
 function _getRowDescription(
   options: Readonly<{
@@ -38,14 +47,13 @@ function _getRowDescription(
 }
 
 /**
- * One token: its name and state, its control, its path and description, and
- * any problem. An inherited item-scope value shows muted text and an
- * "Same as the theme" tag, and its chips and previews dim. A problem puts the
- * control's inputs in Mantine's error state and adds an alert line.
+ * What a row shows about its linked problems, whether it is inherited from
+ * the theme, and its description, all read from the editor's current state.
  */
-export function TokenRow({ row }: Readonly<Props>): ReactNode {
-  const editor = useTokenEditor();
-  const label = useTokenRowLabel()(row);
+function _getTokenRowFacts(
+  options: Readonly<{ row: TokenRow; editor: TokenEditorContextValue }>,
+): TokenRowFacts {
+  const { row, editor } = options;
   const issue = findLinkedCapabilityIssueForRow({
     row,
     rows: editor.rows,
@@ -57,20 +65,36 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
     fitIssues: editor.fitIssues,
     currentItemId: editor.item?.id,
   });
-  const hasProblem = issue !== undefined || fitGuidance !== undefined;
-  const isInherited =
-    editor.scope.kind === "item" && row.overrideState === "none";
   const scopeLabel =
     editor.scope.kind === "item" && editor.item
       ? editor.item.scopeLabel
       : "Whole theme";
-  const description = _getRowDescription({
-    row,
-    rows: editor.rows,
-    scopeLabel,
-    usedTokens: editor.usedTokens,
-    itemName: editor.item?.name,
-  });
+  return {
+    issue,
+    fitGuidance,
+    hasProblem: issue !== undefined || fitGuidance !== undefined,
+    isInherited: editor.scope.kind === "item" && row.overrideState === "none",
+    description: _getRowDescription({
+      row,
+      rows: editor.rows,
+      scopeLabel,
+      usedTokens: editor.usedTokens,
+      itemName: editor.item?.name,
+    }),
+  };
+}
+
+/**
+ * One token: its name and state, its control, its path and description, and
+ * any problem. An inherited item-scope value shows muted text and an
+ * "Same as the theme" tag, and its chips and previews dim. A problem puts the
+ * control's inputs in Mantine's error state and adds an alert line.
+ */
+export function TokenRow({ row }: Readonly<Props>): ReactNode {
+  const editor = useTokenEditor();
+  const label = useTokenRowLabel()(row);
+  const { issue, fitGuidance, hasProblem, isInherited, description } =
+    _getTokenRowFacts({ row, editor });
   return (
     <div
       className={clsx(

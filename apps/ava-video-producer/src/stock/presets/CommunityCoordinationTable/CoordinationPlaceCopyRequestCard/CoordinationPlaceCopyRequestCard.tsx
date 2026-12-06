@@ -1,4 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
+import { getCoordinationRequestCardBox } from "./getCoordinationRequestCardBox";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
@@ -13,11 +14,6 @@ type Props = {
   frame: number;
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
 };
-
-/** The rectangle drawn around the request copy. */
-export function getCoordinationRequestCardBox(index: number) {
-  return { x: 36, y: 158 + 108 * index, width: 284, height: 54 };
-}
 
 /** Renders the request card with authored geometry. */
 export function CoordinationPlaceCopyRequestCard({

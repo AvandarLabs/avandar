@@ -1,5 +1,5 @@
-import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { ParcelLegendNumber } from "./ParcelLegendNumber";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
@@ -42,32 +42,5 @@ export function CargoParcelLabels({
           })
         : undefined}
     </>
-  );
-}
-
-function ParcelLegendNumber({
-  index,
-  accent,
-  tokens,
-}: Readonly<Pick<Props, "accent" | "tokens"> & { index: number }>): ReactNode {
-  return (
-    <MeasuredSvgText
-      role="secondary"
-      fit={{
-        slotId: `parcels.${index}.legendOrdinal`,
-        fieldPath: ["parcels", index],
-      }}
-    >
-      <text
-        x={40 + index * 230}
-        y={505}
-        fill={accent}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
-      >
-        {index + 1}
-      </text>
-    </MeasuredSvgText>
   );
 }

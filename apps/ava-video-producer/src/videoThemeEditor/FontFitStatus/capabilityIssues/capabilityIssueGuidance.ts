@@ -103,6 +103,71 @@ export function findLinkedCapabilityIssueForRow(
     : undefined;
 }
 
+type MeasuredFontId =
+  | (typeof MEASURED_FONT_REPLACEMENTS)[number]
+  | (typeof MEASURED_MONO_REPLACEMENTS)[number];
+
+type FontCandidateOptions = Readonly<{
+  fontId: MeasuredFontId;
+  draft: ThemeDraft;
+  scope: ThemeEditScope;
+  merged: Readonly<Record<string, unknown>>;
+  rolePaths: readonly string[];
+  linkedAtomic: readonly string[];
+}>;
+
+/**
+ * Writes one measured font into the draft: onto every linked font token when
+ * there are any, or onto the family of each affected role otherwise.
+ */
+function _setFontInDraft(
+  options: FontCandidateOptions,
+): ThemeDraft | undefined {
+  const { fontId, draft, scope, merged, rolePaths, linkedAtomic } = options;
+  if (linkedAtomic.length > 0) {
+    return linkedAtomic.reduce((currentDraft, tokenPath) => {
+      return ThemeDrafts.setTokenInDraft({
+        draft: currentDraft,
+        scope,
+        tokenPath,
+        value: fontId,
+      });
+    }, draft);
+  }
+  return setCompositeFieldOnRolesInDraft({
+    draft,
+    scope,
+    merged,
+    rolePaths,
+    fieldName: "family",
+    getFieldValue: () => {
+      return fontId;
+    },
+  });
+}
+
+/**
+ * The candidate that switches every linked font role to one measured font, or
+ * no candidate when the draft cannot take that font.
+ */
+function _makeFontCandidate(
+  options: FontCandidateOptions,
+): ProposedFixCandidate[] {
+  const { fontId } = options;
+  const label = VIDEO_FONT_REGISTRY[fontId].label;
+  const updated = _setFontInDraft(options);
+  return updated
+    ? [
+        {
+          id: `capability-font-${fontId}`,
+          title: `Switch font to ${label}`,
+          description: `Uses ${label}, which has measured glyph widths for motion graphics.`,
+          draft: updated,
+        },
+      ]
+    : [];
+}
+
 function _buildFontCapabilityCandidates(
   options: Readonly<{
     draft: ThemeDraft;
@@ -124,37 +189,14 @@ function _buildFontCapabilityCandidates(
     ? MEASURED_MONO_REPLACEMENTS
     : MEASURED_FONT_REPLACEMENTS;
   return replacements.flatMap((fontId) => {
-    const label = VIDEO_FONT_REGISTRY[fontId].label;
-    const updated =
-      linkedAtomic.length > 0
-        ? linkedAtomic.reduce((currentDraft, tokenPath) => {
-            return ThemeDrafts.setTokenInDraft({
-              draft: currentDraft,
-              scope,
-              tokenPath,
-              value: fontId,
-            });
-          }, draft)
-        : setCompositeFieldOnRolesInDraft({
-            draft,
-            scope,
-            merged,
-            rolePaths,
-            fieldName: "family",
-            getFieldValue: () => {
-              return fontId;
-            },
-          });
-    return updated
-      ? [
-          {
-            id: `capability-font-${fontId}`,
-            title: `Switch font to ${label}`,
-            description: `Uses ${label}, which has measured glyph widths for motion graphics.`,
-            draft: updated,
-          },
-        ]
-      : [];
+    return _makeFontCandidate({
+      fontId,
+      draft,
+      scope,
+      merged,
+      rolePaths,
+      linkedAtomic,
+    });
   });
 }
 

@@ -20,6 +20,10 @@ type CachedReportOptions = {
   create: () => TextFitReportResult;
 };
 
+type StockTextLayout = NonNullable<
+  StockContract<StockInputByPreset[StockPresetId]>["textLayout"]
+>;
+
 const REPORT_CACHE = new WeakMap<
   ResolvedVideoTheme,
   WeakMap<object, Map<string, TextFitReportResult>>
@@ -80,6 +84,45 @@ function _formatStockInputIssues(
 }
 
 /**
+ * Throws when the themed text of a parsed input does not fit its slots. The
+ * report is cached per theme and raw input, so a repeated parse does not lay
+ * the text out again.
+ */
+function _assertTextFits(
+  options: Readonly<{
+    preset: StockPresetId;
+    rawInput: unknown;
+    theme: ResolvedVideoTheme;
+    canvas: StockTextCanvas;
+    capability: StockTextLayout;
+    input: StockInputByPreset[StockPresetId];
+  }>,
+): void {
+  const { preset, rawInput, theme, canvas, capability, input } = options;
+  const report = _getCachedReport({
+    theme,
+    rawInput,
+    key: JSON.stringify([preset, [canvas.width, canvas.height], input]),
+    create: () => {
+      return getTextFitReportFromContent({
+        item: preset,
+        revision: 0,
+        slots: capability.getSlots({ input, theme, canvas }),
+      });
+    },
+  });
+  if (!report.ok) {
+    throw new Error(
+      report.issues
+        .map((issue) => {
+          return `${preset}: ${issue.fieldPath.join(".")}: ${issue.slotId}: ${issue.reason} (${issue.fontId}/${issue.instanceId}, width ${issue.requiredWidth ?? "unknown"}/${issue.availableWidth})`;
+        })
+        .join("\n"),
+    );
+  }
+}
+
+/**
  * Validates a complete authored input or returns an independent full example.
  * Painted-fit contracts are structural here because this parser also runs
  * inside the renderer. Their cross-frame preflight uses the scoped source.
@@ -115,27 +158,14 @@ export function parseStockInput({
     );
   }
   if (capability && theme) {
-    const report = _getCachedReport({
-      theme,
+    _assertTextFits({
+      preset,
       rawInput,
-      key: JSON.stringify([preset, [canvas.width, canvas.height], parsed.data]),
-      create: () => {
-        return getTextFitReportFromContent({
-          item: preset,
-          revision: 0,
-          slots: capability.getSlots({ input: parsed.data, theme, canvas }),
-        });
-      },
+      theme,
+      canvas,
+      capability,
+      input: parsed.data,
     });
-    if (!report.ok) {
-      throw new Error(
-        report.issues
-          .map((issue) => {
-            return `${preset}: ${issue.fieldPath.join(".")}: ${issue.slotId}: ${issue.reason} (${issue.fontId}/${issue.instanceId}, width ${issue.requiredWidth ?? "unknown"}/${issue.availableWidth})`;
-          })
-          .join("\n"),
-      );
-    }
   }
   return parsed.data;
 }
