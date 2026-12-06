@@ -106,6 +106,18 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "dose-cohort-return-paths": ["dense"],
   "dashboard-slot-assembly": [],
   "environmental-observation-gaps": ["dense", "separated-checks"],
+  "saved-seed-season-return": ["dense"],
+  "school-transition-rehearsal": ["dense"],
+  "shared-workshop-booking": ["dense"],
+  "shelter-usable-area-capacity": [],
+  "sealed-handoff": [],
+  "shared-foundation": ["dense"],
+  "uncertainty-unfold": [],
+  "work-decomposition": [],
+  "specimen-aliquot-balance": ["minimum", "dense", "changed"],
+  "stormwater-storage-spill": [],
+  "stratified-spatial-sample": [],
+  "street-shade-installation": [],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -189,7 +201,6 @@ test("Community Coordination rejects canvas overflow in the scenario caption", (
     createGraphicTextPatch({ data: { lineHeight: 3, letterSpacing: 0.6 } }),
   );
 });
-
 test("Decision Fork rejects canvas overflow in the selection label", () => {
   const preset = "decision-fork";
   const input = stockContracts[preset].defaultInput;
@@ -199,7 +210,6 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
   const input = stockContracts[preset].defaultInput;
@@ -233,7 +243,6 @@ test("Classic network details retain the original 170-unit width gate", () => {
     }
   });
 });
-
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
   const outerSource = getSourceWithThemePatch(
     "classic",
@@ -263,7 +272,6 @@ const STRESSED_CLASSIC_PRESETS = [
   "bar-race",
   "code-focus",
 ] as const;
-
 (["figtree-studio", "inter-studio"] as const).forEach((themeId) => {
   test(`Aid Cargo admits the translated parcel ordinal under ${themeId} large type`, () => {
     const request = { preset: "aid-cargo-mode-handoff" } as const;

@@ -262,8 +262,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "report-page-bind",
   "resident-budget-ballots",
   "school-cost-satchel",
-  "school-transition-rehearsal",
-  "shared-workshop-booking",
   "term-limited-revenue-share",
   "wide-table-to-observations",
 ]);
