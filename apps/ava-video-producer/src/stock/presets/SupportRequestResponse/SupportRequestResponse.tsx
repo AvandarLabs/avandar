@@ -1,8 +1,5 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSupportRequestResponseTextSlots } from "./getSupportRequestResponseTextSlots/getSupportRequestResponseTextSlots";
-import { SupportCheckedSlot } from "./SupportCheckedSlot";
 import { SupportParticipants } from "./SupportParticipants/SupportParticipants";
 import { SupportWords } from "./SupportWords/SupportWords";
 import { SupportWorktable } from "./SupportWorktable/SupportWorktable";
@@ -20,28 +17,40 @@ export function SupportRequestResponse({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = getSupportRequestResponseTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <SupportWords input={input} frame={frame} />
-        <SupportWorktable input={input} frame={frame} accent={accent} />
-        <SupportParticipants input={input} frame={frame} accent={accent} />
-        <g opacity={motion.reveal(frame, 12)}>
-          <CheckedLabels
-            slots={slots}
-            ids={["people.requester", "labels.ownedBy", "labels.open"]}
-          />
-        </g>
-        <g opacity={motion.ramp(frame, 131, motion.whip)}>
-          {input.response.state === "joins" ? (
-            <SupportCheckedSlot slotId="labels.shared" />
-          ) : undefined}
-        </g>
-        <SupportCheckedSlot slotId="labels.example" />
+    <g>
+      <SupportWords input={input} frame={frame} />
+      <SupportWorktable input={input} frame={frame} accent={accent} />
+      <SupportParticipants input={input} frame={frame} accent={accent} />
+      <g opacity={motion.reveal(frame, 12)}>
+        <LabelSlots
+          fits={[
+            { slotId: "people.requester", fieldPath: ["people", "requester"] },
+            { slotId: "labels.ownedBy", fieldPath: ["labels", "ownedBy"] },
+            { slotId: "labels.open", fieldPath: ["labels", "open"] },
+          ]}
+          labels={[
+            [input.people.requester, 60, 448, 220, 20, 3],
+            [input.labels.ownedBy, 310, 448, 260, 14, 3],
+            [input.labels.open, 300, 518, 350, 16, 3],
+          ]}
+        />
       </g>
-    </StockTextSlotsContext.Provider>
+      <g opacity={motion.ramp(frame, 131, motion.whip)}>
+        {input.response.state === "joins" ? (
+          <LabelSlots
+            fits={[
+              { slotId: "labels.shared", fieldPath: ["labels", "shared"] },
+            ]}
+            labels={[[input.labels.shared, 650, 448, 250, 14, 3]]}
+          />
+        ) : undefined}
+      </g>
+      <LabelSlots
+        fits={[{ slotId: "labels.example", fieldPath: ["labels", "example"] }]}
+        labels={[[input.labels.example, 60, 570, 840, 14, 2]]}
+      />
+    </g>
   );
 }

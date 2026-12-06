@@ -1,8 +1,9 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
-import { SupportCheckedSlot } from "../SupportCheckedSlot";
 import { SupportRequestCopy } from "./SupportRequestCopy";
 import { useSupportWordsPresentation } from "./useSupportWordsPresentation";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../SupportRequestResponse.schema.ts";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,7 @@ type Props = { input: Input; frame: number };
 export function SupportWords(props: Readonly<Props>): ReactNode {
   const presentation = useSupportWordsPresentation(props);
 
+  const radius = presentation.scales.corner(presentation.tokens.corner.panel);
   return (
     <g>
       <SupportRequestCopy {...presentation} />
@@ -27,7 +29,7 @@ export function SupportWords(props: Readonly<Props>): ReactNode {
           y={55}
           width={390}
           height={126}
-          rx={presentation.scales.corner(presentation.tokens.corner.panel)}
+          rx={radius}
           fill={presentation.tokens.color.surface}
           stroke={presentation.tokens.color.accentAlt}
         />
@@ -38,8 +40,28 @@ export function SupportWords(props: Readonly<Props>): ReactNode {
           fill={presentation.tokens.color.surface}
           stroke={presentation.tokens.color.accentAlt}
         />
-        <SupportCheckedSlot slotId="response.text" />
+        <LabelSlots
+          fits={_createBubbleFits(radius)}
+          labels={[[props.input.response.text, 530, 86, 350, 18, 4]]}
+        />
       </g>
     </g>
   );
+}
+
+function _createBubbleFits(radius: number): TextFitHint[] {
+  return [
+    {
+      slotId: "response.text",
+      fieldPath: ["response", "text"],
+      container: {
+        left: 510,
+        top: 55,
+        width: 390,
+        height: 126,
+        radius,
+        stroke: 0.5,
+      },
+    },
+  ];
 }

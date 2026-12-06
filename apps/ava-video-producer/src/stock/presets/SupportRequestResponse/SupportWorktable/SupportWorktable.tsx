@@ -1,5 +1,5 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { SupportCheckedSlot } from "../SupportCheckedSlot";
 import { SupportTaskBody } from "./SupportTaskBody";
 import { SupportTaskMark } from "./SupportTaskMark";
 import { useSupportWorktablePresentation } from "./useSupportWorktablePresentation";
@@ -15,7 +15,10 @@ export function SupportWorktable(props: Readonly<Props>): ReactNode {
 
   return (
     <g opacity={presentation.motion.reveal(props.frame, 16)}>
-      <SupportCheckedSlot slotId="task.label" />
+      <LabelSlots
+        fits={[{ slotId: "task.label", fieldPath: ["task", "label"] }]}
+        labels={[[props.input.task.label, 320, 238, 290, 16, 3]]}
+      />
       <SupportTaskBody {...presentation} />
       <SupportTaskMark {...presentation} />
       <SketchedShape
