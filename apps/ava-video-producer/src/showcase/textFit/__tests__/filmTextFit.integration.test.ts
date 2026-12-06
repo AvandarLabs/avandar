@@ -12,7 +12,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { onApiRequest } from "../../../../scripts/showcase/server/handleApiRequest";
 import { ShowcaseFilms } from "../../../../scripts/showcase/ShowcaseFilms/ShowcaseFilms";
+import { exerciseBatch01Paint } from "../../../stock/__tests__/batch01Paint.fixtures";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
+import { stockContracts } from "../../../stock/registry/stockContracts";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
@@ -156,6 +158,90 @@ test("an explicit stock accent reaches the status label in preflight", () => {
     withOpaqueAccent.layouts[slotKey]?.slot.role.color,
     requestAccent,
   );
+});
+
+test("Source Merge preflight and drawing distinguish transparent and opaque own chip strokes", () => {
+  const preset = "source-merge";
+  const input = stockContracts[preset].defaultInput;
+  const sources = [
+    { ...input.sources[0]!, name: "A", kind: "A" },
+    { ...input.sources[1]!, name: "B", kind: "WWW" },
+  ];
+  const request = { preset, input: { ...input, sources } } as const;
+  const textPatch = makeThemePatch({
+    graphic: { pill: { family: "figtreeStudio", size: 13, lineHeight: 1.5 } },
+  });
+  const drawWithStrokeOpacity = (chipStrokeAlpha: number) => {
+    return exerciseBatch01Paint(
+      request,
+      [
+        textPatch,
+        {
+          components: {
+            SourceMerge: {
+              defaultProps: { chipStrokeWidth: 16, chipStrokeAlpha },
+            },
+          },
+        },
+      ],
+      170,
+      "figtree-studio",
+    );
+  };
+  const transparent = drawWithStrokeOpacity(0);
+  assert.equal(
+    transparent.report.ok,
+    true,
+    JSON.stringify(transparent.report.issues),
+  );
+  const markup = transparent.draw();
+  assert.match(markup, /<rect[^>]*stroke-opacity="0"[^>]*stroke-width="16"/u);
+  assert.match(
+    markup,
+    /aria-label="WWW"[^>]*data-text-slot="sources\.1\.kind"/u,
+  );
+  const opaque = drawWithStrokeOpacity(1);
+  assert.equal(opaque.report.ok, false);
+  assert.partialDeepStrictEqual(opaque.report.issues, [
+    {
+      slotId: "sources.1.kind",
+      field: "input.sources.1.kind",
+      reason: "word-overflow",
+    },
+  ]);
+  assert.throws(opaque.draw, /sources\.1\.kind: word-overflow/u);
+});
+
+test("Status Cycle names the run status when its own panel has rough geometry", () => {
+  const request = { preset: "status-cycle" } as const;
+  const result = exerciseBatch01Paint(
+    request,
+    [
+      {
+        other: {
+          video: {
+            semantic: {
+              sketch: {
+                box: { roughness: 2, bowing: 2, seed: 1, randomness: 1 },
+              },
+              text: { graphic: { pill: { family: "courier" } } },
+            },
+          },
+        },
+      },
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(result.report.ok, false);
+  assert.partialDeepStrictEqual(result.report.issues, [
+    {
+      slotId: "displayCopy.runStatus",
+      field: "input.displayCopy.runStatus",
+      reason: "unsupported-geometry",
+    },
+  ]);
+  assert.throws(result.draw, /displayCopy\.runStatus: unsupported-geometry/u);
 });
 
 test("continuity nested composite diagrams report exact item, field, slot, and tokenPath on overflow", () => {

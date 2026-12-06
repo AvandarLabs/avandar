@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { FitText } from "../primitives/FitText/FitText";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -79,27 +80,7 @@ test("Orbital System paints the measured baseline at each authored orbital pose"
       const expected = _getExpectedPose(body, frame);
       assert.equal(layout.slot.x, expected.x);
       assert.equal(layout.slot.y, expected.y);
-      const painted = [
-        ...markup.matchAll(
-          /<text[^>]*data-text-slot="([^"]+)"[^>]*><tspan x="([^"]+)" y="([^"]+)"/g,
-        ),
-      ].find((match) => {
-        return match[1] === id;
-      });
-      const line = layout.layout.lines[0];
-      assert.ok(line && painted);
-      const presentation = getTextPresentationFromRun({
-        style: layout.style,
-        run: line.run,
-      });
-      assert.ok(presentation.profile === "generic");
-      const first = presentation.spans[0];
-      assert.ok(first);
-      assert.equal(
-        Number(painted[2]),
-        layout.slot.x - line.run.advance / 2 + first.x,
-      );
-      assert.equal(Number(painted[3]), layout.slot.y + first.y);
+      _assertMeasuredSpans(layout, markup);
     });
   });
 });
@@ -139,6 +120,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
   assert.ok(measured?.profile === "generic");
   assert.equal(measured.slot.role.fontId, "jetbrainsMono");
   assert.equal(measured.slot.fontSize, 12);
+  assert.equal(measured.slot.tokenPath, "text.graphic.data");
   assert.deepEqual(bounds, [
     { x: 520.515625, y: 44.5, width: 374.96875, height: 59 },
   ]);
@@ -158,4 +140,115 @@ test("the JetBrains route summary reports its own card once and paints both arro
   lines.forEach((line) => {
     return assert.ok(markup.includes(line));
   });
+  _assertMeasuredSpans(measured, markup);
+  const classic = VideoThemeSnapshots.toSource({
+    snapshot: undefined,
+    overrideIds: [],
+  });
+  const classicMarkup = _draw(request, classic, 120);
+  assert.match(classicMarkup, /<rect x="520"[^>]*width="376"/u);
+  assert.match(classicMarkup, /MMMMMMM0/u);
 });
+
+function _assertMeasuredSpans(
+  layout: Extract<
+    ReturnType<typeof getRenderedTextFitReport>["layouts"][string],
+    { profile: "generic" }
+  >,
+  markup: string,
+): void {
+  const { slot, style } = layout;
+  const text = [
+    ...markup.matchAll(
+      /<text[^>]*data-text-slot="([^"]+)"[^>]*>(.*?)<\/text>/gu,
+    ),
+  ].find((match) => {
+    return match[1] === slot.slotId;
+  });
+  assert.ok(text, slot.slotId);
+  const actual = [
+    ...text[2]!.matchAll(/<tspan x="([^"]+)" y="([^"]+)"[^>]*>/gu),
+  ].map(([, x, y]) => {
+    return [Number(x), Number(y)];
+  });
+  const firstBaseline = layout.layout.lines[0]!.baseline;
+  const expected = layout.layout.lines.flatMap((line) => {
+    const presentation = getTextPresentationFromRun({ style, run: line.run });
+    assert.ok(presentation.profile === "generic");
+    const anchorOffset =
+      slot.anchor === "middle"
+        ? line.run.advance / 2
+        : slot.anchor === "end"
+          ? line.run.advance
+          : 0;
+    return presentation.spans.map(({ x, y }) => {
+      return [
+        slot.x - anchorOffset + x,
+        slot.y + (line.baseline - firstBaseline) + y,
+      ];
+    });
+  });
+  assert.deepEqual(actual, expected, slot.slotId);
+}
+
+test("Node Traversal omits optional route and details but paints its frame-zero caption", () => {
+  const preset = "node-traversal";
+  const base = stockContracts[preset].defaultInput;
+  const request = {
+    preset,
+    input: {
+      ...base,
+      showRouteLabel: false,
+      nodes: base.nodes.map(({ detail: _detail, ...node }) => {
+        return node;
+      }),
+    },
+  } as const;
+  const source = getNetworkFamilySource();
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [0],
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const ids = Object.keys(report.layouts);
+  const caption = "displayCopy.aSelectedPathThroughAConnectedSystem";
+  assert.equal(ids.at(-1), caption);
+  assert.ok(
+    !ids.some((id) => {
+      return id === "header.route" || id.endsWith(".detail");
+    }),
+  );
+  const markup = _draw(request, source, 0);
+  assert.deepEqual(
+    [...markup.matchAll(/data-text-slot="([^"]+)"/gu)].map((match) => {
+      return match[1];
+    }),
+    ids,
+  );
+  Object.values(report.layouts).forEach((layout) => {
+    assert.equal(layout.profile, "generic");
+    _assertMeasuredSpans(layout, markup);
+  });
+});
+
+(["node-traversal", "radial-network", "plexus-field"] as const).forEach(
+  (preset) => {
+    test(`${preset} paints each reported glyph span at its measured position`, () => {
+      const source = getNetworkFamilySource();
+      const request = { preset };
+      const frame = 150;
+      const report = getRenderedTextFitReport({
+        request,
+        outerSource: source,
+        frames: [frame],
+      });
+      assert.equal(report.ok, true, JSON.stringify(report.issues));
+      const markup = _draw(request, source, frame);
+      Object.values(report.layouts).forEach((layout) => {
+        assert.equal(layout.profile, "generic");
+        _assertMeasuredSpans(layout, markup);
+      });
+    });
+  },
+);

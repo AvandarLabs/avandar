@@ -128,3 +128,27 @@ test("quarantine rejects literal text that exceeds the painted row", () => {
     return _drawQuarantine(overflowing, source, 0);
   }, /originalRows\.1: word-overflow/u);
 });
+
+test("quarantine refuses reload copy that exceeds its own four-line budget", () => {
+  const source = _getSource("inter", 1, 1, 1);
+  const overflowing = {
+    ...input,
+    labels: { ...input.labels, reload: "W".repeat(34) },
+  };
+  const report = getRenderedTextFitReport({
+    request: { preset, input: overflowing },
+    outerSource: source,
+    frames: [150],
+  });
+  assert.equal(report.ok, false);
+  assert.partialDeepStrictEqual(report.issues, [
+    {
+      slotId: "labels.reload",
+      fieldPath: ["labels", "reload"],
+      reason: "line-overflow",
+    },
+  ]);
+  assert.throws(() => {
+    return _drawQuarantine(overflowing, source, 150);
+  }, /labels\.reload: line-overflow/u);
+});
