@@ -18,7 +18,7 @@ type Props = {
   visibility: number;
 };
 
-/** Renders the grant candidate grant id in authored paint order. */
+/** Paints a grant candidate's rail, token, and exclusion gate. */
 export function GrantCandidateGrantId(options: Readonly<Props>): ReactNode {
   return (
     <g

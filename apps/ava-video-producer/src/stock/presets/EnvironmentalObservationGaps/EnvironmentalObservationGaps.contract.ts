@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -14,12 +13,11 @@ import {
   inputSchema,
   SEMANTIC_RULES,
 } from "./EnvironmentalObservationGaps.schema";
-import { getEnvironmentalObservationTextSlots } from "./getEnvironmentalObservationTextSlots/getEnvironmentalObservationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./EnvironmentalObservationGaps.schema";
 
 /** Versioned renderer-free contract for the named scene. */
-export const environmentalObservationGapsContract = {
+export const environmentalObservationGapsContract: StockContract<Input> = {
   id: "environmental-observation-gaps",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -32,10 +30,7 @@ export const environmentalObservationGapsContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getEnvironmentalObservationTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

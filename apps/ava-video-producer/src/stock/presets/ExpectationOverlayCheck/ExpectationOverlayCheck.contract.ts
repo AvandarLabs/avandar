@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ExpectationOverlayCheck.fixtures";
 import {
   METADATA,
@@ -12,20 +11,16 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ExpectationOverlayCheck.schema";
-import { getExpectationTextSlots } from "./getExpectationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const expectationOverlayCheckContract = {
+export const expectationOverlayCheckContract: StockContract<Input> = {
   id: "expectation-overlay-check",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getExpectationTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -34,4 +29,4 @@ export const expectationOverlayCheckContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

@@ -18,6 +18,7 @@ import {
   getClassicStressPatches,
   getClassicWidthChecks,
   getSourceWithThemePatch,
+  isOwnBoxFixtureRejected,
 } from "./ownBoxStockTextFitTestHelpers";
 import type {
   StockPresetId,
@@ -64,6 +65,21 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "stagger-cards": [],
   "status-cycle": [],
   "word-reveal": [],
+  "charge-reference-alignment": [],
+  "expectation-overlay-check": [],
+  "gis-layer-intersection-tally": ["dense"],
+  "invalid-table-quarantine": ["dense"],
+  "late-type-evidence": [],
+  "person-led-support-calendar": [],
+  "pooled-donor-allocation":
+    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
+      " ",
+    ),
+  "release-repair-obligations": ["changed"],
+  "resumable-byte-transfer": [],
+  "aquifer-allocation-balance": ["dense"],
+  "battery-dispatch-balance": ["dense", "vertical-dense"],
+  "benefit-shortfall-correction": [],
   "boundary-regrouping-effect": [],
   "bounded-location-displacement": [],
   "carbon-storage-accounting": [],
@@ -77,6 +93,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "school-lunch-tray-composition": ["dense"],
   "shared-experiment-predictions": ["dense"],
   "actor-attribution-split": [],
+  "fictional-conflict-globe": [],
+  "contour-sediment-retention": [],
+  "custody-transfer": [],
+  "exception-detour": ["dense"],
+  "peer-contribution-recognition": [],
+  "effective-permission-grants": [],
+  "expertise-role-exchange": [],
+  "equal-count-unequal-volume": [],
+  "choropleth-class-breaks": [],
+  "disclosure-aperture": [],
+  "dose-cohort-return-paths": ["dense"],
+  "dashboard-slot-assembly": [],
+  "environmental-observation-gaps": ["dense", "separated-checks"],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -100,12 +129,9 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
-        const expected = !_isRejectedFixture(rejected, themeId, id);
-        assert.equal(
-          rendered.ok,
-          expected,
-          `${id}: ${JSON.stringify(rendered.issues)}`,
-        );
+        const expected = !isOwnBoxFixtureRejected(rejected, themeId, id);
+        const diagnostic = `${id}: ${JSON.stringify(rendered.issues)}`;
+        assert.equal(rendered.ok, expected, diagnostic);
         assert.equal(published.ok, expected, id);
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
@@ -119,16 +145,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-function _isRejectedFixture(
-  rejected: readonly string[],
-  themeId: (typeof THEME_IDS)[number],
-  id: string,
-): boolean {
-  return (
-    themeId !== "classic" &&
-    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
-  );
-}
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(

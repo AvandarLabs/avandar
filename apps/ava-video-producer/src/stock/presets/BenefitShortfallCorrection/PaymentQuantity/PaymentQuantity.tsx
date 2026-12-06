@@ -1,12 +1,13 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BenefitCheckedLabelSlot } from "../BenefitCheckedLabelSlot";
 import { QuantityTotal } from "./QuantityTotal";
 import type { ReactNode } from "react";
 
 type Props = {
   quantity: "stated" | "received" | "correction" | "unresolved";
+  label: string;
   index: number;
   total: number;
   showTotals: boolean;
@@ -15,6 +16,7 @@ type Props = {
 /** A pattern key names one independently counted payment quantity. */
 export function PaymentQuantity({
   quantity,
+  label,
   index,
   total,
   showTotals,
@@ -44,7 +46,12 @@ export function PaymentQuantity({
           strokeWidth={scales.stroke(tokens.stroke.emphasis)}
         />
       ) : undefined}
-      <BenefitCheckedLabelSlot slotId={`labels.${quantity}`} />
+      <LabelSlots
+        labels={[[label, 76 + index * 224, 200, 192, 12, 3]]}
+        fits={[
+          { slotId: `labels.${quantity}`, fieldPath: ["labels", quantity] },
+        ]}
+      />
       {showTotals ? (
         <QuantityTotal quantity={quantity} index={index} total={total} />
       ) : undefined}

@@ -18,6 +18,8 @@ type Presentation = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   ordinalSize: number;
+  radius: number;
+  strokeWidth: number;
   data: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
   >["text"]["graphic"]["data"];
@@ -37,5 +39,15 @@ export function useDonorTokenPresentation({
   const ordinalSize =
     GraphicThemeHooks.useGraphicFontSize(REQUEST_ORDINAL_SIZE);
   const data = tokens.text.graphic.data;
-  return { token, requestOrdinal, accent, tokens, scales, ordinalSize, data };
+  return {
+    token,
+    requestOrdinal,
+    accent,
+    tokens,
+    scales,
+    ordinalSize,
+    data,
+    radius: 17,
+    strokeWidth: scales.stroke(tokens.stroke.outline),
+  };
 }

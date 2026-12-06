@@ -1,5 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import { useByteCounterEnvelope } from "./useByteCounterEnvelope";
 import type { Input } from "./ResumableByteTransfer.schema";
 import type { ReactNode } from "react";
 
@@ -12,23 +12,24 @@ export function ByteCounters({
   confirmed,
   remaining,
 }: Readonly<Props>): ReactNode {
-  const confirmedLabel = useStockWrappedTextSlot("labels.confirmed");
-  const remainingLabel = useStockWrappedTextSlot("labels.remaining");
-  const confirmedSlot = useStockWrappedTextSlot("counters.confirmed");
-  const remainingSlot = useStockWrappedTextSlot("counters.remaining");
-  const confirmedUnit = useStockWrappedTextSlot("labels.unit.confirmed");
-  const remainingUnit = useStockWrappedTextSlot("labels.unit.remaining");
-  const confirmedText = `${confirmed} / ${input.file.sizeBytes}`;
-  const remainingText = String(remaining);
-  const contexts = [
-    confirmedLabel,
-    remainingLabel,
-    { ...confirmedSlot, text: confirmedText },
-    { ...remainingSlot, text: remainingText },
-    confirmedUnit,
-    remainingUnit,
+  const labels: Parameters<typeof LabelSlots>[0]["labels"] = [
+    [input.labels.confirmed, 84, 482, 360, 14, 2],
+    [input.labels.remaining, 530, 482, 360, 14, 2],
+    [`${confirmed} / ${input.file.sizeBytes}`, 84, 539, 360, 20, 1],
+    [String(remaining), 530, 539, 360, 20, 1],
+    [input.labels.unit, 84, 574, 360, 14, 2],
+    [input.labels.unit, 530, 574, 360, 14, 2],
   ];
-  const sizes = [14, 14, 20, 20, 14, 14] as const;
+  const confirmedFit = {
+    slotId: "counters.confirmed",
+    fieldPath: ["file", "sizeBytes"],
+  };
+  const remainingFit = {
+    slotId: "counters.remaining",
+    fieldPath: ["file", "sizeBytes"],
+  };
+  useByteCounterEnvelope(input, labels[2], confirmedFit, "confirmed");
+  useByteCounterEnvelope(input, labels[3], remainingFit, "remaining");
   return (
     <g
       data-byte-counters="true"
@@ -36,17 +37,15 @@ export function ByteCounters({
       data-remaining-bytes={remaining}
     >
       <LabelSlots
-        slotContexts={contexts}
-        labels={contexts.map((slot, index) => {
-          return [
-            slot.text,
-            slot.x,
-            slot.y,
-            slot.width,
-            sizes[index],
-            slot.maxLines,
-          ];
-        })}
+        labels={labels}
+        fits={[
+          { slotId: "labels.confirmed", fieldPath: ["labels", "confirmed"] },
+          { slotId: "labels.remaining", fieldPath: ["labels", "remaining"] },
+          confirmedFit,
+          remainingFit,
+          { slotId: "labels.unit.confirmed", fieldPath: ["labels", "unit"] },
+          { slotId: "labels.unit.remaining", fieldPath: ["labels", "unit"] },
+        ]}
       />
     </g>
   );

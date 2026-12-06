@@ -14,12 +14,9 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-/** Evolution and release presets under the checked text-slot campaign. */
-export type EvolutionReleasePreset =
-  | "schema-column-evolution"
-  | "release-repair-obligations";
+type EvolutionPreset = "schema-column-evolution";
 
-function _createProps<Id extends EvolutionReleasePreset>(
+function _createProps<Id extends EvolutionPreset>(
   preset: Id,
   input: unknown,
   source: VideoThemeSource,
@@ -38,13 +35,12 @@ function _createProps<Id extends EvolutionReleasePreset>(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `schema-column-evolution` and `release-repair-obligations` integration
- * suites.
+ * the `schema-column-evolution` integration suites.
  */
 export const EvolutionReleaseFixtures = {
   /** Returns declared text slots for one preset and theme source. */
   slots: (
-    preset: EvolutionReleasePreset,
+    preset: EvolutionPreset,
     input: unknown,
     source = getChartSource(),
   ): readonly TextSlot[] => {
@@ -60,7 +56,7 @@ export const EvolutionReleaseFixtures = {
   },
   /** Runs pure Node text-fit preflight over every declared slot. */
   report: (
-    preset: EvolutionReleasePreset,
+    preset: EvolutionPreset,
     input: unknown,
     source = getChartSource(),
   ): TextFitReport => {
@@ -72,21 +68,15 @@ export const EvolutionReleaseFixtures = {
   },
   /** Renders one checked SVG frame of the preset under the given theme. */
   render: (
-    preset: EvolutionReleasePreset,
+    preset: EvolutionPreset,
     input: unknown,
     source: VideoThemeSource = getChartSource(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "schema-column-evolution"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+    const graphic = createElement(
+      StockGraphic,
+      _createProps(preset, input, source, frame),
+    );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

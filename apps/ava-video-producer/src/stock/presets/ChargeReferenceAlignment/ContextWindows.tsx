@@ -25,12 +25,7 @@ export function ContextWindows({
         return (
           <ContextWindow
             key={field}
-            input={input}
-            field={field}
-            copyKey={copyKey}
-            index={index}
-            registration={registration}
-            accent={accent}
+            {...{ input, field, copyKey, index, registration, accent }}
           />
         );
       })}

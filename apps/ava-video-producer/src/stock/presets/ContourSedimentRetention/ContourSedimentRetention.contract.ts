@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ContourSedimentRetention.fixtures";
 import {
   METADATA,
@@ -12,11 +11,10 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ContourSedimentRetention.schema";
-import { getContourSedimentTextSlots } from "./getContourSedimentTextSlots/getContourSedimentTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for the authored study. */
-export const contourSedimentRetentionContract = {
+export const contourSedimentRetentionContract: StockContract<Input> = {
   id: "contour-sediment-retention",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -29,10 +27,7 @@ export const contourSedimentRetentionContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getContourSedimentTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

@@ -1,5 +1,4 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
 import type { InvalidTableQuarantine } from "../InvalidTableQuarantine";
 import type { ReactNode } from "react";
@@ -14,29 +13,32 @@ export function InvalidTableQuarantineLabels({
   readable,
   input,
 }: Readonly<Props>): ReactNode {
-  const side = useStockWrappedTextSlot(
-    readable ? "labels.readable.side" : "labels.blocked",
-  );
-  const heading = useStockWrappedTextSlot(
-    readable ? "labels.readable.heading" : "labels.invalid",
-  );
   return (
     <LabelSlots
-      slotContexts={[side, heading]}
+      fits={[
+        {
+          slotId: readable ? "labels.readable.side" : "labels.blocked",
+          fieldPath: ["labels", readable ? "readable" : "blocked"],
+        },
+        {
+          slotId: readable ? "labels.readable.heading" : "labels.invalid",
+          fieldPath: ["labels", readable ? "readable" : "invalid"],
+        },
+      ]}
       labels={[
         [
           readable ? input.labels.readable : input.labels.blocked,
-          side.x,
-          side.y,
-          side.width,
+          680,
+          183,
+          230,
           20,
           5,
         ],
         [
           readable ? input.labels.readable : input.labels.invalid,
-          heading.x,
-          heading.y,
-          heading.width,
+          110,
+          70,
+          520,
           18,
           3,
         ],
