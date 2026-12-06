@@ -254,7 +254,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "linked-parameter-rehearsal",
   "outreach-household-revisits",
   "pooled-donor-allocation",
-  "portable-work-transfer",
   "practice-to-work-sample",
   "private-case-conversation",
   "public-works-measurement-check",
@@ -264,7 +263,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "school-cost-satchel",
   "school-transition-rehearsal",
   "shared-workshop-booking",
-  "term-limited-revenue-share",
   "wide-table-to-observations",
 ]);
 

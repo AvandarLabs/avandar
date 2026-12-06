@@ -20,11 +20,7 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId =
-  | "priority-insertion"
-  | "reject-and-replace"
-  | "revision-restore"
-  | "schedule-buffer";
+type PresetId = "reject-and-replace";
 
 type PatchThemeOptions = {
   font?: string;
@@ -195,8 +191,7 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `priority-insertion`, `reject-and-replace`, `revision-restore`, and
- * `schedule-buffer` integration suites.
+ * `reject-and-replace` integration suites.
  */
 export const PriorityRejectRevisionScheduleFixtures = {
   /**
@@ -235,26 +230,10 @@ export const PriorityRejectRevisionScheduleFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "priority-insertion"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "reject-and-replace"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : preset === "revision-restore"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
+    const graphic = createElement(
+      StockGraphic,
+      _createProps(preset, input, source, frame),
+    );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

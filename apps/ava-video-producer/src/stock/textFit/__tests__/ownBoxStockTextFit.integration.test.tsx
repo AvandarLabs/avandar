@@ -91,6 +91,18 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "dose-cohort-return-paths": ["dense"],
   "dashboard-slot-assembly": [],
   "environmental-observation-gaps": ["dense", "separated-checks"],
+  "plugin-capability-install": [],
+  "portable-work-transfer": [],
+  "publication-snapshot-slice": [],
+  "recurring-leak-prevention": [],
+  "priority-insertion": [],
+  "revision-restore": [],
+  "schedule-buffer": [],
+  "protected-work-boundary": [],
+  "scope-aperture": ["dense"],
+  "support-request-response": [],
+  "term-limited-revenue-share": [],
+  "kernel-density-spread": [],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
