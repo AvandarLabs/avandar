@@ -67,6 +67,57 @@ Implement functionality using red/green TDD.
   skill. The only exception is the `avandar-code-review` skill, whose
   instructions take precedence when that skill is active.
 
+## Finishing a plan
+
+When a plan is implemented, run these steps in order without waiting for the
+user to request either review.
+
+1. **Resolve loose ends.** Finish remaining tasks and resolve open questions.
+2. **Run `/avandar-code-review` across the branch.** Fix every violation it
+   finds and run the verification checks required by the skill. Commit the
+   fixes when authorized.
+3. **Run the full `/diff-review` in Initial mode** after the checks pass.
+   Copy the generated walkthrough Markdown to
+   `docs/code-walkthroughs/{YYYY-MM-DD}_<milestone>-<plan-slug>.md` (for
+   example `2026-11-20_m0-test-rig.md`). Omit the milestone and its hyphen
+   when there is none. Commit the Markdown when authorized. Keep walkthrough
+   PDFs out of Git.
+
+When commits are deferred, review the uncommitted changes and save the
+walkthrough in the working tree. Ask for full-branch review only after the
+walkthrough Markdown is committed. Merge only with explicit approval.
+
+### Status checklist
+
+End every phase of work (spec, plan, implementation, loose ends, code review,
+walkthrough) with this checklist so the user can see where things stand on
+returning. Use `✅` for completed phases and `[ ]` for pending phases.
+
+It is your choice, based on the scope of work, when a spec, plan, or code
+walkthrough is unnecessary to produce as a deliverable. Sometimes a plan
+may be necessary but a spec or walkthrough are not. There is no hard and
+fast rule. Use your judgement.
+
+Start each skipped item with `⏭️`, strike through the phase label
+with `~~`, and append `(skipped)` outside the strikethrough.
+
+Keep the last item at `❌` until each of the six phases is `✅` or `⏭️` and
+any required walkthrough Markdown is committed. Then switch it to `👍` to
+show the branch is ready for full-branch review.
+
+Place the checklist before `Next Actions`. The review items refer to
+`/avandar-code-review` and the walkthrough produced by the full `/diff-review`.
+
+```markdown
+- ⏭️ ~~Spec written~~ (skipped)
+- ⏭️ ~~Plan written~~ (skipped)
+- ✅ Implementation complete
+- [ ] Resolved loose ends
+- [ ] Finished avandar code review
+- ⏭️ ~~Produced code walkthrough~~ (skipped)
+- ❌ Ready for full-branch review, awaiting approval
+```
+
 ## General Code Style & Formatting
 
 ## Comments
