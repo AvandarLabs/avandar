@@ -32,18 +32,11 @@ export function PickerModeGroups({
         easing: motion.reveal.easing,
       })}
     >
-      {groups.map((group, groupIndex) => {
+      {groups.map((group) => {
         return (
           <PickerFrequencyBay
             key={String(group.value)}
-            input={input}
-            frame={frame}
-            accent={accent}
-            tokens={tokens}
-            scales={scales}
-            motion={motion}
-            group={group}
-            groupIndex={groupIndex}
+            {...{ input, frame, accent, tokens, scales, motion, group }}
           />
         );
       })}
