@@ -14,11 +14,8 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-/** Picker, zipper, and drilldown presets under checked text-slot checks. */
-export type PickerZipperDrilldownPreset =
-  | "grouped-value-picker"
-  | "keyed-row-zipper"
-  | "nested-drilldown-window";
+/** Preset identity for the declared drilldown slot tests. */
+export type PickerZipperDrilldownPreset = "nested-drilldown-window";
 
 function _createProps<Id extends PickerZipperDrilldownPreset>(
   preset: Id,
@@ -37,11 +34,7 @@ function _createProps<Id extends PickerZipperDrilldownPreset>(
   };
 }
 
-/**
- * Pure Node preflight and checked SSR render harness for
- * `grouped-value-picker`, `keyed-row-zipper`, and `nested-drilldown-window`
- * integration suites.
- */
+/** Preflight and SSR harness for the declared drilldown slots. */
 export const PickerZipperDrilldownFixtures = {
   /** Returns declared text slots for one preset and theme source. */
   slots: (
@@ -80,21 +73,10 @@ export const PickerZipperDrilldownFixtures = {
     source: VideoThemeSource = getChartSource(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "grouped-value-picker"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "keyed-row-zipper"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+    const graphic = createElement(
+      StockGraphic,
+      _createProps(preset, input, source, frame),
+    );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
