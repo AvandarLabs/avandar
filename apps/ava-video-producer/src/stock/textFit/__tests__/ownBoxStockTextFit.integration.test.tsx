@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
+import { SentinelVideoTheme } from "../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -8,6 +10,7 @@ import {
   DEFAULT_TEXT_FIT_FRAMES,
   getRenderedTextFitReport,
 } from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import { REJECTED_FIXTURES } from "./ownBoxStockTextFit.constants";
 import {
   assertCanvasOverflow,
   assertPublishedIssue,
@@ -27,148 +30,6 @@ import type {
 
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
 const library = BUILT_IN_VIDEO_THEMES;
-// Theme-specific fixture rejections use a theme prefix.
-const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
-  "metric-counter": [],
-  "network-graph": [],
-  "decision-fork": ["dense"],
-  "aid-cargo-mode-handoff": [],
-  "community-coordination-table": [],
-  "event-bus": [],
-  "bar-race": [],
-  "code-focus": [],
-  "terminal-type": [],
-  "argument-bridge": ["dense"],
-  "paired-contrast": ["dense"],
-  "geometry-detail-budget": [],
-  "capability-matrix": ["dense", "inter-studio:changed"],
-  "contribution-weave": [],
-  "provenance-peelback": [],
-  "qualify-apparent-conflict": ["dense"],
-  "contact-window-overlap": ["dense"],
-  "convoy-route-detour": [],
-  "retail-shelf-replenishment": [],
-  "cell-normalization": [],
-  "expiring-lease": [],
-  "pipeline-step-splice": ["whitespace"],
-  "chart-focus-edit": [],
-  "data-pipeline": [],
-  "dot-matrix": [],
-  "line-trace": [],
-  "node-traversal": [],
-  "orbital-system": [],
-  "packet-stream": [],
-  "plexus-field": [],
-  "radial-network": [],
-  "scan-lines": [],
-  "schema-mapping": [],
-  "source-merge": [],
-  "stagger-cards": [],
-  "status-cycle": [],
-  "word-reveal": [],
-  "charge-reference-alignment": [],
-  "expectation-overlay-check": [],
-  "gis-layer-intersection-tally": ["dense"],
-  "invalid-table-quarantine": ["dense"],
-  "late-type-evidence": [],
-  "person-led-support-calendar": [],
-  "pooled-donor-allocation":
-    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
-      " ",
-    ),
-  "release-repair-obligations": ["changed"],
-  "resumable-byte-transfer": [],
-  "aquifer-allocation-balance": ["dense"],
-  "battery-dispatch-balance": ["dense", "vertical-dense"],
-  "benefit-shortfall-correction": [],
-  "boundary-regrouping-effect": [],
-  "bounded-location-displacement": [],
-  "carbon-storage-accounting": [],
-  "catchment-union-gaps": ["dense"],
-  "chosen-service-access": [],
-  "classroom-day-presence": ["dense", "horseshoe-dense", "hidden-impressions"],
-  "cluster-epicurve-link": [],
-  "cold-chain-custody": ["dense"],
-  "classroom-access-rearrangement": ["dense"],
-  "household-market-choice": [],
-  "school-lunch-tray-composition": ["dense"],
-  "shared-experiment-predictions": ["dense"],
-  "actor-attribution-split": [],
-  "fraction-material-translation": ["dense"],
-  "returning-learner-worktable": ["dense"],
-  "shared-reading-circles": ["dense"],
-  "teacher-learning-cover": ["dense"],
-  "grievance-remedy-retest": [],
-  "habitat-corridor-reconnection": ["dense", "proposal-dense"],
-  "interpreted-case-dialogue": ["dense"],
-  "location-uncertainty-boundary": [],
-  "journal-receipts": ["dense", "changed"],
-  "linked-parameter-rehearsal": [],
-  "offline-ledger": [],
-  "pocket-inference": [],
-  "coordinate-frame-registration": [],
-  "fictional-conflict-globe": [],
-  "contour-sediment-retention": [],
-  "custody-transfer": [],
-  "exception-detour": ["dense"],
-  "peer-contribution-recognition": [],
-  "effective-permission-grants": [],
-  "expertise-role-exchange": [],
-  "equal-count-unequal-volume": [],
-  "choropleth-class-breaks": [],
-  "disclosure-aperture": [],
-  "dose-cohort-return-paths": ["dense"],
-  "dashboard-slot-assembly": [],
-  "environmental-observation-gaps": ["dense", "separated-checks"],
-  "saved-seed-season-return": ["dense"],
-  "school-transition-rehearsal": ["dense"],
-  "shared-workshop-booking": ["dense"],
-  "shelter-usable-area-capacity": [],
-  "sealed-handoff": [],
-  "shared-foundation": ["dense"],
-  "uncertainty-unfold": [],
-  "specimen-aliquot-balance": ["minimum", "dense", "changed"],
-  "stormwater-storage-spill": [],
-  "stratified-spatial-sample": [],
-  "street-shade-installation": [],
-  "plugin-capability-install": [],
-  "portable-work-transfer": [],
-  "publication-snapshot-slice": [],
-  "recurring-leak-prevention": [],
-  "priority-insertion": [],
-  "revision-restore": [],
-  "schedule-buffer": [],
-  "protected-work-boundary": [],
-  "scope-aperture": ["dense"],
-  "support-request-response": [],
-  "term-limited-revenue-share": [],
-  "kernel-density-spread": [],
-  "minimum-count-map-suppression": [],
-  "missed-visit-reconnect": ["dense"],
-  "mobile-clinic-relocation": ["boundary-label-0", "boundary-label-1"],
-  "outreach-household-revisits": [],
-  "parcel-setback-inset": [],
-  "population-normalized-map": [],
-  "private-case-conversation": [],
-  "public-works-measurement-check": ["dense"],
-  "pdf-nearest-label-review": [],
-  "predicate-pushdown-boundary": [],
-  "query-column-cache-growth": [],
-  "schema-plan-local-execution": [],
-  "coordinate-quality-triage": ["changed"],
-  "surveillance-reporting-backfill": [],
-  "travel-time-network-frontier": ["minimum"],
-  "vaccination-session-balance": ["dense"],
-  "voluntary-family-reunion": [],
-  "atomic-outbox-commit": [],
-  "cache-reuse": [],
-  "batch-release": [],
-  "feedback-refinement": [],
-  "workspace-capacity-extension": [],
-  "duplicate-review-stack": [],
-  "entity-spine-assembly": ["dense"],
-  "filter-subscription-scope": [],
-};
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
   THEME_IDS.forEach((themeId) => {
@@ -243,6 +104,82 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
     { preset, input: { ...input, scenarioLabel: "A", selectionLabel: "g" } },
     "selectionLabel",
     createGraphicTextPatch({ secondary: { size: "220px" } }),
+  );
+});
+test("Classic Decision Fork admits and draws the dense outcome under the sentinel theme", () => {
+  const preset = "decision-fork";
+  const denseFixture = stockContracts[preset].fixtures.find(({ id }) => {
+    return id === "dense";
+  });
+  assert.ok(denseFixture);
+  const request = { preset, input: denseFixture.input } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library,
+    themeId: "classic",
+    patches: [SentinelVideoTheme.SENTINEL_THEME],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  [90, 178].forEach((frame) => {
+    const markup = drawStock(request, source, frame);
+    const outcomeLabel =
+      /<g aria-label="界{24}"><text\b[^>]*\by="449".*?<\/g>/gsu;
+    const outcomeGroups = Array.from(
+      markup.matchAll(outcomeLabel),
+      ([group]) => {
+        return group;
+      },
+    );
+    assert.equal(outcomeGroups.length, 4, `frame ${frame}`);
+    // The four outcome groups are identical at both frames in declared Classic.
+    const outcomeMarkup = outcomeGroups.join("\n") + "\n";
+    const hash = createHash("sha256").update(outcomeMarkup).digest("hex");
+    assert.equal(
+      hash,
+      "96793afa0ddb4f9539d003289029d5488953fd0d35d47b31c7489c94650251ff",
+      `frame ${frame}`,
+    );
+  });
+});
+test("Figtree Decision Fork rejects an outcome over its card's line budget", () => {
+  const preset = "decision-fork";
+  const request = {
+    preset,
+    input: {
+      ...stockContracts[preset].defaultInput,
+      prompt: "Q",
+      branches: [
+        { id: "a", condition: "x", outcome: "W".repeat(24) },
+        { id: "b", condition: "x", outcome: "x" },
+      ],
+      selectedBranchId: "a",
+    },
+  } satisfies StockRequest;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library,
+    themeId: "figtree-studio",
+    patches: [createGraphicTextPatch({ choice: { size: "28px" } })],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  assert.partialDeepStrictEqual(report.issues, [
+    {
+      slotId: "branches.0.outcome",
+      fieldPath: ["input", "branches", 0, "outcome"],
+      reason: "line-overflow",
+    },
+  ]);
+  assert.throws(
+    drawStock.bind(null, request, source, 178),
+    /branches\.0\.outcome: line-overflow/u,
   );
 });
 test("Classic network details retain the original 170-unit width gate", () => {
