@@ -317,6 +317,42 @@ def _parse_and_validate_args(
     return parsed
 
 
+def _dispatch_with_error_handling(
+    parsed: argparse.Namespace,
+    stdin: TextIO,
+    stdout: TextIO,
+    stderr: TextIO,
+    theme: cli_theme.Theme,
+    env: Mapping[str, str],
+) -> int:
+    try:
+        return _execute_command(parsed, stdin, stdout, stderr, theme, env)
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or str(exc)).strip()
+        cli_theme.emit_error(
+            stderr,
+            theme,
+            f"Git command failed: {detail}",
+            "Run inside a Git repository or pass `--repo <path>` / `--dir <path>`.",
+        )
+        return 1
+    except (
+        ValueError,
+        KeyError,
+        json.JSONDecodeError,
+        schema_validation.UnsupportedVersionError,
+        storage.StorageError,
+        OSError,
+    ) as exc:
+        cli_theme.emit_error(
+            stderr,
+            theme,
+            str(exc),
+            f"Inspect the input or state file and retry, or run `python3 {cli_theme.PROGRAM_NAME} --help`.",
+        )
+        return 1
+
+
 def run_cli(
     argv: list[str],
     *,
@@ -351,30 +387,6 @@ def run_cli(
     parsed = _parse_and_validate_args(raw_args, active_stderr, stderr_theme)
     if parsed is None:
         return 2
-
-    try:
-        return _execute_command(parsed, active_stdin, active_stdout, active_stderr, stderr_theme, active_env)
-    except subprocess.CalledProcessError as exc:
-        detail = (exc.stderr or exc.stdout or str(exc)).strip()
-        cli_theme.emit_error(
-            active_stderr,
-            stderr_theme,
-            f"Git command failed: {detail}",
-            "Run inside a Git repository or pass `--repo <path>` / `--dir <path>`.",
-        )
-        return 1
-    except (
-        ValueError,
-        KeyError,
-        json.JSONDecodeError,
-        schema_validation.UnsupportedVersionError,
-        storage.StorageError,
-        OSError,
-    ) as exc:
-        cli_theme.emit_error(
-            active_stderr,
-            stderr_theme,
-            str(exc),
-            f"Inspect the input or state file and retry, or run `python3 {cli_theme.PROGRAM_NAME} --help`.",
-        )
-        return 1
+    return _dispatch_with_error_handling(
+        parsed, active_stdin, active_stdout, active_stderr, stderr_theme, active_env
+    )
