@@ -31,7 +31,17 @@ export function CustodyStops({
               size={32}
               color={accent}
             />
-            <SceneLabel slotId={`stops.${index}.label`} />
+            <SceneLabel
+              text={stop.label}
+              fit={{
+                slotId: `stops.${index}.label`,
+                fieldPath: ["stops", index, "label"],
+              }}
+              x={200 + index * 230}
+              y={100}
+              width={220}
+              lines={3}
+            />
           </g>
         );
       })}

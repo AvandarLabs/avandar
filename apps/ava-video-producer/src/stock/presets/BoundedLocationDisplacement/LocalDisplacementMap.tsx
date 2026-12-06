@@ -1,6 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LocalOffsetMarker } from "./LocalOffsetMarker/LocalOffsetMarker";
+import { LocalOffsetMarker } from "./LocalOffsetMarker";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
 
@@ -12,22 +12,24 @@ export function LocalDisplacementMap({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const map = { x: 50, y: 174, width: 350, height: 250 };
+  const halfStroke = 0.5;
+  const mapInterior = {
+    x: map.x + halfStroke,
+    y: map.y + halfStroke,
+    width: map.width - halfStroke * 2,
+    height: map.height - halfStroke * 2,
+  };
   return (
     <g data-local-map="">
-      <StockRect
-        x={50}
-        y={174}
-        width={350}
-        height={250}
-        fill="none"
-        stroke={tokens.color.line}
-      />
+      <StockRect {...map} fill="none" stroke={tokens.color.line} />
       {input.locations.map((location, index) => {
         return (
           <LocalOffsetMarker
             key={location.id}
             location={location}
             index={index}
+            mapInterior={mapInterior}
             showOriginal={input.showLocalOriginal}
             frame={frame}
             accent={accent}

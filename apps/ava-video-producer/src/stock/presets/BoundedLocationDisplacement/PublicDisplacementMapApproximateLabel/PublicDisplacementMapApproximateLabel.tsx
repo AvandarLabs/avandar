@@ -1,42 +1,46 @@
 import { Text } from "../../../graphics-common/Text";
-import { CheckedLabels } from "../../../primitives/CheckedLabels";
-import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
-import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import type { Input } from "../BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  slots: readonly TextSlot[];
 };
 
 /** Renders the approximate label with authored geometry. */
 export function PublicDisplacementMapApproximateLabel({
   input,
-  slots,
 }: Readonly<Props>): ReactNode {
   return (
     <>
       {input.locations.map((location, index) => {
-        const indexSlot = getStockRawTextSlot(
-          slots,
-          `locations.${index}.approximateIndex`,
-        );
         return (
           <g key={location.id} data-approximate-label={location.id}>
             <Text
               x={485}
               y={440 + index * 52}
               role="data"
-              slotContext={indexSlot}
+              fit={{
+                slotId: `locations.${index}.approximateIndex`,
+                fieldPath: ["locations", index],
+              }}
             >
               {index + 1}·
             </Text>
-            <CheckedLabels
-              slots={slots}
-              ids={[
-                `locations.${index}.label`,
-                `locations.${index}.approximate`,
+            <LabelSlots
+              fits={[
+                {
+                  slotId: `locations.${index}.label`,
+                  fieldPath: ["locations", index, "label"],
+                },
+                {
+                  slotId: `locations.${index}.approximate`,
+                  fieldPath: ["labels", "approximate"],
+                },
+              ]}
+              labels={[
+                [location.label, 510, 440 + index * 52, 165, 12, 3],
+                [input.labels.approximate, 695, 440 + index * 52, 220, 12, 3],
               ]}
             />
           </g>

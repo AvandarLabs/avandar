@@ -8,6 +8,7 @@ import { getScopedVideoThemeSource } from "../../../videoTheme/VideoThemeScope/g
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../../registry/stockContracts";
 import { StockGraphic } from "../../StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 import type {
   VideoThemePatch,
   VideoThemeSource,
@@ -39,6 +40,43 @@ export function drawStock(
     <VideoThemeProvider source={source} element="none">
       <StockGraphic {...request} frame={frame} />
     </VideoThemeProvider>,
+  );
+}
+
+/** Checks a canvas height overflow in preflight and direct drawing. */
+export function assertCanvasOverflow(
+  request: StockRequest,
+  field: string,
+  patch: VideoThemePatch,
+): void {
+  const frame = 150;
+  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [frame],
+  });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some(({ slotId, fieldPath, reason }) => {
+      return (
+        slotId === field &&
+        fieldPath.join(".") === field &&
+        reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(
+    () => {
+      return drawStock(request, outerSource, frame);
+    },
+    (error) => {
+      return (
+        error instanceof Error &&
+        error.message.includes(`/${field}: height-overflow`)
+      );
+    },
   );
 }
 

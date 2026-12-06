@@ -1,25 +1,41 @@
+import { Text } from "../../../graphics-common/Text";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClassroomDayPresenceCheckedLabel } from "../ClassroomDayPresenceCheckedLabel";
-import { ClassroomDayPresenceCheckedText } from "../ClassroomDayPresenceCheckedText";
 import type { ReactNode } from "react";
 
-type Props = { index: number; isActive: boolean };
+type Props = { label: string; index: number; isActive: boolean };
 
 /** One numbered day over its rule, emphasised while it is the active day. */
-export function ClassroomDay({ index, isActive }: Readonly<Props>): ReactNode {
+export function ClassroomDay(props: Readonly<Props>): ReactNode {
+  const { label, index, isActive } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      <ClassroomDayPresenceCheckedText
-        slotId={`days.${index}.number`}
+      <Text
+        x={32 + index * 310}
+        y={32}
         role="secondary"
+        fit={{ slotId: `days.${index}.number`, fieldPath: ["days", index] }}
         fill={tokens.color.textMuted}
       >
         {index + 1}
-      </ClassroomDayPresenceCheckedText>
-      <ClassroomDayPresenceCheckedLabel slotId={`days.${index}.label`} />
+      </Text>
+      <FitText
+        text={label}
+        fit={{
+          slotId: `days.${index}.label`,
+          fieldPath: ["days", index, "label"],
+        }}
+        x={56 + index * 310}
+        y={32}
+        width={270}
+        fontSize={16}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
+      />
       <SketchedShape
         shape={{
           kind: "path",

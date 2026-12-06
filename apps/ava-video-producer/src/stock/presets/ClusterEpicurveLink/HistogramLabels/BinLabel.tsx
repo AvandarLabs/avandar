@@ -1,19 +1,22 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClusterCheckedFitLabel } from "../ClusterCheckedFitLabel";
-import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import type { ReactNode } from "react";
 
-type Props = { index: number };
+type Props = { label: string; index: number };
 
 /** A time bin's number beside its label, three bins to a row. */
-export function BinLabel({ index }: Readonly<Props>): ReactNode {
+export function BinLabel({ label, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const y = 385 + Math.floor(index / 3) * 48;
   return (
     <g>
-      <ClusterCheckedRawText
-        slotId={`timeBins.${index}.number`}
-        fill={tokens.color.textMuted}
+      <MeasuredSvgText
+        role="data"
+        fit={{
+          slotId: `timeBins.${index}.number`,
+          fieldPath: ["timeBins", index],
+        }}
       >
         <text
           x={40 + (index % 3) * 195}
@@ -25,10 +28,16 @@ export function BinLabel({ index }: Readonly<Props>): ReactNode {
         >
           {index + 1}
         </text>
-      </ClusterCheckedRawText>
-      <g>
-        <ClusterCheckedFitLabel slotId={`timeBins.${index}.label`} />
-      </g>
+      </MeasuredSvgText>
+      <LabelSlots
+        fits={[
+          {
+            slotId: `timeBins.${index}.label`,
+            fieldPath: ["timeBins", index, "label"],
+          },
+        ]}
+        labels={[[label, 58 + (index % 3) * 195, y, 175, 12, 3]]}
+      />
     </g>
   );
 }

@@ -1,4 +1,4 @@
-import { ColdChainCheckedRawText } from "../ColdChainCheckedRawText";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SceneLabel } from "../SceneLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ColdChainCustody.schema";
@@ -25,10 +25,17 @@ export function CustodyLegendLedger({
           data-ledger="custody"
           opacity={motion.ramp(frame, 116, motion.scale(10))}
         >
-          <SceneLabel slotId="copy.total" />
-          <ColdChainCheckedRawText
-            slotId="totals.total"
-            fill={tokens.color.text}
+          <SceneLabel
+            text={input.copy.total}
+            fit={{ slotId: "copy.total", fieldPath: ["copy", "total"] }}
+            x={32}
+            y={562}
+            width={280}
+            lines={3}
+          />
+          <MeasuredSvgText
+            role="value"
+            fit={{ slotId: "totals.total", fieldPath: ["crates"] }}
           >
             <text
               x={315}
@@ -40,7 +47,7 @@ export function CustodyLegendLedger({
             >
               {input.crates.length}
             </text>
-          </ColdChainCheckedRawText>
+          </MeasuredSvgText>
         </g>
       ) : undefined}
     </>

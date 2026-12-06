@@ -1,4 +1,4 @@
-import { CarbonCheckedFitText } from "../CarbonCheckedFitText";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { CarbonStorageAccounting } from "../CarbonStorageAccounting";
 import type { ReactNode } from "react";
 
@@ -8,7 +8,22 @@ type Props = {
 
 /** Renders the actor label label with authored geometry. */
 export function CarbonDecisionActorLabel({
-  input: _input,
+  input,
 }: Readonly<Props>): ReactNode {
-  return <CarbonCheckedFitText slotId="decision.actorLabel" />;
+  return (
+    <FitText
+      text={input.decision.actorLabel}
+      fit={{
+        slotId: "decision.actorLabel",
+        fieldPath: ["decision", "actorLabel"],
+      }}
+      x={50}
+      y={152}
+      width={450}
+      fontSize={12}
+      maxLines={2}
+      breakLongWords
+      normalizeWhitespace
+    />
+  );
 }

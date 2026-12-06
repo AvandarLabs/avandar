@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClassroomCheckedLabel } from "./ClassroomCheckedLabel";
+import { LearnerOrdinal } from "./LearnerOrdinal";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ReactNode } from "react";
@@ -90,14 +90,14 @@ function _getEnteringPosition({
 }>): Position {
   const column = index % 3;
   const lane = [210, 550, 600][column];
-  const laneX = Motion.mix({
+  let x = Motion.mix({
     t: motion.ramp(frame, 80, motion.press.duration, motion.travel.easing),
     from: 110 + index * 90,
     to: lane,
   });
-  const x = Motion.mix({
+  x = Motion.mix({
     t: motion.ramp(frame, 90, motion.chip, motion.travel.easing),
-    from: laneX,
+    from: x,
     to: 210 + column * 170,
   });
   const y = Motion.mix({
@@ -162,12 +162,8 @@ function _getHorseshoeBackPosition({
       : { x, y };
 }
 /** Stable walking or wheeled icons enter the same shared activity footprint. */
-export function ClassroomLearner({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ClassroomLearner(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -192,7 +188,7 @@ export function ClassroomLearner({
           <circle cx={-3} cy={13} r={11} />
         </g>
       )}
-      <ClassroomCheckedLabel slotId={`learners.${index}.key`} x={-25} y={-19} />
+      <LearnerOrdinal index={index} canvasOffset={{ x, y }} />
     </g>
   );
 }
