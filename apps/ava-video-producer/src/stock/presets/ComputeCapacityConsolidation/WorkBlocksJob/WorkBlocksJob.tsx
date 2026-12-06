@@ -51,7 +51,17 @@ export function WorkBlocksJob({
         height={10}
         fill={color}
       />
-      <SceneLabel slotId={`jobs.${index}.label`} />
+      <SceneLabel
+        text={job.label}
+        fit={{
+          slotId: `jobs.${index}.label`,
+          fieldPath: ["jobs", index, "label"],
+        }}
+        x={legendX + 18}
+        y={legendY}
+        width={195}
+        lines={3}
+      />
     </g>
   );
 }
