@@ -12,6 +12,21 @@ type Props = {
   reveal: number;
   color: string;
 };
+
+function _getAmountFieldPath({
+  index,
+  portion,
+}: Readonly<Pick<Props, "index" | "portion">>): ReadonlyArray<string | number> {
+  if (portion === 1) {
+    return ["arrangement", "rateBasisPoints"];
+  }
+  return [
+    "periods",
+    index,
+    portion === 0 ? "operatingOutflowMinor" : "receiptsMinor",
+  ];
+}
+
 /** Exact optional monetary labels retain the common minor-unit convention. */
 export function RevenueAmount({
   input,
@@ -31,11 +46,7 @@ export function RevenueAmount({
         offset={canvasOffset}
         fit={{
           slotId: `periods.${index}.amounts.${portion}`,
-          fieldPath: [
-            "periods",
-            index,
-            portion === 0 ? "operatingOutflowMinor" : "receiptsMinor",
-          ],
+          fieldPath: _getAmountFieldPath({ index, portion }),
         }}
       >
         <text

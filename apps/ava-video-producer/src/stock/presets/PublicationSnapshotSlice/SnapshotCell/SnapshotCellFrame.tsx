@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 export function SnapshotCellFrame({
   scene,
   snapshot,
-  strokeWidth,
+  cellBox,
   accent,
 }: Props): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -21,13 +21,13 @@ export function SnapshotCellFrame({
       data-value={scene.value}
       data-row-id={scene.row.id}
       data-column-id={scene.column.id}
-      x={scene.x}
-      y={scene.y}
-      width={scene.width}
-      height={72}
+      x={cellBox.left}
+      y={cellBox.top}
+      width={cellBox.width}
+      height={cellBox.height}
       fill={tokens.color.surface}
       stroke={scene.selected ? accent : tokens.color.line}
-      strokeWidth={strokeWidth}
+      strokeWidth={cellBox.stroke * 2}
     />
   );
 }

@@ -1,28 +1,113 @@
+import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
+import {
+  getWrappedSlotFromHint,
+  withContainer,
+} from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import { usePublishedSnapshotBox } from "./usePublishedSnapshotBox";
+import type {
+  TextFitContainer,
+  TextFitHint,
+} from "../../textFit/textFit.types";
 import type { getSnapshotCellFromFrame } from "./getSnapshotCellFromFrame";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   scene: ReturnType<typeof getSnapshotCellFromFrame>;
   frame: number;
   slotId: string;
   fieldPath: ReadonlyArray<string | number>;
-  strokeWidth: number;
+  cellBox: TextFitContainer;
+  snapshot: boolean;
 };
+
+type CellLabel = ComponentProps<typeof LabelSlots>["labels"][number];
+type DataRole = ReturnType<
+  typeof GraphicThemeHooks.useGraphicTokens
+>["text"]["graphic"]["data"];
+type CellFitOptions = Pick<Props, "slotId" | "fieldPath" | "cellBox"> & {
+  label: CellLabel;
+  role: DataRole;
+  publishedBox?: TextFitContainer;
+};
+
+function _createCellLabelFit({
+  slotId,
+  fieldPath,
+  cellBox,
+  label,
+  role,
+  publishedBox,
+}: Readonly<CellFitOptions>): TextFitHint {
+  const hint = { slotId, fieldPath };
+  if (!publishedBox) {
+    return { ...hint, container: cellBox };
+  }
+  const [text, x, y, width, fontSize, maxLines] = label;
+  const slot = getWrappedSlotFromHint({
+    item: "publication-snapshot-slice",
+    tokenPath: "text.graphic.data",
+    role,
+    text,
+    x,
+    y,
+    width,
+    fontSize,
+    maxLines,
+    normalizeWhitespace: true,
+    breakLongWords: true,
+    hint: { ...hint, container: cellBox },
+  });
+  const publishedSlot = withContainer({ slot, container: publishedBox });
+  return {
+    ...hint,
+    bounds: getIntersectedStockBounds(
+      slot.availableBounds ?? STOCK_TEXT_CANVAS,
+      publishedSlot.availableBounds ?? STOCK_TEXT_CANVAS,
+    ),
+  };
+}
+
+function _createCellLabelProps({
+  scene,
+  ...options
+}: Readonly<
+  Omit<CellFitOptions, "label"> & { scene: Props["scene"] }
+>): ComponentProps<typeof LabelSlots> {
+  const label: CellLabel = [
+    scene.value,
+    scene.x + 8,
+    scene.y + 23,
+    scene.width - 16,
+    12,
+    4,
+  ];
+  return {
+    labels: [label],
+    fits: [_createCellLabelFit({ ...options, label })],
+  };
+}
+
 /** Live edits receive their own visible write cue; snapshots keep old text. */
 export function SnapshotCellText({
   scene,
   frame,
-  slotId,
-  fieldPath,
-  strokeWidth,
+  snapshot,
+  ...identityAndBox
 }: Readonly<Props>): ReactNode {
+  const publishedBox = usePublishedSnapshotBox();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const labelProps = _createCellLabelProps({
+    scene,
+    ...identityAndBox,
+    role: tokens.text.graphic.data,
+    publishedBox: snapshot ? publishedBox : undefined,
+  });
   return (
     <g>
       <g
@@ -34,12 +119,7 @@ export function SnapshotCellText({
             : 1
         }
       >
-        <LabelSlots
-          fits={_createCellLabelFits(slotId, fieldPath, scene, strokeWidth)}
-          labels={[
-            [scene.value, scene.x + 8, scene.y + 23, scene.width - 16, 12, 4],
-          ]}
-        />
+        <LabelSlots {...labelProps} />
       </g>
       {scene.isEdited ? (
         <SketchedShape
@@ -54,26 +134,4 @@ export function SnapshotCellText({
       ) : undefined}
     </g>
   );
-}
-
-function _createCellLabelFits(
-  slotId: string,
-  fieldPath: ReadonlyArray<string | number>,
-  scene: Props["scene"],
-  strokeWidth: number,
-): TextFitHint[] {
-  return [
-    {
-      slotId,
-      fieldPath,
-      container: {
-        left: scene.x,
-        top: scene.y,
-        width: scene.width,
-        height: 72,
-        radius: 0,
-        stroke: strokeWidth / 2,
-      },
-    },
-  ];
 }

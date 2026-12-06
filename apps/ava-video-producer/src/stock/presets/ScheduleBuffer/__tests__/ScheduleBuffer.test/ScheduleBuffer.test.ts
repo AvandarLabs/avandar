@@ -1,14 +1,140 @@
-import { ScheduleBufferTestState } from "./ScheduleBufferTestState";
-
-const { render: _render, texts: _texts } = ScheduleBufferTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { scheduleBufferContract } from "../../ScheduleBuffer.contract";
 import { DEFAULT_INPUT, FIXTURES } from "../../ScheduleBuffer.fixtures";
 import { inputSchema, type Input } from "../../ScheduleBuffer.schema";
 import { assertInterruptionConsumesItsExactBefore as _assertInterruptionConsumesItsExactBefore } from "./assertInterruptionConsumesItsExactBefore";
+import { ScheduleBufferTestState } from "./ScheduleBufferTestState";
+
+const { render: _render, texts: _texts } = ScheduleBufferTestState;
+const SCHEDULE_PRESET = "schedule-buffer";
+
+function _createOvershootTheme(): ReturnType<
+  typeof VideoThemeSnapshots.fromLibrary
+> {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              motion: { travel: { easing: [0.25, 1.9, 0.5, 1.9] } },
+            },
+          },
+        },
+      },
+    ],
+  });
+}
+
+function _assertReserveOvershoot({
+  reserveUnits,
+  paintedText,
+  numWitnesses,
+}: Readonly<{
+  reserveUnits: number;
+  paintedText: string;
+  numWitnesses: number;
+}>): void {
+  const input = {
+    ...DEFAULT_INPUT,
+    reserveUnits,
+    interruption: {
+      ...DEFAULT_INPUT.interruption,
+      duration: reserveUnits,
+    },
+  };
+  const request = { preset: SCHEDULE_PRESET, schemaVersion: 1, input } as const;
+  const theme = _createOvershootTheme();
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [SCHEDULE_PRESET],
+  });
+  const witnesses: string[] = [];
+  const report = getRenderedTextFitReport({
+    request,
+    theme,
+    frames: [102],
+    onSlot: (slot) => {
+      if (slot.fieldPath.join(".") === "reserveUnits") {
+        witnesses.push(...(slot.envelopeTexts ?? []));
+      }
+    },
+  });
+  assert.equal(report.ok, true);
+  assert.equal(witnesses.length, numWitnesses);
+  assert.ok(witnesses.includes(paintedText));
+  assert.equal(report.layouts.reserveUnits.slot.text, paintedText);
+  assert.equal(getStockRequestTextFitReport({ request, theme }).ok, true);
+  const markup = drawStock(request, source, 102);
+  const reserveText = markup.match(
+    /<text data-text-slot="reserveUnits"[^>]*>/,
+  )?.[0];
+  assert.ok(reserveText?.includes(`aria-label="${paintedText}"`));
+}
+
+test("the reserve certificate covers the negative value painted during overshoot", () => {
+  _assertReserveOvershoot({
+    reserveUnits: 2,
+    paintedText: "-1",
+    numWitnesses: 39,
+  });
+});
+
+test("the reserve certificate covers an overshoot envelope larger than 64 values", () => {
+  _assertReserveOvershoot({
+    reserveUnits: 4,
+    paintedText: "-2.1",
+    numWitnesses: 77,
+  });
+});
+
+test("unit diagnostics retain a layout for every schedule card", () => {
+  const request = {
+    preset: SCHEDULE_PRESET,
+    schemaVersion: 1,
+    input: DEFAULT_INPUT,
+  } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [SCHEDULE_PRESET],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true);
+  const units = Object.values(report.layouts).filter(({ slot }) => {
+    return slot.fieldPath.join(".") === "unitLabel";
+  });
+  assert.equal(units.length, DEFAULT_INPUT.tasks.length + 2);
+  assert.deepEqual(
+    units.map(({ slot }) => {
+      return slot.slotId;
+    }),
+    [
+      ...DEFAULT_INPUT.tasks.map((_task, index) => {
+        return `tasks.${index}.unitLabel`;
+      }),
+      "reserve.unitLabel",
+      "interruption.unitLabel",
+    ],
+  );
+  const markup = drawStock(request, source, 150);
+  units.forEach(({ slot }) => {
+    assert.ok(markup.includes("data-text-slot=" + JSON.stringify(slot.slotId)));
+  });
+});
 
 registerStockPresetAssertions({
   inputSchema,

@@ -1,6 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TopicLabel } from "./TopicLabel";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ScopeAperture.schema";
 import type { ReactNode } from "react";
 /** Inputs for ScopeTopicCopy. */
@@ -9,13 +10,15 @@ type Props = {
   offset: { x: number; y: number };
   topic: Input["topics"][number];
   accent: string;
+  aperture?: TextFitContainer;
 };
-/** A topic label keeps its full authored text clear of the rule stroke. */
+/** Paints the moving topic copy and its accent stroke. */
 export function ScopeTopicCopy({
   topic,
   accent,
   index,
   offset,
+  aperture,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -25,6 +28,7 @@ export function ScopeTopicCopy({
         offset={offset}
         index={index}
         topic={topic}
+        aperture={aperture}
         color={topic.included ? accent : tokens.color.textMuted}
       />
       <SketchedShape

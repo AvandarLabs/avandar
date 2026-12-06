@@ -11,8 +11,7 @@ type Props = {
 };
 
 /** The authored boundary turns and closes only the distribution outlet. */
-export function RevenueTerm(props: Readonly<Props>): ReactNode {
-  const { frame, input, accent } = props;
+export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();

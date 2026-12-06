@@ -12,51 +12,12 @@ type Props = {
   label: string;
   value: number;
   unitLabel: string;
+  unitSlotId: string;
   showValues: boolean;
   targetX: number;
   color: string;
   numSlots: number;
 };
-/** Fixed external label slots keep duration geometry quantitatively honest. */
-export function ScheduleLabelSlot(props: Readonly<Props>): ReactNode {
-  const { index, labelField, label, showValues, color } = props;
-  const { x, slotWidth, container } = useScheduleLabelPlacement(
-    index,
-    props.numSlots,
-  );
-  return (
-    <g>
-      <ScheduleLabelBackdrop
-        targetX={props.targetX}
-        index={index}
-        x={x}
-        slotWidth={slotWidth}
-        color={color}
-      />
-      <FitText
-        fit={{ slotId: labelField.join("."), fieldPath: labelField, container }}
-        text={label}
-        x={x + 12}
-        y={440}
-        width={slotWidth - 24}
-        maxLines={4}
-        fontSize={14}
-        normalizeWhitespace
-        breakLongWords
-        color={color}
-      />
-      {showValues ? (
-        <ScheduleValues
-          {...props}
-          container={container}
-          x={x}
-          slotWidth={slotWidth}
-        />
-      ) : undefined}
-    </g>
-  );
-}
-
 function useScheduleLabelPlacement(index: number, numSlots: number) {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -71,4 +32,48 @@ function useScheduleLabelPlacement(index: number, numSlots: number) {
     stroke: 0,
   };
   return { x, slotWidth, container };
+}
+
+/** Fixed external label slots keep duration geometry quantitatively honest. */
+export function ScheduleLabelSlot({
+  index,
+  labelField,
+  label,
+  showValues,
+  color,
+  numSlots,
+  targetX,
+  ...values
+}: Readonly<Props>): ReactNode {
+  const { x, slotWidth, container } = useScheduleLabelPlacement(
+    index,
+    numSlots,
+  );
+  return (
+    <g>
+      <ScheduleLabelBackdrop
+        targetX={targetX}
+        index={index}
+        x={x}
+        slotWidth={slotWidth}
+        color={color}
+        container={container}
+      />
+      <FitText
+        fit={{ slotId: labelField.join("."), fieldPath: labelField, container }}
+        text={label}
+        x={x + 12}
+        y={440}
+        width={slotWidth - 24}
+        maxLines={4}
+        fontSize={14}
+        normalizeWhitespace
+        breakLongWords
+        color={color}
+      />
+      {showValues ? (
+        <ScheduleValues {...{ ...values, container, x, slotWidth }} />
+      ) : undefined}
+    </g>
+  );
 }

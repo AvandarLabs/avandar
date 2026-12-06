@@ -1,6 +1,4 @@
-import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SnapshotHeading } from "./SnapshotHeading";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";

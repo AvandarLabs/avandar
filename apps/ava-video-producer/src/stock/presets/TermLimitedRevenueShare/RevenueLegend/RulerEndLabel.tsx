@@ -16,7 +16,7 @@ export function RulerEndLabel({
       role="data"
       fit={{
         slotId: anchor === "end" ? "ruler.end" : "ruler.start",
-        fieldPath: ["periods", 0, "receiptsMinor"],
+        fieldPath: anchor === "end" ? ["periods", 0, "receiptsMinor"] : [],
       }}
     >
       <text

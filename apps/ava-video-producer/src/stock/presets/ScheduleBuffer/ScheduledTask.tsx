@@ -50,6 +50,7 @@ export function ScheduledTask({
         label={task.label}
         value={task.duration}
         unitLabel={input.unitLabel}
+        unitSlotId={`tasks.${index}.unitLabel`}
         showValues={input.showValues}
         targetX={task.x + task.width / 2}
         color={accent}

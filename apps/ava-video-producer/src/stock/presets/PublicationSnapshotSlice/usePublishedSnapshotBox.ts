@@ -1,7 +1,10 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 
-/** The visible frame and the text it encloses share this rounded box. */
+/**
+ * Shares the rounded outline with PublishedSnapshotFrame, SnapshotHeadings,
+ * SnapshotHeading, and SnapshotCellText.
+ */
 export function usePublishedSnapshotBox(): TextFitContainer {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const tokens = GraphicThemeHooks.useGraphicTokens();

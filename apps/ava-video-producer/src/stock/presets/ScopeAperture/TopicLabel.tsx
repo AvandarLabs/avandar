@@ -4,6 +4,7 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ScopeAperture.schema";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,7 @@ type Props = {
   topic: Input["topics"][number];
   offset: { x: number; y: number };
   color: string;
+  aperture?: TextFitContainer;
 };
 
 /** Measures the moving label on the canvas and paints it locally. */
@@ -20,6 +22,7 @@ export function TopicLabel({
   topic,
   offset,
   color,
+  aperture,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
@@ -37,7 +40,11 @@ export function TopicLabel({
     anchor: "middle",
     normalizeWhitespace: true,
     breakLongWords: true,
-    hint: { slotId, fieldPath: ["topics", index, "label"] },
+    hint: {
+      slotId,
+      fieldPath: ["topics", index, "label"],
+      container: aperture,
+    },
   });
   const fitted = measureSlotForPaint({ collector, slot });
   if (!fitted) {

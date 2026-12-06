@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { formatScheduleValue } from "./formatScheduleValue";
 import { ScheduleValue } from "./ScheduleValue";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
@@ -10,6 +11,7 @@ type Props = {
   envelopeTexts?: readonly string[];
   container: TextFitContainer;
   unitLabel: string;
+  unitSlotId: string;
   x: number;
   slotWidth: number;
 };
@@ -20,6 +22,7 @@ export function ScheduleValues({
   envelopeTexts,
   container,
   unitLabel,
+  unitSlotId,
   x,
   slotWidth,
 }: Readonly<Props>): ReactNode {
@@ -27,7 +30,7 @@ export function ScheduleValues({
   return (
     <g>
       <ScheduleValue
-        text={Number(value.toFixed(1)).toString()}
+        text={formatScheduleValue(value)}
         x={x + 12}
         width={slotWidth - 24}
         fieldPath={valueField}
@@ -35,7 +38,7 @@ export function ScheduleValues({
         envelopeTexts={envelopeTexts}
       />
       <FitText
-        fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"], container }}
+        fit={{ slotId: unitSlotId, fieldPath: ["unitLabel"], container }}
         text={unitLabel}
         x={x + 12}
         y={543}
