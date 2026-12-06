@@ -95,22 +95,24 @@ function _paintFork({
   const firstBaseline = fitted.layout.lines[0]?.baseline ?? 0;
   return (
     <g aria-label={text}>
-      {fitted.layout.lines.map((line) => {return (
-        <GenericText
-          key={line.start}
-          x={x}
-          y={y + line.baseline - firstBaseline}
-          anchor="middle"
-          role={roleStyle}
-          style={fitted.style}
-          run={line.run}
-          slotId={slotId}
-          fill={fill}
-          filter={filter}
-        >
-          {text.slice(line.start, line.end)}
-        </GenericText>
-      )})}
+      {fitted.layout.lines.map((line) => {
+        return (
+          <GenericText
+            key={line.start}
+            x={x}
+            y={y + line.baseline - firstBaseline}
+            anchor="middle"
+            role={roleStyle}
+            style={fitted.style}
+            run={line.run}
+            slotId={slotId}
+            fill={fill}
+            filter={filter}
+          >
+            {text.slice(line.start, line.end)}
+          </GenericText>
+        );
+      })}
     </g>
   );
 }

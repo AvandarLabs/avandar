@@ -41,21 +41,23 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
 function CarrierLabels({
   carriers,
 }: Readonly<Pick<Input, "carriers">>): ReactNode {
-  return carriers.map((carrier, index) => {return (
-    <FitText
-      key={carrier.id}
-      text={carrier.handoffLabel}
-      fit={{
-        slotId: `carriers.${index}.handoffLabel`,
-        fieldPath: ["carriers", index, "handoffLabel"],
-      }}
-      x={60 + (index * 620) / (carriers.length - 1)}
-      y={410}
-      width={250}
-      fontSize={14}
-      maxLines={3}
-      normalizeWhitespace
-      breakLongWords
-    />
-  )});
+  return carriers.map((carrier, index) => {
+    return (
+      <FitText
+        key={carrier.id}
+        text={carrier.handoffLabel}
+        fit={{
+          slotId: `carriers.${index}.handoffLabel`,
+          fieldPath: ["carriers", index, "handoffLabel"],
+        }}
+        x={60 + (index * 620) / (carriers.length - 1)}
+        y={410}
+        width={250}
+        fontSize={14}
+        maxLines={3}
+        normalizeWhitespace
+        breakLongWords
+      />
+    );
+  });
 }
