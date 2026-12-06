@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSurveillanceReportingBackfillTextSlots } from "./getSurveillanceReportingBackfillTextSlots/getSurveillanceReportingBackfillTextSlots";
 import { controls } from "./SurveillanceReportingBackfill.controls";
 import {
   DEFAULT_INPUT,
@@ -18,7 +16,7 @@ import {
 } from "./SurveillanceReportingBackfill.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const surveillanceReportingBackfillContract = {
+export const surveillanceReportingBackfillContract: StockContract<Input> = {
   id: "surveillance-reporting-backfill",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,11 +28,8 @@ export const surveillanceReportingBackfillContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSurveillanceReportingBackfillTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};
