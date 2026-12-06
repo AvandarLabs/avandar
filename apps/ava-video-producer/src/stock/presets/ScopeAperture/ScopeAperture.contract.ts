@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getScopeApertureTextSlots } from "./getScopeApertureTextSlots/getScopeApertureTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ScopeAperture.fixtures";
 import {
   METADATA,
@@ -12,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./ScopeAperture.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ScopeAperture.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const scopeApertureContract = {
+export const scopeApertureContract: StockContract<Input> = {
   id: "scope-aperture",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -27,8 +25,5 @@ export const scopeApertureContract = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getScopeApertureTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

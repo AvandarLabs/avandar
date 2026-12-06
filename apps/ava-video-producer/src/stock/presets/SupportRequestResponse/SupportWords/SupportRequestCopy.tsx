@@ -1,6 +1,10 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
-import { SupportCheckedSlot } from "../SupportCheckedSlot";
+import {
+  createSupportBubbleBox,
+  createSupportBubbleLabelProps,
+} from "./createSupportBubbleBox";
 import type { useSupportWordsPresentation } from "./useSupportWordsPresentation";
 import type { ReactNode } from "react";
 
@@ -10,28 +14,27 @@ type Props = Pick<
 >;
 /** Render the support request copy. */
 export function SupportRequestCopy({
-  motion,
-  frame,
   input,
+  frame,
+  motion,
   scales,
   tokens,
 }: Readonly<Props>): ReactNode {
+  const container = createSupportBubbleBox({
+    left: 60,
+    radius: scales.corner(tokens.corner.panel),
+  });
+  const visibility = input.showRequestAtHold
+    ? 1
+    : 1 - motion.ramp(frame, 130, motion.scale(1));
   return (
-    <g
-      data-request-copy="true"
-      opacity={
-        motion.reveal(frame, 12) *
-        (input.showRequestAtHold
-          ? 1
-          : 1 - motion.ramp(frame, 130, motion.scale(1)))
-      }
-    >
+    <g data-request-copy="true" opacity={motion.reveal(frame, 12) * visibility}>
       <StockRect
-        x={60}
-        y={55}
-        width={390}
-        height={126}
-        rx={scales.corner(tokens.corner.panel)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
@@ -41,7 +44,13 @@ export function SupportRequestCopy({
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <SupportCheckedSlot slotId="requestText" />
+      <LabelSlots
+        {...createSupportBubbleLabelProps({
+          text: input.requestText,
+          container,
+          fieldPath: ["requestText"],
+        })}
+      />
     </g>
   );
 }

@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPortableWorkTransferTextSlots } from "./getPortableWorkTransferTextSlots/getPortableWorkTransferTextSlots";
 import { DEFAULT_INPUT, FIXTURES } from "./PortableWorkTransfer.fixtures";
 import { METADATA } from "./PortableWorkTransfer.metadata";
 import {
@@ -11,7 +9,7 @@ import {
 } from "./PortableWorkTransfer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const portableWorkTransferContract = {
+export const portableWorkTransferContract: StockContract<Input> = {
   id: "portable-work-transfer",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -50,8 +48,5 @@ export const portableWorkTransferContract = {
       input: DEFAULT_INPUT,
     },
   ],
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPortableWorkTransferTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

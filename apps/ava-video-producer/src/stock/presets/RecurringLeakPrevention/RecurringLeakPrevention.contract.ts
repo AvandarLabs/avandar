@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getRecurringLeakPreventionTextSlots } from "./getRecurringLeakPreventionTextSlots/getRecurringLeakPreventionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RecurringLeakPrevention.fixtures";
 import { METADATA } from "./RecurringLeakPrevention.metadata";
 import {
@@ -11,7 +9,7 @@ import {
 } from "./RecurringLeakPrevention.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const recurringLeakPreventionContract = {
+export const recurringLeakPreventionContract: StockContract<Input> = {
   id: "recurring-leak-prevention",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,10 +25,7 @@ export const recurringLeakPreventionContract = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.recurring-leak-prevention",
   }),
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getRecurringLeakPreventionTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["fixtureLabel"],
     ["workerLabel"],
@@ -53,4 +48,4 @@ export const recurringLeakPreventionContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

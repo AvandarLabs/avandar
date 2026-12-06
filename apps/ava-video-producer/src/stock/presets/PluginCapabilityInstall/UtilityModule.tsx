@@ -1,13 +1,28 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PluginCheckedText } from "./PluginCheckedText";
+import type { TextFitHint } from "../../textFit/textFit.types";
+import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
-type Props = { y: number; accent: string };
+type Props = { input: Input; y: number; accent: string };
 /** A single named count utility with a fixed operation. */
-export function UtilityModule({ y, accent }: Readonly<Props>): ReactNode {
+export function UtilityModule({
+  input,
+  y,
+  accent,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(tokens.corner.label);
+  const container = {
+    left: 508,
+    top: y,
+    width: 379,
+    height: 100,
+    radius,
+    stroke: 0.5,
+  };
   return (
     <g>
       {" "}
@@ -17,14 +32,34 @@ export function UtilityModule({ y, accent }: Readonly<Props>): ReactNode {
         y={y}
         width={379}
         height={100}
-        rx={scales.corner(tokens.corner.label)}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <g>
-        <PluginCheckedText slotId="utility.label" y={y + 22} />
-        <PluginCheckedText slotId="utility.operationLabel" y={y + 76} />
-      </g>
+      <LabelSlots
+        fits={_createUtilityLabelFits(container)}
+        labels={[
+          [input.utility.label, 522, y + 22, 350, 14, 3],
+          [input.utility.operationLabel, 522, y + 76, 350, 12, 2],
+        ]}
+      />
     </g>
   );
+}
+
+function _createUtilityLabelFits(
+  container: TextFitHint["container"],
+): TextFitHint[] {
+  return [
+    {
+      slotId: "utility.label",
+      fieldPath: ["utility", "label"],
+      container,
+    },
+    {
+      slotId: "utility.operationLabel",
+      fieldPath: ["utility", "operationLabel"],
+      container,
+    },
+  ];
 }

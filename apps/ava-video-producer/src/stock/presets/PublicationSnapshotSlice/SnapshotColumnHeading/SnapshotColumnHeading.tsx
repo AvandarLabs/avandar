@@ -1,4 +1,4 @@
-import { SnapshotCheckedText } from "../SnapshotCheckedText";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SnapshotHeading } from "./SnapshotHeading";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
@@ -14,16 +14,36 @@ export function SnapshotColumnHeading({
 }: Readonly<Props>): ReactNode {
   const column = input.table.columns[index],
     selectedIndex = input.selection.columnIds.indexOf(column.id);
+  const sourceWidth = 400 / input.table.columns.length,
+    destinationWidth = 400 / input.selection.columnIds.length;
   return (
     <g>
       {input.showExcludedCells || selectedIndex >= 0 ? (
-        <g>
-          <SnapshotCheckedText slotId={`source.columns.${index}.label`} />
-        </g>
+        <LabelSlots
+          fits={[
+            {
+              slotId: `source.columns.${index}.label`,
+              fieldPath: ["table", "columns", index, "label"],
+            },
+          ]}
+          labels={[
+            [
+              column.label,
+              60 + index * sourceWidth,
+              176,
+              sourceWidth - 16,
+              12,
+              4,
+            ],
+          ]}
+        />
       ) : undefined}
       {selectedIndex >= 0 ? (
         <SnapshotHeading
-          slotId={`snapshot.columns.${selectedIndex}.label`}
+          label={column.label}
+          columnIndex={index}
+          x={516 + selectedIndex * destinationWidth}
+          width={destinationWidth - 16}
           frame={frame}
         />
       ) : undefined}

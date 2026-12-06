@@ -44,13 +44,13 @@ export function ScheduledTask({
         stroke={accent}
       />
       <ScheduleLabelSlot
+        labelField={["tasks", index, "label"]}
+        valueField={["tasks", index, "duration"]}
         index={index}
-        slotIds={{
-          label: `tasks.${index}.label`,
-          value: `tasks.${index}.duration`,
-          unit: `tasks.${index}.unitLabel`,
-        }}
+        label={task.label}
         value={task.duration}
+        unitLabel={input.unitLabel}
+        unitSlotId={`tasks.${index}.unitLabel`}
         showValues={input.showValues}
         targetX={task.x + task.width / 2}
         color={accent}

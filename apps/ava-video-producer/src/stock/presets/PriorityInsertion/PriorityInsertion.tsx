@@ -1,7 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPriorityInsertionTextSlots } from "./getPriorityInsertionTextSlots/getPriorityInsertionTextSlots";
 import { IncomingPriorityItem } from "./IncomingPriorityItem";
 import { PriorityBracket } from "./PriorityBracket";
 import { QueuedPriorityItems } from "./QueuedPriorityItems";
@@ -57,12 +55,10 @@ export function PriorityInsertion({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const { atomic } = theme;
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slots = getPriorityInsertionTextSlots({ input, theme });
   const { insertion, shift, incoming, spur, insertionY } =
     _getPriorityInsertionInsertionState({ frame, input, motion });
   const drawing = {
@@ -80,16 +76,14 @@ export function PriorityInsertion({
     spur,
   };
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <g opacity={motion.ramp(frame, 12, motion.scale(26))}>
-          <ServiceHeadingAndGuide {...drawing} />
-          <QueueSlots {...drawing} />
-        </g>
-        <PriorityBracket {...drawing} />
-        <QueuedPriorityItems {...drawing} />
-        <IncomingPriorityItem {...drawing} />
+    <g>
+      <g opacity={motion.ramp(frame, 12, motion.scale(26))}>
+        <ServiceHeadingAndGuide {...drawing} />
+        <QueueSlots {...drawing} />
       </g>
-    </StockTextSlotsContext.Provider>
+      <PriorityBracket {...drawing} />
+      <QueuedPriorityItems {...drawing} />
+      <IncomingPriorityItem {...drawing} />
+    </g>
   );
 }

@@ -1,4 +1,5 @@
-import { TransferCheckedText } from "./TransferCheckedText";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
@@ -11,28 +12,52 @@ export function TransferCaptions({
   frame,
   folioX,
 }: Readonly<Props>): ReactNode {
-  const dynamicSlotId =
+  const folioCaption =
     frame < 93
-      ? "labels.copies"
-      : frame >= 130
-        ? input.transferState === "accepted"
-          ? "labels.received"
-          : "labels.pending"
-        : "labels.portable";
-  const dynamicX =
-    frame < 93
-      ? folioX
-      : frame >= 130 && input.transferState === "accepted"
-        ? 350
-        : 640;
+      ? "copies"
+      : frame < 130
+        ? "portable"
+        : input.transferState === "accepted"
+          ? "received"
+          : "pending";
   return (
-    <g>
-      <TransferCheckedText slotId="tools.source" />
-      <TransferCheckedText slotId="tools.destination" />
-      <TransferCheckedText slotId="labels.originals" />
-      <TransferCheckedText slotId={dynamicSlotId} x={dynamicX} />
-      <TransferCheckedText slotId="labels.example" />
-      <TransferCheckedText slotId="ownerLabel" />
-    </g>
+    <LabelSlots
+      fits={_createTransferCaptionFits(folioCaption)}
+      labels={[
+        [input.tools.source, 48, 40, 280, 20, 3],
+        [input.tools.destination, 640, 40, 280, 20, 3],
+        [input.labels.originals, 48, 124, 270, 16, 4],
+        [
+          input.labels[folioCaption],
+          frame < 93
+            ? folioX
+            : frame >= 130 && input.transferState === "accepted"
+              ? 350
+              : 640,
+          124,
+          264,
+          16,
+          4,
+        ],
+        [input.labels.example, 48, 580, 864, 14, 1],
+        [input.ownerLabel, 335, 58, 280, 16, 3],
+      ]}
+    />
   );
+}
+
+function _createTransferCaptionFits(
+  folioCaption: "copies" | "portable" | "received" | "pending",
+): TextFitHint[] {
+  return [
+    { slotId: "tools.source", fieldPath: ["tools", "source"] },
+    { slotId: "tools.destination", fieldPath: ["tools", "destination"] },
+    { slotId: "labels.originals", fieldPath: ["labels", "originals"] },
+    {
+      slotId: `labels.${folioCaption}`,
+      fieldPath: ["labels", folioCaption],
+    },
+    { slotId: "labels.example", fieldPath: ["labels", "example"] },
+    { slotId: "ownerLabel", fieldPath: ["ownerLabel"] },
+  ];
 }

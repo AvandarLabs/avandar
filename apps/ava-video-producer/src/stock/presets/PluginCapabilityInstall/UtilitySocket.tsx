@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PluginCheckedText } from "./PluginCheckedText";
 import { UtilityModule } from "./UtilityModule";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
@@ -11,24 +11,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-
-/** Installed once the utility seats, deferred once declined, else empty. */
-function _getSocketStatusSlotId({
-  input,
-  frame,
-  installation,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  installation: number;
-}>): string {
-  return installation === 1
-    ? "copy.installed"
-    : input.installation.choice === "defer" && frame >= 56
-      ? "copy.deferred"
-      : "copy.emptySocket";
-}
-
 /** A single utility approaches and enters only the authored install socket. */
 export function UtilitySocket({
   input,
@@ -44,7 +26,7 @@ export function UtilitySocket({
       ? motion.ramp(frame, 56, motion.scale(34), motion.travel.easing)
       : 0;
   const y = Motion.mix({ t: installation, from: 78, to: 197 });
-  const statusSlotId = _getSocketStatusSlotId({ input, frame, installation });
+  const status = _getSocketStatus({ input, frame, installation });
   return (
     <g>
       <StockRect
@@ -64,12 +46,29 @@ export function UtilitySocket({
           opacity={motion.ramp(frame, 12, motion.scale(30))}
           data-installed-utility={installation === 1 ? "single" : undefined}
         >
-          <UtilityModule y={y} accent={accent} />
+          <UtilityModule {...{ input, y, accent }} />
         </g>
       ) : null}
-      <g>
-        <PluginCheckedText slotId={statusSlotId} />
-      </g>
+      <LabelSlots
+        fits={[{ slotId: `copy.${status}`, fieldPath: ["copy", status] }]}
+        labels={[[input.copy[status], 500, 317, 395, 12, 3]]}
+      />
     </g>
   );
+}
+/** Installed once the utility seats, deferred once declined, else empty. */
+function _getSocketStatus({
+  input,
+  frame,
+  installation,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  installation: number;
+}>) {
+  return installation === 1
+    ? "installed"
+    : input.installation.choice === "defer" && frame >= 56
+      ? "deferred"
+      : "emptySocket";
 }
