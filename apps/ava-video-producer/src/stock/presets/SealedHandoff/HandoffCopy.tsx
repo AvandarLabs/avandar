@@ -1,5 +1,6 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SealedHandoffCheckedLabel } from "./SealedHandoffCheckedLabel";
+import { EnvelopeLabel } from "./EnvelopeLabel";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -23,12 +24,29 @@ export function HandoffCopy({ frame, input }: Readonly<Props>): ReactNode {
           : "received";
   return (
     <g>
-      <SealedHandoffCheckedLabel
-        slotId="copy.contents"
-        overrideText={input.copy[state]}
+      <EnvelopeLabel
+        text={input.copy[state]}
+        slotId={`copy.${state}`}
+        fieldPath={["copy", state]}
+        {...{ x: 480, y: 72, width: 700, fittedSize: 14, anchor: "middle" }}
+        envelopeTexts={[
+          input.copy.contents,
+          input.copy.covered,
+          input.copy.received,
+          ...(input.revealRule === "recipient" ? [input.copy.opened] : []),
+        ]}
       />
-      <SealedHandoffCheckedLabel
-        slotId="copy.example"
+      <FitText
+        text={input.copy.example}
+        fit={{ slotId: "copy.example", fieldPath: ["copy", "example"] }}
+        x={480}
+        y={580}
+        width={700}
+        fontSize={14}
+        maxLines={2}
+        anchor="middle"
+        normalizeWhitespace
+        breakLongWords
         color={tokens.color.textMuted}
       />
     </g>
