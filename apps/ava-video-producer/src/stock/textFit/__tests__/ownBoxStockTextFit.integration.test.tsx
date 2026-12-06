@@ -119,6 +119,18 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "dose-cohort-return-paths": ["dense"],
   "dashboard-slot-assembly": [],
   "environmental-observation-gaps": ["dense", "separated-checks"],
+  "surveillance-reporting-backfill": [],
+  "travel-time-network-frontier": ["minimum"],
+  "vaccination-session-balance": ["dense"],
+  "voluntary-family-reunion": [],
+  "atomic-outbox-commit": [],
+  "cache-reuse": [],
+  "batch-release": [],
+  "feedback-refinement": [],
+  "workspace-capacity-extension": [],
+  "duplicate-review-stack": [],
+  "entity-spine-assembly": ["dense"],
+  "filter-subscription-scope": [],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -134,10 +146,8 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         snapshot: theme,
         overrideIds: [preset],
       });
-      const inputs = [
-        { id: "__default", input: contract.defaultInput },
-        ...contract.fixtures,
-      ];
+      const defaultFixture = { id: "__default", input: contract.defaultInput };
+      const inputs = [defaultFixture, ...contract.fixtures];
       inputs.forEach(({ id, input }) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
@@ -299,15 +309,10 @@ STRESSED_CLASSIC_PRESETS.forEach((preset) => {
     getClassicStressPatches().forEach(([stress, patch]) => {
       const outerSource = getSourceWithThemePatch("classic", patch);
       const report = getRenderedTextFitReport({ request, outerSource });
-      assert.doesNotThrow(
-        drawStock.bind(null, request, outerSource, 150),
-        stress,
-      );
-      assert.equal(
-        report.ok,
-        true,
-        `${stress}: ${JSON.stringify(report.issues)}`,
-      );
+      const draw = drawStock.bind(null, request, outerSource, 150);
+      const diagnostic = `${stress}: ${JSON.stringify(report.issues)}`;
+      assert.doesNotThrow(draw, stress);
+      assert.equal(report.ok, true, diagnostic);
     });
   });
 });
@@ -327,9 +332,8 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
     },
   });
   const markup = drawStock(request, outerSource, 24);
-  const value = markup.match(
-    /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u,
-  )?.[0];
+  const animatedValue = /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u;
+  const value = markup.match(animatedValue)?.[0];
   assert.ok(value);
   assert.ok(Number(value.replace(/<[^>]+>/gu, "")) > 100);
   assert.doesNotMatch(value, /aria-label|data-text-slot/u);
@@ -387,12 +391,8 @@ test("capability legend overflow fails preflight and direct drawing", () => {
     snapshot: theme,
     overrideIds: [],
   });
-  assertPublishedIssue(
-    request,
-    theme,
-    "stateLabels.unknown",
-    "height-overflow",
-  );
+  const slotId = "stateLabels.unknown";
+  assertPublishedIssue(request, theme, slotId, "height-overflow");
   assert.throws(
     drawStock.bind(null, request, source, 150),
     /stateLabels\.unknown.*height-overflow/u,

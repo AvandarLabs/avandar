@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getExclusionFromFrame } from "./getExclusionFromFrame";
 import { SubscriptionMask } from "./SubscriptionMask";
 import { SubscriptionSourceValue } from "./SubscriptionSourceValue/SubscriptionSourceValue";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
 
@@ -9,6 +10,7 @@ type Props = {
   record: Input["records"][number];
   rowIndex: number;
   viewIndex: number;
+  panel: TextFitContainer;
   x: number;
   width: number;
   view: Input["views"][number];
@@ -18,8 +20,8 @@ type Props = {
 };
 /** Excluded source records are masked in subscribed tables only. */
 export function SubscriptionRecord(props: Readonly<Props>): ReactNode {
-  const { record, rowIndex, viewIndex, x, width, view, input, frame, accent } =
-    props;
+  const { record, rowIndex, viewIndex, panel, x, width } = props;
+  const { view, input, frame, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -35,24 +37,24 @@ export function SubscriptionRecord(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <SubscriptionSourceValue
-        record={record}
-        excluded={excluded}
-        opacity={opacity}
-        viewIndex={viewIndex}
-        x={x}
-        y={y}
-        accent={accent}
-        tokens={tokens}
+        {...{
+          record,
+          excluded,
+          opacity,
+          x,
+          y,
+          accent,
+          tokens,
+          viewIndex,
+          panel,
+        }}
         rowIndex={rowIndex}
         width={width}
       />
       {excluded ? (
         <SubscriptionMask
           id={record.id}
-          x={x}
-          y={y}
-          width={width}
-          progress={progress}
+          {...{ x, y, width, progress }}
           showExcludedRecords={input.showExcludedRecords}
         />
       ) : undefined}
