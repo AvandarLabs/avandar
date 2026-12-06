@@ -1,20 +1,12 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ZONE_SIZE } from "./ClassZone.constants";
 import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  zone: Input["zones"][number];
-  index: number;
-  threshold: number;
-  frame: number;
-  accent: string;
-  noDataLabel: string;
-};
-
 type Props = {
-  zone: Readonly<ParentProps>["zone"];
-  noDataLabel: Readonly<ParentProps>["noDataLabel"];
+  zone: Input["zones"][number];
+  noDataLabel: string;
   x: number;
   y: number;
   index: number;
@@ -29,8 +21,7 @@ export function ZoneLabels(options: Readonly<Props>): ReactNode {
   const container = {
     left: x,
     top: y,
-    width: 136,
-    height: 140,
+    ...ZONE_SIZE,
     stroke: halfStroke,
     radius: 0,
   };

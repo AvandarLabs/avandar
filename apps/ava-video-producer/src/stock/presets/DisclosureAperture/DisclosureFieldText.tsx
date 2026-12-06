@@ -1,15 +1,9 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
-import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
+import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DisclosureFieldShared } from "./DisclosureField/DisclosureFieldShared";
-import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type {
-  TextFitContainer,
-  TextFitHint,
-} from "../../textFit/textFit.types";
 import type { Input } from "./DisclosureAperture.schema";
 import type { ReactNode } from "react";
 
@@ -18,7 +12,6 @@ type Props = {
   index: number;
   input: Input;
   isCopy: boolean;
-  offset: { x: number; y: number };
 };
 
 const FIELD_TEXT = {
@@ -29,98 +22,6 @@ const FIELD_TEXT = {
   normalizeWhitespace: true,
   breakLongWords: true,
 } as const;
-
-type FieldFit = TextFitHint & { container: TextFitContainer };
-type VisibleFitOptions = {
-  fit: FieldFit;
-  offset: Props["offset"];
-  label: { text: string; y: number };
-  role: ResolvedTypeStyle;
-};
-/**
- * Value visibility follows the authored toggle without changing source or
- * disclosure quantities.
- */
-export function DisclosureFieldText(options: Readonly<Props>): ReactNode {
-  const { field, index, input, isCopy, offset } = options;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = _getFieldBox(
-    scales.corner(DisclosureFieldShared.FIELD_CORNER),
-  );
-  const labels = _getLabels(field, input.showValues, tokens.color);
-  return input.showLabels ? (
-    <g>
-      {labels.map(({ name, ...label }) => {
-        const fit: FieldFit = {
-          slotId: `${isCopy ? "copies" : "fields"}.${index}.${name}`,
-          fieldPath: ["fields", index, name],
-          container,
-          unsupportedGeometry: tokens.sketch.box.roughness
-            ? "rough-box"
-            : undefined,
-        };
-        return (
-          <FitText
-            key={name}
-            fit={_getVisibleFit({
-              fit,
-              offset,
-              label,
-              role: tokens.text.graphic.data,
-            })}
-            {...label}
-            {...FIELD_TEXT}
-          />
-        );
-      })}
-    </g>
-  ) : (
-    <SketchedShape
-      shape={{ kind: "path", d: "M34 18 h284 M34 42 h236" }}
-      profile={tokens.sketch.shape}
-      stroke={tokens.color.inactive}
-      strokeWidth={scales.stroke(tokens.stroke.default)}
-    />
-  );
-}
-
-// The outline and its text share this local box during travel.
-function _getFieldBox(radius: number) {
-  return { left: 10, top: 0, width: 340, height: 64, radius, stroke: 0.5 };
-}
-
-function _getVisibleFit({
-  fit,
-  offset,
-  label,
-  role,
-}: Readonly<VisibleFitOptions>): TextFitHint {
-  const { container, ...identity } = fit;
-  const canvas = { ...STOCK_TEXT_CANVAS, x: -offset.x, y: -offset.y };
-  const { left, top, width, height } = container;
-  if (
-    left >= canvas.x &&
-    top >= canvas.y &&
-    left + width <= canvas.x + canvas.width &&
-    top + height <= canvas.y + canvas.height
-  ) {
-    return fit;
-  }
-  // An overshooting travel curve can clip the row at the canvas edge.
-  const slot = getWrappedSlotFromHint({
-    ...FIELD_TEXT,
-    ...label,
-    role,
-    item: "disclosure-aperture",
-    tokenPath: "text.graphic.data",
-    hint: fit,
-  });
-  return {
-    ...identity,
-    bounds: getIntersectedStockBounds(slot.availableBounds ?? canvas, canvas),
-  };
-}
 
 function _getLabels(
   field: Props["field"],
@@ -133,4 +34,82 @@ function _getLabels(
       ? [{ name: "value", text: field.value, y: 46, color: color.textMuted }]
       : []),
   ];
+}
+
+function useCuratedFieldFit(isCopy: boolean) {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  if (
+    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source !== "curated"
+  ) {
+    return undefined;
+  }
+  const { x: left, y: top, width, height } = DisclosureFieldShared.RECT;
+  // A certified crossing keeps the moving row and its labels on the canvas.
+  // Check the whole curve, including travel between preflight sample frames.
+  const crossing = isCopy
+    ? getUncertifiedMotionEasingFromTheme({
+        theme,
+        kinds: ["travel"],
+        neighbors: [],
+      })
+    : undefined;
+  return {
+    container: {
+      left,
+      top,
+      width,
+      height,
+      radius: scales.corner(DisclosureFieldShared.FIELD_CORNER),
+      stroke: 0.5,
+    },
+    unsupportedGeometry:
+      crossing?.unsupportedGeometry ??
+      (tokens.sketch.box.roughness ? ("rough-box" as const) : undefined),
+  };
+}
+
+/** Paints the authored name and optional value inside a disclosure row. */
+export function DisclosureFieldText({
+  field,
+  index,
+  input,
+  isCopy,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const curatedFit = useCuratedFieldFit(isCopy);
+  return input.showLabels ? (
+    <g>
+      {_getLabels(field, input.showValues, tokens.color).map(
+        ({ name, ...label }) => {
+          const identity = {
+            slotId: `${isCopy ? "copies" : "fields"}.${index}.${name}`,
+            fieldPath: ["fields", index, name],
+          };
+          // Classic uses the declared wrapper's authored width and line budget.
+          const fitProps = curatedFit
+            ? { fit: { ...identity, ...curatedFit } }
+            : {
+                slotContext: {
+                  ...identity,
+                  item: "disclosure-aperture",
+                  tokenPath: "text.graphic.data",
+                },
+              };
+          return (
+            <FitText key={name} {...fitProps} {...label} {...FIELD_TEXT} />
+          );
+        },
+      )}
+    </g>
+  ) : (
+    <SketchedShape
+      shape={{ kind: "path", d: "M34 18 h284 M34 42 h236" }}
+      profile={tokens.sketch.shape}
+      stroke={tokens.color.inactive}
+      strokeWidth={scales.stroke(tokens.stroke.default)}
+    />
+  );
 }

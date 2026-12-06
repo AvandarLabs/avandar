@@ -7,7 +7,7 @@ type Props = {
   index: number;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints the authored caption beside its numbered field-check entry. */
 export function ObservationFieldCheckLabel({
   check,
   index,

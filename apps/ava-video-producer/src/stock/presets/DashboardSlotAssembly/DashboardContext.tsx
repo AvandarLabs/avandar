@@ -45,6 +45,15 @@ const SCOPE = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
+
+function _getScopeFit(radius: number) {
+  return {
+    slotId: "scopeLabel",
+    fieldPath: ["scopeLabel"],
+    container: { left: 24, top: 80, width: 912, height: 28, radius, stroke: 0 },
+  };
+}
+
 /** Shared context settles after panels dock, preserving all supplied copy. */
 export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -84,12 +93,4 @@ export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getScopeFit(radius: number) {
-  return {
-    slotId: "scopeLabel",
-    fieldPath: ["scopeLabel"],
-    container: { left: 24, top: 80, width: 912, height: 28, radius, stroke: 0 },
-  };
 }

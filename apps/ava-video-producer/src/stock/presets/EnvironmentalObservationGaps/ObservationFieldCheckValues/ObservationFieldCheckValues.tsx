@@ -10,7 +10,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the string label with authored geometry. */
+/** Paints each field check's ordinal, caption, and measured value. */
 export function ObservationFieldCheckValues({
   input,
   tokens,

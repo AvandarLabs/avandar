@@ -5,6 +5,20 @@ import { getByteLabelFromBytes } from "../getByteLabelFromBytes";
 import { CountGuide } from "./CountGuide";
 import { type Props } from "./VolumeScaleShared.types";
 import type { ReactNode } from "react";
+
+function _getScaleFits(groupIndex: number) {
+  return [
+    {
+      slotId: `groups.${groupIndex}.scale.zero`,
+      fieldPath: ["measure", "displayUnit"],
+    },
+    {
+      slotId: `groups.${groupIndex}.scale.maximum`,
+      fieldPath: ["measure", "scaleMaximumBytes"],
+    },
+  ];
+}
+
 /** Identical byte ruler and optional persistent count guide. */
 export function VolumeScale({
   input,
@@ -44,17 +58,4 @@ export function VolumeScale({
       ) : null}
     </g>
   );
-}
-
-function _getScaleFits(groupIndex: number) {
-  return [
-    {
-      slotId: `groups.${groupIndex}.scale.zero`,
-      fieldPath: ["measure", "displayUnit"],
-    },
-    {
-      slotId: `groups.${groupIndex}.scale.maximum`,
-      fieldPath: ["measure", "scaleMaximumBytes"],
-    },
-  ];
 }

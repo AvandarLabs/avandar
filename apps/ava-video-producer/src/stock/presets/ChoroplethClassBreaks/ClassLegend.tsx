@@ -12,6 +12,18 @@ type Props = {
   unitLabel: string;
   noDataLabel: string;
 };
+
+function _getLegendBox(offset: number, radius: number, stroke: number) {
+  return {
+    left: 542,
+    top: 130 + offset,
+    width: 370,
+    height: 216,
+    radius,
+    stroke,
+  };
+}
+
 /** One authored classification legend retains all three distinct categories. */
 export function ClassLegend(options: Readonly<Props>): ReactNode {
   const { scheme, index, accent, unitLabel, noDataLabel } = options;
@@ -53,15 +65,4 @@ export function ClassLegend(options: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getLegendBox(offset: number, radius: number, stroke: number) {
-  return {
-    left: 542,
-    top: 130 + offset,
-    width: 370,
-    height: 216,
-    radius,
-    stroke,
-  };
 }

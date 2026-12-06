@@ -15,6 +15,22 @@ type Props = Pick<
   >["input"]["contributions"][number];
   index: number;
 };
+
+function _getAuthorshipProps(
+  { input, index }: Readonly<Props>,
+  x: number,
+): ComponentProps<typeof LabelSlots> {
+  return {
+    fits: [
+      {
+        slotId: `contributions.${index}.authorship`,
+        fieldPath: ["people", "contributor"],
+      },
+    ],
+    labels: [[input.people.contributor, x, 365, 180, 14, 3]],
+  };
+}
+
 /** Render one recognition object. */
 export function RecognitionObject(props: Readonly<Props>): ReactNode {
   const presentation = getRecognitionObjectLayout(props);
@@ -59,19 +75,4 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getAuthorshipProps(
-  { input, index }: Readonly<Props>,
-  x: number,
-): ComponentProps<typeof LabelSlots> {
-  return {
-    fits: [
-      {
-        slotId: `contributions.${index}.authorship`,
-        fieldPath: ["people", "contributor"],
-      },
-    ],
-    labels: [[input.people.contributor, x, 365, 180, 14, 3]],
-  };
 }

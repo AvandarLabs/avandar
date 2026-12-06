@@ -8,22 +8,23 @@ import type { ReactNode } from "react";
 
 /** Inputs for ObservationCaptions. */
 type Props = { input: Input };
-/** Point labels and area totals explicitly retain their different supports. */
-export function ObservationCaptions({ input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const observed =
-    input.cells.filter(propNotEq("value", null)).length *
-    input.metric.cellAreaHa;
-  const missing =
-    input.cells.filter(propEq("value", null)).length * input.metric.cellAreaHa;
-  const labels = _getCaptionSpecs(input);
-  return (
-    <g>
-      <ObservationCaptionSlots labels={labels} />
-      <ObservationFieldCheckValues input={input} tokens={tokens} />
-      <ObservationCaptionsCoverage {...{ input, observed, missing }} />
-    </g>
-  );
+
+function _getCaption(
+  fieldPath: readonly [string, string],
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  maxLines: number,
+) {
+  return {
+    text,
+    x,
+    y,
+    width,
+    maxLines,
+    fit: { fieldPath, slotId: fieldPath.join(".") },
+  };
 }
 
 function _getCaptionSpecs(input: Input) {
@@ -69,20 +70,20 @@ function _getCaptionSpecs(input: Input) {
   ].filter(isDefined);
 }
 
-function _getCaption(
-  fieldPath: readonly [string, string],
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  maxLines: number,
-) {
-  return {
-    text,
-    x,
-    y,
-    width,
-    maxLines,
-    fit: { fieldPath, slotId: fieldPath.join(".") },
-  };
+/** Point labels and area totals explicitly retain their different supports. */
+export function ObservationCaptions({ input }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const observed =
+    input.cells.filter(propNotEq("value", null)).length *
+    input.metric.cellAreaHa;
+  const missing =
+    input.cells.filter(propEq("value", null)).length * input.metric.cellAreaHa;
+  const labels = _getCaptionSpecs(input);
+  return (
+    <g>
+      <ObservationCaptionSlots labels={labels} />
+      <ObservationFieldCheckValues input={input} tokens={tokens} />
+      <ObservationCaptionsCoverage {...{ input, observed, missing }} />
+    </g>
+  );
 }

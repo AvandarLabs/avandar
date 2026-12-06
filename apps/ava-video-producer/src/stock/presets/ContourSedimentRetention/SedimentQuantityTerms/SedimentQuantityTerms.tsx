@@ -7,7 +7,7 @@ type Props = {
   exported: number;
 };
 
-/** Renders the label label with authored geometry. */
+/** Paints the mobilized, retained, and exported sediment quantities. */
 export function SedimentQuantityTerms({
   input,
   exported,

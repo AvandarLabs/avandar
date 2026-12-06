@@ -56,6 +56,18 @@ type GetWidgetPanelGeometryOptions = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
+
+function _getPanelBox(panel: WidgetPanelGeometry["panel"]): TextFitContainer {
+  return {
+    left: panel.x,
+    top: panel.y,
+    width: panel.width,
+    height: panel.height,
+    radius: panel.rx,
+    stroke: panel.strokeWidth / 2,
+  };
+}
+
 /** Samples the authored widget panel geometry. */
 function _getWidgetPanelGeometry({
   widget,
@@ -194,14 +206,3 @@ type CreateWidgetContentFromGeometryOptions = {
   compact: boolean;
   accent: string;
 };
-
-function _getPanelBox(panel: WidgetPanelGeometry["panel"]): TextFitContainer {
-  return {
-    left: panel.x,
-    top: panel.y,
-    width: panel.width,
-    height: panel.height,
-    radius: panel.rx,
-    stroke: panel.strokeWidth / 2,
-  };
-}

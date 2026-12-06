@@ -1,5 +1,7 @@
+import { VIDEO_FONT_REGISTRY } from "../../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../../../primitives/StockRect";
+import type { TextFitContainer } from "../../../../textFit/textFit.types";
 import type { useRecognitionExchangePresentation } from "../useRecognitionExchangePresentation";
 import type { ReactNode } from "react";
 /** A spoken acknowledgment's corner before the corner style scales it. */
@@ -10,6 +12,41 @@ type Props = Pick<
   ReturnType<typeof useRecognitionExchangePresentation>,
   "peer" | "tokens" | "scales" | "input"
 > & { children: ReactNode };
+
+function _getLabelFitProps(
+  tokens: Props["tokens"],
+  container: TextFitContainer,
+) {
+  const identity = {
+    slotId: "acknowledgment.text",
+    fieldPath: ["acknowledgment", "text"],
+  };
+  if (
+    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source !== "curated"
+  ) {
+    // Classic admits the authored wrap even when a line crosses the backdrop.
+    return {
+      slotContexts: [
+        {
+          ...identity,
+          item: "peer-contribution-recognition",
+          tokenPath: "text.graphic.data",
+        },
+      ],
+    };
+  }
+  return {
+    fits: [
+      {
+        ...identity,
+        container,
+        unsupportedGeometry: tokens.sketch.box.roughness
+          ? ("rough-box" as const)
+          : undefined,
+      },
+    ],
+  };
+}
 
 /** Renders the acknowledgment backdrop, decoration, and text. */
 export function AcknowledgmentBox(options: Readonly<Props>): ReactNode {
@@ -39,16 +76,7 @@ export function AcknowledgmentBox(options: Readonly<Props>): ReactNode {
       />
       {children}
       <LabelSlots
-        fits={[
-          {
-            slotId: "acknowledgment.text",
-            fieldPath: ["acknowledgment", "text"],
-            container,
-            unsupportedGeometry: tokens.sketch.box.roughness
-              ? "rough-box"
-              : undefined,
-          },
-        ]}
+        {..._getLabelFitProps(tokens, container)}
         labels={[[input.acknowledgment.text, 330, 55, 550, 18, 3]]}
       />
     </>

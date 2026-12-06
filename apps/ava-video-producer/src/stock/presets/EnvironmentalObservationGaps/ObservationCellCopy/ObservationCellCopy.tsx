@@ -10,6 +10,26 @@ type Props = {
   index: number;
   value: (Input["cells"][number] & PropsCell)["value"];
 };
+
+function useCellBoxFit(cell: PropsCell) {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  // The tile moves the cell and its text by the same vertical offset.
+  const container = {
+    left: cell.x,
+    top: cell.y,
+    width: cell.width,
+    height: cell.height,
+    stroke: 0.5,
+    radius: 0,
+  };
+  return {
+    container,
+    unsupportedGeometry: sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
+  };
+}
+
 /** Displays the cell label and its literal observed or missing value. */
 export function ObservationCellCopy({
   cell,
@@ -51,23 +71,4 @@ export function ObservationCellCopy({
       />
     </>
   );
-}
-
-function useCellBoxFit(cell: PropsCell) {
-  const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  // The tile moves the cell and its text by the same vertical offset.
-  const container = {
-    left: cell.x,
-    top: cell.y,
-    width: cell.width,
-    height: cell.height,
-    stroke: 0.5,
-    radius: 0,
-  };
-  return {
-    container,
-    unsupportedGeometry: sketch.box.roughness
-      ? ("rough-box" as const)
-      : undefined,
-  };
 }

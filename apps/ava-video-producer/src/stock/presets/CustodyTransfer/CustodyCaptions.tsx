@@ -38,6 +38,36 @@ const HOLDER_TEXT = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
+
+function _getCaptions({
+  input,
+  frame,
+  textMuted,
+}: Readonly<Props & { textMuted: string }>) {
+  const status =
+    frame < 72
+      ? "offered"
+      : input.outcome === "accepted"
+        ? "accepted"
+        : "waiting";
+  return [
+    { field: status, text: input.copy[status], y: 68, fontSize: 20 as const },
+    {
+      field: "responsible",
+      text: input.copy.responsible,
+      y: 468,
+      fontSize: 16 as const,
+    },
+    {
+      field: "example",
+      text: input.copy.example,
+      y: 550,
+      fontSize: 14 as const,
+      color: textMuted,
+    },
+  ];
+}
+
 /** Supplied custody copy occupies fixed slots away from the supports. */
 export function CustodyCaptions({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -76,33 +106,4 @@ export function CustodyCaptions({ input, frame }: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getCaptions({
-  input,
-  frame,
-  textMuted,
-}: Readonly<Props & { textMuted: string }>) {
-  const status =
-    frame < 72
-      ? "offered"
-      : input.outcome === "accepted"
-        ? "accepted"
-        : "waiting";
-  return [
-    { field: status, text: input.copy[status], y: 68, fontSize: 20 as const },
-    {
-      field: "responsible",
-      text: input.copy.responsible,
-      y: 468,
-      fontSize: 16 as const,
-    },
-    {
-      field: "example",
-      text: input.copy.example,
-      y: 550,
-      fontSize: 14 as const,
-      color: textMuted,
-    },
-  ];
 }

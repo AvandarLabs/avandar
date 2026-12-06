@@ -13,6 +13,37 @@ type Props = {
   x: number;
   y: number;
 };
+
+function useCountTabFit(x: number, y: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = {
+    left: x,
+    top: y - 15,
+    width: 365,
+    height: 34,
+    stroke: 0.5,
+    radius: tokens.sketch.box.roughness
+      ? 0
+      : scales.corner(ByteItemShared.TAB_CORNER),
+  };
+  return {
+    container,
+    unsupportedGeometry: tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
+  };
+}
+
+function _getItemFit(
+  itemPath: readonly ["groups", number, "items", number],
+  field: "label" | "bytes",
+  boxFit: ReturnType<typeof useCountTabFit>,
+) {
+  const fieldPath = [...itemPath, field];
+  return { ...boxFit, fieldPath, slotId: fieldPath.join(".") };
+}
+
 /** Full authored item labels and optional rounded byte display. */
 export function ByteItemLabels({
   item,
@@ -50,34 +81,4 @@ export function ByteItemLabels({
       ) : null}
     </g>
   );
-}
-
-function useCountTabFit(x: number, y: number) {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = {
-    left: x,
-    top: y - 15,
-    width: 365,
-    height: 34,
-    stroke: 0.5,
-    radius: tokens.sketch.box.roughness
-      ? 0
-      : scales.corner(ByteItemShared.TAB_CORNER),
-  };
-  return {
-    container,
-    unsupportedGeometry: tokens.sketch.box.roughness
-      ? ("rough-box" as const)
-      : undefined,
-  };
-}
-
-function _getItemFit(
-  itemPath: readonly ["groups", number, "items", number],
-  field: "label" | "bytes",
-  boxFit: ReturnType<typeof useCountTabFit>,
-) {
-  const fieldPath = [...itemPath, field];
-  return { ...boxFit, fieldPath, slotId: fieldPath.join(".") };
 }

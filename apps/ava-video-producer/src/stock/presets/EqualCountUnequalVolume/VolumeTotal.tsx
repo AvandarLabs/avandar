@@ -14,6 +14,20 @@ type Props = {
 };
 /** Frames a shelf total takes to fade in. */
 const TOTAL_FRAMES = 34;
+
+function _getTotalFits(index: number) {
+  return [
+    {
+      slotId: `groups.${index}.totalLabel`,
+      fieldPath: ["copy", "total"],
+    },
+    {
+      slotId: `groups.${index}.total`,
+      fieldPath: ["groups", index, "items"],
+    },
+  ];
+}
+
 /** Exact collection sum shown in the authored common display unit. */
 export function VolumeTotal({
   input,
@@ -55,17 +69,4 @@ export function VolumeTotal({
       />
     </g>
   ) : null;
-}
-
-function _getTotalFits(index: number) {
-  return [
-    {
-      slotId: `groups.${index}.totalLabel`,
-      fieldPath: ["copy", "total"],
-    },
-    {
-      slotId: `groups.${index}.total`,
-      fieldPath: ["groups", index, "items"],
-    },
-  ];
 }

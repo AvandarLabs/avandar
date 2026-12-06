@@ -3,21 +3,6 @@ import type { Input } from "./ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
-/**
- * Slope context and intervention captions remain outside the transport path.
- */
-export function ContourLabels({ input }: Readonly<Props>): ReactNode {
-  return (
-    <g>
-      {_getLabels(input).map(([fieldPath, text, x, y, width, lines]) => {
-        const fit = _getLabelFit(fieldPath);
-        return (
-          <SceneLabel key={fit.slotId} {...{ text, x, y, width, lines, fit }} />
-        );
-      })}
-    </g>
-  );
-}
 
 function _getLabels(input: Input) {
   return [
@@ -60,4 +45,20 @@ function _getLabels(input: Input) {
 
 function _getLabelFit(fieldPath: readonly [string, string]) {
   return { fieldPath, slotId: fieldPath.join(".") };
+}
+
+/**
+ * Slope context and intervention captions remain outside the transport path.
+ */
+export function ContourLabels({ input }: Readonly<Props>): ReactNode {
+  return (
+    <g>
+      {_getLabels(input).map(([fieldPath, text, x, y, width, lines]) => {
+        const fit = _getLabelFit(fieldPath);
+        return (
+          <SceneLabel key={fit.slotId} {...{ text, x, y, width, lines, fit }} />
+        );
+      })}
+    </g>
+  );
 }

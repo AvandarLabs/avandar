@@ -5,25 +5,30 @@ import { VolumeScale } from "../VolumeScale/VolumeScale";
 import type { Input } from "../EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
+type Props = {
   group: Input["groups"][number];
   input: Input;
   index: number;
   frame: number;
   accent: string;
-};
-
-type Props = {
-  group: Readonly<ParentProps>["group"];
-  input: Readonly<ParentProps>["input"];
-  index: Readonly<ParentProps>["index"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
   y: number;
   alignment: number;
 };
 
-/** Renders the volume group labels in authored paint order. */
+function _getGroupFits(groupIndex: number) {
+  return [
+    {
+      slotId: `groups.${groupIndex}.label`,
+      fieldPath: ["groups", groupIndex, "label"],
+    },
+    {
+      slotId: `groups.${groupIndex}.count`,
+      fieldPath: ["groups", groupIndex, "items"],
+    },
+  ];
+}
+
+/** Paints a shelf's captions, scale, and item tabs in their authored order. */
 export function VolumeGroupLabels(options: Readonly<Props>): ReactNode {
   return (
     <>
@@ -64,17 +69,4 @@ export function VolumeGroupLabels(options: Readonly<Props>): ReactNode {
       })}
     </>
   );
-}
-
-function _getGroupFits(groupIndex: number) {
-  return [
-    {
-      slotId: `groups.${groupIndex}.label`,
-      fieldPath: ["groups", groupIndex, "label"],
-    },
-    {
-      slotId: `groups.${groupIndex}.count`,
-      fieldPath: ["groups", groupIndex, "items"],
-    },
-  ];
 }

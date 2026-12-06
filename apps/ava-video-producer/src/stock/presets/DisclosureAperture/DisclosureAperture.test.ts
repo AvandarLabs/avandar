@@ -4,6 +4,13 @@ import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { DisclosureAperture } from "./DisclosureAperture";
 import { disclosureApertureContract } from "./DisclosureAperture.contract";
 import {
@@ -12,6 +19,104 @@ import {
   invalidInputs,
 } from "./DisclosureAperture.fixtures";
 import { inputSchema } from "./DisclosureAperture.schema";
+import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+
+function _theme(themeId: string, patch: VideoThemePatch) {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+}
+
+function _request(value: string, disclosure: "retain" | "share") {
+  return {
+    preset: "disclosure-aperture" as const,
+    input: {
+      ...DEFAULT_INPUT,
+      direction: "right-to-left" as const,
+      showPolicyMarks: false,
+      fields: [{ id: "probe", label: "Row label", value, disclosure }],
+    },
+  };
+}
+
+function _draw(
+  request: ReturnType<typeof _request>,
+  theme: ReturnType<typeof _theme>,
+  frame: number,
+) {
+  return drawStock(
+    request,
+    VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds: [] }),
+    frame,
+  );
+}
+
+test("Disclosure Aperture keeps Classic wrapped admission and checks curated row height", () => {
+  const patch = createGraphicTextPatch({ data: { lineHeight: 2 } });
+  const request = _request("W".repeat(28), "retain");
+  const classic = _theme("classic", patch);
+  assert.equal(
+    getStockRequestTextFitReport({ request, theme: classic }).ok,
+    true,
+  );
+  assert.match(_draw(request, classic, 110), /data-original-field="probe"/u);
+  ["figtree-studio", "inter-studio"].forEach((themeId) => {
+    const theme = _theme(themeId, patch);
+    const report = getStockRequestTextFitReport({ request, theme });
+    const issue = report.issues.find((item) => {
+      return (
+        item.slotId === "fields.0.value" && item.reason === "height-overflow"
+      );
+    });
+    assert.deepEqual(issue?.fieldPath, ["input", "fields", 0, "value"]);
+    assert.throws(() => {
+      return _draw(request, theme, 110);
+    }, /fields\.0\.value: height-overflow/u);
+  });
+});
+
+test("Disclosure Aperture rejects a curated copy with uncertified travel between sample frames", () => {
+  const request = _request("Row value", "share");
+  const patch = {
+    other: {
+      video: {
+        semantic: { motion: { travel: { easing: [0.3, 0.5, 0.6, 1.8] } } },
+      },
+    },
+  } satisfies VideoThemePatch;
+  const frames = [51, 52, 53, 54, 55, 56];
+  const classic = _theme("classic", patch);
+  assert.equal(
+    getStockRequestTextFitReport({ request, theme: classic }).ok,
+    true,
+  );
+  frames.forEach((frame) => {
+    return assert.match(
+      _draw(request, classic, frame),
+      /data-outbound-copy="probe"/u,
+    );
+  });
+  ["figtree-studio", "inter-studio"].forEach((themeId) => {
+    const theme = _theme(themeId, patch);
+    const report = getStockRequestTextFitReport({ request, theme });
+    ["label", "value"].forEach((field) => {
+      const issue = report.issues.find((item) => {
+        return (
+          item.slotId === `copies.0.${field}` &&
+          item.reason === "unsupported-geometry"
+        );
+      });
+      assert.deepEqual(issue?.fieldPath, ["input", "fields", 0, field]);
+    });
+    frames.forEach((frame) => {
+      return assert.throws(() => {
+        return _draw(request, theme, frame);
+      }, /copies\.0\.label: unsupported-geometry \(field fields\.0\.label\)/u);
+    });
+  });
+});
 
 function _render({
   frame,

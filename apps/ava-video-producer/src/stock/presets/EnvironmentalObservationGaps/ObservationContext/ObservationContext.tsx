@@ -4,36 +4,6 @@ import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { ReactNode } from "react";
 /** Inputs for ObservationContext. */
 type Props = { input: Input };
-/**
- * Pinned continental geometry provides context without locating the detached
- * tile.
- */
-export function ObservationContext({ input }: Readonly<Props>): ReactNode {
-  const labels = _getContextLabels(input);
-  return (
-    <g>
-      {labels.map(({ text, x, y, width, fit }) => {
-        return (
-          <FitText
-            key={fit.slotId}
-            fit={fit}
-            text={text}
-            x={x}
-            y={y}
-            width={width}
-            fontSize={12}
-            maxLines={3}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
-      {input.context === "globe-and-schematic-tile" ? (
-        <GlobeContext />
-      ) : undefined}
-    </g>
-  );
-}
 
 function _getContextLabels(input: Input) {
   return [
@@ -69,4 +39,35 @@ function _getContextLabels(input: Input) {
       width: 650,
     },
   ];
+}
+
+/**
+ * Pinned continental geometry provides context without locating the detached
+ * tile.
+ */
+export function ObservationContext({ input }: Readonly<Props>): ReactNode {
+  const labels = _getContextLabels(input);
+  return (
+    <g>
+      {labels.map(({ text, x, y, width, fit }) => {
+        return (
+          <FitText
+            key={fit.slotId}
+            fit={fit}
+            text={text}
+            x={x}
+            y={y}
+            width={width}
+            fontSize={12}
+            maxLines={3}
+            breakLongWords
+            normalizeWhitespace
+          />
+        );
+      })}
+      {input.context === "globe-and-schematic-tile" ? (
+        <GlobeContext />
+      ) : undefined}
+    </g>
+  );
 }

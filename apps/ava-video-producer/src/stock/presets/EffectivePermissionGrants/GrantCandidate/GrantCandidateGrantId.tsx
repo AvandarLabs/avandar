@@ -5,27 +5,20 @@ import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/Graphic
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  input: Input;
-  index: number;
+type Props = {
   frame: number;
   accent: string;
-};
-
-type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  grant: Readonly<ParentProps>["input"]["grants"][number];
+  grant: Input["grants"][number];
   index: number;
-  isExcluded: boolean | Readonly<ParentProps>["input"]["restricted"] | boolean;
+  isExcluded: boolean;
   closure: number;
   x: number;
   y: number;
   visibility: number;
 };
 
-/** Renders the grant candidate grant id in authored paint order. */
+/** Paints a grant candidate's rail, token, and exclusion gate. */
 export function GrantCandidateGrantId(options: Readonly<Props>): ReactNode {
   return (
     <g
