@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getReferralReturnAcknowledgementTextSlots } from "./getReferralReturnAcknowledgementTextSlots/getReferralReturnAcknowledgementTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -18,7 +16,7 @@ import {
 } from "./ReferralReturnAcknowledgement.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const referralReturnAcknowledgementContract = {
+export const referralReturnAcknowledgementContract: StockContract<Input> = {
   id: "referral-return-acknowledgement",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -33,8 +31,5 @@ export const referralReturnAcknowledgementContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getReferralReturnAcknowledgementTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

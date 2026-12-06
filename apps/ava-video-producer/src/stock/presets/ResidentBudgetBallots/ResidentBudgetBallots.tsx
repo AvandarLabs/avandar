@@ -1,9 +1,6 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { BallotBox } from "./BallotBox";
-import { BallotCheckedLabel } from "./BallotCheckedLabel";
 import { BallotPapers } from "./BallotPapers";
-import { getResidentBudgetBallotsTextSlots } from "./getResidentBudgetBallotsTextSlots/getResidentBudgetBallotsTextSlots";
 import { ProjectDisplay } from "./ProjectDisplay";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ResidentBudgetBallots.schema";
@@ -16,29 +13,29 @@ export function ResidentBudgetBallots({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getResidentBudgetBallotsTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <g>
-          <BallotCheckedLabel
-            slotId="labels.example"
-            text={input.labels.example}
-          />
-          <BallotCheckedLabel
-            slotId="labels.choices"
-            text={input.labels.choices}
-          />
-          <BallotCheckedLabel slotId="labels.box" text={input.labels.box} />
-          <BallotCheckedLabel slotId="labels.tally" text={input.labels.tally} />
-          <BallotCheckedLabel slotId="labels.unit" text={input.labels.unit} />
-          <BallotCheckedLabel slotId="closingNote" text={input.closingNote} />
-        </g>
-        <BallotPapers frame={frame} input={input} accent={accent} />
-        <BallotBox frame={frame} />
-        <ProjectDisplay input={input} frame={frame} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.choices", fieldPath: ["labels", "choices"] },
+          { slotId: "labels.box", fieldPath: ["labels", "box"] },
+          { slotId: "labels.tally", fieldPath: ["labels", "tally"] },
+          { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+          { slotId: "closingNote", fieldPath: ["closingNote"] },
+        ]}
+        labels={[
+          [input.labels.example, 48, 28, 864, 16, 1],
+          [input.labels.choices, 48, 65, 270, 14, 3],
+          [input.labels.box, 350, 65, 260, 14, 3],
+          [input.labels.tally, 650, 65, 262, 14, 3],
+          [input.labels.unit, 48, 560, 864, 12, 1],
+          [input.closingNote, 48, 590, 864, 16, 1],
+        ]}
+      />
+      <BallotPapers frame={frame} input={input} accent={accent} />
+      <BallotBox frame={frame} />
+      <ProjectDisplay input={input} frame={frame} />
+    </g>
   );
 }

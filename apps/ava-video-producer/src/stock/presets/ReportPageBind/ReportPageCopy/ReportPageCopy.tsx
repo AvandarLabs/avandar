@@ -1,5 +1,5 @@
-import { ReportBoundLabel } from "../ReportBoundLabel";
 import { ReportPageNumber } from "./ReportPageNumber";
+import { ReportSectionLabel } from "./ReportSectionLabel";
 import { useReportPageCopyPresentation } from "./useReportPageCopyPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
 import type { ReactNode } from "react";
@@ -7,8 +7,10 @@ import type { ReactNode } from "react";
 type Props = {
   section: Input["sections"][number];
   index: number;
+  offset: { x: number; y: number };
   showPageNumbers: boolean;
   margins: number;
+  fitMargins: number;
   accent: string;
 };
 /** The section remains readable and its page number follows source order. */
@@ -17,25 +19,18 @@ export function ReportPageCopy(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      {presentation.labels.map((label) => {
+      {presentation.labels.map(({ field, ...label }) => {
         return (
-          <ReportBoundLabel
-            key={label.slotId}
-            slotId={label.slotId}
-            x={label.x}
-            y={label.y}
-            fontSize={label.fontSize}
-            color={label.color}
+          <ReportSectionLabel
+            key={`${label.y}:${label.anchor ?? "start"}`}
+            {...label}
+            fieldPath={["sections", props.index, field]}
+            offset={props.offset}
+            fitMargins={props.fitMargins}
           />
         );
       })}
-      {props.showPageNumbers ? (
-        <ReportPageNumber
-          index={props.index}
-          margins={props.margins}
-          accent={props.accent}
-        />
-      ) : undefined}
+      {props.showPageNumbers ? <ReportPageNumber {...props} /> : undefined}
     </g>
   );
 }

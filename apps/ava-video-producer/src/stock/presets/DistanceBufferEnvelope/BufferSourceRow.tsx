@@ -1,12 +1,7 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
-import { GeospatialRawText } from "../geospatial/GeospatialRawText";
-import {
-  getGeospatialRawTextSlot,
-  getGeospatialTextSlot,
-} from "../geospatial/geospatialTextSlots";
-import { useBufferTextSlots } from "./BufferTextSlotsContext";
-import { getBufferDistance } from "./getBufferDistance";
+import { BufferDistanceLabel } from "./BufferDistanceLabel";
+import { BufferNumeral } from "./BufferNumeral";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -16,46 +11,42 @@ type Props = {
   index: number;
 };
 /** The complete supplied set keeps independent visible source-order keys. */
-export function BufferSourceRow({
-  input,
-  location,
-  index,
-}: Readonly<Props>): ReactNode {
-  const slots = useBufferTextSlots();
-  const label = getGeospatialTextSlot(slots, `locations.${index}.label`);
-  const number = getGeospatialRawTextSlot(slots, `locations.${index}.number`);
+export function BufferSourceRow(props: Readonly<Props>): ReactNode {
+  const { input, location, index } = props;
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const distance = getBufferDistance(input, location);
+  const distance = Math.hypot(
+    location.x - input.origin.x,
+    location.y - input.origin.y,
+  );
   return (
     <g data-distance={distance}>
-      <GeospatialRawText slot={number}>
+      <BufferNumeral
+        fit={{
+          slotId: `locations.${index}.key`,
+          fieldPath: ["locations", index],
+        }}
+      >
         <text
-          x={number.x}
-          y={number.y}
+          x={440}
+          y={282 + index * 48}
           fontSize={data.fontSize}
           fontWeight={data.fontWeight}
           fill={data.color}
         >
           {index + 1}
         </text>
-      </GeospatialRawText>
-      <GeospatialLabels slots={slots} ids={[label.slotId]} />
+      </BufferNumeral>
+      <LabelSlots
+        fits={[
+          {
+            slotId: `locations.${index}.source`,
+            fieldPath: ["locations", index, "label"],
+          },
+        ]}
+        labels={[[location.label, 466, 282 + index * 48, 140, 12, 3]]}
+      />
       {input.showDistances ? (
-        <GeospatialRawText
-          slot={getGeospatialRawTextSlot(slots, `locations.${index}.distance`)}
-        >
-          <text
-            data-distance-label={location.id}
-            x={getGeospatialRawTextSlot(slots, `locations.${index}.distance`).x}
-            y={label.y}
-            fontSize={data.fontSize}
-            fontWeight={data.fontWeight}
-            textAnchor="end"
-            fill={data.color}
-          >
-            {Number(distance.toPrecision(4))}
-          </text>
-        </GeospatialRawText>
+        <BufferDistanceLabel {...{ location, index, distance }} />
       ) : undefined}
     </g>
   );

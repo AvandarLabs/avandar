@@ -1,6 +1,6 @@
-import { Motion } from "../../../motion";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReportPaperWidth } from "./reportPaperGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -20,11 +20,7 @@ export function ReportHeaderPaper({
       data-header-paper="first-page"
       x={x - 16}
       y={14}
-      width={Motion.mix({
-        t: margins,
-        from: 740,
-        to: 800,
-      })}
+      width={getReportPaperWidth(margins)}
       height={y - 22}
       fill={tokens.color.surface}
       stroke={tokens.color.line}

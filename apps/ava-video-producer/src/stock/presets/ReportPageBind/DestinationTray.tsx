@@ -1,6 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -13,7 +12,6 @@ export function DestinationTray({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const labelSlot = useStockWrappedTextSlot("destinationLabel");
   return (
     <g
       data-destination="tray"
@@ -27,6 +25,11 @@ export function DestinationTray({
       />
       <FitText
         text={label}
+        fit={{
+          slotId: "destinationLabel",
+          fieldPath: ["destinationLabel"],
+          bounds: { x: 64.5, y: 544.5, width: 831, height: 33 },
+        }}
         x={480}
         y={566}
         width={720}
@@ -36,7 +39,6 @@ export function DestinationTray({
         normalizeWhitespace
         anchor="middle"
         color={accent}
-        slotContext={labelSlot}
       />
     </g>
   );

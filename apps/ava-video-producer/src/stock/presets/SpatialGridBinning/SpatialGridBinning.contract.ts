@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getGridTextSlots } from "./getGridTextSlots";
 import { controls } from "./SpatialGridBinning.controls";
 import { DEFAULT_INPUT, fixtures } from "./SpatialGridBinning.fixtures";
 import {
@@ -15,17 +13,14 @@ import {
 } from "./SpatialGridBinning.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
-export const spatialGridBinningContract = {
+export const spatialGridBinningContract: StockContract<Input> = {
   id: "spatial-grid-binning",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getGridTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -34,4 +29,4 @@ export const spatialGridBinningContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};
