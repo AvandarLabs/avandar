@@ -32,6 +32,9 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
         source={presentation.source}
         itemId={props.item.id}
         slotId={`${props.slotPrefix}.copy`}
+        partIndex={props.input.sentenceParts.findIndex((part) => {
+          return part.id === props.item.partId;
+        })}
         x={props.x}
         y={props.y}
       />
@@ -50,6 +53,7 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
           label={props.item.label}
           accent={props.accent}
           slotPrefix={props.slotPrefix}
+          origin={{ x: props.x, y: props.y }}
         />
       </g>
     </g>

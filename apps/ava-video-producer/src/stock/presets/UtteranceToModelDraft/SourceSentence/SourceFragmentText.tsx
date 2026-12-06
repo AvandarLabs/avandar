@@ -1,48 +1,59 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { GenericText } from "../../../graphics-common/GenericText";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import {
   SENTENCE_FONT_SIZE,
   type PlacedPhrasePart,
 } from "../getPhrasePositionsFromSentenceParts";
-import type {
-  SingleLineTextSlot,
-  StockTextLayout,
-} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
   part: PlacedPhrasePart;
   index: number;
+  backingBottom: number;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-function _getCheckedPartLayout(slot: SingleLineTextSlot): StockTextLayout {
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
-  }
-  return measured.value;
+function _getFragmentSlot({
+  part,
+  index,
+  tokens,
+  backingBottom,
+}: Readonly<Props>): SingleLineTextSlot {
+  const role = tokens.text.graphic.data;
+  return {
+    item: "utterance-to-model-draft",
+    slotId: `sentenceParts.${index}`,
+    fieldPath: ["sentenceParts", index, "text"],
+    tokenPath: "text.graphic.data",
+    policy: "single-line" as const,
+    text: part.effectiveText ?? part.text,
+    role: part.suppressCapitalize
+      ? { ...role, textTransform: undefined }
+      : role,
+    fontSize: SENTENCE_FONT_SIZE,
+    x: part.x,
+    y: part.y,
+    width: Math.max(0.01, 900 - part.x),
+    classicValidation: { policy: "unbounded" as const, allowParagraphs: true },
+    availableBounds: { x: 44, y: 96, width: 896, height: backingBottom - 96 },
+  };
 }
 
 /**
  * Renders one source sentence fragment using checked generic spans or the
  * exact original Classic `<text>` markup.
  */
-export function SourceFragmentText({
-  part,
-  index,
-  tokens,
-}: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`sentenceParts.${index}`);
-  const measured = _getCheckedPartLayout(slot);
+export function SourceFragmentText(props: Readonly<Props>): ReactNode {
+  const { part, tokens } = props;
+  const collector = useTextFitCollector();
+  const slot = _getFragmentSlot(props);
+  const measured = measureSlotForPaint({ collector, slot });
+  if (!measured) {
+    return null;
+  }
   if (measured.profile === "generic") {
     return (
       <GenericText

@@ -146,4 +146,7 @@ export const REJECTED_FIXTURES: Partial<
   "duplicate-review-stack": [],
   "entity-spine-assembly": ["dense"],
   "filter-subscription-scope": [],
+  "prose-measurement-ledger": [],
+  "utterance-to-model-draft": [],
+  "proportional-symbol-area": ["inter-studio:minimum"],
 };

@@ -16,6 +16,7 @@ type Props = {
 export function SourceSentence(props: Readonly<Props>): ReactNode {
   const presentation = useSourceSentencePresentation(props);
 
+  const backingBottom = Math.max(...presentation.parts.map(prop("y"))) + 14;
   return (
     <g aria-label={props.input.sentenceParts.map(prop("text")).join("")}>
       <SourceSentenceBacking {...presentation} />
@@ -26,6 +27,7 @@ export function SourceSentence(props: Readonly<Props>): ReactNode {
               part={part}
               index={index}
               tokens={presentation.tokens}
+              backingBottom={backingBottom}
             />
             {presentation.mapped.has(part.id) ? (
               <SketchedShape
