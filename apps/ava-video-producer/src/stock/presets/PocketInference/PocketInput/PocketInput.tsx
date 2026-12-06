@@ -1,8 +1,9 @@
 import { Motion } from "../../../../motion";
+import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PocketCheckedLabel } from "../PocketCheckedLabel";
 import { InputPlaceholder } from "./InputPlaceholder";
+import { PocketInputLabels } from "./PocketInputLabels";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
 
@@ -21,6 +22,14 @@ export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
     from: 218,
     to: 228,
   });
+  const container = {
+    left: 202,
+    top: y,
+    width: 556,
+    height: 94,
+    radius: scales.corner(3),
+    stroke: 0.5,
+  };
   return (
     <g>
       <StockRect
@@ -35,18 +44,10 @@ export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
       />
       <g opacity={progress}>
         {input.showLabels ? (
-          <>
-            <PocketCheckedLabel
-              slotId="input.label"
-              y={y + 16}
-              color={tokens.color.textMuted}
-            />
-            <PocketCheckedLabel
-              slotId="input.text"
-              y={y + 38}
-              color={tokens.color.text}
-            />
-          </>
+          <PocketInputLabels
+            {...{ input, y, container }}
+            color={tokens.color}
+          />
         ) : (
           <InputPlaceholder y={y} />
         )}
