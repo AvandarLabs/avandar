@@ -1,6 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getAreaSiteGeometry } from "../getAreaGeometry";
 import { type Props as AreaSiteSharedProps } from "./AreaSiteShared.types";
 import type { ReactNode } from "react";
 
@@ -20,15 +19,14 @@ export function SiteSymbol({
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const geometry = getAreaSiteGeometry(site, input.areaPerUnit);
   return (
     <SketchedShape
       data-symbol={site.id}
       data-area={site.value * input.areaPerUnit}
       shape={{
         kind: "circle",
-        cx: geometry.x,
-        cy: geometry.y,
+        cx: 48 + site.x * 4,
+        cy: 148 + site.y * 4,
         r: radius,
       }}
       profile={sketch.shape}

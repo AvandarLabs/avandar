@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getProportionalSymbolAreaTextSlots } from "./getProportionalSymbolAreaTextSlots";
 import { controls } from "./ProportionalSymbolArea.controls";
 import { DEFAULT_INPUT, fixtures } from "./ProportionalSymbolArea.fixtures";
 import {
@@ -15,17 +13,14 @@ import {
 } from "./ProportionalSymbolArea.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
-export const proportionalSymbolAreaContract = {
+export const proportionalSymbolAreaContract: StockContract<Input> = {
   id: "proportional-symbol-area",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getProportionalSymbolAreaTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -34,4 +29,4 @@ export const proportionalSymbolAreaContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-} satisfies StockContract<Input>;
+};
