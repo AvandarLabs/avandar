@@ -8,9 +8,10 @@ import type { ReactNode } from "react";
 type Props = {
   tube: Input["parent"];
   parentId: string;
-  slotPrefix: string;
   x: number;
   volume: number;
+  volumeRange: readonly [number, number];
+  fieldPath: ReadonlyArray<string | number>;
   showIdentity: boolean;
   accent: string;
   isChild?: boolean;
@@ -51,8 +52,11 @@ export function AliquotTube(props: Readonly<Props>): ReactNode {
         strokeWidth={presentation.scales.stroke(7)}
       />
       <AliquotTubeLabels
-        slotPrefix={props.slotPrefix}
+        tube={props.tube}
+        x={props.x}
         volume={props.volume}
+        volumeRange={props.volumeRange}
+        fieldPath={props.fieldPath}
         showIdentity={props.showIdentity}
       />
     </g>

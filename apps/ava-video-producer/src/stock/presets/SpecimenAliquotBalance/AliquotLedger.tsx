@@ -1,31 +1,47 @@
-import { SpecimenCheckedLabel } from "./SpecimenCheckedLabel";
+import { FitText } from "../../primitives/FitText/FitText";
+import { LedgerValue, type LedgerRow } from "./LedgerValue";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; transferred: number };
-
+type Props = { input: Input; transferred: number; totalTransfer: number };
 /** Source identity, tube count and material are independent quantities. */
 export function AliquotLedger({
   input,
   transferred,
+  totalTransfer,
 }: Readonly<Props>): ReactNode {
-  const rows = [
-    { key: "source", liveText: undefined },
-    { key: "tubes", liveText: undefined },
-    { key: "parentVolume", liveText: undefined },
-    { key: "transferred", liveText: transferred.toFixed(1) },
+  const rows: readonly LedgerRow[] = [
+    { field: "source", value: 1 },
+    { field: "tubes", value: input.aliquots.length + 1 },
+    { field: "parentVolume", value: input.parent.volume },
+    { field: "transferred", value: transferred, range: [0, totalTransfer] },
     {
-      key: "remainder",
-      liveText: (input.parent.volume - transferred).toFixed(1),
+      field: "remainder",
+      value: input.parent.volume - transferred,
+      range: [input.parent.volume - totalTransfer, input.parent.volume],
     },
-  ] as const;
+  ];
   return (
     <g>
-      {rows.map(({ key, liveText }) => {
+      {rows.map((row, index) => {
+        const y = 112 + index * 88;
         return (
-          <g key={key}>
-            <SpecimenCheckedLabel slotId={`copy.${key}`} />
-            <SpecimenCheckedLabel slotId={`ledger.${key}`} text={liveText} />
+          <g key={row.field}>
+            <FitText
+              text={input.copy[row.field]}
+              fit={{
+                slotId: `copy.${row.field}`,
+                fieldPath: ["copy", row.field],
+              }}
+              x={755}
+              y={y}
+              width={175}
+              fontSize={12}
+              maxLines={5}
+              breakLongWords
+              normalizeWhitespace
+            />
+            <LedgerValue row={row} y={y} />
           </g>
         );
       })}
