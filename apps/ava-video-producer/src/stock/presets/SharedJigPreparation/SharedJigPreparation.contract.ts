@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSharedJigPreparationTextSlots } from "./getSharedJigPreparationTextSlots/getSharedJigPreparationTextSlots";
 import { DEFAULT_INPUT, FIXTURES } from "./SharedJigPreparation.fixtures";
 import { METADATA } from "./SharedJigPreparation.metadata";
 import {
@@ -11,7 +9,7 @@ import {
 } from "./SharedJigPreparation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const sharedJigPreparationContract = {
+export const sharedJigPreparationContract: StockContract<Input> = {
   id: "shared-jig-preparation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,10 +25,7 @@ export const sharedJigPreparationContract = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.shared-jig-preparation",
   }),
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSharedJigPreparationTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["makerLabel"],
     ["guide", "label"],
@@ -53,4 +48,4 @@ export const sharedJigPreparationContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

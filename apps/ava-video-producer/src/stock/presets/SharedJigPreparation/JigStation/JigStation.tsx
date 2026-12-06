@@ -1,18 +1,16 @@
-import { CheckedLabels } from "../../../primitives/CheckedLabels";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { JigPattern } from "../JigPattern/JigPattern";
 import { JigWorkpiece } from "./JigWorkpiece";
 import { useJigStationPresentation } from "./useJigStationPresentation";
-import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SharedJigPreparation.schema.ts";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   collaborator: Input["collaborators"][number];
-  index: number;
-  slots: readonly TextSlot[];
   x: number;
+  index: number;
   hasApplication: boolean;
   isAligned: boolean;
   input: Input;
@@ -29,13 +27,7 @@ export function JigStation(props: Readonly<Props>): ReactNode {
         y={275}
         color={presentation.tokens.color.accentAlt}
       />
-      <CheckedLabels
-        slots={props.slots}
-        ids={[
-          `collaborators.${props.index}.label`,
-          `collaborators.${props.index}.workpieceLabel`,
-        ]}
-      />
+      <LabelSlots {..._getJigStationLabels(props)} />
       <JigWorkpiece {...presentation} />
       {props.hasApplication ? (
         <g data-application={props.collaborator.id}>
@@ -59,4 +51,25 @@ export function JigStation(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
+}
+
+function _getJigStationLabels(
+  props: Readonly<Pick<Props, "collaborator" | "index" | "x">>,
+): ComponentProps<typeof LabelSlots> {
+  return {
+    fits: [
+      {
+        slotId: `collaborators.${props.index}.label`,
+        fieldPath: ["collaborators", props.index, "label"],
+      },
+      {
+        slotId: `collaborators.${props.index}.workpieceLabel`,
+        fieldPath: ["collaborators", props.index, "workpieceLabel"],
+      },
+    ],
+    labels: [
+      [props.collaborator.label, props.x - 88, 200, 176, 18, 3],
+      [props.collaborator.workpieceLabel, props.x - 100, 480, 200, 14, 3],
+    ],
+  };
 }
