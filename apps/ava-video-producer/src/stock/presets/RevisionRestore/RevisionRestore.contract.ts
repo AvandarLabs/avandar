@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getRevisionRestoreTextSlots } from "./getRevisionRestoreTextSlots/getRevisionRestoreTextSlots";
 import { CONTROLS } from "./RevisionRestore.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./RevisionRestore.fixtures";
 import { METADATA } from "./RevisionRestore.metadata";
@@ -11,7 +9,7 @@ import {
 } from "./RevisionRestore.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const revisionRestoreContract = {
+export const revisionRestoreContract: StockContract<Input> = {
   id: "revision-restore",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -24,10 +22,7 @@ export const revisionRestoreContract = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getRevisionRestoreTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["revisions", 0, "label"],
     ["revisions", 0, "content", 0],
@@ -53,4 +48,4 @@ export const revisionRestoreContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};
