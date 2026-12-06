@@ -73,6 +73,7 @@ fn meta_json_counts_difit_restarts_so_an_open_tab_reloads_itself() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn serves_shell_assets_and_fails_soft_without_difit() {
     let shell_port = free_port();
     // Nothing is listening on this port, so proxied routes must 502, not hang.

@@ -98,6 +98,7 @@ pub fn build_command(
 }
 
 /// Spawn difit in a read-only PTY pane.
+#[allow(clippy::too_many_arguments)]
 pub fn spawn(
     repo_root: &Path,
     comparison: &ComparisonKey,

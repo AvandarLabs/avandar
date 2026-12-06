@@ -77,8 +77,14 @@ mod tests {
     fn y_and_n_answer_the_modal_outright() {
         assert_eq!(start_review_action(&plain_key('y')), StartReviewKey::Accept);
         assert_eq!(start_review_action(&plain_key('Y')), StartReviewKey::Accept);
-        assert_eq!(start_review_action(&plain_key('n')), StartReviewKey::Dismiss);
-        assert_eq!(start_review_action(&plain_key('N')), StartReviewKey::Dismiss);
+        assert_eq!(
+            start_review_action(&plain_key('n')),
+            StartReviewKey::Dismiss
+        );
+        assert_eq!(
+            start_review_action(&plain_key('N')),
+            StartReviewKey::Dismiss
+        );
     }
 
     #[test]

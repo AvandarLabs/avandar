@@ -201,9 +201,8 @@ fn a_transcript_the_skill_wrote_reaches_the_live_server() {
     // …and the merged conversation is mirrored back, reviewer comment intact.
     assert!(
         wait_for(10, || {
-            std::fs::read_to_string(&transcript).is_ok_and(|t| {
-                t.contains("Round one explainer.") && t.contains("why line two?")
-            })
+            std::fs::read_to_string(&transcript)
+                .is_ok_and(|t| t.contains("Round one explainer.") && t.contains("why line two?"))
         }),
         "the transcript did not settle on the merged conversation"
     );

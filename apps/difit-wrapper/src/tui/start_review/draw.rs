@@ -55,25 +55,19 @@ pub fn draw_start_review(f: &mut Frame, start_review_modal: &StartReviewModal, a
     f.render_widget(block, modal_area);
     // Wrapped, not pre-wrapped: an unbounded comparison label or a narrow
     // terminal must reflow rather than truncate the sentence naming the diff.
-    f.render_widget(
-        Paragraph::new(lines).wrap(Wrap { trim: false }),
-        inner,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
 }
 
 /// The modal's rows: a padding row, the body, the buttons, then the key hints.
 fn build_lines(start_review_modal: &StartReviewModal) -> Vec<Line<'static>> {
-    let body = modal::body_lines()
-        .into_iter()
-        .map(|text| {
-            Line::from(vec![
-                Span::raw(INDENT),
-                Span::styled(text, Style::default().fg(BODY)),
-            ])
-        });
+    let body = modal::body_lines().into_iter().map(|text| {
+        Line::from(vec![
+            Span::raw(INDENT),
+            Span::styled(text, Style::default().fg(BODY)),
+        ])
+    });
 
-    [Line::default()]
-        .into_iter()
+    std::iter::once(Line::default())
         .chain(body)
         .chain([
             Line::default(),
@@ -133,10 +127,9 @@ mod tests {
         // Emphasis is asserted as "differs from the unselected style and is
         // bold", not as a specific colour, so a theme change does not break the
         // test and a lost highlight does not pass it.
-        for (choice, selected, unselected) in [
-            (Choice::Yes, "Yes", "No"),
-            (Choice::No, "No", "Yes"),
-        ] {
+        for (choice, selected, unselected) in
+            [(Choice::Yes, "Yes", "No"), (Choice::No, "No", "Yes")]
+        {
             let selected_style = button_style(choice, selected);
             let unselected_style = button_style(choice, unselected);
 
