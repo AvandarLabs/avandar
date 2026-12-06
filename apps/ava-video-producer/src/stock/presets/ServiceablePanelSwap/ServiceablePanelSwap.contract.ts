@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getServiceablePanelSwapTextSlots } from "./getServiceablePanelSwapTextSlots/getServiceablePanelSwapTextSlots";
 import { DEFAULT_INPUT, FIXTURES } from "./ServiceablePanelSwap.fixtures";
 import { METADATA } from "./ServiceablePanelSwap.metadata";
 import {
@@ -11,7 +9,7 @@ import {
 } from "./ServiceablePanelSwap.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const serviceablePanelSwapContract = {
+export const serviceablePanelSwapContract: StockContract<Input> = {
   id: "serviceable-panel-swap",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -34,10 +32,7 @@ export const serviceablePanelSwapContract = {
       },
     },
   }),
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getServiceablePanelSwapTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["modules", 0, "label"],
     ["modules", 1, "label"],
@@ -60,4 +55,4 @@ export const serviceablePanelSwapContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};
