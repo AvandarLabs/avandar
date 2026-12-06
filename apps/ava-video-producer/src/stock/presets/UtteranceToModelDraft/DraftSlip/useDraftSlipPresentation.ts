@@ -10,7 +10,6 @@ type Options = {
   accent: string;
   item: Input["draft"]["entities"][number];
   index: number;
-  slotPrefix: string;
   x: number;
   y: number;
   role: string;
@@ -22,7 +21,6 @@ type Presentation = {
   input: Options["input"];
   accent: Options["accent"];
   item: Options["item"];
-  slotPrefix: Options["slotPrefix"];
   x: Options["x"];
   y: Options["y"];
   role: Options["role"];
@@ -30,6 +28,7 @@ type Presentation = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   source: ReturnType<typeof getPhrasePositionsFromSentenceParts>[number];
+  sourceIndex: number;
   duration: number;
   start: number;
 };
@@ -44,7 +43,6 @@ export function useDraftSlipPresentation({
   accent,
   item,
   index,
-  slotPrefix,
   x,
   y,
   role,
@@ -52,10 +50,9 @@ export function useDraftSlipPresentation({
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const source = getPhrasePositionsFromSentenceParts(
-    input.sentenceParts,
-    theme,
-  ).find(propEq("id", item.partId));
+  const parts = getPhrasePositionsFromSentenceParts(input.sentenceParts, theme);
+  const sourceIndex = parts.findIndex(propEq("id", item.partId));
+  const source = parts[sourceIndex];
   if (!source) {
     throw new Error(`Missing source phrase part: ${item.partId}`);
   }
@@ -66,7 +63,6 @@ export function useDraftSlipPresentation({
     input,
     accent,
     item,
-    slotPrefix,
     x,
     y,
     role,
@@ -74,6 +70,7 @@ export function useDraftSlipPresentation({
     tokens,
     motion,
     source,
+    sourceIndex,
     duration,
     start,
   };

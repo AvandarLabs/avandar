@@ -6,6 +6,9 @@ import { SourceSentence } from "./SourceSentence/SourceSentence";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
+
+const DRAFT_CAPTION_BACKING = { x: 44, y: 208, width: 896, height: 48 };
+
 /** Frame-driven authored mapping and supplied review state. */
 export type Props = GraphicProps & { input: Input };
 /** Lifts authored phrase copies without changing their source sentence. */
@@ -22,10 +25,7 @@ export function UtteranceToModelDraft({
       <DraftModel frame={frame} input={input} accent={accent} />
       <rect
         data-draft-caption-backing="true"
-        x={44}
-        y={208}
-        width={896}
-        height={48}
+        {...DRAFT_CAPTION_BACKING}
         fill={ground}
       />
       <LabelSlots
@@ -39,7 +39,7 @@ export function UtteranceToModelDraft({
           {
             slotId: "copy.draft",
             fieldPath: ["copy", "draft"],
-            bounds: { x: 44, y: 208, width: 896, height: 48 },
+            bounds: DRAFT_CAPTION_BACKING,
           },
           { slotId: "copy.example", fieldPath: ["copy", "example"] },
         ]}

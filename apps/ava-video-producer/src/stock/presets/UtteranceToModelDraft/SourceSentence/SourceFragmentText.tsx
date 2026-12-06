@@ -5,14 +5,17 @@ import {
   SENTENCE_FONT_SIZE,
   type PlacedPhrasePart,
 } from "../getPhrasePositionsFromSentenceParts";
-import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  SingleLineTextSlot,
+  StockTextRectangle,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
   part: PlacedPhrasePart;
   index: number;
-  backingBottom: number;
+  bounds: StockTextRectangle;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
@@ -20,7 +23,7 @@ function _getFragmentSlot({
   part,
   index,
   tokens,
-  backingBottom,
+  bounds,
 }: Readonly<Props>): SingleLineTextSlot {
   const role = tokens.text.graphic.data;
   return {
@@ -38,7 +41,7 @@ function _getFragmentSlot({
     y: part.y,
     width: Math.max(0.01, 900 - part.x),
     classicValidation: { policy: "unbounded" as const, allowParagraphs: true },
-    availableBounds: { x: 44, y: 96, width: 896, height: backingBottom - 96 },
+    availableBounds: bounds,
   };
 }
 

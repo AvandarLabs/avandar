@@ -28,20 +28,27 @@ export function ObservationFrame({
     radius,
     stroke: 0.5,
   };
+  const isRough = Boolean(
+    tokens.sketch.box.roughness && accent && accent !== "none",
+  );
   return (
     <g opacity={motion.ramp(frame, 56, motion.scale(20))}>
       <StockRect
-        x={scene.slotX}
-        y={scene.slotY}
-        width={268}
-        height={100}
-        rx={radius}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill="none"
         stroke={accent}
         strokeOpacity={tokens.alpha.guide}
       />
       <g opacity={scene.captionOpacity}>
-        <ObservationCaption scene={scene} container={container} />
+        <ObservationCaption
+          scene={scene}
+          container={container}
+          isRough={isRough}
+        />
       </g>
     </g>
   );

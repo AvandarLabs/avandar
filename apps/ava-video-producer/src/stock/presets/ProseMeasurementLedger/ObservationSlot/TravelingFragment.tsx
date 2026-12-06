@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { getUncertifiedMotionEasingFromTheme } from "../../../primitives/getUncertifiedMotionEasingFromTheme";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { roleMessages } from "../ProseMeasurementLedger.controls";
+import { ObservationTravelLabel } from "./ObservationTravelLabel";
 import type { getObservationSlotFromFrame } from "../getObservationSlotFromFrame";
 import type { ReactNode } from "react";
 
@@ -10,38 +10,35 @@ type Props = {
 
 /** The selected text on its way to the slot, with its role's caption. */
 export function TravelingFragment({ scene }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const caption = roleMessages[scene.role].message;
   const valueBounds = { x: scene.x, y: scene.y - 18, width: 244, height: 70 };
+  // Certified travel stays between the endpoints even between sampled frames.
+  const motionDiagnostic = getUncertifiedMotionEasingFromTheme({
+    theme,
+    kinds: ["travel"],
+    neighbors: [],
+  });
   return (
     <g opacity={scene.opacity}>
       <rect
         data-transfer-role={scene.role}
         {...valueBounds}
         fill={tokens.color.surface}
-        fillOpacity={scene.progress * atomic.opacity["70"]}
+        fillOpacity={scene.progress * theme.atomic.opacity["70"]}
       />
       <g opacity={scene.movingCaptionOpacity}>
-        <LabelSlots
-          labels={[[caption, scene.x, scene.y - 22, 244, 12, 1]]}
-          fits={[
-            {
-              slotId: `observations.${scene.role}.movingLabel`,
-              fieldPath: ["fragments", scene.fragmentIndex, "role"],
-            },
-          ]}
+        <ObservationTravelLabel
+          scene={scene}
+          kind="caption"
+          motionDiagnostic={motionDiagnostic}
         />
       </g>
-      <LabelSlots
-        labels={[[scene.value, scene.x, scene.y, 244, 16, 3]]}
-        fits={[
-          {
-            slotId: `observations.${scene.role}.value`,
-            fieldPath: ["fragments", scene.fragmentIndex, "text"],
-            bounds: valueBounds,
-          },
-        ]}
+      <ObservationTravelLabel
+        scene={scene}
+        kind="value"
+        bounds={valueBounds}
+        motionDiagnostic={motionDiagnostic}
       />
     </g>
   );

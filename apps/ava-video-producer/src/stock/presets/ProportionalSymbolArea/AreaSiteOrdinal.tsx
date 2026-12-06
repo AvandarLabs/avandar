@@ -36,7 +36,7 @@ function _getCircleBounds(
 }
 
 function _getOrdinalSlot(
-  { site, index, radius }: Readonly<Omit<Props, "accent">>,
+  { site, index, radius, accent }: Readonly<Props>,
   theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
   strokeHalf: number,
 ): SingleLineTextSlot {
@@ -54,18 +54,24 @@ function _getOrdinalSlot(
   });
   // The key stays fixed while the tiles animate into its settled circle.
   const availableBounds = _getCircleBounds(slot, centerY, radius - strokeHalf);
-  return { ...slot, availableBounds };
+  const isRough =
+    theme.semantic.sketch.shape.roughness && accent && accent !== "none";
+  return {
+    ...slot,
+    availableBounds,
+    unsupportedGeometry: isRough ? "rough-shape" : undefined,
+  };
 }
 
 /** Draws each site's key inside its settled circle using the canvas family. */
 export function AreaSiteOrdinal(props: Readonly<Props>): ReactNode {
-  const { site, index, accent, radius } = props;
+  const { site, index, accent } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const collector = useTextFitCollector();
   const slot = _getOrdinalSlot(
-    { site, index, radius },
+    props,
     theme,
     scales.stroke(stroke.hairline) / 2,
   );

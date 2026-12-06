@@ -23,7 +23,7 @@ type ProseSentenceLayout = {
   glyphs: SentenceGlyph[];
 };
 
-/** Resolves one sentence layout for painting its spans and launching copies. */
+/** Measures spans and copy origins for ProseMeasurementLedger. */
 export function useProseSentenceLayout(
   input: Readonly<Input>,
 ): ProseSentenceLayout | undefined {

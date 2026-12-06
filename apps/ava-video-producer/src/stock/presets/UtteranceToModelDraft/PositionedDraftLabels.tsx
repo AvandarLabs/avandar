@@ -4,6 +4,7 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
@@ -13,6 +14,7 @@ type Props = {
   labels: readonly Label[];
   fits: readonly TextFitHint[];
   origin: { x: number; y: number };
+  motionDiagnostic?: ReturnType<typeof getUncertifiedMotionEasingFromTheme>;
 };
 
 function _getPositionedSlot(
@@ -47,6 +49,7 @@ export function PositionedDraftLabels({
   labels,
   fits,
   origin,
+  motionDiagnostic,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
@@ -54,7 +57,10 @@ export function PositionedDraftLabels({
     <g>
       {labels.map((label, index) => {
         const [, x, y] = label;
-        const slot = _getPositionedSlot(label, origin, role, fits[index]);
+        const slot = {
+          ..._getPositionedSlot(label, origin, role, fits[index]),
+          ...motionDiagnostic,
+        };
         const measured = measureSlotForPaint({ collector, slot });
         if (!measured) {
           return null;
