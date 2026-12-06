@@ -1,26 +1,24 @@
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
 import type { ReactNode } from "react";
 
-type Props = {
-  slotId: "ruler.start" | "ruler.end";
-  x: number;
-  anchor?: "end";
-  children: ReactNode;
-};
+type Props = { x: number; anchor?: "end"; children: ReactNode };
 
 /** The ruler's value at one end. */
 export function RulerEndLabel({
-  slotId,
   x,
   anchor,
   children,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = useStockRawTextSlot(slotId);
   return (
-    <GeospatialRawText slot={slot} fill={tokens.color.textMuted}>
+    <MeasuredSvgText
+      role="data"
+      fit={{
+        slotId: anchor === "end" ? "ruler.end" : "ruler.start",
+        fieldPath: ["periods", 0, "receiptsMinor"],
+      }}
+    >
       <text
         x={x}
         y={480}
@@ -32,6 +30,6 @@ export function RulerEndLabel({
       >
         {children}
       </text>
-    </GeospatialRawText>
+    </MeasuredSvgText>
   );
 }

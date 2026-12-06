@@ -1,6 +1,5 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RevenueCheckedSlot } from "../RevenueCheckedSlot";
-import { getRevenueTermOrigin } from "../RevenueShareTextGeometry";
 import { RevenueOutletTurn } from "./RevenueOutletTurn";
 import type { Input } from "../TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
@@ -12,7 +11,8 @@ type Props = {
 };
 
 /** The authored boundary turns and closes only the distribution outlet. */
-export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
+export function RevenueTerm(props: Readonly<Props>): ReactNode {
+  const { frame, input, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -22,7 +22,8 @@ export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
     motion.scale(29),
     motion.travel.easing,
   );
-  const { x, y } = getRevenueTermOrigin(input.arrangementLayout);
+  const x = input.arrangementLayout === "stacked" ? 590 : 460;
+  const y = input.arrangementLayout === "stacked" ? 240 : 355;
   return (
     <g>
       <RevenueOutletTurn
@@ -32,7 +33,24 @@ export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
         x={x}
         y={y}
       />
-      <RevenueCheckedSlot slotId="arrangement.termBoundaryLabel" />
+      <LabelSlots
+        fits={[
+          {
+            slotId: "arrangement.termBoundaryLabel",
+            fieldPath: ["arrangement", "termBoundaryLabel"],
+          },
+        ]}
+        labels={[
+          [
+            input.arrangement.termBoundaryLabel,
+            input.arrangementLayout === "stacked" ? 640 : 480,
+            y + 10,
+            input.arrangementLayout === "stacked" ? 260 : 420,
+            14,
+            4,
+          ],
+        ]}
+      />
     </g>
   );
 }
