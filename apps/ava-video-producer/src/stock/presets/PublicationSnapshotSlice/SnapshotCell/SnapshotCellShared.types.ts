@@ -3,7 +3,6 @@ import type { getSnapshotCellFromFrame } from "../getSnapshotCellFromFrame";
 export type CellFrameProps = Readonly<{
   scene: ReturnType<typeof getSnapshotCellFromFrame>;
   snapshot: boolean;
-  frame: number;
-  diagonal: number;
+  strokeWidth: number;
   accent: string;
 }>;

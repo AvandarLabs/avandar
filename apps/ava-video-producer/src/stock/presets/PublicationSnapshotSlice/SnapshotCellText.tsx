@@ -1,6 +1,7 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SnapshotCheckedText } from "./SnapshotCheckedText";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { getSnapshotCellFromFrame } from "./getSnapshotCellFromFrame";
 import type { ReactNode } from "react";
 
@@ -8,12 +9,16 @@ type Props = {
   scene: ReturnType<typeof getSnapshotCellFromFrame>;
   frame: number;
   slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+  strokeWidth: number;
 };
 /** Live edits receive their own visible write cue; snapshots keep old text. */
 export function SnapshotCellText({
   scene,
   frame,
   slotId,
+  fieldPath,
+  strokeWidth,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -29,9 +34,12 @@ export function SnapshotCellText({
             : 1
         }
       >
-        <g>
-          <SnapshotCheckedText slotId={slotId} y={scene.y + 23} />
-        </g>
+        <LabelSlots
+          fits={_createCellLabelFits(slotId, fieldPath, scene, strokeWidth)}
+          labels={[
+            [scene.value, scene.x + 8, scene.y + 23, scene.width - 16, 12, 4],
+          ]}
+        />
       </g>
       {scene.isEdited ? (
         <SketchedShape
@@ -46,4 +54,26 @@ export function SnapshotCellText({
       ) : undefined}
     </g>
   );
+}
+
+function _createCellLabelFits(
+  slotId: string,
+  fieldPath: ReadonlyArray<string | number>,
+  scene: Props["scene"],
+  strokeWidth: number,
+): TextFitHint[] {
+  return [
+    {
+      slotId,
+      fieldPath,
+      container: {
+        left: scene.x,
+        top: scene.y,
+        width: scene.width,
+        height: 72,
+        radius: 0,
+        stroke: strokeWidth / 2,
+      },
+    },
+  ];
 }

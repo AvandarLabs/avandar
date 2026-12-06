@@ -1,4 +1,3 @@
-import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { type CellFrameProps as Props } from "./SnapshotCellShared.types";
@@ -10,13 +9,10 @@ import type { ReactNode } from "react";
 export function SnapshotCellFrame({
   scene,
   snapshot,
-  frame,
-  diagonal,
+  strokeWidth,
   accent,
 }: Props): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const identity = `${scene.row.id}:${scene.column.id}`;
   return (
     <StockRect
@@ -31,19 +27,7 @@ export function SnapshotCellFrame({
       height={72}
       fill={tokens.color.surface}
       stroke={scene.selected ? accent : tokens.color.line}
-      strokeWidth={scales.stroke(
-        scene.selected
-          ? Motion.mix({
-              t: motion.ramp(
-                frame,
-                13 + diagonal * motion.stagger.list,
-                motion.scale(22),
-              ),
-              from: tokens.stroke.hairline,
-              to: tokens.stroke.default,
-            })
-          : tokens.stroke.hairline,
-      )}
+      strokeWidth={strokeWidth}
     />
   );
 }
