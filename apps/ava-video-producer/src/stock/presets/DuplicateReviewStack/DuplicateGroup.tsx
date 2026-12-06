@@ -14,8 +14,13 @@ type Props = {
 };
 
 /** An unresolved bracket stays open. Retained groups preserve every ID tab. */
-export function DuplicateGroup(props: Readonly<Props>): ReactNode {
-  const { frame, input, group, groupIndex, accent } = props;
+export function DuplicateGroup({
+  frame,
+  input,
+  group,
+  groupIndex,
+  accent,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { x, y, isPair, progress, records } =
     getDuplicateGroupLayoutFromGroupAndFrame({
@@ -31,7 +36,6 @@ export function DuplicateGroup(props: Readonly<Props>): ReactNode {
         frame={frame}
         input={input}
         group={group}
-        groupIndex={groupIndex}
         x={x}
         y={y}
         isPair={isPair}

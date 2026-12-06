@@ -1,55 +1,51 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DuplicateCandidateId } from "./DuplicateCandidateId";
-import { useDuplicateCandidateSlots } from "./useDuplicateCandidateSlots";
+import { CandidateLiteral } from "./CandidateLiteral";
 import type { Input } from "./DuplicateReviewStack.schema";
 import type { getDuplicateCardLayoutFromGroupAndFrame } from "./getDuplicateCardLayoutFromGroupAndFrame";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  groupIndex: number;
   record: Input["groups"][number]["records"][number];
-  recordIndex: number;
   layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
   accent: string;
+  groupIndex: number;
+  index: number;
+  radius: number;
 };
 /** Candidate text keeps its fixed slots while the owning card moves. */
 export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
-  const { input, groupIndex, record, recordIndex, layout, accent } = props;
+  const { input, record, layout, accent, groupIndex, index, radius } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { x, y, width, isRetained } = layout;
-  const { labelSlot, valueSlot } = useDuplicateCandidateSlots({
-    groupIndex,
-    recordIndex,
-    x,
-    y,
-    width,
-  });
+  const card = _getCandidateCard(x, y, width, layout.height, radius);
   return (
     <g>
       <FitText
-        slotContext={labelSlot}
+        fit={_getCandidateLabelFit(groupIndex, index, card)}
         text={record.label}
         x={x + 4}
         y={y + 18}
-        width={labelSlot.width}
+        width={width - 8}
         fontSize={14}
         maxLines={3}
         breakLongWords
         normalizeWhitespace
       />
-      <LiteralDataText
-        slotContext={valueSlot}
+      <CandidateLiteral
+        slotId={`groups.${groupIndex}.records.${index}.comparisonValue`}
+        fieldPath={["groups", groupIndex, "records", index, "comparisonValue"]}
+        container={card}
         value={record.comparisonValue}
         x={x + 3}
         y={y + 76}
       />
       {input.showRecordIds ? (
-        <DuplicateCandidateId
-          groupIndex={groupIndex}
-          recordIndex={recordIndex}
+        <CandidateLiteral
+          slotId={`groups.${groupIndex}.records.${index}.id`}
+          fieldPath={["groups", groupIndex, "records", index, "id"]}
+          container={card}
           value={record.id}
           x={x + 12}
           y={y + 100}
@@ -58,4 +54,33 @@ export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
+}
+
+function _getCandidateCard(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  return {
+    left,
+    top,
+    width,
+    height,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getCandidateLabelFit(
+  groupIndex: number,
+  index: number,
+  card: ReturnType<typeof _getCandidateCard>,
+) {
+  return {
+    slotId: `groups.${groupIndex}.records.${index}.label`,
+    fieldPath: ["groups", groupIndex, "records", index, "label"],
+    container: card,
+  };
 }
