@@ -22,7 +22,7 @@ Format the final line from their output and the selected comparison:
 - npm: `→ Run: npm run diff-review -- <args>`
 - npm without args: `→ Run: npm run diff-review`
 - No package script, including `NO_PACKAGE_JSON`:
-  `→ Run: sh <skill-dir>/scripts/dif/run.sh <args>`
+  `→ Run: sh apps/difit-wrapper/run.sh <args>`
 
 If a live session for the current branch has `comparison_update_url`, notify it
 before reporting the run command. Prefer the matching comparison or the sole
