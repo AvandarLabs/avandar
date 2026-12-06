@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
+  index: number;
   person: Input["people"][number];
-  personIndex: number;
   waitingOpacity: number;
   accent: string;
 };
@@ -15,8 +15,8 @@ type Props = {
 /** A role owns its seat independently of the authored array order. */
 export function ConversationPerson({
   frame,
+  index,
   person,
-  personIndex,
   waitingOpacity,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -43,7 +43,7 @@ export function ConversationPerson({
   return (
     <ConversationParticipant
       person={person}
-      personIndex={personIndex}
+      index={index}
       waitingOpacity={waitingOpacity}
       accent={accent}
       tokens={tokens}

@@ -1,5 +1,5 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { PrivateCaseCheckedLabel } from "../PrivateCaseCheckedLabel";
+import { ConversationPersonLabel } from "./ConversationPersonLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
@@ -13,10 +13,10 @@ type ParentProps = {
 
 type Props = {
   person: Readonly<ParentProps>["person"];
-  personIndex: number;
   waitingOpacity: Readonly<ParentProps>["waitingOpacity"];
   accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  index: number;
   isSupporter: boolean;
   travel: number;
   x: number;
@@ -24,7 +24,7 @@ type Props = {
   posture: Parameters<typeof PersonGlyph>[0]["posture"];
 };
 
-/** Renders the conversation person in authored paint order. */
+/** Renders the conversation person person in authored paint order. */
 export function ConversationParticipant(options: Readonly<Props>): ReactNode {
   return (
     <g
@@ -50,13 +50,7 @@ export function ConversationParticipant(options: Readonly<Props>): ReactNode {
         r={0}
         fill="none"
       />
-      <g>
-        <PrivateCaseCheckedLabel
-          slotId={`people.${options.personIndex}.label`}
-          text={options.person.label}
-          x={options.isSupporter ? options.x - 105 : undefined}
-        />
-      </g>
+      <ConversationPersonLabel {...options} />
     </g>
   );
 }

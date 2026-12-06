@@ -1,7 +1,7 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PrivateCaseCheckedLabel } from "./PrivateCaseCheckedLabel";
 import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 /** Inputs for WaitingSpace. */
@@ -31,16 +31,34 @@ export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
         stroke={tokens.color.inactive}
         strokeWidth={scales.stroke(tokens.stroke.heavy)}
       />
-      <g>
-        <PrivateCaseCheckedLabel
-          slotId="roomLabels.waiting"
-          text={input.roomLabels.waiting}
-        />
-        <PrivateCaseCheckedLabel
-          slotId="copy.acknowledgement"
-          text={input.copy.acknowledgement}
-        />
-      </g>
+      <LabelSlots
+        fits={_getWaitingFits(scales.corner(20))}
+        labels={[
+          [input.roomLabels.waiting, 670, 173, 222, 14, 3],
+          [input.copy.acknowledgement, 650, 88, 262, 14, 4],
+        ]}
+      />
     </g>
   );
+}
+
+function _getWaitingFits(radius: number) {
+  return [
+    {
+      slotId: "roomLabels.waiting",
+      fieldPath: ["roomLabels", "waiting"],
+      container: {
+        left: 650,
+        top: 150,
+        width: 262,
+        height: 380,
+        radius: radius,
+        stroke: 0.5,
+      },
+    },
+    {
+      slotId: "copy.acknowledgement",
+      fieldPath: ["copy", "acknowledgement"],
+    },
+  ];
 }
