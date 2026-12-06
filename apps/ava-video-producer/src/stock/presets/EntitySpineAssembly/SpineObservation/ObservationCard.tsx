@@ -1,28 +1,25 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SpineLiteral } from "../SpineLiteral";
 import { type Props as SpineObservationSharedProps } from "./SpineObservationShared.types";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
   observation: SpineObservationSharedProps["observation"];
-  originalIndex: number;
   y: number;
+  index: number;
+  card: TextFitContainer;
 };
 
 /** The observation's card with its own ID over the entity it names. */
 export function ObservationCard({
   observation,
-  originalIndex,
   y,
+  index,
+  card,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const idSlot = useStockRawTextSlot(`observations.${originalIndex}.id`);
-  const entityIdSlot = useStockRawTextSlot(
-    `observations.${originalIndex}.entityId`,
-  );
   return (
     <>
       <StockRect
@@ -30,18 +27,22 @@ export function ObservationCard({
         y={y}
         width={340}
         height={54}
-        rx={scales.corner(tokens.corner.chip)}
+        rx={card.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <LiteralDataText
-        slotContext={idSlot}
+      <SpineLiteral
+        slotId={`observations.${index}.id`}
+        fieldPath={["observations", index, "id"]}
+        container={card}
         value={observation.id}
         x={60}
         y={y + 14}
       />
-      <LiteralDataText
-        slotContext={entityIdSlot}
+      <SpineLiteral
+        slotId={`observations.${index}.entityId`}
+        fieldPath={["observations", index, "entityId"]}
+        container={card}
         value={observation.entityId}
         x={60}
         y={y + 32}
