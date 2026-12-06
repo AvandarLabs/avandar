@@ -62,41 +62,41 @@ def _detect_help_topic(raw_args: list[str]) -> tuple[str, ...] | None:
     return tuple(topic)
 
 
-def _register_threads_subparser(sub: argparse._SubParsersAction[Any]) -> None:
-    p_threads = sub.add_parser("threads", add_help=False)
-    t_sub = p_threads.add_subparsers(dest="action")
-    t_list = t_sub.add_parser("list", add_help=False)
-    t_list.add_argument("--open-human", action="store_true")
-    t_list.add_argument("--file", dest="file_path", default=None)
-    t_list.add_argument("--category", choices=["comment", "finding", "explainer"], default=None)
+def _register_threads_subparser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    threads_parser = subparsers.add_parser("threads", add_help=False)
+    threads_subparsers = threads_parser.add_subparsers(dest="action")
+    list_parser = threads_subparsers.add_parser("list", add_help=False)
+    list_parser.add_argument("--open-human", action="store_true")
+    list_parser.add_argument("--file", dest="file_path", default=None)
+    list_parser.add_argument("--category", choices=["comment", "finding", "explainer"], default=None)
 
-    t_create = t_sub.add_parser("create", add_help=False)
-    t_create.add_argument("--input", dest="input_path", default=None)
+    create_parser = threads_subparsers.add_parser("create", add_help=False)
+    create_parser.add_argument("--input", dest="input_path", default=None)
 
-    t_reply = t_sub.add_parser("reply", add_help=False)
-    t_reply.add_argument("thread_id")
-    t_reply.add_argument("--author", required=True)
-    t_reply.add_argument("--role", required=True, choices=["human", "agent"])
-    body_group = t_reply.add_mutually_exclusive_group(required=True)
+    reply_parser = threads_subparsers.add_parser("reply", add_help=False)
+    reply_parser.add_argument("thread_id")
+    reply_parser.add_argument("--author", required=True)
+    reply_parser.add_argument("--role", required=True, choices=["human", "agent"])
+    body_group = reply_parser.add_mutually_exclusive_group(required=True)
     body_group.add_argument("--body", default=None)
     body_group.add_argument("--stdin", action="store_true")
-    t_reply.add_argument("--message-id", default=None)
+    reply_parser.add_argument("--message-id", default=None)
 
-    t_state = t_sub.add_parser("set-state", add_help=False)
-    t_state.add_argument("thread_id")
-    t_state.add_argument("state", choices=["open", "resolved"])
+    set_state_parser = threads_subparsers.add_parser("set-state", add_help=False)
+    set_state_parser.add_argument("thread_id")
+    set_state_parser.add_argument("state", choices=["open", "resolved"])
 
 
-def _register_viewed_subparser(sub: argparse._SubParsersAction[Any]) -> None:
-    p_viewed = sub.add_parser("viewed", add_help=False)
-    v_sub = p_viewed.add_subparsers(dest="action")
-    v_sub.add_parser("list", add_help=False)
-    v_set = v_sub.add_parser("set", add_help=False)
-    v_set.add_argument("path")
-    v_set.add_argument("state", choices=["VIEWED", "UNVIEWED", "DISMISSED"])
-    v_set.add_argument("--source", default="local", choices=["local", "github"])
-    v_set.add_argument("--content-hash", default=None)
-    v_sub.add_parser("refresh", add_help=False)
+def _register_viewed_subparser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    viewed_parser = subparsers.add_parser("viewed", add_help=False)
+    viewed_subparsers = viewed_parser.add_subparsers(dest="action")
+    viewed_subparsers.add_parser("list", add_help=False)
+    set_parser = viewed_subparsers.add_parser("set", add_help=False)
+    set_parser.add_argument("path")
+    set_parser.add_argument("state", choices=["VIEWED", "UNVIEWED", "DISMISSED"])
+    set_parser.add_argument("--source", default="local", choices=["local", "github"])
+    set_parser.add_argument("--content-hash", default=None)
+    viewed_subparsers.add_parser("refresh", add_help=False)
 
 
 def _build_parser() -> _SilentArgumentParser:
@@ -104,26 +104,26 @@ def _build_parser() -> _SilentArgumentParser:
     parser.add_argument("--repo", default=None)
     parser.add_argument("--dir", dest="review_dir", default=None)
     parser.add_argument("--comparison", default=None)
-    sub = parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command")
 
-    p_resolve = sub.add_parser("resolve-dir", add_help=False)
-    p_resolve.add_argument("--raw", action="store_true")
+    resolve_parser = subparsers.add_parser("resolve-dir", add_help=False)
+    resolve_parser.add_argument("--raw", action="store_true")
 
-    p_val = sub.add_parser("validate", add_help=False)
-    p_val.add_argument("kind", choices=["threads", "viewed", "guide"])
-    p_val.add_argument("path")
+    validate_parser = subparsers.add_parser("validate", add_help=False)
+    validate_parser.add_argument("kind", choices=["threads", "viewed", "guide"])
+    validate_parser.add_argument("path")
 
-    _register_threads_subparser(sub)
-    _register_viewed_subparser(sub)
+    _register_threads_subparser(subparsers)
+    _register_viewed_subparser(subparsers)
 
-    p_guide = sub.add_parser("guide", add_help=False)
-    g_sub = p_guide.add_subparsers(dest="action")
-    g_cov = g_sub.add_parser("check-coverage", add_help=False)
-    g_cov.add_argument("guide_path")
+    guide_parser = subparsers.add_parser("guide", add_help=False)
+    guide_subparsers = guide_parser.add_subparsers(dest="action")
+    coverage_parser = guide_subparsers.add_parser("check-coverage", add_help=False)
+    coverage_parser.add_argument("guide_path")
 
-    p_clean = sub.add_parser("cleanup", add_help=False)
-    p_clean.add_argument("--apply", action="store_true")
-    p_clean.add_argument("--include-detached", action="store_true")
+    cleanup_parser = subparsers.add_parser("cleanup", add_help=False)
+    cleanup_parser.add_argument("--apply", action="store_true")
+    cleanup_parser.add_argument("--include-detached", action="store_true")
     return parser
 
 

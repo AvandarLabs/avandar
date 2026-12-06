@@ -95,7 +95,7 @@ def is_safe_repo_path(path_text: str) -> bool:
 def _is_valid_remote_segment(segment: str) -> bool:
     if segment in ("", ".", "..") or "/" in segment or "\\" in segment:
         return False
-    return all(33 <= ord(ch) <= 126 for ch in segment)
+    return all(33 <= ord(character) <= 126 for character in segment)
 
 
 def parse_origin_owner_repo(origin_url: str) -> tuple[str, str] | None:

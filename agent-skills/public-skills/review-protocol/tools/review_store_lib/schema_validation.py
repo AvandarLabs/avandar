@@ -194,8 +194,8 @@ def _validate_thread(
     if not isinstance(messages, list) or not messages:
         errors.append(f"{where}.messages: must be a non-empty array")
         return
-    for msg_index, message in enumerate(messages):
-        _validate_message(message, f"{where}.messages[{msg_index}]", seen_message_ids, errors)
+    for message_index, message in enumerate(messages):
+        _validate_message(message, f"{where}.messages[{message_index}]", seen_message_ids, errors)
 
 
 def validate_threads_document(data: Any) -> list[str]:
@@ -261,21 +261,21 @@ def validate_viewed_document(data: Any) -> list[str]:
 
 
 def _validate_guide_file(
-    entry: Any, f_where: str, seen_file_paths: set[str], errors: list[str]
+    entry: Any, file_location: str, seen_file_paths: set[str], errors: list[str]
 ) -> None:
     if not isinstance(entry, dict):
-        errors.append(f"{f_where}: must be an object")
+        errors.append(f"{file_location}: must be an object")
         return
-    _check_allowed_keys(entry, frozenset({"path", "tag"}), f_where, errors)
+    _check_allowed_keys(entry, frozenset({"path", "tag"}), file_location, errors)
     file_path = entry.get("path")
     if not is_safe_repo_path(file_path):
-        errors.append(f"{f_where}.path: must be a safe repo-relative path")
+        errors.append(f"{file_location}.path: must be a safe repo-relative path")
     elif file_path in seen_file_paths:
-        errors.append(f"{f_where}.path: duplicate file path '{file_path}'")
+        errors.append(f"{file_location}.path: duplicate file path '{file_path}'")
     else:
         seen_file_paths.add(file_path)
     if not isinstance(entry.get("tag"), str):
-        errors.append(f"{f_where}.tag: must be a string")
+        errors.append(f"{file_location}.tag: must be a string")
 
 
 def _validate_guide_group(

@@ -51,10 +51,10 @@ def ensure_secure_dir(directory: Path) -> None:
     os.chmod(directory, 0o700)
 
 
-def _write_all(fd: int, payload: bytes) -> None:
+def _write_all(file_descriptor: int, payload: bytes) -> None:
     view = memoryview(payload)
     while view:
-        written = os.write(fd, view)
+        written = os.write(file_descriptor, view)
         view = view[written:]
 
 
@@ -62,17 +62,17 @@ def _try_create_lock(lock_path: Path) -> bool:
     ensure_secure_dir(lock_path.parent)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     try:
-        fd = os.open(lock_path, flags, 0o600)
+        file_descriptor = os.open(lock_path, flags, 0o600)
     except OSError as exc:
         if exc.errno == errno.EEXIST:
             return False
         raise StorageError(f"could not create lock {lock_path}: {exc}") from exc
     payload = (json.dumps({"pid": os.getpid(), "createdAt": utc_now_iso8601()}) + "\n").encode("utf-8")
     try:
-        _write_all(fd, payload)
-        os.fsync(fd)
+        _write_all(file_descriptor, payload)
+        os.fsync(file_descriptor)
     finally:
-        os.close(fd)
+        os.close(file_descriptor)
     return True
 
 
@@ -154,15 +154,15 @@ def atomic_write_json(target_path: Path, data: dict[str, Any]) -> None:
     encoded = (json.dumps(data, indent=2) + "\n").encode("utf-8")
     nonce = secrets.token_hex(6)
     tmp_path = target_path.with_name(f".{target_path.name}.{os.getpid()}.{nonce}.tmp")
-    fd = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    file_descriptor = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     try:
-        _write_all(fd, encoded)
-        os.fsync(fd)
+        _write_all(file_descriptor, encoded)
+        os.fsync(file_descriptor)
     except Exception:
-        os.close(fd)
+        os.close(file_descriptor)
         tmp_path.unlink(missing_ok=True)
         raise
-    os.close(fd)
+    os.close(file_descriptor)
     os.replace(tmp_path, target_path)
     _fsync_parent_dir(target_path.parent)
 

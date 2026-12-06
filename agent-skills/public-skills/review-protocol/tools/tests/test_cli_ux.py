@@ -46,7 +46,7 @@ class TestCliHelpAndOutput(unittest.TestCase):
         )
 
     def test_root_and_subcommand_help_work_outside_git_repo_with_no_side_effects(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as temp_dir:
             for help_args in (
                 ["--help"],
                 ["-h"],
@@ -64,24 +64,24 @@ class TestCliHelpAndOutput(unittest.TestCase):
                 ["cleanup", "--help"],
             ):
                 with self.subTest(args=help_args):
-                    proc = self._run_cli(help_args, cwd=Path(tmp))
-                    self.assertEqual(proc.returncode, 0, proc.stderr)
-                    self.assertIn("Usage:", proc.stdout)
-                    self.assertIn("Examples:", proc.stdout)
-                    self.assertEqual(proc.stderr, "")
+                    completed = self._run_cli(help_args, cwd=Path(temp_dir))
+                    self.assertEqual(completed.returncode, 0, completed.stderr)
+                    self.assertIn("Usage:", completed.stdout)
+                    self.assertIn("Examples:", completed.stdout)
+                    self.assertEqual(completed.stderr, "")
 
     def test_unattended_bare_invocation_fails_with_indented_recovery_hint(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            proc = self._run_cli([], cwd=Path(tmp))
-            self.assertEqual(proc.returncode, 2)
-            self.assertEqual(proc.stdout, "")
-            self.assertIn("❌", proc.stderr)
-            self.assertIn("\n  ⚠️", proc.stderr)
-            self.assertIn("Usage:", proc.stderr)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            completed = self._run_cli([], cwd=Path(temp_dir))
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(completed.stdout, "")
+            self.assertIn("❌", completed.stderr)
+            self.assertIn("\n  ⚠️", completed.stderr)
+            self.assertIn("Usage:", completed.stderr)
 
-    def test_end_to_end_json_stdout_and_stderr_progress(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            review_dir = Path(tmp) / "review"
+    def test_threads_create_and_list_emit_pure_json_stdout_and_plain_stderr(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            review_dir = Path(temp_dir) / "review"
             payload = json.dumps(
                 {
                     "anchor": {"kind": "file", "file": "src/app.ts"},
@@ -106,7 +106,7 @@ class TestCliHelpAndOutput(unittest.TestCase):
 class TestWizardNavigation(unittest.TestCase):
     """Verify j/k/arrows/g/G wrapping, bold-green cursor, and Esc cancellation."""
 
-    def test_menu_navigation_and_selection(self) -> None:
+    def test_choice_menu_wraps_navigation_highlights_selection_and_returns_choice(self) -> None:
         keys = iter(["j", "j", "j", "g", "G", "k", "\r"])
         buffer = io.StringIO()
         theme = cli_theme.Theme(is_color_enabled=True)

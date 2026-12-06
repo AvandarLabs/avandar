@@ -26,20 +26,20 @@ def open_controlling_tty() -> tuple[TextIO, TextIO, Callable[[], None]] | None:
 
 def read_terminal_key(reader: TextIO) -> str:
     """Read a single keypress or arrow escape sequence from a TTY in raw mode."""
-    fd = reader.fileno()
-    old_settings = termios.tcgetattr(fd)
+    file_descriptor = reader.fileno()
+    old_settings = termios.tcgetattr(file_descriptor)
     try:
-        tty.setraw(fd)
-        first = os.read(fd, 1).decode("utf-8", errors="ignore")
+        tty.setraw(file_descriptor)
+        first = os.read(file_descriptor, 1).decode("utf-8", errors="ignore")
         if first != "\x1b":
             return first
-        second = os.read(fd, 1).decode("utf-8", errors="ignore")
+        second = os.read(file_descriptor, 1).decode("utf-8", errors="ignore")
         if second == "[":
-            third = os.read(fd, 1).decode("utf-8", errors="ignore")
+            third = os.read(file_descriptor, 1).decode("utf-8", errors="ignore")
             return f"\x1b[{third}"
         return first
     finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        termios.tcsetattr(file_descriptor, termios.TCSADRAIN, old_settings)
 
 
 def run_choice_menu(
@@ -54,14 +54,14 @@ def run_choice_menu(
     if not options:
         return None
     index = 0
-    count = len(options)
+    num_options = len(options)
     while True:
         writer.write(f"\n{theme.heading(title)} {theme.muted('(j/k or arrows, g/G, Enter, Esc)')}\n")
-        for row_idx, (opt_id, label) in enumerate(options):
+        for row_idx, (option_id, label) in enumerate(options):
             if row_idx == index:
-                writer.write(f"  {theme.selected(f'> {label} [{opt_id}]')}\n")
+                writer.write(f"  {theme.selected(f'> {label} [{option_id}]')}\n")
             else:
-                writer.write(f"    {label} {theme.muted(f'[{opt_id}]')}\n")
+                writer.write(f"    {label} {theme.muted(f'[{option_id}]')}\n")
         writer.flush()
         key = read_key()
         if key in ("\r", "\n"):
@@ -69,14 +69,14 @@ def run_choice_menu(
         if key in ("\x1b", "\x03", "q"):
             return None
         if key in ("j", "\x1b[B"):
-            index = (index + 1) % count
+            index = (index + 1) % num_options
         elif key in ("k", "\x1b[A"):
-            index = (index - 1) % count
+            index = (index - 1) % num_options
         elif key == "g":
             index = 0
         elif key == "G":
-            index = count - 1
-        elif key.isdigit() and 1 <= int(key) <= count:
+            index = num_options - 1
+        elif key.isdigit() and 1 <= int(key) <= num_options:
             index = int(key) - 1
 
 

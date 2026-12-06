@@ -21,30 +21,39 @@ class Theme:
         return f"\x1b[{code}m{text}\x1b[0m"
 
     def heading(self, text: str) -> str:
+        """Style text as a section heading."""
         return self._wrap("1;36", text)
 
     def accent(self, text: str) -> str:
+        """Style text with bright white emphasis."""
         return self._wrap("1;37", text)
 
     def value(self, text: str) -> str:
+        """Style text as an emphasized value."""
         return self._wrap("36", text)
 
     def muted(self, text: str) -> str:
+        """Style text as dim secondary output."""
         return self._wrap("2", text)
 
     def success(self, text: str) -> str:
+        """Style text as a green success message."""
         return self._wrap("1;32", text)
 
     def warning(self, text: str) -> str:
+        """Style text as a yellow warning message."""
         return self._wrap("1;33", text)
 
     def error(self, text: str) -> str:
+        """Style text as a red error message."""
         return self._wrap("1;31", text)
 
     def prompt(self, text: str) -> str:
+        """Style text as an interactive prompt label."""
         return self._wrap("1;32", text)
 
     def selected(self, text: str) -> str:
+        """Style text as the active interactive menu selection."""
         return self._wrap("1;32", text)
 
 

@@ -26,7 +26,7 @@ class TestAddressingConformance(unittest.TestCase):
             (FIXTURES_DIR / "paths.json").read_text(encoding="utf-8")
         )
 
-    def test_slugify_vectors(self) -> None:
+    def test_slugify_matches_conformance_vectors(self) -> None:
         for case in self.vectors["slugifyCases"]:
             with self.subTest(input=case["input"]):
                 actual = addressing.slugify(
@@ -34,14 +34,14 @@ class TestAddressingConformance(unittest.TestCase):
                 )
                 self.assertEqual(actual, case["expected"])
 
-    def test_origin_url_vectors(self) -> None:
+    def test_parse_origin_owner_repo_matches_conformance_vectors(self) -> None:
         for case in self.vectors["originUrlCases"]:
             with self.subTest(url=case["url"]):
                 parsed = addressing.parse_origin_owner_repo(case["url"])
                 expected = tuple(case["expected"]) if case["expected"] else None
                 self.assertEqual(parsed, expected)
 
-    def test_review_path_vectors(self) -> None:
+    def test_create_review_paths_matches_conformance_vectors(self) -> None:
         for case in self.vectors["reviewPathCases"]:
             with self.subTest(name=case["name"]):
                 resolved = addressing.create_review_paths_from_inputs(
@@ -59,7 +59,7 @@ class TestAddressingConformance(unittest.TestCase):
                 self.assertEqual(resolved.pdf_name, case["expectedPdfName"])
                 self.assertEqual(str(resolved.review_dir), case["expectedReviewDir"])
 
-    def test_safe_repo_path_validation(self) -> None:
+    def test_is_safe_repo_path_accepts_valid_and_rejects_unsafe_paths(self) -> None:
         for good in ("src/a.ts", ".github/workflows/ci.yml", ".gitignore", "a/b.gitkeep"):
             self.assertTrue(addressing.is_safe_repo_path(good), good)
         for bad in (
@@ -84,9 +84,9 @@ class TestGitResolution(unittest.TestCase):
     """Verify Git repo, default base branch, and worktree common-dir sharing."""
 
     def test_local_repo_and_linked_worktree_share_repo_key(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            main_repo = tmp_path / "plain-project"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            main_repo = temp_path / "plain-project"
             main_repo.mkdir()
             subprocess.run(["git", "init", "-b", "develop"], cwd=main_repo, check=True, capture_output=True)
             subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=main_repo, check=True)
@@ -94,22 +94,22 @@ class TestGitResolution(unittest.TestCase):
             (main_repo / "README.md").write_text("hi\n", encoding="utf-8")
             subprocess.run(["git", "add", "README.md"], cwd=main_repo, check=True)
             subprocess.run(["git", "commit", "-m", "init"], cwd=main_repo, check=True, capture_output=True)
-            wt_dir = tmp_path / "wt-feature"
+            worktree_dir = temp_path / "wt-feature"
             subprocess.run(
-                ["git", "worktree", "add", "-b", "feat/demo", str(wt_dir)],
+                ["git", "worktree", "add", "-b", "feat/demo", str(worktree_dir)],
                 cwd=main_repo,
                 check=True,
                 capture_output=True,
             )
 
-            env = {"XDG_STATE_HOME": str(tmp_path / "state"), "HOME": str(tmp_path / "home")}
+            env = {"XDG_STATE_HOME": str(temp_path / "state"), "HOME": str(temp_path / "home")}
             main_paths = addressing.resolve_review_paths_from_git(main_repo, None, env)
-            wt_paths = addressing.resolve_review_paths_from_git(wt_dir, None, env)
+            worktree_paths = addressing.resolve_review_paths_from_git(worktree_dir, None, env)
 
-            self.assertEqual(main_paths.repo_key, wt_paths.repo_key)
+            self.assertEqual(main_paths.repo_key, worktree_paths.repo_key)
             self.assertTrue(main_paths.repo_key.startswith("_local/plain-project-"))
-            self.assertEqual(wt_paths.comparison, "develop")
-            self.assertEqual(wt_paths.branch, "feat/demo")
+            self.assertEqual(worktree_paths.comparison, "develop")
+            self.assertEqual(worktree_paths.branch, "feat/demo")
 
 
 if __name__ == "__main__":

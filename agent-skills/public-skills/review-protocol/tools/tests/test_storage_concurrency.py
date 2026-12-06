@@ -19,9 +19,9 @@ if str(TOOLS_DIR) not in sys.path:
 from review_store_lib import schema_validation, storage  # noqa: E402
 
 
-def _append_worker(target_str: str, worker_id: int, count: int) -> None:
+def _append_worker(target_str: str, worker_id: int, num_threads: int) -> None:
     target = Path(target_str)
-    for item_index in range(count):
+    for item_index in range(num_threads):
         def mutate(doc: dict) -> tuple[dict, None]:
             doc["threads"].append(
                 {
@@ -56,18 +56,18 @@ class TestStorageConcurrency(unittest.TestCase):
     """Verify lock exclusivity, stale eviction, atomic replacement, and permissions."""
 
     def test_multiprocess_concurrent_writes_lose_no_records(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "review" / "threads.json"
-            ctx = multiprocessing.get_context("spawn")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / "review" / "threads.json"
+            spawn_context = multiprocessing.get_context("spawn")
             workers = [
-                ctx.Process(target=_append_worker, args=(str(target), idx, 8))
+                spawn_context.Process(target=_append_worker, args=(str(target), idx, 8))
                 for idx in range(4)
             ]
-            for proc in workers:
-                proc.start()
-            for proc in workers:
-                proc.join(timeout=20)
-                self.assertEqual(proc.exitcode, 0)
+            for worker in workers:
+                worker.start()
+            for worker in workers:
+                worker.join(timeout=20)
+                self.assertEqual(worker.exitcode, 0)
 
             payload = json.loads(target.read_text(encoding="utf-8"))
             self.assertEqual(len(payload["threads"]), 32)
@@ -77,23 +77,26 @@ class TestStorageConcurrency(unittest.TestCase):
             self.assertEqual(
                 stat.S_IMODE(target.parent.stat().st_mode), 0o700
             )
-            leftovers = [p for p in target.parent.iterdir() if p.name.endswith(".tmp") or p.name.endswith(".lock")]
+            leftovers = [
+                entry for entry in target.parent.iterdir()
+                if entry.name.endswith(".tmp") or entry.name.endswith(".lock")
+            ]
             self.assertEqual(leftovers, [])
 
     def test_live_lock_times_out_with_holder_pid(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "threads.json"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / "threads.json"
             lock_path = storage.build_lock_path(target)
             lock_path.write_text(json.dumps({"pid": 99999, "createdAt": "2026-12-06T12:00:00Z"}), encoding="utf-8")
 
-            with self.assertRaises(storage.LockTimeoutError) as ctx:
+            with self.assertRaises(storage.LockTimeoutError) as error_context:
                 with storage.acquire_file_lock(lock_path, timeout_seconds=0.15, stale_seconds=30.0):
                     pass
-            self.assertIn("99999", str(ctx.exception))
+            self.assertIn("99999", str(error_context.exception))
 
     def test_stale_lock_older_than_threshold_is_evicted(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "threads.json"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / "threads.json"
             lock_path = storage.build_lock_path(target)
             lock_path.write_text(json.dumps({"pid": 12345, "createdAt": "2026-01-01T00:00:00Z"}), encoding="utf-8")
             old_time = time.time() - 60.0
@@ -104,8 +107,8 @@ class TestStorageConcurrency(unittest.TestCase):
             self.assertFalse(lock_path.exists())
 
     def test_future_version_file_is_refused_without_overwriting(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "threads.json"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / "threads.json"
             original = '{"version": 2, "threads": [], "futureField": "keep"}\n'
             target.write_text(original, encoding="utf-8")
 

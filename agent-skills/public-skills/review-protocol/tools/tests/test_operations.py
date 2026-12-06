@@ -29,9 +29,9 @@ def _init_git_repo(repo_dir: Path) -> None:
 class TestThreadOperations(unittest.TestCase):
     """Test threads create, list, reply, set-state, normalization, and duplicate rejection."""
 
-    def test_thread_lifecycle_and_open_human_filter(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            review_dir = Path(tmp) / "review"
+    def test_thread_create_reply_and_resolve_update_open_human_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            review_dir = Path(temp_dir) / "review"
             created = operations.create_threads(
                 review_dir,
                 [
@@ -57,7 +57,7 @@ class TestThreadOperations(unittest.TestCase):
             self.assertEqual(created[1]["anchor"]["side"], "RIGHT")
 
             open_human = operations.list_threads(review_dir, open_human_only=True)
-            self.assertEqual([t["id"] for t in open_human["threads"]], [created[0]["id"]])
+            self.assertEqual([thread["id"] for thread in open_human["threads"]], [created[0]["id"]])
 
             replied = operations.reply_to_thread(
                 review_dir,
@@ -73,8 +73,8 @@ class TestThreadOperations(unittest.TestCase):
             self.assertEqual(resolved["state"], "resolved")
 
     def test_duplicate_thread_or_message_id_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            review_dir = Path(tmp) / "review"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            review_dir = Path(temp_dir) / "review"
             operations.create_threads(
                 review_dir,
                 {
@@ -113,10 +113,10 @@ class TestThreadOperations(unittest.TestCase):
 class TestViewedGuideAndCleanup(unittest.TestCase):
     """Test viewed set/refresh, guide coverage, and stale-branch cleanup."""
 
-    def test_viewed_set_unmark_and_refresh_auto_dismisses(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            repo_dir = Path(tmp) / "repo"
-            review_dir = Path(tmp) / "review"
+    def test_viewed_refresh_demotes_modified_viewed_files_to_dismissed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo_dir = Path(temp_dir) / "repo"
+            review_dir = Path(temp_dir) / "review"
             repo_dir.mkdir()
             (repo_dir / "a.txt").write_text("v1\n", encoding="utf-8")
             (repo_dir / "b.txt").write_text("keep\n", encoding="utf-8")
@@ -135,8 +135,8 @@ class TestViewedGuideAndCleanup(unittest.TestCase):
             self.assertEqual(state["files"]["b.txt"]["state"], "UNVIEWED")
 
     def test_guide_check_coverage_detects_exact_missing_and_extra(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            repo_dir = Path(tmp) / "repo"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo_dir = Path(temp_dir) / "repo"
             _init_git_repo(repo_dir)
             subprocess.run(["git", "checkout", "-b", "feat/x"], cwd=repo_dir, check=True, capture_output=True)
             (repo_dir / "a.txt").write_text("changed\n", encoding="utf-8")
@@ -144,7 +144,7 @@ class TestViewedGuideAndCleanup(unittest.TestCase):
             subprocess.run(["git", "add", "a.txt", "new.txt"], cwd=repo_dir, check=True)
             subprocess.run(["git", "commit", "-m", "feat"], cwd=repo_dir, check=True, capture_output=True)
 
-            guide_path = Path(tmp) / "guide.json"
+            guide_path = Path(temp_dir) / "guide.json"
             guide_path.write_text(
                 json.dumps(
                     {
@@ -179,11 +179,11 @@ class TestViewedGuideAndCleanup(unittest.TestCase):
             self.assertEqual(bad_report["extra"], ["ghost.txt"])
 
     def test_cleanup_preserves_live_dot_and_detached_dirs_by_default(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            repo_dir = Path(tmp) / "repo"
-            state_home = Path(tmp) / "state"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo_dir = Path(temp_dir) / "repo"
+            state_home = Path(temp_dir) / "state"
             _init_git_repo(repo_dir)
-            env = {"XDG_STATE_HOME": str(state_home), "HOME": str(Path(tmp) / "home")}
+            env = {"XDG_STATE_HOME": str(state_home), "HOME": str(Path(temp_dir) / "home")}
             paths = addressing.resolve_review_paths_from_git(repo_dir, "develop", env)
             repo_bucket = paths.xdg_state_root / paths.repo_key
 

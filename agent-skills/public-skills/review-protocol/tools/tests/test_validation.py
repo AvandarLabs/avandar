@@ -44,9 +44,9 @@ class TestSchemaValidationFixtures(unittest.TestCase):
                     self.assertIn(expected_substring.lower(), joined)
 
     def test_future_version_raises_version_error_on_check_envelope(self) -> None:
-        with self.assertRaises(schema_validation.UnsupportedVersionError) as ctx:
+        with self.assertRaises(schema_validation.UnsupportedVersionError) as error_context:
             schema_validation.check_envelope_version({"version": 2})
-        self.assertIn("version 2", str(ctx.exception))
+        self.assertIn("version 2", str(error_context.exception))
 
     def test_schema_files_have_draft_2020_12_and_closed_objects(self) -> None:
         for kind in ("threads", "viewed", "guide"):
