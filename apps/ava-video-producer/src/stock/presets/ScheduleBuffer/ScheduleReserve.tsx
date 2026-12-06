@@ -33,13 +33,13 @@ export function ScheduleReserve({
       />
       <ReserveHatching x={state.reserveX} width={state.reserveWidth} />
       <ScheduleLabelSlot
+        envelopeTexts={_getReserveTexts(input)}
+        labelField={["scheduleLabels", "reserve"]}
+        valueField={["reserveUnits"]}
         index={input.tasks.length}
-        slotIds={{
-          label: "scheduleLabels.reserve",
-          value: "reserve.remaining",
-          unit: "reserve.unitLabel",
-        }}
+        label={input.scheduleLabels.reserve}
         value={state.remaining}
+        unitLabel={input.unitLabel}
         showValues={input.showValues}
         targetX={state.reserveX + state.reserveWidth / 2}
         color={tokens.color.textMuted}
@@ -47,4 +47,12 @@ export function ScheduleReserve({
       />
     </g>
   );
+}
+
+/** Includes each displayed tenth between the opening and closing reserve. */
+function _getReserveTexts({ reserveUnits, interruption }: Readonly<Input>) {
+  const numTenths = interruption.duration * 10;
+  return Array.from({ length: numTenths + 1 }, (_, index) => {
+    return String((reserveUnits * 10 - index) / 10);
+  });
 }

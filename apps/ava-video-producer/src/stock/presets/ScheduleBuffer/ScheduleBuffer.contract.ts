@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getScheduleBufferTextSlots } from "./getScheduleBufferTextSlots/getScheduleBufferTextSlots";
 import { CONTROLS } from "./ScheduleBuffer.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./ScheduleBuffer.fixtures";
 import { METADATA } from "./ScheduleBuffer.metadata";
@@ -11,7 +9,7 @@ import {
 } from "./ScheduleBuffer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const scheduleBufferContract = {
+export const scheduleBufferContract: StockContract<Input> = {
   id: "schedule-buffer",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -24,10 +22,7 @@ export const scheduleBufferContract = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getScheduleBufferTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: [
     ["tasks", 0, "label"],
     ["tasks", 1, "label"],
@@ -48,4 +43,4 @@ export const scheduleBufferContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};
