@@ -51,11 +51,8 @@ function _getScopeBoundaryBounds(
 }
 
 /** The full-field frame contracts around one explicitly authored question. */
-export function ScopeBoundary({
-  frame,
-  accent,
-  input,
-}: Readonly<Props>): ReactNode {
+export function ScopeBoundary(props: Readonly<Props>): ReactNode {
+  const { frame, accent, input } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -65,16 +62,18 @@ export function ScopeBoundary({
     motion.scale(72),
     motion.travel.easing,
   );
+  const radius = scales.corner(tokens.corner.cell);
+  const strokeWidth = scales.stroke(tokens.stroke.default);
   return (
     <g>
-      <ScopeHeading frame={frame} input={input} accent={accent} id="heading" />
+      <ScopeHeading {...{ frame, input, accent, id: "heading" }} />
       <StockRect
         data-aperture="true"
         {..._getScopeBoundaryBounds(contraction)}
-        rx={scales.corner(tokens.corner.cell)}
+        rx={radius}
         fill="none"
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokeWidth}
         pathLength={DRAW_ON_LENGTH}
         strokeDasharray={DRAW_ON_LENGTH}
         strokeDashoffset={
@@ -82,17 +81,25 @@ export function ScopeBoundary({
         }
       />
       <FocusedQuestion
-        frame={frame}
-        input={input}
-        accent={accent}
-        id="question"
+        {...{ frame, input, accent, id: "question" }}
+        aperture={_getSettledAperture({ radius, strokeWidth })}
       />
-      <OutsideCaption
-        frame={frame}
-        input={input}
-        accent={accent}
-        id="outside"
-      />
+      <OutsideCaption {...{ frame, input, accent, id: "outside" }} />
     </g>
   );
+}
+
+function _getSettledAperture({
+  radius,
+  strokeWidth,
+}: Readonly<{ radius: number; strokeWidth: number }>) {
+  const settled = _getScopeBoundaryBounds(1);
+  return {
+    left: settled.x,
+    top: settled.y,
+    width: settled.width,
+    height: settled.height,
+    radius,
+    stroke: strokeWidth / 2,
+  };
 }

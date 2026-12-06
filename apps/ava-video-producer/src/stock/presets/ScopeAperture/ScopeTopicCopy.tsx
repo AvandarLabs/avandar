@@ -1,24 +1,31 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ScopeCheckedText } from "./ScopeCheckedText";
+import { TopicLabel } from "./TopicLabel";
 import type { Input } from "./ScopeAperture.schema";
 import type { ReactNode } from "react";
 /** Inputs for ScopeTopicCopy. */
-type Props = { topic: Input["topics"][number]; index: number; accent: string };
+type Props = {
+  index: number;
+  offset: { x: number; y: number };
+  topic: Input["topics"][number];
+  accent: string;
+};
 /** A topic label keeps its full authored text clear of the rule stroke. */
 export function ScopeTopicCopy({
   topic,
-  index,
   accent,
+  index,
+  offset,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
-      <ScopeCheckedText
-        slotId={`topics.${index}.label`}
+      <TopicLabel
+        offset={offset}
+        index={index}
+        topic={topic}
         color={topic.included ? accent : tokens.color.textMuted}
-        localOrigin
       />
       <SketchedShape
         shape={{ kind: "path", d: "M-38 -20 H38" }}

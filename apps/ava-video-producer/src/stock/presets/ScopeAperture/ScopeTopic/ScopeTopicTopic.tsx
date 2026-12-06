@@ -15,8 +15,8 @@ type Props = {
   frame: Readonly<ParentProps>["frame"];
   accent: Readonly<ParentProps>["accent"];
   topic: Readonly<ParentProps>["topic"];
-  index: Readonly<ParentProps>["index"];
   showExcluded: Readonly<ParentProps>["showExcluded"];
+  index: number;
   x: number;
   y: number;
   opacity: number;
@@ -38,8 +38,9 @@ export function ScopeTopicTopic(options: Readonly<Props>): ReactNode {
     >
       <ScopeTopicCopy
         topic={options.topic}
-        index={options.index}
         accent={options.accent}
+        index={options.index}
+        offset={{ x: options.x, y: options.y }}
       />
     </g>
   );
