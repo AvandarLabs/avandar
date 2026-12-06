@@ -1,21 +1,21 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  id: string;
-  label: string;
+  column: Input["columns"][number];
   index: number;
+  columnIndex: number;
 };
 
-/** Renders one missing-column dashed box, checked label, and plus mark. */
+/** Paints a missing-column label in its outlined request card. */
 export function MissingCacheColumnCard({
-  id,
-  label,
+  column,
   index,
+  columnIndex,
 }: Readonly<Props>): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "QueryColumnCacheGrowth",
@@ -23,9 +23,8 @@ export function MissingCacheColumnCard({
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const labelSlot = useStockWrappedTextSlot(`missingColumns.${index}.label`);
   return (
-    <g data-missing-column={id}>
+    <g data-missing-column={column.id}>
       <StockRect
         x={60 + index * 168}
         y={191}
@@ -37,8 +36,12 @@ export function MissingCacheColumnCard({
         strokeWidth={scales.stroke(style.missingStrokeWidth)}
       />
       <LabelSlots
-        labels={[[label, 70 + index * 168, 210, 138, 14, 3]]}
-        slotContexts={[labelSlot]}
+        fits={_getMissingColumnFits(
+          index,
+          columnIndex,
+          scales.stroke(style.missingStrokeWidth) / 2,
+        )}
+        labels={[[column.label, 70 + index * 168, 210, 138, 14, 3]]}
       />
       <SketchedShape
         shape={{
@@ -51,4 +54,26 @@ export function MissingCacheColumnCard({
       />
     </g>
   );
+}
+
+function _getMissingColumnFits(
+  index: number,
+  columnIndex: number,
+  stroke: number,
+) {
+  const container = {
+    left: 60 + index * 168,
+    top: 191,
+    width: 158,
+    height: 60,
+    radius: 0,
+    stroke: stroke,
+  };
+  return [
+    {
+      slotId: `missingColumns.${columnIndex}.label`,
+      fieldPath: ["columns", columnIndex, "label"],
+      container,
+    },
+  ];
 }

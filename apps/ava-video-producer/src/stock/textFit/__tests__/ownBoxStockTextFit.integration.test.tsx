@@ -131,6 +131,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "support-request-response": [],
   "term-limited-revenue-share": [],
   "kernel-density-spread": [],
+  "minimum-count-map-suppression": [],
+  "missed-visit-reconnect": ["dense"],
+  "mobile-clinic-relocation": ["boundary-label-0", "boundary-label-1"],
+  "outreach-household-revisits": [],
+  "parcel-setback-inset": [],
+  "population-normalized-map": [],
+  "private-case-conversation": [],
+  "public-works-measurement-check": ["dense"],
+  "pdf-nearest-label-review": [],
+  "predicate-pushdown-boundary": [],
+  "query-column-cache-growth": [],
+  "schema-plan-local-execution": [],
+  "coordinate-quality-triage": ["changed"],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -304,28 +317,20 @@ STRESSED_CLASSIC_PRESETS.forEach((preset) => {
         drawStock.bind(null, request, outerSource, 150),
         stress,
       );
-      assert.equal(
-        report.ok,
-        true,
-        `${stress}: ${JSON.stringify(report.issues)}`,
-      );
+      const diagnostic = `${stress}: ${JSON.stringify(report.issues)}`;
+      assert.equal(report.ok, true, diagnostic);
     });
   });
 });
 test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => {
   const request = createOneBarRequest();
+  const motion = {
+    reveal: { easing: [0.3, 2, 0.6, 2] },
+    travel: { easing: [0.3, 2, 0.6, 2] },
+  };
+  const text = { graphic: { code: { size: "200" } } };
   const outerSource = getSourceWithThemePatch("classic", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            reveal: { easing: [0.3, 2, 0.6, 2] },
-            travel: { easing: [0.3, 2, 0.6, 2] },
-          },
-          text: { graphic: { code: { size: "200" } } },
-        },
-      },
-    },
+    other: { video: { semantic: { motion, text } } },
   });
   const markup = drawStock(request, outerSource, 24);
   const value = markup.match(
@@ -340,19 +345,14 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
 });
 test("curated Bar Race checks value positions between the default sample frames", () => {
   const request = createOneBarRequest();
+  const motion = {
+    easingProfile: "authored",
+    tempo: 1,
+    hero: 4,
+    reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
+  };
   const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            easingProfile: "authored",
-            tempo: 1,
-            hero: 4,
-            reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
-          },
-        },
-      },
-    },
+    other: { video: { semantic: { motion } } },
   });
   assert.throws(
     drawStock.bind(null, request, outerSource, 14),

@@ -1,27 +1,28 @@
 import { Motion } from "../../../../motion";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReviewLiteral } from "../ReviewLiteral";
 import { ReviewTiming } from "../ReviewTiming";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  index: number;
   labelId: string;
+  index: number;
+  container: TextFitContainer;
   distance: number;
   y: number;
   frame: number;
 };
 /** The measured distance, shown while the measure holds. */
 export function DistanceValue({
-  index,
   labelId,
+  index,
+  container,
   distance,
   y,
   frame,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const distanceSlot = useStockRawTextSlot(`labels.${index}.distance`);
   return (
     <g
       data-distance-value={labelId}
@@ -32,8 +33,12 @@ export function DistanceValue({
         easing: motion.reveal.easing,
       })}
     >
-      <LiteralDataText
-        slotContext={distanceSlot}
+      <ReviewLiteral
+        fit={{
+          slotId: `labels.${index}.distance`,
+          fieldPath: ["labels", index],
+          container,
+        }}
         value={`≈ ${distance.toPrecision(3)}`}
         x={582}
         y={y + 78}

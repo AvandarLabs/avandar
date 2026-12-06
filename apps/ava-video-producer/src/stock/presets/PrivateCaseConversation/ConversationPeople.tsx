@@ -22,7 +22,7 @@ export function ConversationPeople({
           <ConversationPerson
             key={person.id}
             person={person}
-            personIndex={index}
+            index={index}
             frame={frame}
             waitingOpacity={opacity}
             accent={accent}

@@ -71,21 +71,23 @@ export function PlannerExchange({
     frame,
     motion,
   });
+  const outboundY = Motion.mix({
+    t: motion.ramp(frame, 43, motion.scale(12), motion.travel.easing),
+    from: 108,
+    to: 340,
+  });
   return (
     <g>
       <PlannerExchangeRoutes accent={accent} tokens={tokens} scales={scales} />
       <g
         data-outbound="true"
-        transform={`translate(${outboundX} ${Motion.mix({
-          t: motion.ramp(frame, 43, motion.scale(12), motion.travel.easing),
-          from: 108,
-          to: 340,
-        })})`}
+        transform={`translate(${outboundX} ${outboundY})`}
       >
         <QuestionAndColumnLabels
           input={input}
           tokens={tokens}
           scales={scales}
+          pose={{ x: outboundX, y: outboundY }}
         />
       </g>
       <PlannerExchangeInbound

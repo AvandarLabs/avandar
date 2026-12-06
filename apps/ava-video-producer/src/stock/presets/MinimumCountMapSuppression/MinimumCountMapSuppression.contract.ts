@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getMinimumCountTextSlots } from "./getMinimumCountTextSlots/getMinimumCountTextSlots";
 import { controls } from "./MinimumCountMapSuppression.controls";
 import { DEFAULT_INPUT, fixtures } from "./MinimumCountMapSuppression.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./MinimumCountMapSuppression.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
-export const minimumCountMapSuppressionContract = {
+export const minimumCountMapSuppressionContract: StockContract<Input> = {
   id: "minimum-count-map-suppression",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,11 +25,8 @@ export const minimumCountMapSuppressionContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getMinimumCountTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};

@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getMobileClinicRelocationTextSlots } from "./getMobileClinicRelocationTextSlots/getMobileClinicRelocationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./MobileClinicRelocation.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./MobileClinicRelocation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const mobileClinicRelocationContract = {
+export const mobileClinicRelocationContract: StockContract<Input> = {
   id: "mobile-clinic-relocation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const mobileClinicRelocationContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getMobileClinicRelocationTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

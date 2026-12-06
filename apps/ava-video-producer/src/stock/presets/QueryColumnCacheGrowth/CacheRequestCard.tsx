@@ -1,7 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
@@ -13,20 +12,15 @@ type Props = {
   accent: string;
 };
 
-/** Renders one authored request card and its optional coverage checkmark. */
-export function CacheRequestCard({
-  request,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+/** Paints the request label within its coverage card. */
+export function CacheRequestCard(props: Readonly<Props>): ReactNode {
+  const { request, index, frame, accent } = props;
   const style = GraphicThemeHooks.useGraphicProps({
     name: "QueryColumnCacheGrowth",
     props: {},
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const labelSlot = useStockWrappedTextSlot(`requests.${index}.label`);
   return (
     <g>
       <StockRect
@@ -40,8 +34,12 @@ export function CacheRequestCard({
         strokeWidth={scales.stroke(style.cardStrokeWidth)}
       />
       <LabelSlots
+        fits={_getRequestFits(
+          index,
+          scales.corner(style.cardRadius),
+          scales.stroke(style.cardStrokeWidth) / 2,
+        )}
         labels={[[request.label, 80 + index * 440, 82, 330, 18, 3]]}
-        slotContexts={[labelSlot]}
       />
       {index === 0 && frame >= 40 ? (
         <SketchedShape
@@ -55,4 +53,22 @@ export function CacheRequestCard({
       ) : undefined}
     </g>
   );
+}
+
+function _getRequestFits(index: number, radius: number, stroke: number) {
+  const container = {
+    left: 60 + index * 440,
+    top: 54,
+    width: 400,
+    height: 124,
+    radius: radius,
+    stroke: stroke,
+  };
+  return [
+    {
+      slotId: `requests.${index}.label`,
+      fieldPath: ["requests", index, "label"],
+      container,
+    },
+  ];
 }

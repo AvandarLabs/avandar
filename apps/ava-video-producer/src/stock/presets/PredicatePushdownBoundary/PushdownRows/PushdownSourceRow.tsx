@@ -41,8 +41,8 @@ export function PushdownSourceRow({
   return (
     <g>
       <PushdownRow
-        slotPrefix={`sourceRows.${index}`}
         row={row}
+        rowIndex={index}
         x={64}
         y={246 + index * 32}
         source

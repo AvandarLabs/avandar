@@ -17,16 +17,12 @@ export function MissingCacheColumns({
   return (
     <g>
       {missingIds.map((id, index) => {
-        const column = input.columns.find(propEq("id", id));
-        if (!column) {
-          return undefined;
-        }
+        const columnIndex = input.columns.findIndex(propEq("id", id));
+        const column = input.columns[columnIndex];
         return (
           <MissingCacheColumnCard
             key={id}
-            id={id}
-            label={column.label}
-            index={index}
+            {...{ column, index, columnIndex }}
           />
         );
       })}

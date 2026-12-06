@@ -4,9 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; completed: Input["visits"]; accent: string };
 
-/**
- * Supplied map centers stay fixed; indexed label rows reserve complete copy.
- */
+/** Shows fixed household centers and the visit events observed so far. */
 export function HouseholdMap({
   input,
   completed,
@@ -18,11 +16,8 @@ export function HouseholdMap({
         return (
           <HouseholdMapItem
             key={household.id}
-            input={input}
-            household={household}
-            index={index}
-            completed={completed}
-            accent={accent}
+            {...{ household, index, completed, accent }}
+            showVisitStamps={input.showVisitStamps}
           />
         );
       })}

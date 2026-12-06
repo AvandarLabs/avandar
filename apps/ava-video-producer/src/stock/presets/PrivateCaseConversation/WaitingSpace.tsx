@@ -1,7 +1,9 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PrivateCaseCheckedLabel } from "./PrivateCaseCheckedLabel";
+import { useConversationRoomFit } from "./useConversationRoomFit";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 /** Inputs for WaitingSpace. */
@@ -10,6 +12,7 @@ type Props = { input: Input; opacity: number };
 export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = useConversationRoomFit("waiting");
   return (
     <g opacity={opacity} data-waiting-inset={input.showWaitingSupporter}>
       <StockRect
@@ -31,16 +34,27 @@ export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
         stroke={tokens.color.inactive}
         strokeWidth={scales.stroke(tokens.stroke.heavy)}
       />
-      <g>
-        <PrivateCaseCheckedLabel
-          slotId="roomLabels.waiting"
-          text={input.roomLabels.waiting}
-        />
-        <PrivateCaseCheckedLabel
-          slotId="copy.acknowledgement"
-          text={input.copy.acknowledgement}
-        />
-      </g>
+      <LabelSlots
+        fits={_getWaitingFits(container)}
+        labels={[
+          [input.roomLabels.waiting, 670, 173, 222, 14, 3],
+          [input.copy.acknowledgement, 650, 88, 262, 14, 4],
+        ]}
+      />
     </g>
   );
+}
+
+function _getWaitingFits(container: TextFitContainer | undefined) {
+  return [
+    {
+      slotId: "roomLabels.waiting",
+      fieldPath: ["roomLabels", "waiting"],
+      container,
+    },
+    {
+      slotId: "copy.acknowledgement",
+      fieldPath: ["copy", "acknowledgement"],
+    },
+  ];
 }
