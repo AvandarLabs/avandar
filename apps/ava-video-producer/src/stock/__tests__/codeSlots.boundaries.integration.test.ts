@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import legacyTextBudgets from "../../../tests/fixtures/legacyTextBudgets.json";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import { getCodeSource } from "./codeSlots.fixtures";
 import type { StockRequest } from "../contracts/StockContract.types";
 
@@ -140,4 +143,121 @@ test("Code Focus keeps color ownership, source offsets and positions across a sp
     ];
   });
   assert.deepEqual(_getCodeTokenSpans(markup), expected);
+});
+
+test("Classic Scan Lines uses the frozen Courier budget even with an Arial field role", () => {
+  const preset = "scan-lines";
+  const budget = legacyTextBudgets.find((row) => {
+    return row.preset === preset;
+  });
+  assert.ok(budget);
+  assert.deepEqual(budget.paths, ["fields.*"]);
+  const input = stockContracts[preset].defaultInput;
+  const patches = [
+    createGraphicTextPatch({ field: { family: "arial", size: 55 } }),
+  ];
+  const text = "W".repeat(20);
+  const admitted = exerciseBatch01Paint(
+    { preset, input: { ...input, fields: [text] } },
+    patches,
+    150,
+    "classic",
+  );
+  assert.equal(
+    admitted.report.ok,
+    true,
+    JSON.stringify(admitted.report.issues),
+  );
+  const field = admitted.report.layouts["stock:scan-lines::fields.0"]?.slot;
+  assert.ok(field?.policy === "single-line");
+  assert.equal(field.role.fontId, "arial");
+  assert.deepEqual(field.classicReference, {
+    fontId: budget.mono ? "courier" : "arial",
+    fontSize: budget.fontSize,
+    width: budget.width,
+  });
+  assert.match(admitted.draw(), />W{20}<\/text>/u);
+
+  const rejected = exerciseBatch01Paint(
+    { preset, input: { ...input, fields: [`Ŵ${text.slice(1)}`] } },
+    patches,
+    150,
+    "classic",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "word-overflow",
+      required: 229,
+      available: budget.width,
+    },
+  ]);
+  assert.throws(rejected.draw, /fields\.0: word-overflow/u);
+});
+
+test("the same twenty Scan Lines characters fit JetBrains Mono and overflow Inter", () => {
+  const preset = "scan-lines";
+  const request = {
+    preset,
+    input: { ...stockContracts[preset].defaultInput, fields: ["Ŵ".repeat(20)] },
+  } satisfies StockRequest;
+  const withFace = (family: string) => {
+    return exerciseBatch01Paint(
+      request,
+      [
+        { fontSizes: { xl: "45px" } },
+        createGraphicTextPatch({ field: { family, lineHeight: 1.5 } }),
+      ],
+      150,
+      "figtree-studio",
+    );
+  };
+  const mono = withFace("jetbrainsMono");
+  assert.equal(mono.report.ok, true, JSON.stringify(mono.report.issues));
+  assert.match(mono.draw(), /data-text-slot="fields\.0"/u);
+  const inter = withFace("inter");
+  assert.equal(inter.report.ok, false);
+  assert.partialDeepStrictEqual(inter.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "word-overflow",
+      fontId: "inter",
+    },
+  ]);
+  assert.throws(inter.draw, /fields\.0: word-overflow/u);
+});
+
+test("Scan Lines reports the narrow JetBrains line height on the authored field", () => {
+  const rejected = exerciseBatch01Paint(
+    { preset: "scan-lines" },
+    [
+      createGraphicTextPatch({
+        field: { family: "jetbrainsMono", lineHeight: 1.3 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "line-overlap",
+    },
+  ]);
+  assert.throws(rejected.draw, /fields\.0: line-overlap/u);
+});
+
+test("Scan Lines retains authored field length and single-line validation", () => {
+  const { inputSchema, defaultInput } = stockContracts["scan-lines"];
+  ["X".repeat(21), "bad\nline", "bad\tline"].forEach((field) => {
+    assert.equal(
+      inputSchema.safeParse({ ...defaultInput, fields: [field] }).success,
+      false,
+    );
+  });
 });

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useSharedJigPreparationPresentation>,
-  "scene" | "input" | "accent" | "slots"
+  "scene" | "input" | "accent"
 > & {
   collaborator: ReturnType<
     typeof useSharedJigPreparationPresentation
@@ -12,28 +12,20 @@ type Props = Pick<
   index: number;
 };
 /** Render one shared jig station. */
-export function SharedJigStation({
-  collaborator,
-  index,
-  slots,
-  scene,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SharedJigStation(props: Readonly<Props>): ReactNode {
   return (
     <JigStation
-      key={collaborator.id}
-      collaborator={collaborator}
-      index={index}
-      slots={slots}
-      x={scene.centers[index]}
-      hasApplication={scene.applications[index]}
+      key={props.collaborator.id}
+      collaborator={props.collaborator}
+      index={props.index}
+      x={props.scene.centers[props.index]}
+      hasApplication={props.scene.applications[props.index]}
       isAligned={
-        scene.activeIndex === index &&
-        scene.guideX === scene.centers[index] - 50
+        props.scene.activeIndex === props.index &&
+        props.scene.guideX === props.scene.centers[props.index] - 50
       }
-      input={input}
-      accent={accent}
+      input={props.input}
+      accent={props.accent}
     />
   );
 }

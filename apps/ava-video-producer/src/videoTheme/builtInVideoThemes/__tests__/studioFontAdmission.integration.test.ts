@@ -248,15 +248,10 @@ test("studio themes preserve admitted measured faces across nested override scop
 });
 
 const KNOWN_SVG_OVERLAP_PRESETS = new Set([
-  "component-material-return",
   "compute-capacity-consolidation",
   "pooled-donor-allocation",
   "practice-to-work-sample",
-  "referral-return-acknowledgement",
-  "report-page-bind",
-  "resident-budget-ballots",
   "school-cost-satchel",
-  "wide-table-to-observations",
 ]);
 
 test("studio themes pass every geometry-clean default stock preset with zero font-metric regressions", () => {

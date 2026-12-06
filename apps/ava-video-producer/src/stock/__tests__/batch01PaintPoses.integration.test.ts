@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { stockContracts } from "../registry/stockContracts";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { exerciseBatch01Paint as _exercise } from "./batch01Paint.fixtures";
+import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 
@@ -155,4 +157,46 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
       assert.throws(result.draw, /unsupported-geometry/);
     },
   );
+});
+
+test("changed Scan Lines paints only its authored slots in order with stable first and last rows", () => {
+  const preset = "scan-lines";
+  const changed = stockContracts[preset].fixtures.find(({ id }) => {
+    return id === "changed";
+  });
+  assert.ok(changed);
+  const request = { preset, input: changed.input } as const;
+  const fieldIds = changed.input.fields.map((_, index) => {
+    return `fields.${index}`;
+  });
+  [0, 60, 179].forEach((frame) => {
+    const result = _exercise(request, [], frame);
+    const report = getRenderedTextFitReport({
+      request,
+      frames: [frame],
+      outerSource: result.source,
+    });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const markup = result.draw();
+    assert.match(markup, /<rect x="153" y="142" width="691" height="344"/u);
+    const paintedIds = [...markup.matchAll(/data-text-slot="([^"]+)"/gu)].map(
+      (match) => {
+        return match[1];
+      },
+    );
+    assert.deepEqual(paintedIds, Object.keys(report.layouts));
+    assert.deepEqual(
+      paintedIds.filter((id) => {
+        return id?.startsWith("fields.");
+      }),
+      fieldIds,
+    );
+    [0, fieldIds.length - 1].forEach((index) => {
+      const layout = report.layouts[fieldIds[index]!];
+      assert.ok(layout?.profile === "generic");
+      assert.equal(layout.slot.text, changed.input.fields[index]);
+      assert.equal(layout.slot.y, 187 + index * 55);
+      assertGeospatialSlotPaint(layout, markup);
+    });
+  });
 });

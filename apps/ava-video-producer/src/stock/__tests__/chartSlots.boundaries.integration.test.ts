@@ -11,6 +11,8 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { barRaceInputSchema } from "../presets/BarRace/BarRace.schema";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import { getChartSource } from "./chartSlots.fixtures";
 
 (["from", "to"] as const).forEach((field) => {
@@ -155,4 +157,67 @@ test("Classic Bar Race admits and draws an unbounded legend", () => {
     theme,
   });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
+});
+
+test("Line Trace admits the 32 W heading in JetBrains Mono and refuses it in Figtree", () => {
+  const preset = "line-trace";
+  const request = {
+    preset,
+    input: { ...stockContracts[preset].defaultInput, heading: "W".repeat(32) },
+  } as const;
+  const withFace = (family: string) => {
+    return exerciseBatch01Paint(
+      request,
+      [createGraphicTextPatch({ title: { family, lineHeight: 1.5 } })],
+      150,
+      "figtree-studio",
+    );
+  };
+  const mono = withFace("jetbrainsMono");
+  assert.equal(mono.report.ok, true, JSON.stringify(mono.report.issues));
+  assert.match(mono.draw(), /aria-label="W{32}"/u);
+  const figtree = withFace("figtreeStudio");
+  assert.equal(figtree.report.ok, false);
+  assert.partialDeepStrictEqual(figtree.report.issues, [
+    {
+      slotId: "heading",
+      field: "input.heading",
+      reason: "word-overflow",
+      fontId: "figtreeStudio",
+    },
+  ]);
+  assert.throws(figtree.draw, /heading: word-overflow/u);
+});
+
+test("Line Trace locates unsupported script on its authored heading", () => {
+  const preset = "line-trace";
+  const result = exerciseBatch01Paint(
+    {
+      preset,
+      input: { ...stockContracts[preset].defaultInput, heading: "مرحبا" },
+    },
+    [],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(result.report.ok, false);
+  assert.partialDeepStrictEqual(result.report.issues, [
+    {
+      slotId: "heading",
+      field: "input.heading",
+      reason: "unsupported-sequence",
+    },
+  ]);
+  assert.throws(result.draw, /heading: unsupported-sequence/u);
+});
+
+test("Line Trace retains the authored heading character limit", () => {
+  const { inputSchema, defaultInput } = stockContracts["line-trace"];
+  assert.equal(
+    inputSchema.safeParse({
+      ...defaultInput,
+      heading: "x".repeat(53),
+    }).success,
+    false,
+  );
 });

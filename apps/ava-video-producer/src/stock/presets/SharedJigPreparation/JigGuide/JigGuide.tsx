@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { JigMovingCheckedLabel } from "../JigMovingCheckedLabel";
 import { JigPattern } from "../JigPattern/JigPattern";
 import { GuideCarryArm } from "./GuideCarryArm";
 import type { getJigSceneFromFrame } from "../getJigSceneFromFrame";
@@ -12,10 +12,17 @@ export function JigGuide({ input, scene }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <JigMovingCheckedLabel
-        slotId="guide.label"
+      <FitText
+        text={input.guide.label}
+        fit={{ slotId: "guide.label", fieldPath: ["guide", "label"] }}
         x={Math.min(690, scene.guideX)}
+        y={132}
+        width={220}
+        fontSize={14}
+        maxLines={3}
         color={tokens.color.highlight}
+        normalizeWhitespace
+        breakLongWords
       />
       <g data-guide="one">
         <JigPattern

@@ -1,7 +1,9 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BallotCheckedLabel } from "../BallotCheckedLabel";
 import { BallotMark } from "./BallotMark";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getBallotGeometryFromInputAndFrame } from "../getBallotGeometryFromInputAndFrame";
 import type { Input } from "../ResidentBudgetBallots.schema";
 import type { ReactNode } from "react";
@@ -15,16 +17,12 @@ type Props = {
   accent: string;
 };
 /** A paper carries its identity through marking, casting and unfolding. */
-export function BallotPaper({
-  ballot,
-  index,
-  frame,
-  geometry,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function BallotPaper(props: Readonly<Props>): ReactNode {
+  const { ballot, index, frame, geometry, isRows, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { x, y, width, height, unfold } = geometry;
+  const corner = scales.corner(3);
   const color = ballot.projectId === null ? tokens.color.highlight : accent;
   return (
     <g
@@ -37,24 +35,33 @@ export function BallotPaper({
         y={y}
         width={width}
         height={height}
-        rx={scales.corner(3)}
+        rx={corner}
         fill={tokens.color.surface}
         stroke={color}
       />
       <BallotMark
         ballotId={ballot.id}
-        x={x}
-        y={y}
-        index={index}
-        frame={frame}
-        unfold={unfold}
-        color={color}
+        {...{ x, y, index, frame, unfold, color }}
       />
       {unfold === 1 ? (
-        <g>
-          <BallotCheckedLabel slotId={`ballots.${index}.id`} text={ballot.id} />
-        </g>
+        <LabelSlots
+          fits={[
+            {
+              slotId: `ballots.${index}.id`,
+              fieldPath: ["ballots", index, "id"],
+              container: _getPaperContainer(geometry, corner),
+            },
+          ]}
+          labels={[[ballot.id, x + 7, y + 12, width - 14, 12, isRows ? 3 : 2]]}
+        />
       ) : undefined}
     </g>
   );
+}
+
+function _getPaperContainer(
+  { x, y, width, height }: Props["geometry"],
+  radius: number,
+): TextFitContainer {
+  return { left: x, top: y, width, height, radius, stroke: 0.5 };
 }

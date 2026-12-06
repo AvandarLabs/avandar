@@ -1,68 +1,62 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GenericReportPageNumber } from "./GenericReportPageNumber";
+import { getReportPagePaper } from "../reportPaperGeometry";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = {
-  index: number;
-  margins: number;
-  accent: string;
-};
-
-function _formatPageNumberIssues(
-  issues: ReadonlyArray<{ item: string; slotId: string; reason: string }>,
-): string {
-  return issues
-    .map((issue) => {
-      return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-    })
-    .join("\n");
-}
-
-/**
- * Renders the checked section page number in local page coordinates while
- * preserving exact Classic SVG attributes on legacy themes.
- */
+/** Paints ReportPageCopy's ordinal and measures it in canvas coordinates. */
 export function ReportPageNumber({
   index,
+  offset,
   margins,
+  fitMargins,
   accent,
-}: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`sections.${index}.pageNumber`);
-  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(_formatPageNumberIssues(measured.issues));
-  }
-  const pageNumber = index + 1;
-  if (measured.value.profile === "generic") {
-    return (
-      <GenericReportPageNumber
-        slot={slot}
-        pageNumber={pageNumber}
+}: Readonly<{
+  index: number;
+  offset: { x: number; y: number };
+  margins: number;
+  fitMargins: number;
+  accent: string;
+}>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return (
+    <MeasuredSvgText
+      role="data"
+      fit={_getPageNumberFit(
+        index,
+        fitMargins,
+        scales.corner(tokens.corner.chip),
+      )}
+      offset={offset}
+      nativePresentation={{ opacity: margins }}
+    >
+      <text
+        data-page-number={index + 1}
         x={-4}
         y={112}
         fill={accent}
+        fontFamily={tokens.text.graphic.data.fontFamily}
+        fontWeight={tokens.text.graphic.data.fontWeight}
+        fontSize={tokens.text.graphic.data.fontSize}
+        textAnchor="middle"
         opacity={margins}
-        style={measured.value.style}
-        run={measured.value.layout.lines[0]?.run}
-      />
-    );
-  }
-  return (
-    <text
-      data-page-number={pageNumber}
-      x={-4}
-      y={112}
-      fill={accent}
-      fontFamily={data.fontFamily}
-      fontWeight={data.fontWeight}
-      fontSize={data.fontSize}
-      textAnchor="middle"
-      opacity={margins}
-    >
-      {pageNumber}
-    </text>
+      >
+        {index + 1}
+      </text>
+    </MeasuredSvgText>
   );
+}
+
+function _getPageNumberFit(
+  index: number,
+  fitMargins: number,
+  radius: number,
+): TextFitHint {
+  const { x, y, width, height } = getReportPagePaper(fitMargins);
+  return {
+    slotId: `sections.${index}.pageNumber`,
+    fieldPath: ["showPageNumbers"],
+    container: { left: x, top: y, width, height, radius, stroke: 0.5 },
+  };
 }

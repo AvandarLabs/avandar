@@ -14,12 +14,8 @@ type Props = {
   accent: string;
 };
 /** A common capacity scale persists while truly empty hosts fold. */
-export function HostBay({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function HostBay(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -32,17 +28,23 @@ export function HostBay({
   const isEmpty = !input.jobs.some(propEq("finalHostId", host.id));
   const fold = isEmpty ? motion.reveal(frame, 108) : 0;
   const x = 55 + index * 215;
+  const height = Motion.mix({ t: fold, from: capacityHeight, to: 8 });
+  const bay = { x, y: 370 - height, width: 180, height };
+  const strokeWidth = scales.stroke(tokens.stroke.hairline);
+  const capacityBounds = {
+    x: bay.x + strokeWidth / 2,
+    y: bay.y + strokeWidth / 2,
+    width: bay.width - strokeWidth,
+    height: height - strokeWidth,
+  };
   return (
     <g data-host={index} data-host-id={host.id}>
       <StockRect
         data-bay={index}
-        x={x}
-        y={370 - Motion.mix({ t: fold, from: capacityHeight, to: 8 })}
-        width={180}
-        height={Motion.mix({ t: fold, from: capacityHeight, to: 8 })}
+        {...bay}
         fill={tokens.color.surface}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+        strokeWidth={strokeWidth}
         strokeDasharray={
           isEmpty && frame >= 120 ? atomic.dash.even.join(" ") : undefined
         }
@@ -50,7 +52,7 @@ export function HostBay({
       {input.showCapacityGuides ? (
         <CapacityGuide index={index} x={x} y={370 - capacityHeight} />
       ) : undefined}
-      <HostLabels input={input} index={index} frame={frame} />
+      <HostLabels {...{ input, index, frame, capacityBounds }} />
     </g>
   );
 }

@@ -1,5 +1,6 @@
-import { ReferralReturnCheckedLabel } from "../ReferralReturnCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { getReferralLedgerLayout } from "./getReferralLedgerLayout";
+import { ReferralLedgerValue } from "./ReferralLedgerValue";
 import type { Input } from "../ReferralReturnAcknowledgement.schema.ts";
 import type { ReactNode } from "react";
 
@@ -10,20 +11,45 @@ export function ReferralLedger(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      {presentation.rows.map(({ state, value, label }) => {
+      {presentation.rows.map(({ state, label, value }, index) => {
         return (
           <g key={state} data-referral-category={state} data-quantity={value}>
-            <ReferralReturnCheckedLabel
-              slotId={`ledger.${state}.value`}
-              text={String(value)}
+            <ReferralLedgerValue
+              state={state}
+              value={value}
+              x={45 + index * 150}
+              envelopeTexts={_getLedgerEnvelopeTexts(
+                state,
+                props.input.referrals.length,
+              )}
             />
-            <ReferralReturnCheckedLabel
-              slotId={`ledger.${state}.label`}
+            <FitText
               text={label}
+              fit={{
+                slotId: `ledger.${state}.label`,
+                fieldPath: ["copy", state],
+              }}
+              x={45 + index * 150}
+              y={478}
+              width={135}
+              fontSize={12}
+              maxLines={7}
+              breakLongWords
+              normalizeWhitespace
             />
           </g>
         );
       })}
     </g>
   );
+}
+
+function _getLedgerEnvelopeTexts(state: string, total: number): string[] {
+  if (state === "referrals") {
+    return [String(total)];
+  }
+  const isFraction = state === "attendance" || state === "returned";
+  return Array.from({ length: total + 1 }, (_, count) => {
+    return isFraction ? `${count} / ${total}` : String(count);
+  });
 }
