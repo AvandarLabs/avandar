@@ -118,6 +118,42 @@ Object.entries(ALIASED_PRIMITIVES).forEach(([name, node]) => {
   });
 });
 
+test("Classic wrapped text keeps its line budget past its own box", () => {
+  const classicRole =
+    makeResolvedVideoThemeFromSource(CLASSIC).semantic.text.graphic.data;
+  const curatedRole =
+    makeResolvedVideoThemeFromSource(CURATED).semantic.text.graphic.data;
+  const slot = {
+    ...FIT,
+    item: "test-stock",
+    tokenPath: "text.graphic.data",
+    policy: "wrap" as const,
+    text: "Wind map",
+    role: classicRole,
+    fontSize: 14,
+    x: 0,
+    y: 30,
+    width: 50,
+    maxLines: 2,
+    availableBounds: { x: 0, y: 0, width: 50, height: 31 },
+  };
+  const oneLine = getTextFitInsideOwnBounds({ ...slot, maxLines: 1 });
+  assert.equal(oneLine.ok, false);
+  assert.equal(oneLine.issues[0]?.reason, "line-overflow");
+
+  const curated = getTextFitInsideOwnBounds({ ...slot, role: curatedRole });
+  assert.equal(curated.ok, false);
+  assert.equal(curated.issues[0]?.reason, "height-overflow");
+
+  const classic = getTextFitInsideOwnBounds(slot);
+  assert.ok(classic.ok, JSON.stringify(classic));
+  assert.equal(classic.value.profile, "classic");
+  assert.deepEqual(classic.value.lines, ["Wind", "map"]);
+  const secondBaseline = slot.y + classic.value.style.lineHeight;
+  const { y, height } = slot.availableBounds;
+  assert.ok(secondBaseline > y + height);
+});
+
 const CLASSIC_FIT_TEXT = (
   <FitText
     x={100}

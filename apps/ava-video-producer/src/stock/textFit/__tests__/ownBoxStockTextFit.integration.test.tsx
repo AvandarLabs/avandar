@@ -136,7 +136,7 @@ test("Classic Decision Fork admits and draws the dense outcome under the sentine
     );
     assert.equal(outcomeGroups.length, 4, `frame ${frame}`);
     // The four outcome groups are identical at both frames in declared Classic.
-    const outcomeMarkup = outcomeGroups.join("\n") + "\n";
+    const outcomeMarkup = `${outcomeGroups.join("\n")}\n`;
     const hash = createHash("sha256").update(outcomeMarkup).digest("hex");
     assert.equal(
       hash,
@@ -170,13 +170,12 @@ test("Figtree Decision Fork rejects an outcome over its card's line budget", () 
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, false);
-  assert.partialDeepStrictEqual(report.issues, [
-    {
-      slotId: "branches.0.outcome",
-      fieldPath: ["input", "branches", 0, "outcome"],
-      reason: "line-overflow",
-    },
-  ]);
+  const issue = report.issues.find(({ slotId }) => {
+    return slotId === "branches.0.outcome";
+  });
+  assert.ok(issue, JSON.stringify(report.issues));
+  assert.equal(issue.reason, "line-overflow");
+  assert.deepEqual(issue.fieldPath, ["input", "branches", 0, "outcome"]);
   assert.throws(
     drawStock.bind(null, request, source, 178),
     /branches\.0\.outcome: line-overflow/u,

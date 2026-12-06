@@ -22,9 +22,10 @@ function _getCanvasClippedSlot(slot: TextSlot): TextSlot {
 }
 
 /**
- * Resolves the authored text budget for preflight and drawing.
- * Classic uses its layout rules. Curated ink also fits the local box and
- * stock canvas.
+ * Resolves stock text fit for preflight and drawing.
+ * Classic uses authored layout limits, including width, reference, and line
+ * budgets, independently of the clipped rectangle. Curated ink must fit the
+ * local box (when provided) and the stock canvas.
  */
 export function getTextFitInsideOwnBounds(
   slot: TextSlot,
