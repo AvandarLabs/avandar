@@ -1,12 +1,9 @@
-import { useContext } from "react";
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheOrigin } from "./CacheOrigin/CacheOrigin";
 import { CacheRequester } from "./CacheRequester";
 import { PANEL_CORNER } from "./cacheReuseShape";
-import { getCheckedCacheWrappedSlot } from "./CacheReuseTextGeometry";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -19,10 +16,6 @@ export function CacheParticipants({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const cacheSlot = getCheckedCacheWrappedSlot(
-    useContext(StockTextSlotsContext),
-    "systemLabels.cache",
-  );
   return (
     <g>
       <CacheRequester input={input} accent={accent} />
@@ -37,6 +30,10 @@ export function CacheParticipants({
         stroke={tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: "systemLabels.cache",
+          fieldPath: ["systemLabels", "cache"],
+        }}
         text={input.systemLabels.cache}
         x={430}
         y={155}
@@ -45,7 +42,6 @@ export function CacheParticipants({
         maxLines={2}
         normalizeWhitespace
         breakLongWords
-        slotContext={cacheSlot}
       />
       <CacheOrigin input={input} originActive={originActive} accent={accent} />
     </g>

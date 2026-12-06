@@ -1,12 +1,8 @@
-import { useContext } from "react";
 import { FitText } from "../../primitives/FitText/FitText";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CacheLiteral } from "./CacheLiteral";
 import { PANEL_CORNER } from "./cacheReuseShape";
-import { getCheckedCacheWrappedSlot } from "./CacheReuseTextGeometry";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -15,11 +11,7 @@ type Props = { input: Input; accent: string };
 export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const requesterSlot = getCheckedCacheWrappedSlot(
-    useContext(StockTextSlotsContext),
-    "systemLabels.requester",
-  );
-  const keySlot = useStockRawTextSlot("request.key.requester");
+  const requester = _getRequesterPanel(scales.corner(PANEL_CORNER));
   return (
     <g>
       <StockRect
@@ -32,6 +24,11 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: "systemLabels.requester",
+          fieldPath: ["systemLabels", "requester"],
+          container: requester,
+        }}
         text={input.systemLabels.requester}
         x={60}
         y={215}
@@ -40,15 +37,27 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
         maxLines={3}
         normalizeWhitespace
         breakLongWords
-        slotContext={requesterSlot}
       />
-      <LiteralDataText
+      <CacheLiteral
+        slotId={"requester.key"}
+        fieldPath={["request", "key"]}
+        container={requester}
         value={input.request.key}
         x={60}
         y={320}
         color={accent}
-        slotContext={keySlot}
       />
     </g>
   );
+}
+
+function _getRequesterPanel(radius: number) {
+  return {
+    left: 40,
+    top: 185,
+    width: 300,
+    height: 160,
+    radius,
+    stroke: 0.5,
+  };
 }

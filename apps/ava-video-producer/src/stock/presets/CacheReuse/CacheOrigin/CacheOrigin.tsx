@@ -1,7 +1,6 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CacheLiteral } from "../CacheLiteral";
 import { PANEL_CORNER } from "../cacheReuseShape";
 import { OriginText } from "./OriginText";
 import type { Input } from "../CacheReuse.schema";
@@ -14,9 +13,10 @@ export function CacheOrigin(props: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const valueSlot = useStockRawTextSlot("result.value.origin");
-  const strokeOpacity =
-    atomic.opacity["20"] + originActive * (1 - atomic.opacity["20"]);
+  const origin = _getOriginPanel(
+    scales.corner(PANEL_CORNER),
+    scales.stroke(tokens.stroke.default) / 2,
+  );
   return (
     <g>
       <StockRect
@@ -29,28 +29,66 @@ export function CacheOrigin(props: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.default)}
-        strokeOpacity={strokeOpacity}
+        strokeOpacity={
+          atomic.opacity["20"] + originActive * (1 - atomic.opacity["20"])
+        }
       />
       <OriginText
-        slotId="systemLabels.origin"
+        fit={_getOriginLabelFit(origin)}
         text={input.systemLabels.origin}
         y={393}
         size={18}
         lines={2}
       />
       <OriginText
-        slotId="result.label.origin"
+        fit={_getOriginResultFit(origin)}
         text={input.result.label}
         y={440}
         size={16}
         lines={1}
       />
-      <LiteralDataText
-        value={input.result.value}
-        x={430}
-        y={480}
-        slotContext={valueSlot}
-      />
+      <CacheLiteral {..._getOriginLiteral(input.result.value, origin)} />
     </g>
   );
+}
+
+function _getOriginPanel(radius: number, stroke: number) {
+  return {
+    left: 410,
+    top: 365,
+    width: 510,
+    height: 130,
+    radius,
+    stroke,
+  };
+}
+
+function _getOriginLabelFit(origin: ReturnType<typeof _getOriginPanel>) {
+  return {
+    slotId: "systemLabels.origin",
+    fieldPath: ["systemLabels", "origin"],
+    container: origin,
+  };
+}
+
+function _getOriginResultFit(origin: ReturnType<typeof _getOriginPanel>) {
+  return {
+    slotId: "origin.resultLabel",
+    fieldPath: ["result", "label"],
+    container: origin,
+  };
+}
+
+function _getOriginLiteral(
+  value: string,
+  container: ReturnType<typeof _getOriginPanel>,
+) {
+  return {
+    value,
+    slotId: "origin.value",
+    fieldPath: ["result", "value"],
+    x: 430,
+    y: 480,
+    container,
+  };
 }

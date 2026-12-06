@@ -1,9 +1,7 @@
-import { useContext } from "react";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CacheLiteral } from "../CacheLiteral";
+import { PANEL_CORNER } from "../cacheReuseShape";
 import { type Props } from "./CacheStoredEntryShared.types";
 import { StoredEntryLabel } from "./StoredEntryLabel";
 import type { ReactNode } from "react";
@@ -17,11 +15,14 @@ export function CacheStoredEntry({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slots = useContext(StockTextSlotsContext);
-  const storedValueSlot =
-    input.showStoredValue && slots
-      ? getStockRawTextSlot(slots, "result.value.stored")
-      : undefined;
+  const shelf = {
+    left: 410,
+    top: 185,
+    width: 510,
+    height: 160,
+    radius: scales.corner(PANEL_CORNER),
+    stroke: 0.5,
+  };
   return (
     <g
       data-stored-entry={input.request.key}
@@ -34,14 +35,16 @@ export function CacheStoredEntry({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
-      <StoredEntryLabel input={input} accent={accent} />
+      <StoredEntryLabel input={input} accent={accent} shelf={shelf} />
       {input.showStoredValue ? (
-        <LiteralDataText
+        <CacheLiteral
+          slotId={"stored.value"}
+          fieldPath={["result", "value"]}
+          container={shelf}
           value={input.result.value}
           x={430}
           y={325}
           color={tokens.color.text}
-          slotContext={storedValueSlot}
         />
       ) : undefined}
     </g>
