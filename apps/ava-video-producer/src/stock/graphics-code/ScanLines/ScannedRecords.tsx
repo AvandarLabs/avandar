@@ -2,8 +2,7 @@ import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCop
 import { Panel } from "../../graphics-common/Panel";
 import { Pill } from "../../graphics-common/Pill";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getScanLinesStaticSlots } from "../../presets/ScanLines/getScanLinesTextSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RECORDS_PANEL } from "./ScanLines.constants";
 import { ScanRow } from "./ScanRow";
 import type { ScannedRecordsData } from "./ScanLines.types";
 import type { ReactNode } from "react";
@@ -12,11 +11,13 @@ type Props = ScannedRecordsData;
 
 /** Renders the scanned records layer for ScanLines. */
 export function ScannedRecords(options: Readonly<Props>): ReactNode {
-  const slots = getScanLinesStaticSlots(GraphicThemeHooks.useGraphicTheme());
   return (
     <>
       <Pill
-        slotContext={slots.pill}
+        fit={{
+          slotId: "displayCopy.sampleRecords",
+          fieldPath: ["displayCopy", "sampleRecords"],
+        }}
         x={744}
         y={44}
         width={152}
@@ -25,13 +26,7 @@ export function ScannedRecords(options: Readonly<Props>): ReactNode {
         })}
         color={options.accent}
       />
-      <Panel
-        x={153}
-        y={142}
-        width={691}
-        height={344}
-        radius={options.corner.card}
-      />
+      <Panel {...RECORDS_PANEL} radius={options.corner.card} />
       {options.fields.map((row, i) => {
         return (
           <ScanRow

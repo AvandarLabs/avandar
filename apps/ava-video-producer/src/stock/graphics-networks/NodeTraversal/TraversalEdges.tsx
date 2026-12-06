@@ -12,7 +12,14 @@ export function TraversalEdges(options: Readonly<Props>): ReactNode {
   return (
     <>
       {options.input.showRouteLabel ? (
-        <TraversalRouteSummary input={options.input} accent={options.accent} />
+        <TraversalRouteSummary
+          label={options.route
+            .map((index) => {
+              return options.nodes[index].label;
+            })
+            .join(" → ")}
+          accent={options.accent}
+        />
       ) : null}
       {getKeyedEdgesFromNodes({
         edges: options.edges,

@@ -1,5 +1,6 @@
 import { Text } from "../../graphics-common/Text";
 import { FieldConnection } from "./FieldConnection";
+import { HEADING_Y } from "./PlexusField.constants";
 import type { Drawing } from "./PlexusField.types";
 import type { ReactNode } from "react";
 
@@ -11,9 +12,14 @@ export function FieldConnections(props: Readonly<Props>): ReactNode {
     <>
       <Text
         role="heading"
-        x={props.textSlots[1].x}
-        y={props.textSlots[1].y}
-        slotContext={props.textSlots[1]}
+        x={props.margin}
+        y={HEADING_Y}
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 832,
+          classicReference: { fontId: "arial", fontSize: 22, width: 832 },
+        }}
       >
         {props.input.heading}
       </Text>

@@ -1,6 +1,5 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { ChartText } from "../../graphics-charts/ChartText";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { RULE_AT, NOTES_AT } from "./WordReveal.constants";
 import type { Drawing } from "./WordReveal.types";
@@ -20,32 +19,36 @@ export function RevealNotes(props: Readonly<Props>): ReactNode {
         fill={props.color.line}
       />
       <g opacity={props.motion.ramp(props.frame, NOTES_AT, props.motion.sheet)}>
-        <ChartText
-          slot={getChartSlot(
-            props.textSlots,
-            "displayCopy.kineticTypographyOneWordAtATime",
-          )}
+        <Text
           role="label"
+          x={80}
+          y={506}
           fill={props.color.textMuted}
+          fit={{
+            slotId: "displayCopy.kineticTypographyOneWordAtATime",
+            fieldPath: ["displayCopy", "kineticTypographyOneWordAtATime"],
+          }}
         >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["word-reveal"]
                 .kineticTypographyOneWordAtATime,
           })}
-        </ChartText>
-        <ChartText
-          slot={getChartSlot(
-            props.textSlots,
-            "displayCopy.translationMaskFixedTypeSize",
-          )}
+        </Text>
+        <Text
           role="detail"
+          x={80}
+          y={550}
+          fit={{
+            slotId: "displayCopy.translationMaskFixedTypeSize",
+            fieldPath: ["displayCopy", "translationMaskFixedTypeSize"],
+          }}
         >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["word-reveal"].translationMaskFixedTypeSize,
           })}
-        </ChartText>
+        </Text>
       </g>
     </>
   );

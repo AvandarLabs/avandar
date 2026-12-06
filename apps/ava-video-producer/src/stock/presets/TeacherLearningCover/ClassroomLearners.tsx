@@ -1,7 +1,8 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CoverCheckedLabel } from "./CoverCheckedLabel";
+import { SceneText } from "./SceneText";
+import { CLASSROOM, useRoomTextContainer } from "./useRoomTextContainer";
 import type { Input } from "./TeacherLearningCover.schema";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,7 @@ type Props = { input: Input };
 export function ClassroomLearners({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const room = useRoomTextContainer(CLASSROOM);
   return (
     <>
       {input.learners.map((learner, index) => {
@@ -30,7 +32,13 @@ export function ClassroomLearners({ input }: Readonly<Props>): ReactNode {
               stroke={tokens.color.line}
               strokeWidth={scales.stroke(tokens.stroke.emphasis)}
             />
-            <CoverCheckedLabel slotId={`learners.${index}.label`} />
+            <SceneText
+              text={learner.label}
+              container={room}
+              fieldPath={["learners", index, "label"]}
+              anchor="middle"
+              slot={[x, y + 47, 130, 12, 3]}
+            />
           </g>
         );
       })}

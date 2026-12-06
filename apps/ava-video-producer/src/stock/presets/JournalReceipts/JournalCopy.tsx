@@ -1,5 +1,5 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { JournalCheckedLabel } from "./JournalCheckedLabel";
 import { OPEN_CUE } from "./journalTiming";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
@@ -11,25 +11,54 @@ export function JournalCopy({ frame, input }: Readonly<Props>): ReactNode {
   if (!input.showLabels) {
     return undefined;
   }
-  const slotIds = [
-    "copy.journal",
-    frame < OPEN_CUE ? "copy.disconnected" : "copy.reconnected",
-    "copy.pending",
-    "copy.acknowledged",
-    "copy.receiptPocket",
-    "copy.example",
-  ];
+  const captions = _createCaptions(frame, input);
   return (
     <g>
-      {slotIds.map((slotId) => {
+      {captions.map(({ field, text, x, y, width }) => {
         return (
-          <JournalCheckedLabel
-            key={slotId}
-            slotId={slotId}
+          <FitText
+            key={y + x}
+            {...{ text, x, y, width }}
+            fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
+            fontSize={14}
+            maxLines={y === 182 ? 3 : 2}
+            anchor="middle"
+            normalizeWhitespace
+            breakLongWords
             color={tokens.color.textMuted}
           />
         );
       })}
     </g>
   );
+}
+
+function _createCaptions(frame: number, input: Input) {
+  const connectedField = frame < OPEN_CUE ? "disconnected" : "reconnected";
+  return [
+    { field: "journal", text: input.copy.journal, x: 480, y: 56, width: 700 },
+    {
+      field: connectedField,
+      text: input.copy[connectedField],
+      x: 480,
+      y: 92,
+      width: 700,
+    },
+    { field: "pending", text: input.copy.pending, x: 250, y: 132, width: 360 },
+    {
+      field: "acknowledged",
+      text: input.copy.acknowledged,
+      x: 700,
+      y: 132,
+      width: 360,
+    },
+    {
+      field: "receiptPocket",
+      text: input.copy.receiptPocket,
+      x: 800,
+      y: 182,
+      width: 260,
+    },
+    { field: "example", text: input.copy.example, x: 480, y: 576, width: 700 },
+  ];
 }

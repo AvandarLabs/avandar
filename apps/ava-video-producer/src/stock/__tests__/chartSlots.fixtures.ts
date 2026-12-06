@@ -1,18 +1,5 @@
-import assert from "node:assert/strict";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
-import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
-import { stockContracts } from "../registry/stockContracts";
-import { StockGraphic } from "../StockGraphic/StockGraphic";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
-
-/** Complete chart-family inventories, tested against every shipped fixture. */
-export const CHART_PRESETS = ["line-trace"] as const;
 
 const CHART_ROLES = [
   "eyebrow",
@@ -63,68 +50,4 @@ export function getChartSource(
     },
     overrideIds: [],
   });
-}
-/** Pure report over the checked registered producer. */
-export function getChartReport(
-  preset: (typeof CHART_PRESETS)[number],
-  input: unknown,
-  source = getChartSource(),
-): TextFitReport {
-  const capability = stockContracts[preset].textLayout;
-  assert.ok(capability, `${preset} declares its complete painted text`);
-  return getTextFitReportFromContent({
-    item: preset,
-    revision: 0,
-    slots: capability.getSlots({
-      input,
-      theme: makeResolvedVideoThemeFromSource(source),
-      canvas: { width: 960, height: 600 },
-    }),
-  });
-}
-/** Frame-controlled SVG for comparing preflight and drawing identities. */
-export function renderChart(
-  preset: (typeof CHART_PRESETS)[number],
-  input: unknown,
-  source = getChartSource(),
-  frame = 150,
-): string {
-  const theme = makeResolvedVideoThemeFromSource(source);
-  const graphic = createElement(StockGraphic, {
-    preset,
-    input: parseStockInput({ preset, rawInput: input, theme }),
-    frame,
-  });
-  return renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source,
-      element: "none",
-      children: graphic,
-    }),
-  );
-}
-
-function _getLineTraceExpectedIds(rawInput: unknown): readonly string[] {
-  const input = parseStockInput({ preset: "line-trace", rawInput });
-  return [
-    "displayCopy.lineTrace",
-    "displayCopy.fictionalData",
-    "heading",
-    ...[0, 25, 50, 75, 100].map((value) => {
-      return `ticks.${value}`;
-    }),
-    "period.first",
-    "period.last",
-    "seriesLabel",
-    ...(input.showReference ? ["referenceLabel"] : []),
-    "displayCopy.samplePeriods",
-  ];
-}
-
-/** Independent inventory includes conditional legends and captions. */
-export function getChartExpectedIds(
-  _preset: (typeof CHART_PRESETS)[number],
-  rawInput: unknown,
-): readonly string[] {
-  return _getLineTraceExpectedIds(rawInput);
 }

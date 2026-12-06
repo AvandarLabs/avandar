@@ -1,7 +1,7 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReturningCheckedLabel } from "./ReturningCheckedLabel";
+import { SceneText } from "./SceneText";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -31,9 +31,11 @@ export function PortfolioCarrier({
           />
         </g>
       </g>
-      <ReturningCheckedLabel
-        slotId="people.learner"
-        x={170 + portfolioOffset}
+      <SceneText
+        text={input.people.learner}
+        fieldPath={["people", "learner"]}
+        anchor="middle"
+        slot={[170 + portfolioOffset, 193, 170, 14, 3]}
       />
       <g data-portfolio-base="true">
         <SketchedShape

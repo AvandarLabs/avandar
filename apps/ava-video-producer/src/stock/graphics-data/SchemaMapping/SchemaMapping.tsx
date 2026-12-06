@@ -1,24 +1,25 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
+import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Text } from "../../graphics-common/Text";
-import { getSchemaMappingPanelPosition } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
-import { getSchemaMappingStaticTextSlots } from "../../presets/SchemaMapping/getSchemaMappingStaticTextSlots";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { MappingRow } from "./MappingRow/MappingRow";
+import { CAPTION_Y, PANEL_WIDTH } from "./SchemaMapping.constants";
+import { SchemaMappings } from "./SchemaMappings";
 import { SchemaPanel } from "./SchemaPanel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { SchemaMappingInput } from "../../presets/SchemaMapping/SchemaMapping.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: SchemaMappingInput };
-
-function useSchemaMappingLayout() {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const left = getSchemaMappingPanelPosition({ index: 0, theme });
-  const right = getSchemaMappingPanelPosition({ index: 1, theme });
-  const { heading, caption } = getSchemaMappingStaticTextSlots(theme);
-  return { left, right, heading, caption };
-}
+const SCHEMA_MAPPING_FIT = {
+  slotId: "displayCopy.schemaMapping",
+  fieldPath: ["displayCopy", "schemaMapping"],
+} as const;
+const CONNECTIONS_FIT = {
+  slotId: "displayCopy.differentNamesExplicitConnections",
+  fieldPath: ["displayCopy", "differentNamesExplicitConnections"],
+} as const;
 
 /** Draws the bounded authored schema-mapping study at an explicit frame. */
 export function SchemaMapping({
@@ -26,10 +27,15 @@ export function SchemaMapping({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { left, right, heading, caption } = useSchemaMappingLayout();
+  const { layout } = GraphicThemeHooks.useGraphicTokens();
+  const left = layout.graphic.margin;
+  const right = GRAPHIC_WIDTH - layout.graphic.margin - PANEL_WIDTH;
+  const copy = LEGACY_DISPLAY_COPY["schema-mapping"];
   return (
     <g>
-      <Eyebrow fit={getFitFromSlot(heading)}>{heading.text}</Eyebrow>
+      <Eyebrow fit={SCHEMA_MAPPING_FIT}>
+        {getStockDisplayCopyFromDescriptor({ descriptor: copy.schemaMapping })}
+      </Eyebrow>
       <SchemaPanel x={left} title={input.sourceLabel} frame={frame} index={0} />
       <SchemaPanel
         x={right}
@@ -37,30 +43,17 @@ export function SchemaMapping({
         frame={frame}
         index={1}
       />
-      {input.mappings.map((mapping, i) => {
-        return (
-          <MappingRow
-            key={mapping.source}
-            label={mapping.source}
-            target={mapping.target}
-            type={mapping.type}
-            index={i}
-            frame={frame}
-            accent={accent}
-            left={left}
-            right={right}
-            showChecks={input.showChecks}
-          />
-        );
-      })}
+      <SchemaMappings {...{ input, frame, accent, left, right }} />
       <Text
         role="note"
-        x={caption.x}
-        y={caption.y}
+        x={GRAPHIC_WIDTH / 2}
+        y={CAPTION_Y}
         anchor="middle"
-        fit={getFitFromSlot(caption)}
+        fit={CONNECTIONS_FIT}
       >
-        {caption.text}
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: copy.differentNamesExplicitConnections,
+        })}
       </Text>
     </g>
   );

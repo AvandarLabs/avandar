@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSharedReadingCirclesTextSlots } from "./getSharedReadingCirclesTextSlots/getSharedReadingCirclesTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SharedReadingCircles.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./SharedReadingCircles.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const sharedReadingCirclesContract = {
+export const sharedReadingCirclesContract: StockContract<Input> = {
   id: "shared-reading-circles",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const sharedReadingCirclesContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSharedReadingCirclesTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

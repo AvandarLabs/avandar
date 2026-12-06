@@ -170,3 +170,15 @@ export function assertPublishedIssue(
     JSON.stringify(report.issues),
   );
 }
+
+/** Looks up a curated-theme rejection in the shared own-box matrix. */
+export function isOwnBoxFixtureRejected(
+  rejected: readonly string[],
+  themeId: string,
+  id: string,
+): boolean {
+  return (
+    themeId !== "classic" &&
+    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
+  );
+}

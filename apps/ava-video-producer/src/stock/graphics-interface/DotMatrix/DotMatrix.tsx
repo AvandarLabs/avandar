@@ -1,5 +1,3 @@
-import { useChartTextSlots } from "../../graphics-charts/useChartTextSlots";
-import { getDotMatrixTextSlots } from "../../presets/DotMatrix/getDotMatrixTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CohortCount } from "./CohortCount";
 import { CohortDots } from "./CohortDots";
@@ -11,10 +9,7 @@ import type { ReactNode } from "react";
 
 /** Renders the authored cohort study for StockGraphic at a given frame. */
 export function DotMatrix(props: Readonly<Props>): ReactNode {
-  const { atomic, textSlots } = useChartTextSlots(
-    props.input,
-    getDotMatrixTextSlots,
-  );
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -22,7 +17,6 @@ export function DotMatrix(props: Readonly<Props>): ReactNode {
   const drawing = {
     ...props,
     atomic,
-    textSlots,
     color,
     stroke,
     alpha,

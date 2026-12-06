@@ -1,7 +1,5 @@
-import { ChartText } from "../../graphics-charts/ChartText";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { getStatusTimelineGeometry } from "./getStatusTimelineGeometry";
 import type { Drawing } from "./StatusCycle.types";
 import type { ReactNode } from "react";
 
@@ -9,11 +7,10 @@ type Props = Drawing & { state: Drawing["states"][number]; stateIndex: number };
 
 /** Renders the state timeline marker layer for StatusCycle. */
 export function StateTimelineMarker(props: Readonly<Props>): ReactNode {
-  const geometry = getStatusTimelineGeometry(props.stateIndex);
   return (
     <g key={props.state.label}>
       <circle
-        cx={geometry.circleX}
+        cx={252 + props.stateIndex * 230}
         cy={511}
         r={4}
         fill={props.accent}
@@ -23,20 +20,22 @@ export function StateTimelineMarker(props: Readonly<Props>): ReactNode {
             props.atomic.opacity["80"]
         }
       />
-      <ChartText
-        slot={getChartSlot(
-          props.textSlots,
-          `states.${props.stateIndex}.timeline`,
-        )}
+      <Text
         role="secondary"
+        x={268 + props.stateIndex * 230}
+        y={516}
+        fit={{
+          slotId: `timeline.${props.stateIndex}.label`,
+          fieldPath: ["states", props.stateIndex, "label"],
+        }}
       >
         {props.state.label}
-      </ChartText>
+      </Text>
       {props.stateIndex < props.states.length - 1 ? (
         <SketchedShape
           shape={{
             kind: "path",
-            d: `M${geometry.connectorX} 511 h90`,
+            d: `M${352 + props.stateIndex * 230} 511 h90`,
           }}
           profile={props.sketch.shape}
           stroke={props.color.line}

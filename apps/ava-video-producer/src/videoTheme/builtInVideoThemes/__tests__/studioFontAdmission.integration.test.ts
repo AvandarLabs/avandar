@@ -250,8 +250,6 @@ test("studio themes preserve admitted measured faces across nested override scop
 const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "component-material-return",
   "compute-capacity-consolidation",
-  "journal-receipts",
-  "linked-parameter-rehearsal",
   "outreach-household-revisits",
   "pooled-donor-allocation",
   "practice-to-work-sample",
