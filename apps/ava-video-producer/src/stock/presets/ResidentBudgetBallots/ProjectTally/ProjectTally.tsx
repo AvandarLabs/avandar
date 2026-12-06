@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
-import { BallotCheckedLabel } from "../BallotCheckedLabel";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ProjectSymbol } from "../ProjectSymbol";
 import { TallyTotal } from "./TallyTotal";
 import type { Input } from "../ResidentBudgetBallots.schema";
@@ -13,19 +14,12 @@ type Props = {
   offset: number;
 };
 /** A project or abstention count describes preferences without a winner. */
-export function ProjectTally({
-  input,
-  project,
-  index,
-  columnWidth,
-  offset,
-}: Readonly<Props>): ReactNode {
+export function ProjectTally(props: Readonly<Props>): ReactNode {
+  const { input, project, index, columnWidth, offset } = props;
   const total = input.ballots.filter(
     propEq("projectId", project?.id ?? null),
   ).length;
   const x = 48 + index * columnWidth;
-  const labelSlotId = project ? `projects.${index}.label` : "labels.abstained";
-  const totalSlotId = project ? `projects.${index}.total` : "abstained.total";
   return (
     <g
       data-tally={project?.id}
@@ -35,17 +29,23 @@ export function ProjectTally({
       {project ? (
         <ProjectSymbol symbol={project.symbol} x={x + 30} y={191 + offset} />
       ) : undefined}
-      <g>
-        <BallotCheckedLabel
-          slotId={labelSlotId}
-          text={project ? project.label : input.labels.abstained}
-          y={224 + offset}
-        />
-      </g>
+      <LabelSlots
+        fits={[_getTallyLabelFit(project, index)]}
+        labels={[
+          [
+            project?.label ?? input.labels.abstained,
+            x,
+            224 + offset,
+            columnWidth - 16,
+            14,
+            4,
+          ],
+        ]}
+      />
       {input.showTotals ? (
         <TallyTotal
-          slotId={totalSlotId}
           total={total}
+          index={index}
           x={x + (project ? 100 : 30)}
           y={200 + offset}
           isAbstention={!project}
@@ -53,4 +53,13 @@ export function ProjectTally({
       ) : undefined}
     </g>
   );
+}
+
+function _getTallyLabelFit(project: Props["project"], index: number) {
+  return project
+    ? {
+        slotId: `projects.${index}.label`,
+        fieldPath: ["projects", index, "label"],
+      }
+    : { slotId: "labels.abstained", fieldPath: ["labels", "abstained"] };
 }
