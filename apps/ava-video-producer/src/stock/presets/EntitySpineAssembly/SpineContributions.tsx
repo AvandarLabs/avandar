@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSpineContributionFromFrame } from "./getSpineContributionFromFrame";
 import { SpineContributionsEntitiesLayer } from "./SpineContributionsEntitiesLayer/SpineContributionsEntitiesLayer";
-import { SpineObservationContribution } from "./SpineObservationContribution/SpineObservationContribution";
+import { SpineObservationContribution } from "./SpineObservationContribution";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -38,21 +38,12 @@ export function SpineContributions({
         return (
           <SpineObservationContribution
             key={observation.id}
-            observation={observation}
-            isFirst={isFirst}
-            frame={frame}
-            groupStart={groupStart}
-            input={input}
-            index={index}
+            {...{ observation, isFirst, frame, groupStart, input, index }}
             accent={accent}
           />
         );
       })}
-      <SpineContributionsEntitiesLayer
-        frame={frame}
-        input={input}
-        observations={observations}
-      />
+      <SpineContributionsEntitiesLayer {...{ frame, input, observations }} />
     </g>
   );
 }

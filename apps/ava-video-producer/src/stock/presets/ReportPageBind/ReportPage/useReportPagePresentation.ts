@@ -57,6 +57,6 @@ export function useReportPagePresentation({
     x: pose.x,
     y: pose.y,
     margins: pose.margins,
-    fitMargins: getReportFitMargins(pose, tokens.text.graphic.data.fontId),
+    fitMargins: getReportFitMargins(pose),
   };
 }

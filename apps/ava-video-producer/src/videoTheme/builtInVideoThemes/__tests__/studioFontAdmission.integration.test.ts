@@ -252,8 +252,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "pooled-donor-allocation",
   "practice-to-work-sample",
   "school-cost-satchel",
-  "school-transition-rehearsal",
-  "shared-workshop-booking",
 ]);
 
 test("studio themes pass every geometry-clean default stock preset with zero font-metric regressions", () => {

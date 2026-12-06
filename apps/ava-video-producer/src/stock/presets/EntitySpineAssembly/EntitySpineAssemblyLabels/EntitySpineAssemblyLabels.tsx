@@ -1,5 +1,4 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { EntitySpineAssembly } from "../EntitySpineAssembly";
 import type { ReactNode } from "react";
 
@@ -13,18 +12,14 @@ export function EntitySpineAssemblyLabels({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
-  const contextSlot = useStockWrappedTextSlot("copy.context");
-  const beforeSlot = useStockWrappedTextSlot("copy.before");
-  const afterSlot = useStockWrappedTextSlot("copy.after");
-  const fieldLabelSlot = useStockWrappedTextSlot("field.label");
-  const fieldUnitSlot = useStockWrappedTextSlot("field.unit");
+  const copyPhase = frame >= 140 ? "after" : "before";
   return (
     <LabelSlots
-      slotContexts={[
-        contextSlot,
-        frame >= 140 ? afterSlot : beforeSlot,
-        fieldLabelSlot,
-        fieldUnitSlot,
+      fits={[
+        { slotId: "copy.context", fieldPath: ["copy", "context"] },
+        { slotId: `copy.${copyPhase}`, fieldPath: ["copy", copyPhase] },
+        { slotId: "field.label", fieldPath: ["field", "label"] },
+        { slotId: "field.unit", fieldPath: ["field", "unit"] },
       ]}
       labels={[
         [input.copy.context, 50, 580, 850, 14, 1],

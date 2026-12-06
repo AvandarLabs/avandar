@@ -19,19 +19,35 @@ export function SessionTotals({ input, frame }: Readonly<Props>): ReactNode {
     <g opacity={motion.reveal(frame, 112)}>
       {input.showEquation ? (
         <g data-equation={unitCounts.join("+")}>
-          <SceneLabel slotId="copy.unit" text={input.copy.unit} />
+          <SceneLabel
+            fit={{ slotId: "copy.unit", fieldPath: ["copy", "unit"] }}
+            text={input.copy.unit}
+            x={32}
+            y={495}
+            width={400}
+          />
           <SessionTotalValue
-            slotId="totals.equation"
-            text={`${input.units.length} = ${unitCounts.join(" + ")}`}
+            slotId="doseEquation"
+            field="units"
+            x={32}
+            value={`${input.units.length} = ${unitCounts.join(" + ")}`}
           />
         </g>
       ) : undefined}
       {input.showPeopleTotal ? (
         <g data-people-total={input.recipients.length}>
-          <SceneLabel slotId="copy.people" text={input.copy.people} />
+          <SceneLabel
+            fit={{ slotId: "copy.people", fieldPath: ["copy", "people"] }}
+            text={input.copy.people}
+            x={540}
+            y={495}
+            width={385}
+          />
           <SessionTotalValue
-            slotId="totals.people"
-            text={String(input.recipients.length)}
+            slotId="peopleTotal"
+            field="recipients"
+            x={540}
+            value={input.recipients.length}
           />
         </g>
       ) : undefined}

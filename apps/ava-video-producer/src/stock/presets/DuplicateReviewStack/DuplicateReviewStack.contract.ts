@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./DuplicateReviewStack.fixtures";
 import {
   METADATA,
@@ -12,15 +11,11 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./DuplicateReviewStack.schema";
-import { getDuplicateReviewTextSlots } from "./getDuplicateReviewTextSlots/getDuplicateReviewTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const duplicateReviewStackContract = {
+export const duplicateReviewStackContract: StockContract<Input> = {
   id: "duplicate-review-stack",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getDuplicateReviewTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -34,4 +29,4 @@ export const duplicateReviewStackContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

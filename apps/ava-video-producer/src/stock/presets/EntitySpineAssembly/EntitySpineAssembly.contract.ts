@@ -1,4 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./EntitySpineAssembly.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./EntitySpineAssembly.fixtures";
 import { METADATA } from "./EntitySpineAssembly.metadata";
@@ -8,15 +7,11 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./EntitySpineAssembly.schema";
-import { getEntitySpineTextSlots } from "./getEntitySpineTextSlots/getEntitySpineTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const entitySpineAssemblyContract = {
+export const entitySpineAssemblyContract: StockContract<Input> = {
   id: "entity-spine-assembly",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getEntitySpineTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -49,4 +44,4 @@ export const entitySpineAssemblyContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

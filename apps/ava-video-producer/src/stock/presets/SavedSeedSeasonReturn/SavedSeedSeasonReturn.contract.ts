@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSavedSeedSeasonReturnTextSlots } from "./getSavedSeedSeasonReturnTextSlots/getSavedSeedSeasonReturnTextSlots";
 import { controls } from "./SavedSeedSeasonReturn.controls";
 import { defaultInput, fixtures } from "./SavedSeedSeasonReturn.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./SavedSeedSeasonReturn.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const savedSeedSeasonReturnContract = {
+export const savedSeedSeasonReturnContract: StockContract<Input> = {
   id: "saved-seed-season-return",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,11 +25,8 @@ export const savedSeedSeasonReturnContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSavedSeedSeasonReturnTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};

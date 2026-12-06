@@ -1,8 +1,8 @@
 import { propEq, propIsInArray } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { StratifiedCheckedLabel } from "../StratifiedCheckedLabel";
 import { StratumBoundary } from "../StratumBoundary/StratumBoundary";
 import { StratumKey } from "./StratumKey";
+import { StratumLabels } from "./StratumLabels";
 import type { Input } from "../StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
 
@@ -13,22 +13,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-
-/** The stratum's eligible sites, and those of them selected. */
-function _getStratumSites({
-  input,
-  stratumId,
-}: Readonly<{ input: Input; stratumId: string }>): {
-  eligible: Input["sites"];
-  selected: Input["sites"];
-} {
-  const eligible = input.sites.filter(propEq("stratumId", stratumId));
-  return {
-    eligible,
-    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
-  };
-}
-
 /**
  * Boundary and keyed label identify the selected fraction of an eligible frame.
  */
@@ -50,23 +34,29 @@ export function StratumRegion({
     tokens.color.highlight,
     tokens.color.positive,
   ][index];
+  const fraction = `${selected.length} / ${eligible.length}`;
   return (
     <g
-      data-stratum={stratum.id}
-      data-selected={selected.length}
-      data-eligible={eligible.length}
+      {...{
+        "data-stratum": stratum.id,
+        "data-selected": selected.length,
+        "data-eligible": eligible.length,
+      }}
     >
-      <StratumBoundary
-        stratum={stratum}
-        index={index}
-        frame={frame}
-        color={color}
-      />
+      <StratumBoundary {...{ stratum, index, frame, color }} />
       <StratumKey index={index} color={color} />
-      <g>
-        <StratifiedCheckedLabel slotId={`strata.${index}.label`} />
-        <StratifiedCheckedLabel slotId={`strata.${index}.fraction`} />
-      </g>
+      <StratumLabels {...{ index, fraction, name: stratum.label }} />
     </g>
   );
+}
+/** The stratum's eligible sites, and those of them selected. */
+function _getStratumSites({
+  input,
+  stratumId,
+}: Readonly<{ input: Input; stratumId: string }>) {
+  const eligible = input.sites.filter(propEq("stratumId", stratumId));
+  return {
+    eligible,
+    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
+  };
 }

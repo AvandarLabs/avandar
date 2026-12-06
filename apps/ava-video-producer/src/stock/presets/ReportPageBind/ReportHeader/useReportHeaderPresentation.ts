@@ -44,7 +44,7 @@ export function useReportHeaderPresentation(
     y,
     accent,
     muted: tokens.color.textMuted,
-    fitMargins: getReportFitMargins(pose, tokens.text.graphic.data.fontId),
+    fitMargins: getReportFitMargins(pose),
   });
   return { frame, motion, x, y, margins, labels };
 }

@@ -157,17 +157,8 @@ test("all exterior address lines have opaque separation from fold seams", async 
     await import("../../SealedHandoff.contract");
   const { SealedHandoff: Component } = await import("../../SealedHandoff");
   const { ExteriorAddress } = await import("../../ExteriorAddress");
-  const { getSealedHandoffTextSlots } =
-    await import("../../getSealedHandoffTextSlots/getSealedHandoffTextSlots");
-  const { StockTextSlotsContext } =
-    await import("../../../../primitives/StockTextSlotsContext");
-  const { makeResolvedVideoThemeFromSource } =
-    await import("../../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
-  const { DEFAULT_VIDEO_THEME_SOURCE } =
-    await import("../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments");
   const { SvgPaintAssertions } =
     await import("../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
-  const theme = makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE);
   Array.from([
     correctionContract.defaultInput,
     correctionContract.fixtures.find(propEq("id", "dense"))!.input,
@@ -183,11 +174,7 @@ test("all exterior address lines have opaque separation from fold seams", async 
     );
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       renderToStaticMarkup(
-        createElement(
-          StockTextSlotsContext.Provider,
-          { value: getSealedHandoffTextSlots({ input, theme }) },
-          createElement(ExteriorAddress, { input, frame: 90 }),
-        ),
+        createElement(ExteriorAddress, { input, frame: 90 }),
       ),
     );
     _assertExteriorAddressSeamsFromPaint(paint);

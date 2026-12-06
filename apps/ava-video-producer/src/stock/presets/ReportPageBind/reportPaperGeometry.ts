@@ -1,6 +1,4 @@
 import { Motion } from "../../../motion";
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { getReportPageGeometryFromInputAndFrame } from "./getReportPageGeometryFromInputAndFrame";
 
@@ -19,16 +17,10 @@ export function getReportPagePaper(margins: number): StockTextRectangle {
   };
 }
 
-/**
- * Selects the margin pose checked by the header and page copy. Classic keeps
- * its historical settled-box admission as the paper travels.
- */
+/** Selects the paper margin pose checked by the header and page copy. */
 export function getReportFitMargins(
   pose: ReturnType<typeof getReportPageGeometryFromInputAndFrame>,
-  fontId: ResolvedTypeStyle["fontId"],
 ): number {
   // Stationary copy uses the settled paper while its margins grow.
-  return pose.isTravelling && VIDEO_FONT_REGISTRY[fontId].source === "curated"
-    ? pose.margins
-    : 1;
+  return pose.isTravelling ? pose.margins : 1;
 }
