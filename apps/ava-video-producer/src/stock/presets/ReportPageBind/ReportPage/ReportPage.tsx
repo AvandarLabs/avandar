@@ -45,6 +45,7 @@ export function ReportPage(props: Readonly<Props>): ReactNode {
         index={props.index}
         showPageNumbers={props.input.showPageNumbers}
         margins={presentation.margins}
+        offset={{ x: presentation.x, y: presentation.y }}
         accent={props.accent}
       />
     </g>
