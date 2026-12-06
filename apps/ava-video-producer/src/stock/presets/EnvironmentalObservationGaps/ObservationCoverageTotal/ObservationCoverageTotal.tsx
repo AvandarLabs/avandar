@@ -1,18 +1,54 @@
-import { ObservationCheckedLabel } from "../ObservationCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { ObservationCoverageLabel } from "../ObservationCoverageLabel/ObservationCoverageLabel";
+import type { Input } from "../EnvironmentalObservationGaps.schema";
+import type { ObservationCoverageRole } from "../ObservationCoverageLabel/ObservationCoverageLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  role: "observed" | "missing";
+  role: ObservationCoverageRole;
+  index: number;
+  value: number;
+  input: Input;
 };
 
-/** Renders the checked coverage label, numeric total, and area unit. */
-export function ObservationCoverageTotal({ role }: Readonly<Props>): ReactNode {
+/** Paints one coverage total and its unit for ObservationCaptionsCoverage. */
+export function ObservationCoverageTotal({
+  role,
+  index,
+  value,
+  input,
+}: Readonly<Props>): ReactNode {
   return (
-    <g>
-      <ObservationCoverageLabel role={role} />
-      <ObservationCheckedLabel slotId={`coverage.${role}Value`} />
-      <ObservationCheckedLabel slotId={`coverage.${role}Unit`} />
+    <g key={role}>
+      <ObservationCoverageLabel copy={input.copy} index={index} role={role} />
+      <FitText
+        fit={{
+          slotId: `coverage.${role}`,
+          fieldPath: ["metric", "cellAreaHa"],
+        }}
+        text={String(value)}
+        x={32 + index * 466}
+        y={594}
+        width={290}
+        fontSize={12}
+        maxLines={1}
+        breakLongWords
+        normalizeWhitespace
+      />
+      <FitText
+        fit={{
+          slotId: `coverage.${role}Unit`,
+          fieldPath: ["copy", "areaUnit"],
+        }}
+        text={input.copy.areaUnit}
+        x={340 + index * 466}
+        y={594}
+        width={120}
+        fontSize={12}
+        maxLines={1}
+        breakLongWords
+        normalizeWhitespace
+      />
     </g>
   );
 }

@@ -1,8 +1,5 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ExceptionCase } from "./ExceptionCase/ExceptionCase";
 import { ExceptionRoute } from "./ExceptionRoute/ExceptionRoute";
-import { getExceptionDetourTextSlots } from "./getExceptionDetourTextSlots/getExceptionDetourTextSlots";
 import { RuleGate } from "./RuleGate/RuleGate";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ExceptionDetour.schema";
@@ -14,15 +11,11 @@ export function ExceptionDetour({
   input,
   ...remainingProps
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getExceptionDetourTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <RuleGate {...remainingProps} input={input} />
-        <ExceptionRoute {...remainingProps} input={input} />
-        <ExceptionCase {...remainingProps} input={input} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <RuleGate {...{ ...remainingProps, input }} />
+      <ExceptionRoute {...{ ...remainingProps, input }} />
+      <ExceptionCase {...{ ...remainingProps, input }} />
+    </g>
   );
 }

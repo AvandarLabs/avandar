@@ -25,7 +25,7 @@ function _getPersonPosition({
   index,
   frame,
   motion,
-}: GetPersonPositionOptions): number {
+}: GetPersonPositionOptions) {
   return input.visits.reduce((position, visit, visitIndex) => {
     return participant.records.find(propEq("visitId", visit.id))?.state ===
       "recorded"
@@ -60,16 +60,23 @@ export function CohortLane({
       data-participant={participant.id}
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
-      <SceneLabel slotId={`participants.${index}.label`} />
+      <SceneLabel
+        fit={{
+          slotId: `participants.${index}.label`,
+          fieldPath: ["participants", index, "label"],
+        }}
+        text={participant.label}
+        x={32}
+        y={y - 5}
+        width={215}
+        lines={2}
+      />
       <CohortTrack y={y} />
       {input.visits.map((visit, visitIndex) => {
         return (
           <CohortRecord
             key={visit.id}
-            input={input}
-            participant={participant}
-            visit={visit}
-            visitIndex={visitIndex}
+            {...{ input, participant, visit, visitIndex }}
             personIndex={index}
             y={y}
             frame={frame}

@@ -1,31 +1,58 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
-import { useClassTextSlots } from "./ClassTextSlotsContext";
-import { getClassLegendGeometryFromIndex } from "./getClassGeometry";
+import type { TextFitContainer } from "../../textFit/textFit.types";
+import type { Input } from "./ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
 
-type Props = { index: number };
+type Props = {
+  scheme: Input["schemes"][number];
+  index: number;
+  container: TextFitContainer;
+  radius: number;
+  unitLabel: string;
+};
 /** The full scheme name and common unit stay inside their own legend panel. */
-export function ClassLegendHeading({ index }: Readonly<Props>): ReactNode {
-  const { color, stroke, corner } = GraphicThemeHooks.useGraphicTokens();
-  const panel = getClassLegendGeometryFromIndex(index);
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+export function ClassLegendHeading({
+  scheme,
+  index,
+  container,
+  radius,
+  unitLabel,
+}: Readonly<Props>): ReactNode {
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const unsupportedGeometry = sketch.box.roughness ? "rough-box" : undefined;
   return (
     <g>
       <StockRect
-        x={panel.x}
-        y={panel.y}
-        width={panel.width}
-        height={panel.height}
-        rx={shapes.corner(corner.cell)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={radius}
         fill={color.surface}
         stroke={color.line}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+        strokeWidth={container.stroke * 2}
       />
-      <GeospatialLabels
-        slots={useClassTextSlots()}
-        ids={[`schemes.${index}.label`, `schemes.${index}.unit`]}
+      <LabelSlots
+        fits={[
+          {
+            slotId: `schemes.${index}.label`,
+            fieldPath: ["schemes", index, "label"],
+            container,
+            unsupportedGeometry,
+          },
+          {
+            slotId: `schemes.${index}.unit`,
+            fieldPath: ["unitLabel"],
+            container,
+            unsupportedGeometry,
+          },
+        ]}
+        labels={[
+          [scheme.label, 554, container.top + 21, 346, 14, 3],
+          [unitLabel, 554, container.top + 78, 346, 12, 2],
+        ]}
       />
     </g>
   );
