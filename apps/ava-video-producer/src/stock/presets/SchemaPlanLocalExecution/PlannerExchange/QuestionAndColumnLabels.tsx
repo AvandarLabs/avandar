@@ -1,10 +1,14 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { PlannerCardLabel } from "./PlannerCardLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
+
+const COLUMN_LABELS = [
+  { field: "category", x: 12 },
+  { field: "measure", x: 146 },
+] as const;
+const COLUMN_TEXT_LAYOUT = { y: 120, width: 122, labelSize: 14, maxLines: 4 };
 
 type ParentProps = {
   input: Input;
@@ -14,15 +18,15 @@ type ParentProps = {
 
 type Props = {
   input: Readonly<ParentProps>["input"];
+  pose: { x: number; y: number };
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
 /** Renders the question and column labels in authored paint order. */
 export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
-  const questionSlot = useStockWrappedTextSlot("outbound.question");
-  const categorySlot = useStockWrappedTextSlot("outbound.category");
-  const measureSlot = useStockWrappedTextSlot("outbound.measure");
+  const radius = options.scales.corner(options.tokens.corner.cell);
+  const container = _getOutboundContainer(options.pose, radius);
   return (
     <>
       <StockRect
@@ -32,24 +36,42 @@ export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.elevated}
         stroke={options.tokens.color.highlight}
       />
-      <FitText
-        slotContext={questionSlot}
+      <PlannerCardLabel
+        pose={options.pose}
+        container={container}
+        fieldPath={["request", "question"]}
         text={options.input.request.question}
         x={12}
         y={22}
         width={256}
-        fontSize={14}
+        labelSize={14}
         maxLines={5}
-        normalizeWhitespace
-        breakLongWords
       />
-      <LabelSlots
-        labels={[
-          [options.input.columns.category, 12, 120, 122, 14, 4],
-          [options.input.columns.measure, 146, 120, 122, 14, 4],
-        ]}
-        slotContexts={[categorySlot, measureSlot]}
-      />
+      <g>
+        {COLUMN_LABELS.map(({ field, x }) => {
+          return (
+            <PlannerCardLabel
+              key={field}
+              {...{ x, container }}
+              pose={options.pose}
+              fieldPath={["columns", field]}
+              text={options.input.columns[field]}
+              {...COLUMN_TEXT_LAYOUT}
+            />
+          );
+        })}
+      </g>
     </>
   );
+}
+
+function _getOutboundContainer(pose: Props["pose"], radius: number) {
+  return {
+    left: pose.x,
+    top: pose.y,
+    width: 280,
+    height: 186,
+    radius,
+    stroke: 0.5,
+  };
 }
