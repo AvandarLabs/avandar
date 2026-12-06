@@ -1,9 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPeerContributionRecognitionTextSlots } from "./getPeerContributionRecognitionTextSlots/getPeerContributionRecognitionTextSlots";
 import { RecognitionExchange } from "./RecognitionExchange/RecognitionExchange";
 import { RecognitionObjects } from "./RecognitionObjects/RecognitionObjects";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -15,8 +13,10 @@ type Props = GraphicProps & {
 };
 /** Frames the people's names take to fade in. */
 const NAMES_FRAMES = 14;
-const EXAMPLE_IDS = ["exampleLabel"] as const;
-const PEOPLE_IDS = ["people.contributor", "people.colleague"] as const;
+const PEOPLE_FITS = [
+  { slotId: "people.contributor", fieldPath: ["people", "contributor"] },
+  { slotId: "people.colleague", fieldPath: ["people", "colleague"] },
+];
 
 /** Specific appreciation retains the contributor's objects and authorship. */
 export function PeerContributionRecognition({
@@ -24,36 +24,41 @@ export function PeerContributionRecognition({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = getPeerContributionRecognitionTextSlots({ input, theme });
   const focusedIndex = input.contributions.findIndex(
     propEq("id", input.focusedContributionId),
   );
   const focusedX =
     input.contributions.length === 1 ? 400 : 300 + focusedIndex * 220;
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <CheckedLabels slots={slots} ids={EXAMPLE_IDS} />
-        <RecognitionExchange
-          input={input}
-          frame={frame}
-          accent={accent}
-          focusedX={focusedX}
+    <g>
+      <LabelSlots
+        fits={[{ slotId: "exampleLabel", fieldPath: ["exampleLabel"] }]}
+        labels={[[input.exampleLabel, 60, 560, 840, 14, 2]]}
+      />
+      <RecognitionExchange
+        input={input}
+        frame={frame}
+        accent={accent}
+        focusedX={focusedX}
+      />
+      <RecognitionObjects input={input} frame={frame} accent={accent} />
+      <g
+        opacity={Motion.ramp({
+          frame,
+          at: 12,
+          dur: motion.scale(NAMES_FRAMES),
+          easing: motion.reveal.easing,
+        })}
+      >
+        <LabelSlots
+          fits={PEOPLE_FITS}
+          labels={[
+            [input.people.contributor, 60, 420, 200, 20, 4],
+            [input.people.colleague, 720, 420, 180, 20, 4],
+          ]}
         />
-        <RecognitionObjects input={input} frame={frame} accent={accent} />
-        <g
-          opacity={Motion.ramp({
-            frame,
-            at: 12,
-            dur: motion.scale(NAMES_FRAMES),
-            easing: motion.reveal.easing,
-          })}
-        >
-          <CheckedLabels slots={slots} ids={PEOPLE_IDS} />
-        </g>
       </g>
-    </StockTextSlotsContext.Provider>
+    </g>
   );
 }

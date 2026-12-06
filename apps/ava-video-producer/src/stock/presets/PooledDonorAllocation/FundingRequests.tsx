@@ -20,16 +20,20 @@ export function FundingRequests({
   return (
     <g>
       {input.requests.map((request, index) => {
+        const assigned = tokens.filter((token) => {
+          return token.requestId === request.id;
+        });
         return (
           <FundingEnvelope
             key={request.id}
             input={input}
             index={index}
             allocatedCredits={
-              tokens.filter((token) => {
-                return token.arrived && token.requestId === request.id;
+              assigned.filter((token) => {
+                return token.arrived;
               }).length
             }
+            totalAssigned={assigned.length}
             frame={frame}
             accent={accent}
           />

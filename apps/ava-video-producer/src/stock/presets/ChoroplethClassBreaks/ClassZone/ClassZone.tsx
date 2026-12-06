@@ -1,6 +1,5 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getClassZonePositionFromIndex } from "../getClassGeometry";
 import { ZoneLabels } from "./ZoneLabels";
 import { ZoneSurface } from "./ZoneSurface";
 import type { Input } from "../ChoroplethClassBreaks.schema";
@@ -64,10 +63,10 @@ function _getZoneState({
 >): ZoneState {
   const category =
     zone.value === null ? "missing" : zone.value < threshold ? "low" : "high";
-  const position = getClassZonePositionFromIndex(index);
-  const x = position.x,
+  const x = 48 + (index % 3) * 152,
     y =
-      position.y +
+      154 +
+      Math.floor(index / 3) * 156 +
       Motion.mix({
         t: arrival,
         from: rise,
@@ -116,6 +115,7 @@ export function ClassZone({
   threshold,
   frame,
   accent,
+  noDataLabel,
 }: Readonly<Props>): ReactNode {
   const { color: colors, stroke } = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
@@ -146,7 +146,10 @@ export function ClassZone({
         y={y}
         color={color}
       />
-      <ZoneLabels index={index} x={x} y={y} />
+      <ZoneLabels
+        {...{ zone, index, noDataLabel, x, y }}
+        halfStroke={shapes.stroke(stroke.hairline) / 2}
+      />
     </g>
   );
 }

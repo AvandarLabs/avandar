@@ -7,7 +7,7 @@ type Props = { input: Input; accent: string };
 export function ClassLegends({ input, accent }: Readonly<Props>): ReactNode {
   return (
     <g>
-      {input.schemes.map((_, index) => {
+      {input.schemes.map((scheme, index) => {
         return (
           // prettier-ignore
           // The schema fixes exactly two schemes in before/after
@@ -15,7 +15,9 @@ export function ClassLegends({ input, accent }: Readonly<Props>): ReactNode {
           // its editable label.
           // react-doctor-disable-next-line no-array-index-as-key
           <ClassLegend key={index}
-            {...{ index, accent }}
+            {...{ scheme, index, accent }}
+            unitLabel={input.unitLabel}
+            noDataLabel={input.noDataLabel}
           />
         );
       })}

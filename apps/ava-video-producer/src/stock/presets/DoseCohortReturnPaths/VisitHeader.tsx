@@ -1,8 +1,7 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getDoseRecordedCount } from "./DoseCohortReturnPathsTextGeometry";
-import { DoseRawText } from "./DoseRawText";
 import { SceneLabel } from "./SceneLabel";
+import { VisitFraction } from "./VisitFraction";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ReactNode } from "react";
@@ -45,37 +44,27 @@ export function VisitHeader({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const x = 380 + index * 155 + _getColumnShift({ frame, index, motion });
-  const numerator = getDoseRecordedCount(input, visit.id);
   return (
     <g
       data-visit={visit.id}
       data-denominator={input.participants.length}
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
-      <SceneLabel slotId={`visits.${index}.label`} x={x - 75} />
+      <SceneLabel
+        fit={{
+          slotId: `visits.${index}.label`,
+          fieldPath: ["visits", index, "label"],
+        }}
+        text={visit.label}
+        x={x - 75}
+        y={100}
+        width={140}
+        lines={3}
+      />
       {input.showFractions ? (
-        <DoseRawText
-          slotId={`visits.${index}.fraction`}
-          x={x}
-          fill={accent}
-          dataFraction={visit.id}
-        >
-          <text
-            data-fraction={visit.id}
-            x={x}
-            y={150}
-            fontFamily={tokens.text.graphic.secondary.fontFamily}
-            fontWeight={tokens.text.graphic.secondary.fontWeight}
-            fontSize={tokens.text.graphic.secondary.fontSize}
-            fill={accent}
-            textAnchor="middle"
-          >
-            {numerator}/{input.participants.length}
-          </text>
-        </DoseRawText>
+        <VisitFraction {...{ input, visit, index, x, accent }} />
       ) : undefined}
     </g>
   );

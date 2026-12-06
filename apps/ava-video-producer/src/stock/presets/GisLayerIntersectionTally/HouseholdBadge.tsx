@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GisCheckedLabel } from "./GisCheckedLabel";
+import { GisBadgeNumber } from "./GisBadgeNumber";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -13,9 +13,6 @@ type Props = {
   y: number;
   accent: string;
 };
-
-const BADGE_LOCAL_ORIGIN = { x: 0, y: 4 } as const;
-
 /** Household Badge for the authored scene. */
 export function HouseholdBadge({
   household,
@@ -28,6 +25,8 @@ export function HouseholdBadge({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = 11;
+  const strokeWidth = scales.stroke(tokens.stroke.default);
   return (
     <g
       data-household-marker={household.id}
@@ -37,16 +36,13 @@ export function HouseholdBadge({
       transform={`translate(${x} ${y})`}
     >
       <SketchedShape
-        shape={{ kind: "circle", cx: 0, cy: 0, r: 11 }}
+        shape={{ kind: "circle", cx: 0, cy: 0, r: radius }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={isSelected ? accent : tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokeWidth}
       />
-      <GisCheckedLabel
-        slotId={`households.${index}.badge`}
-        localOrigin={BADGE_LOCAL_ORIGIN}
-      />
+      <GisBadgeNumber {...{ index, x, y, radius, strokeWidth }} />
     </g>
   );
 }

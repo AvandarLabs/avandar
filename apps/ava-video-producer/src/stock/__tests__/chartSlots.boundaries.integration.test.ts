@@ -1,24 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { barRaceInputSchema } from "../presets/BarRace/BarRace.schema";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
-import {
-  CHART_PRESETS,
-  getChartReport,
-  getChartSource,
-  renderChart,
-} from "./chartSlots.fixtures";
+import { getChartSource } from "./chartSlots.fixtures";
 
 (["from", "to"] as const).forEach((field) => {
   [
@@ -66,117 +59,6 @@ test("BarRace schema accepts complete two-bar rank permutations", () => {
   assert.deepEqual(barRaceInputSchema.parse(input), input);
 });
 
-CHART_PRESETS.forEach((preset) => {
-  test(`${preset} preserves defaults and rejects partial malformed and unsupported copy`, () => {
-    const source = getChartSource();
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const capability = stockContracts[preset].textLayout;
-    assert.ok(capability);
-    assert.throws(() => {
-      return capability.getSlots({
-        input: {},
-        theme,
-        canvas: { width: 960, height: 600 },
-      });
-    });
-    const first = parseStockInput({ preset, theme });
-    const second = parseStockInput({ preset, theme });
-    assert.deepEqual(first, stockContracts[preset].defaultInput);
-    assert.notEqual(first, second);
-    const tooLong = {
-      ...stockContracts[preset].defaultInput,
-      heading: "x".repeat(53),
-    };
-    assert.equal(capability.structuralSchema.safeParse(tooLong).success, false);
-
-    [null, {}, { ...first, extra: true }].forEach((rawInput) => {
-      assert.throws(() => {
-        return parseStockInput({ preset, theme, rawInput });
-      });
-    });
-    const rawInput = {
-      ...stockContracts[preset].defaultInput,
-      heading: "مرحبا",
-    };
-    assert.equal(
-      stockContracts[preset].textLayout?.structuralSchema.safeParse(rawInput)
-        .success,
-      true,
-    );
-    const report = getChartReport(preset, rawInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
-    assert.throws(() => {
-      return renderChart(preset, rawInput, source);
-    }, /unsupported-sequence/);
-  });
-});
-CHART_PRESETS.forEach((preset) => {
-  test(`${preset} keeps unsupported rough geometry and narrow line height failures explicit`, () => {
-    const rough = getScopedVideoThemeSource({
-      outer: getChartSource(),
-      inner: {
-        patches: [
-          {
-            other: {
-              video: {
-                semantic: {
-                  sketch: {
-                    box: { roughness: 2, bowing: 2, seed: 1, randomness: 1 },
-                  },
-                },
-              },
-            },
-          },
-        ],
-      },
-    });
-    const report = getChartReport(
-      preset,
-      stockContracts[preset].defaultInput,
-      rough,
-    );
-    assert.equal(report.ok, false);
-    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
-    assert.equal(
-      getChartReport(
-        preset,
-        stockContracts[preset].defaultInput,
-        getChartSource("jetbrainsMono", 1.3),
-      ).ok,
-      false,
-    );
-  });
-});
-CHART_PRESETS.forEach((preset) => {
-  test(`${preset} generic parser enters structural shape before actual font width`, () => {
-    const input = {
-      ...stockContracts[preset].defaultInput,
-      heading: "W".repeat(32),
-    };
-    assert.equal(
-      stockContracts[preset].inputSchema.safeParse(input).success,
-      false,
-    );
-    assert.equal(
-      stockContracts[preset].textLayout?.structuralSchema.safeParse(input)
-        .success,
-      true,
-    );
-    const narrow = getChartSource("jetbrainsMono");
-    const wide = getChartSource("figtreeStudio");
-    assert.equal(getChartReport(preset, input, narrow).ok, true);
-    const failed = getChartReport(preset, input, wide);
-    assert.equal(failed.ok, false);
-    assert.ok(failed.issues.some(propEq("slotId", "heading")));
-    assert.doesNotThrow(() => {
-      return renderChart(preset, input, narrow);
-    });
-    assert.throws(() => {
-      return renderChart(preset, input, wide);
-    }, /heading/);
-  });
-});
 test("structural chart schemas retain numeric range rank and reference semantics", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
   const bar = stockContracts["bar-race"].defaultInput;

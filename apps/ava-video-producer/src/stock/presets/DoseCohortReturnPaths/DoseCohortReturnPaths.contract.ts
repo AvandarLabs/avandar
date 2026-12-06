@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./DoseCohortReturnPaths.fixtures";
 import {
   METADATA,
@@ -12,11 +11,10 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./DoseCohortReturnPaths.schema";
-import { getDoseCohortTextSlots } from "./getDoseCohortTextSlots/getDoseCohortTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free typed content contract. */
-export const doseCohortReturnPathsContract = {
+export const doseCohortReturnPathsContract: StockContract<Input> = {
   id: "dose-cohort-return-paths",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -29,10 +27,7 @@ export const doseCohortReturnPathsContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getDoseCohortTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

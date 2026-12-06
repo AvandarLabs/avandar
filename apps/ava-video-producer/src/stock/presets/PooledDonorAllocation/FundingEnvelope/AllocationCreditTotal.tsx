@@ -1,24 +1,47 @@
-import { AllocationCheckedRawText } from "../AllocationCheckedRawText";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import type { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useFundingEnvelopePresentation>,
-  "index" | "accent" | "allocatedCredits" | "request"
+  | "accent"
+  | "allocatedCredits"
+  | "tokens"
+  | "request"
+  | "width"
+  | "x"
+  | "top"
+  | "index"
+  | "innerBounds"
+  | "totalAssigned"
 >;
-/** Render the checked allocation credit total. */
-export function AllocationCreditTotal({
-  index,
-  allocatedCredits,
-  accent,
-  request,
-}: Readonly<Props>): ReactNode {
+/** Render the allocation credit total. */
+export function AllocationCreditTotal(props: Readonly<Props>): ReactNode {
   return (
-    <AllocationCheckedRawText
-      slotId={`requests.${index}.allocatedCredits`}
-      text={String(allocatedCredits)}
-      fill={accent}
-      allocationTotalId={request.id}
-    />
+    <MeasuredSvgText
+      role="value"
+      fit={{
+        slotId: `requests.${props.index}.allocatedCredits`,
+        fieldPath: ["allocations"],
+        bounds: props.innerBounds,
+        envelopeTexts: ["0", String(props.totalAssigned)],
+        unsupportedGeometry: props.tokens.sketch.shape.roughness
+          ? "rough-shape"
+          : undefined,
+      }}
+    >
+      <text
+        data-allocation-total={props.request.id}
+        x={props.x + props.width - 36}
+        y={props.top + 27}
+        textAnchor="end"
+        fill={props.accent}
+        fontSize={props.tokens.text.graphic.value.fontSize}
+        fontFamily={props.tokens.text.graphic.value.fontFamily}
+        fontWeight={props.tokens.text.graphic.value.fontWeight}
+      >
+        {props.allocatedCredits}
+      </text>
+    </MeasuredSvgText>
   );
 }

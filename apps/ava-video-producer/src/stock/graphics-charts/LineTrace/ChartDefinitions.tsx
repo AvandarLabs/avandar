@@ -1,8 +1,6 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
@@ -37,9 +35,10 @@ export function ChartDefinitions(props: Readonly<Props>): ReactNode {
         </clipPath>
       </defs>
       <Eyebrow
-        fit={getFitFromSlot(
-          getChartSlot(props.textSlots, "displayCopy.lineTrace"),
-        )}
+        fit={{
+          slotId: "displayCopy.lineTrace",
+          fieldPath: ["displayCopy", "lineTrace"],
+        }}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["line-trace"].lineTrace,

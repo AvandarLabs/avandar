@@ -1,4 +1,3 @@
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { StatusCycleInput } from "../../presets/StatusCycle/StatusCycle.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -7,7 +6,6 @@ import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThe
 export type Props = GraphicProps & { input: StatusCycleInput };
 /** Rendering data shared within StatusCycle. */
 export type Drawing = Props & {
-  textSlots: readonly SingleLineTextSlot[];
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   stroke: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["stroke"];

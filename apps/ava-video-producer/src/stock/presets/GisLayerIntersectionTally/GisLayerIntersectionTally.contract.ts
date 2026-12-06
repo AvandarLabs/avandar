@@ -1,6 +1,4 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getGisLayerIntersectionTallyTextSlots } from "./getGisLayerIntersectionTallyTextSlots/getGisLayerIntersectionTallyTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./GisLayerIntersectionTally.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./GisLayerIntersectionTally.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const gisLayerIntersectionTallyContract = {
+export const gisLayerIntersectionTallyContract: StockContract<Input> = {
   id: "gis-layer-intersection-tally",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const gisLayerIntersectionTallyContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getGisLayerIntersectionTallyTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

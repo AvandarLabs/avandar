@@ -1,4 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { RELEASE_NOTCH } from "./ReleaseNotchGeometry.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -24,11 +25,12 @@ type Props = {
 
 /** Renders the release issue notch in authored paint order. */
 export function ReleaseIssueNotch(options: Readonly<Props>): ReactNode {
+  const { tipX, halfHeight } = RELEASE_NOTCH;
   return (
     <SketchedShape
       shape={{
         kind: "path",
-        d: `M${options.artifactX} ${options.y - 12} l16 12 l-16 12`,
+        d: `M${options.artifactX} ${options.y - halfHeight} l${tipX} ${halfHeight} l-${tipX} ${halfHeight}`,
       }}
       profile={options.tokens.sketch.shape}
       data-issue-notch={options.issue.id}

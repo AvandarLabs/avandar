@@ -1,27 +1,27 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getPacketStreamFooterSlots } from "../../presets/PacketStream/getPacketStreamFooterSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./PacketStream.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing;
 
-/** The footer's stage label in the legacy display copy. */
-function _getFooterCopy(stage: "produce" | "transport" | "receive"): string {
-  return getStockDisplayCopyFromDescriptor({
-    descriptor: LEGACY_DISPLAY_COPY["packet-stream"][stage],
-  });
-}
+const PRODUCE_FIT = {
+  slotId: "displayCopy.produce",
+  fieldPath: ["displayCopy", "produce"],
+} as const;
+const TRANSPORT_FIT = {
+  slotId: "displayCopy.transport",
+  fieldPath: ["displayCopy", "transport"],
+} as const;
+const RECEIVE_FIT = {
+  slotId: "displayCopy.receive",
+  fieldPath: ["displayCopy", "receive"],
+} as const;
 
 /** Renders the stream footer layer for PacketStream. */
 export function StreamFooter(props: Readonly<Props>): ReactNode {
-  const [produce, transport, receive] = getPacketStreamFooterSlots(
-    GraphicThemeHooks.useGraphicTheme(),
-  );
   return (
     <>
       <SketchedShape
@@ -30,31 +30,20 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         stroke={props.color.line}
         strokeWidth={props.hairline}
       />
-      <Text
-        role="meta"
-        x={produce.x}
-        y={produce.y}
-        fit={getFitFromSlot(produce)}
-      >
-        {_getFooterCopy("produce")}
+      <Text role="meta" x={64} y={538} fit={PRODUCE_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
+        })}
       </Text>
-      <Text
-        role="meta"
-        x={transport.x}
-        y={transport.y}
-        anchor="middle"
-        fit={getFitFromSlot(transport)}
-      >
-        {_getFooterCopy("transport")}
+      <Text role="meta" x={480} y={538} anchor="middle" fit={TRANSPORT_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
+        })}
       </Text>
-      <Text
-        role="meta"
-        x={receive.x}
-        y={receive.y}
-        anchor="end"
-        fit={getFitFromSlot(receive)}
-      >
-        {_getFooterCopy("receive")}
+      <Text role="meta" x={896} y={538} anchor="end" fit={RECEIVE_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,
+        })}
       </Text>
     </>
   );

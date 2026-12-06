@@ -15,7 +15,10 @@ import { ShowcaseFilms } from "../../../../scripts/showcase/ShowcaseFilms/Showca
 import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { makeContinuityNestedFilm } from "../../__tests__/filmFontDependencies.fixtures";
+import {
+  makeContinuityNestedFilm,
+  makeThemePatch,
+} from "../../__tests__/filmFontDependencies.fixtures";
 import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { GatedFilmStatus } from "../../GatedFilmStatus";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
@@ -113,7 +116,9 @@ test("GatedFilmStatus renders an accessible fit alert for an overflowing themed 
   assert.match(markup, /data-text-fit-token="text\.graphic\.choice"/);
 });
 
-test("an explicit stock accent makes the rough status dial visible to preflight", () => {
+test("an explicit stock accent reaches the status label in preflight", () => {
+  const themeAccent = "#ff550000";
+  const requestAccent = "#ff5500";
   const snapshot = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
     themeId: "figtree-studio",
@@ -122,13 +127,8 @@ test("an explicit stock accent makes the rough status dial visible to preflight"
         other: {
           video: {
             semantic: {
-              color: {
-                accent: "#ff550000",
-                line: "#00000000",
-              },
-              sketch: {
-                shape: { roughness: 2, bowing: 2, seed: 1, randomness: 1 },
-              },
+              color: { accent: themeAccent },
+              text: { graphic: { footnote: { color: "$color.accent" } } },
             },
           },
         },
@@ -141,27 +141,29 @@ test("an explicit stock accent makes the rough status dial visible to preflight"
     theme: snapshot,
   });
   const withOpaqueAccent = getStockRequestTextFitReport({
-    request: { ...request, accent: "#ff5500" },
+    request: { ...request, accent: requestAccent },
     theme: snapshot,
   });
   assert.equal(withoutAccent.ok, true, JSON.stringify(withoutAccent.issues));
   assert.equal(
     withOpaqueAccent.ok,
-    false,
+    true,
     JSON.stringify(withOpaqueAccent.issues),
   );
-  assert.ok(
-    withOpaqueAccent.issues.some((issue) => {
-      return (
-        issue.slotId === "displayCopy.runStatus" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
+  const slotKey = "stock:status-cycle::displayCopy.runStatus";
+  assert.equal(withoutAccent.layouts[slotKey]?.slot.role.color, themeAccent);
+  assert.equal(
+    withOpaqueAccent.layouts[slotKey]?.slot.role.color,
+    requestAccent,
   );
 });
 
 test("continuity nested composite diagrams report exact item, field, slot, and tokenPath on overflow", () => {
-  const base = makeContinuityNestedFilm(makeChoiceTestTheme(28));
+  const theme = VideoThemeSnapshots.addPatches({
+    snapshot: makeChoiceTestTheme(28),
+    patches: [makeThemePatch({ graphic: { question: { size: 120 } } })],
+  });
+  const base = makeContinuityNestedFilm(theme);
   const film: Film = {
     ...base,
     height: 840,
@@ -174,13 +176,14 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
   };
   const report = getFilmTextFitReport({ film, revision: "cont-1" });
   assert.equal(report.ok, false);
-  assert.equal(report.issues[0].item, "continuity-nested");
-  assert.match(
-    report.issues[0].field,
-    /^shots\.0\.props\.beats\.1\.content\.diagrams\.0\.request\.input\./,
-  );
-  assert.ok(report.issues[0].slotId.length > 0);
-  assert.equal(report.issues[0].tokenPath, "text.graphic.question");
+  const issue = report.issues[0];
+  assert.ok(issue);
+  assert.equal(issue.item, "continuity-nested");
+  const inputField = "shots.0.props.beats.1.content.diagrams.0.request.input";
+  assert.equal(issue.field, `${inputField}.displayCopy.cohortTotal`);
+  assert.equal(issue.slotId, "displayCopy.cohortTotal");
+  assert.equal(issue.tokenPath, "text.graphic.question");
+  assert.equal(issue.reason, "word-overflow");
 });
 
 test("ShowcaseFilms.load accepts matching theme.expectedTypographySignature at the effective root scope", async () => {

@@ -1,6 +1,5 @@
 import { Motion } from "../../../../motion";
-import { QuarantinedRows } from "../QuarantinedRows/QuarantinedRows";
-import { QuarantineGeometry } from "../QuarantineGeometry";
+import { QuarantinedRows } from "../QuarantinedRows";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
@@ -22,14 +21,7 @@ export function QuarantineIncomingSheet({
         <g data-replacement-sheet="true">
           <QuarantinedRows
             rows={input.reload.rows}
-            slotIds={input.reload.rows.map((_, index) => {
-              return `reload.rows.${index}.incoming`;
-            })}
-            x={Motion.mix({
-              t: arrival,
-              from: QuarantineGeometry.incomingX,
-              to: QuarantineGeometry.tableX,
-            })}
+            x={Motion.mix({ t: arrival, from: 170, to: 110 })}
             isReload
           />
         </g>

@@ -22,7 +22,7 @@ export function RuleGate({ frame, accent, input }: Readonly<Props>): ReactNode {
         easing: motion.reveal.easing,
       })}
     >
-      <RuleLabel />
+      <RuleLabel text={input.rule.label} />
       <g data-standard-route="true">
         <SketchedShape
           shape={{ kind: "path", d: "M100 300 H880" }}
@@ -39,7 +39,7 @@ export function RuleGate({ frame, accent, input }: Readonly<Props>): ReactNode {
         strokeWidth={emphasis}
       />
       <SideLatch frame={frame} side={side} />
-      <StandardOutcome />
+      <StandardOutcome input={input} />
       {input.showStandardReference ? (
         <circle
           data-standard-reference="true"

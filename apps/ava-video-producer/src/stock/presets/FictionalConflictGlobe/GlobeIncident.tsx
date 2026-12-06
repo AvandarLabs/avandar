@@ -13,7 +13,6 @@ type Props = {
   showLabel: boolean;
   accent: string;
 };
-
 /** Coincident coordinates keep separate label slots and unchanged marks. */
 export function GlobeIncident({
   incident,
@@ -37,22 +36,12 @@ export function GlobeIncident({
   return (
     <g>
       <GlobeIncidentMarker
-        point={point}
-        incident={incident}
-        x={x}
-        y={y}
-        showLabel={showLabel}
-        incidents={incidents}
-        longitude={longitude}
-        labelY={labelY}
-        tokens={tokens}
-        accent={accent}
-        scales={scales}
+        {...{ point, incident, x, y, showLabel, incidents, longitude }}
+        {...{ labelY, tokens, accent, scales }}
       />
       {showLabel ? (
         <GlobeIncidentLabel
-          incident={incident}
-          index={index}
+          {...{ incident, index, labelY }}
           visible={point.visible}
           accent={accent}
         />

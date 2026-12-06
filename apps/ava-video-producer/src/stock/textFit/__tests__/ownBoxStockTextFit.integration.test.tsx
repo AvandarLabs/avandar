@@ -9,6 +9,7 @@ import {
   getRenderedTextFitReport,
 } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 import {
+  assertCanvasOverflow,
   assertPublishedIssue,
   createGraphicTextPatch,
   createLargeTypePatch,
@@ -17,8 +18,8 @@ import {
   getClassicStressPatches,
   getClassicWidthChecks,
   getSourceWithThemePatch,
+  isOwnBoxFixtureRejected,
 } from "./ownBoxStockTextFitTestHelpers";
-import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type {
   StockPresetId,
   StockRequest,
@@ -50,6 +51,35 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "data-pipeline": [],
+  "dot-matrix": [],
+  "line-trace": [],
+  "node-traversal": [],
+  "orbital-system": [],
+  "packet-stream": [],
+  "plexus-field": [],
+  "radial-network": [],
+  "scan-lines": [],
+  "schema-mapping": [],
+  "source-merge": [],
+  "stagger-cards": [],
+  "status-cycle": [],
+  "word-reveal": [],
+  "charge-reference-alignment": [],
+  "expectation-overlay-check": [],
+  "gis-layer-intersection-tally": ["dense"],
+  "invalid-table-quarantine": ["dense"],
+  "late-type-evidence": [],
+  "person-led-support-calendar": [],
+  "pooled-donor-allocation":
+    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
+      " ",
+    ),
+  "release-repair-obligations": ["changed"],
+  "resumable-byte-transfer": [],
+  "aquifer-allocation-balance": ["dense"],
+  "battery-dispatch-balance": ["dense", "vertical-dense"],
+  "benefit-shortfall-correction": [],
   "boundary-regrouping-effect": [],
   "bounded-location-displacement": [],
   "carbon-storage-accounting": [],
@@ -76,6 +106,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "offline-ledger": [],
   "pocket-inference": [],
   "coordinate-frame-registration": [],
+  "fictional-conflict-globe": [],
+  "contour-sediment-retention": [],
+  "custody-transfer": [],
+  "exception-detour": ["dense"],
+  "peer-contribution-recognition": [],
+  "effective-permission-grants": [],
+  "expertise-role-exchange": [],
+  "equal-count-unequal-volume": [],
+  "choropleth-class-breaks": [],
+  "disclosure-aperture": [],
+  "dose-cohort-return-paths": ["dense"],
+  "dashboard-slot-assembly": [],
+  "environmental-observation-gaps": ["dense", "separated-checks"],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -99,12 +142,9 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
-        const expected = !_isRejectedFixture(rejected, themeId, id);
-        assert.equal(
-          rendered.ok,
-          expected,
-          `${id}: ${JSON.stringify(rendered.issues)}`,
-        );
+        const expected = !isOwnBoxFixtureRejected(rejected, themeId, id);
+        const diagnostic = `${id}: ${JSON.stringify(rendered.issues)}`;
+        assert.equal(rendered.ok, expected, diagnostic);
         assert.equal(published.ok, expected, id);
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
@@ -116,16 +156,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-function _isRejectedFixture(
-  rejected: readonly string[],
-  themeId: (typeof THEME_IDS)[number],
-  id: string,
-): boolean {
-  return (
-    themeId !== "classic" &&
-    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
-  );
-}
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -150,14 +180,13 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     /parcels\.0\.ordinal.*overflow/,
   );
 });
-
 test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
   const preset = "aid-cargo-mode-handoff";
   const input = stockContracts[preset].defaultInput;
   const parcels = input.parcels.map((parcel, index) => {
     return index === 0 ? { ...parcel, label: "W".repeat(26) } : parcel;
   });
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, parcels } },
     "parcels.0.label",
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
@@ -166,7 +195,7 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, scenarioCaption: "W".repeat(54) } },
     "scenarioCaption",
     createGraphicTextPatch({ data: { lineHeight: 3, letterSpacing: 0.6 } }),
@@ -175,42 +204,13 @@ test("Community Coordination rejects canvas overflow in the scenario caption", (
 test("Decision Fork rejects canvas overflow in the selection label", () => {
   const preset = "decision-fork";
   const input = stockContracts[preset].defaultInput;
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, scenarioLabel: "A", selectionLabel: "g" } },
     "selectionLabel",
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-function _assertCanvasOverflow(
-  request: StockRequest,
-  field: string,
-  patch: VideoThemePatch,
-): void {
-  const frame = 150;
-  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
-  const report = getRenderedTextFitReport({
-    request,
-    outerSource,
-    frames: [frame],
-  });
-  assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some(({ slotId, fieldPath, reason }) => {
-      return (
-        slotId === field &&
-        fieldPath.join(".") === field &&
-        reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(drawStock.bind(null, request, outerSource, frame), (error) => {
-    return (
-      error instanceof Error &&
-      error.message.includes(`/${field}: height-overflow`)
-    );
-  });
-}
+
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
   const input = stockContracts[preset].defaultInput;

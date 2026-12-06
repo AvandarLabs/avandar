@@ -226,12 +226,13 @@ test("all authored fixture text is passed through instead of retaining default l
 
 test("masked words reject content wider than the fixed authored masks", () => {
   const input = stockContracts["word-reveal"].defaultInput;
-  assert.throws(() => {
-    return parseStockInput({
+  _assertClassicOverflow(
+    {
       preset: "word-reveal",
-      rawInput: { ...input, words: [{ word: "WWWWWW", accented: false }] },
-    });
-  }, /words/);
+      input: { ...input, words: [{ word: "WWWWWW", accented: false }] },
+    },
+    ["words", 0, "word"],
+  );
 });
 
 const CLASSIC_SOURCE = VideoThemeSnapshots.toSource({

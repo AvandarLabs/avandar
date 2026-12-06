@@ -1,7 +1,7 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { AllocationCheckedLabel } from "../AllocationCheckedLabel";
-import { AllocationCheckedRawText } from "../AllocationCheckedRawText";
 import { AllocationCreditTotal } from "./AllocationCreditTotal";
+import { FundingRequestOrdinal } from "./FundingRequestOrdinal";
 import { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
 import type { Input } from "../PooledDonorAllocation.schema.ts";
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ type Props = {
   frame: number;
   accent: string;
   allocatedCredits: number;
+  totalAssigned: number;
 };
 /** Funding-request envelope stays below every contributed identity mark. */
 export function FundingEnvelope(props: Readonly<Props>): ReactNode {
@@ -23,25 +24,30 @@ export function FundingEnvelope(props: Readonly<Props>): ReactNode {
         <SketchedShape
           shape={{
             kind: "path",
-            d: `M${presentation.x} ${presentation.top + 12 * (1 - presentation.motion.ramp(props.frame, 118, presentation.motion.scale(14), presentation.motion.exit.easing))} H${presentation.x + presentation.width - 18} V${presentation.top + 42} H${presentation.x} Z M${presentation.x} ${presentation.top} L${presentation.x + presentation.width / 2 - 9} ${presentation.top + 28} L${presentation.x + presentation.width - 18} ${presentation.top}`,
+            d: `M${presentation.x} ${presentation.top + presentation.lift} H${presentation.x + presentation.width - 18} V${presentation.top + 42} H${presentation.x} Z M${presentation.x} ${presentation.top} L${presentation.x + presentation.width / 2 - 9} ${presentation.top + 28} L${presentation.x + presentation.width - 18} ${presentation.top}`,
           }}
           profile={presentation.tokens.sketch.shape}
           fill={presentation.tokens.color.surface}
           stroke={props.accent}
         />
       </g>
-      <AllocationCheckedRawText
-        slotId={`requests.${props.index}.ordinal`}
-        fill={presentation.tokens.color.highlight}
+      <FundingRequestOrdinal {...presentation} />
+      <FitText
+        text={presentation.request.label}
+        fit={{
+          slotId: `requests.${props.index}.label`,
+          fieldPath: ["requests", props.index, "label"],
+        }}
+        x={presentation.x + 12}
+        y={497}
+        width={presentation.width - 42}
+        fontSize={12}
+        maxLines={3}
+        normalizeWhitespace
+        breakLongWords
       />
-      <AllocationCheckedLabel slotId={`requests.${props.index}.label`} />
       {props.input.showAllocationTotals ? (
-        <AllocationCreditTotal
-          index={props.index}
-          accent={presentation.accent}
-          allocatedCredits={presentation.allocatedCredits}
-          request={presentation.request}
-        />
+        <AllocationCreditTotal {...presentation} />
       ) : undefined}
     </g>
   );
