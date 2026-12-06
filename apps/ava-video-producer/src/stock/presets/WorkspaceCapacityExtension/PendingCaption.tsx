@@ -1,7 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useWorkspaceCapacityTextSlot } from "./useWorkspaceCapacityTextSlot";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -21,12 +20,11 @@ export function PendingCaption({
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slotContext = useWorkspaceCapacityTextSlot("copy.pending");
   return (
     <g>
       <LabelSlots
+        fits={[{ slotId: "copy.pending", fieldPath: ["copy", "pending"] }]}
         labels={[[label, 60, 438, requestX - 84, 12, 7]]}
-        slotContexts={[slotContext]}
       />
       <SketchedShape
         shape={{

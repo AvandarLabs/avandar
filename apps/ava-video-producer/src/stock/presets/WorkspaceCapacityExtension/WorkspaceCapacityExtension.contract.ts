@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getWorkspaceCapacityTextSlots } from "./getWorkspaceCapacityTextSlots/getWorkspaceCapacityTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./WorkspaceCapacityExtension.fixtures";
 import {
   METADATA,
@@ -15,12 +13,9 @@ import {
 } from "./WorkspaceCapacityExtension.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const workspaceCapacityExtensionContract = {
+export const workspaceCapacityExtensionContract: StockContract<Input> = {
   id: "workspace-capacity-extension",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getWorkspaceCapacityTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -34,4 +29,4 @@ export const workspaceCapacityExtensionContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};
