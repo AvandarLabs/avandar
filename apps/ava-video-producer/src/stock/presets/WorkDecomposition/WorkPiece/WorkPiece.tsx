@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { WorkDecompositionCheckedLabel } from "../WorkDecompositionCheckedLabel";
 import { useWorkPiecePresentation } from "./useWorkPiecePresentation";
 import { WorkPieceBody } from "./WorkPieceBody";
 import { WorkPieceEffort } from "./WorkPieceEffort";
@@ -38,10 +38,21 @@ export function WorkPiece(props: Readonly<Props>): ReactNode {
           r={3}
           fill={presentation.color}
         />
-        <WorkDecompositionCheckedLabel
-          slotId={`workItems.${props.index}.label`}
+        <FitText
+          text={props.piece.label}
+          fit={{
+            slotId: `workItems.${props.index}.label`,
+            fieldPath: ["workItems", props.index, "label"],
+          }}
+          x={660}
+          y={presentation.labelY}
+          width={264}
+          fontSize={14}
+          maxLines={2}
+          breakLongWords
+          normalizeWhitespace
         />
-        <WorkPieceEffort {...presentation} />
+        <WorkPieceEffort {...presentation} index={props.index} />
       </g>
     </g>
   );

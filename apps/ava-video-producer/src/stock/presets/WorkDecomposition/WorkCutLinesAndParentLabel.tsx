@@ -1,6 +1,6 @@
 import { Motion } from "../../../motion";
+import { FitText } from "../../primitives/FitText/FitText";
 import { WorkCutLines } from "./WorkCutLines";
-import { WorkDecompositionCheckedLabel } from "./WorkDecompositionCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
 import type { Input } from "./WorkDecomposition.schema";
@@ -30,13 +30,21 @@ export function WorkCutLinesAndParentLabel(
         layout={options.input.partitionLayout}
         accent={options.accent}
       />
-      <WorkDecompositionCheckedLabel
-        slotId="parentLabel"
-        liveY={Motion.mix({
+      <FitText
+        text={options.input.parentLabel}
+        fit={{ slotId: "parentLabel", fieldPath: ["parentLabel"] }}
+        x={340}
+        y={Motion.mix({
           t: options.separation,
           from: 340,
           to: 120,
         })}
+        width={540}
+        fontSize={20}
+        maxLines={2}
+        anchor="middle"
+        breakLongWords
+        normalizeWhitespace
       />
     </>
   );
