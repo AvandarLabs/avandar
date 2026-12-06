@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-1",
+      "anchor": {
+        "kind": "file",
+        "file": "a.rs",
+        "side": "RIGHT"
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "msg-dup",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "a",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "thr-2",
+      "anchor": {
+        "kind": "file",
+        "file": "b.rs",
+        "side": "RIGHT"
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "msg-dup",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "b",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    }
+  ]
+}
