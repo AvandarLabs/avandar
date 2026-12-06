@@ -11,6 +11,7 @@ export function SessionRecipients({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
@@ -33,12 +34,31 @@ export function SessionRecipients({
               color={accent}
             />
             <SceneLabel
-              slotId={`recipients.${index}.label`}
+              fit={_getRecipientFit(index, scales.corner(24))}
               text={recipient.label}
+              x={290 + (index % 2) * 185}
+              y={240 + Math.floor(index / 2) * 90}
+              width={168}
+              lines={3}
             />
           </g>
         );
       })}
     </g>
   );
+}
+
+function _getRecipientFit(index: number, radius: number) {
+  return {
+    slotId: `recipients.${index}.label`,
+    fieldPath: ["recipients", index, "label"],
+    container: {
+      left: 280,
+      top: 180,
+      width: 375,
+      height: 290,
+      radius,
+      stroke: 0.5,
+    },
+  };
 }
