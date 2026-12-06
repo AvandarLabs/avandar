@@ -16,13 +16,23 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
   baselineX: number;
+  sourceValues: readonly number[];
 };
 
 /** Renders the source ruler and baseline in authored paint order. */
 export function SourceRulerAndBaseline(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <RehearsalRuler slotPrefix="source" value={options.value} y={170} />
+      <RehearsalRuler
+        label={options.input.source.label}
+        unit={options.input.source.unit}
+        min={options.input.source.min}
+        max={options.input.source.max}
+        value={options.value}
+        y={170}
+        lane={["source"]}
+        envelopeTexts={options.sourceValues.map(String)}
+      />
       {options.input.showBaselineMarkers ? (
         <SketchedShape
           shape={{ kind: "circle", cx: options.baselineX, cy: 170, r: 10 }}

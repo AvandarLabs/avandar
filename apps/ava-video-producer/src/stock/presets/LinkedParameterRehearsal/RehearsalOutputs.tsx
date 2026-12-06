@@ -14,6 +14,7 @@ type Props = {
   accent: Readonly<ParentProps>["accent"];
   value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
   sourceX: number;
+  sourceValues: readonly number[];
 };
 
 /** Renders the rehearsal outputs in authored paint order. */
@@ -27,6 +28,7 @@ export function RehearsalOutputs(options: Readonly<Props>): ReactNode {
             output={output}
             source={options.input.source}
             value={options.value}
+            sourceValues={options.sourceValues}
             index={index}
             frame={options.frame}
             accent={options.accent}

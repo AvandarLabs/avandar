@@ -20,6 +20,7 @@ type Props = {
   output: Input["outputs"][number];
   source: Input["source"];
   value: number;
+  sourceValues: readonly number[];
   index: number;
   frame: number;
   accent: string;
@@ -84,40 +85,44 @@ function _getRehearsalPointerState({
  * A pointer follows its direct affine rule with a coupling only when
  * dependent.
  */
-export function RehearsalOutput(props: Readonly<Props>): ReactNode {
+export function RehearsalOutput({
+  output,
+  source,
+  value,
+  sourceValues,
+  index,
+  frame,
+  accent,
+  sourceX,
+  showRules,
+  showBaselineMarkers,
+}: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const pointer = _getRehearsalPointerState({ ...props, tokens });
-  const opacity = Motion.ramp({
-    frame: props.frame,
-    at: 16 + props.index * motion.scaleStagger(LANE_STAGGER_FRAMES),
-    dur: motion.scale(LANE_FRAMES),
-    easing: motion.reveal.easing,
-  });
+  const { computed, pointerX, baselineX, y, color } = _getRehearsalPointerState(
+    { output, source, value, index, accent, tokens },
+  );
+  const envelopeTexts = _getOutputValueTexts(output, sourceValues);
   return (
-    <g opacity={opacity}>
+    <g
+      opacity={Motion.ramp({
+        frame,
+        at: 16 + index * motion.scaleStagger(LANE_STAGGER_FRAMES),
+        dur: motion.scale(LANE_FRAMES),
+        easing: motion.reveal.easing,
+      })}
+    >
       <RehearsalOutputCoupling
-        output={props.output}
-        sourceX={props.sourceX}
-        index={props.index}
-        y={pointer.y}
-        pointerX={pointer.pointerX}
-        tokens={tokens}
-        accent={props.accent}
+        {...{ output, sourceX, index, y, pointerX, tokens, accent }}
         atomic={atomic}
       />
       <RehearsalOutputScale
-        output={props.output}
-        outputIndex={props.index}
-        showBaselineMarkers={props.showBaselineMarkers}
-        tokens={tokens}
-        {...pointer}
+        {...{ output, index, showBaselineMarkers, tokens, computed }}
+        {...{ envelopeTexts, pointerX, baselineX, y, color }}
       />
       <RehearsalRuleLabel
-        outputIndex={props.index}
-        showRules={props.showRules}
-        tokens={tokens}
+        {...{ output, index, source, showRules, tokens, y }}
       />
     </g>
   );
@@ -127,3 +132,18 @@ export function RehearsalOutput(props: Readonly<Props>): ReactNode {
 export type RehearsalOutputGetRehearsalPointerStateValue = ReturnType<
   typeof _getRehearsalPointerState
 >;
+
+function _getOutputValueTexts(
+  output: Props["output"],
+  sourceValues: readonly number[],
+) {
+  return sourceValues.map((sourceValue) => {
+    return String(
+      evaluateAffineRule({
+        source: sourceValue,
+        multiplier: output.multiplier,
+        offset: output.offset,
+      }),
+    );
+  });
+}
