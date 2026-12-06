@@ -16,7 +16,10 @@ type Page = {
   container: TextFitContainer;
 };
 
-/** The page rectangle and its scaled stroke and radius. */
+/**
+ * Shares the page rectangle, stroke and radius between ReleaseArtifactSurface
+ * painting the backdrop and ReleaseIssueCaptionAndResolution fitting its text.
+ */
 export function getReleasePage({
   input,
   artifactX,

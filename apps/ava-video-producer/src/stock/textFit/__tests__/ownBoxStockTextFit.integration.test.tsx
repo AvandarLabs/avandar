@@ -62,7 +62,6 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
     ),
   "release-repair-obligations": ["changed"],
   "resumable-byte-transfer": [],
-  "schema-column-evolution": ["minimum"],
   "aquifer-allocation-balance": ["dense"],
   "battery-dispatch-balance": ["dense", "vertical-dense"],
   "benefit-shortfall-correction": [],

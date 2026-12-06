@@ -5,58 +5,94 @@ import type { ReactNode } from "react";
 type Props = { input: Input };
 type WindowLabel = Parameters<typeof BatteryWindowLabels>[0]["labels"][number];
 
-function _createLabel(
-  slotId: string,
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-): WindowLabel {
-  return { text, x, y, width, fit: { slotId, fieldPath: slotId.split(".") } };
+type WindowLabelOptions = Omit<WindowLabel, "fit"> & { slotId: string };
+
+function _createLabel({
+  slotId,
+  ...placement
+}: Readonly<WindowLabelOptions>): WindowLabel {
+  return { ...placement, fit: { slotId, fieldPath: slotId.split(".") } };
 }
 
-function _getLabels({
-  windows,
+function _getCapacityLabels({
   copy,
   battery,
   orientation,
 }: Readonly<Input>): WindowLabel[] {
   const vertical = orientation === "vertical";
-  const capacityX = vertical ? 500 : 310;
-  const capacityWidth = vertical ? 420 : 340;
+  const x = vertical ? 500 : 310;
+  const width = vertical ? 420 : 340;
   return [
-    _createLabel("windows.chargeLabel", windows.chargeLabel, 32, 32, 420),
-    _createLabel("windows.dispatchLabel", windows.dispatchLabel, 508, 32, 420),
-    _createLabel(
-      "windows.sourceLabel",
-      windows.sourceLabel,
-      32,
-      vertical ? 172 : 193,
-      vertical ? 260 : 250,
-    ),
-    _createLabel(
-      "windows.loadLabel",
-      windows.loadLabel,
-      vertical ? 500 : 678,
-      vertical ? 328 : 193,
-      vertical ? 420 : 250,
-    ),
-    _createLabel(
-      "copy.capacity",
-      copy.capacity,
-      capacityX,
-      vertical ? 185 : 153,
-      capacityWidth,
-    ),
-    _createLabel(
-      "battery.capacityKwh",
-      String(battery.capacityKwh),
-      capacityX,
-      vertical ? 230 : 192,
-      capacityWidth,
-    ),
-    _createLabel("copy.unit", copy.unit, 32, 424, 240),
-    _createLabel("copy.disclaimer", copy.disclaimer, 32, 588, 896),
+    _createLabel({
+      slotId: "copy.capacity",
+      text: copy.capacity,
+      x,
+      y: vertical ? 185 : 153,
+      width,
+    }),
+    _createLabel({
+      slotId: "battery.capacityKwh",
+      text: String(battery.capacityKwh),
+      x,
+      y: vertical ? 230 : 192,
+      width,
+    }),
+  ];
+}
+
+function _getFooterLabels(copy: Readonly<Input["copy"]>): WindowLabel[] {
+  return [
+    _createLabel({
+      slotId: "copy.unit",
+      text: copy.unit,
+      x: 32,
+      y: 424,
+      width: 240,
+    }),
+    _createLabel({
+      slotId: "copy.disclaimer",
+      text: copy.disclaimer,
+      x: 32,
+      y: 588,
+      width: 896,
+    }),
+  ];
+}
+
+function _getLabels(input: Readonly<Input>): WindowLabel[] {
+  const { windows, copy, orientation } = input;
+  const vertical = orientation === "vertical";
+  return [
+    _createLabel({
+      slotId: "windows.chargeLabel",
+      text: windows.chargeLabel,
+      x: 32,
+      y: 32,
+      width: 420,
+    }),
+    _createLabel({
+      slotId: "windows.dispatchLabel",
+      text: windows.dispatchLabel,
+      x: 508,
+      y: 32,
+      width: 420,
+    }),
+    _createLabel({
+      slotId: "windows.sourceLabel",
+      text: windows.sourceLabel,
+      x: 32,
+      y: vertical ? 172 : 193,
+      width: vertical ? 260 : 250,
+    }),
+    _createLabel({
+      slotId: "windows.loadLabel",
+      text: windows.loadLabel,
+      x: vertical ? 500 : 678,
+      y: vertical ? 328 : 193,
+      width: vertical ? 420 : 250,
+    }),
+    ..._getCapacityLabels(input),
+    ..._getFooterLabels(copy),
   ];
 }
 

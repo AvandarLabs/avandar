@@ -24,6 +24,33 @@ type Props = {
   >[number]["ordinal"];
 };
 
+function _getOrdinalFit(
+  options: Readonly<Props>,
+  hasTab: boolean,
+): TextFitHint {
+  const index = options.ordinal - 1;
+  const rect = getReleaseIssueTabRect(options.artifactX, options.y);
+  const sketch = hasTab
+    ? options.tokens.sketch.box
+    : options.tokens.sketch.shape;
+  const roughGeometry = hasTab ? "rough-box" : "rough-shape";
+  return {
+    slotId: `issues.${index}.artifact.ordinal`,
+    fieldPath: ["issues", index],
+    container: hasTab
+      ? {
+          left: rect.x,
+          top: rect.y,
+          width: rect.width,
+          height: rect.height,
+          radius: options.scales.corner(2),
+          stroke: 0.5,
+        }
+      : undefined,
+    unsupportedGeometry: sketch.roughness ? roughGeometry : undefined,
+  };
+}
+
 /** Paints the issue ordinal inside its tab or margin notch. */
 export function ReleaseIssueOrdinal(options: Readonly<Props>): ReactNode {
   const hasTab = options.input.issueMarks === "tabs";
@@ -54,30 +81,4 @@ export function ReleaseIssueOrdinal(options: Readonly<Props>): ReactNode {
       </text>
     </ReleaseOrdinalText>
   );
-}
-
-function _getOrdinalFit(
-  options: Readonly<Props>,
-  hasTab: boolean,
-): TextFitHint {
-  const index = options.ordinal - 1;
-  const rect = getReleaseIssueTabRect(options.artifactX, options.y);
-  return {
-    slotId: `issues.${index}.artifact.ordinal`,
-    fieldPath: ["issues", index],
-    container: hasTab
-      ? {
-          left: rect.x,
-          top: rect.y,
-          width: rect.width,
-          height: rect.height,
-          radius: options.scales.corner(2),
-          stroke: 0.5,
-        }
-      : undefined,
-    unsupportedGeometry: options.tokens.sketch[hasTab ? "box" : "shape"]
-      .roughness
-      ? "rough-pill"
-      : undefined,
-  };
 }

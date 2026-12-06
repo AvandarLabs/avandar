@@ -15,6 +15,64 @@ export type AquiferBudgetTermData = {
 /** Inputs for AquiferBudget. */
 type Props = { input: Input };
 
+type CreateUnallocatedBudgetTermsOptions = {
+  input: Input;
+  copy: Input["copy"];
+  flows: Input["flows"];
+};
+
+type CreateAquiferBudgetTermsOptions = {
+  input: Input;
+  copy: Input["copy"];
+  aquifer: Input["aquifer"];
+  flows: Input["flows"];
+  final: number;
+};
+
+type CreateTermOptions = Pick<
+  AquiferBudgetTermData,
+  "labelField" | "valuePath" | "value"
+> & {
+  copy: Readonly<Input["copy"]>;
+  number?: number;
+  owner?: string;
+};
+
+type CreateFlowTermOptions = Omit<CreateTermOptions, "valuePath" | "value"> & {
+  flows: Readonly<Input["flows"]>;
+  valueField: keyof Input["flows"];
+};
+
+function _createTerm({
+  copy,
+  labelField,
+  number,
+  valuePath,
+  value,
+  owner = labelField,
+}: Readonly<CreateTermOptions>): AquiferBudgetTermData {
+  return {
+    owner,
+    labelField,
+    label: copy[labelField],
+    number,
+    valuePath,
+    value,
+  };
+}
+
+function _createFlowTerm({
+  flows,
+  valueField,
+  ...term
+}: Readonly<CreateFlowTermOptions>): AquiferBudgetTermData {
+  return _createTerm({
+    ...term,
+    valuePath: ["flows", valueField],
+    value: flows[valueField],
+  });
+}
+
 /** Retains unallocated request terms only when the authored option is shown. */
 function _createUnallocatedBudgetTerms({
   input,
@@ -35,6 +93,36 @@ function _createUnallocatedBudgetTerms({
     : [];
 }
 
+function _createStorageFlowTerms({
+  copy,
+  flows,
+}: Readonly<Pick<Input, "copy" | "flows">>): AquiferBudgetTermData[] {
+  return [
+    _createFlowTerm({
+      copy,
+      flows,
+      labelField: "recharge",
+      valueField: "rechargeM3",
+      number: 1,
+    }),
+    _createFlowTerm({
+      copy,
+      flows,
+      labelField: "naturalOutflow",
+      valueField: "naturalOutflowM3",
+      number: 3,
+      owner: "natural",
+    }),
+    _createFlowTerm({
+      copy,
+      flows,
+      labelField: "approved",
+      valueField: "approvedWithdrawalM3",
+      number: 2,
+    }),
+  ];
+}
+
 /** Builds the ordered storage equation and separate request quantities. */
 function _createAquiferBudgetTerms({
   input,
@@ -44,25 +132,25 @@ function _createAquiferBudgetTerms({
   final,
 }: Readonly<CreateAquiferBudgetTermsOptions>): AquiferBudgetTermData[] {
   return [
-    _createTerm(
+    _createTerm({
       copy,
-      "initial",
-      undefined,
-      ["aquifer", "initialM3"],
-      aquifer.initialM3,
-    ),
-    _createFlowTerm(copy, flows, "recharge", "rechargeM3", 1),
-    _createFlowTerm(
+      labelField: "initial",
+      valuePath: ["aquifer", "initialM3"],
+      value: aquifer.initialM3,
+    }),
+    ..._createStorageFlowTerms({ copy, flows }),
+    _createTerm({
+      copy,
+      labelField: "final",
+      valuePath: ["flows"],
+      value: final,
+    }),
+    _createFlowTerm({
       copy,
       flows,
-      "naturalOutflow",
-      "naturalOutflowM3",
-      3,
-      "natural",
-    ),
-    _createFlowTerm(copy, flows, "approved", "approvedWithdrawalM3", 2),
-    _createTerm(copy, "final", undefined, ["flows"], final),
-    _createFlowTerm(copy, flows, "requested", "requestedWithdrawalM3"),
+      labelField: "requested",
+      valueField: "requestedWithdrawalM3",
+    }),
     ..._createUnallocatedBudgetTerms({ input, copy, flows }),
   ];
 }
@@ -89,55 +177,5 @@ export function AquiferBudget({ input }: Readonly<Props>): ReactNode {
     <g>
       <AquiferBudgetTerms terms={terms} />
     </g>
-  );
-}
-
-type CreateUnallocatedBudgetTermsOptions = {
-  input: Input;
-  copy: Input["copy"];
-  flows: Input["flows"];
-};
-
-type CreateAquiferBudgetTermsOptions = {
-  input: Input;
-  copy: Input["copy"];
-  aquifer: Input["aquifer"];
-  flows: Input["flows"];
-  final: number;
-};
-
-function _createTerm(
-  copy: Readonly<Input["copy"]>,
-  labelField: keyof Input["copy"],
-  number: number | undefined,
-  valuePath: string[],
-  value: number,
-  owner: string = labelField,
-): AquiferBudgetTermData {
-  return {
-    owner,
-    labelField,
-    label: copy[labelField],
-    number,
-    valuePath,
-    value,
-  };
-}
-
-function _createFlowTerm(
-  copy: Readonly<Input["copy"]>,
-  flows: Readonly<Input["flows"]>,
-  labelField: keyof Input["copy"],
-  valueField: keyof Input["flows"],
-  number?: number,
-  owner?: string,
-): AquiferBudgetTermData {
-  return _createTerm(
-    copy,
-    labelField,
-    number,
-    ["flows", valueField],
-    flows[valueField],
-    owner,
   );
 }

@@ -1,11 +1,15 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { AquiferOwnershipKey } from "../AquiferOwnershipKey";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { AquiferCutawayDrawOnLengthValue } from "../AquiferCutaway";
+import type {
+  AquiferCutawayDrawOnLengthValue,
+  AquiferFlowPath,
+} from "../AquiferCutaway";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   itemKey: string;
+  valueField: AquiferFlowPath["valueField"];
   path: string;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
@@ -18,24 +22,6 @@ type Props = {
   x: number;
   y: number;
 };
-
-/** Paints the two flow paths and their shared ownership number. */
-export function AquiferCutawayFlowGuide(props: Readonly<Props>): ReactNode {
-  const { itemKey, number, x, y } = props;
-  return (
-    <g key={itemKey}>
-      <SketchedShape {..._getGuidePaint(props)} />
-      <SketchedShape {..._getFlowPaint(props)} />
-      <g data-flow-ownership={itemKey}>
-        <AquiferOwnershipKey
-          {...{ number, x, y }}
-          slotId={`flowKeys.${itemKey}`}
-          fieldPath={["flows"]}
-        />
-      </g>
-    </g>
-  );
-}
 
 function _getGuidePaint({
   itemKey,
@@ -80,4 +66,22 @@ function _getFlowPaint({
     strokeWidth: scales.stroke(7),
     fill: "none",
   };
+}
+
+/** Paints the two flow paths and their shared ownership number. */
+export function AquiferCutawayFlowGuide(props: Readonly<Props>): ReactNode {
+  const { itemKey, number, x, y, valueField } = props;
+  return (
+    <g key={itemKey}>
+      <SketchedShape {..._getGuidePaint(props)} />
+      <SketchedShape {..._getFlowPaint(props)} />
+      <g data-flow-ownership={itemKey}>
+        <AquiferOwnershipKey
+          {...{ number, x, y }}
+          slotId={`flowKeys.${itemKey}`}
+          fieldPath={["flows", valueField]}
+        />
+      </g>
+    </g>
+  );
 }

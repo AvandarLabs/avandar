@@ -1,8 +1,8 @@
-import { Text } from "../../../graphics-common/Text";
-import { FitText } from "../../../primitives/FitText/FitText";
-import { BatteryEquationTermLabel } from "../BatteryEquationTermLabel/BatteryEquationTermLabel";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../BatteryDispatchBalance.schema";
+import { Text } from "../../graphics-common/Text";
+import { FitText } from "../../primitives/FitText/FitText";
+import { BatteryEquationTermLabel } from "./BatteryEquationTermLabel/BatteryEquationTermLabel";
+import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Input } from "./BatteryDispatchBalance.schema";
 import type { ReactNode } from "react";
 
 type Props = {

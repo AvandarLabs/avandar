@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSchemaEvolutionTextSlots } from "./getSchemaEvolutionTextSlots/getSchemaEvolutionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SchemaColumnEvolution.fixtures";
 import {
   METADATA,
@@ -13,9 +15,12 @@ import {
 } from "./SchemaColumnEvolution.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const schemaColumnEvolutionContract: StockContract<Input> = {
+export const schemaColumnEvolutionContract = {
   id: "schema-column-evolution",
-  renderTextFit: true,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSchemaEvolutionTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +34,4 @@ export const schemaColumnEvolutionContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

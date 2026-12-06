@@ -9,6 +9,7 @@ type Props = {
   accent: string;
   top: number;
   opacity: number;
+  scaleY: number;
 };
 
 /** Paints the expected value on the sliding or hinged sheet. */
@@ -18,18 +19,21 @@ export function ExpectedSheetValue({
   accent,
   top,
   opacity,
+  scaleY,
 }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { stroke } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g opacity={opacity}>
-      {/* The label stays fixed as the sheet unfolds to its settled height. */}
+      {/* Stationary unfolding uses the settled height. Translation uses the
+          projected height of the moving backdrop. */}
       <StationLiteralValue
         {...{ value, index }}
         x={15}
         y={24}
         field="expected"
         color={accent}
+        scaleY={scaleY}
         offset={{ x: 510, y: top }}
         container={{
           left: 0,

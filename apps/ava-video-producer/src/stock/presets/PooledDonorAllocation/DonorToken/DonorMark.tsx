@@ -61,7 +61,7 @@ function _getMarkSlot(
       y: token.y + MARK_BASELINE.y,
       width: 2 * radius,
       unsupportedGeometry: tokens.sketch.shape.roughness
-        ? "rough-pill"
+        ? "rough-shape"
         : undefined,
     }),
     container: {

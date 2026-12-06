@@ -71,7 +71,7 @@ function _drawQuarantine(
   );
 }
 
-test("quarantine checks the reload caption independently of the completed tick", () => {
+test("quarantine admits and paints the reload caption beside the completed tick", () => {
   const source = _getSource();
   const theme = makeResolvedVideoThemeFromSource(source);
   assert.equal(theme.semantic.sketch.shape.roughness, 0);

@@ -20,6 +20,8 @@ type Props = {
 const REGISTER_FRAMES = 45;
 /** Frames a mismatching sheet takes to lift away from its slot. */
 const SEPARATE_FRAMES = 19;
+/** First frame of the separation ramp. */
+const SEPARATE_AT = 89;
 function _getSheetGeometry({
   frame,
   y,
@@ -37,10 +39,11 @@ function _getSheetGeometry({
     dur: motion.scale(REGISTER_FRAMES),
     easing: motion.travel.easing,
   });
+  const separateDuration = motion.scale(SEPARATE_FRAMES);
   const separation = Motion.ramp({
     frame,
-    at: 89,
-    dur: motion.scale(SEPARATE_FRAMES),
+    at: SEPARATE_AT,
+    dur: separateDuration,
     easing: motion.travel.easing,
   });
   const top =
@@ -56,7 +59,11 @@ function _getSheetGeometry({
     input.sheetMotion === "hinge"
       ? Math.cos(((1 - registration) * 80 * Math.PI) / 180)
       : 1;
-  return { registration, top, scale };
+  const isTranslating =
+    state !== "match" &&
+    frame > SEPARATE_AT &&
+    frame < SEPARATE_AT + separateDuration;
+  return { registration, top, scale, isTranslating };
 }
 /** The upper edge stays fixed during a hinge, then the sheets register. */
 export function ExpectedSheet({
@@ -70,7 +77,7 @@ export function ExpectedSheet({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { registration, top, scale } = _getSheetGeometry({
+  const { registration, top, scale, isTranslating } = _getSheetGeometry({
     frame,
     y,
     input,
@@ -88,6 +95,7 @@ export function ExpectedSheet({
         <ExpectedSheetValue
           value={item.expected}
           {...{ index, accent, top }}
+          scaleY={isTranslating && registration > 0 ? scale : 1}
           opacity={input.sheetMotion === "hinge" ? registration : 1}
         />
       </g>

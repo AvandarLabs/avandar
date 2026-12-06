@@ -34,7 +34,7 @@ export function EvolvingColumns(options: Readonly<Props>): ReactNode {
           <EvolutionRow
             key={record.id}
             record={record}
-            recordIndex={index}
+            slotPrefix={`earlierRecords.${index}`}
             x={options.x}
             y={220 + index * 65}
             accent={options.accent}

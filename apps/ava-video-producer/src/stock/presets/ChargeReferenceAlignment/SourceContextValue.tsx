@@ -1,3 +1,4 @@
+import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
@@ -15,19 +16,12 @@ type Props = {
   value: string;
 };
 
-/** Checks an exact value against the context cell at its painted position. */
-export function SourceContextValue({
-  box,
-  radius,
-  source,
-  field,
-  value,
-  y,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const collector = useTextFitCollector();
+function _getSlot(
+  { box, radius, source, field, value, y }: Readonly<Props>,
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
+) {
   const x = box.x + 10;
-  const slot = withContainer({
+  return withContainer({
     slot: getLiteralDataTextSlot({
       theme,
       item: "charge-reference-alignment",
@@ -50,7 +44,29 @@ export function SourceContextValue({
       stroke: 0.5,
     },
   });
-  return measureSlotForPaint({ collector, slot }) ? (
-    <LiteralDataText value={value} x={x} y={y} slotContext={slot} />
-  ) : null;
+}
+
+/** Checks an exact value against the context cell at its painted position. */
+export function SourceContextValue(props: Readonly<Props>): ReactNode {
+  const { value } = props;
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const slot = _getSlot(props, theme);
+  const fitted = measureSlotForPaint({ collector, slot });
+  if (!fitted) {
+    return null;
+  }
+  const { x, y } = slot;
+  return fitted.profile === "classic" ? (
+    <LiteralDataText {...{ value, x, y }} />
+  ) : (
+    <GenericLiteralDataText
+      {...{ value, x, y }}
+      highlight={theme.semantic.color.highlight}
+      role={slot.role}
+      style={{ ...fitted.style, textTransform: "none" }}
+      run={fitted.layout.lines[0]?.run}
+      slotId={slot.slotId}
+    />
+  );
 }

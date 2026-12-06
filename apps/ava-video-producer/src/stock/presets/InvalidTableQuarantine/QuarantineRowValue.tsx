@@ -1,3 +1,4 @@
+import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
@@ -13,18 +14,12 @@ type Props = {
   value: string;
 };
 
-/** Measures the row's exact displayed value inside its current cell. */
-export function QuarantineRowValue({
-  box,
-  y,
-  fieldPath,
-  slotId,
-  value,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const collector = useTextFitCollector();
+function _getSlot(
+  { box, y, fieldPath, slotId, value }: Readonly<Props>,
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
+) {
   const x = box.x + 20;
-  const slot = getLiteralDataTextSlot({
+  return getLiteralDataTextSlot({
     theme,
     item: "invalid-table-quarantine",
     fieldPath,
@@ -43,7 +38,29 @@ export function QuarantineRowValue({
       ? "rough-pill"
       : undefined,
   });
-  return measureSlotForPaint({ collector, slot }) ? (
-    <LiteralDataText {...{ value, x, y }} slotContext={slot} />
-  ) : null;
+}
+
+/** Measures the row's exact displayed value inside its current cell. */
+export function QuarantineRowValue(props: Readonly<Props>): ReactNode {
+  const { value } = props;
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const slot = _getSlot(props, theme);
+  const fitted = measureSlotForPaint({ collector, slot });
+  if (!fitted) {
+    return null;
+  }
+  const { x, y } = slot;
+  return fitted.profile === "classic" ? (
+    <LiteralDataText {...{ value, x, y }} />
+  ) : (
+    <GenericLiteralDataText
+      {...{ value, x, y }}
+      highlight={theme.semantic.color.highlight}
+      role={slot.role}
+      style={{ ...fitted.style, textTransform: "none" }}
+      run={fitted.layout.lines[0]?.run}
+      slotId={slot.slotId}
+    />
+  );
 }

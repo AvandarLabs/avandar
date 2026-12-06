@@ -15,6 +15,35 @@ type Props = {
   precision: number;
   accent: string;
 };
+/**
+ * Matched rulers stack on one shared scale with labels to their left;
+ * unmatched ones sit side by side with labels below.
+ */
+function _getRulerPlacement({
+  comparison,
+  index,
+}: Readonly<{ comparison: Props["comparison"]; index: number }>) {
+  const x = comparison.isMatched ? 290 : 290 + index * 320;
+  const y = comparison.isMatched ? 425 + index * 39 : 425;
+  return {
+    x,
+    y,
+    labelX: comparison.isMatched ? 60 : x,
+    labelY: comparison.isMatched ? y + 5 : y + 44,
+  };
+}
+
+function _getAmountLabelFits(
+  index: number,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: index === 0 ? "invoice.amount" : "reference.amount",
+      fieldPath: [index === 0 ? "invoice" : "reference", "unitPriceMinor"],
+    },
+  ];
+}
+
 /** A monetary total uses exact minor units and a common eligible ruler. */
 export function AmountRuler({
   input,
@@ -57,32 +86,4 @@ export function AmountRuler({
       />
     </g>
   );
-}
-/**
- * Matched rulers stack on one shared scale with labels to their left;
- * unmatched ones sit side by side with labels below.
- */
-function _getRulerPlacement({
-  comparison,
-  index,
-}: Readonly<{ comparison: Props["comparison"]; index: number }>) {
-  const x = comparison.isMatched ? 290 : 290 + index * 320;
-  const y = comparison.isMatched ? 425 + index * 39 : 425;
-  return {
-    x,
-    y,
-    labelX: comparison.isMatched ? 60 : x,
-    labelY: comparison.isMatched ? y + 5 : y + 44,
-  };
-}
-
-function _getAmountLabelFits(
-  index: number,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: index === 0 ? "invoice.amount" : "reference.amount",
-      fieldPath: [index === 0 ? "invoice" : "reference"],
-    },
-  ];
 }

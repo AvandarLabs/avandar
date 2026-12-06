@@ -26,7 +26,7 @@ export function AllocationCreditTotal(props: Readonly<Props>): ReactNode {
         bounds: props.innerBounds,
         envelopeTexts: ["0", String(props.totalAssigned)],
         unsupportedGeometry: props.tokens.sketch.shape.roughness
-          ? "rough-pill"
+          ? "rough-shape"
           : undefined,
       }}
     >

@@ -19,7 +19,7 @@ export function FundingRequestOrdinal(
         fieldPath: ["requests", presentation.index],
         bounds: presentation.innerBounds,
         unsupportedGeometry: presentation.tokens.sketch.shape.roughness
-          ? "rough-pill"
+          ? "rough-shape"
           : undefined,
       }}
     >
