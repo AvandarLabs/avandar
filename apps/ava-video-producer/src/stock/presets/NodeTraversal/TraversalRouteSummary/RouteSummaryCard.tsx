@@ -1,17 +1,19 @@
 import { Card } from "../../../graphics-common/Card";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ReactNode } from "react";
+import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { ComponentProps, ReactNode } from "react";
 
 const SUMMARY_TOP = 44;
 const CARD_WIDTH = 376;
 const CARD_FONT_SIZE = 12;
 const CARD_MAX_LINES = 4;
 /** The Card component values the summary layout depends on. */
-export type RouteSummaryCardMetrics = Readonly<{
+type RouteSummaryCardMetrics = Readonly<{
   padding: number;
   baseHeight: number;
   textBaseline: number;
@@ -24,7 +26,22 @@ type Props = Readonly<{
   right: number;
   card: RouteSummaryCardMetrics;
 }>;
-function useRouteSummaryText({ label, right, card }: Omit<Props, "accent">) {
+type MeasuredCard = {
+  x: number;
+  height: number;
+  textProps: Pick<
+    ComponentProps<typeof FitText>,
+    "x" | "y" | "width" | "fontSize" | "maxLines" | "text"
+  >;
+  hint: TextFitHint;
+  hasMeasured: boolean;
+};
+
+function useRouteSummaryText({
+  label,
+  right,
+  card,
+}: Omit<Props, "accent">): MeasuredCard {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const collector = useTextFitCollector();
   const x = right - CARD_WIDTH;
@@ -46,7 +63,10 @@ function useRouteSummaryText({ label, right, card }: Omit<Props, "accent">) {
     breakLongWords: false,
     hint,
   });
-  const measured = measureSlotForPaint({ collector, slot });
+  const provisional = getTextFitInsideOwnBounds(slot);
+  const measured = provisional.ok
+    ? provisional.value
+    : measureSlotForPaint({ collector, slot });
   const numLines =
     measured?.profile === "generic"
       ? measured.layout.lines.length

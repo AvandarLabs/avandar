@@ -9,6 +9,8 @@ import { DESTINATION } from "./SourceMerge.constants";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
+const DESTINATION_CUE = 34;
+
 type Props = Readonly<{
   input: SourceMergeInput;
   frame: number;
@@ -24,7 +26,7 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
   return (
-    <Arrive frame={frame} at={34}>
+    <Arrive frame={frame} at={DESTINATION_CUE}>
       <Panel
         x={x}
         y={DESTINATION.y}
@@ -41,7 +43,11 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           fill={accent}
           fillOpacity={style.barAlpha}
         />
-        <DestinationLabels destination={input.destination} x={x} />
+        <DestinationLabels
+          destination={input.destination}
+          {...{ x, frame }}
+          at={DESTINATION_CUE}
+        />
         <DestinationSlots x={x} accent={accent} />
       </Panel>
     </Arrive>

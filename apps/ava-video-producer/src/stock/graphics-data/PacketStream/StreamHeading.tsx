@@ -10,11 +10,14 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the stream heading layer for PacketStream. */
-export function StreamHeading(props: Readonly<Props>): ReactNode {
+export function StreamHeading({
+  id,
+  input,
+}: Readonly<Pick<Props, "id" | "input">>): ReactNode {
   return (
     <>
       <defs>
-        <clipPath id={`${props.id}-stream`}>
+        <clipPath id={`${id}-stream`}>
           <StockRect x={230} y={155} width={554} height={305} />
         </clipPath>
       </defs>
@@ -40,7 +43,7 @@ export function StreamHeading(props: Readonly<Props>): ReactNode {
           classicReference: { fontId: "arial", fontSize: 29, width: 832 },
         }}
       >
-        {props.input.heading}
+        {input.heading}
       </Text>
     </>
   );

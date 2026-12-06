@@ -1,6 +1,6 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
-import { Text } from "../../../graphics-common/Text";
 import { FieldRow } from "../FieldRow";
+import { MappingText } from "../MappingText";
 import { MatchRing } from "../MatchRing";
 import {
   ROW_INSET,
@@ -35,12 +35,17 @@ export function TargetMappingField(options: Readonly<Props>): ReactNode {
         <FieldRow
           {...options.field}
           index={options.index}
+          frame={options.frame}
+          at={TARGET_ROW_CUE}
           x={options.right}
           portX={options.right}
           label={options.row.target}
           isPortFirst
         />
-        <Text
+        <MappingText
+          frame={options.frame}
+          index={options.index}
+          at={TARGET_ROW_CUE}
           role="detail"
           x={options.right + ROW_INSET + ROW_WIDTH - TYPE_INSET}
           y={options.y + TYPE_BASELINE}
@@ -48,7 +53,7 @@ export function TargetMappingField(options: Readonly<Props>): ReactNode {
           fit={fit}
         >
           {options.row.type}
-        </Text>
+        </MappingText>
       </Arrive>
     </>
   );

@@ -20,14 +20,14 @@ export function SchemaMappings({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {input.mappings.map((mapping, i) => {
+      {input.mappings.map((mapping, mappingIndex) => {
         return (
           <MappingRow
             key={mapping.source}
             label={mapping.source}
             target={mapping.target}
             type={mapping.type}
-            index={i}
+            index={mappingIndex}
             frame={frame}
             accent={accent}
             left={left}

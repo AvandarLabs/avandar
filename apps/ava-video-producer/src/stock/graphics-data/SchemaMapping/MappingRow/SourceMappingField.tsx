@@ -15,6 +15,8 @@ export function SourceMappingField(options: Readonly<Props>): ReactNode {
         <FieldRow
           {...options.field}
           index={options.index}
+          frame={options.frame}
+          at={SOURCE_ROW_CUE}
           x={options.left}
           portX={options.sourceX}
           label={options.row.label}

@@ -1,7 +1,7 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CENTER } from "../RadialNetwork.constants";
+import { CENTER, RADIAL_ARRIVAL_CUE } from "../RadialNetwork.constants";
 import { HubLabels } from "./HubLabels";
 import type { Props } from "./RadialHub.types";
 import type { ReactNode } from "react";
@@ -19,7 +19,7 @@ export function RadialHub({
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <Arrive frame={frame}>
+    <Arrive frame={frame} at={RADIAL_ARRIVAL_CUE}>
       <SketchedShape
         shape={{
           kind: "circle",
@@ -33,7 +33,7 @@ export function RadialHub({
         strokeOpacity={style.hubStrokeAlpha}
         strokeWidth={shapes.stroke(style.hubStrokeWidth)}
       />
-      <HubLabels {...{ input, accent, style, shapes }} />
+      <HubLabels {...{ input, frame, accent, style, shapes }} />
     </Arrive>
   );
 }

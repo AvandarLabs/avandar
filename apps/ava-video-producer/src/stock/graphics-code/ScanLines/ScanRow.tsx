@@ -19,7 +19,6 @@ function useScanFieldFit(index: number): TextFitHint {
   return {
     slotId: `fields.${index}`,
     fieldPath: ["fields", index],
-    width: 220,
     classicReference: { fontId: "courier", fontSize: 18, width: 220 },
     container: {
       left: RECORDS_PANEL.x,

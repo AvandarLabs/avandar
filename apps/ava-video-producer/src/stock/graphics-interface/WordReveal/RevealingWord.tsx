@@ -2,6 +2,7 @@ import { Motion } from "../../../motion";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { Text } from "../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getWordMaskFromPosition } from "./getWordMaskFromPosition";
 import { WORD_DROP } from "./WordReveal.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { PositionedWord, Drawing } from "./WordReveal.types";
@@ -18,12 +19,7 @@ function useRevealingWordFit({
   // must fit the same mask once the reveal is complete.
   const bounds =
     VIDEO_FONT_REGISTRY[title.fontId].source === "curated"
-      ? {
-          x: word.x - 2,
-          y: word.y - word.size,
-          width: word.width,
-          height: word.size + 8,
-        }
+      ? getWordMaskFromPosition(word)
       : undefined;
   return {
     slotId: `words.${wordIndex}.word`,
@@ -39,34 +35,39 @@ function useRevealingWordFit({
 }
 
 /** Renders the revealing word layer for WordReveal. */
-export function RevealingWord(props: Readonly<Props>): ReactNode {
-  const fit = useRevealingWordFit(props);
+export function RevealingWord({
+  word,
+  wordIndex,
+  id,
+  motion,
+  frame,
+  accent,
+  color,
+}: Readonly<Props>): ReactNode {
+  const fit = useRevealingWordFit({ word, wordIndex });
   return (
-    <g
-      key={props.word.word}
-      clipPath={`url(#${props.id}-word-${props.wordIndex})`}
-    >
+    <g key={word.word} clipPath={`url(#${id}-word-${wordIndex})`}>
       <g
         transform={`translate(0 ${Motion.mix({
-          t: props.motion.ramp(
-            props.frame,
-            props.word.at,
-            props.motion.rise.duration,
-            props.motion.rise.easing,
+          t: motion.ramp(
+            frame,
+            word.at,
+            motion.rise.duration,
+            motion.rise.easing,
           ),
-          from: props.word.size * WORD_DROP,
+          from: word.size * WORD_DROP,
           to: 0,
         })})`}
       >
         <Text
           role="title"
-          x={props.word.x}
-          y={props.word.y}
-          fittedSize={props.word.size}
+          x={word.x}
+          y={word.y}
+          fittedSize={word.size}
           fit={fit}
-          fill={props.word.accented ? props.accent : props.color.text}
+          fill={word.accented ? accent : color.text}
         >
-          {props.word.word}
+          {word.word}
         </Text>
       </g>
     </g>

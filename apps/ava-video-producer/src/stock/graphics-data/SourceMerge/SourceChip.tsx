@@ -1,19 +1,28 @@
-import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MergeText } from "./MergeText";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
   index: number;
+  frame: number;
+  at: number;
   x: number;
   y: number;
   color: string;
 }>;
-function useSourceChipDrawing({ x, y, index, color }: Omit<Props, "source">) {
+type ChipDrawing = { rect: ComponentProps<typeof StockRect>; fit: TextFitHint };
+
+function useSourceChipDrawing({
+  x,
+  y,
+  index,
+  color,
+}: Pick<Props, "x" | "y" | "index" | "color">): ChipDrawing {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
@@ -35,7 +44,6 @@ function useSourceChipDrawing({ x, y, index, color }: Omit<Props, "source">) {
   const fit: TextFitHint = {
     slotId: `sources.${index}.kind`,
     fieldPath: ["sources", index, "kind"],
-    width: 40,
     classicReference: { fontId: "courier", fontSize: 13, width: 40 },
     container: {
       left: rect.x,
@@ -50,12 +58,21 @@ function useSourceChipDrawing({ x, y, index, color }: Omit<Props, "source">) {
   return { rect, fit };
 }
 /** The source's kind badge inside its row panel. */
-export function SourceChip({ source, index, x, y, color }: Props): ReactNode {
+export function SourceChip({
+  source,
+  index,
+  x,
+  y,
+  color,
+  frame,
+  at,
+}: Props): ReactNode {
   const { fit, rect } = useSourceChipDrawing({ x, y, index, color });
   return (
     <>
       <StockRect {...rect} />
-      <Text
+      <MergeText
+        {...{ frame, index, at }}
         role="pill"
         x={x + 40}
         y={y + 49}
@@ -64,7 +81,7 @@ export function SourceChip({ source, index, x, y, color }: Props): ReactNode {
         fit={fit}
       >
         {source.kind}
-      </Text>
+      </MergeText>
     </>
   );
 }

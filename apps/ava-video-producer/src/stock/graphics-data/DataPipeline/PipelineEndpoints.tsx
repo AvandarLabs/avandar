@@ -8,12 +8,16 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the pipeline endpoints layer for DataPipeline. */
-export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
+export function PipelineEndpoints({
+  margin,
+  trackWidth,
+  accent,
+}: Readonly<Pick<Props, "margin" | "trackWidth" | "accent">>): ReactNode {
   return (
     <>
       <Text
         role="meta"
-        x={props.margin}
+        x={margin}
         y={FOOTER_Y}
         fit={{
           slotId: "displayCopy.input",
@@ -26,9 +30,9 @@ export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
       </Text>
       <Text
         role="meta"
-        x={props.margin + props.trackWidth}
+        x={margin + trackWidth}
         y={FOOTER_Y}
-        fill={props.accent}
+        fill={accent}
         anchor="end"
         fit={{
           slotId: "displayCopy.output",

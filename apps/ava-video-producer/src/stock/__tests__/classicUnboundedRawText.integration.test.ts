@@ -2,10 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
+import { StockGraphic } from "../StockGraphic/StockGraphic";
 import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 const GRAPHIC_ROLES = [
@@ -117,5 +121,47 @@ test("generic mode rejects the same oversized role edits across representative p
       request: { preset: id, schemaVersion: 1 },
     });
     assert.equal(report.ok, false, `${id} must reject oversized generic roles`);
+  });
+});
+
+const CONVERTED_PRESETS = [
+  "data-pipeline",
+  "dot-matrix",
+  "line-trace",
+  "node-traversal",
+  "orbital-system",
+  "packet-stream",
+  "plexus-field",
+  "radial-network",
+  "scan-lines",
+  "schema-mapping",
+  "source-merge",
+  "stagger-cards",
+  "status-cycle",
+  "word-reveal",
+] as const;
+
+CONVERTED_PRESETS.forEach((preset) => {
+  test(preset + " admits and paints large Classic role edits", () => {
+    const theme = _makeLargeRoleSnapshot();
+    const overrideIds = [preset];
+    const source = VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds,
+    });
+    const report = getStockRequestTextFitReport({
+      theme,
+      overrideIds,
+      request: { preset },
+    });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const markup = renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { preset, frame: 120 }),
+      }),
+    );
+    assert.match(markup, /<text/);
   });
 });

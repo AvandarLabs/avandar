@@ -1,11 +1,14 @@
-import { Text } from "../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CardText } from "./CardText";
 import { CARD_LABEL_SIZE, CARD_SIZE } from "./StaggerCards.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { CardCompletionData } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
-type Props = CardCompletionData;
+type Props = Pick<
+  CardCompletionData,
+  "x" | "y" | "shapes" | "sketch" | "cardIndex" | "frame" | "card"
+>;
 
 const CARD_CLASSIC_REFERENCE = {
   ordinal: undefined,
@@ -15,24 +18,30 @@ const CARD_CLASSIC_REFERENCE = {
 
 type CardField = keyof typeof CARD_CLASSIC_REFERENCE;
 
-function useCardContentFit(
-  props: Readonly<Props>,
-): (field: CardField) => TextFitHint {
+function useCardContentFit({
+  x,
+  y,
+  shapes,
+  sketch,
+  cardIndex,
+}: Readonly<Pick<Props, "x" | "y" | "shapes" | "sketch" | "cardIndex">>): (
+  field: CardField,
+) => TextFitHint {
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const container = {
-    left: props.x,
-    top: props.y,
+    left: x,
+    top: y,
     ...CARD_SIZE,
-    radius: props.shapes.corner(panel.radius),
-    stroke: props.shapes.stroke(panel.strokeWidth) / 2,
+    radius: shapes.corner(panel.radius),
+    stroke: shapes.stroke(panel.strokeWidth) / 2,
   };
-  const unsupportedGeometry = props.sketch.box.roughness
+  const unsupportedGeometry = sketch.box.roughness
     ? ("rough-pill" as const)
     : undefined;
   return (field) => {
-    const cardPath = ["cards", props.cardIndex];
+    const cardPath = ["cards", cardIndex];
     return {
-      slotId: `cards.${props.cardIndex}.${field}`,
+      slotId: `cards.${cardIndex}.${field}`,
       fieldPath: field === "ordinal" ? cardPath : [...cardPath, field],
       classicReference: CARD_CLASSIC_REFERENCE[field],
       container,
@@ -42,36 +51,48 @@ function useCardContentFit(
 }
 
 /** Renders the card content layer for StaggerCards. */
-export function CardContent(props: Readonly<Props>): ReactNode {
-  const getFit = useCardContentFit(props);
+export function CardContent({
+  x,
+  y,
+  shapes,
+  sketch,
+  cardIndex,
+  frame,
+  card,
+}: Readonly<Props>): ReactNode {
+  const getFit = useCardContentFit({ x, y, shapes, sketch, cardIndex });
+  const arrival = { frame, index: cardIndex };
   return (
     <>
-      <Text
+      <CardText
+        {...arrival}
         role="pill"
-        x={props.x + 239}
-        y={props.y + 43}
+        x={x + 239}
+        y={y + 43}
         anchor="end"
         fit={getFit("ordinal")}
       >
-        0{props.cardIndex + 1}
-      </Text>
-      <Text
+        {`0${cardIndex + 1}`}
+      </CardText>
+      <CardText
+        {...arrival}
         role="title"
-        x={props.x + 22}
-        y={props.y + 99}
+        x={x + 22}
+        y={y + 99}
         size={CARD_LABEL_SIZE}
         fit={getFit("label")}
       >
-        {props.card.label}
-      </Text>
-      <Text
+        {card.label}
+      </CardText>
+      <CardText
+        {...arrival}
         role="secondary"
-        x={props.x + 22}
-        y={props.y + 130}
+        x={x + 22}
+        y={y + 130}
         fit={getFit("detail")}
       >
-        {props.card.detail}
-      </Text>
+        {card.detail}
+      </CardText>
     </>
   );
 }

@@ -14,20 +14,30 @@ const SERIES_LABEL_FIT = {
   classicReference: { fontId: "arial", fontSize: 15, width: 105 },
 } as const;
 /** Renders the chart legend layer for LineTrace. */
-export function ChartLegend(props: Readonly<Props>): ReactNode {
+export function ChartLegend({
+  input,
+  accent,
+  color,
+  atomic,
+}: Readonly<Pick<Props, "input" | "accent" | "color" | "atomic">>): ReactNode {
   return (
     <>
       <Text role="footnote" x={121} y={491} fit={FIRST_TICK_FIT}>
         01
       </Text>
       <Text role="footnote" x={839} y={491} anchor="end" fit={LAST_TICK_FIT}>
-        {String(props.input.points.length).padStart(2, "0")}
+        {String(input.points.length).padStart(2, "0")}
       </Text>
-      <circle cx={121} cy={543} r={4} fill={props.accent} />
+      <circle cx={121} cy={543} r={4} fill={accent} />
       <Text role="note" x={137} y={548} fit={SERIES_LABEL_FIT}>
-        {props.input.seriesLabel}
+        {input.seriesLabel}
       </Text>
-      {props.input.showReference ? <TraceReferenceLabel {...props} /> : null}
+      <TraceReferenceLabel
+        label={input.referenceLabel}
+        isVisible={input.showReference}
+        color={color.accentAlt}
+        opacity={atomic.opacity["50"]}
+      />
     </>
   );
 }

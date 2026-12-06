@@ -10,7 +10,15 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the status dial layer for StatusCycle. */
-export function StatusDial(props: Readonly<Props>): ReactNode {
+export function StatusDial({
+  sketch,
+  accent,
+  shapes,
+  color,
+  stroke,
+}: Readonly<
+  Pick<Props, "sketch" | "accent" | "shapes" | "color" | "stroke">
+>): ReactNode {
   const panelFit = useStatusPanelFit();
   return (
     <>
@@ -30,11 +38,11 @@ export function StatusDial(props: Readonly<Props>): ReactNode {
       </Text>
       <SketchedShape
         shape={{ kind: "circle", cx: 267, cy: 281, r: 42 }}
-        profile={props.sketch.shape}
-        fill={props.accent}
-        fillOpacity={props.shapes.wash(DIAL_FILL_ALPHA)}
-        stroke={props.color.line}
-        strokeWidth={props.shapes.stroke(props.stroke.outline)}
+        profile={sketch.shape}
+        fill={accent}
+        fillOpacity={shapes.wash(DIAL_FILL_ALPHA)}
+        stroke={color.line}
+        strokeWidth={shapes.stroke(stroke.outline)}
       />
     </>
   );

@@ -1,7 +1,7 @@
 import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
-import { Text } from "../../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER } from "../RadialNetwork.constants";
+import { RadialText } from "../RadialText";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { HubLabelsData } from "./RadialHub.types";
 import type { ReactNode } from "react";
@@ -53,7 +53,8 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         fill={options.accent}
         fillOpacity={options.shapes.wash(options.style.hubGlowAlpha)}
       />
-      <Text
+      <RadialText
+        frame={options.frame}
         role="title"
         x={CENTER.x}
         y={CENTER.y + options.style.hubLabelOffset}
@@ -61,8 +62,9 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         fit={getFit("label")}
       >
         {options.input.hub.label}
-      </Text>
-      <Text
+      </RadialText>
+      <RadialText
+        frame={options.frame}
         role="detail"
         x={CENTER.x}
         y={CENTER.y + options.style.hubDetailOffset}
@@ -70,7 +72,7 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         fit={getFit("detail")}
       >
         {options.input.hub.detail}
-      </Text>
+      </RadialText>
     </>
   );
 }

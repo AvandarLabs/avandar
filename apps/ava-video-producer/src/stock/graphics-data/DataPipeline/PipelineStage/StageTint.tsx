@@ -10,21 +10,28 @@ import type { ReactNode } from "react";
 type Props = StagePanelData;
 
 /** Paints the active overlay inside StagePanel. */
-export function StageTint(options: Readonly<Props>): ReactNode {
+export function StageTint({
+  stage,
+  shapes,
+  panel,
+  accent,
+  active,
+  style,
+}: Readonly<
+  Pick<Props, "stage" | "shapes" | "panel" | "accent" | "active" | "style">
+>): ReactNode {
   return (
     <StockRect
-      x={options.stage.x}
+      x={stage.x}
       y={STAGE_TOP}
       width={STAGE_WIDTH}
       height={STAGE_HEIGHT}
-      rx={options.shapes.corner(options.panel.radius)}
-      fill={options.accent}
-      fillOpacity={
-        options.active * options.shapes.wash(options.style.activeTintAlpha)
-      }
-      stroke={options.accent}
-      strokeOpacity={options.active * options.style.activeStrokeAlpha}
-      strokeWidth={options.shapes.stroke(options.style.activeStrokeWidth)}
+      rx={shapes.corner(panel.radius)}
+      fill={accent}
+      fillOpacity={active * shapes.wash(style.activeTintAlpha)}
+      stroke={accent}
+      strokeOpacity={active * style.activeStrokeAlpha}
+      strokeWidth={shapes.stroke(style.activeStrokeWidth)}
     />
   );
 }

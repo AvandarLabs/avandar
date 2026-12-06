@@ -9,9 +9,12 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the status task summary layer for StatusCycle. */
-export function StatusTaskSummary(props: Readonly<Props>): ReactNode {
+export function StatusTaskSummary({
+  progress,
+  accent,
+}: Readonly<Pick<Props, "progress" | "accent">>): ReactNode {
   const panelFit = useStatusPanelFit();
-  const progressText = `${Math.round(props.progress * 100)}%`;
+  const progressText = `${Math.round(progress * 100)}%`;
   const progressFit = useStatusProgressFit(progressText, panelFit);
   return (
     <>
@@ -35,7 +38,7 @@ export function StatusTaskSummary(props: Readonly<Props>): ReactNode {
           x={748}
           y={408}
           anchor="end"
-          fill={props.accent}
+          fill={accent}
           fit={progressFit}
         >
           {progressText}

@@ -1,10 +1,15 @@
-import { Text } from "../../graphics-common/Text";
+import { MergeText } from "./MergeText";
 import { DESTINATION } from "./SourceMerge.constants";
 import { useMergePanelFit } from "./useMergePanelFit";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
-type Props = { destination: SourceMergeInput["destination"]; x: number };
+type Props = {
+  destination: SourceMergeInput["destination"];
+  x: number;
+  frame: number;
+  at: number;
+};
 
 const DESTINATION_LABEL_FIT = {
   slotId: "destination.label",
@@ -21,6 +26,8 @@ const DESTINATION_DETAIL_FIT = {
 export function DestinationLabels({
   destination,
   x,
+  frame,
+  at,
 }: Readonly<Props>): ReactNode {
   const center = x + DESTINATION.width / 2;
   const panelFit = useMergePanelFit({
@@ -31,7 +38,8 @@ export function DestinationLabels({
   });
   return (
     <>
-      <Text
+      <MergeText
+        {...{ frame, at }}
         role="title"
         x={center}
         y={305}
@@ -39,8 +47,9 @@ export function DestinationLabels({
         fit={{ ...DESTINATION_LABEL_FIT, ...panelFit }}
       >
         {destination.label}
-      </Text>
-      <Text
+      </MergeText>
+      <MergeText
+        {...{ frame, at }}
         role="secondary"
         x={center}
         y={336}
@@ -48,7 +57,7 @@ export function DestinationLabels({
         fit={{ ...DESTINATION_DETAIL_FIT, ...panelFit }}
       >
         {destination.detail}
-      </Text>
+      </MergeText>
     </>
   );
 }

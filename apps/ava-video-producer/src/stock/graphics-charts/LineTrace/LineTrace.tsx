@@ -11,7 +11,7 @@ import { SAMPLE_NOTE_SIZE } from "./LineTrace.constants";
 import { ReferenceSeries } from "./ReferenceSeries";
 import { RevealedTrace } from "./RevealedTrace";
 import { TraceHead } from "./TraceHead";
-import type { Props } from "./LineTrace.types";
+import type { Drawing, Props } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
 const SAMPLE_PERIODS_FIT = {
@@ -19,19 +19,24 @@ const SAMPLE_PERIODS_FIT = {
   fieldPath: ["displayCopy", "samplePeriods"],
 } as const;
 
-/** Renders the authored chart study for StockGraphic at an explicit frame. */
-export function LineTrace(props: Readonly<Props>): ReactNode {
+function useTraceDrawing({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): Drawing {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color, stroke, dash, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const geometry = getTraceGeometryFromFrame({
-    input: props.input,
-    frame: props.frame,
+    input,
+    frame,
     motion,
   });
-  const drawing = {
-    ...props,
+  return {
+    ...graphic,
+    input,
+    frame,
     atomic,
     color,
     stroke,
@@ -40,10 +45,15 @@ export function LineTrace(props: Readonly<Props>): ReactNode {
     shapes,
     geometry,
   };
+}
+
+/** Renders the authored chart study for StockGraphic at an explicit frame. */
+export function LineTrace({ accent, ...graphic }: Readonly<Props>): ReactNode {
+  const drawing = useTraceDrawing({ ...graphic, accent });
   return (
     <g>
       <ChartDefinitions {...drawing} />
-      <ChartBadge accent={props.accent} />
+      <ChartBadge accent={accent} />
       <ChartGrid {...drawing} />
       <ReferenceSeries {...drawing} />
       <RevealedTrace {...drawing} />

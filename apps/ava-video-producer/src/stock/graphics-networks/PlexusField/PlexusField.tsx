@@ -20,7 +20,11 @@ const DETERMINISTIC_FIELD_FIT = {
   fieldPath: ["displayCopy", "deterministicField"],
 } as const;
 
-function usePlexusDrawing(props: Readonly<Props>): Drawing {
+function usePlexusDrawing({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): Drawing {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "PlexusField",
     props: {},
@@ -31,12 +35,14 @@ function usePlexusDrawing(props: Readonly<Props>): Drawing {
   const margin = layout.graphic.margin;
   const right = GRAPHIC_WIDTH - margin;
   const points = getParticlePointsFromFrame({
-    input: props.input,
-    frame: props.frame,
+    input,
+    frame,
     drift: motion.drift.distance,
   });
   return {
-    ...props,
+    ...graphic,
+    input,
+    frame,
     style,
     color,
     sketch,
@@ -48,8 +54,12 @@ function usePlexusDrawing(props: Readonly<Props>): Drawing {
 }
 
 /** Renders the authored particle study for StockGraphic at a given frame. */
-export function PlexusField(props: Readonly<Props>): ReactNode {
-  const drawing = usePlexusDrawing(props);
+export function PlexusField({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): ReactNode {
+  const drawing = usePlexusDrawing({ ...graphic, input, frame });
   return (
     <g>
       <Eyebrow fit={AMBIENT_CONNECTIONS_FIT}>

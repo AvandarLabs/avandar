@@ -1,4 +1,4 @@
-import { Text } from "../../../graphics-common/Text";
+import { StageText } from "../StageText";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -7,6 +7,7 @@ type Props = Readonly<{
   label: string;
   detail: string;
   index: number;
+  frame: number;
 }> &
   Pick<TextFitHint, "container" | "unsupportedGeometry">;
 
@@ -16,12 +17,13 @@ export function StageLabel({
   label,
   detail,
   index,
-  container,
-  unsupportedGeometry,
+  frame,
+  ...enclosure
 }: Props): ReactNode {
   return (
     <>
-      <Text
+      <StageText
+        {...{ frame, index }}
         role="cardTitle"
         x={x}
         y={341}
@@ -29,15 +31,14 @@ export function StageLabel({
         fit={{
           slotId: `stages.${index}.label`,
           fieldPath: ["stages", index, "label"],
-          width: 152,
           classicReference: { fontId: "arial", fontSize: 22, width: 152 },
-          container,
-          unsupportedGeometry,
+          ...enclosure,
         }}
       >
         {label}
-      </Text>
-      <Text
+      </StageText>
+      <StageText
+        {...{ frame, index }}
         role="note"
         x={x}
         y={371}
@@ -45,14 +46,12 @@ export function StageLabel({
         fit={{
           slotId: `stages.${index}.detail`,
           fieldPath: ["stages", index, "detail"],
-          width: 152,
           classicReference: { fontId: "arial", fontSize: 15, width: 152 },
-          container,
-          unsupportedGeometry,
+          ...enclosure,
         }}
       >
         {detail}
-      </Text>
+      </StageText>
     </>
   );
 }

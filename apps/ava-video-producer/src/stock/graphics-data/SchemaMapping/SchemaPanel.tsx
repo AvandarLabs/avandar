@@ -1,8 +1,8 @@
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MappingText } from "./MappingText";
 import {
   DIVIDER_Y,
   PANEL_HEIGHT,
@@ -13,6 +13,8 @@ import {
 } from "./SchemaMapping.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
+
+const PANEL_CUE = 12;
 
 type Props = {
   x: number;
@@ -36,7 +38,6 @@ function usePanelTitleFit(x: number, index: number): TextFitHint {
   return {
     slotId: field,
     fieldPath: [field],
-    width: 246,
     classicReference: { fontId: "arial", fontSize: 23, width: 246 },
     container,
     unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
@@ -53,11 +54,19 @@ export function SchemaPanel({ x, title, frame, index }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const fit = usePanelTitleFit(x, index);
   return (
-    <Arrive frame={frame} index={index}>
+    <Arrive frame={frame} index={index} at={PANEL_CUE}>
       <Panel x={x} y={PANEL_TOP} width={PANEL_WIDTH} height={PANEL_HEIGHT}>
-        <Text role="panelTitle" x={x + TITLE_INSET} y={TITLE_Y} fit={fit}>
+        <MappingText
+          frame={frame}
+          index={index}
+          at={PANEL_CUE}
+          role="panelTitle"
+          x={x + TITLE_INSET}
+          y={TITLE_Y}
+          fit={fit}
+        >
           {title}
-        </Text>
+        </MappingText>
         <SketchedShape
           shape={{
             kind: "line",

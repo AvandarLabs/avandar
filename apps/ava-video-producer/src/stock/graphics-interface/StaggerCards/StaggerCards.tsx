@@ -39,8 +39,11 @@ function useStaggerDrawing(props: Readonly<Props>): Drawing {
 }
 
 /** Renders the authored card study for StockGraphic at a given frame. */
-export function StaggerCards(props: Readonly<Props>): ReactNode {
-  const drawing = useStaggerDrawing(props);
+export function StaggerCards({
+  input,
+  ...graphic
+}: Readonly<Props>): ReactNode {
+  const drawing = useStaggerDrawing({ ...graphic, input });
   return (
     <g>
       <Eyebrow fit={ASSEMBLY_FIT}>
@@ -49,9 +52,9 @@ export function StaggerCards(props: Readonly<Props>): ReactNode {
         })}
       </Eyebrow>
       <Text role="title" x={64} y={111} size={HEADING_SIZE} fit={HEADING_FIT}>
-        {props.input.heading}
+        {input.heading}
       </Text>
-      {props.input.cards.map((card, cardIndex) => {
+      {input.cards.map((card, cardIndex) => {
         return (
           <StaggerCard key={card.label} {...{ ...drawing, card, cardIndex }} />
         );

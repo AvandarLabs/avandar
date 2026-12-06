@@ -1,6 +1,6 @@
 import { Panel } from "../../../graphics-common/Panel";
-import { Text } from "../../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { StageText } from "../StageText";
 import {
   STAGE_HEIGHT,
   STAGE_TOP,
@@ -9,12 +9,15 @@ import {
 import { StageIcon } from "./StageIcon";
 import { StageLabel } from "./StageLabel";
 import { StageTint } from "./StageTint";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { StagePanelData } from "./PipelineStage.types";
 import type { ReactNode } from "react";
 
 type Props = StagePanelData;
 
-function useStagePanelFit(options: Readonly<Props>) {
+function useStagePanelFit(
+  options: Readonly<Props>,
+): Pick<TextFitHint, "container" | "unsupportedGeometry"> {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const activeStroke =
     options.active * options.style.activeStrokeAlpha > 0
@@ -47,8 +50,10 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
       height={STAGE_HEIGHT}
     >
       <StageTint {...options} />
-      <Text
+      <StageText
         role="pill"
+        frame={options.frame}
+        index={options.index}
         x={options.stage.x + 22}
         y={239}
         fit={{
@@ -57,8 +62,8 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
           ...panelFit,
         }}
       >
-        0{options.index + 1}
-      </Text>
+        {`0${options.index + 1}`}
+      </StageText>
       <StageIcon
         x={options.iconX}
         accent={options.accent}
@@ -69,6 +74,7 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         label={options.stage.label}
         detail={options.stage.detail}
         index={options.index}
+        frame={options.frame}
         {...panelFit}
       />
     </Panel>
