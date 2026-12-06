@@ -1,21 +1,32 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = { count: number; index: number; x: number; y: number };
+type Props = {
+  count: number;
+  x: number;
+  y: number;
+  index: number;
+  container: TextFitContainer;
+};
 /**
  * Analytical numerical copy stays readable independently of public suppression.
  */
 export function LocalCountValue({
   count: numRecords,
-  index,
   x,
   y,
+  index,
+  container,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(`cells.${index}.local.count`);
   return (
     <g>
       <FitText
+        fit={{
+          slotId: `cells.${index}.local.count`,
+          fieldPath: ["cells", index, "count"],
+          container,
+        }}
         text={String(numRecords)}
         x={x + 85}
         y={y + 78}
@@ -23,7 +34,6 @@ export function LocalCountValue({
         fontSize={20}
         maxLines={1}
         anchor="middle"
-        slotContext={slot}
       />
       <rect
         data-local-count={numRecords}
