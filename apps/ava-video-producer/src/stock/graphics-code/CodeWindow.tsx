@@ -2,6 +2,7 @@ import { Panel } from "../graphics-common/Panel";
 import { Text } from "../graphics-common/Text";
 import { SketchedShape } from "../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CODE_WINDOW_BOX } from "./CodeWindow.constants";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,7 @@ export function CodeWindow({
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <Panel x={70} y={111} width={820} height={411} radius={style.radius}>
+    <Panel {...CODE_WINDOW_BOX} radius={style.radius}>
       <SketchedShape
         shape={{ kind: "path", d: "M70 164 H890" }}
         profile={sketch.shape}

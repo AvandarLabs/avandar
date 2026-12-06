@@ -1,6 +1,7 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
 import { TextFitSlot } from "../textFit/TextFitSlot";
+import { withEnclosingBounds } from "../textFit/textFitSlotHelpers";
 import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -32,8 +33,8 @@ type PillSlotOptions = Pick<
   Props,
   "x" | "y" | "text" | "width" | "alignment" | "fit"
 > & {
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
   collector: ReturnType<typeof useTextFitCollector>;
+  context: Props["slotContext"];
 };
 
 type ReportedSlotOptions = {
@@ -61,17 +62,19 @@ function _getCheckedSlot({
     : undefined;
 }
 
-function _getPillSlot({
+function usePillSlot({
   x,
   y,
   text,
   width,
   alignment,
   fit,
-  theme,
   collector,
+  context,
 }: Readonly<PillSlotOptions>): SingleLineTextSlot {
-  return getPillTextSlot({
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  const slot = getPillTextSlot({
     theme,
     x,
     y,
@@ -86,6 +89,41 @@ function _getPillSlot({
           tokenPath: "text.graphic.pill",
         }
       : undefined,
+  });
+  if (
+    !isPaintMeasured ||
+    context ||
+    VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated"
+  ) {
+    return slot;
+  }
+  return _withRoundedPillBounds({ slot, theme, x, y, width });
+}
+
+function _withRoundedPillBounds({
+  slot,
+  theme,
+  x,
+  y,
+  width,
+}: Readonly<
+  Pick<PillSlotOptions, "x" | "y" | "width"> & {
+    slot: SingleLineTextSlot;
+    theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+  }
+>): SingleLineTextSlot {
+  const pill = theme.components.Pill;
+  return withEnclosingBounds({
+    slot,
+    container: {
+      left: x,
+      top: y,
+      width,
+      height: pill.height,
+      radius:
+        Math.min(pill.radius, pill.height / 2) * theme.semantic.corner.scale,
+      stroke: pill.strokeAlpha > 0 ? 0.5 : 0,
+    },
   });
 }
 
@@ -164,10 +202,13 @@ export function Pill({
   slotContext,
   ...slotProps
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
   const { x, y, width, text, fit } = slotProps;
-  const slot = _getPillSlot({ ...slotProps, theme, collector });
+  const slot = usePillSlot({
+    ...slotProps,
+    collector,
+    context: slotContext,
+  });
   const isCollecting = collector !== undefined && slotContext === undefined;
   const measured = usePillFit({ slot, fit, context: slotContext, collector });
   const checkedSlot = isCollecting
