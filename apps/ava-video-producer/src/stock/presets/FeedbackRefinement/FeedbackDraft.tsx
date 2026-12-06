@@ -3,7 +3,6 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FeedbackDraftDefinitions } from "./FeedbackDraftDefinitions/FeedbackDraftDefinitions";
 import { FeedbackDraftDraftLabel } from "./FeedbackDraftDraftLabel/FeedbackDraftDraftLabel";
-import { useFeedbackTextSlot } from "./useFeedbackTextSlot";
 import type { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -20,26 +19,29 @@ export function FeedbackDraft({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, round, roundIndex, revision } = state;
-  const revisedSlot = useFeedbackTextSlot(`rounds.${roundIndex}.revised`, x);
+  const { x, round, revision, roundIndex } = state;
+  const card = _getDraftCard(x, scales.corner(tokens.corner.cell));
   const clipId = `feedback-${encodeURIComponent(id)}`;
   return (
     <g>
       <FeedbackDraftDefinitions {...{ clipId, x, revision }} />
       <StockRect
         data-draft={revision === 1 ? round.revised : round.draft}
-        x={x}
-        y={220}
-        width={300}
-        height={100}
-        rx={scales.corner(tokens.corner.cell)}
+        x={card.left}
+        y={card.top}
+        width={card.width}
+        height={card.height}
+        rx={card.radius}
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <FeedbackDraftDraftLabel {...{ clipId, round, roundIndex, x }} />
+      <FeedbackDraftDraftLabel
+        {...{ clipId, round, x }}
+        fit={_getDraftFit(roundIndex, card)}
+      />
       <g clipPath={`url(#${clipId}-revision)`}>
         <FitText
-          slotContext={revisedSlot}
+          fit={_getRevisedFit(roundIndex, card)}
           text={round.revised}
           x={x + 16}
           y={247}
@@ -52,4 +54,37 @@ export function FeedbackDraft({
       </g>
     </g>
   );
+}
+
+function _getDraftCard(left: number, radius: number) {
+  return {
+    left,
+    top: 220,
+    width: 300,
+    height: 100,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getDraftFit(
+  roundIndex: number,
+  card: ReturnType<typeof _getDraftCard>,
+) {
+  return {
+    slotId: `rounds.${roundIndex}.draft`,
+    fieldPath: ["rounds", roundIndex, "draft"],
+    container: card,
+  };
+}
+
+function _getRevisedFit(
+  roundIndex: number,
+  card: ReturnType<typeof _getDraftCard>,
+) {
+  return {
+    slotId: `rounds.${roundIndex}.revised`,
+    fieldPath: ["rounds", roundIndex, "revised"],
+    container: card,
+  };
 }

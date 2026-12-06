@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   index: number;
+  width: number;
   x: ReturnType<typeof Motion.mix>;
   y: ReturnType<typeof Motion.mix>;
   detach: ReturnType<typeof Motion.ramp>;
@@ -18,6 +19,7 @@ type Props = {
 /** Renders the feedback round with authored geometry. */
 export function FeedbackNoteFeedbackRound({
   index,
+  width,
   x,
   y,
   detach,
@@ -31,7 +33,7 @@ export function FeedbackNoteFeedbackRound({
       data-feedback-round={index}
       x={x}
       y={y}
-      width={Motion.mix({ t: detach, from: 320, to: 390 })}
+      width={width}
       height={78}
       rx={scales.corner(NOTE_CORNER)}
       fill={tokens.color.elevated}
