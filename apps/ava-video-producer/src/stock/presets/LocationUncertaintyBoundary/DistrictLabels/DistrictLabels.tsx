@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LocationCheckedLabel } from "../LocationCheckedLabel";
+import { DistrictCopy } from "./DistrictCopy";
 import { PossibilityMark } from "./PossibilityMark";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
@@ -12,26 +12,29 @@ export function DistrictLabels({
   focus,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const possibleDistricts = new Set(focus.possible);
   return (
     <g>
       {input.districts.map((district, index) => {
-        const isPossible = possibleDistricts.has(index);
+        // At most four district indices are tested. The bounded
+        // lookup benchmark including Set construction favors array
+        // scanning.
+        // react-doctor-disable-next-line js-set-map-lookups
+        const isPossible = focus.possible.includes(index);
+        const rise = isPossible
+          ? -8 * motion.ramp(frame, 60, motion.scale(36))
+          : 0;
         return (
           <g
             key={district.id}
             data-possible-district={isPossible ? district.id : undefined}
-            transform={`translate(0 ${isPossible ? -8 * motion.ramp(frame, 60, motion.scale(36)) : 0})`}
+            transform={`translate(0 ${rise})`}
           >
             <PossibilityMark
               districtId={district.id}
               index={index}
               isPossible={isPossible}
             />
-            <g>
-              <LocationCheckedLabel slotId={`districts.${index}.index`} />
-              <LocationCheckedLabel slotId={`districts.${index}.label`} />
-            </g>
+            <DistrictCopy {...{ district, index, rise }} />
           </g>
         );
       })}
