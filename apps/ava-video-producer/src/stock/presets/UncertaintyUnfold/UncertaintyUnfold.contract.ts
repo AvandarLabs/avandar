@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getUncertaintyUnfoldTextSlots } from "./getUncertaintyUnfoldTextSlots/getUncertaintyUnfoldTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./UncertaintyUnfold.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./UncertaintyUnfold.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const uncertaintyUnfoldContract = {
+export const uncertaintyUnfoldContract: StockContract<Input> = {
   id: "uncertainty-unfold",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -28,10 +26,7 @@ export const uncertaintyUnfoldContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getUncertaintyUnfoldTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-} satisfies StockContract<Input>;
+};

@@ -4,7 +4,6 @@ import type { Input } from "../PortableWorkTransfer.schema.ts";
 /** Values needed to derive this visual's layout and appearance. */
 type Options = {
   artifact: Input["artifacts"][number];
-  index: number;
   x: number;
   y: number;
   isCopy: boolean;
@@ -15,7 +14,6 @@ type Options = {
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
   artifact: Options["artifact"];
-  index: Options["index"];
   x: Options["x"];
   y: Options["y"];
   isCopy: Options["isCopy"];
@@ -31,7 +29,6 @@ type Presentation = {
  */
 export function useTransferArtifactPresentation({
   artifact,
-  index,
   x,
   y,
   isCopy,
@@ -40,15 +37,5 @@ export function useTransferArtifactPresentation({
 }: Readonly<Options>): Presentation {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return {
-    artifact,
-    index,
-    x,
-    y,
-    isCopy,
-    showIdentityTabs,
-    accent,
-    tokens,
-    scales,
-  };
+  return { artifact, x, y, isCopy, showIdentityTabs, accent, tokens, scales };
 }

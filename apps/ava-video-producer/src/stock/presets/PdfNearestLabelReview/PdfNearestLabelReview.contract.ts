@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPdfNearestLabelReviewTextSlots } from "./getPdfNearestLabelReviewTextSlots/getPdfNearestLabelReviewTextSlots";
 import { controls } from "./PdfNearestLabelReview.controls";
 import { DEFAULT_INPUT, fixtures } from "./PdfNearestLabelReview.fixtures";
 import { METADATA } from "./PdfNearestLabelReview.metadata";
@@ -11,12 +9,9 @@ import {
 } from "./PdfNearestLabelReview.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const pdfNearestLabelReviewContract = {
+export const pdfNearestLabelReviewContract: StockContract<Input> = {
   id: "pdf-nearest-label-review",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPdfNearestLabelReviewTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -45,4 +40,4 @@ export const pdfNearestLabelReviewContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

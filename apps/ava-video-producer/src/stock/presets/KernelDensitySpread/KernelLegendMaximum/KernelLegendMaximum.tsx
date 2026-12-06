@@ -1,6 +1,4 @@
-import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
-import { useKernelTextSlots } from "../KernelTextSlotsContext";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { KernelDensitySpread } from "../KernelDensitySpread";
 import type { ReactNode } from "react";
@@ -18,12 +16,14 @@ export function KernelLegendMaximum({
   data,
   input,
 }: Readonly<Props>): ReactNode {
-  const slot = getGeospatialRawTextSlot(useKernelTextSlots(), "legend.maximum");
   return (
-    <GeospatialRawText slot={slot}>
+    <MeasuredSvgText
+      role="data"
+      fit={{ slotId: "legend.maximum", fieldPath: ["legendMaximum"] }}
+    >
       <text
-        x={slot.x}
-        y={slot.y}
+        x={890}
+        y={325}
         fill={data.color}
         textAnchor="end"
         fontSize={data.fontSize}
@@ -31,6 +31,6 @@ export function KernelLegendMaximum({
       >
         {input.legendMaximum}
       </text>
-    </GeospatialRawText>
+    </MeasuredSvgText>
   );
 }

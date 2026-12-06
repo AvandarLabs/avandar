@@ -7,6 +7,11 @@ import { registerStockPresetAssertions } from "../../../../../tests/helpers/regi
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../registry/stockContracts";
+import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { coordinateQualityTriageContract as contract } from "../CoordinateQualityTriage.contract";
 import {
   DEFAULT_INPUT,
@@ -20,6 +25,8 @@ import {
   _getVisibleTexts,
   EXCLUSIONS,
 } from "./CoordinateQualityTriageTestHelpers";
+import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../contracts/StockContract.types";
 
 function _assertHiddenCoordinateValues(
   markup: ReturnType<typeof _render>,
@@ -276,4 +283,49 @@ test("accepted ten-control-character literals remain complete and clear in six s
     });
   });
   assert.deepEqual(input.rows[0].latitude, "\u0001".repeat(10));
+});
+
+const REVIEW_PRESET = "coordinate-quality-triage";
+
+function _getPaintFitProbe(
+  request: StockRequest,
+  themeId: string,
+  patch: VideoThemePatch,
+) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured triage refuses the unsupported row ID in report and drawing", () => {
+  const fixture = stockContracts[REVIEW_PRESET].fixtures.find(({ id }) => {
+    return id === "changed";
+  });
+  assert.ok(fixture);
+  const request = {
+    preset: REVIEW_PRESET,
+    schemaVersion: 1,
+    input: fixture.input,
+  } as const;
+  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "rows.1.id" &&
+        issue.reason === "unsupported-sequence" &&
+        issue.fieldPath.join(".") === "input.rows.1.id"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /rows\.1\.id: unsupported-sequence/u);
 });

@@ -1,6 +1,6 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CategoryTally } from "./CategoryTally/CategoryTally";
-import { PluginCheckedText } from "./PluginCheckedText";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
@@ -17,21 +17,17 @@ export function CategoryTallies({
     <g>
       {hasTallies ? (
         <g opacity={motion.reveal(frame, 91)}>
-          <g>
-            <PluginCheckedText slotId="copy.result" />
-          </g>
+          <LabelSlots
+            fits={[{ slotId: "copy.result", fieldPath: ["copy", "result"] }]}
+            labels={[[input.copy.result, 55, 557, 840, 12, 1]]}
+          />
         </g>
       ) : null}
       {input.categories.map((category, index) => {
         return (
           <CategoryTally
             key={category.id}
-            input={input}
-            category={category}
-            index={index}
-            frame={frame}
-            accent={accent}
-            hasTallies={hasTallies}
+            {...{ input, category, index, frame, accent, hasTallies }}
           />
         );
       })}

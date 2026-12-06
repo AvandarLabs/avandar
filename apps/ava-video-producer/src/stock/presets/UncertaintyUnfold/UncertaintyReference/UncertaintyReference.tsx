@@ -49,7 +49,7 @@ export function UncertaintyReference({
             stroke={tokens.color.highlight}
             fill="none"
           />
-          <ReferenceLabel />
+          <ReferenceLabel text={input.reference.label} />
         </g>
       ) : undefined}
     </>

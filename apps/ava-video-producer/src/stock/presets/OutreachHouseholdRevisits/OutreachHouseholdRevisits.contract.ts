@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getOutreachHouseholdRevisitsTextSlots } from "./getOutreachHouseholdRevisitsTextSlots/getOutreachHouseholdRevisitsTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./OutreachHouseholdRevisits.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./OutreachHouseholdRevisits.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const outreachHouseholdRevisitsContract = {
+export const outreachHouseholdRevisitsContract: StockContract<Input> = {
   id: "outreach-household-revisits",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const outreachHouseholdRevisitsContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getOutreachHouseholdRevisitsTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

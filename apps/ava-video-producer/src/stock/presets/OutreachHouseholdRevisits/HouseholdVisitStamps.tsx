@@ -3,36 +3,32 @@ import type { Input } from "./OutreachHouseholdRevisits.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  householdId: string;
+  id: string;
+  events: Input["visits"];
   x: number;
   y: number;
   accent: string;
-  events: Input["visits"];
 };
 
-/** Renders visit outcome circles inside one home footprint when enabled. */
+/** Paints the visit marks in event order with contact-specific fill. */
 export function HouseholdVisitStamps({
-  householdId,
+  id,
+  events,
   x,
   y,
   accent,
-  events,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return (
-    <>
-      {events.map((event, eventIndex) => {
-        return (
-          <circle
-            key={eventIndex}
-            data-visit-stamp={householdId}
-            cx={x - 10 + eventIndex * 10}
-            cy={y + 14}
-            r={3}
-            fill={event.contacted ? accent : tokens.color.highlight}
-          />
-        );
-      })}
-    </>
-  );
+  const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
+  return events.map((event, eventIndex) => {
+    return (
+      <circle
+        key={eventIndex}
+        data-visit-stamp={id}
+        cx={x - 10 + eventIndex * 10}
+        cy={y + 14}
+        r={3}
+        fill={event.contacted ? accent : highlight}
+      />
+    );
+  });
 }

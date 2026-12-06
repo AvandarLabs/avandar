@@ -5,6 +5,15 @@ import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../registry/stockContracts";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import {
   DEFAULT_INPUT,
   FIXTURES,
@@ -20,6 +29,8 @@ import {
   _getCardBounds,
   _assertSeparate,
 } from "./SchemaPlanLocalExecutionTestHelpers";
+import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../contracts/StockContract.types";
 
 test("all authored fixtures are accepted and every rejection fixture fails", () => {
   FIXTURES.forEach(({ input }) => {
@@ -181,5 +192,82 @@ test("exchange cards retain complete wrapped text and avoid other cards, caption
   });
   [...FIXTURES.map(prop("input")), ...stress].forEach((input) => {
     return _assertExchangeCardsRetainCompleteInput(input);
+  });
+});
+
+const REVIEW_PRESET = "schema-plan-local-execution";
+
+function _getPaintFitProbe(
+  request: StockRequest,
+  themeId: string,
+  patch: VideoThemePatch,
+) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured local results fit within the device panel", () => {
+  const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
+  const category = "W".repeat(16);
+  input.rows[0].category = category;
+  input.request.selectedCategory = category;
+  input.request.question = category;
+  input.showRows = false;
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
+  const { report, source } = _getPaintFitProbe(
+    request,
+    "figtree-studio",
+    createGraphicTextPatch({
+      data: { letterSpacing: 1.25 },
+    }),
+  );
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "result.category" &&
+        issue.fieldPath.join(".") === "input.request.selectedCategory" &&
+        issue.reason === "word-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /result\.category.*request\.selectedCategory/u);
+});
+
+test("paint-measured local and outbound column labels retain both layouts", () => {
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
+  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  assert.equal(report.ok, true);
+  const atHold = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [150],
+  });
+  const markup = drawStock(request, source, 150);
+  (["category", "measure"] as const).forEach((column) => {
+    const local = atHold.layouts["columns." + column]?.slot;
+    const outbound = atHold.layouts["outbound.columns." + column]?.slot;
+    assert.deepEqual(local?.fieldPath, ["columns", column]);
+    assert.deepEqual(outbound?.fieldPath, ["columns", column]);
+    assert.equal(local?.y, 312);
+    assert.equal(outbound?.y, 460);
+    assert.match(
+      markup,
+      new RegExp('data-text-slot="columns\\.' + column + '"', "u"),
+    );
+    assert.match(
+      markup,
+      new RegExp('data-text-slot="outbound\\.columns\\.' + column + '"', "u"),
+    );
   });
 });

@@ -1,6 +1,4 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPopulationNormalizedMapTextSlots } from "./getPopulationNormalizedMapTextSlots/getPopulationNormalizedMapTextSlots";
 import { controls } from "./PopulationNormalizedMap.controls";
 import { defaultInput, fixtures } from "./PopulationNormalizedMap.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./PopulationNormalizedMap.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
-export const populationNormalizedMapContract = {
+export const populationNormalizedMapContract: StockContract<Input> = {
   id: "population-normalized-map",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const populationNormalizedMapContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPopulationNormalizedMapTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

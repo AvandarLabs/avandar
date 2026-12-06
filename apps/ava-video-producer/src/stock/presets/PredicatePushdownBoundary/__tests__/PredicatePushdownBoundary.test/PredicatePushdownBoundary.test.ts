@@ -1,4 +1,11 @@
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../../registry/stockContracts";
+import { drawStock } from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { PredicatePushdownBoundaryTestState } from "./PredicatePushdownBoundaryTestState";
+import type { VideoThemePatch } from "../../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../../contracts/StockContract.types";
 
 const {
   render,
@@ -224,4 +231,43 @@ test("visible transfer accounting waits for arrival and distinguishes each denom
   ].forEach((input) => {
     return _assertVisibleTransferAccountingWaitsInput(input);
   });
+});
+
+const REVIEW_PRESET = "predicate-pushdown-boundary";
+
+function _getPaintFitProbe(
+  request: StockRequest,
+  themeId: string,
+  patch: VideoThemePatch,
+) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured condition names its editable field on refusal", () => {
+  const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
+  input.labels.condition = "界";
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
+  const { report, source } = _getPaintFitProbe(request, "figtree-studio", {});
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "labels.condition" &&
+        issue.reason === "unsupported-sequence" &&
+        issue.fieldPath.join(".") === "input.labels.condition"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /labels\.condition: unsupported-sequence$/u);
 });

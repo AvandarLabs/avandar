@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSupportRequestResponseTextSlots } from "./getSupportRequestResponseTextSlots/getSupportRequestResponseTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SupportRequestResponse.fixtures";
 import { METADATA } from "./SupportRequestResponse.metadata";
 import {
@@ -11,7 +9,7 @@ import {
 } from "./SupportRequestResponse.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const supportRequestResponseContract = {
+export const supportRequestResponseContract: StockContract<Input> = {
   id: "support-request-response",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -48,8 +46,5 @@ export const supportRequestResponseContract = {
       input: DEFAULT_INPUT,
     },
   ],
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSupportRequestResponseTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

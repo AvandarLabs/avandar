@@ -1,11 +1,7 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RevenueCheckedSlot } from "./RevenueCheckedSlot";
+import { PeriodLabel } from "./PeriodLabel";
 import { RevenuePortions } from "./RevenuePortions";
-import {
-  getRevenuePeriodAmounts,
-  getRevenuePeriodOrigin,
-} from "./RevenueShareTextGeometry";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
 
@@ -21,17 +17,16 @@ export function RevenuePeriod(props: Readonly<Props>): ReactNode {
   const { period, index, frame, input, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { distribution, retained, amounts } = getRevenuePeriodAmounts(
-    period,
-    input.arrangement.rateBasisPoints,
-  );
+  const periodAmounts = _getPeriodAmounts({ period, input });
+  const { distribution, retained, amounts } = periodAmounts;
   const reveal = motion.ramp(
     frame,
     index === 0 ? 12 : 96,
     motion.scale(index === 0 ? 53 : 44),
     motion.travel.easing,
   );
-  const { x, y } = getRevenuePeriodOrigin(input.arrangementLayout, index);
+  const x = input.arrangementLayout === "stacked" ? 80 : 80 + index * 460;
+  const y = input.arrangementLayout === "stacked" ? 155 + index * 145 : 195;
   return (
     <g
       data-period={period.id}
@@ -40,7 +35,7 @@ export function RevenuePeriod(props: Readonly<Props>): ReactNode {
       data-reveal={reveal}
       transform={`translate(${x} ${y})`}
     >
-      <RevenueCheckedSlot slotId={`periods.${index}.label`} localOrigin />
+      <PeriodLabel text={period.label} offset={{ x, y }} index={index} />
       <StockRect
         y={45}
         width={340}
@@ -49,8 +44,9 @@ export function RevenuePeriod(props: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
       />
       <RevenuePortions
-        periodIndex={index}
         amounts={amounts}
+        index={index}
+        canvasOffset={{ x, y }}
         receipts={period.receiptsMinor}
         reveal={reveal}
         input={input}
@@ -58,4 +54,20 @@ export function RevenuePeriod(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
+}
+/** The period's operating outflow, distribution, and retained receipts. */
+function _getPeriodAmounts({
+  period,
+  input,
+}: Readonly<{ period: Props["period"]; input: Input }>) {
+  const distribution = period.distributionActive
+    ? (period.receiptsMinor * input.arrangement.rateBasisPoints) / 10000
+    : 0;
+  const retained =
+    period.receiptsMinor - period.operatingOutflowMinor - distribution;
+  return {
+    distribution,
+    retained,
+    amounts: [period.operatingOutflowMinor, distribution, retained],
+  };
 }

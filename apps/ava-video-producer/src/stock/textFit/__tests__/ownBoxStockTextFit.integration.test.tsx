@@ -26,6 +26,7 @@ import type {
 } from "../../contracts/StockContract.types";
 
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
+const library = BUILT_IN_VIDEO_THEMES;
 // Theme-specific fixture rejections use a theme prefix.
 const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "metric-counter": [],
@@ -119,6 +120,42 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "dose-cohort-return-paths": ["dense"],
   "dashboard-slot-assembly": [],
   "environmental-observation-gaps": ["dense", "separated-checks"],
+  "saved-seed-season-return": ["dense"],
+  "school-transition-rehearsal": ["dense"],
+  "shared-workshop-booking": ["dense"],
+  "shelter-usable-area-capacity": [],
+  "sealed-handoff": [],
+  "shared-foundation": ["dense"],
+  "uncertainty-unfold": [],
+  "specimen-aliquot-balance": ["minimum", "dense", "changed"],
+  "stormwater-storage-spill": [],
+  "stratified-spatial-sample": [],
+  "street-shade-installation": [],
+  "plugin-capability-install": [],
+  "portable-work-transfer": [],
+  "publication-snapshot-slice": [],
+  "recurring-leak-prevention": [],
+  "priority-insertion": [],
+  "revision-restore": [],
+  "schedule-buffer": [],
+  "protected-work-boundary": [],
+  "scope-aperture": ["dense"],
+  "support-request-response": [],
+  "term-limited-revenue-share": [],
+  "kernel-density-spread": [],
+  "minimum-count-map-suppression": [],
+  "missed-visit-reconnect": ["dense"],
+  "mobile-clinic-relocation": ["boundary-label-0", "boundary-label-1"],
+  "outreach-household-revisits": [],
+  "parcel-setback-inset": [],
+  "population-normalized-map": [],
+  "private-case-conversation": [],
+  "public-works-measurement-check": ["dense"],
+  "pdf-nearest-label-review": [],
+  "predicate-pushdown-boundary": [],
+  "query-column-cache-growth": [],
+  "schema-plan-local-execution": [],
+  "coordinate-quality-triage": ["changed"],
   "surveillance-reporting-backfill": [],
   "travel-time-network-frontier": ["minimum"],
   "vaccination-session-balance": ["dense"],
@@ -138,14 +175,9 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     test(`${preset} under ${themeId} measures own text boxes`, () => {
       assert.equal(contract.textLayout, undefined);
       assert.ok("renderTextFit" in contract && contract.renderTextFit === true);
-      const theme = VideoThemeSnapshots.fromLibrary({
-        library: BUILT_IN_VIDEO_THEMES,
-        themeId,
-      });
-      const source = VideoThemeSnapshots.toSource({
-        snapshot: theme,
-        overrideIds: [preset],
-      });
+      const theme = VideoThemeSnapshots.fromLibrary({ library, themeId });
+      const scope = { snapshot: theme, overrideIds: [preset] };
+      const source = VideoThemeSnapshots.toSource(scope);
       const defaultFixture = { id: "__default", input: contract.defaultInput };
       const inputs = [defaultFixture, ...contract.fixtures];
       inputs.forEach(({ id, input }) => {
@@ -173,18 +205,11 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
     createGraphicTextPatch({ value: { size: "103" } }),
   );
   const request = { preset, schemaVersion: 1 } as const;
-  const report = getRenderedTextFitReport({
-    request,
-    outerSource,
-    frames: [40],
-  });
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "parcels.0.ordinal" && issue.reason === "word-overflow"
-      );
-    }),
-  );
+  const frames = [40];
+  const report = getRenderedTextFitReport({ request, outerSource, frames });
+  assert.partialDeepStrictEqual(report.issues, [
+    { slotId: "parcels.0.ordinal", reason: "word-overflow" },
+  ]);
   assert.throws(
     drawStock.bind(null, request, outerSource, 40),
     /parcels\.0\.ordinal.*overflow/,
@@ -220,20 +245,16 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
   const input = stockContracts[preset].defaultInput;
-  const theme = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "classic",
-  });
-  (
-    [
-      [12, true],
-      [16, false],
-    ] as const
-  ).forEach(([length, shouldFit]) => {
+  const themeId = "classic";
+  const theme = VideoThemeSnapshots.fromLibrary({ library, themeId });
+  const detailCases = [
+    [12, true],
+    [16, false],
+  ] as const;
+  detailCases.forEach(([length, shouldFit]) => {
     const nodes = input.nodes.map((node, index) => {
       return index === 0 ? { ...node, detail: "W".repeat(length) } : node;
     });
@@ -243,14 +264,9 @@ test("Classic network details retain the original 170-unit width gate", () => {
     });
     assert.equal(report.ok, shouldFit, `${length} W characters`);
     if (!shouldFit) {
-      assert.ok(
-        report.issues.some((issue) => {
-          return (
-            issue.slotId === "nodes.0.detail" &&
-            issue.reason === "word-overflow"
-          );
-        }),
-      );
+      assert.partialDeepStrictEqual(report.issues, [
+        { slotId: "nodes.0.detail", reason: "word-overflow" },
+      ]);
     }
   });
 });
@@ -269,10 +285,9 @@ test("Classic chart and network width gates keep their authored Arial references
       outerSource,
       frames: [0],
     });
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.slotId === slotId && issue.reason === "word-overflow";
-      }),
+    assert.partialDeepStrictEqual(
+      report.issues,
+      [{ slotId, reason: "word-overflow" }],
       `${request.preset}/${slotId}: ${JSON.stringify(report.issues)}`,
     );
   });
@@ -287,15 +302,10 @@ const STRESSED_CLASSIC_PRESETS = [
   test(`Aid Cargo admits the translated parcel ordinal under ${themeId} large type`, () => {
     const request = { preset: "aid-cargo-mode-handoff" } as const;
     const frame = 150;
-    const outerSource = getSourceWithThemePatch(
-      themeId,
-      createLargeTypePatch(),
-    );
-    const report = getRenderedTextFitReport({
-      request,
-      outerSource,
-      frames: [frame],
-    });
+    const patch = createLargeTypePatch();
+    const outerSource = getSourceWithThemePatch(themeId, patch);
+    const frames = [frame];
+    const report = getRenderedTextFitReport({ request, outerSource, frames });
     assert.equal(report.ok, true, JSON.stringify(report.issues));
     assert.match(
       drawStock(request, outerSource, frame),
@@ -318,18 +328,13 @@ STRESSED_CLASSIC_PRESETS.forEach((preset) => {
 });
 test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => {
   const request = createOneBarRequest();
+  const motion = {
+    reveal: { easing: [0.3, 2, 0.6, 2] },
+    travel: { easing: [0.3, 2, 0.6, 2] },
+  };
+  const text = { graphic: { code: { size: "200" } } };
   const outerSource = getSourceWithThemePatch("classic", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            reveal: { easing: [0.3, 2, 0.6, 2] },
-            travel: { easing: [0.3, 2, 0.6, 2] },
-          },
-          text: { graphic: { code: { size: "200" } } },
-        },
-      },
-    },
+    other: { video: { semantic: { motion, text } } },
   });
   const markup = drawStock(request, outerSource, 24);
   const animatedValue = /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u;
@@ -343,29 +348,23 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
 });
 test("curated Bar Race checks value positions between the default sample frames", () => {
   const request = createOneBarRequest();
+  const motion = {
+    easingProfile: "authored",
+    tempo: 1,
+    hero: 4,
+    reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
+  };
   const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            easingProfile: "authored",
-            tempo: 1,
-            hero: 4,
-            reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
-          },
-        },
-      },
-    },
+    other: { video: { semantic: { motion } } },
   });
   assert.throws(
     drawStock.bind(null, request, outerSource, 14),
     /bars\.0\.value: word-overflow/u,
   );
   const report = getRenderedTextFitReport({ request, outerSource });
-  assert.ok(
-    report.issues.some(({ slotId, reason }) => {
-      return slotId === "bars.0.value" && reason === "word-overflow";
-    }),
+  assert.partialDeepStrictEqual(
+    report.issues,
+    [{ slotId: "bars.0.value", reason: "word-overflow" }],
     JSON.stringify(report.issues),
   );
 });
@@ -383,7 +382,7 @@ test("capability legend overflow fails preflight and direct drawing", () => {
   } as const;
   const graphicText = { data: { lineHeight: 4.2, letterSpacing: 0.18 } };
   const theme = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
+    library,
     themeId: "figtree-studio",
     patches: [createGraphicTextPatch(graphicText)],
   });

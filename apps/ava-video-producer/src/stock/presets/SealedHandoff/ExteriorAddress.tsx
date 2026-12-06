@@ -1,11 +1,19 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SealedHandoffCheckedLabel } from "./SealedHandoffCheckedLabel";
+import { EnvelopeLabel } from "./EnvelopeLabel";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input };
+type Props = {
+  frame: number;
+  input: Input;
+  canvasOffset?: { x: number; y: number };
+};
 /** Routing information is intentionally visible on the closed envelope. */
-export function ExteriorAddress({ frame, input }: Readonly<Props>): ReactNode {
+export function ExteriorAddress({
+  frame,
+  input,
+  canvasOffset = { x: 0, y: 0 },
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   if (
     !input.showLabels ||
@@ -14,28 +22,31 @@ export function ExteriorAddress({ frame, input }: Readonly<Props>): ReactNode {
   ) {
     return undefined;
   }
-  const labels = [
-    { slotId: "address.sender", y: 64 },
-    { slotId: "address.recipient", y: 108 },
+  const fields = [
+    { field: "sender" as const, y: 64 },
+    { field: "recipient" as const, y: 108 },
     ...(input.showExteriorReference
-      ? [{ slotId: "address.reference", y: 198 }]
+      ? [{ field: "reference" as const, y: 198 }]
       : []),
   ];
   return (
     <g data-exterior-address="routing">
-      {labels.map(({ slotId, y }) => {
+      {fields.map(({ field, y }) => {
+        const box = { x: 28, y: y - 16, width: 480, height: 40 };
         return (
           <g key={y}>
-            <rect
-              x={28}
-              y={y - 16}
-              width={480}
-              height={40}
-              fill={tokens.color.elevated}
-            />
-            <SealedHandoffCheckedLabel
-              slotId={slotId}
+            <rect {...box} fill={tokens.color.elevated} />
+            <EnvelopeLabel
+              text={input.address[field]}
+              y={y}
+              x={268}
+              fittedSize={12}
+              anchor="middle"
               color={tokens.color.textMuted}
+              canvasOffset={canvasOffset}
+              bounds={box}
+              slotId={`address.${field}`}
+              fieldPath={["address", field]}
             />
           </g>
         );

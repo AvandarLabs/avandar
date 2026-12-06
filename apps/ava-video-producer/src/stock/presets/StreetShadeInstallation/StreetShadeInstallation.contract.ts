@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getStreetShadeInstallationTextSlots } from "./getStreetShadeInstallationTextSlots/getStreetShadeInstallationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./StreetShadeInstallation.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./StreetShadeInstallation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for the authored study. */
-export const streetShadeInstallationContract = {
+export const streetShadeInstallationContract: StockContract<Input> = {
   id: "street-shade-installation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const streetShadeInstallationContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getStreetShadeInstallationTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

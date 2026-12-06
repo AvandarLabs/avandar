@@ -1,6 +1,3 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getStreetShadeInstallationTextSlots } from "./getStreetShadeInstallationTextSlots/getStreetShadeInstallationTextSlots";
 import { ShadeHeader } from "./ShadeHeader";
 import { ShadeLegend } from "./ShadeLegend";
 import { ShadeSummary } from "./ShadeSummary";
@@ -18,26 +15,22 @@ export function StreetShadeInstallation({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getStreetShadeInstallationTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <ShadeHeader input={input} />
-        {input.zones.map((zone, index) => {
-          return (
-            <ShadeZone
-              key={zone.id}
-              input={input}
-              index={index}
-              frame={frame}
-              accent={accent}
-            />
-          );
-        })}
-        <ShadeLegend input={input} />
-        <ShadeSummary input={input} frame={frame} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <ShadeHeader input={input} />
+      {input.zones.map((zone, index) => {
+        return (
+          <ShadeZone
+            key={zone.id}
+            input={input}
+            index={index}
+            frame={frame}
+            accent={accent}
+          />
+        );
+      })}
+      <ShadeLegend input={input} />
+      <ShadeSummary input={input} frame={frame} />
+    </g>
   );
 }

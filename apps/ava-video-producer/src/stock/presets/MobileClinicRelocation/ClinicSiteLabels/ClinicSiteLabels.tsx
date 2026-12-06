@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { ClinicCheckedLabel } from "../ClinicCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
@@ -28,14 +28,16 @@ export function ClinicSiteLabels({
                 stroke={accent}
               />
             </g>
-            <ClinicCheckedLabel
-              slotId={`sites.${index}.label`}
+            <FitText
+              fit={_getSiteFit(index)}
               text={site.label}
               x={500}
               y={190 + index * 70}
               width={110}
-              size={12}
+              fontSize={12}
               maxLines={4}
+              breakLongWords
+              normalizeWhitespace
             />
             <SketchedShape
               shape={{
@@ -50,4 +52,11 @@ export function ClinicSiteLabels({
       })}
     </>
   );
+}
+
+function _getSiteFit(index: number) {
+  return {
+    slotId: `sites.${index}.label`,
+    fieldPath: ["sites", index, "label"],
+  };
 }
