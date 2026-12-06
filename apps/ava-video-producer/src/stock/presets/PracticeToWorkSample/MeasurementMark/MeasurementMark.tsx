@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 type Props = {
   input: Input;
   progress: number;
+  offset: { x: number; y: number };
+  panelRadius: number;
   isPractice: boolean;
   accent: string;
 };
@@ -14,6 +16,8 @@ type Props = {
 export function MeasurementMark({
   input,
   progress,
+  offset,
+  panelRadius,
   isPractice,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -44,7 +48,10 @@ export function MeasurementMark({
         strokeWidth={scales.stroke(tokens.stroke.default)}
         opacity={progress}
       />
-      <MeasurementLabel isPractice={isPractice} />
+      <MeasurementLabel
+        task={input.task}
+        {...{ offset, panelRadius, isPractice }}
+      />
     </g>
   ) : undefined;
 }
