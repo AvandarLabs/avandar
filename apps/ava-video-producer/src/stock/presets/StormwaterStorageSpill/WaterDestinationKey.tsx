@@ -12,7 +12,6 @@ type Props = {
   x: number;
   y: number;
 };
-
 /**
  * Identical visible numbers and colors bind a physical stream to its caption.
  */
@@ -24,16 +23,33 @@ export function WaterDestinationKey({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const key = WATER_DESTINATIONS[destination];
+  const radius = 8;
   return (
     <g data-water-key={`${location}-${destination}`}>
       <circle
         cx={x}
         cy={y}
-        r={8}
+        r={radius}
         fill={tokens.color.categorical[key.category]}
       />
       <SceneLabel
-        slotId={`keys.${location}.${destination}`}
+        text={String(key.number)}
+        fit={{
+          slotId: `keys.${location}.${destination}`,
+          fieldPath: ["copy", destination],
+          container: {
+            left: x - radius,
+            top: y - radius,
+            width: radius * 2,
+            height: radius * 2,
+            radius,
+            stroke: 0,
+          },
+        }}
+        x={x - 4}
+        y={y + 4}
+        width={10}
+        lines={1}
         color={tokens.color.ground}
       />
     </g>
