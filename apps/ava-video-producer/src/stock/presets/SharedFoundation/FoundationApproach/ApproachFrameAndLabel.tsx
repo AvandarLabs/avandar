@@ -1,6 +1,9 @@
+import { FitText } from "../../../primitives/FitText/FitText";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { ApproachTrait } from "../ApproachTrait";
-import { FoundationCheckedLabel } from "../FoundationCheckedLabel";
+import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SharedFoundation.schema";
 import type { ReactNode } from "react";
@@ -22,28 +25,62 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   x: number;
+  offsetY: number;
 };
 
 /** Renders the approach frame and label in authored paint order. */
 export function ApproachFrameAndLabel(options: Readonly<Props>): ReactNode {
+  const { x, scales, tokens, accent, index, frame, approach, showTrait } =
+    options;
+  const strokeWidth = scales.stroke(tokens.stroke.default);
+  const box = { x, y: 180, width: 360, height: 190 };
+  const bounds = _getApproachTextBounds(box, strokeWidth / 2, options.offsetY);
   return (
     <>
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${options.x} 370 V180 H${options.x + 360} V370 Z`,
+          d: `M${x} ${box.y + box.height} V${box.y} H${x + box.width} V${box.y + box.height} Z`,
         }}
-        profile={options.tokens.sketch.shape}
-        stroke={options.index ? options.tokens.color.positive : options.accent}
-        fill={options.tokens.color.surface}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
+        profile={tokens.sketch.shape}
+        stroke={index ? tokens.color.positive : accent}
+        fill={tokens.color.surface}
+        strokeWidth={strokeWidth}
       />
-      <FoundationCheckedLabel slotId={`approaches.${options.index}.label`} />
-      <ApproachTrait
-        frame={options.frame}
-        index={options.index}
-        showTrait={options.showTrait}
+      <FitText
+        text={approach.label}
+        fit={{
+          slotId: `approaches.${index}.label`,
+          fieldPath: ["approaches", index, "label"],
+          bounds,
+        }}
+        x={x + 180}
+        y={220}
+        width={320}
+        fontSize={20}
+        maxLines={3}
+        anchor="middle"
+        breakLongWords
+        normalizeWhitespace
       />
+      <ApproachTrait {...{ frame, approach, index, x, bounds, showTrait }} />
     </>
+  );
+}
+
+/** Brings the canvas into the moving approach's local coordinates. */
+function _getApproachTextBounds(
+  box: StockTextRectangle,
+  stroke: number,
+  offsetY: number,
+): StockTextRectangle {
+  return getIntersectedStockBounds(
+    {
+      x: box.x + stroke,
+      y: box.y + stroke,
+      width: box.width - stroke * 2,
+      height: box.height - stroke * 2,
+    },
+    { ...STOCK_TEXT_CANVAS, y: STOCK_TEXT_CANVAS.y - offsetY },
   );
 }
