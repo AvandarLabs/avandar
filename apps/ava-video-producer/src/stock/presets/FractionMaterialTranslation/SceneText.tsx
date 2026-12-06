@@ -1,6 +1,5 @@
 import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import { FractionMaterialTranslationFitText } from "./FractionMaterialTranslationFitText";
-import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,7 +7,6 @@ type Props = {
   fieldPath: ReadonlyArray<string | number>;
   slotId?: string;
   canvasOffset?: { x: number; y: number };
-  container?: TextFitContainer;
   slot: readonly [
     x: number,
     y: number,
@@ -28,7 +26,6 @@ export function SceneText({
   fieldPath,
   slotId = fieldPath.join("."),
   canvasOffset = { x: 0, y: 0 },
-  container,
 }: Readonly<Props>): ReactNode {
   const [x, y, width, fontSize, maxLines] = slot;
   return (
@@ -41,7 +38,7 @@ export function SceneText({
       maxLines={maxLines}
       anchor={anchor}
       color={color}
-      {...{ slotId, fieldPath, canvasOffset, container }}
+      {...{ slotId, fieldPath, canvasOffset }}
     />
   );
 }

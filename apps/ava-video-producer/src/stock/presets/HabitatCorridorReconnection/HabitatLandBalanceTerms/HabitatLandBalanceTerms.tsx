@@ -9,7 +9,7 @@ type Props = {
   }>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Prints the land-balance terms and their totals in the ledger. */
 export function HabitatLandBalanceTerms({ terms }: Readonly<Props>): ReactNode {
   return (
     <>

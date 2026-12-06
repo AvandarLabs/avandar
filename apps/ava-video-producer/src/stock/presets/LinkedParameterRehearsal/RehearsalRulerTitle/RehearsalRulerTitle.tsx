@@ -7,7 +7,7 @@ type Props = {
   lane: readonly ["source"] | readonly ["outputs", number];
 };
 
-/** Renders the label label with authored geometry. */
+/** Identifies the source or output lane beside its ruler. */
 export function RehearsalRulerTitle({
   label,
   y,

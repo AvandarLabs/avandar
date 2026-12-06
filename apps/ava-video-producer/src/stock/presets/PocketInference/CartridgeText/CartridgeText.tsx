@@ -1,18 +1,19 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PocketFitText } from "../PocketFitText";
+import {
+  usePocketDeviceContainer,
+  usePocketSocketContainer,
+} from "../usePocketEnclosures";
 import { CartridgePlaceholder } from "./CartridgePlaceholder";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; y: number };
-/** Model identity and optional detail sit on the resident cartridge face. */
-export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+function useCartridgeEnclosures(input: Input, y: number) {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (!input.showLabels) {
-    return <CartridgePlaceholder y={y} />;
-  }
-  const container = {
+  const device = usePocketDeviceContainer(input.deviceShape);
+  const socket = usePocketSocketContainer(input.showCutaway);
+  const cartridge = {
     left: 202,
     top: y,
     width: 556,
@@ -20,21 +21,29 @@ export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
     radius: scales.corner(6),
     stroke: 0.5,
   };
+  // The arriving card is enclosed by the socket once it is seated inside it.
+  const isSeated =
+    y >= socket.top && y + cartridge.height <= socket.top + socket.height;
+  return isSeated ? [cartridge, device, socket] : [cartridge, device];
+}
+
+/** Model identity and optional detail sit on the resident cartridge face. */
+export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const containers = useCartridgeEnclosures(input, y);
+  if (!input.showLabels) {
+    return <CartridgePlaceholder y={y} />;
+  }
   const labels = _createCartridgeLabels(input, y, tokens.color);
   return (
     <g>
       {labels.map(({ field, ...label }) => {
         return (
-          <FitText
+          <PocketFitText
             key={label.x}
             {...label}
-            fit={{
-              slotId: `model.${field}`,
-              fieldPath: ["model", field],
-              container,
-            }}
-            normalizeWhitespace
-            breakLongWords
+            fieldPath={["model", field]}
+            containers={containers}
           />
         );
       })}

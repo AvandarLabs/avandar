@@ -71,6 +71,9 @@ test("wrapped slot actual bounds include later line ink and checked drawing uses
       }),
     );
   }
+  assert.throws(() => {
+    return getFittedStockTextLayout(createRegistrationFitOptions(invalid));
+  }, /copy.context: height-overflow/u);
 });
 
 test("full wrapped contexts reject stale source geometry and role while identity-only contexts retain compatibility", () => {

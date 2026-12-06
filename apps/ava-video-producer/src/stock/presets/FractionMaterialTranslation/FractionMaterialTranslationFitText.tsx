@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
 import { GenericFitText } from "../../primitives/FitText/GenericFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
@@ -6,7 +5,6 @@ import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FitText } from "../../primitives/FitText/FitText";
-import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
@@ -16,7 +14,6 @@ type Props = Pick<
   slotId: string;
   fieldPath: ReadonlyArray<string | number>;
   canvasOffset: { x: number; y: number };
-  container?: TextFitContainer;
 };
 
 /** Measures wrapped text at its painted canvas pose and paints it locally. */
@@ -24,13 +21,11 @@ export function FractionMaterialTranslationFitText({
   slotId,
   fieldPath,
   canvasOffset,
-  container,
   color,
   ...label
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const checkContainer = VIDEO_FONT_REGISTRY[role.fontId].source === "curated";
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + canvasOffset.x,
@@ -40,13 +35,7 @@ export function FractionMaterialTranslationFitText({
     role,
     normalizeWhitespace: true,
     breakLongWords: true,
-    hint: {
-      slotId,
-      fieldPath,
-      container: checkContainer
-        ? _toCanvasContainer(container, canvasOffset)
-        : undefined,
-    },
+    hint: { slotId, fieldPath },
   });
   const fitted = measureSlotForPaint({ collector, slot });
   if (!fitted) {
@@ -61,18 +50,5 @@ export function FractionMaterialTranslationFitText({
       color={color ?? role.color}
       slotId={slotId}
     />
-  );
-}
-
-function _toCanvasContainer(
-  container: Props["container"],
-  offset: Props["canvasOffset"],
-): TextFitContainer | undefined {
-  return (
-    container && {
-      ...container,
-      left: container.left + offset.x,
-      top: container.top + offset.y,
-    }
   );
 }

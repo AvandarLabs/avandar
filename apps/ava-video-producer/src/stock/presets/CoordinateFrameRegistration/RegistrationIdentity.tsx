@@ -16,7 +16,7 @@ export function RegistrationIdentity({
         x={40 + point.index * 220}
         y={445}
         fit={{
-          slotId: `landmarks.${point.index}.index`,
+          slotId: `landmarks.${point.index}.number`,
           fieldPath: ["landmarks", point.index],
         }}
       >

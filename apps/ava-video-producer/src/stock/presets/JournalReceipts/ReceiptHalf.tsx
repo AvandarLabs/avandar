@@ -63,16 +63,36 @@ function _getReceiptTravel({
   };
 }
 
-/**
- * A receipt emerges from a separate pocket and registers at its referenced
- * entry.
- */
-export function ReceiptHalf(props: Readonly<Props>): ReactNode {
-  const { receipt, index, input, frame, accent } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+type TravelPosition = {
+  progress: number;
+  pocketX: number;
+  index: number;
+  receiptX: number;
+  receiptY: number;
+};
+
+function _getCanvasOffset({
+  progress,
+  pocketX,
+  index,
+  receiptX,
+  receiptY,
+}: Readonly<TravelPosition>) {
+  return {
+    x: Motion.mix({ t: progress, from: pocketX, to: receiptX }),
+    y: Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY }),
+  };
+}
+
+function useReceiptPose({
+  receipt,
+  index,
+  input,
+  frame,
+}: Readonly<Omit<Props, "accent">>) {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const entryIndex = input.entries.findIndex(propEq("id", receipt.entryId));
-  const { receiptX, receiptY } = getJournalGeometryFromFrame({
+  const position = getJournalGeometryFromFrame({
     index: entryIndex,
     frame,
     direction: input.foldDirection,
@@ -83,15 +103,37 @@ export function ReceiptHalf(props: Readonly<Props>): ReactNode {
     return undefined;
   }
   const { width, height, pocketX } = _getReceiptSize(input.foldDirection);
-  const canvasOffset = {
-    x: Motion.mix({ t: progress, from: pocketX, to: receiptX }),
-    y: Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY }),
-  };
+  const canvasOffset = _getCanvasOffset({
+    progress,
+    pocketX,
+    index,
+    ...position,
+  });
+  return { position, width, height, canvasOffset };
+}
+
+/**
+ * A receipt emerges from a separate pocket and registers at its referenced
+ * entry.
+ */
+export function ReceiptHalf({
+  receipt,
+  index,
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const pose = useReceiptPose({ receipt, index, input, frame });
+  if (!pose) {
+    return undefined;
+  }
+  const { position, width, height, canvasOffset } = pose;
   return (
     <g
       data-receipt={receipt.entryId}
-      data-target-x={receiptX}
-      data-target-y={receiptY}
+      data-target-x={position.receiptX}
+      data-target-y={position.receiptY}
       transform={`translate(${canvasOffset.x} ${canvasOffset.y})`}
     >
       <SketchedShape

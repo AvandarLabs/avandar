@@ -1,3 +1,4 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./InterpretedCaseDialogue.schema";
@@ -10,54 +11,16 @@ type Props = {
   x: number;
   y: number;
 };
-/** Speaker, authored language and exact wording share one readable bubble. */
-export function DialogueWording({
-  input,
-  turnIndex,
-  interpreted,
-  x,
-  y,
-}: Readonly<Props>): ReactNode {
-  const turn = input.turns[turnIndex];
-  const languageField = interpreted
-    ? turn.speaker === "participant"
-      ? "worker"
-      : "participant"
-    : turn.speaker;
-  const wordingField = interpreted ? "interpretedText" : "originalText";
-  const wordingType = interpreted ? "interpreted" : "original";
-  const container = useBubbleContainer({ x, y, interpreted });
-  const left = x + 15;
-  const width = interpreted ? 352 : 372;
-  const prefix = `turns.${turnIndex}`;
-  const fits = _createWordingFits({
-    prefix,
-    wordingType,
-    wordingField,
-    turnIndex,
-    speaker: turn.speaker,
-    languageField,
-    container,
-  });
-  return (
-    <LabelSlots
-      fits={fits}
-      labels={[
-        [input.people[turn.speaker], left, y + 20, width, 12, 2],
-        [input.languages[languageField], left, y + 55, width, 12, 2],
-        [turn[wordingField], left, y + 90, width, interpreted ? 12 : 14, 4],
-      ]}
-    />
-  );
-}
-
 function useBubbleContainer({
   x,
   y,
   interpreted,
 }: Readonly<Pick<Props, "x" | "y" | "interpreted">>) {
-  const { corner, stroke } = GraphicThemeHooks.useGraphicTokens();
+  const { corner, stroke, text } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  if (VIDEO_FONT_REGISTRY[text.graphic.data.fontId].source !== "curated") {
+    return undefined;
+  }
   return {
     left: x,
     top: y,
@@ -105,4 +68,45 @@ function _createWordingFits(options: Readonly<WordingFitOptions>) {
       container,
     },
   ];
+}
+
+/** Speaker, authored language and exact wording share one readable bubble. */
+export function DialogueWording({
+  input,
+  turnIndex,
+  interpreted,
+  x,
+  y,
+}: Readonly<Props>): ReactNode {
+  const turn = input.turns[turnIndex];
+  const languageField = interpreted
+    ? turn.speaker === "participant"
+      ? "worker"
+      : "participant"
+    : turn.speaker;
+  const wordingField = interpreted ? "interpretedText" : "originalText";
+  const wordingType = interpreted ? "interpreted" : "original";
+  const container = useBubbleContainer({ x, y, interpreted });
+  const left = x + 15;
+  const width = interpreted ? 352 : 372;
+  const prefix = `turns.${turnIndex}`;
+  const fits = _createWordingFits({
+    prefix,
+    wordingType,
+    wordingField,
+    turnIndex,
+    speaker: turn.speaker,
+    languageField,
+    container,
+  });
+  return (
+    <LabelSlots
+      fits={fits}
+      labels={[
+        [input.people[turn.speaker], left, y + 20, width, 12, 2],
+        [input.languages[languageField], left, y + 55, width, 12, 2],
+        [turn[wordingField], left, y + 90, width, interpreted ? 12 : 14, 4],
+      ]}
+    />
+  );
 }

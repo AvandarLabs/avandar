@@ -2,6 +2,7 @@ import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneText } from "./SceneText";
+import { CLASSROOM, useRoomTextContainer } from "./useRoomTextContainer";
 import type { Input } from "./TeacherLearningCover.schema";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,7 @@ type Props = { input: Input };
 export function ClassroomLearners({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const room = useRoomTextContainer(CLASSROOM);
   return (
     <>
       {input.learners.map((learner, index) => {
@@ -32,6 +34,7 @@ export function ClassroomLearners({ input }: Readonly<Props>): ReactNode {
             />
             <SceneText
               text={learner.label}
+              container={room}
               fieldPath={["learners", index, "label"]}
               anchor="middle"
               slot={[x, y + 47, 130, 12, 3]}

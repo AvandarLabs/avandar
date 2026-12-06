@@ -1,6 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneText } from "./SceneText";
+import { CLASSROOM, SUPPORT_ROOM } from "./useRoomTextContainer";
 import type { Input } from "./TeacherLearningCover.schema";
 import type { ReactNode } from "react";
 
@@ -27,7 +28,7 @@ export function LearningRooms({ input }: Readonly<Props>): ReactNode {
         <SketchedShape
           shape={{
             kind: "path",
-            d: "M90 210 V200 H530 V210 M530 305 V548 H90 V305",
+            d: `M${CLASSROOM.left} 210 V${CLASSROOM.top} H${CLASSROOM.right} V210 M${CLASSROOM.right} 305 V${CLASSROOM.bottom} H${CLASSROOM.left} V305`,
           }}
           profile={tokens.sketch.shape}
           fill="none"
@@ -36,7 +37,10 @@ export function LearningRooms({ input }: Readonly<Props>): ReactNode {
         />
       </g>
       <SketchedShape
-        shape={{ kind: "path", d: "M570 210 V200 H930 V548 H570 V305" }}
+        shape={{
+          kind: "path",
+          d: `M${SUPPORT_ROOM.left} 210 V${SUPPORT_ROOM.top} H${SUPPORT_ROOM.right} V${SUPPORT_ROOM.bottom} H${SUPPORT_ROOM.left} V305`,
+        }}
         profile={tokens.sketch.shape}
         fill="none"
         stroke={tokens.color.line}

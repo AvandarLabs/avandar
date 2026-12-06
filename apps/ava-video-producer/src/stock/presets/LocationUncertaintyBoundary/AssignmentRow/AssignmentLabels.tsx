@@ -3,7 +3,7 @@ import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getAssignmentsFromLocations } from "../getAssignmentsFromLocations";
 import type { ReactNode } from "react";
 
-type AssignmentLabelProps = {
+type Props = {
   location: ReturnType<typeof getAssignmentsFromLocations>[number];
   index: number;
   container?: TextFitContainer;
@@ -14,7 +14,7 @@ export function AssignmentLabels({
   location,
   index,
   container,
-}: Readonly<AssignmentLabelProps>): ReactNode {
+}: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
       fits={[

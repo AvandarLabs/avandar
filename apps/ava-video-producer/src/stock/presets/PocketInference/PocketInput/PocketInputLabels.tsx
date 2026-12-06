@@ -1,4 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { PocketFitText } from "../PocketFitText";
+import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PocketInference.schema";
@@ -44,24 +45,20 @@ export function PocketInputLabels({
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   container: TextFitContainer;
 }>): ReactNode {
+  const device = usePocketDeviceContainer(input.deviceShape);
+  const containers = [container, device];
   const labels = _createInputLabels({ input, y, color });
   return (
     <>
       {labels.map(({ field, ...label }) => {
         return (
-          <FitText
+          <PocketFitText
             key={label.y}
             {...label}
-            fit={{
-              slotId: `input.${field}`,
-              fieldPath: ["input", field],
-              container,
-            }}
+            fieldPath={["input", field]}
+            containers={containers}
             x={214}
             width={532}
-            fontSize={12}
-            normalizeWhitespace
-            breakLongWords
           />
         );
       })}

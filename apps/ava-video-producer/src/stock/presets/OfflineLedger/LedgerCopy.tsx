@@ -1,3 +1,4 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useLedgerCasingContainer } from "./useLedgerCasingContainer";
@@ -8,6 +9,8 @@ type Props = { frame: number; input: Input };
 /** Captions change with connectivity while the completed work remains. */
 export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const isCurated =
+    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
   const container = useLedgerCasingContainer(input.deviceShape);
   if (!input.showLabels) {
     return undefined;
@@ -24,7 +27,8 @@ export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
             fit={{
               slotId: fieldPath.join("."),
               fieldPath,
-              container: key === "surfaceLabel" ? container : undefined,
+              container:
+                isCurated && key === "surfaceLabel" ? container : undefined,
             }}
             x={480}
             y={y}

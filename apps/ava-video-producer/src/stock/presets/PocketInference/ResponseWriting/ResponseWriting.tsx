@@ -1,18 +1,16 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PocketFitText } from "../PocketFitText";
+import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import { ResponseStroke } from "./ResponseStroke";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; accent: string };
-/**
- * Response lines are literal authored content whose quantity owns the writing
- * strokes.
- */
-export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   // The fold reveals the fixed text inside the response card's settled box.
+  const device = usePocketDeviceContainer(deviceShape);
   const container = {
     left: 202,
     top: 336,
@@ -21,21 +19,37 @@ export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
     radius: scales.corner(3),
     stroke: 0.5,
   };
+  const containers = [container, device];
+  const border = scales.stroke(stroke.default) / 2;
+  // The accent path paints only the top and right edges of the card.
+  const bounds = {
+    x: 202,
+    y: 336 + border,
+    width: 556 - border,
+    height: 142 - border,
+  };
+  return { containers, bounds };
+}
+
+/**
+ * Response lines are literal authored content whose quantity owns the writing
+ * strokes.
+ */
+export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { containers, bounds } = useResponseEnclosures(input.deviceShape);
   const labels = _createResponseLabels(input, accent, tokens.color.text);
   return (
     <g>
       {input.showLabels
         ? labels.map(({ fieldPath, ...label }) => {
             return (
-              <FitText
+              <PocketFitText
                 key={label.y}
                 {...label}
-                fit={{ slotId: fieldPath.join("."), fieldPath, container }}
+                {...{ fieldPath, containers, bounds }}
                 x={214}
                 width={532}
-                fontSize={12}
-                normalizeWhitespace
-                breakLongWords
               />
             );
           })
