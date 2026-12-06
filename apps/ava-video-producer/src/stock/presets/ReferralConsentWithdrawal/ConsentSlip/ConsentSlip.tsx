@@ -34,7 +34,7 @@ export function ConsentSlip(props: Readonly<Props>): ReactNode {
             : props.accent
         }
       />
-      <ConsentSlipCopy {...presentation} />
+      <ConsentSlipCopy {...presentation} frame={props.frame} />
     </g>
   );
 }

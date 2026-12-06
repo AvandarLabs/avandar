@@ -1,15 +1,19 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type {
+  TextFitContainer,
+  TextFitHint,
+} from "../../textFit/textFit.types";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 
-type HistoryReceiptProps = {
+type Props = {
   record: Input["priorRecords"][number];
   index: number;
 };
 
-function _getReceiptContainer(index: number, radius: number) {
+function _getReceiptContainer(index: number, radius: number): TextFitContainer {
   return {
     left: 48,
     top: 524 + index * 38,
@@ -21,10 +25,7 @@ function _getReceiptContainer(index: number, radius: number) {
 }
 
 /** Paints one of SharingHistory's preserved prior receipts. */
-export function HistoryReceipt({
-  record,
-  index,
-}: Readonly<HistoryReceiptProps>): ReactNode {
+export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const container = _getReceiptContainer(
@@ -34,11 +35,11 @@ export function HistoryReceipt({
   return (
     <g data-record={record.id}>
       <StockRect
-        x={48}
-        y={524 + index * 38}
-        width={864}
-        height={34}
-        rx={scales.corner(tokens.corner.chip)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
@@ -56,8 +57,9 @@ export function HistoryReceipt({
 
 function _getReceiptFits(
   index: number,
-  container: ReturnType<typeof _getReceiptContainer>,
-) {
+  container: TextFitContainer,
+): TextFitHint[] {
+  // The shared Classic path keeps its historical receipt admission.
   return ["recipient", "dateLabel", "summary"].map((field) => {
     return {
       slotId: `priorRecords.${index}.${field}`,

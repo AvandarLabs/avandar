@@ -1,6 +1,6 @@
-import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BufferNumeral } from "./BufferNumeral";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -46,7 +46,7 @@ export function BufferHeadings({ input, accent }: Readonly<Props>): ReactNode {
         ]}
       />
       <circle cx={40} cy={576} r={5} fill={color.highlight} />
-      <MeasuredSvgText role="data" fit={COUNT_FIT}>
+      <BufferNumeral fit={COUNT_FIT}>
         <text
           data-buffer-count={`${numIncluded}/${input.locations.length}`}
           x={400}
@@ -58,7 +58,7 @@ export function BufferHeadings({ input, accent }: Readonly<Props>): ReactNode {
         >
           {numIncluded}/{input.locations.length}
         </text>
-      </MeasuredSvgText>
+      </BufferNumeral>
     </g>
   );
 }

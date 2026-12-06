@@ -3,6 +3,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BallotMark } from "./BallotMark";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getBallotGeometryFromInputAndFrame } from "../getBallotGeometryFromInputAndFrame";
 import type { Input } from "../ResidentBudgetBallots.schema";
 import type { ReactNode } from "react";
@@ -61,6 +62,6 @@ export function BallotPaper(props: Readonly<Props>): ReactNode {
 function _getPaperContainer(
   { x, y, width, height }: Props["geometry"],
   radius: number,
-) {
+): TextFitContainer {
   return { left: x, top: y, width, height, radius, stroke: 0.5 };
 }

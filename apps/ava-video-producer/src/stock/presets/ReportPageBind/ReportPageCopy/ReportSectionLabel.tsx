@@ -4,7 +4,9 @@ import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReportPagePaper } from "../reportPaperGeometry";
 import type { FitText } from "../../../primitives/FitText/FitText";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
@@ -13,6 +15,7 @@ type Props = Pick<
 > & {
   fieldPath: ReadonlyArray<string | number>;
   offset: { x: number; y: number };
+  fitMargins: number;
 };
 
 /** Measures ReportPageCopy on the canvas and paints inside its page group. */
@@ -20,6 +23,7 @@ export function ReportSectionLabel({
   fieldPath,
   offset,
   color,
+  fitMargins,
   ...label
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
@@ -27,7 +31,11 @@ export function ReportSectionLabel({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const role = tokens.text.graphic.data;
   const slotId = fieldPath.join(".");
-  // Text stays fixed within the page while the paper grows around it.
+  const container = _getPaperContainer(
+    offset,
+    fitMargins,
+    scales.corner(tokens.corner.chip),
+  );
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + offset.x,
@@ -37,14 +45,7 @@ export function ReportSectionLabel({
     role,
     normalizeWhitespace: true,
     breakLongWords: true,
-    hint: {
-      slotId,
-      fieldPath,
-      container: _getSettledPaperContainer(
-        offset,
-        scales.corner(tokens.corner.chip),
-      ),
-    },
+    hint: { slotId, fieldPath, container },
   });
   const fitted = measureSlotForPaint({ collector, slot });
   if (!fitted) {
@@ -62,12 +63,17 @@ export function ReportSectionLabel({
   );
 }
 
-function _getSettledPaperContainer(offset: Props["offset"], radius: number) {
+function _getPaperContainer(
+  offset: Props["offset"],
+  fitMargins: number,
+  radius: number,
+): TextFitContainer {
+  const { x, y, width, height } = getReportPagePaper(fitMargins);
   return {
-    left: offset.x - 16,
-    top: offset.y - 8,
-    width: 800,
-    height: 136,
+    left: offset.x + x,
+    top: offset.y + y,
+    width,
+    height,
     radius,
     stroke: 0.5,
   };

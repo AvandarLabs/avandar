@@ -129,6 +129,6 @@ function _getCellContainer(
   y: number,
   width: number,
   radius: number,
-) {
+): TextFitContainer {
   return { left: x, top: y - 44, width, height: 108, radius, stroke: 0.5 };
 }

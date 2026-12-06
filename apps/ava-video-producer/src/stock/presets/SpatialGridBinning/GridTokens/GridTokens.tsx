@@ -3,6 +3,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { makeGridSceneFromInputAndFrame } from "../makeGridSceneFromInputAndFrame";
 import { SourceGhosts } from "./SourceGhosts";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
@@ -50,7 +51,7 @@ export function GridTokens(props: Readonly<Props>): ReactNode {
 function _getGridTokenFit(
   point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number],
   strokeWidth: number,
-) {
+): TextFitHint {
   return {
     slotId: `points.${point.index}.token`,
     fieldPath: ["points", point.index],

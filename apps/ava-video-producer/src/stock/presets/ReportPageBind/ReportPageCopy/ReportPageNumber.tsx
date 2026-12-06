@@ -1,5 +1,7 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReportPagePaper } from "../reportPaperGeometry";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 /** Paints ReportPageCopy's ordinal and measures it in canvas coordinates. */
@@ -7,11 +9,13 @@ export function ReportPageNumber({
   index,
   offset,
   margins,
+  fitMargins,
   accent,
 }: Readonly<{
   index: number;
   offset: { x: number; y: number };
   margins: number;
+  fitMargins: number;
   accent: string;
 }>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -19,7 +23,11 @@ export function ReportPageNumber({
   return (
     <MeasuredSvgText
       role="data"
-      fit={_getPageNumberFit(index, scales.corner(tokens.corner.chip))}
+      fit={_getPageNumberFit(
+        index,
+        fitMargins,
+        scales.corner(tokens.corner.chip),
+      )}
       offset={offset}
       nativePresentation={{ opacity: margins }}
     >
@@ -40,18 +48,15 @@ export function ReportPageNumber({
   );
 }
 
-function _getPageNumberFit(index: number, radius: number) {
-  // The number stays fixed while the page margin grows around it.
+function _getPageNumberFit(
+  index: number,
+  fitMargins: number,
+  radius: number,
+): TextFitHint {
+  const { x, y, width, height } = getReportPagePaper(fitMargins);
   return {
     slotId: `sections.${index}.pageNumber`,
     fieldPath: ["showPageNumbers"],
-    container: {
-      left: -16,
-      top: -8,
-      width: 800,
-      height: 136,
-      radius,
-      stroke: 0.5,
-    },
+    container: { left: x, top: y, width, height, radius, stroke: 0.5 },
   };
 }

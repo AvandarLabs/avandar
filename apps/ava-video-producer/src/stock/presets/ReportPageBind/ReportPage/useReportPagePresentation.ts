@@ -1,5 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getReportPageGeometryFromInputAndFrame } from "../getReportPageGeometryFromInputAndFrame";
+import { getReportFitMargins } from "../reportPaperGeometry";
 import type { Input } from "../ReportPageBind.schema";
 
 /** Values needed to derive this visual's layout and appearance. */
@@ -24,6 +25,7 @@ type Presentation = {
   x: number;
   y: number;
   margins: number;
+  fitMargins: number;
 };
 
 /** Returns page position, margins, and theme values for `ReportPage`. */
@@ -37,7 +39,7 @@ export function useReportPagePresentation({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y, margins } = getReportPageGeometryFromInputAndFrame({
+  const pose = getReportPageGeometryFromInputAndFrame({
     motion,
     input,
     frame,
@@ -52,8 +54,9 @@ export function useReportPagePresentation({
     tokens,
     motion,
     scales,
-    x,
-    y,
-    margins,
+    x: pose.x,
+    y: pose.y,
+    margins: pose.margins,
+    fitMargins: getReportFitMargins(pose, tokens.text.graphic.data.fontId),
   };
 }

@@ -18,8 +18,12 @@ export function MaterialParts({ input, frame }: Readonly<Props>): ReactNode {
           index,
           frame,
         });
+        const fieldPath =
+          item.origin === "replacement"
+            ? ["replacementInputs", index - input.parts.length]
+            : ["parts", index];
         return (
-          <MaterialPart key={item.id} item={item} index={index} point={point} />
+          <MaterialPart key={item.id} {...{ item, index, point, fieldPath }} />
         );
       })}
     </g>

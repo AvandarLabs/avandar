@@ -1,7 +1,7 @@
-import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BufferDistanceLabel } from "./BufferDistanceLabel";
+import { BufferNumeral } from "./BufferNumeral";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -20,8 +20,7 @@ export function BufferSourceRow(props: Readonly<Props>): ReactNode {
   );
   return (
     <g data-distance={distance}>
-      <MeasuredSvgText
-        role="data"
+      <BufferNumeral
         fit={{
           slotId: `locations.${index}.key`,
           fieldPath: ["locations", index],
@@ -36,7 +35,7 @@ export function BufferSourceRow(props: Readonly<Props>): ReactNode {
         >
           {index + 1}
         </text>
-      </MeasuredSvgText>
+      </BufferNumeral>
       <LabelSlots
         fits={[
           {

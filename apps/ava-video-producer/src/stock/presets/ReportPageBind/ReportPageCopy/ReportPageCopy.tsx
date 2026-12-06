@@ -10,6 +10,7 @@ type Props = {
   offset: { x: number; y: number };
   showPageNumbers: boolean;
   margins: number;
+  fitMargins: number;
   accent: string;
 };
 /** The section remains readable and its page number follows source order. */
@@ -25,6 +26,7 @@ export function ReportPageCopy(props: Readonly<Props>): ReactNode {
             {...label}
             fieldPath={["sections", props.index, field]}
             offset={props.offset}
+            fitMargins={props.fitMargins}
           />
         );
       })}

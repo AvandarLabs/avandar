@@ -3,6 +3,7 @@ import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ProjectSymbol } from "../ProjectSymbol";
 import { TallyTotal } from "./TallyTotal";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../ResidentBudgetBallots.schema";
 import type { ReactNode } from "react";
 
@@ -55,7 +56,10 @@ export function ProjectTally(props: Readonly<Props>): ReactNode {
   );
 }
 
-function _getTallyLabelFit(project: Props["project"], index: number) {
+function _getTallyLabelFit(
+  project: Props["project"],
+  index: number,
+): TextFitHint {
   return project
     ? {
         slotId: `projects.${index}.label`,

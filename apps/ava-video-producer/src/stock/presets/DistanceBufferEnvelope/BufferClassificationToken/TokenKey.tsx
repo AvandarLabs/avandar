@@ -1,5 +1,5 @@
-import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BufferNumeral } from "../BufferNumeral";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -11,8 +11,7 @@ type Props = {
 export function TokenKey({ point, index }: Readonly<Props>): ReactNode {
   const { color, text } = GraphicThemeHooks.useGraphicTokens();
   return (
-    <MeasuredSvgText
-      role="data"
+    <BufferNumeral
       fit={{
         slotId: `locations.${index}.token`,
         fieldPath: ["locations", index],
@@ -36,6 +35,6 @@ export function TokenKey({ point, index }: Readonly<Props>): ReactNode {
       >
         {index + 1}
       </text>
-    </MeasuredSvgText>
+    </BufferNumeral>
   );
 }

@@ -1,5 +1,5 @@
-import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BufferNumeral } from "./BufferNumeral";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -15,8 +15,7 @@ export function BufferDistanceLabel({
 }>): ReactNode {
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   return (
-    <MeasuredSvgText
-      role="data"
+    <BufferNumeral
       fit={{
         slotId: `locations.${index}.distance`,
         fieldPath: ["locations", index],
@@ -33,6 +32,6 @@ export function BufferDistanceLabel({
       >
         {Number(distance.toPrecision(4))}
       </text>
-    </MeasuredSvgText>
+    </BufferNumeral>
   );
 }

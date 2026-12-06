@@ -3,18 +3,20 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { ROUTE_CATEGORY_KEYS } from "../routeColors";
 import { SceneLabel } from "../SceneLabel";
 import { MaterialPartsShared } from "./MaterialPartsShared";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getMaterialItemsFromInput } from "../getMaterialItemsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
   item: ReturnType<typeof getMaterialItemsFromInput>[number];
   index: number;
+  fieldPath: ReadonlyArray<string | number>;
   point: Readonly<{ x: number; y: number }>;
 };
 
 /** One numbered part, tinted by the route it takes. */
 export function MaterialPart(props: Readonly<Props>): ReactNode {
-  const { item, index, point } = props;
+  const { item, index, point, fieldPath } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -45,8 +47,8 @@ export function MaterialPart(props: Readonly<Props>): ReactNode {
       <SceneLabel
         text={String(index + 1)}
         fit={{
-          slotId: `parts.${index}.ordinal`,
-          fieldPath: ["parts"],
+          slotId: `${fieldPath.join(".")}.ordinal`,
+          fieldPath,
           container,
         }}
         x={point.x + 4}
@@ -58,7 +60,10 @@ export function MaterialPart(props: Readonly<Props>): ReactNode {
   );
 }
 
-function _getOrdinalContainer(point: Props["point"], radius: number) {
+function _getOrdinalContainer(
+  point: Props["point"],
+  radius: number,
+): TextFitContainer {
   return {
     left: point.x,
     top: point.y,

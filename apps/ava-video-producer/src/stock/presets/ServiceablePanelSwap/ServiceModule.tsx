@@ -2,6 +2,10 @@ import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type {
+  TextFitContainer,
+  TextFitHint,
+} from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,25 +32,25 @@ export function ServiceModule(props: Readonly<Props>): ReactNode {
   } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const corner = scales.corner(6);
   const stroke = scales.stroke(tokens.stroke.default);
+  const container = _getModuleContainer(x, y, scales.corner(6), stroke);
   return (
     <g>
       <StockRect
         data-module={isReplacement ? undefined : module.id}
         data-replacement={isReplacement ? module.id : undefined}
         data-removed-original={isRemoved ? module.id : undefined}
-        x={x}
-        y={y}
-        width={136}
-        height={128}
-        rx={corner}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
         stroke={isReplacement ? accent : tokens.color.line}
         strokeWidth={stroke}
       />
       <LabelSlots
-        fits={[_getModuleFit({ fieldPath, x, y, corner, stroke })]}
+        fits={[_getModuleFit(fieldPath, container)]}
         labels={[[module.label, x + 10, y + 24, 116, 14, 5]]}
       />
       <SketchedShape
@@ -60,25 +64,25 @@ export function ServiceModule(props: Readonly<Props>): ReactNode {
   );
 }
 
-function _getModuleFit({
-  fieldPath,
-  x,
-  y,
-  corner,
-  stroke,
-}: Readonly<
-  Pick<Props, "fieldPath" | "x" | "y"> & { corner: number; stroke: number }
->) {
+function _getModuleContainer(
+  x: number,
+  y: number,
+  radius: number,
+  strokeWidth: number,
+): TextFitContainer {
   return {
-    slotId: fieldPath.join("."),
-    fieldPath,
-    container: {
-      left: x,
-      top: y,
-      width: 136,
-      height: 128,
-      radius: corner,
-      stroke: stroke / 2,
-    },
+    left: x,
+    top: y,
+    width: 136,
+    height: 128,
+    radius,
+    stroke: strokeWidth / 2,
   };
+}
+
+function _getModuleFit(
+  fieldPath: Props["fieldPath"],
+  container: TextFitContainer,
+): TextFitHint {
+  return { slotId: fieldPath.join("."), fieldPath, container };
 }

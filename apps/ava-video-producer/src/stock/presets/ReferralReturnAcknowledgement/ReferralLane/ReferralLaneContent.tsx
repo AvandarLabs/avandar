@@ -64,7 +64,14 @@ export function ReferralLaneContent(options: Readonly<Props>): ReactNode {
       {options.input.showLedger ? (
         <ReferralStateMarker {...options.drawing} />
       ) : (
-        <ReferralStateCaption {...options.drawing} />
+        <ReferralStateCaption
+          {...options.drawing}
+          {...{
+            frame: options.frame,
+            index: options.index,
+            motion: options.motion,
+          }}
+        />
       )}
     </g>
   );

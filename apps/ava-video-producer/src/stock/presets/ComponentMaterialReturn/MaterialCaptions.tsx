@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { ROUTE_CATEGORY_KEYS } from "./routeColors";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = { input: Input };
 const ROUTES = [
@@ -48,7 +48,9 @@ export function MaterialCaptions({ input }: Readonly<Props>): ReactNode {
   );
 }
 
-function _getMaterialCaptions(input: Input) {
+function _getMaterialCaptions(
+  input: Input,
+): ReadonlyArray<ComponentProps<typeof SceneLabel>> {
   return [
     {
       fit: { slotId: "copy.returned", fieldPath: ["copy", "returned"] },
