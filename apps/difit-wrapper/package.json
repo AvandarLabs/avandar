@@ -1,0 +1,14 @@
+{
+  "name": "@avandar/difit-wrapper",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Difit review TUI and browser shell wrapper",
+  "license": "CPAL-1.0",
+  "scripts": {
+    "dev": "sh run.sh",
+    "build": "cargo build --release",
+    "test": "cargo test",
+    "lint": "cargo clippy --all-targets -- -D warnings",
+    "format:check": "cargo fmt --check"
+  }
+}

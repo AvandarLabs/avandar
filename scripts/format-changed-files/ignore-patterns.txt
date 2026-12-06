@@ -36,3 +36,7 @@
 # Lockfiles
 \.lock$
 (^|/)pnpm-lock\.yaml$
+
+# difit-wrapper embedded web-shell IIFE fragments/plain CSS and Cargo build output
+^apps/difit-wrapper/src/web/frontend/
+^apps/difit-wrapper/target/
