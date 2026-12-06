@@ -63,6 +63,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "school-lunch-tray-composition": ["dense"],
   "shared-experiment-predictions": ["dense"],
   "actor-attribution-split": [],
+  "fraction-material-translation": ["dense"],
+  "returning-learner-worktable": ["dense"],
+  "shared-reading-circles": ["dense"],
+  "teacher-learning-cover": ["dense"],
+  "grievance-remedy-retest": [],
+  "habitat-corridor-reconnection": ["dense", "proposal-dense"],
+  "interpreted-case-dialogue": ["dense"],
+  "location-uncertainty-boundary": [],
+  "journal-receipts": ["dense", "changed"],
+  "linked-parameter-rehearsal": [],
+  "offline-ledger": [],
+  "pocket-inference": [],
+  "coordinate-frame-registration": [],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -96,9 +109,7 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
           DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
-            assert.doesNotThrow(() => {
-              return drawStock(request, source, frame);
-            });
+            assert.doesNotThrow(drawStock.bind(null, request, source, frame));
           });
         }
       });
@@ -134,9 +145,10 @@ test("a parcel ordinal that exceeds its own box fails preflight and drawing", ()
       );
     }),
   );
-  assert.throws(() => {
-    return drawStock(request, outerSource, 40);
-  }, /parcels\.0\.ordinal.*overflow/);
+  assert.throws(
+    drawStock.bind(null, request, outerSource, 40),
+    /parcels\.0\.ordinal.*overflow/,
+  );
 });
 
 test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
@@ -151,7 +163,6 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
   );
 });
-
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;
@@ -161,7 +172,6 @@ test("Community Coordination rejects canvas overflow in the scenario caption", (
     createGraphicTextPatch({ data: { lineHeight: 3, letterSpacing: 0.6 } }),
   );
 });
-
 test("Decision Fork rejects canvas overflow in the selection label", () => {
   const preset = "decision-fork";
   const input = stockContracts[preset].defaultInput;
@@ -171,7 +181,6 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-
 function _assertCanvasOverflow(
   request: StockRequest,
   field: string,
@@ -195,19 +204,13 @@ function _assertCanvasOverflow(
     }),
     JSON.stringify(report.issues),
   );
-  assert.throws(
-    () => {
-      return drawStock(request, outerSource, frame);
-    },
-    (error) => {
-      return (
-        error instanceof Error &&
-        error.message.includes(`/${field}: height-overflow`)
-      );
-    },
-  );
+  assert.throws(drawStock.bind(null, request, outerSource, frame), (error) => {
+    return (
+      error instanceof Error &&
+      error.message.includes(`/${field}: height-overflow`)
+    );
+  });
 }
-
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
   const input = stockContracts[preset].defaultInput;
@@ -241,7 +244,6 @@ test("Classic network details retain the original 170-unit width gate", () => {
     }
   });
 });
-
 test("Classic chart and network width gates keep their authored Arial references under typography overrides", () => {
   const outerSource = getSourceWithThemePatch(
     "classic",
@@ -271,7 +273,6 @@ const STRESSED_CLASSIC_PRESETS = [
   "bar-race",
   "code-focus",
 ] as const;
-
 (["figtree-studio", "inter-studio"] as const).forEach((themeId) => {
   test(`Aid Cargo admits the translated parcel ordinal under ${themeId} large type`, () => {
     const request = { preset: "aid-cargo-mode-handoff" } as const;
@@ -292,16 +293,16 @@ const STRESSED_CLASSIC_PRESETS = [
     );
   });
 });
-
 STRESSED_CLASSIC_PRESETS.forEach((preset) => {
   test(`Classic ${preset} admits its default under typography stress`, () => {
     const request = { preset };
     getClassicStressPatches().forEach(([stress, patch]) => {
       const outerSource = getSourceWithThemePatch("classic", patch);
       const report = getRenderedTextFitReport({ request, outerSource });
-      assert.doesNotThrow(() => {
-        return drawStock(request, outerSource, 150);
-      }, stress);
+      assert.doesNotThrow(
+        drawStock.bind(null, request, outerSource, 150),
+        stress,
+      );
       assert.equal(
         report.ok,
         true,
@@ -310,7 +311,6 @@ STRESSED_CLASSIC_PRESETS.forEach((preset) => {
     });
   });
 });
-
 test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => {
   const request = createOneBarRequest();
   const outerSource = getSourceWithThemePatch("classic", {
@@ -337,7 +337,6 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   assert.equal(report.layouts["bars.0.value"]?.slot.role.fontId, "courier");
 });
-
 test("curated Bar Race checks value positions between the default sample frames", () => {
   const request = createOneBarRequest();
   const outerSource = getSourceWithThemePatch("figtree-studio", {
@@ -354,9 +353,10 @@ test("curated Bar Race checks value positions between the default sample frames"
       },
     },
   });
-  assert.throws(() => {
-    return drawStock(request, outerSource, 14);
-  }, /bars\.0\.value: word-overflow/u);
+  assert.throws(
+    drawStock.bind(null, request, outerSource, 14),
+    /bars\.0\.value: word-overflow/u,
+  );
   const report = getRenderedTextFitReport({ request, outerSource });
   assert.ok(
     report.issues.some(({ slotId, reason }) => {
@@ -365,7 +365,6 @@ test("curated Bar Race checks value positions between the default sample frames"
     JSON.stringify(report.issues),
   );
 });
-
 test("capability legend overflow fails preflight and direct drawing", () => {
   const preset = "capability-matrix";
   const input = stockContracts[preset].fixtures.find(({ id }) => {
@@ -394,7 +393,8 @@ test("capability legend overflow fails preflight and direct drawing", () => {
     "stateLabels.unknown",
     "height-overflow",
   );
-  assert.throws(() => {
-    return drawStock(request, source, 150);
-  }, /stateLabels\.unknown.*height-overflow/u);
+  assert.throws(
+    drawStock.bind(null, request, source, 150),
+    /stateLabels\.unknown.*height-overflow/u,
+  );
 });

@@ -1,10 +1,7 @@
-import { Text } from "../../graphics-common/Text";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRegistrationTextSlot } from "./getCoordinateFrameRegistrationTextSlots";
 import { makeRegisteredLandmarksFromInputAndFrame } from "./makeRegisteredLandmarksFromInputAndFrame";
-import { RegistrationLabels } from "./RegistrationLabels";
+import { RegistrationIdentity } from "./RegistrationIdentity";
 import { RegistrationLedgerCoordinatePair } from "./RegistrationLedgerCoordinatePair/RegistrationLedgerCoordinatePair";
-import { useRegistrationTextSlots } from "./useRegistrationTextSlots";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 import type { ReactNode } from "react";
 
@@ -16,7 +13,6 @@ export function RegistrationLedger({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
-  const slots = useRegistrationTextSlots(input);
   const motion = GraphicThemeHooks.useGraphicMotion();
   const points = makeRegisteredLandmarksFromInputAndFrame({
     input,
@@ -26,29 +22,10 @@ export function RegistrationLedger({
   return (
     <g>
       {points.map((point) => {
-        const prefix = `landmarks.${point.index}`;
-        const number = getRegistrationTextSlot(slots, `${prefix}.number`);
-        if (number.policy !== "single-line") {
-          throw new Error(`Expected raw registration slot ${number.slotId}`);
-        }
         return (
           <g key={point.id}>
-            <Text role="data" x={number.x} y={number.y} slotContext={number}>
-              {number.text}
-            </Text>
-            <RegistrationLabels
-              slots={slots.filter((slot) => {
-                return (
-                  slot.slotId === `${prefix}.label` ||
-                  slot.slotId === `${prefix}.id`
-                );
-              })}
-            />
-            <RegistrationLedgerCoordinatePair
-              input={input}
-              point={point}
-              slots={slots}
-            />
+            <RegistrationIdentity point={point} />
+            <RegistrationLedgerCoordinatePair input={input} point={point} />
           </g>
         );
       })}

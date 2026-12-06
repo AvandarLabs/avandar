@@ -13,7 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { onApiRequest } from "../../../../scripts/showcase/server/handleApiRequest";
 import { ShowcaseFilms } from "../../../../scripts/showcase/ShowcaseFilms/ShowcaseFilms";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
-import { stockContracts } from "../../../stock/registry/stockContracts";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { makeContinuityNestedFilm } from "../../__tests__/filmFontDependencies.fixtures";
 import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
@@ -32,7 +32,6 @@ import {
 import {
   makeChoiceTestTheme,
   makeOverrideScopeTestTheme,
-  makeTransparentAccentTestTheme,
 } from "./filmTextFit.themeFixtures";
 import type { Film } from "../../showcase.types";
 
@@ -114,41 +113,50 @@ test("GatedFilmStatus renders an accessible fit alert for an overflowing themed 
   assert.match(markup, /data-text-fit-token="text\.graphic\.choice"/);
 });
 
-test("effective paint context applies explicit stock accent overrides before measuring registration clearance", () => {
-  const snapshot = makeTransparentAccentTestTheme();
-  const defaultInput =
-    stockContracts["coordinate-frame-registration"].defaultInput;
-  const registrationInput = {
-    ...defaultInput,
-    landmarks: [
-      { ...defaultInput.landmarks[0], x: 5, y: 100 },
-      ...defaultInput.landmarks.slice(1),
+test("an explicit stock accent makes the rough status dial visible to preflight", () => {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              color: {
+                accent: "#ff550000",
+                line: "#00000000",
+              },
+              sketch: {
+                shape: { roughness: 2, bowing: 2, seed: 1, randomness: 1 },
+              },
+            },
+          },
+        },
+      },
     ],
-    transform: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0 },
-  };
+  });
+  const request = { preset: "status-cycle", schemaVersion: 1 } as const;
   const withoutAccent = getStockRequestTextFitReport({
-    request: {
-      preset: "coordinate-frame-registration",
-      schemaVersion: 1,
-      input: registrationInput,
-    },
+    request,
     theme: snapshot,
   });
   const withOpaqueAccent = getStockRequestTextFitReport({
-    request: {
-      preset: "coordinate-frame-registration",
-      schemaVersion: 1,
-      input: registrationInput,
-      accent: "#ff5500",
-    },
+    request: { ...request, accent: "#ff5500" },
     theme: snapshot,
   });
-  const key = "stock:coordinate-frame-registration::landmarks.0.label";
-  assert.equal(withoutAccent.ok, true);
-  assert.equal(withOpaqueAccent.ok, true);
+  assert.equal(withoutAccent.ok, true, JSON.stringify(withoutAccent.issues));
+  assert.equal(
+    withOpaqueAccent.ok,
+    false,
+    JSON.stringify(withOpaqueAccent.issues),
+  );
   assert.ok(
-    (withOpaqueAccent.layouts[key]?.slot.availableBounds?.y ?? 0) >
-      (withoutAccent.layouts[key]?.slot.availableBounds?.y ?? 0),
+    withOpaqueAccent.issues.some((issue) => {
+      return (
+        issue.slotId === "displayCopy.runStatus" &&
+        issue.reason === "unsupported-geometry"
+      );
+    }),
   );
 });
 

@@ -2,15 +2,9 @@ import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RegistrationAxes } from "./RegistrationAxes";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = {
-  x: number;
-  index: number;
-  frame: number;
-  textSlots: readonly TextSlot[];
-};
+type Props = { x: number; index: number; frame: number };
 const TICKS_AT = 13;
 const TICKS_FRAMES = 39;
 /**
@@ -20,7 +14,6 @@ export function RegistrationGrid({
   x,
   index,
   frame,
-  textSlots,
 }: Readonly<Props>): ReactNode {
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -53,7 +46,7 @@ export function RegistrationGrid({
           />
         );
       })}
-      <RegistrationAxes index={index} textSlots={textSlots} />
+      <RegistrationAxes x={x} index={index} />
     </g>
   );
 }

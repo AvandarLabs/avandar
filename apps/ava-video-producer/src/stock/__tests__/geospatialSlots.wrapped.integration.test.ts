@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextBoundsFromRun } from "../../textMetrics/getTextBoundsFromRun";
@@ -15,7 +14,6 @@ import {
   GEOSPATIAL_REGISTRATION_PRESET,
   createRegistrationFitOptions,
   createRegistrationWrappedSlot,
-  getRegistrationSlots,
 } from "./geospatialSlots.fixtures";
 import type {
   StockTextLayout,
@@ -50,11 +48,13 @@ function _buildStrokedExpectedBounds(
 }
 
 test("wrapped slot actual bounds include later line ink and checked drawing uses the same rectangle", () => {
-  const slot = getRegistrationSlots().find(propEq("slotId", "copy.context"))!;
-  assert.ok(slot.policy !== "single-line");
+  const slot = createRegistrationWrappedSlot();
   const invalid = {
     ...slot,
     text: "One two three four five six seven",
+    x: 40,
+    y: 34,
+    anchor: "start" as const,
     width: 70,
     maxLines: 6,
     availableBounds: { x: 40, y: 0, width: 70, height: 35 },

@@ -253,8 +253,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "disclosure-aperture",
   "environmental-observation-gaps",
   "gis-layer-intersection-tally",
-  "journal-receipts",
-  "linked-parameter-rehearsal",
   "outreach-household-revisits",
   "person-led-support-calendar",
   "pooled-donor-allocation",
