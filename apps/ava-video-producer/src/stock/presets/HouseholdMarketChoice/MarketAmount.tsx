@@ -4,19 +4,21 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 
 type Props = {
   children: ReactElement<SVGProps<SVGTextElement>>;
   role: "secondary" | "value";
-  fit: TextFitHint;
-  offset?: { x: number; y: number };
+  fit: Pick<TextFitHint, "slotId" | "fieldPath" | "envelopeTexts">;
+  localBounds?: StockTextRectangle;
+  canvasOffset?: { x: number; y: number };
 };
 
 /** Fits a market amount with its numeric style at the current SVG pose. */
 export function MarketAmount(props: Readonly<Props>): ReactNode {
-  const { children, offset, fit } = props;
+  const { children, canvasOffset, fit, localBounds } = props;
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic[props.role];
   const native = children.props;
@@ -33,10 +35,10 @@ export function MarketAmount(props: Readonly<Props>): ReactNode {
     role: paintedRole,
     text: getScalarTextFromChildren(native.children),
     fontSize: Number(native.fontSize),
-    x: x + (offset?.x ?? 0),
-    y: y + (offset?.y ?? 0),
+    x: x + (canvasOffset?.x ?? 0),
+    y: y + (canvasOffset?.y ?? 0),
     anchor,
-    hint: _getFitAtOffset(fit, offset),
+    hint: { ...fit, bounds: _getCanvasBounds(localBounds, canvasOffset) },
   });
   const measured = measureSlotForPaint({ collector, slot });
   if (!measured || measured.profile === "classic") {
@@ -61,15 +63,15 @@ export function MarketAmount(props: Readonly<Props>): ReactNode {
   );
 }
 
-function _getFitAtOffset(
-  fit: Readonly<TextFitHint>,
-  offset: Props["offset"],
-): TextFitHint {
-  const { bounds } = fit;
-  return bounds && offset
+function _getCanvasBounds(
+  localBounds: Props["localBounds"],
+  canvasOffset: Props["canvasOffset"],
+): StockTextRectangle | undefined {
+  return localBounds && canvasOffset
     ? {
-        ...fit,
-        bounds: { ...bounds, x: bounds.x + offset.x, y: bounds.y + offset.y },
+        ...localBounds,
+        x: localBounds.x + canvasOffset.x,
+        y: localBounds.y + canvasOffset.y,
       }
-    : fit;
+    : localBounds;
 }

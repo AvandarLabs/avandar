@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LearnerOrdinal as FitText } from "./LearnerOrdinal";
+import { LearnerOrdinal } from "./LearnerOrdinal";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ReactNode } from "react";
@@ -188,20 +188,7 @@ export function ClassroomLearner(props: Readonly<Props>): ReactNode {
           <circle cx={-3} cy={13} r={11} />
         </g>
       )}
-      <FitText
-        offset={{ x, y }}
-        fit={{
-          slotId: `learners.${index}.key`,
-          fieldPath: ["learners", index],
-        }}
-        text={String(index + 1)}
-        x={-25}
-        y={-19}
-        width={18}
-        fontSize={12}
-        maxLines={1}
-        normalizeWhitespace
-      />
+      <LearnerOrdinal index={index} canvasOffset={{ x, y }} />
     </g>
   );
 }

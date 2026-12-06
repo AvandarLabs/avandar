@@ -46,7 +46,7 @@ export function AttributionCollaborator(props: Readonly<Props>): ReactNode {
       />
       <g opacity={separation} transform={`translate(300 ${y - 30})`}>
         <ActorAccountStamp
-          offset={{ x: 300, y: y - 30 }}
+          canvasOffset={{ x: 300, y: y - 30 }}
           label={input.accounts[accountIndex].label}
           accountIndex={accountIndex}
           slotId={`collaborators.${index}.account`}

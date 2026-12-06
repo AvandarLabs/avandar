@@ -25,7 +25,7 @@ export function AttributionActorsSharedStamp(
   return (
     <g data-shared-stamp="true" transform={`translate(300 ${y})`}>
       <ActorAccountStamp
-        offset={{ x: 300, y }}
+        canvasOffset={{ x: 300, y }}
         label={options.shared.label}
         accountIndex={options.accountIndex}
         slotId="accounts.shared.label"

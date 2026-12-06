@@ -1,6 +1,5 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TrayCompartment } from "../TrayCompartment/TrayCompartment";

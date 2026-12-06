@@ -24,7 +24,7 @@ type GetOffsetGeometryArguments = Pick<Props, "location" | "frame"> & {
 type Props = {
   location: Input["locations"][number];
   index: number;
-  mapBounds: StockTextRectangle;
+  mapInterior: StockTextRectangle;
   showOriginal: boolean;
   frame: number;
   accent: string;
@@ -55,7 +55,7 @@ function _getOffsetGeometry({
 }
 /** Bounded vector and source identity remain inside the retained local map. */
 export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
-  const { location, index, mapBounds, showOriginal, frame, accent } = props;
+  const { location, index, mapInterior, showOriginal, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -91,7 +91,7 @@ export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
         x={offset.displaced.cx}
         y={offset.displaced.cy + 4}
         role="data"
-        fit={_getIndexFit(index, mapBounds)}
+        fit={_getIndexFit(index, mapInterior)}
       >
         {index + 1}
       </Text>

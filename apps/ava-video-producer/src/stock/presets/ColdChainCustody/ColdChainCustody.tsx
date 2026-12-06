@@ -1,6 +1,3 @@
-import { GlobeProjection } from "../../geography/GlobeProjection/GlobeProjection";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CustodyLane } from "./CustodyLane/CustodyLane";
 import { CustodyLegend } from "./CustodyLegend";
 import { CustodyStops } from "./CustodyStops";

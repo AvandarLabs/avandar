@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 type Props = {
   total: number;
   accent: string;
-  offset: { x: number; y: number };
+  canvasOffset: { x: number; y: number };
   tender: Input["tender"];
 };
 
@@ -14,7 +14,7 @@ type Props = {
 export function TenderTotal({
   total,
   accent,
-  offset,
+  canvasOffset,
   tender,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -27,14 +27,14 @@ export function TenderTotal({
       fit={{
         slotId: "tender.total",
         fieldPath: ["products"],
-        bounds: {
-          x: -halfWidth,
-          y: -halfHeight,
-          width: 2 * halfWidth,
-          height: 2 * halfHeight,
-        },
       }}
-      offset={offset}
+      localBounds={{
+        x: -halfWidth,
+        y: -halfHeight,
+        width: 2 * halfWidth,
+        height: 2 * halfHeight,
+      }}
+      canvasOffset={canvasOffset}
     >
       <text
         x={0}

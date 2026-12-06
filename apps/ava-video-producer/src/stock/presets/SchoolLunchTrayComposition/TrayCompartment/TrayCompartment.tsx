@@ -22,7 +22,7 @@ type Props = {
 export function TrayCompartment(props: Readonly<Props>): ReactNode {
   const presentation = useTrayCompartmentPresentation(props);
   const box = getTrayCompartmentBox(presentation);
-  const offset = {
+  const canvasOffset = {
     x: props.trayOffset.x,
     y: props.trayOffset.y + props.index * 72,
   };
@@ -35,8 +35,8 @@ export function TrayCompartment(props: Readonly<Props>): ReactNode {
       <TrayCompartmentBody box={box} tokens={presentation.tokens} />
       <CompartmentLabel
         learnerIndex={props.learnerIndex}
-        offset={offset}
-        container={box}
+        canvasOffset={canvasOffset}
+        localContainer={box}
         component={props.component}
         index={props.index}
         showNames={props.showNames}

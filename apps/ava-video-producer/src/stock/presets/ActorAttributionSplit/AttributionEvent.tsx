@@ -5,6 +5,10 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { RecordedStamp } from "./RecordedStamp";
 import { StampHandling } from "./StampHandling";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type {
+  TextFitContainer,
+  TextFitHint,
+} from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
@@ -45,7 +49,10 @@ function _getEventAccount({
 }
 
 /** Inputs for getEventStamp. */
-type GetEventStampArguments = Omit<Props, "accent"> & {
+type GetEventStampArguments = Pick<
+  Props,
+  "frame" | "input" | "event" | "index"
+> & {
   motion: VideoMotion;
 };
 
@@ -55,6 +62,7 @@ type Props = {
   event: Input["events"][number];
   index: number;
   accent: string;
+  ledger?: TextFitContainer;
 };
 /** Frames a stamp takes to travel from its actor into the ledger. */
 const TRAVEL_FRAMES = 20;
@@ -106,7 +114,7 @@ function _getEventStamp({
 }
 /** One authored action leaves a permanent stamp with its recorded account. */
 export function AttributionEvent(props: Readonly<Props>): ReactNode {
-  const { frame, input, event, index, accent } = props;
+  const { frame, input, event, index, accent, ledger } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const stamp = _getEventStamp({ frame, input, event, index, motion });
@@ -118,12 +126,7 @@ export function AttributionEvent(props: Readonly<Props>): ReactNode {
     >
       <g opacity={stamp.travel}>
         <LabelSlots
-          fits={[
-            {
-              slotId: `events.${index}.label`,
-              fieldPath: ["events", index, "label"],
-            },
-          ]}
+          fits={[_getLedgerLabelFit(index, ledger)]}
           labels={[[event.label, 575, 135 + index * 82, 320, 12, 3]]}
         />
       </g>
@@ -148,4 +151,15 @@ export function AttributionEvent(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
+}
+
+function _getLedgerLabelFit(
+  index: number,
+  ledger: TextFitContainer | undefined,
+): TextFitHint {
+  return {
+    slotId: `events.${index}.label`,
+    fieldPath: ["events", index, "label"],
+    container: ledger,
+  };
 }

@@ -13,6 +13,13 @@ export function LocalDisplacementMap({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const map = { x: 50, y: 174, width: 350, height: 250 };
+  const halfStroke = 0.5;
+  const mapInterior = {
+    x: map.x + halfStroke,
+    y: map.y + halfStroke,
+    width: map.width - halfStroke * 2,
+    height: map.height - halfStroke * 2,
+  };
   return (
     <g data-local-map="">
       <StockRect {...map} fill="none" stroke={tokens.color.line} />
@@ -22,7 +29,7 @@ export function LocalDisplacementMap({
             key={location.id}
             location={location}
             index={index}
-            mapBounds={map}
+            mapInterior={mapInterior}
             showOriginal={input.showLocalOriginal}
             frame={frame}
             accent={accent}

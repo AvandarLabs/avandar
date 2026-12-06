@@ -1,4 +1,4 @@
-import { TrayFitText as FitText } from "./TrayFitText";
+import { TrayFitText } from "./TrayFitText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 import type { ReactNode } from "react";
@@ -7,8 +7,8 @@ type Props = {
   component: Input["plannedComponents"][number];
   index: number;
   learnerIndex: number;
-  offset: { x: number; y: number };
-  container: TextFitContainer;
+  canvasOffset: { x: number; y: number };
+  localContainer: TextFitContainer;
   showNames: boolean;
 };
 /** Compartment Label for the authored scene. */
@@ -16,40 +16,36 @@ export function CompartmentLabel({
   component,
   index,
   learnerIndex,
-  offset,
-  container,
+  canvasOffset,
+  localContainer,
   showNames,
 }: Readonly<Props>): ReactNode {
   return showNames ? (
-    <FitText
-      offset={offset}
-      fit={{
-        slotId: `trays.${learnerIndex}.components.${index}.label`,
-        fieldPath: ["plannedComponents", index, "label"],
-        container,
-      }}
+    <TrayFitText
+      canvasOffset={canvasOffset}
+      slotId={`trays.${learnerIndex}.components.${index}.label`}
+      fieldPath={["plannedComponents", index, "label"]}
+      localContainer={localContainer}
       text={component.label}
       x={-34}
       y={14}
       width={96}
-      fontSize={12}
+      fontSizePx={12}
       maxLines={4}
       breakLongWords
       normalizeWhitespace
     />
   ) : (
-    <FitText
-      offset={offset}
-      fit={{
-        slotId: `trays.${learnerIndex}.components.${index}.index`,
-        fieldPath: ["plannedComponents", index],
-        container,
-      }}
+    <TrayFitText
+      canvasOffset={canvasOffset}
+      slotId={`trays.${learnerIndex}.components.${index}.index`}
+      fieldPath={["plannedComponents", index]}
+      localContainer={localContainer}
       text={String(index + 1)}
       x={10}
       y={39}
       width={24}
-      fontSize={14}
+      fontSizePx={14}
       maxLines={1}
       normalizeWhitespace
     />

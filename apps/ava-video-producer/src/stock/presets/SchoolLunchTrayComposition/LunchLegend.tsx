@@ -1,5 +1,5 @@
 import { FoodSymbol } from "./FoodSymbol/FoodSymbol";
-import { TrayFitText as FitText } from "./TrayFitText";
+import { TrayFitText } from "./TrayFitText";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 import type { ReactNode } from "react";
 
@@ -17,31 +17,27 @@ export function LunchLegend({ input, accent }: Readonly<Props>): ReactNode {
         <g transform="translate(12 74)">
           <FoodSymbol symbol={component.symbol} color={accent} />
         </g>
-        <FitText
-          offset={{ x, y: 0 }}
-          fit={{
-            slotId: `legend.${index}.index`,
-            fieldPath: ["plannedComponents", index],
-          }}
+        <TrayFitText
+          canvasOffset={{ x, y: 0 }}
+          slotId={`legend.${index}.index`}
+          fieldPath={["plannedComponents", index]}
           text={`${index + 1}`}
           x={28}
           y={79}
           width={16}
-          fontSize={12}
+          fontSizePx={12}
           maxLines={1}
           normalizeWhitespace
         />
-        <FitText
-          offset={{ x, y: 0 }}
-          fit={{
-            slotId: `legend.${index}.label`,
-            fieldPath: ["plannedComponents", index, "label"],
-          }}
+        <TrayFitText
+          canvasOffset={{ x, y: 0 }}
+          slotId={`legend.${index}.label`}
+          fieldPath={["plannedComponents", index, "label"]}
           text={component.label}
           x={48}
           y={69}
           width={164}
-          fontSize={14}
+          fontSizePx={14}
           maxLines={3}
           breakLongWords
           normalizeWhitespace

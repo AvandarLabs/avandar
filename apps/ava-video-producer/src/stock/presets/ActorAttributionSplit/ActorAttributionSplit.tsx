@@ -1,9 +1,12 @@
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AttributionActors } from "./AttributionActors/AttributionActors";
 import { AttributionEvent } from "./AttributionEvent";
+import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
@@ -15,6 +18,7 @@ const COPY_FITS = [
   { slotId: "copy.historyLimit", fieldPath: ["copy", "historyLimit"] },
   { slotId: "copy.example", fieldPath: ["copy", "example"] },
 ] as const;
+const LEDGER = { x: 555, y: 110, width: 360, height: 365 };
 
 /** Frame-driven account-attribution scene. */
 export type Props = GraphicProps & { input: Input };
@@ -27,6 +31,8 @@ export function ActorAttributionSplit({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(tokens.corner.card);
+  const ledger = _getLedgerContainer(radius, tokens.text.graphic.data.fontId);
   return (
     <g>
       <LabelSlots
@@ -41,11 +47,8 @@ export function ActorAttributionSplit({
         ]}
       />
       <StockRect
-        x={555}
-        y={110}
-        width={360}
-        height={365}
-        rx={scales.corner(tokens.corner.card)}
+        {...LEDGER}
+        rx={radius}
         fill="none"
         stroke={tokens.color.line}
       />
@@ -59,9 +62,27 @@ export function ActorAttributionSplit({
             event={event}
             index={index}
             accent={accent}
+            ledger={ledger}
           />
         );
       })}
     </g>
   );
+}
+
+function _getLedgerContainer(
+  radius: number,
+  dataFontId: VideoFontId,
+): TextFitContainer | undefined {
+  if (VIDEO_FONT_REGISTRY[dataFontId].source !== "curated") {
+    return undefined;
+  }
+  return {
+    left: LEDGER.x,
+    top: LEDGER.y,
+    width: LEDGER.width,
+    height: LEDGER.height,
+    radius,
+    stroke: 0.5, // Half the ledger's implicit one-unit stroke.
+  };
 }

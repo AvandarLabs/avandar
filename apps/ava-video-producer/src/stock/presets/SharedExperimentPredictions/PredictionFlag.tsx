@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FlagOrdinal as FitText } from "./FlagOrdinal";
+import { FlagOrdinal } from "./FlagOrdinal";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
@@ -35,22 +35,7 @@ export function PredictionFlag(props: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <FitText
-        offset={{ x: flagX, y }}
-        fit={{
-          slotId: `learners.${index}.flag`,
-          fieldPath: ["learners", index, "predictionDistance"],
-          bounds: { x: flagX + 0.5, y: y - 23.5, width: 25, height: 20 },
-        }}
-        text={String(index + 1)}
-        x={13}
-        y={-9}
-        width={18}
-        fontSize={12}
-        maxLines={1}
-        anchor="middle"
-        normalizeWhitespace
-      />
+      <FlagOrdinal index={index} canvasOffset={{ x: flagX, y }} />
     </g>
   ) : undefined;
 }

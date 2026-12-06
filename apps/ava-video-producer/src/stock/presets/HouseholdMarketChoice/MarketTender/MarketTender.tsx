@@ -52,7 +52,7 @@ export function MarketTender(props: Readonly<Props>): ReactNode {
       <TenderTotal
         total={total}
         accent={accent}
-        offset={{ x, y }}
+        canvasOffset={{ x, y }}
         tender={input.tender}
       />
     </g>

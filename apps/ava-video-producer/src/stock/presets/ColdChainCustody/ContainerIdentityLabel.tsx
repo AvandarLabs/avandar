@@ -4,53 +4,54 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { FitText } from "../../primitives/FitText/FitText";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type Props = Omit<ComponentProps<typeof FitText>, "slotContext"> & {
-  offset: { x: number; y: number };
+type Props = {
+  canvasOffset: { x: number; y: number };
+  index: number;
+  text: string;
 };
 
-/** Measures translated copy on the canvas and paints it in local space. */
+/** Checks the container ID at the translated pose and paints locally. */
 export function ContainerIdentityLabel(props: Readonly<Props>): ReactNode {
-  const { offset, fit, color, ...label } = props;
+  const { canvasOffset, index, text } = props;
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const container = fit?.container;
+  const localX = 22;
+  const localY = -5;
   const slot = getWrappedSlotFromHint({
-    ...label,
-    item: collector?.item ?? "cold-chain-custody",
+    item: "cold-chain-custody",
     tokenPath: "text.graphic.data",
     role,
-    x: label.x + offset.x,
-    y: label.y + offset.y,
-    normalizeWhitespace: label.normalizeWhitespace ?? false,
-    breakLongWords: label.breakLongWords ?? false,
+    text: text,
+    x: canvasOffset.x + localX,
+    y: canvasOffset.y + localY,
+    width: 185,
+    fontSize: 12,
+    maxLines: 2,
+
+    normalizeWhitespace: true,
+    breakLongWords: true,
     hint: {
-      ...fit,
-      container: container && {
-        ...container,
-        left: container.left + offset.x,
-        top: container.top + offset.y,
-      },
+      slotId: `crates.${index}.id`,
+      fieldPath: ["crates", index, "id"],
     },
   });
   const measured = measureSlotForPaint({ collector, slot });
   if (!measured) {
     return null;
   }
-  const positionedSlot = { ...slot, x: label.x, y: label.y };
-  const fill = color ?? role.color;
+  const positionedSlot = { ...slot, x: localX, y: localY };
   return measured.profile === "classic" ? (
     <ClassicFitText
       fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
+      color={role.color}
     />
   ) : (
     <GenericFitText
       fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
-      slotId={fit?.slotId}
+      color={role.color}
+      slotId={slot.slotId}
     />
   );
 }

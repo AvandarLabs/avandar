@@ -1,6 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AttributionStampLabel as FitText } from "./AttributionStampLabel";
+import { AttributionStampLabel } from "./AttributionStampLabel";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -30,27 +30,25 @@ export function RecordedStamp(props: Readonly<Props>): ReactNode {
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <FitText
-        offset={{ x, y }}
+      <AttributionStampLabel
+        canvasOffset={{ x, y }}
         text={accountLabel}
         x={10}
         y={7}
         width={305}
-        fontSize={12}
+        fontSizePx={12}
         maxLines={2}
         breakLongWords
         normalizeWhitespace
-        fit={{
-          slotId: `events.${index}.account`,
-          fieldPath: ["accounts", accountIndex, "label"],
-          container: {
-            left: 0,
-            top: -9,
-            width: 325,
-            height: 43,
-            radius,
-            stroke: 0.5,
-          },
+        slotId={`events.${index}.account`}
+        fieldPath={["accounts", accountIndex, "label"]}
+        localContainer={{
+          left: 0,
+          top: -9,
+          width: 325,
+          height: 43,
+          radius,
+          stroke: 0.5,
         }}
       />
     </g>
