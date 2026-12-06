@@ -1,11 +1,10 @@
-# dif — review a local diff in difit as a live conversation with claude.
+# dif - review a local diff in difit as a live conversation with claude.
 #
 # Optional global entry point: source this file as a zsh function (e.g. from
-# your ~/.zshrc) so `dif` is on your PATH. It just delegates to the directly-
-# runnable `run.sh` in this directory, which owns the build/exec logic. The
-# skill's primary entry point is the repo's `diff-review` package.json script
-# (see ../ensure-command.py); this wrapper is only for users who also want a
-# global `dif` command.
+# your ~/.zshrc) so `dif` is on your PATH. It delegates to the directly-runnable
+# `run.sh` in this directory, which owns the build/exec logic. In this repo,
+# the primary entry point is `pnpm diff-review`; this wrapper is only for users
+# who also want a global `dif` command.
 #
 # The binary is a Ratatui TUI: difit's server log on the left, a resumable
 # claude session on the right. It owns the difit server lifecycle, polls difit

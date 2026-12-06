@@ -11,7 +11,6 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4", features = ["derive", "env"] }
 crossterm = "0.29"
 portable-pty = "0.9"
@@ -46,6 +45,7 @@ unsafe_code = "forbid"
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }
+assert_is_empty = "allow"
 doc_markdown = "allow"
 struct_excessive_bools = "allow"
 missing_errors_doc = "allow"

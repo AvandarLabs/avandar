@@ -1,8 +1,9 @@
 # `dif`: review a diff in difit as a live conversation with an LLM
 
-`dif` is a Rust TUI that wraps [difit](https://github.com/yoshiko-pg/difit).
-It is bundled with the `diff-review` skill (it lives in the skill's `dif/`
-directory). It opens a two-pane terminal shell:
+`dif` is a Rust TUI in `apps/difit-wrapper/` that wraps
+[difit](https://github.com/yoshiko-pg/difit). Run it from the repo root with
+`pnpm diff-review` (or source `apps/difit-wrapper/dif` for a global `dif`
+command). It opens a two-pane terminal shell:
 
 - **Left: difit:** the difit server's log, or a waiting status while the LLM
   prepares the first review. The diff itself is reviewed in the browser shell
@@ -53,13 +54,14 @@ and [docs/integrations.md](docs/integrations.md). Agent contributors: read
 
 ## Build / test
 
-A prebuilt release binary ships at `bin/dif`. The `dif` zsh wrapper in this
-directory execs it, and rebuilds from source first if any source file is newer
-(so contributors never run `cargo` by hand). On a platform without a matching
-prebuilt binary, build from source once:
+`run.sh` (invoked by `pnpm diff-review` and the `dif` zsh wrapper) compiles
+`target/release/dif` from source via Cargo whenever `Cargo.toml`, `Cargo.lock`,
+or any file under `src/` changes. You can also build, lint, and test directly:
 
 ```sh
-cargo build --release   # run from this directory; produces target/release/dif
+cargo build --release   # produces target/release/dif
+cargo fmt --check       # formatting check
+cargo clippy --all-targets -- -D warnings
 cargo test              # full suite
 ```
 

@@ -89,7 +89,7 @@ const DIFIT_DEFAULT_AUTHOR: &str = "User";
 /// The reviewer handle used to attribute the reviewer's own comments.
 ///
 /// Resolved at runtime from the `DIFF_REVIEW_REVIEWER` env var (set by `run.sh`
-/// from `scripts/get-reviewer-name.sh`), defaulting to `"reviewer"` when
+/// from `gh` or `git config user.name`), defaulting to `"reviewer"` when
 /// unset/empty. Never hardcoded to a person.
 #[must_use]
 pub fn reviewer_name() -> String {

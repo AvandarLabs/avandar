@@ -925,6 +925,8 @@ importers:
         specifier: ^5.6.0
         version: 5.8.1
 
+  apps/difit-wrapper: {}
+
   apps/pipeline-server:
     dependencies:
       '@avandar/etl':

@@ -29,8 +29,8 @@ author is treated as a **reviewer** comment to dispatch. difit stamps
 browser-typed comments with its hardcoded default author `"User"`; when mirroring
 a snapshot into the transcript, `dif` relabels that default to the reviewer's
 resolved handle (`reviewer_name()` in `src/difit/imports.rs`, from the
-`DIFF_REVIEW_REVIEWER` env var that `run.sh` sets via
-`scripts/get-reviewer-name.sh`, defaulting to `"reviewer"`). So the reviewer's
+`DIFF_REVIEW_REVIEWER` env var that `run.sh` resolves from `gh` /
+`git config user.name`, defaulting to `"reviewer"`). So the reviewer's
 own comments are attributed to their handle (e.g. `jpsyx`) rather than the
 generic default. `dif` otherwise never rewrites a reviewer entry; it only
 appends `claude`-authored replies. See the injection contract in
