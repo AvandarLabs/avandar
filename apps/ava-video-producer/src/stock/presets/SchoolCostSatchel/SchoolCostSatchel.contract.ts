@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSchoolCostSatchelTextSlots } from "./getSchoolCostSatchelTextSlots/getSchoolCostSatchelTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SchoolCostSatchel.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./SchoolCostSatchel.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const schoolCostSatchelContract = {
+export const schoolCostSatchelContract: StockContract<Input> = {
   id: "school-cost-satchel",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const schoolCostSatchelContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSchoolCostSatchelTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

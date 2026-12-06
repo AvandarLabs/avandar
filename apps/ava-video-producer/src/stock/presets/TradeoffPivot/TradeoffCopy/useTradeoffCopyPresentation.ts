@@ -1,4 +1,3 @@
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../TradeoffPivot.schema.ts";
 
@@ -10,22 +9,8 @@ type Presentation = {
   frame: Options["frame"];
   accent: Options["accent"];
   labels: Array<
-    | {
-        text: string;
-        y: number;
-        fontSize: 24;
-        color: string;
-        opacity: number;
-        slotContext: ReturnType<typeof useStockWrappedTextSlot>;
-      }
-    | {
-        text: string;
-        y: number;
-        fontSize: 18;
-        color: string;
-        opacity: number;
-        slotContext: ReturnType<typeof useStockWrappedTextSlot>;
-      }
+    | { text: string; y: number; fontSize: 24; color: string; opacity: number }
+    | { text: string; y: number; fontSize: 18; color: string; opacity: number }
   >;
 };
 
@@ -42,7 +27,6 @@ export function useTradeoffCopyPresentation({
   const labels = [
     {
       text: input.approach,
-      slotContext: useStockWrappedTextSlot("approach"),
       y: 60,
       fontSize: 24 as const,
       color: tokens.color.text,
@@ -50,7 +34,6 @@ export function useTradeoffCopyPresentation({
     },
     {
       text: input.priorityStatement,
-      slotContext: useStockWrappedTextSlot("priorityStatement"),
       y: 548,
       fontSize: 18 as const,
       color: tokens.color.textMuted,

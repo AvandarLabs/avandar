@@ -1,37 +1,39 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
-import { translateRawJoinSlot } from "../KeyedRowZipperTextGeometry";
+import { JoinLiteral } from "../JoinLiteral";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { getJoinRowLayoutFromInputAndFrame } from "../getJoinRowLayoutFromInputAndFrame";
 import type { Input } from "../KeyedRowZipper.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   row: Input["leftRows"][number];
-  side: "left" | "right";
+  source: "leftRows" | "rightRows";
   index: number;
+  container: TextFitContainer;
   x: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["x"];
   y: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["y"];
   isContext: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["isContext"];
 };
 
-/** Renders the outline row with checked authored literal geometry. */
+/** Paints the literal value in a keyed source row. */
 export function JoinRowLiteralValue({
   row,
-  side,
-  index,
   x,
   y,
   isContext,
+  source,
+  index,
+  container,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`${side}Rows.${index}.value`);
-  const targetY = y + (isContext ? 33 : 43);
-  const translated = translateRawJoinSlot(slot, x + 12, targetY);
   return (
-    <LiteralDataText
-      slotContext={translated}
+    <JoinLiteral
+      fit={{
+        slotId: `${source}.${index}.value`,
+        fieldPath: [source, index, "value"],
+        container,
+      }}
       value={row.value}
       x={x + 12}
-      y={targetY}
+      y={y + (isContext ? 33 : 43)}
     />
   );
 }

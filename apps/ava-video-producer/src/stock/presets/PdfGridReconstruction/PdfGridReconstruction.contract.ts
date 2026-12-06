@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPdfGridTextSlots } from "./getPdfGridTextSlots/getPdfGridTextSlots";
 import { controls } from "./PdfGridReconstruction.controls";
 import { DEFAULT_INPUT, fixtures } from "./PdfGridReconstruction.fixtures";
 import { METADATA } from "./PdfGridReconstruction.metadata";
@@ -11,12 +9,9 @@ import {
 } from "./PdfGridReconstruction.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const pdfGridReconstructionContract = {
+export const pdfGridReconstructionContract: StockContract<Input> = {
   id: "pdf-grid-reconstruction",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPdfGridTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -46,4 +41,4 @@ export const pdfGridReconstructionContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

@@ -17,16 +17,68 @@ type Props = {
   row: Input["leftRows"][number];
   index: number;
 };
+/**
+ * One source row retains its original data while joining or entering context.
+ */
+export function JoinRow(props: Readonly<Props>): ReactNode {
+  const { input, accent, side, row, index } = props;
+  const {
+    x,
+    y,
+    height,
+    isContext,
+    progress,
+    source,
+    container,
+    visibility,
+    scales,
+    tokens,
+  } = useJoinRowPresentation(props);
+  if (visibility.isHidden) {
+    return undefined;
+  }
+  return (
+    <g opacity={visibility.opacity}>
+      <JoinRowSurface
+        {...{ side, isContext, row, x, y, height, scales, tokens }}
+        accent={accent}
+      />
+      {visibility.showKey ? (
+        <JoinKeyCell
+          value={row.key}
+          {...{ x, y, side, accent, source, index }}
+        />
+      ) : undefined}
+      <JoinRowLiteralValue
+        {...{ row, x, y, isContext, source, index, container }}
+      />
+      <JoinRowMissingPartner
+        {...{ visibility, row, y, input, progress, index }}
+      />
+    </g>
+  );
+}
 
-function _getRowState(
-  props: Readonly<Props>,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): {
-  layout: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>;
-  visibility: ReturnType<typeof getJoinRowVisibility>;
-} {
-  const { input, frame, side, row, index } = props;
-  const layout = getJoinRowLayoutFromInputAndFrame({
+function _createRowContainer(
+  x: number,
+  y: number,
+  height: number,
+  radius: number,
+) {
+  return { left: x, top: y, width: 416, height, radius, stroke: 0.5 };
+}
+
+function useJoinRowPresentation({
+  input,
+  frame,
+  side,
+  row,
+  index,
+}: Readonly<Props>) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const pose = getJoinRowLayoutFromInputAndFrame({
     input,
     frame,
     side,
@@ -34,56 +86,28 @@ function _getRowState(
     index,
     motion,
   });
+  const source =
+    side === "left" ? ("leftRows" as const) : ("rightRows" as const);
+  const container = _createRowContainer(
+    pose.x,
+    pose.y,
+    pose.height,
+    scales.corner(tokens.corner.chip),
+  );
   const hasPartner = input.rightRows.some(propEq("key", row.key));
   const visibility = getJoinRowVisibility({
     input,
     side,
-    isContext: layout.isContext,
-    progress: layout.progress,
+    isContext: pose.isContext,
+    progress: pose.progress,
     hasPartner,
   });
-  return { layout, visibility };
-}
-
-/**
- * One source row retains its original data while joining or entering context.
- */
-export function JoinRow(props: Readonly<Props>): ReactNode {
-  const { input, accent, side, row, index } = props;
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { layout, visibility } = _getRowState(props, motion);
-  if (visibility.isHidden) {
-    return undefined;
-  }
-  return (
-    <g opacity={visibility.opacity}>
-      <JoinRowSurface side={side} row={row} layout={layout} accent={accent} />
-      {visibility.showKey ? (
-        <JoinKeyCell
-          value={row.key}
-          x={layout.x}
-          y={layout.y}
-          side={side}
-          index={index}
-          accent={accent}
-        />
-      ) : undefined}
-      <JoinRowLiteralValue
-        row={row}
-        side={side}
-        index={index}
-        x={layout.x}
-        y={layout.y}
-        isContext={layout.isContext}
-      />
-      <JoinRowMissingPartner
-        visibility={visibility}
-        row={row}
-        index={index}
-        y={layout.y}
-        input={input}
-        progress={layout.progress}
-      />
-    </g>
-  );
+  return {
+    ...pose,
+    source,
+    container,
+    visibility,
+    scales,
+    tokens,
+  };
 }

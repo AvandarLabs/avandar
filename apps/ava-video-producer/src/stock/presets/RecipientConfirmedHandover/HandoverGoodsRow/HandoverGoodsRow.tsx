@@ -1,6 +1,6 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HandoverCheckedLabel } from "../HandoverCheckedLabel";
 import { HandoverUnit } from "../HandoverUnit/HandoverUnit";
 import { QuantityLine } from "./QuantityLine";
 import type { Input } from "../RecipientConfirmedHandover.schema";
@@ -8,18 +8,27 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; frame: number; accent: string };
 /** One offered-good row preserves its full units and optional quantity list. */
-export function HandoverGoodsRow({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function HandoverGoodsRow(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const content = input.contents[index];
   return (
     <g>
-      <HandoverCheckedLabel slotId={`contents.${index}.label`} />
+      <FitText
+        fit={{
+          slotId: `contents.${index}.label`,
+          fieldPath: ["contents", index, "label"],
+        }}
+        text={content.label}
+        x={40}
+        y={182 + index * 80}
+        width={142}
+        fontSize={12}
+        maxLines={4}
+        normalizeWhitespace
+        breakLongWords
+      />
       <SketchedShape
         shape={{ kind: "path", d: `M190 ${210 + index * 80} H335` }}
         profile={tokens.sketch.shape}

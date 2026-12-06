@@ -1,6 +1,3 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPracticeToWorkSampleTextSlots } from "./getPracticeToWorkSampleTextSlots/getPracticeToWorkSampleTextSlots";
 import { MeasuringLearner } from "./MeasuringLearner";
 import { PracticeFurniture } from "./PracticeFurniture/PracticeFurniture";
 import { PracticeLabels } from "./PracticeLabels";
@@ -15,15 +12,11 @@ export function PracticeToWorkSample({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getPracticeToWorkSampleTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <PracticeFurniture input={input} frame={frame} accent={accent} />
-        <MeasuringLearner input={input} frame={frame} accent={accent} />
-        <PracticeLabels input={input} frame={frame} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <PracticeFurniture input={input} frame={frame} accent={accent} />
+      <MeasuringLearner input={input} frame={frame} accent={accent} />
+      <PracticeLabels input={input} frame={frame} />
+    </g>
   );
 }

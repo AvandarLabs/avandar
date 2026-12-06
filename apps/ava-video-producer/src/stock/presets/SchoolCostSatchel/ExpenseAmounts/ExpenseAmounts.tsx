@@ -1,49 +1,40 @@
-import { SatchelCheckedLabel } from "../SatchelCheckedLabel";
-import { useExpenseAmountsPresentation } from "./useExpenseAmountsPresentation";
+import { SceneText } from "../SceneText";
+import { ExpenseShare } from "./ExpenseShare";
 import type { Input } from "../SchoolCostSatchel.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = {
   expense: Input["expenses"][number];
-  originalIndex: number;
   targetX: number;
+  originalIndex: number;
   total: number;
   accent: string;
   showShares: boolean;
 };
 /** Draws the scene's ExpenseAmounts group with fixed authored geometry. */
 export function ExpenseAmounts(props: Readonly<Props>): ReactNode {
-  const presentation = useExpenseAmountsPresentation(props);
-
   return (
     <>
       <g>
-        <SatchelCheckedLabel slotId={`expenses.${props.originalIndex}.label`} />
-        <SatchelCheckedLabel
-          slotId={`expenses.${props.originalIndex}.amount`}
+        <SceneText
+          fit={{
+            slotId: `expenses.${props.originalIndex}.label`,
+            fieldPath: ["expenses", props.originalIndex, "label"],
+          }}
+          text={props.expense.label}
+          anchor="middle"
+          slot={[props.targetX, 330, 100, 14, 5]}
         />
-        {props.showShares ? (
-          <g>
-            <rect
-              x={props.targetX - 44}
-              y={453}
-              width={88}
-              height={6}
-              fill={presentation.tokens.color.line}
-            />
-            <rect
-              data-share-id={props.expense.id}
-              x={props.targetX - 44}
-              y={453}
-              width={(88 * props.expense.amount) / props.total}
-              height={6}
-              fill={props.accent}
-            />
-            <SatchelCheckedLabel
-              slotId={`expenses.${props.originalIndex}.share`}
-            />
-          </g>
-        ) : undefined}
+        <SceneText
+          fit={{
+            slotId: `expenses.${props.originalIndex}.amount`,
+            fieldPath: ["expenses", props.originalIndex, "amount"],
+          }}
+          text={String(props.expense.amount)}
+          anchor="middle"
+          slot={[props.targetX, 435, 90, 20, 1]}
+        />
+        {props.showShares ? <ExpenseShare {...props} /> : undefined}
       </g>
     </>
   );

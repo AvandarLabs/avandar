@@ -32,6 +32,7 @@ type Props = {
   drawing: {
     record: Readonly<ParentProps>["record"];
     index: number;
+    sourceIndex: number;
     frame: Readonly<ParentProps>["frame"];
     motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
     source: Readonly<ParentProps>["input"]["sourceRows"][number] | undefined;
@@ -48,6 +49,14 @@ type Props = {
 
 /** Renders the refresh record content in authored paint order. */
 export function RefreshRecordContent(options: Readonly<Props>): ReactNode {
+  const container = {
+    left: 50,
+    top: options.y,
+    width: 860,
+    height: 98,
+    radius: options.scales.corner(6),
+    stroke: 0.5,
+  };
   return (
     <g
       data-record-row={options.record.id}
@@ -65,8 +74,8 @@ export function RefreshRecordContent(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         stroke={options.tokens.color.line}
       />
-      <RefreshedSourceLabel {...options.drawing} />
-      <RefreshOutcomeLabel {...options.drawing} />
+      <RefreshedSourceLabel {...options.drawing} container={container} />
+      <RefreshOutcomeLabel {...options.drawing} container={container} />
       <HumanOwnedRecordFields {...options.drawing} />
     </g>
   );

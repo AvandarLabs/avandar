@@ -1,6 +1,5 @@
 import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
@@ -10,21 +9,43 @@ type Props = {
   frame: number;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   group: (readonly PickerValueGroup[])[number];
-  groupIndex: number;
   input: Input;
+  radius: number;
 };
 
-/** Renders the mode-group bay label with checked authored geometry. */
+function _getGroupFit(
+  group: PickerValueGroup,
+  observationIndex: number,
+  radius: number,
+) {
+  return {
+    slotId: `groups.${observationIndex}.label`,
+    fieldPath:
+      group.value === null
+        ? ["labels", "missing"]
+        : ["observations", observationIndex, "value"],
+    container: {
+      left: group.x,
+      top: group.y,
+      width: 174,
+      height: group.height,
+      radius,
+      stroke: 0.5,
+    },
+  };
+}
+
+/** Labels the group value and count inside its frequency bay. */
 export function PickerModeGroupsLabels({
   frame,
   motion,
   group,
-  groupIndex,
   input,
+  radius,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(
-    `calculation.modeGroups.${groupIndex}.label`,
-  );
+  const observationIndex = input.observations.findIndex(({ value }) => {
+    return value === group.value;
+  });
   return (
     <g
       opacity={Motion.ramp({
@@ -35,6 +56,7 @@ export function PickerModeGroupsLabels({
       })}
     >
       <LabelSlots
+        fits={[_getGroupFit(group, observationIndex, radius)]}
         labels={[
           [
             group.value === null ? input.labels.missing : String(group.value),
@@ -45,7 +67,6 @@ export function PickerModeGroupsLabels({
             5,
           ],
         ]}
-        slotContexts={[slot]}
       />
     </g>
   );

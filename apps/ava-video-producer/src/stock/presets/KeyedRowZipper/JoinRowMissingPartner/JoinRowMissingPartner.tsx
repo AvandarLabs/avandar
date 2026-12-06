@@ -7,20 +7,20 @@ import type { ReactNode } from "react";
 type Props = {
   visibility: ReturnType<typeof getJoinRowVisibility>;
   row: Input["leftRows"][number];
-  index: number;
   y: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["y"];
   input: Input;
+  index: number;
   progress: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["progress"];
 };
 
-/** Renders the missing-partner placeholder when a left row has no match. */
+/** Renders the outline with authored geometry. */
 export function JoinRowMissingPartner({
   visibility,
   row,
-  index,
   y,
   input,
   progress,
+  index,
 }: Readonly<Props>): ReactNode {
   return (
     <>

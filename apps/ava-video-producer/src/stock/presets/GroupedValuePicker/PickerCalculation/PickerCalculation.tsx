@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickerGroupsFromInput } from "../getPickerGroupsFromInput";
 import { PickerCalculationResult } from "./PickerCalculationResult";
-import { PickerCountStep } from "./PickerCountStep";
+import { PickerCountSteps } from "./PickerCountSteps";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -18,8 +18,8 @@ export function PickerCalculation({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const groups = getPickerGroupsFromInput(input);
-  const isMode = input.rule === "most-frequent";
+  const groups = getPickerGroupsFromInput(input),
+    isMode = input.rule === "most-frequent";
   return (
     <g data-calculation-rule={input.rule}>
       <PickerCalculationResult
@@ -29,22 +29,7 @@ export function PickerCalculation({
         groups={groups}
         isMode={isMode}
       />
-      {input.rule === "count" && frame >= 94 && frame < 105
-        ? input.observations
-            .filter(({ value }) => {
-              return value !== null;
-            })
-            .map((observation, index) => {
-              return (
-                <PickerCountStep
-                  key={observation.id}
-                  index={index}
-                  frame={frame}
-                  motion={motion}
-                />
-              );
-            })
-        : null}
+      <PickerCountSteps {...{ input, frame, motion }} />
     </g>
   );
 }

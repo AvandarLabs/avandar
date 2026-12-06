@@ -1,28 +1,28 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { JoinHeadings } from "./JoinHeadings";
 import { JoinRow } from "./JoinRow";
+import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./KeyedRowZipper.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  frame: number;
-  accent: string;
+/** Frame, theme and complete validated authored input. */
+export type ParentProps = GraphicProps & {
   input: Input;
 };
 
+type Props = {
+  frame: Readonly<ParentProps>["frame"];
+  accent: Readonly<ParentProps>["accent"];
+  input: Readonly<ParentProps>["input"];
+};
+
 /** Renders the join title and left rows in authored paint order. */
-export function JoinTitleAndLeftRows({
-  frame,
-  accent,
-  input,
-}: Readonly<Props>): ReactNode {
-  const titleSlot = useStockWrappedTextSlot("labels.title");
+export function JoinTitleAndLeftRows(options: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
-        slotContext={titleSlot}
-        text={input.labels.title}
+        fit={{ slotId: "labels.title", fieldPath: ["labels", "title"] }}
+        text={options.input.labels.title}
         x={44}
         y={52}
         width={872}
@@ -31,14 +31,14 @@ export function JoinTitleAndLeftRows({
         breakLongWords
         normalizeWhitespace
       />
-      <JoinHeadings frame={frame} input={input} />
-      {input.leftRows.map((row, index) => {
+      <JoinHeadings frame={options.frame} input={options.input} />
+      {options.input.leftRows.map((row, index) => {
         return (
           <JoinRow
             key={row.key}
-            frame={frame}
-            accent={accent}
-            input={input}
+            frame={options.frame}
+            accent={options.accent}
+            input={options.input}
             row={row}
             index={index}
             side="left"

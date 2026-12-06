@@ -59,15 +59,17 @@ export function RefreshRecord({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const source = input.sourceRows.find(({ id }) => {
-      return id === record.id;
-    }),
-    y = 112 + index * 106;
+  const sourceIndex = input.sourceRows.findIndex(({ id }) => {
+    return id === record.id;
+  });
+  const source = input.sourceRows[sourceIndex];
+  const y = 112 + index * 106;
   const { refresh, isApplied, label, missing, isChanged } =
     _getRefreshRecordRefreshState({ record, frame, motion, source });
   const drawing = {
     record,
     index,
+    sourceIndex,
     frame,
     motion,
     source,
