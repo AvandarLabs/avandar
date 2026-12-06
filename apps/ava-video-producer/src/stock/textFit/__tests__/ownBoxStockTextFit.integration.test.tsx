@@ -1,3 +1,5 @@
+/* oxlint-disable eslint/max-lines --
+   Keep the one-row-per-preset admission table and its assertions together. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
@@ -144,6 +146,24 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "query-column-cache-growth": [],
   "schema-plan-local-execution": [],
   "coordinate-quality-triage": ["changed"],
+  "repeating-blocks-to-table": [],
+  "report-page-bind": [],
+  "referral-consent-withdrawal": [],
+  "referral-return-acknowledgement": [],
+  "resident-budget-ballots": [],
+  "serviceable-panel-swap": [],
+  "shared-jig-preparation": [],
+  "wide-table-to-observations": [],
+  "component-material-return": [],
+  "compute-capacity-consolidation": [
+    "__default",
+    "default",
+    "dense",
+    "changed",
+    "available-several-empty",
+  ],
+  "distance-buffer-envelope": [],
+  "spatial-grid-binning": ["dense", "changed"],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];

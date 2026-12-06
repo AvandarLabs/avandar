@@ -1,20 +1,15 @@
+import { Text } from "../../../graphics-common/Text";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useGridTextSlots } from "../GridTextSlotsContext";
 import { makeGridSceneFromInputAndFrame } from "../makeGridSceneFromInputAndFrame";
-import { GridTokenText } from "./GridTokenText";
 import { SourceGhosts } from "./SourceGhosts";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
 /** Moving count tokens are painted above cell shading and ledger outlines. */
-export function GridTokens({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const slots = useGridTextSlots();
+export function GridTokens(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -36,10 +31,36 @@ export function GridTokens({
               stroke={accent}
               strokeWidth={shapes.stroke(stroke.hairline)}
             />
-            <GridTokenText slots={slots} point={point} />
+            <Text
+              role="data"
+              x={point.x}
+              y={point.y + 4}
+              anchor="middle"
+              fit={_getGridTokenFit(point, shapes.stroke(stroke.hairline))}
+            >
+              {point.index + 1}
+            </Text>
           </g>
         );
       })}
     </g>
   );
+}
+
+function _getGridTokenFit(
+  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number],
+  strokeWidth: number,
+) {
+  return {
+    slotId: `points.${point.index}.token`,
+    fieldPath: ["points", point.index],
+    container: {
+      left: point.x - 8.5,
+      top: point.y - 8.5,
+      width: 17,
+      height: 17,
+      radius: 8.5,
+      stroke: strokeWidth / 2,
+    },
+  };
 }
