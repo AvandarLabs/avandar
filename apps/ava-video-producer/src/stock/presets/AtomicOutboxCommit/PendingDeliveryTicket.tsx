@@ -1,20 +1,14 @@
-import { useContext } from "react";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
-import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PENDING_DELIVERY_MESSAGE } from "./AtomicOutboxCommit.controls";
-import {
-  getCheckedOutboxWrappedSlot,
-  TICKET_CORNER,
-} from "./AtomicOutboxTextGeometry";
+import { OutboxLiteral } from "./OutboxLiteral";
 import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; accent: string };
+/** The ticket's corner before the corner style scales it. */
+const TICKET_CORNER = 5;
 /** A committed matching obligation remains pending for delivery. */
 export function PendingDeliveryTicket({
   input,
@@ -22,13 +16,7 @@ export function PendingDeliveryTicket({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slots = useContext(StockTextSlotsContext);
-  const pendingSlot = getCheckedOutboxWrappedSlot(slots, "ticket.pendingLabel");
-  const afterSlot = useStockRawTextSlot("change.after.ticket");
-  const idSlot =
-    input.showIdentifier && slots
-      ? getStockRawTextSlot(slots, "change.id.ticket")
-      : undefined;
+  const ticket = _getTicketBox(scales.corner(TICKET_CORNER));
   return (
     <g data-durable-ticket={input.change.id} data-ticket-state="pending">
       <StockRect
@@ -41,23 +29,38 @@ export function PendingDeliveryTicket({
         stroke={accent}
       />
       <LabelSlots
+        fits={[{ slotId: "pendingDeliveryMessage", fieldPath: ["change"] }]}
         labels={[[PENDING_DELIVERY_MESSAGE.message, 552, 230, 296, 14, 2]]}
-        slotContexts={[pendingSlot]}
       />
-      <LiteralDataText
+      <OutboxLiteral
+        slotId={"ticket.value"}
+        fieldPath={["change", "after"]}
+        container={ticket}
         x={552}
         y={315}
         value={input.change.after}
-        slotContext={afterSlot}
       />
       {input.showIdentifier ? (
-        <LiteralDataText
+        <OutboxLiteral
+          slotId={"ticket.id"}
+          fieldPath={["change", "id"]}
+          container={ticket}
           x={552}
           y={350}
           value={input.change.id}
-          slotContext={idSlot}
         />
       ) : undefined}
     </g>
   );
+}
+
+function _getTicketBox(radius: number) {
+  return {
+    left: 540,
+    top: 235,
+    width: 320,
+    height: 145,
+    radius,
+    stroke: 0.5,
+  };
 }

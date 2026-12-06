@@ -1,20 +1,22 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useOutboxEnclosure } from "./useOutboxEnclosure";
 import type { ReactNode } from "react";
+
 /** The transaction's outline, split by the boundary between its two stores. */
 export function OutboxEnclosure(): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const enclosure = useOutboxEnclosure();
   return (
     <>
       <StockRect
-        x={70}
-        y={140}
-        width={820}
-        height={360}
-        rx={scales.corner(tokens.corner.cell)}
+        x={enclosure.left}
+        y={enclosure.top}
+        width={enclosure.width}
+        height={enclosure.height}
+        rx={enclosure.radius}
         fill="none"
         stroke={tokens.color.line}
       />
