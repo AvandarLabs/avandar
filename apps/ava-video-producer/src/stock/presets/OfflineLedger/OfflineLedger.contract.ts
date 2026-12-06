@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getOfflineLedgerTextSlots } from "./getOfflineLedgerTextSlots/getOfflineLedgerTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./OfflineLedger.fixtures";
 import {
   metadata,
@@ -12,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./OfflineLedger.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./OfflineLedger.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const offlineLedgerContract = {
+export const offlineLedgerContract: StockContract<Input> = {
   id: "offline-ledger",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -25,10 +23,7 @@ export const offlineLedgerContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getOfflineLedgerTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

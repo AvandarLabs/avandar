@@ -36,11 +36,13 @@ export function HabitatLandBalance({
   if (!input.showLandBalance) {
     return <HabitatLandBalanceAreaUnitLabel input={input} />;
   }
-  const terms = [
-    { label: input.copy.habitat, value: `${habitat} → ${afterHabitat}` },
-    { label: input.copy.otherLand, value: `${other} → ${afterOther}` },
-    { label: input.copy.areaUnit, value: String(input.landBoundaryHa) },
-  ];
+  const terms = _createLandBalanceTerms({
+    input,
+    habitat,
+    afterHabitat,
+    other,
+    afterOther,
+  });
   return (
     <g
       data-land-balance="true"
@@ -53,4 +55,36 @@ export function HabitatLandBalance({
       <HabitatLandBalanceTerms terms={terms} />
     </g>
   );
+}
+
+function _createLandBalanceTerms({
+  input,
+  habitat,
+  afterHabitat,
+  other,
+  afterOther,
+}: Readonly<{
+  input: Input;
+  habitat: number;
+  afterHabitat: number;
+  other: number;
+  afterOther: number;
+}>) {
+  return [
+    {
+      field: "habitat" as const,
+      label: input.copy.habitat,
+      value: `${habitat} → ${afterHabitat}`,
+    },
+    {
+      field: "otherLand" as const,
+      label: input.copy.otherLand,
+      value: `${other} → ${afterOther}`,
+    },
+    {
+      field: "areaUnit" as const,
+      label: input.copy.areaUnit,
+      value: String(input.landBoundaryHa),
+    },
+  ];
 }

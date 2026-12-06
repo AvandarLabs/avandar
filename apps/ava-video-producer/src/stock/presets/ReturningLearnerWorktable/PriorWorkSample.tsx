@@ -1,7 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReturningCheckedLabel } from "./ReturningCheckedLabel";
+import { SceneText } from "./SceneText";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -25,11 +25,9 @@ export function PriorWorkSample({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const x = 280 + index * 50 + offset;
   return (
-    <g
-      data-work-id={work.id}
-      transform={`translate(${280 + index * 50 + offset} 260)`}
-    >
+    <g data-work-id={work.id} transform={`translate(${x} 260)`}>
       <StockRect
         x={-20}
         y={-26}
@@ -48,10 +46,13 @@ export function PriorWorkSample({
           strokeWidth={scales.stroke(tokens.stroke.outline)}
         />
       </g>
-      <ReturningCheckedLabel
+      <SceneText
+        text={String(index + 1)}
+        fieldPath={["priorWork", index]}
         slotId={`priorWork.${index}.sampleNumber`}
-        x={0}
-        y={-34}
+        canvasOffset={{ x, y: 260 }}
+        anchor="middle"
+        slot={[0, -34, 40, 12, 1]}
       />
     </g>
   );

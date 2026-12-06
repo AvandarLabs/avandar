@@ -1,6 +1,5 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { RegistrationGrid } from "./RegistrationGrid";
-import { RegistrationLabels } from "./RegistrationLabels";
-import { useRegistrationTextSlots } from "./useRegistrationTextSlots";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 import type { ReactNode } from "react";
 
@@ -12,25 +11,29 @@ export function RegistrationGrids({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
-  const slots = useRegistrationTextSlots(input);
   return (
     <g>
       {[65, 555].map((x, index) => {
+        const frameField = index ? "target" : "source";
+        const unitField = index ? "targetUnit" : "sourceUnit";
         return (
           <g key={x}>
-            <RegistrationGrid
-              x={x}
-              index={index}
-              frame={frame}
-              textSlots={slots}
-            />
-            <RegistrationLabels
-              slots={slots.filter((slot) => {
-                return (
-                  slot.slotId === `frames.${index ? "target" : "source"}` ||
-                  slot.slotId === `frames.${index ? "target" : "source"}Unit`
-                );
-              })}
+            <RegistrationGrid x={x} index={index} frame={frame} />
+            <LabelSlots
+              fits={[
+                {
+                  slotId: `frames.${frameField}`,
+                  fieldPath: ["frames", frameField],
+                },
+                {
+                  slotId: `frames.${unitField}`,
+                  fieldPath: ["frames", unitField],
+                },
+              ]}
+              labels={[
+                [input.frames[frameField], x, 140, 330, 14, 2],
+                [input.frames[unitField], x, 167, 330, 12, 2],
+              ]}
             />
           </g>
         );

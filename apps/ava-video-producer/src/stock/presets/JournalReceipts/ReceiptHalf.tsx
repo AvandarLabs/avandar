@@ -63,32 +63,36 @@ function _getReceiptTravel({
   };
 }
 
-type ReceiptFrameState = {
-  width: number;
-  height: number;
+type TravelPosition = {
+  progress: number;
+  pocketX: number;
+  index: number;
   receiptX: number;
   receiptY: number;
-  currentX: number;
-  currentY: number;
 };
 
-type GetReceiptFrameStateOptions = {
-  receipt: Input["receipts"][number];
-  index: number;
-  input: Input;
-  frame: number;
-  motion: VideoMotion;
-};
+function _getCanvasOffset({
+  progress,
+  pocketX,
+  index,
+  receiptX,
+  receiptY,
+}: Readonly<TravelPosition>) {
+  return {
+    x: Motion.mix({ t: progress, from: pocketX, to: receiptX }),
+    y: Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY }),
+  };
+}
 
-function _getReceiptFrameState({
+function useReceiptPose({
   receipt,
   index,
   input,
   frame,
-  motion,
-}: Readonly<GetReceiptFrameStateOptions>): ReceiptFrameState | undefined {
+}: Readonly<Omit<Props, "accent">>) {
+  const motion = GraphicThemeHooks.useGraphicMotion();
   const entryIndex = input.entries.findIndex(propEq("id", receipt.entryId));
-  const { receiptX, receiptY } = getJournalGeometryFromFrame({
+  const position = getJournalGeometryFromFrame({
     index: entryIndex,
     frame,
     direction: input.foldDirection,
@@ -99,14 +103,13 @@ function _getReceiptFrameState({
     return undefined;
   }
   const { width, height, pocketX } = _getReceiptSize(input.foldDirection);
-  return {
-    width,
-    height,
-    receiptX,
-    receiptY,
-    currentX: Motion.mix({ t: progress, from: pocketX, to: receiptX }),
-    currentY: Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY }),
-  };
+  const canvasOffset = _getCanvasOffset({
+    progress,
+    pocketX,
+    index,
+    ...position,
+  });
+  return { position, width, height, canvasOffset };
 }
 
 /**
@@ -121,32 +124,29 @@ export function ReceiptHalf({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const state = _getReceiptFrameState({ receipt, index, input, frame, motion });
-  if (!state) {
+  const pose = useReceiptPose({ receipt, index, input, frame });
+  if (!pose) {
     return undefined;
   }
+  const { position, width, height, canvasOffset } = pose;
   return (
     <g
       data-receipt={receipt.entryId}
-      data-target-x={state.receiptX}
-      data-target-y={state.receiptY}
-      transform={`translate(${state.currentX} ${state.currentY})`}
+      data-target-x={position.receiptX}
+      data-target-y={position.receiptY}
+      transform={`translate(${canvasOffset.x} ${canvasOffset.y})`}
     >
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M0 0 h${state.width} v${state.height} h-${state.width} l4 -6 l-4 -6 z`,
+          d: `M0 0 h${width} v${height} h-${width} l4 -6 l-4 -6 z`,
         }}
         profile={tokens.sketch.shape}
         fill={tokens.color.elevated}
         stroke={accent}
       />
       <ReceiptText
-        receiptIndex={index}
-        input={input}
-        accent={accent}
-        width={state.width}
+        {...{ receipt, input, accent, index, width, height, canvasOffset }}
       />
     </g>
   );

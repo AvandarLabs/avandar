@@ -1,6 +1,4 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getLocationUncertaintyBoundaryTextSlots } from "./getLocationUncertaintyBoundaryTextSlots/getLocationUncertaintyBoundaryTextSlots";
 import { controls } from "./LocationUncertaintyBoundary.controls";
 import {
   DEFAULT_INPUT,
@@ -18,7 +16,7 @@ import {
 } from "./LocationUncertaintyBoundary.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const locationUncertaintyBoundaryContract = {
+export const locationUncertaintyBoundaryContract: StockContract<Input> = {
   id: "location-uncertainty-boundary",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -33,8 +31,5 @@ export const locationUncertaintyBoundaryContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getLocationUncertaintyBoundaryTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

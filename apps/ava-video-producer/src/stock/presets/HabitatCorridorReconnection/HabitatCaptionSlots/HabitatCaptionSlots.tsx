@@ -1,16 +1,33 @@
-import { HabitatCheckedLabel } from "../HabitatCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { ReactNode } from "react";
 
-type Props = {
-  slotIds: readonly string[];
+type CaptionLabel = {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  maxLines: number;
+  fieldPath: ReadonlyArray<string | number>;
 };
 
-/** Renders the checked habitat caption labels in authored order. */
-export function HabitatCaptionSlots({ slotIds }: Readonly<Props>): ReactNode {
+type Props = { labels: readonly CaptionLabel[] };
+
+/** Renders the text label with authored geometry. */
+export function HabitatCaptionSlots({ labels }: Readonly<Props>): ReactNode {
   return (
     <>
-      {slotIds.map((slotId) => {
-        return <HabitatCheckedLabel key={slotId} slotId={slotId} />;
+      {labels.map(({ fieldPath, text, x, y, width, maxLines }) => {
+        return (
+          <FitText
+            key={`${x}:${y}`}
+            {...{ text, x, y, width }}
+            fit={{ slotId: fieldPath.join("."), fieldPath }}
+            fontSize={12}
+            maxLines={maxLines}
+            breakLongWords
+            normalizeWhitespace
+          />
+        );
       })}
     </>
   );

@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getHabitatCorridorReconnectionTextSlots } from "./getHabitatCorridorReconnectionTextSlots/getHabitatCorridorReconnectionTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -18,7 +16,7 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const habitatCorridorReconnectionContract = {
+export const habitatCorridorReconnectionContract: StockContract<Input> = {
   id: "habitat-corridor-reconnection",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -33,8 +31,5 @@ export const habitatCorridorReconnectionContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getHabitatCorridorReconnectionTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

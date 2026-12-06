@@ -45,6 +45,7 @@ export function ReadingBook({
         groupIndex={groupIndex}
         frame={frame}
         accent={accent}
+        tableX={tableX}
       />
     </g>
   );
