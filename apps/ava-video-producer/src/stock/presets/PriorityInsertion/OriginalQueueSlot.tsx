@@ -1,5 +1,5 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
-import { PriorityCheckedLabel } from "./PriorityCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./PriorityInsertion.schema";
@@ -21,8 +21,16 @@ type Props = {
 export function OriginalQueueSlot(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <PriorityCheckedLabel
-        slotId={`positions.${options.index}`}
+      <FitText
+        fit={{ slotId: `positions.${options.index}`, fieldPath: ["queue"] }}
+        text={String(options.index + 1)}
+        x={65}
+        y={218 + 58 * options.index}
+        width={30}
+        fontSize={14}
+        maxLines={1}
+        normalizeWhitespace
+        anchor="end"
         color={options.tokens.color.textMuted}
       />
       {options.input.showOriginalPositions &&
