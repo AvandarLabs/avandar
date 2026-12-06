@@ -2,14 +2,14 @@ import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AliquotVolume } from "./AliquotVolume";
 import { TubeId } from "./TubeId";
+import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   tube: Input["parent"];
   x: number;
-  volume: number;
-  volumeRange: readonly [number, number];
+  volume: AnimatedVolume;
   fieldPath: ReadonlyArray<string | number>;
   showIdentity: boolean;
 };
@@ -18,7 +18,6 @@ export function AliquotTubeLabels({
   tube,
   x,
   volume,
-  volumeRange,
   fieldPath,
   showIdentity,
 }: Readonly<Props>): ReactNode {
@@ -28,7 +27,6 @@ export function AliquotTubeLabels({
     <g>
       <AliquotVolume
         value={volume}
-        range={volumeRange}
         {...{ x, y: 310, width: 110, fittedSize: 20, anchor: "middle" }}
         fit={{
           slotId: `volume.${slotPrefix}`,

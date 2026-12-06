@@ -2,12 +2,14 @@ import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-/** Measures and paints the site number inside its roster badge. */
+type Props = { index: number; railY: number; radius: number };
+
+/** Measures and paints the number in the SiteKey roster badge. */
 export function SiteOrdinal({
   index,
   railY,
   radius,
-}: Readonly<{ index: number; railY: number; radius: number }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const data = tokens.text.graphic.data;
   const typography = {

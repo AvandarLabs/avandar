@@ -13,6 +13,7 @@ type Options = {
 
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
+  index: number;
   piece: Options["piece"];
   parentLabel: Options["parentLabel"];
   showEffortValues: Options["showEffortValues"];
@@ -48,6 +49,7 @@ export function useWorkPiecePresentation({
   const labelY = 222 + index * 56;
   const color = index % 2 === 0 ? accent : tokens.color.accentAlt;
   return {
+    index,
     piece,
     parentLabel,
     showEffortValues,

@@ -113,7 +113,6 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "sealed-handoff": [],
   "shared-foundation": ["dense"],
   "uncertainty-unfold": [],
-  "work-decomposition": [],
   "specimen-aliquot-balance": ["minimum", "dense", "changed"],
   "stormwater-storage-spill": [],
   "stratified-spatial-sample": [],

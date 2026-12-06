@@ -28,6 +28,23 @@ type Props = {
   offsetY: number;
 };
 
+/** Brings the canvas into the moving approach's local coordinates. */
+function _getApproachTextBounds(
+  box: StockTextRectangle,
+  stroke: number,
+  offsetY: number,
+): StockTextRectangle {
+  return getIntersectedStockBounds(
+    {
+      x: box.x + stroke,
+      y: box.y + stroke,
+      width: box.width - stroke * 2,
+      height: box.height - stroke * 2,
+    },
+    { ...STOCK_TEXT_CANVAS, y: STOCK_TEXT_CANVAS.y - offsetY },
+  );
+}
+
 /** Renders the approach frame and label in authored paint order. */
 export function ApproachFrameAndLabel(options: Readonly<Props>): ReactNode {
   const { x, scales, tokens, accent, index, frame, approach, showTrait } =
@@ -65,22 +82,5 @@ export function ApproachFrameAndLabel(options: Readonly<Props>): ReactNode {
       />
       <ApproachTrait {...{ frame, approach, index, x, bounds, showTrait }} />
     </>
-  );
-}
-
-/** Brings the canvas into the moving approach's local coordinates. */
-function _getApproachTextBounds(
-  box: StockTextRectangle,
-  stroke: number,
-  offsetY: number,
-): StockTextRectangle {
-  return getIntersectedStockBounds(
-    {
-      x: box.x + stroke,
-      y: box.y + stroke,
-      width: box.width - stroke * 2,
-      height: box.height - stroke * 2,
-    },
-    { ...STOCK_TEXT_CANVAS, y: STOCK_TEXT_CANVAS.y - offsetY },
   );
 }

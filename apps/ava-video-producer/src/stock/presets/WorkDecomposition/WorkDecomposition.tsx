@@ -1,4 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getWorkDecompositionTextSlots } from "./getWorkDecompositionTextSlots/getWorkDecompositionTextSlots";
 import { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
 import { OriginalWorkSlab } from "./OriginalWorkSlab";
 import { WorkCutLinesAndParentLabel } from "./WorkCutLinesAndParentLabel";
@@ -21,42 +23,43 @@ export function WorkDecomposition({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getWorkDecompositionTextSlots({ input, theme });
   const separation = motion.ramp(frame, 86, motion.scale(38));
   const pieces = getWorkPartitionFromInput(input);
-  const total = input.workItems.reduce((sum, item) => {
-    return sum + item.effort;
-  }, 0);
   return (
-    <g opacity={motion.ramp(frame, 12, motion.scale(26))}>
-      <OriginalWorkSlab
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        scales={scales}
-        motion={motion}
-      />
-      <WorkSlabBrackets
-        frame={frame}
-        input={input}
-        accent={accent}
-        tokens={tokens}
-        motion={motion}
-        pieces={pieces}
-      />
-      <WorkCutLinesAndParentLabel
-        frame={frame}
-        input={input}
-        accent={accent}
-        separation={separation}
-        pieces={pieces}
-      />
-      <g opacity={separation}>
-        <WorkGroupingLabel input={input} accent={accent} />
-        <WorkUnitAndEffortLabels input={input} accent={accent} total={total} />
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={motion.ramp(frame, 12, motion.scale(26))}>
+        <OriginalWorkSlab
+          frame={frame}
+          accent={accent}
+          tokens={tokens}
+          scales={scales}
+          motion={motion}
+        />
+        <WorkSlabBrackets
+          frame={frame}
+          input={input}
+          accent={accent}
+          tokens={tokens}
+          motion={motion}
+          pieces={pieces}
+        />
+        <WorkCutLinesAndParentLabel
+          frame={frame}
+          input={input}
+          accent={accent}
+          separation={separation}
+          pieces={pieces}
+        />
+        <g opacity={separation}>
+          <WorkGroupingLabel accent={accent} />
+          <WorkUnitAndEffortLabels input={input} accent={accent} />
+        </g>
       </g>
-    </g>
+    </StockTextSlotsContext.Provider>
   );
 }

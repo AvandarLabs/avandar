@@ -2,10 +2,10 @@ import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./StormwaterStorageSpill.schema";
 import type { ReactNode } from "react";
 
-/** Paints the fixed caption bands that identify the event and decision. */
-export function StormwaterHeader({
-  input,
-}: Readonly<{ input: Input }>): ReactNode {
+type Props = { input: Input };
+
+/** Paints the event and decision captions for StormwaterStorageSpill. */
+export function StormwaterHeader({ input }: Readonly<Props>): ReactNode {
   const labels = [
     [input.boundary.locationLabel, ["boundary", "locationLabel"], 55, 34, 420],
     [input.boundary.periodLabel, ["boundary", "periodLabel"], 500, 34, 405],

@@ -1,12 +1,14 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import type { ReactNode } from "react";
 
-/** Fits the authored stratum name and its derived sampling fraction. */
+type Props = { index: number; fraction: string; name: string };
+
+/** Fits the name and sampling fraction painted by StratumRegion. */
 export function StratumLabels({
   index,
   fraction,
   name,
-}: Readonly<{ index: number; fraction: string; name: string }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const x = 60 + index * 230;
   return (
     <LabelSlots

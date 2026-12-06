@@ -8,7 +8,7 @@ type Props = {
   participant: string;
 };
 
-/** Fits request text inside its moving strip and labels its legend entry. */
+/** Fits the moving strip and legend entry rendered by BookingRequest. */
 export function BookingRequestLabels({
   container,
   index,

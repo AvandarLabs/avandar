@@ -5,11 +5,11 @@ import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitHint } from "../../textFit/textFit.types";
+import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { ReactNode } from "react";
 
 type Props = {
-  value: number;
-  range: readonly [minimum: number, maximum: number];
+  value: AnimatedVolume;
   x: number;
   y: number;
   width: number;
@@ -20,25 +20,19 @@ type Props = {
 
 const MAX_ENVELOPE_TEXTS = 64;
 
-function _getVolumeEnvelopes([minimum, maximum]: Props["range"]): string[][] {
-  const firstTenth = Math.round(minimum * 10);
-  const numStates = Math.round(maximum * 10) - firstTenth + 1;
+function _getVolumeEnvelopes(witnesses: readonly string[]): string[][] {
   return Array.from(
-    { length: Math.ceil(numStates / MAX_ENVELOPE_TEXTS) },
+    { length: Math.ceil(witnesses.length / MAX_ENVELOPE_TEXTS) },
     (_unused, index) => {
       const start = index * MAX_ENVELOPE_TEXTS;
-      const length = Math.min(MAX_ENVELOPE_TEXTS, numStates - start);
-      return Array.from({ length }, (_unusedState, offset) => {
-        return ((firstTenth + start + offset) / 10).toFixed(1);
-      });
+      return witnesses.slice(start, start + MAX_ENVELOPE_TEXTS);
     },
   );
 }
 
-/** Fits each displayed tenth before painting the current animated volume. */
+/** Fits loop witnesses before painting the current animated volume. */
 export function AliquotVolume({
   value,
-  range,
   fit,
   fittedSize,
   ...placement
@@ -51,13 +45,13 @@ export function AliquotVolume({
     fontSize: fittedSize,
     item: "specimen-aliquot-balance",
     tokenPath: "text.graphic.data",
-    text: value.toFixed(1),
+    text: value.text,
     maxLines: 1,
     normalizeWhitespace: true,
     breakLongWords: false,
     hint: fit,
   });
-  const envelopes = _getVolumeEnvelopes(range);
+  const envelopes = _getVolumeEnvelopes(value.witnesses);
   const fitted = envelopes.map((envelopeTexts) => {
     return measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } });
   });

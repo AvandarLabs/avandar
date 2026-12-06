@@ -1,30 +1,34 @@
 import { SeedCaptionGroup } from "../SeedCaptionGroup";
 import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { SeedCaptionWitness } from "../SeedCaption";
 import type { ReactNode } from "react";
 
-/** Supplies the two fitted labels and their horizontal position. */
-export type BalanceRowData = {
+type Props = {
   name: string;
   nameFit: TextFitHint;
+  witnesses: readonly SeedCaptionWitness[];
   x: number;
   quantity: string;
   quantityFit: TextFitHint;
   showQuantities: boolean;
 };
 
-/** Paints the name and optional quantity for one seasonal accounting row. */
-export function SeedBalanceRow(options: Readonly<BalanceRowData>): ReactNode {
-  const { name, nameFit, x, quantity, quantityFit, showQuantities } = options;
+/** Paints a name and optional quantity for SeedBalanceCaptions. */
+export function SeedBalanceRow(options: Readonly<Props>): ReactNode {
+  const { name, nameFit, witnesses, x, quantity, quantityFit, showQuantities } =
+    options;
   return (
     <g>
       <SeedCaptionGroup
-        labels={[[name, x, 450, 200, 14, 4]]}
-        fits={[nameFit]}
+        captions={[
+          { label: [name, x, 450, 200, 14, 4], fit: nameFit, witnesses },
+        ]}
       />
       {showQuantities ? (
         <SeedCaptionGroup
-          labels={[[quantity, x, 535, 200, 14, 3]]}
-          fits={[quantityFit]}
+          captions={[
+            { label: [quantity, x, 535, 200, 14, 3], fit: quantityFit },
+          ]}
         />
       ) : undefined}
     </g>

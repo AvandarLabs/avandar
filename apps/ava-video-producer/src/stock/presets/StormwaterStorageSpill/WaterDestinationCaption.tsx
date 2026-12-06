@@ -9,6 +9,7 @@ type Props = {
   destination: WaterDestination;
   index: number;
   amount: number;
+  field: keyof Input["event"];
 };
 /**
  * The stable key owns both the authored caption and its exact conserved volume.
@@ -18,6 +19,7 @@ export function WaterDestinationCaption({
   destination,
   index,
   amount,
+  field,
 }: Readonly<Props>): ReactNode {
   return (
     <g data-destination={destination}>
@@ -42,7 +44,7 @@ export function WaterDestinationCaption({
         text={`${amount} ${input.copy.unit}`}
         fit={{
           slotId: `destinations.${destination}.amount`,
-          fieldPath: ["event", "incomingM3"],
+          fieldPath: ["event", field],
         }}
         x={55 + index * 220}
         y={492}

@@ -10,11 +10,25 @@ import type { ReactNode } from "react";
 
 type Label = Parameters<typeof LabelSlots>[0]["labels"][number];
 
-/** Measures a seed caption and its legal states before painting. */
+/** An alternate caption with its original authored field. */
+export type SeedCaptionWitness = {
+  text: string;
+  slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+};
+
+type Props = {
+  label: Label;
+  fit: TextFitHint;
+  witnesses?: readonly SeedCaptionWitness[];
+};
+
+/** Fits a caption and its alternate states for SeedCaptionGroup. */
 export function SeedCaption({
   label: [text, x, y, width, fontSize, maxLines],
   fit,
-}: Readonly<{ label: Label; fit: TextFitHint }>): ReactNode {
+  witnesses = [],
+}: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = getWrappedSlotFromHint({
@@ -31,10 +45,15 @@ export function SeedCaption({
     normalizeWhitespace: true,
     hint: fit,
   });
-  const fitted = measureSlotForPaint({
-    collector,
-    slot: { ...slot, envelopeTexts: fit.envelopeTexts },
-  });
+  const fitted = measureSlotForPaint({ collector, slot });
+  // Classic measures the active literal using its authored wrapping rules.
+  if (fitted?.profile !== "classic") {
+    witnesses.forEach((witness) => {
+      if (witness.slotId !== slot.slotId) {
+        measureSlotForPaint({ collector, slot: { ...slot, ...witness } });
+      }
+    });
+  }
   if (!fitted) {
     return null;
   }

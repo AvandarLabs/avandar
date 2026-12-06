@@ -1,4 +1,5 @@
 import { Text } from "../../graphics-common/Text";
+import { STOCK_LOOP_FRAMES } from "../../registry/legacyStockEntry";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -23,12 +24,17 @@ export function SampleTotal({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const countAt = 108 + index * motion.stagger.list;
-  const displayedQuantity = motion.count(
-    frame,
-    countAt,
-    quantity,
-    motion.scale(COUNT_FRAMES),
-  );
+  const duration = motion.scale(COUNT_FRAMES);
+  const getDisplayedQuantity = (pose: number) => {
+    return motion.count(pose, countAt, quantity, duration);
+  };
+  const envelopeTexts = [
+    ...new Set(
+      Array.from({ length: STOCK_LOOP_FRAMES }, (_unused, pose) => {
+        return String(getDisplayedQuantity(pose));
+      }),
+    ),
+  ];
   return (
     <g
       opacity={motion.ramp(frame, countAt, motion.panel, motion.reveal.easing)}
@@ -40,15 +46,10 @@ export function SampleTotal({
         fit={{
           slotId: `counts.${name}`,
           fieldPath: [field],
-          envelopeTexts: Array.from(
-            { length: quantity + 1 },
-            (_unused, count) => {
-              return String(count);
-            },
-          ),
+          envelopeTexts,
         }}
       >
-        {displayedQuantity}
+        {getDisplayedQuantity(frame)}
       </Text>
     </g>
   );

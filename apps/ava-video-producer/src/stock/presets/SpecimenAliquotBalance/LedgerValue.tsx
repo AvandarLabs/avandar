@@ -1,20 +1,20 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { AliquotVolume } from "./AliquotVolume";
+import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 
 /** Supplies the text owner and quantity for one ledger row. */
 export type LedgerRow = {
   field: keyof Input["copy"];
-  value: number;
-  range?: readonly [number, number];
+  value: number | AnimatedVolume;
+  fieldPath: ReadonlyArray<string | number>;
 };
 
-/** Paints a static or animated number in the volume ledger. */
-export function LedgerValue({
-  row,
-  y,
-}: Readonly<{ row: LedgerRow; y: number }>): ReactNode {
+type Props = { row: LedgerRow; y: number };
+
+/** Paints a static or animated number for AliquotLedger. */
+export function LedgerValue({ row, y }: Readonly<Props>): ReactNode {
   const placement = {
     x: 740,
     y,
@@ -24,15 +24,13 @@ export function LedgerValue({
   const fittedSize = 18;
   const fit = {
     slotId: `ledger.${row.field}`,
-    fieldPath:
-      row.field === "parentVolume" ? ["parent", "volume"] : ["aliquots"],
+    fieldPath: row.fieldPath,
   };
-  return row.range ? (
+  return typeof row.value !== "number" ? (
     <AliquotVolume
       {...placement}
       fittedSize={fittedSize}
       value={row.value}
-      range={row.range}
       fit={fit}
     />
   ) : (

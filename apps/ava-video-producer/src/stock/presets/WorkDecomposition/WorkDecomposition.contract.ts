@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getWorkDecompositionTextSlots } from "./getWorkDecompositionTextSlots/getWorkDecompositionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./WorkDecomposition.fixtures";
 import {
   METADATA,
@@ -13,7 +15,7 @@ import {
 } from "./WorkDecomposition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const workDecompositionContract: StockContract<Input> = {
+export const workDecompositionContract = {
   id: "work-decomposition",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +28,10 @@ export const workDecompositionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-  renderTextFit: true,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getWorkDecompositionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

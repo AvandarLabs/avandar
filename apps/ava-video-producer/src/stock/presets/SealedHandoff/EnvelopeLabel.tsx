@@ -7,46 +7,23 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = {
+type CaptionWitness = {
   text: string;
+  slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+};
+
+type Props = CaptionWitness & {
   x: number;
   y: number;
   canvasOffset?: { x: number; y: number };
   bounds?: StockTextRectangle;
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
   fittedSize: 12 | 14;
   width?: number;
-  envelopeTexts?: readonly string[];
+  witnesses?: readonly CaptionWitness[];
   anchor?: "middle";
   color?: string;
 };
-
-/** Measures handoff text at its painted pose, including envelope travel. */
-export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
-  const { x, y, slotId } = props;
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getSlotAtCanvasPose(props, role);
-  const measured = measureSlotForPaint({
-    collector,
-    slot: { ...slot, envelopeTexts: props.envelopeTexts },
-  });
-  if (!measured) {
-    return null;
-  }
-  const paintedSlot = { ...slot, x, y };
-  const color = props.color ?? role.color;
-  return measured.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...measured, slot: paintedSlot }} color={color} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...measured, slot: paintedSlot }}
-      color={color}
-      slotId={slotId}
-    />
-  );
-}
 
 function _getSlotAtCanvasPose(
   props: Readonly<Props>,
@@ -89,4 +66,35 @@ function _getSlotAtCanvasPose(
       },
     },
   });
+}
+
+/** Measures handoff text at its painted pose, including envelope travel. */
+export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
+  const { x, y, slotId, witnesses = [] } = props;
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const slot = _getSlotAtCanvasPose(props, role);
+  const measured = measureSlotForPaint({ collector, slot });
+  // Classic measures the active literal using its authored wrapping rules.
+  if (measured?.profile !== "classic") {
+    witnesses.forEach((witness) => {
+      if (witness.slotId !== slotId) {
+        measureSlotForPaint({ collector, slot: { ...slot, ...witness } });
+      }
+    });
+  }
+  if (!measured) {
+    return null;
+  }
+  const paintedSlot = { ...slot, x, y };
+  const color = props.color ?? role.color;
+  return measured.profile === "classic" ? (
+    <ClassicFitText fitted={{ ...measured, slot: paintedSlot }} color={color} />
+  ) : (
+    <GenericFitText
+      fitted={{ ...measured, slot: paintedSlot }}
+      color={color}
+      slotId={slotId}
+    />
+  );
 }

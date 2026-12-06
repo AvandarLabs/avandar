@@ -4,7 +4,7 @@ import { AliquotEquation } from "./AliquotEquation";
 import { AliquotLedger } from "./AliquotLedger";
 import { AliquotTube } from "./AliquotTube/AliquotTube";
 import { ChildTubes } from "./ChildTubes";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { getAliquotAnimation } from "./getAliquotAnimation";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
@@ -19,50 +19,32 @@ export function SpecimenAliquotBalance({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const fill = (index: number) => {
-    return _getAliquotFill({ frame, index, motion });
-  };
-  const totalTransfer = input.aliquots.reduce((total, { volume }) => {
-    return total + volume;
-  }, 0);
-  const transferred = input.aliquots.reduce((total, aliquot, index) => {
-    return total + aliquot.volume * fill(index);
-  }, 0);
+  const { aliquots, transferred, remainder } = getAliquotAnimation({
+    input,
+    frame,
+    motion,
+  });
   return (
     <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
       <AliquotCaption input={input} />
       <AliquotTube
         tube={input.parent}
         fieldPath={["parent"]}
-        volumeRange={[input.parent.volume - totalTransfer, input.parent.volume]}
         parentId={input.parent.id}
         x={110}
-        volume={input.parent.volume - transferred}
+        volume={remainder}
         showIdentity={input.showLineage}
         accent={accent}
       />
-      <ChildTubes {...{ input, accent, fill }} />
+      <ChildTubes input={input} accent={accent} volumes={aliquots} />
       <AliquotLedger
         input={input}
         transferred={transferred}
-        totalTransfer={totalTransfer}
+        remainder={remainder}
       />
       {input.showEquation && frame >= 108 ? (
         <AliquotEquation input={input} />
       ) : undefined}
     </g>
-  );
-}
-/** How far an aliquot's transfer has run, 0 to 1, staggered by tube. */
-function _getAliquotFill({
-  frame,
-  index,
-  motion,
-}: Readonly<{ frame: number; index: number; motion: VideoMotion }>): number {
-  return motion.ramp(
-    frame,
-    36 + index * motion.scaleStagger(12),
-    motion.scale(24),
-    motion.entrance.easing,
   );
 }
