@@ -9,11 +9,13 @@ type Props = { input: Input };
 /** Every installation names its owning zone, including zero-area objects. */
 export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const palette = INSTALLATION_CATEGORIES.map((key) => {
+    return tokens.color.categorical[key];
+  });
   return (
     <g>
       {input.installations.map((item, index) => {
         const zoneIndex = input.zones.findIndex(propEq("id", item.zoneId));
-        const fieldPath = ["zones", zoneIndex, "label"];
         return (
           <g key={item.id} data-label-owner={item.id}>
             <rect
@@ -22,7 +24,7 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
               y={420}
               width={14}
               height={14}
-              fill={tokens.color.categorical[INSTALLATION_CATEGORIES[index]]}
+              fill={palette[index]}
             />
             <SceneLabel
               text={item.label}
@@ -38,7 +40,7 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
               text={input.zones[zoneIndex].label}
               fit={{
                 slotId: `installations.${index}.zoneLabel`,
-                fieldPath,
+                fieldPath: ["zones", zoneIndex, "label"],
               }}
               x={45 + index * 225}
               y={496}
