@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- The preset table grows one row per conversion. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
@@ -132,6 +133,18 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "query-column-cache-growth": [],
   "schema-plan-local-execution": [],
   "coordinate-quality-triage": ["changed"],
+  "field-conflict-choice": [],
+  "ordered-lock-acquisition": ["minimum", "dense"],
+  "state-preserving-source-refresh": ["dense"],
+  "grouped-value-picker": ["minimum", "dense"],
+  "keyed-row-zipper": [],
+  "practice-to-work-sample": ["dense"],
+  "recipient-confirmed-handover": [],
+  "school-cost-satchel": ["dense"],
+  "queue-relief": [],
+  "retry-backoff": [],
+  "tradeoff-pivot": ["dense"],
+  "pdf-grid-reconstruction": ["dense"],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];

@@ -77,7 +77,7 @@ function _getGenericLiteralLines(
 
 /**
  * Splits a literal cell string into whole-grapheme lines inside the authored
- * 84 px cell interior for `getPdfGridRegionSlots` and `GridLiteralCell`.
+ * 84 px cell interior for `GridLiteralCell`.
  *
  * Classic roles retain their frozen conservative grapheme width check; generic
  * roles measure actual literal runs, markers, post-table underlines, and
