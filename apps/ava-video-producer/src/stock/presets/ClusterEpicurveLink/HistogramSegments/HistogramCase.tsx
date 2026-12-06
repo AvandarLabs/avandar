@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
+import { HistogramOrdinal } from "./HistogramOrdinal";
 import { type CaseProps as Props } from "./HistogramSegmentsShared.types";
 import type { ReactNode } from "react";
 /** One case's numbered segment, lit once its investigation is linked. */
@@ -12,13 +12,20 @@ export function HistogramCase({
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const data = tokens.text.graphic.data;
+  const bounds = {
+    x: histogramX - 15,
+    y: histogramY - 13,
+    width: 30,
+    height: 15,
+  };
   const isLit = isInvestigated && frame >= 36;
-  const fill = isLit ? tokens.color.onAccent : tokens.color.text;
-  const ramp = motion.ramp(frame, 36, motion.scale(48));
-  const fillOpacity = isInvestigated
-    ? Motion.mix({ t: ramp, from: atomic.opacity["45"], to: 1 })
-    : tokens.alpha.dimmed;
+  const fillOpacity = _getFillOpacity({
+    isInvestigated,
+    frame,
+    motion,
+    initial: atomic.opacity["45"],
+    dimmed: tokens.alpha.dimmed,
+  });
   return (
     <g
       data-histogram-case={record.id}
@@ -26,26 +33,42 @@ export function HistogramCase({
       data-unknown-onset={record.onsetBinId === null}
     >
       <rect
-        x={histogramX - 15}
-        y={histogramY - 13}
-        width={30}
-        height={15}
+        {...bounds}
         fill={isLit ? accent : tokens.color.accentAlt}
         fillOpacity={fillOpacity}
       />
-      <ClusterCheckedRawText slotId={`cases.${index}.segment`} fill={fill}>
-        <text
-          x={histogramX}
-          y={histogramY - 1}
-          fontFamily={data.fontFamily}
-          fontWeight={data.fontWeight}
-          fontSize={data.fontSize}
-          fill={fill}
-          textAnchor="middle"
-        >
-          {index + 1}
-        </text>
-      </ClusterCheckedRawText>
+      <HistogramOrdinal
+        index={index}
+        bounds={bounds}
+        x={histogramX}
+        y={histogramY - 1}
+        fill={isLit ? tokens.color.onAccent : tokens.color.text}
+        role={tokens.text.graphic.data}
+      />
     </g>
   );
+}
+
+type FillOpacityOptions = {
+  isInvestigated: boolean;
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  initial: number;
+  dimmed: number;
+};
+
+function _getFillOpacity({
+  isInvestigated,
+  frame,
+  motion,
+  initial,
+  dimmed,
+}: Readonly<FillOpacityOptions>): number {
+  return isInvestigated
+    ? Motion.mix({
+        t: motion.ramp(frame, 36, motion.scale(48)),
+        from: initial,
+        to: 1,
+      })
+    : dimmed;
 }

@@ -7,12 +7,6 @@ import { registerStockPresetAssertions } from "../../../../tests/helpers/registe
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
-import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import {
-  CLASSIC_VIDEO_THEME_SNAPSHOT,
-  VideoThemeSnapshots,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { CarbonPhysicalLabels } from "./CarbonPhysicalLabels";
 import { CarbonStorageAccounting } from "./CarbonStorageAccounting";
 import { carbonStorageAccountingContract } from "./CarbonStorageAccounting.contract";
@@ -25,8 +19,6 @@ import {
   MINIMUM_INPUT,
 } from "./CarbonStorageAccounting.fixtures";
 import { inputSchema, type Input } from "./CarbonStorageAccounting.schema";
-import { getCarbonStorageTextSlots } from "./getCarbonStorageTextSlots/getCarbonStorageTextSlots";
-import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 
 function _render({
   frame,
@@ -279,19 +271,9 @@ test("physical separation starts after the operator cue and accounting follows t
   assert.match(_render({ frame: 120 }), /data-net="9"/);
 });
 
-function _assertCapturedQuantityClearance(
-  input: Input,
-  classicTheme: ResolvedVideoTheme,
-): void {
-  const slots = getCarbonStorageTextSlots({ input, theme: classicTheme });
+function _assertCapturedQuantityClearance(input: Input): void {
   const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-    renderToStaticMarkup(
-      createElement(
-        StockTextSlotsContext.Provider,
-        { value: slots },
-        createElement(CarbonPhysicalLabels, { input }),
-      ),
-    ),
+    renderToStaticMarkup(createElement(CarbonPhysicalLabels, { input })),
   );
   const captured = paint.filter((item) => {
     return (
@@ -320,19 +302,13 @@ function _assertCapturedQuantityClearance(
 }
 
 test("the precise captured quantity and unit sit beside the continuous physical pipe", () => {
-  const classicTheme = makeResolvedVideoThemeFromSource(
-    VideoThemeSnapshots.toSource({
-      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
-      overrideIds: [],
-    }),
-  );
   const denseFixture = carbonStorageAccountingContract.fixtures.find(
     propEq("id", "dense"),
   );
   assert.ok(denseFixture);
   [carbonStorageAccountingContract.defaultInput, denseFixture.input].forEach(
     (input) => {
-      _assertCapturedQuantityClearance(input, classicTheme);
+      _assertCapturedQuantityClearance(input);
     },
   );
 });

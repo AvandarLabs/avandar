@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -15,10 +14,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ClassroomAccessRearrangement.schema";
-import { getClassroomAccessRearrangementTextSlots } from "./getClassroomAccessRearrangementTextSlots/getClassroomAccessRearrangementTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const classroomAccessRearrangementContract = {
+export const classroomAccessRearrangementContract: StockContract<Input> = {
   id: "classroom-access-rearrangement",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -31,10 +29,7 @@ export const classroomAccessRearrangementContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getClassroomAccessRearrangementTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

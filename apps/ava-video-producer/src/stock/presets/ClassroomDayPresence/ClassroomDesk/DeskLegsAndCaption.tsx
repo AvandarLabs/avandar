@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { ClassroomDayPresenceCheckedLabel } from "../ClassroomDayPresenceCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
@@ -23,8 +23,8 @@ type DeskResult = {
 };
 
 type Props = {
-  desk: Readonly<ParentProps>["desk"];
   learnerIndex: number;
+  desk: Readonly<ParentProps>["desk"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
@@ -41,8 +41,19 @@ export function DeskLegsAndCaption(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.inactive}
         fill="none"
       />
-      <ClassroomDayPresenceCheckedLabel
-        slotId={`learners.${options.learnerIndex}.label`}
+      <FitText
+        text={options.desk.label}
+        fit={{
+          slotId: `learners.${options.learnerIndex}.label`,
+          fieldPath: ["learners", options.learnerIndex, "label"],
+        }}
+        x={options.desk.x - 65}
+        y={options.desk.y + 67}
+        width={130}
+        fontSize={12}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
       />
     </>
   );

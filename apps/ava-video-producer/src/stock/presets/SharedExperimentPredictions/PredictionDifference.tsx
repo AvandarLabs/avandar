@@ -1,12 +1,12 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ExperimentCheckedLabel } from "./ExperimentCheckedLabel";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
   index: number;
+  input: Input;
   frame: number;
   difference: number;
   y: number;
@@ -31,7 +31,20 @@ export function PredictionDifference({
         stroke={tokens.color.highlight}
         fill="none"
       />
-      <ExperimentCheckedLabel slotId={`learners.${index}.difference`} />
+      <FitText
+        text={`${difference} ${input.track.unit}`}
+        fit={{
+          slotId: `learners.${index}.difference`,
+          fieldPath: ["observationDistance"],
+        }}
+        x={210}
+        y={y + 30}
+        width={196}
+        fontSize={12}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
+      />
     </g>
   ) : undefined;
 }

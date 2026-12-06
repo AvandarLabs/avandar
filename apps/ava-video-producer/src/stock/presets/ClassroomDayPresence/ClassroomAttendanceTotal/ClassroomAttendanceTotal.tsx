@@ -1,5 +1,6 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { ClassroomAttendanceSymbol } from "../ClassroomAttendanceSymbol/ClassroomAttendanceSymbol";
-import { ClassroomDayPresenceCheckedLabel } from "../ClassroomDayPresenceCheckedLabel";
+import { AttendanceValue } from "./AttendanceValue";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
@@ -33,20 +34,29 @@ export function ClassroomAttendanceTotal({
   itemKey: key,
   index,
   tokens,
+  label,
   value,
   input,
 }: Readonly<Props>): ReactNode {
   return (
     <g key={key}>
       <ClassroomAttendanceSymbol itemKey={key} index={index} tokens={tokens} />
-      <ClassroomDayPresenceCheckedLabel slotId={`labels.${key}`} />
-      <ClassroomDayPresenceCheckedLabel
-        slotId={`totals.${key}`}
-        overrideText={
-          key === "present"
-            ? `${value} / ${input.learners.length}`
-            : String(value)
-        }
+      <FitText
+        text={label}
+        fit={{ slotId: `labels.${key}`, fieldPath: ["labels", key] }}
+        x={54 + index * 232}
+        y={542}
+        width={194}
+        fontSize={12}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
+      />
+      <AttendanceValue
+        state={key}
+        x={54 + index * 232}
+        value={value}
+        input={input}
       />
     </g>
   );
