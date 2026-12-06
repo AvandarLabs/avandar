@@ -1,6 +1,5 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getBufferMapPoint } from "./getBufferMapGeometry";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -19,8 +18,7 @@ export function BufferSourceMarker({
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const hairline = shapes.stroke(stroke.hairline);
-  const center = getBufferMapPoint(location);
-  const origin = getBufferMapPoint(input.origin);
+  const center = { cx: 48 + location.x * 3.6, cy: 190 + location.y * 3.6 };
   const distance = Math.hypot(
     location.x - input.origin.x,
     location.y - input.origin.y,
@@ -31,8 +29,8 @@ export function BufferSourceMarker({
         <SketchedShape
           shape={{
             kind: "line",
-            x1: origin.cx,
-            y1: origin.cy,
+            x1: 48 + input.origin.x * 3.6,
+            y1: 190 + input.origin.y * 3.6,
             x2: center.cx,
             y2: center.cy,
           }}

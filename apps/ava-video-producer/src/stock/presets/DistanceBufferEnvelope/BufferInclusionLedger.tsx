@@ -1,7 +1,5 @@
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { BufferClassificationToken } from "./BufferClassificationToken/BufferClassificationToken";
-import { useBufferTextSlots } from "./BufferTextSlotsContext";
-import { getBufferIncludedLocations } from "./getBufferIncludedLocations";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -9,13 +7,18 @@ type Props = { input: Input; frame: number; accent: string };
 /**
  * The result rail contains qualifying source identities once in source order.
  */
-export function BufferInclusionLedger({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const slots = useBufferTextSlots();
-  const included = getBufferIncludedLocations(input);
+export function BufferInclusionLedger(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
+  const included = input.locations
+    .map((location, index) => {
+      return { location, index };
+    })
+    .filter(({ location }) => {
+      return (
+        Math.hypot(location.x - input.origin.x, location.y - input.origin.y) <=
+        input.radiusUnits
+      );
+    });
   return (
     <g>
       {included.map(({ location, index }, ledgerIndex) => {
@@ -30,9 +33,16 @@ export function BufferInclusionLedger({
               accent={accent}
             />
             {frame >= 129 + index * 2 ? (
-              <GeospatialLabels
-                slots={slots}
-                ids={[`locations.${index}.result`]}
+              <LabelSlots
+                fits={[
+                  {
+                    slotId: `locations.${index}.result`,
+                    fieldPath: ["locations", index, "label"],
+                  },
+                ]}
+                labels={[
+                  [location.label, 720, 282 + ledgerIndex * 48, 200, 12, 3],
+                ]}
               />
             ) : undefined}
           </g>
