@@ -307,18 +307,28 @@ function _getFramesForRow(options: Readonly<RowOptions>): readonly number[] {
   return options.themeId === "classic" ? ALL_FRAMES : POSITION_FRAMES;
 }
 
+/** The fit report for a row. An input whose report throws counts as invalid. */
+function _getReport(options: Readonly<RowOptions>) {
+  const { preset, snapshot, item } = options;
+  const request = { preset, schemaVersion: 1, input: item.input };
+  try {
+    return getStockRequestTextFitReport({
+      request: request as StockRequest,
+      theme: snapshot,
+      revision: "gate",
+      item: preset,
+      overrideIds: [preset],
+    });
+  } catch {
+    return { ok: false, issues: [{ slotId: "input", reason: "invalid-input" }] };
+  }
+}
+
 function _getRow(options: Readonly<RowOptions>): GateRow {
   const { preset, themeId, stressId, snapshot, source, item } = options;
   const isStressed = stressId !== NO_STRESS;
   const themeKey = isStressed ? `${themeId}+${stressId}` : themeId;
-  const request = { preset, schemaVersion: 1, input: item.input };
-  const report = getStockRequestTextFitReport({
-    request: request as StockRequest,
-    theme: snapshot,
-    revision: "gate",
-    item: preset,
-    overrideIds: [preset],
-  });
+  const report = _getReport(options);
   const issues: string[] = report.issues.map(
     (issue: { slotId: string; reason: string }) => {
       return `${issue.slotId.replace(/^stock:[^:]+::/u, "")}|${issue.reason}`;

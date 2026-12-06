@@ -1,26 +1,43 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 
-const BASE_TOTAL_IDS = [
-  "copy.total",
-  "totals.records",
-  "copy.records",
-  "totals.population",
-  "copy.population",
-] as const;
-
-const NORMALIZED_IDS = ["copy.per", "rateBase"] as const;
-
-type Props = { input: Input; slots: readonly TextSlot[] };
+type Props = { input: Input; records: number; population: number };
 /** Overall numerator and denominator remain visible for both partitions. */
-export function GroupingTotals({ input, slots }: Readonly<Props>): ReactNode {
+export function GroupingTotals({
+  input,
+  records,
+  population,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      <CheckedLabels slots={slots} ids={BASE_TOTAL_IDS} />
+      <LabelSlots
+        fits={[
+          { slotId: "copy.total", fieldPath: ["copy", "total"] },
+          { slotId: "totals.records", fieldPath: ["cells"] },
+          { slotId: "copy.records", fieldPath: ["copy", "records"] },
+          { slotId: "totals.population", fieldPath: ["cells"] },
+          { slotId: "copy.population", fieldPath: ["copy", "population"] },
+        ]}
+        labels={[
+          [input.copy.total, 60, 520, 270, 14, 4],
+          [String(records), 360, 510, 260, 18, 1],
+          [input.copy.records, 360, 536, 260, 12, 4],
+          [String(population), 650, 510, 250, 18, 1],
+          [input.copy.population, 650, 536, 250, 12, 4],
+        ]}
+      />
       {input.measure === "normalized" ? (
-        <CheckedLabels slots={slots} ids={NORMALIZED_IDS} />
+        <LabelSlots
+          fits={[
+            { slotId: "copy.per", fieldPath: ["copy", "per"] },
+            { slotId: "rateBase", fieldPath: ["rateBase"] },
+          ]}
+          labels={[
+            [input.copy.per, 520, 90, 280, 12, 3],
+            [String(input.rateBase), 830, 90, 70, 16, 1],
+          ]}
+        />
       ) : undefined}
     </g>
   );

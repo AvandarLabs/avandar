@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ActorAttributionSplit.fixtures";
 import {
   METADATA,
@@ -12,20 +11,16 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ActorAttributionSplit.schema";
-import { getAttributionTextSlots } from "./getAttributionTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const actorAttributionSplitContract = {
+export const actorAttributionSplitContract: StockContract<Input> = {
   id: "actor-attribution-split",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getAttributionTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -34,4 +29,4 @@ export const actorAttributionSplitContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

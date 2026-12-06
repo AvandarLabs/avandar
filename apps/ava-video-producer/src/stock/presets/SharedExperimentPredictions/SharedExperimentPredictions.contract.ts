@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSharedExperimentPredictionsTextSlots } from "./getSharedExperimentPredictionsTextSlots/getSharedExperimentPredictionsTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -18,7 +16,7 @@ import {
 } from "./SharedExperimentPredictions.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const sharedExperimentPredictionsContract = {
+export const sharedExperimentPredictionsContract: StockContract<Input> = {
   id: "shared-experiment-predictions",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -31,10 +29,7 @@ export const sharedExperimentPredictionsContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSharedExperimentPredictionsTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

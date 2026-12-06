@@ -9,6 +9,7 @@ import {
   getRenderedTextFitReport,
 } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 import {
+  assertCanvasOverflow,
   assertPublishedIssue,
   createGraphicTextPatch,
   createLargeTypePatch,
@@ -18,7 +19,6 @@ import {
   getClassicWidthChecks,
   getSourceWithThemePatch,
 } from "./ownBoxStockTextFitTestHelpers";
-import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type {
   StockPresetId,
   StockRequest,
@@ -64,6 +64,19 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "stagger-cards": [],
   "status-cycle": [],
   "word-reveal": [],
+  "boundary-regrouping-effect": [],
+  "bounded-location-displacement": [],
+  "carbon-storage-accounting": [],
+  "catchment-union-gaps": ["dense"],
+  "chosen-service-access": [],
+  "classroom-day-presence": ["dense", "horseshoe-dense", "hidden-impressions"],
+  "cluster-epicurve-link": [],
+  "cold-chain-custody": ["dense"],
+  "classroom-access-rearrangement": ["dense"],
+  "household-market-choice": [],
+  "school-lunch-tray-composition": ["dense"],
+  "shared-experiment-predictions": ["dense"],
+  "actor-attribution-split": [],
 };
 Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
@@ -145,7 +158,7 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
   const parcels = input.parcels.map((parcel, index) => {
     return index === 0 ? { ...parcel, label: "W".repeat(26) } : parcel;
   });
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, parcels } },
     "parcels.0.label",
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
@@ -154,7 +167,7 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, scenarioCaption: "W".repeat(54) } },
     "scenarioCaption",
     createGraphicTextPatch({ data: { lineHeight: 3, letterSpacing: 0.6 } }),
@@ -164,48 +177,12 @@ test("Community Coordination rejects canvas overflow in the scenario caption", (
 test("Decision Fork rejects canvas overflow in the selection label", () => {
   const preset = "decision-fork";
   const input = stockContracts[preset].defaultInput;
-  _assertCanvasOverflow(
+  assertCanvasOverflow(
     { preset, input: { ...input, scenarioLabel: "A", selectionLabel: "g" } },
     "selectionLabel",
     createGraphicTextPatch({ secondary: { size: "220px" } }),
   );
 });
-
-function _assertCanvasOverflow(
-  request: StockRequest,
-  field: string,
-  patch: VideoThemePatch,
-): void {
-  const frame = 150;
-  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
-  const report = getRenderedTextFitReport({
-    request,
-    outerSource,
-    frames: [frame],
-  });
-  assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some(({ slotId, fieldPath, reason }) => {
-      return (
-        slotId === field &&
-        fieldPath.join(".") === field &&
-        reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(
-    () => {
-      return drawStock(request, outerSource, frame);
-    },
-    (error) => {
-      return (
-        error instanceof Error &&
-        error.message.includes(`/${field}: height-overflow`)
-      );
-    },
-  );
-}
 
 test("Classic network details retain the original 170-unit width gate", () => {
   const preset = "network-graph";
@@ -264,7 +241,6 @@ test("Classic chart and network width gates keep their authored Arial references
     );
   });
 });
-
 const STRESSED_CLASSIC_PRESETS = [
   "metric-counter",
   "network-graph",

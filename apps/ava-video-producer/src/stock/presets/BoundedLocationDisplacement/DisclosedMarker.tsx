@@ -1,5 +1,4 @@
 import { Text } from "../../graphics-common/Text";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
@@ -19,7 +18,6 @@ export function DisclosedMarker({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slot = useStockRawTextSlot(`locations.${index}.publicIndex`);
   const center = {
     cx: 500 + (location.x + location.offsetX) * 3.8,
     cy: 180 + (location.y + location.offsetY) * 2.2,
@@ -39,7 +37,18 @@ export function DisclosedMarker({
         role="data"
         fill={tokens.color.ground}
         anchor="middle"
-        slotContext={slot}
+        fit={{
+          slotId: `locations.${index}.publicIndex`,
+          fieldPath: ["locations", index],
+          container: {
+            left: center.cx - 8,
+            top: center.cy - 8,
+            width: 16,
+            height: 16,
+            radius: 8,
+            stroke: 0,
+          },
+        }}
       >
         {index + 1}
       </Text>

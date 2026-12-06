@@ -3,7 +3,6 @@ import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ApproachTrace } from "../ApproachTrace";
-import { ClassroomBoardText } from "../ClassroomBoardText";
 import { ClassroomDesks } from "../ClassroomDesks";
 import { ClassroomTable } from "../ClassroomTable";
 import { ClassroomBoard } from "./ClassroomBoard";
@@ -50,11 +49,12 @@ export function ClassroomFurniture({
       <ClassroomDesks progress={progress} />
       <ClassroomTable hasTable={hasTable} progress={progress} accent={accent} />
       <ClassroomBoard
+        input={input}
+        frame={frame}
         hasBoard={hasBoard}
         progress={hasBoard ? progress : 0}
         accent={accent}
       />
-      <ClassroomBoardText input={input} frame={frame} hasBoard={hasBoard} />
       <ApproachTrace input={input} progress={progress} accent={accent} />
     </g>
   );
