@@ -20,6 +20,30 @@ type Props = {
   width: number;
 };
 
+function _getRecordOrdinalFit(
+  rowIndex: number,
+  viewIndex: number,
+  panel: TextFitContainer,
+) {
+  return {
+    slotId: `views.${viewIndex}.records.${rowIndex}.index`,
+    fieldPath: ["records", rowIndex],
+    container: panel,
+  };
+}
+
+function _getRecordValueFit(
+  rowIndex: number,
+  viewIndex: number,
+  panel: TextFitContainer,
+) {
+  return {
+    slotId: `views.${viewIndex}.records.${rowIndex}.value`,
+    fieldPath: ["records", rowIndex, "value"],
+    container: panel,
+  };
+}
+
 /** Renders the source record with authored geometry. */
 export function SubscriptionSourceValue(props: Readonly<Props>): ReactNode {
   const { record, excluded, opacity, x, y, accent, tokens } = props;
@@ -65,28 +89,4 @@ export function SubscriptionSourceValue(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getRecordOrdinalFit(
-  rowIndex: number,
-  viewIndex: number,
-  panel: TextFitContainer,
-) {
-  return {
-    slotId: `views.${viewIndex}.records.${rowIndex}.index`,
-    fieldPath: ["records", rowIndex],
-    container: panel,
-  };
-}
-
-function _getRecordValueFit(
-  rowIndex: number,
-  viewIndex: number,
-  panel: TextFitContainer,
-) {
-  return {
-    slotId: `views.${viewIndex}.records.${rowIndex}.value`,
-    fieldPath: ["records", rowIndex, "value"],
-    container: panel,
-  };
 }

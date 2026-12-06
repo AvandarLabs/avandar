@@ -1,4 +1,5 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheLiteral } from "../CacheLiteral";
 import { type Props as CacheStoredEntrySharedProps } from "./CacheStoredEntryShared.types";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
@@ -14,10 +15,11 @@ export function StoredEntryLabel({
   accent,
   shelf,
 }: Readonly<Props>): ReactNode {
+  const { box } = GraphicThemeHooks.useGraphicTokens().sketch;
   return (
     <>
       <CacheLiteral
-        slotId={"stored.key"}
+        slotId="request.key.stored"
         fieldPath={["request", "key"]}
         container={shelf}
         value={input.request.key}
@@ -30,6 +32,7 @@ export function StoredEntryLabel({
           slotId: "stored.resultLabel",
           fieldPath: ["result", "label"],
           container: shelf,
+          unsupportedGeometry: box.roughness ? "rough-box" : undefined,
         }}
         text={input.result.label}
         x={430}

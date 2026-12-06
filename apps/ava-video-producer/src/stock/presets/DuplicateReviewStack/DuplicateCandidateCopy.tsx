@@ -14,6 +14,37 @@ type Props = {
   index: number;
   radius: number;
 };
+
+function _getCandidateCard(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  return {
+    left,
+    top,
+    width,
+    height,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getCandidateLabelFit(
+  groupIndex: number,
+  index: number,
+  card: ReturnType<typeof _getCandidateCard>,
+  roughness: number,
+) {
+  return {
+    slotId: `groups.${groupIndex}.records.${index}.label`,
+    fieldPath: ["groups", groupIndex, "records", index, "label"],
+    container: card,
+    unsupportedGeometry: roughness ? ("rough-box" as const) : undefined,
+  };
+}
 /** Candidate text keeps its fixed slots while the owning card moves. */
 export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
   const { input, record, layout, accent, groupIndex, index, radius } = props;
@@ -23,7 +54,12 @@ export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
-        fit={_getCandidateLabelFit(groupIndex, index, card)}
+        fit={_getCandidateLabelFit(
+          groupIndex,
+          index,
+          card,
+          tokens.sketch.box.roughness,
+        )}
         text={record.label}
         x={x + 4}
         y={y + 18}
@@ -54,33 +90,4 @@ export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getCandidateCard(
-  left: number,
-  top: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  return {
-    left,
-    top,
-    width,
-    height,
-    radius,
-    stroke: 0.5,
-  };
-}
-
-function _getCandidateLabelFit(
-  groupIndex: number,
-  index: number,
-  card: ReturnType<typeof _getCandidateCard>,
-) {
-  return {
-    slotId: `groups.${groupIndex}.records.${index}.label`,
-    fieldPath: ["groups", groupIndex, "records", index, "label"],
-    container: card,
-  };
 }

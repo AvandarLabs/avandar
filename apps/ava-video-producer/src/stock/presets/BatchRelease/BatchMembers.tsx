@@ -1,6 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatchMember } from "./BatchMember/BatchMember";
+import { BatchTitle } from "./BatchTitle";
 import type { Input } from "./BatchRelease.schema";
 import type { ReactNode } from "react";
 
@@ -20,20 +19,11 @@ type Props = {
 export function BatchMembers(props: Readonly<Props>): ReactNode {
   const { batchIndex, batch, input, frame, accent, layout } = props;
   const { x, y, start, completeAt } = layout;
-  const titleFit = useBatchTitleFit(batchIndex, x, y);
   return (
     <g>
-      <FitText
-        fit={titleFit}
-        text={batch.label}
-        x={x + 15}
-        y={y + 22}
-        width={330}
-        fontSize={14}
-        maxLines={2}
-        normalizeWhitespace
-        breakLongWords
-        color={accent}
+      <BatchTitle
+        title={batch.label}
+        {...{ batchIndex, x, y, completeAt, frame, accent }}
       />
       {batch.items.map((item, itemIndex) => {
         return (
@@ -56,21 +46,4 @@ export function BatchMembers(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function useBatchTitleFit(batchIndex: number, x: number, y: number) {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return {
-    slotId: `batches.${batchIndex}.label`,
-    fieldPath: ["batches", batchIndex, "label"],
-    container: {
-      left: x,
-      top: y,
-      width: 360,
-      height: 130,
-      radius: scales.corner(tokens.corner.card),
-      stroke: 0,
-    },
-  };
 }

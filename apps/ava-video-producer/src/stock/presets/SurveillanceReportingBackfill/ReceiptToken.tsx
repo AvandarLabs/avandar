@@ -33,7 +33,10 @@ export function ReceiptToken({ record, accent }: Readonly<Props>): ReactNode {
         fits={[
           {
             slotId: `tokens.${recordIndex}.key`,
-            fieldPath: ["records", recordIndex],
+            fieldPath: ["records", recordIndex, "id"],
+            unsupportedGeometry: tokens.sketch.box.roughness
+              ? "rough-box"
+              : undefined,
             container: {
               left: token.x,
               top: token.y,

@@ -15,6 +15,45 @@ type Props = {
   requestedIndex?: number;
   isSeated?: boolean;
 };
+
+function _getResourceTabBox(left: number, top: number, radius: number) {
+  return {
+    left,
+    top,
+    width: 78,
+    height: 132,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getResourceBadgeFit(
+  collection: "existingResources" | "requestedResources",
+  resourceIndex: number,
+  container: ReturnType<typeof _getResourceTabBox>,
+) {
+  return [
+    {
+      slotId: `${collection}.${resourceIndex}.index`,
+      fieldPath: [collection, resourceIndex],
+      container,
+    },
+  ];
+}
+
+function _getResourceNameFit(
+  collection: "existingResources" | "requestedResources",
+  resourceIndex: number,
+  container: ReturnType<typeof _getResourceTabBox>,
+) {
+  return [
+    {
+      slotId: `${collection}.${resourceIndex}.label`,
+      fieldPath: [collection, resourceIndex, "label"],
+      container,
+    },
+  ];
+}
 /** Stable resource badge and optional full name within its physical tab. */
 export function ResourceTab(props: Readonly<Props>): ReactNode {
   const { resource, x, y, index, accent, showLabel, requestedIndex } = props;
@@ -58,43 +97,4 @@ export function ResourceTab(props: Readonly<Props>): ReactNode {
       ) : null}
     </g>
   );
-}
-
-function _getResourceTabBox(left: number, top: number, radius: number) {
-  return {
-    left,
-    top,
-    width: 78,
-    height: 132,
-    radius,
-    stroke: 0.5,
-  };
-}
-
-function _getResourceBadgeFit(
-  collection: "existingResources" | "requestedResources",
-  resourceIndex: number,
-  container: ReturnType<typeof _getResourceTabBox>,
-) {
-  return [
-    {
-      slotId: `${collection}.${resourceIndex}.index`,
-      fieldPath: [collection, resourceIndex],
-      container,
-    },
-  ];
-}
-
-function _getResourceNameFit(
-  collection: "existingResources" | "requestedResources",
-  resourceIndex: number,
-  container: ReturnType<typeof _getResourceTabBox>,
-) {
-  return [
-    {
-      slotId: `${collection}.${resourceIndex}.label`,
-      fieldPath: [collection, resourceIndex, "label"],
-      container,
-    },
-  ];
 }

@@ -63,6 +63,37 @@ function _getSubscriptionTotalsLabels(
   ];
 }
 
+function useSubscriptionPanel(left: number, width: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    left,
+    top: 140,
+    width,
+    height: 456,
+    radius: scales.corner(tokens.corner.card),
+    stroke: 0.5,
+  };
+}
+
+function _getSubscriptionTotalsFit(
+  viewIndex: number,
+  panel: ReturnType<typeof useSubscriptionPanel>,
+) {
+  return [
+    {
+      slotId: `views.${viewIndex}.valueTotal`,
+      fieldPath: ["metric", "valueUnit"],
+      container: panel,
+    },
+    {
+      slotId: `views.${viewIndex}.countTotal`,
+      fieldPath: ["metric", "countUnit"],
+      container: panel,
+    },
+  ];
+}
+
 /** Renders the subscription records in authored paint order. */
 export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
   const panel = useSubscriptionPanel(options.x, options.width);
@@ -104,35 +135,4 @@ export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
       />
     </>
   );
-}
-
-function useSubscriptionPanel(left: number, width: number) {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return {
-    left,
-    top: 140,
-    width,
-    height: 456,
-    radius: scales.corner(tokens.corner.card),
-    stroke: 0.5,
-  };
-}
-
-function _getSubscriptionTotalsFit(
-  viewIndex: number,
-  panel: ReturnType<typeof useSubscriptionPanel>,
-) {
-  return [
-    {
-      slotId: `views.${viewIndex}.valueTotal`,
-      fieldPath: ["metric", "valueUnit"],
-      container: panel,
-    },
-    {
-      slotId: `views.${viewIndex}.countTotal`,
-      fieldPath: ["metric", "countUnit"],
-      container: panel,
-    },
-  ];
 }

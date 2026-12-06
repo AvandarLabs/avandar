@@ -7,6 +7,17 @@ import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; accent: string };
+
+function _getRequesterPanel(radius: number) {
+  return {
+    left: 40,
+    top: 185,
+    width: 300,
+    height: 160,
+    radius,
+    stroke: 0.5,
+  };
+}
 /** A requester keeps the same literal key across both lookups. */
 export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -15,11 +26,11 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
   return (
     <g>
       <StockRect
-        x={40}
-        y={185}
-        width={300}
-        height={160}
-        rx={scales.corner(PANEL_CORNER)}
+        x={requester.left}
+        y={requester.top}
+        width={requester.width}
+        height={requester.height}
+        rx={requester.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
@@ -28,6 +39,9 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
           slotId: "systemLabels.requester",
           fieldPath: ["systemLabels", "requester"],
           container: requester,
+          unsupportedGeometry: tokens.sketch.box.roughness
+            ? "rough-box"
+            : undefined,
         }}
         text={input.systemLabels.requester}
         x={60}
@@ -49,15 +63,4 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getRequesterPanel(radius: number) {
-  return {
-    left: 40,
-    top: 185,
-    width: 300,
-    height: 160,
-    radius,
-    stroke: 0.5,
-  };
 }

@@ -11,6 +11,46 @@ type Props = {
   accent: string;
   id: string;
 };
+
+function useDraftCard(left: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    left,
+    top: 220,
+    width: 300,
+    height: 100,
+    radius: scales.corner(tokens.corner.cell),
+    stroke: 0.5,
+    unsupportedGeometry: tokens.sketch.box.roughness
+      ? ("rough-box" as const)
+      : undefined,
+  };
+}
+
+function _getDraftFit(
+  roundIndex: number,
+  card: ReturnType<typeof useDraftCard>,
+) {
+  return {
+    slotId: `rounds.${roundIndex}.draft`,
+    fieldPath: ["rounds", roundIndex, "draft"],
+    container: card,
+    unsupportedGeometry: card.unsupportedGeometry,
+  };
+}
+
+function _getRevisedFit(
+  roundIndex: number,
+  card: ReturnType<typeof useDraftCard>,
+) {
+  return {
+    slotId: `rounds.${roundIndex}.revised`,
+    fieldPath: ["rounds", roundIndex, "revised"],
+    container: card,
+    unsupportedGeometry: card.unsupportedGeometry,
+  };
+}
 /** One draft wipes into its supplied revision while retaining its note. */
 export function FeedbackDraft({
   state,
@@ -18,9 +58,8 @@ export function FeedbackDraft({
   id,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { x, round, revision, roundIndex } = state;
-  const card = _getDraftCard(x, scales.corner(tokens.corner.cell));
+  const card = useDraftCard(x);
   const clipId = `feedback-${encodeURIComponent(id)}`;
   return (
     <g>
@@ -54,37 +93,4 @@ export function FeedbackDraft({
       </g>
     </g>
   );
-}
-
-function _getDraftCard(left: number, radius: number) {
-  return {
-    left,
-    top: 220,
-    width: 300,
-    height: 100,
-    radius,
-    stroke: 0.5,
-  };
-}
-
-function _getDraftFit(
-  roundIndex: number,
-  card: ReturnType<typeof _getDraftCard>,
-) {
-  return {
-    slotId: `rounds.${roundIndex}.draft`,
-    fieldPath: ["rounds", roundIndex, "draft"],
-    container: card,
-  };
-}
-
-function _getRevisedFit(
-  roundIndex: number,
-  card: ReturnType<typeof _getDraftCard>,
-) {
-  return {
-    slotId: `rounds.${roundIndex}.revised`,
-    fieldPath: ["rounds", roundIndex, "revised"],
-    container: card,
-  };
 }

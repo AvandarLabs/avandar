@@ -70,6 +70,45 @@ function _getSpineRowAttachment({
   return { value, y, attachment, x };
 }
 
+function _getSpineRowCard(left: number, top: number, radius: number) {
+  return {
+    left,
+    top,
+    width: 440,
+    height: 84,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getSpineRowLabelFit(
+  index: number,
+  card: ReturnType<typeof _getSpineRowCard>,
+) {
+  return [
+    {
+      slotId: `entities.${index}.label`,
+      fieldPath: ["entities", index, "label"],
+      container: card,
+    },
+  ];
+}
+
+function _getSpineEntityId(
+  value: string,
+  index: number,
+  card: ReturnType<typeof _getSpineRowCard>,
+) {
+  return {
+    value,
+    slotId: `entities.${index}.id`,
+    fieldPath: ["entities", index, "id"],
+    container: card,
+    x: card.left + 15,
+    y: card.top + 75,
+  };
+}
+
 /** One spine row receives a nullable aggregate without changing membership. */
 export function EntitySpineRow(props: Readonly<Props>): ReactNode {
   const { input, entity, index, frame, accent } = props;
@@ -111,43 +150,4 @@ export function EntitySpineRow(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getSpineRowCard(left: number, top: number, radius: number) {
-  return {
-    left,
-    top,
-    width: 440,
-    height: 84,
-    radius,
-    stroke: 0.5,
-  };
-}
-
-function _getSpineRowLabelFit(
-  index: number,
-  card: ReturnType<typeof _getSpineRowCard>,
-) {
-  return [
-    {
-      slotId: `entities.${index}.label`,
-      fieldPath: ["entities", index, "label"],
-      container: card,
-    },
-  ];
-}
-
-function _getSpineEntityId(
-  value: string,
-  index: number,
-  card: ReturnType<typeof _getSpineRowCard>,
-) {
-  return {
-    value,
-    slotId: `entities.${index}.id`,
-    fieldPath: ["entities", index, "id"],
-    container: card,
-    x: card.left + 15,
-    y: card.top + 75,
-  };
 }

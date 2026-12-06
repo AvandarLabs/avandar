@@ -10,11 +10,11 @@ type Props = {
 };
 
 /** Renders the reunion scenario caption in authored paint order. */
-export function ReunionScenarioCaption(options: Readonly<Props>): ReactNode {
+export function ReunionScenarioCaption({ input }: Readonly<Props>): ReactNode {
   return (
     <FitText
       fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
-      text={options.input.scenarioCaption}
+      text={input.scenarioCaption}
       x={50}
       y={570}
       width={860}

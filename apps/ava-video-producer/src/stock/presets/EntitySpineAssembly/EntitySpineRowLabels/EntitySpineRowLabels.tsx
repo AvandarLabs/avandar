@@ -19,6 +19,52 @@ type Props = {
   card: TextFitContainer;
 };
 
+function useRowLabelMeasure({
+  value,
+  attachment,
+  input,
+  y,
+  index,
+  card,
+}: Readonly<Omit<Props, "frame">>) {
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const isMissing = value === null;
+  const xOffset = isMissing
+    ? Motion.mix({ t: attachment, from: 30, to: 0 })
+    : 0;
+  const text = isMissing ? input.field.missingLabel : String(value);
+  const label = {
+    text,
+    x: 690,
+    y: y + 18,
+    width: 195,
+    fontSize: 14,
+    maxLines: 4,
+  } as const;
+  const slotId = `entities.${index}.value`;
+  // Classic keeps its wrapping and canvas admission as the value slides.
+  // Curated ink must clear the live card at the translated paint position.
+  const container =
+    VIDEO_FONT_REGISTRY[role.fontId].source === "curated" ? card : undefined;
+  const slot = getWrappedSlotFromHint({
+    ...label,
+    x: label.x + xOffset,
+    item: "entity-spine-assembly",
+    tokenPath: "text.graphic.data",
+    role,
+    normalizeWhitespace: true,
+    breakLongWords: true,
+    hint: {
+      slotId,
+      fieldPath: isMissing ? ["field", "missingLabel"] : ["observations"],
+      container,
+    },
+  });
+  const measured = measureSlotForPaint({ collector, slot });
+  return { label, xOffset, slotId, measured };
+}
+
 /** Renders the labels with authored geometry. */
 export function EntitySpineRowLabels({
   value,
@@ -59,49 +105,4 @@ export function EntitySpineRowLabels({
       ) : null}
     </g>
   );
-}
-
-function useRowLabelMeasure({
-  value,
-  attachment,
-  input,
-  y,
-  index,
-  card,
-}: Readonly<Omit<Props, "frame">>) {
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const isMissing = value === null;
-  const xOffset = isMissing
-    ? Motion.mix({ t: attachment, from: 30, to: 0 })
-    : 0;
-  const text = isMissing ? input.field.missingLabel : String(value);
-  const label = {
-    text,
-    x: 690,
-    y: y + 18,
-    width: 195,
-    fontSize: 14,
-    maxLines: 4,
-  } as const;
-  const slotId = `entities.${index}.value`;
-  // Classic preserves its authored wrapping budget and the canvas check.
-  const container =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated" ? card : undefined;
-  const slot = getWrappedSlotFromHint({
-    ...label,
-    x: label.x + xOffset,
-    item: "entity-spine-assembly",
-    tokenPath: "text.graphic.data",
-    role,
-    normalizeWhitespace: true,
-    breakLongWords: true,
-    hint: {
-      slotId,
-      fieldPath: isMissing ? ["field", "missingLabel"] : ["observations"],
-      container,
-    },
-  });
-  const measured = measureSlotForPaint({ collector, slot });
-  return { label, xOffset, slotId, measured };
 }

@@ -23,31 +23,49 @@ const BACKFILL_CAPTION_FITS = [
 ];
 /** Explicit authored scene props. */
 export type Props = GraphicProps & { input: Input };
+
+function _getRecordFits(index: number) {
+  return [
+    { slotId: `records.${index}.index`, fieldPath: ["records", index] },
+    {
+      slotId: `records.${index}.label`,
+      fieldPath: ["records", index, "label"],
+    },
+  ];
+}
+
+function _getCaptionLabels(
+  input: Input,
+  earlier: number,
+): Parameters<typeof LabelSlots>[0]["labels"] {
+  return [
+    [input.copy.context, 60, 30, 840, 16, 2],
+    [input.copy.earlier, 60, 68, 400, 14, 3],
+    [input.copy.revised, 500, 68, 400, 14, 3],
+    [input.snapshots[0].label, 60, 127, 400, 14, 3],
+    [input.snapshots[1].label, 500, 127, 400, 14, 3],
+    [String(earlier), 60, 190, 100, 18, 1],
+    [String(input.records.length), 500, 190, 100, 18, 1],
+    [input.copy.newReports, 60, 225, 560, 12, 2],
+    [input.copy.axis, 60, 575, 560, 12, 2],
+    [input.copy.unit, 670, 548, 230, 12, 4],
+  ];
+}
 /**
  * SurveillanceReportingBackfill renders the supplied quantities and explicit
  * timeline.
  */
-export function SurveillanceReportingBackfill(
-  props: Readonly<Props>,
-): ReactNode {
-  const { frame, input, accent } = props;
+export function SurveillanceReportingBackfill({
+  frame,
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
   const earlier = input.records.filter(propEq("firstSnapshot", 0)).length;
   return (
     <g data-earlier-total={earlier} data-revised-total={input.records.length}>
       <LabelSlots
         fits={BACKFILL_CAPTION_FITS}
-        labels={[
-          [input.copy.context, 60, 30, 840, 16, 2],
-          [input.copy.earlier, 60, 68, 400, 14, 3],
-          [input.copy.revised, 500, 68, 400, 14, 3],
-          [input.snapshots[0].label, 60, 127, 400, 14, 3],
-          [input.snapshots[1].label, 500, 127, 400, 14, 3],
-          [String(earlier), 60, 190, 100, 18, 1],
-          [String(input.records.length), 500, 190, 100, 18, 1],
-          [input.copy.newReports, 60, 225, 560, 12, 2],
-          [input.copy.axis, 60, 575, 560, 12, 2],
-          [input.copy.unit, 670, 548, 230, 12, 4],
-        ]}
+        labels={_getCaptionLabels(input, earlier)}
       />
       <ReportingTab frame={frame} accent={accent} />
       <BackfillChart input={input} frame={frame} accent={accent} />
@@ -65,14 +83,4 @@ export function SurveillanceReportingBackfill(
       })}
     </g>
   );
-}
-
-function _getRecordFits(index: number) {
-  return [
-    { slotId: `records.${index}.index`, fieldPath: ["records", index] },
-    {
-      slotId: `records.${index}.label`,
-      fieldPath: ["records", index, "label"],
-    },
-  ];
 }

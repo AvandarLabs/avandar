@@ -8,6 +8,22 @@ import type { Input } from "../TravelTimeNetworkFrontier.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+function _getDestinationOrdinalFit(index: number) {
+  return {
+    slotId: `nodes.${index}.index`,
+    fieldPath: ["nodes", index],
+  };
+}
+
+function _getDestinationNameFit(index: number) {
+  return [
+    {
+      slotId: `nodes.${index}.label`,
+      fieldPath: ["nodes", index, "label"],
+    },
+  ];
+}
 /** Stable destination identities tie map markers to their cost ledger. */
 export function NetworkDestinations(props: Readonly<Props>): ReactNode {
   const presentation = useNetworkDestinationsPresentation(props);
@@ -53,20 +69,4 @@ export function NetworkDestinations(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getDestinationOrdinalFit(index: number) {
-  return {
-    slotId: `nodes.${index}.index`,
-    fieldPath: ["nodes", index],
-  };
-}
-
-function _getDestinationNameFit(index: number) {
-  return [
-    {
-      slotId: `nodes.${index}.label`,
-      fieldPath: ["nodes", index, "label"],
-    },
-  ];
 }

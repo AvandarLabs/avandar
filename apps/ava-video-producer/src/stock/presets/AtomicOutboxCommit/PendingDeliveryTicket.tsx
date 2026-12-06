@@ -9,6 +9,17 @@ import type { ReactNode } from "react";
 type Props = { input: Input; accent: string };
 /** The ticket's corner before the corner style scales it. */
 const TICKET_CORNER = 5;
+
+function _getTicketBox(radius: number) {
+  return {
+    left: 540,
+    top: 235,
+    width: 320,
+    height: 145,
+    radius,
+    stroke: 0.5,
+  };
+}
 /** A committed matching obligation remains pending for delivery. */
 export function PendingDeliveryTicket({
   input,
@@ -52,15 +63,4 @@ export function PendingDeliveryTicket({
       ) : undefined}
     </g>
   );
-}
-
-function _getTicketBox(radius: number) {
-  return {
-    left: 540,
-    top: 235,
-    width: 320,
-    height: 145,
-    radius,
-    stroke: 0.5,
-  };
 }

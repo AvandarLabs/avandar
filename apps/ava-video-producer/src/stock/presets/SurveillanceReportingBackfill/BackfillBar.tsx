@@ -15,10 +15,27 @@ type Props = {
   showPrior: boolean;
   accent: string;
 };
+
+function _getBinLabelFits(index: number) {
+  return [
+    {
+      slotId: `eventBins.${index}.label`,
+      fieldPath: ["eventBins", index, "label"],
+    },
+  ];
+}
 /** Bar area and the retained outline share the same event-date baseline. */
-export function BackfillBar(props: Readonly<Props>): ReactNode {
-  const { id, label, index, width, prior, revised, height, showPrior, accent } =
-    props;
+export function BackfillBar({
+  id,
+  label,
+  index,
+  width,
+  prior,
+  revised,
+  height,
+  showPrior,
+  accent,
+}: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -47,12 +64,7 @@ export function BackfillBar(props: Readonly<Props>): ReactNode {
         />
       ) : undefined}
       <LabelSlots
-        fits={[
-          {
-            slotId: `eventBins.${index}.label`,
-            fieldPath: ["eventBins", index, "label"],
-          },
-        ]}
+        fits={_getBinLabelFits(index)}
         labels={[[label, 68 + index * width, 505, width - 10, 12, 4]]}
       />
     </g>

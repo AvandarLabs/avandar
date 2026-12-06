@@ -1,7 +1,7 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheLiteral } from "../CacheLiteral";
-import { PANEL_CORNER } from "../cacheReuseShape";
+import { getCacheShelfBox, PANEL_CORNER } from "../cacheReuseShape";
 import { type Props } from "./CacheStoredEntryShared.types";
 import { StoredEntryLabel } from "./StoredEntryLabel";
 import type { ReactNode } from "react";
@@ -15,14 +15,7 @@ export function CacheStoredEntry({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const shelf = {
-    left: 410,
-    top: 185,
-    width: 510,
-    height: 160,
-    radius: scales.corner(PANEL_CORNER),
-    stroke: 0.5,
-  };
+  const shelf = getCacheShelfBox(scales.corner(PANEL_CORNER));
   return (
     <g
       data-stored-entry={input.request.key}

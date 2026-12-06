@@ -3,7 +3,7 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheOrigin } from "./CacheOrigin/CacheOrigin";
 import { CacheRequester } from "./CacheRequester";
-import { PANEL_CORNER } from "./cacheReuseShape";
+import { getCacheShelfBox, PANEL_CORNER } from "./cacheReuseShape";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -16,16 +16,17 @@ export function CacheParticipants({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const shelf = getCacheShelfBox(scales.corner(PANEL_CORNER));
   return (
     <g>
       <CacheRequester input={input} accent={accent} />
       <StockRect
         data-cache-panel="true"
-        x={410}
-        y={185}
-        width={510}
-        height={160}
-        rx={scales.corner(PANEL_CORNER)}
+        x={shelf.left}
+        y={shelf.top}
+        width={shelf.width}
+        height={shelf.height}
+        rx={shelf.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />

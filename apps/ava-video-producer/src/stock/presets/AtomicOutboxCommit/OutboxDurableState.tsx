@@ -6,6 +6,19 @@ import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+function _getDurableCaptionFit(
+  state: "before" | "after",
+  enclosure: ReturnType<typeof useOutboxEnclosure>,
+) {
+  return [
+    {
+      slotId: `copy.${state}`,
+      fieldPath: ["copy", state],
+      container: enclosure,
+    },
+  ];
+}
 /** Both durable halves share one atomic frame boundary and correlation ID. */
 export function OutboxDurableState({
   input,
@@ -50,17 +63,4 @@ export function OutboxDurableState({
       ) : undefined}
     </g>
   );
-}
-
-function _getDurableCaptionFit(
-  state: "before" | "after",
-  enclosure: ReturnType<typeof useOutboxEnclosure>,
-) {
-  return [
-    {
-      slotId: `copy.${state}`,
-      fieldPath: ["copy", state],
-      container: enclosure,
-    },
-  ];
 }

@@ -5,6 +5,22 @@ import type { Input } from "./TravelTimeNetworkFrontier.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
+
+function _getRoadIdFit(index: number) {
+  return [
+    {
+      slotId: `roads.${index}.id`,
+      fieldPath: ["roads", index, "id"],
+    },
+  ];
+}
+
+function _getRoadMinutesFit(index: number) {
+  return {
+    slotId: `roads.${index}.minutes`,
+    fieldPath: ["roads", index, "minutes"],
+  };
+}
 /**
  * Authored road identities and minute costs occupy a separate readable rail.
  */
@@ -50,20 +66,4 @@ export function NetworkCosts({ input, frame }: Readonly<Props>): ReactNode {
       })}
     </g>
   ) : undefined;
-}
-
-function _getRoadIdFit(index: number) {
-  return [
-    {
-      slotId: `roads.${index}.id`,
-      fieldPath: ["roads", index, "id"],
-    },
-  ];
-}
-
-function _getRoadMinutesFit(index: number) {
-  return {
-    slotId: `roads.${index}.minutes`,
-    fieldPath: ["roads", index, "minutes"],
-  };
 }

@@ -1,10 +1,10 @@
 import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { OutboxLiteral } from "./OutboxLiteral";
 import { OutboxProposalCaption } from "./OutboxProposalCaption";
 import { OutboxProposalSheet } from "./OutboxProposalSheet";
+import { OutboxProposalWritePath } from "./OutboxProposalWritePath";
 import { OUTCOME_CUE, UNMOUNT_CUE } from "./outboxShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./AtomicOutboxCommit.schema";
@@ -21,51 +21,6 @@ const WRITE_FRAMES = 40;
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
-/** Value-bearing provisional halves are written and withdrawn together. */
-export function OutboxProposal(props: Readonly<Props>): ReactNode {
-  const { input, frame, side, accent } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { writing, withdrawal } = _getProposalProgress({ frame, side, motion });
-  const x = side === "local" ? 100 : 540;
-  const yOffset = Motion.mix({ t: withdrawal, from: 0, to: 34 });
-  const prefixes = _getWrittenPrefixes(input.change.after);
-  const shown = Math.ceil(writing * prefixes.length);
-  const sheet = _getProposalSheet(x, scales.corner(tokens.corner.chip));
-  return (
-    <g
-      data-provisional-half={side}
-      opacity={1 - withdrawal}
-      transform={`translate(0 ${yOffset})`}
-    >
-      <OutboxProposalSheet x={x} accent={accent} />
-      <OutboxProposalCaption
-        text={input.labels.pending}
-        {...{ sheet, side, yOffset }}
-      />
-      <OutboxLiteral
-        {..._getWrittenLiteral({ side, sheet, yOffset, prefixes, shown })}
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x + 12} 465 h${296 * writing}` }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-      {side === "journal" && input.showIdentifier ? (
-        <OutboxLiteral
-          slotId="proposal.journal.id"
-          fieldPath={["change", "id"]}
-          yOffset={yOffset}
-          x={x + 12}
-          y={491}
-          value={input.change.id}
-        />
-      ) : undefined}
-    </g>
-  );
-}
 /** A half writing its value, then withdrawing on the outcome, both 0 to 1. */
 function _getProposalProgress({
   frame,
@@ -92,46 +47,95 @@ function _getProposalProgress({
     }),
   };
 }
-/** Every nonempty prefix the writing motion can expose. */
-function _getWrittenPrefixes(value: string): string[] {
-  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
-  return graphemes.map((_grapheme, index) => {
-    return graphemes.slice(0, index + 1).join("");
-  });
-}
 
-function _getProposalSheet(left: number, radius: number) {
+function useProposalSheet(side: Props["side"]) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return {
-    left,
+    left: side === "local" ? 100 : 540,
     top: 390,
     width: 320,
     height: 84,
-    radius,
+    radius: scales.corner(tokens.corner.chip),
     stroke: 0.5,
   };
+}
+/** Every nonempty prefix the writing motion can expose. */
+function _getWrittenPrefixes(graphemes: readonly string[]): string[] {
+  return graphemes.map((_grapheme, index) => {
+    return graphemes.slice(0, index + 1).join("");
+  });
 }
 
 function _getWrittenLiteral({
   side,
   sheet,
   yOffset,
-  prefixes,
-  shown,
+  writing,
+  value,
 }: Readonly<{
   side: Props["side"];
-  sheet: ReturnType<typeof _getProposalSheet>;
+  sheet: ReturnType<typeof useProposalSheet>;
   yOffset: number;
-  prefixes: string[];
-  shown: number;
+  writing: number;
+  value: string;
 }>) {
+  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
+  const written = graphemes.slice(0, Math.ceil(writing * graphemes.length));
   return {
     slotId: `proposal.${side}.after`,
     fieldPath: ["change", "after"],
     container: sheet,
-    envelopeTexts: prefixes,
+    envelopeTexts: _getWrittenPrefixes(graphemes),
     yOffset,
     x: sheet.left + 12,
     y: 455,
-    value: prefixes[shown - 1] ?? "",
+    value: written.join(""),
   };
+}
+
+/** Value-bearing provisional halves are written and withdrawn together. */
+export function OutboxProposal({
+  input,
+  frame,
+  side,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { writing, withdrawal } = _getProposalProgress({ frame, side, motion });
+  const yOffset = Motion.mix({ t: withdrawal, from: 0, to: 34 });
+  const sheet = useProposalSheet(side);
+  return (
+    <g
+      data-provisional-half={side}
+      opacity={1 - withdrawal}
+      transform={`translate(0 ${yOffset})`}
+    >
+      <OutboxProposalSheet sheet={sheet} accent={accent} />
+      <OutboxProposalCaption
+        text={input.labels.pending}
+        {...{ sheet, side, yOffset }}
+      />
+      <OutboxLiteral
+        {..._getWrittenLiteral({
+          side,
+          sheet,
+          yOffset,
+          writing,
+          value: input.change.after,
+        })}
+      />
+      <OutboxProposalWritePath x={sheet.left} writing={writing} />
+      {side === "journal" && input.showIdentifier ? (
+        <OutboxLiteral
+          slotId="proposal.journal.id"
+          fieldPath={["change", "id"]}
+          yOffset={yOffset}
+          x={sheet.left + 12}
+          y={491}
+          value={input.change.id}
+        />
+      ) : undefined}
+    </g>
+  );
 }

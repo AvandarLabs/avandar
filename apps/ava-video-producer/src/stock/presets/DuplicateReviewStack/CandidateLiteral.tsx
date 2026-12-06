@@ -12,7 +12,6 @@ type Props = Omit<ComponentProps<typeof LiteralDataText>, "slotContext"> & {
   slotId: string;
   fieldPath: ReadonlyArray<string | number>;
   container?: TextFitContainer;
-  envelopeTexts?: readonly string[];
 };
 
 /** Checks exact data and keeps its whitespace markers at the painted pose. */
@@ -20,7 +19,6 @@ export function CandidateLiteral({
   slotId,
   fieldPath,
   container,
-  envelopeTexts,
   ...paint
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
@@ -34,7 +32,10 @@ export function CandidateLiteral({
     x: paint.x,
     y: paint.y,
     width: STOCK_TEXT_CANVAS.width,
-    envelopeTexts,
+    unsupportedGeometry:
+      container && theme.semantic.sketch.box.roughness
+        ? "rough-box"
+        : undefined,
   });
   const measured = measureSlotForPaint({
     collector,

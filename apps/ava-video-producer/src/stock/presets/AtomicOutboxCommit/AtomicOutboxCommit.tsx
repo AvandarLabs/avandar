@@ -11,6 +11,28 @@ import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
+
+function _getOutboxHeadingFits(
+  enclosure: ReturnType<typeof useOutboxEnclosure>,
+) {
+  return [
+    { slotId: "copy.context", fieldPath: ["copy", "context"] },
+    {
+      slotId: "change.recordLabel",
+      fieldPath: ["change", "recordLabel"],
+    },
+    {
+      slotId: "labels.local",
+      fieldPath: ["labels", "local"],
+      container: enclosure,
+    },
+    {
+      slotId: "labels.outbox",
+      fieldPath: ["labels", "outbox"],
+      container: enclosure,
+    },
+  ];
+}
 /** A single sheet and latch create both durable effects or withdraw both. */
 export function AtomicOutboxCommit({
   input,
@@ -48,26 +70,4 @@ export function AtomicOutboxCommit({
       <OutboxOutcome input={input} frame={frame} />
     </g>
   );
-}
-
-function _getOutboxHeadingFits(
-  enclosure: ReturnType<typeof useOutboxEnclosure>,
-) {
-  return [
-    { slotId: "copy.context", fieldPath: ["copy", "context"] },
-    {
-      slotId: "change.recordLabel",
-      fieldPath: ["change", "recordLabel"],
-    },
-    {
-      slotId: "labels.local",
-      fieldPath: ["labels", "local"],
-      container: enclosure,
-    },
-    {
-      slotId: "labels.outbox",
-      fieldPath: ["labels", "outbox"],
-      container: enclosure,
-    },
-  ];
 }
