@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getBackoffTextSlots } from "./getBackoffTextSlots";
 import { CONTROLS } from "./RetryBackoff.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./RetryBackoff.fixtures";
 import { METADATA } from "./RetryBackoff.metadata";
@@ -11,17 +9,14 @@ import {
 } from "./RetryBackoff.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const retryBackoffContract = {
+export const retryBackoffContract: StockContract<Input> = {
   id: "retry-backoff",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getBackoffTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -49,4 +44,4 @@ export const retryBackoffContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

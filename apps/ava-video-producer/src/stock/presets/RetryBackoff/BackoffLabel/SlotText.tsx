@@ -1,24 +1,31 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
   text: string;
+  slotX: number;
+  y: number;
   color?: string;
+  fit: TextFitHint;
 };
 /** One fitted line of text inside an attempt's label slot. */
-export function SlotText({ text, slotId, color }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(slotId);
+export function SlotText({
+  text,
+  slotX,
+  y,
+  color,
+  fit,
+}: Readonly<Props>): ReactNode {
   return (
     <FitText
-      slotContext={slot}
+      fit={fit}
       text={text}
-      x={slot.x}
-      y={slot.y}
-      width={slot.width}
+      x={slotX + 8}
+      y={y}
+      width={174}
       fontSize={14}
-      maxLines={slot.maxLines}
+      maxLines={3}
       normalizeWhitespace
       breakLongWords
       color={color}

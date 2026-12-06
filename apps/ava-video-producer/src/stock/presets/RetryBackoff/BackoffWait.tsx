@@ -1,23 +1,17 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BackoffDelay } from "./BackoffDelay";
-import { BackoffGeometry } from "./BackoffGeometry";
 import type { Input } from "./RetryBackoff.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; x: number; width: number };
 /** A bracket encodes a supplied wait without widening for its caption. */
-export function BackoffWait({
-  input,
-  index,
-  x,
-  width,
-}: Readonly<Props>): ReactNode {
+export function BackoffWait(props: Readonly<Props>): ReactNode {
+  const { input, index, x, width } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const waitX = BackoffGeometry.wait(index).x;
+  const waitX = 40 + index * 290;
   return (
     <g>
       <StockRect
@@ -39,9 +33,16 @@ export function BackoffWait({
         stroke={tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: `attempts.${index}.wait`,
+          fieldPath: ["outcomeLabels", "wait"],
+        }}
         text={input.outcomeLabels.wait}
-        {...BackoffGeometry.wait(index)}
-        slotContext={useStockWrappedTextSlot(`attempts.${index}.wait`)}
+        x={waitX}
+        y={160}
+        width={250}
+        maxLines={2}
+        fontSize={14}
         normalizeWhitespace
         breakLongWords
       />

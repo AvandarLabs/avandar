@@ -1,8 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BackoffGeometry } from "./BackoffGeometry";
 import type { ReactNode } from "react";
 
 type Props = { label: string; accent: string };
@@ -17,9 +15,13 @@ export function OperationHeading({
   return (
     <>
       <FitText
+        fit={{ slotId: "operationLabel", fieldPath: ["operationLabel"] }}
         text={label}
-        {...BackoffGeometry.operation}
-        slotContext={useStockWrappedTextSlot("operationLabel")}
+        x={40}
+        y={72}
+        width={880}
+        maxLines={2}
+        fontSize={24}
         normalizeWhitespace
         breakLongWords
       />
