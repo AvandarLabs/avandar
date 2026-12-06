@@ -1,7 +1,4 @@
 import { DrawPath } from "../../graphics-common/DrawPath";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTradeoffTextSlots } from "./getTradeoffTextSlots";
 import { TradeoffCopy } from "./TradeoffCopy/TradeoffCopy";
 import { TradeoffLeaf } from "./TradeoffLeaf/TradeoffLeaf";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -17,26 +14,18 @@ export function TradeoffPivot({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getTradeoffTextSlots({
-    input,
-    theme,
-    canvas: { width: 960, height: 600 },
-  });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <TradeoffCopy {...{ frame, accent, input }} />
-        <DrawPath
-          d="M480 152 V498"
-          frame={frame}
-          at={18}
-          color={accent}
-          width={3}
-        />
-        <TradeoffLeaf {...{ frame, accent, input }} side="gain" />
-        <TradeoffLeaf {...{ frame, accent, input }} side="concession" />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <TradeoffCopy {...{ frame, accent, input }} />
+      <DrawPath
+        d="M480 152 V498"
+        frame={frame}
+        at={18}
+        color={accent}
+        width={3}
+      />
+      <TradeoffLeaf {...{ frame, accent, input }} side="gain" />
+      <TradeoffLeaf {...{ frame, accent, input }} side="concession" />
+    </g>
   );
 }

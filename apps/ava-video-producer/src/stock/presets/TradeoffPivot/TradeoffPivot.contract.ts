@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getTradeoffTextSlots } from "./getTradeoffTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./TradeoffPivot.fixtures";
 import {
   metadata,
@@ -13,17 +11,14 @@ import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./TradeoffPivot.schema";
 
 /** Complete versioned content contract, independent from renderer imports. */
-export const tradeoffPivotContract = {
+export const tradeoffPivotContract: StockContract<Input> = {
   id: "tradeoff-pivot",
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getTradeoffTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -32,4 +27,4 @@ export const tradeoffPivotContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};
