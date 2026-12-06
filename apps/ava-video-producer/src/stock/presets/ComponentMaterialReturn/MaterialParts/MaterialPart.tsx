@@ -13,15 +13,18 @@ type Props = {
 };
 
 /** One numbered part, tinted by the route it takes. */
-export function MaterialPart({
-  item,
-  index,
-  point,
-}: Readonly<Props>): ReactNode {
+export function MaterialPart(props: Readonly<Props>): ReactNode {
+  const { item, index, point } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const color = tokens.color.categorical[ROUTE_CATEGORY_KEYS[item.route]];
+  const radius = scales.corner(
+    item.origin === "replacement"
+      ? MaterialPartsShared.REPLACEMENT_CORNER
+      : MaterialPartsShared.SOURCE_CORNER,
+  );
+  const container = _getOrdinalContainer(point, radius);
   return (
     <g>
       <StockRect
@@ -34,20 +37,34 @@ export function MaterialPart({
         y={point.y}
         width={24}
         height={24}
-        rx={scales.corner(
-          item.origin === "replacement"
-            ? MaterialPartsShared.REPLACEMENT_CORNER
-            : MaterialPartsShared.SOURCE_CORNER,
-        )}
+        rx={radius}
         fill={color}
         fillOpacity={scales.wash(atomic.opacity["22"])}
         stroke={color}
       />
       <SceneLabel
-        slotId={`items.${index}.ordinal`}
+        text={String(index + 1)}
+        fit={{
+          slotId: `parts.${index}.ordinal`,
+          fieldPath: ["parts"],
+          container,
+        }}
         x={point.x + 4}
         y={point.y + 16}
+        width={20}
+        lines={1}
       />
     </g>
   );
+}
+
+function _getOrdinalContainer(point: Props["point"], radius: number) {
+  return {
+    left: point.x,
+    top: point.y,
+    width: 24,
+    height: 24,
+    radius,
+    stroke: 0.5,
+  };
 }
