@@ -14,14 +14,11 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-/** Outbox, cache, and drift presets under the checked text-slot campaign. */
-export type OutboxCacheDriftPreset =
-  | "atomic-outbox-commit"
-  | "cache-reuse"
-  | "document-region-drift-check";
+/** Preset covered by the remaining document drift slot tests. */
+export type OutboxCacheDriftPreset = "document-region-drift-check";
 
-function _createProps<Id extends OutboxCacheDriftPreset>(
-  preset: Id,
+function _createProps(
+  preset: OutboxCacheDriftPreset,
   input: unknown,
   source: VideoThemeSource,
   frame: number,
@@ -38,9 +35,8 @@ function _createProps<Id extends OutboxCacheDriftPreset>(
 }
 
 /**
- * Pure Node preflight and checked SSR render harness for
- * `atomic-outbox-commit`, `cache-reuse`, and `document-region-drift-check`
- * integration suites.
+ * Runs the document region drift integration suites through declared-slot
+ * preflight and checked SVG rendering.
  */
 export const OutboxCacheDriftFixtures = {
   /** Returns declared text slots for one preset and theme source. */
@@ -78,21 +74,10 @@ export const OutboxCacheDriftFixtures = {
     source: VideoThemeSource = getChartSource(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "atomic-outbox-commit"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "cache-reuse"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+    const graphic = createElement(
+      StockGraphic,
+      _createProps(preset, input, source, frame),
+    );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

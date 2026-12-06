@@ -18,6 +18,14 @@ type GetScheduleGeometryResult = {
   reserveWidth: number;
   remaining: number;
 };
+
+/** Returns the reserve left at the interruption's current travel progress. */
+export function getRemainingScheduleReserve({
+  input: { reserveUnits, interruption },
+  progress,
+}: Readonly<{ input: Readonly<Input>; progress: number }>): number {
+  return reserveUnits - interruption.duration * progress;
+}
 /** Exact duration geometry preserves task widths and the fixed endpoint. */
 export function getScheduleGeometryFromInputAndFrame({
   frame,
@@ -38,6 +46,7 @@ export function getScheduleGeometryFromInputAndFrame({
     motion.travel.easing,
   );
   const delayWidth = input.interruption.duration * scale;
+  const remaining = getRemainingScheduleReserve({ input, progress });
   let units = 0;
   const tasks = input.tasks.map((task, index) => {
     const x =
@@ -57,9 +66,8 @@ export function getScheduleGeometryFromInputAndFrame({
       to: 310,
     }),
     reserveX: 40 + taskUnits * scale + delayWidth * progress,
-    reserveWidth:
-      (input.reserveUnits - input.interruption.duration * progress) * scale,
-    remaining: input.reserveUnits - input.interruption.duration * progress,
+    reserveWidth: remaining * scale,
+    remaining,
   };
 }
 

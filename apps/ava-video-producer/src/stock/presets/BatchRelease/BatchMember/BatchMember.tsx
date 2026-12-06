@@ -5,9 +5,9 @@ import type { Input } from "../BatchRelease.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
   item: Input["batches"][number]["items"][number];
   batchId: string;
+  batchIndex: number;
   index: number;
   numItems: number;
   frame: number;
@@ -70,9 +70,9 @@ function _getBatchMemberArriveAtState({
 
 /** One supplied member remains visible inside its own handling boundary. */
 export function BatchMember({
-  slotId,
   item,
   batchId,
+  batchIndex,
   index,
   numItems,
   frame,
@@ -99,7 +99,7 @@ export function BatchMember({
   });
   return (
     <ArrivingBatchMember
-      slotId={slotId}
+      labelPath={["batches", batchIndex, "items", index, "label"]}
       item={item}
       batchId={batchId}
       frame={frame}

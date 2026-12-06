@@ -1,8 +1,6 @@
 import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
-import { translateWrappedDuplicateSlot } from "../DuplicateReviewTextGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../DuplicateReviewStack.schema";
 import type { getDuplicateCardLayoutFromGroupAndFrame } from "../getDuplicateCardLayoutFromGroupAndFrame";
@@ -12,17 +10,14 @@ type ParentProps = {
   frame: number;
   input: Input;
   group: Input["groups"][number];
-  groupIndex: number;
-  recordIndex: number;
   layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
   accent: string;
 };
 
 type Props = {
+  slotPrefix: string;
   frame: Readonly<ParentProps>["frame"];
   input: Readonly<ParentProps>["input"];
-  groupIndex: Readonly<ParentProps>["groupIndex"];
-  recordIndex: Readonly<ParentProps>["recordIndex"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   x: Readonly<ParentProps>["layout"]["x"];
@@ -42,14 +37,7 @@ const ROLE_FRAMES = 10;
 
 /** Renders the candidate role caption in authored paint order. */
 export function CandidateRoleCaption(options: Readonly<Props>): ReactNode {
-  const roleSlot = translateWrappedDuplicateSlot(
-    useStockWrappedTextSlot(
-      `groups.${options.groupIndex}.records.${options.recordIndex}.role`,
-    ),
-    options.x + 4,
-    options.y + options.height + 16,
-    options.width - 8,
-  );
+  const role = options.isRetained ? "retained" : "alternatives";
   return (
     <g
       opacity={Motion.ramp({
@@ -68,7 +56,10 @@ export function CandidateRoleCaption(options: Readonly<Props>): ReactNode {
         stroke={options.color}
       />
       <FitText
-        slotContext={roleSlot}
+        fit={{
+          slotId: `${options.slotPrefix}.role`,
+          fieldPath: ["labels", role],
+        }}
         text={
           options.isRetained
             ? options.input.labels.retained
@@ -76,7 +67,7 @@ export function CandidateRoleCaption(options: Readonly<Props>): ReactNode {
         }
         x={options.x + 4}
         y={options.y + options.height + 16}
-        width={roleSlot.width}
+        width={options.width - 8}
         fontSize={12}
         maxLines={3}
         color={options.color}

@@ -7,10 +7,10 @@ import type { ReactNode } from "react";
 
 type Props = {
   artifact: Input["artifacts"][number];
-  index: number;
   x: number;
   y: number;
   isCopy: boolean;
+  index: number;
   showIdentityTabs: boolean;
   accent: string;
 };
@@ -19,6 +19,7 @@ type Props = {
  */
 export function TransferArtifact(props: Readonly<Props>): ReactNode {
   const presentation = useTransferArtifactPresentation(props);
+  const radius = presentation.scales.corner(presentation.tokens.corner.chip);
 
   return (
     <g
@@ -31,7 +32,7 @@ export function TransferArtifact(props: Readonly<Props>): ReactNode {
         y={props.y}
         width={240}
         height={80}
-        rx={presentation.scales.corner(presentation.tokens.corner.chip)}
+        rx={radius}
         fill={presentation.tokens.color.surface}
         stroke={props.isCopy ? props.accent : presentation.tokens.color.line}
       />
@@ -50,7 +51,11 @@ export function TransferArtifact(props: Readonly<Props>): ReactNode {
         fill="none"
         stroke={props.accent}
       />
-      <TransferArtifactLabels {...presentation} />
+      <TransferArtifactLabels
+        {...presentation}
+        index={props.index}
+        radius={radius}
+      />
     </g>
   );
 }

@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -18,15 +17,11 @@ function _getColumnFit(
   columnIndex: number,
   x: number,
   width: number,
-  hasCuratedFont: boolean,
 ): TextFitHint {
   return {
     slotId: `grid.${isResult ? "result" : "source"}.columns.${columnIndex}`,
     fieldPath: ["grid", "columnLabels", columnIndex],
-    // Classic keeps the authored header width and line count.
-    bounds: hasCuratedFont
-      ? { x: x + 0.5, y: 210.5, width: width - 1, height: 79 }
-      : undefined,
+    bounds: { x: x + 0.5, y: 210.5, width: width - 1, height: 79 },
   };
 }
 
@@ -38,8 +33,6 @@ export function ReconstructionHeaders({
   isResult,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const hasCuratedFont =
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
   return (
     <g>
       {" "}
@@ -56,9 +49,7 @@ export function ReconstructionHeaders({
               stroke={tokens.color.line}
             />
             <LabelSlots
-              fits={[
-                _getColumnFit(isResult, columnIndex, x, width, hasCuratedFont),
-              ]}
+              fits={[_getColumnFit(isResult, columnIndex, x, width)]}
               labels={[[label, x + 8, 222, width - 16, 12, 4]]}
             />
           </g>

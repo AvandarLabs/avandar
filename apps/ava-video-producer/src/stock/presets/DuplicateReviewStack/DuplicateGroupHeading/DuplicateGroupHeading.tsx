@@ -9,7 +9,6 @@ type Props = {
   frame: number;
   input: Input;
   group: Input["groups"][number];
-  groupIndex: number;
   x: number;
   y: number;
   isPair: boolean;
@@ -19,15 +18,15 @@ type Props = {
 
 /** Comparison rulers and headings track the actual candidate group frame. */
 export function DuplicateGroupHeading(props: Readonly<Props>): ReactNode {
-  const { frame, input, group, groupIndex, x, y, isPair, progress, accent } =
-    props;
+  const { frame, input, group, x, y, isPair, progress, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const groupIndex = input.groups.indexOf(group);
   return (
     <g>
       <CandidateGroupBracket
-        group={group}
         groupIndex={groupIndex}
+        group={group}
         x={x}
         y={y}
         isPair={isPair}
@@ -35,8 +34,8 @@ export function DuplicateGroupHeading(props: Readonly<Props>): ReactNode {
         tokens={tokens}
       />
       <DuplicateDecisionLabels
-        frame={frame}
         groupIndex={groupIndex}
+        frame={frame}
         labels={input.labels}
         isResolved={group.retainedId !== null}
         x={x}

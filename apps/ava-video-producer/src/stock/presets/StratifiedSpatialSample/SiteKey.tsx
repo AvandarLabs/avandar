@@ -1,7 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialRawText } from "../geospatial/GeospatialRawText";
+import { SiteOrdinal } from "./SiteOrdinal";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,7 +9,6 @@ type Props = {
   accent: string;
   selected: boolean;
 };
-
 /**
  * Fixed roster keys keep close or coincident site identities separately
  * legible.
@@ -22,7 +20,7 @@ export function SiteKey({
   selected,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = useStockRawTextSlot(`sites.${index}.key`);
+  const radius = 9;
   return (
     <g>
       <SketchedShape
@@ -31,24 +29,12 @@ export function SiteKey({
         stroke={selected ? accent : tokens.color.inactive}
       />
       <SketchedShape
-        shape={{ kind: "circle", cx: 638, cy: railY, r: 9 }}
+        shape={{ kind: "circle", cx: 638, cy: railY, r: radius }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={selected ? accent : tokens.color.inactive}
       />
-      <GeospatialRawText slot={slot} fill={tokens.color.text}>
-        <text
-          x={638}
-          y={railY + 4}
-          fill={tokens.color.text}
-          fontSize={tokens.text.graphic.data.fontSize}
-          fontFamily={tokens.text.graphic.data.fontFamily}
-          fontWeight={tokens.text.graphic.data.fontWeight}
-          textAnchor="middle"
-        >
-          {index + 1}
-        </text>
-      </GeospatialRawText>
+      <SiteOrdinal {...{ index, railY, radius }} />
     </g>
   );
 }

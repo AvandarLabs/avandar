@@ -1,5 +1,5 @@
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../../primitives/StockRect";
-import { SupportCheckedSlot } from "../SupportCheckedSlot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SupportRequestResponse.schema";
 import type { ReactNode } from "react";
@@ -40,7 +40,12 @@ export function JoiningChairAndColleagueCaption(
         />
       ) : undefined}
       <g data-colleague-name="true">
-        <SupportCheckedSlot slotId="people.colleague" />
+        <LabelSlots
+          fits={[
+            { slotId: "people.colleague", fieldPath: ["people", "colleague"] },
+          ]}
+          labels={[[options.input.people.colleague, 700, 200, 200, 20, 4]]}
+        />
       </g>
     </>
   );

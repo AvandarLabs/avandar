@@ -1,6 +1,6 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BackfillCheckedLabel } from "./BackfillCheckedLabel";
 import type { ReactNode } from "react";
 /** A bin bar's tint, before the theme's tint strength. */
 const BAR_TINT = 0.18;
@@ -15,6 +15,15 @@ type Props = {
   showPrior: boolean;
   accent: string;
 };
+
+function _getBinLabelFits(index: number) {
+  return [
+    {
+      slotId: `eventBins.${index}.label`,
+      fieldPath: ["eventBins", index, "label"],
+    },
+  ];
+}
 /** Bar area and the retained outline share the same event-date baseline. */
 export function BackfillBar({
   id,
@@ -54,7 +63,10 @@ export function BackfillBar({
           strokeDasharray={atomic.dash.stitch.join(" ")}
         />
       ) : undefined}
-      <BackfillCheckedLabel slotId={`eventBins.${index}.label`} text={label} />
+      <LabelSlots
+        fits={_getBinLabelFits(index)}
+        labels={[[label, 68 + index * width, 505, width - 10, 12, 4]]}
+      />
     </g>
   );
 }

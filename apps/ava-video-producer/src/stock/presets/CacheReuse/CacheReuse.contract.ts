@@ -1,4 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./CacheReuse.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./CacheReuse.fixtures";
 import { METADATA } from "./CacheReuse.metadata";
@@ -8,15 +7,11 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CacheReuse.schema";
-import { getCacheReuseTextSlots } from "./getCacheReuseTextSlots/getCacheReuseTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const cacheReuseContract = {
+export const cacheReuseContract: StockContract<Input> = {
   id: "cache-reuse",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getCacheReuseTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -50,4 +45,4 @@ export const cacheReuseContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

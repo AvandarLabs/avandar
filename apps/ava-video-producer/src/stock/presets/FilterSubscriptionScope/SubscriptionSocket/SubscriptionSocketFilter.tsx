@@ -1,7 +1,5 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
-import { translateRawSubscriptionSlot } from "../FilterSubscriptionTextGeometry";
+import { SubscriptionLiteral } from "../SubscriptionLiteral";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
@@ -22,11 +20,14 @@ type Props = {
 
 /** Renders the subscription socket filter in authored paint order. */
 export function SubscriptionSocketFilter(options: Readonly<Props>): ReactNode {
-  const categorySlot = translateRawSubscriptionSlot(
-    useStockRawTextSlot("selectedCategory"),
-    options.socket + 16,
-    124,
-  );
+  const socket = {
+    left: options.socket,
+    top: 102,
+    width: 250,
+    height: 32,
+    radius: options.corner,
+    stroke: 0.5,
+  };
   return (
     <g data-filter="true" data-x={options.socket}>
       <StockRect
@@ -38,8 +39,10 @@ export function SubscriptionSocketFilter(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.elevated}
         stroke={options.accent}
       />
-      <LiteralDataText
-        slotContext={categorySlot}
+      <SubscriptionLiteral
+        slotId={"selectedCategory"}
+        fieldPath={["selectedCategory"]}
+        container={socket}
         value={options.input.selectedCategory}
         x={options.socket + 16}
         y={124}

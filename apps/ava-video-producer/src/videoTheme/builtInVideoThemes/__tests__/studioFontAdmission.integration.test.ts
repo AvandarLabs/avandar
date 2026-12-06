@@ -251,13 +251,9 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "component-material-return",
   "compute-capacity-consolidation",
   "pooled-donor-allocation",
-  "portable-work-transfer",
   "referral-return-acknowledgement",
   "report-page-bind",
   "resident-budget-ballots",
-  "school-transition-rehearsal",
-  "shared-workshop-booking",
-  "term-limited-revenue-share",
   "wide-table-to-observations",
 ]);
 

@@ -1,5 +1,5 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { PriorityCheckedLabel } from "./PriorityCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./PriorityInsertion.schema";
@@ -31,8 +31,16 @@ export function PriorityBracket(options: Readonly<Props>): ReactNode {
         fill="none"
         strokeDasharray={options.atomic.dash.open.join(" ")}
       />
-      <PriorityCheckedLabel
-        slotId="priorityLabel"
+      <FitText
+        fit={{ slotId: "priorityLabel", fieldPath: ["priorityLabel"] }}
+        text={options.input.priorityLabel}
+        x={590}
+        y={100}
+        width={340}
+        fontSize={18}
+        maxLines={3}
+        breakLongWords
+        normalizeWhitespace
         color={options.tokens.color.highlight}
       />
     </g>

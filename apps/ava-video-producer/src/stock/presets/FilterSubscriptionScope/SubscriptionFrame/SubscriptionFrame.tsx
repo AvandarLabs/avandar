@@ -1,25 +1,34 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SubscriptionConnector } from "./SubscriptionConnector";
-import { type Props as SharedProps } from "./SubscriptionFrameShared.types";
+import { type Props } from "./SubscriptionFrameShared.types";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = SharedProps & { viewIndex: number };
+type FrameProps = Props & { viewIndex: number; panel: TextFitContainer };
+
+function _getViewLabelFits(viewIndex: number, panel: TextFitContainer) {
+  return [
+    {
+      slotId: `views.${viewIndex}.label`,
+      fieldPath: ["views", viewIndex, "label"],
+      container: panel,
+    },
+  ];
+}
 
 /** A connector stops explicitly at the independent reference view. */
 export function SubscriptionFrame({
   view,
-  viewIndex,
   x,
   width,
   accent,
-}: Readonly<Props>): ReactNode {
+  viewIndex,
+  panel,
+}: Readonly<FrameProps>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const labelSlot = useStockWrappedTextSlot(`views.${viewIndex}.label`);
   return (
     <g>
       <SubscriptionConnector view={view} x={x} width={width} accent={accent} />
@@ -38,12 +47,12 @@ export function SubscriptionFrame({
         y={140}
         width={width}
         height={456}
-        rx={scales.corner(tokens.corner.card)}
+        rx={panel.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
       <LabelSlots
-        slotContexts={[labelSlot]}
+        fits={_getViewLabelFits(viewIndex, panel)}
         labels={[[view.label, x + 12, 162, width - 24, 14, 3]]}
       />
     </g>

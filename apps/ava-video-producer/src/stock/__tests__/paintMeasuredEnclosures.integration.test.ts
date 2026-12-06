@@ -8,6 +8,8 @@ import {
   createGraphicTextPatch,
   drawStock,
 } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
+import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 
@@ -328,4 +330,60 @@ enclosureWitnesses.forEach(({ field, reason, ...witness }) => {
     );
     assert.throws(drawStock.bind(null, request, source, 150), /overflow/u);
   });
+});
+
+test("Coordinate Frame Registration enforces the wrapped context's own canvas", () => {
+  const preset = "coordinate-frame-registration";
+  const base = stockContracts[preset].defaultInput;
+  const request = {
+    preset,
+    input: {
+      ...base,
+      copy: {
+        ...base.copy,
+        context: "WWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWW",
+      },
+    },
+  } as const;
+  const admitted = exerciseBatch01Paint(
+    request,
+    [
+      createGraphicTextPatch({
+        data: { letterSpacing: 0.8, lineHeight: 1.5 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(
+    admitted.report.ok,
+    true,
+    JSON.stringify(admitted.report.issues),
+  );
+  const context =
+    admitted.report.layouts[
+      "stock:coordinate-frame-registration::copy.context"
+    ];
+  assert.ok(context?.profile === "generic");
+  assert.equal(context.layout.lines.length, 2);
+  assertGeospatialSlotPaint(context, admitted.draw());
+  const rejected = exerciseBatch01Paint(
+    request,
+    [
+      createGraphicTextPatch({
+        data: { letterSpacing: 0.8, lineHeight: 40 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "copy.context",
+      field: "input.copy.context",
+      reason: "height-overflow",
+    },
+  ]);
+  assert.throws(rejected.draw, /copy\.context: height-overflow/u);
 });

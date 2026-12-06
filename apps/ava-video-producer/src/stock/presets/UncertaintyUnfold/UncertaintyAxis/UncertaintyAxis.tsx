@@ -1,5 +1,5 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { UncertaintyCheckedLabel } from "../UncertaintyCheckedLabel";
 import { UncertaintyAxisMaximum } from "./UncertaintyAxisMaximum";
 import { UncertaintyContextLabel } from "./UncertaintyContextLabel";
 import { useUncertaintyAxisPresentation } from "./useUncertaintyAxisPresentation";
@@ -14,7 +14,17 @@ export function UncertaintyAxis(props: Readonly<Props>): ReactNode {
   return (
     <>
       <UncertaintyContextLabel {...presentation} />
-      <UncertaintyCheckedLabel slotId="estimate.label" />
+      <FitText
+        text={props.input.estimate.label}
+        fit={{ slotId: "estimate.label", fieldPath: ["estimate", "label"] }}
+        x={100}
+        y={128}
+        width={760}
+        fontSize={20}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
+      />
       <SketchedShape
         shape={{ kind: "path", d: "M100 300 H860 M100 288 V312 M860 288 V312" }}
         profile={presentation.tokens.sketch.shape}
@@ -23,8 +33,16 @@ export function UncertaintyAxis(props: Readonly<Props>): ReactNode {
           presentation.tokens.stroke.default,
         )}
       />
-      <UncertaintyCheckedLabel
-        slotId="axis.min"
+      <FitText
+        text={String(props.input.axis.min)}
+        fit={{ slotId: "axis.min", fieldPath: ["axis", "min"] }}
+        x={100}
+        y={238}
+        width={200}
+        fontSize={12}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
         color={presentation.tokens.color.textMuted}
       />
       <UncertaintyAxisMaximum {...presentation} />

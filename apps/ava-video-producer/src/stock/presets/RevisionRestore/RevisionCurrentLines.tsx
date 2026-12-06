@@ -1,36 +1,45 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
+/** The rendered line and the revision that owns its current text. */
+export type RevisionContentLine = {
+  text: string | undefined;
+  revisionIndex: number;
+};
+
 type Props = {
   input: Input;
-  content: Array<string | undefined>;
+  content: readonly RevisionContentLine[];
   previous: string[];
   selected: string[];
   frame: number;
+  container: TextFitContainer;
 };
 /** Positional line slots replace current text and clear change notches. */
-export function RevisionCurrentLines({
-  input,
-  content,
-  previous,
-  selected,
-  frame,
-}: Readonly<Props>): ReactNode {
+export function RevisionCurrentLines(props: Readonly<Props>): ReactNode {
+  const { input, content, previous, selected, frame, container } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const numLines = Math.max(previous.length, selected.length);
   return (
     <g>
-      {Array.from({ length: numLines }, (_, index) => {
+      {content.map(({ text, revisionIndex }, index) => {
         return (
           <g key={index}>
-            {content[index] !== undefined ? (
-              <RevisionCheckedLabel
-                slotId={`current.content.${index}`}
-                text={content[index]}
+            {text !== undefined ? (
+              <FitText
+                fit={_createLineFit(index, revisionIndex, container)}
+                text={text}
+                x={294}
+                y={176 + index * 53}
+                width={370}
+                fontSize={16}
+                maxLines={3}
+                normalizeWhitespace
+                breakLongWords
               />
             ) : undefined}
             {input.showChangedLines &&
@@ -49,4 +58,16 @@ export function RevisionCurrentLines({
       })}
     </g>
   );
+}
+
+function _createLineFit(
+  index: number,
+  revisionIndex: number,
+  container: TextFitContainer,
+) {
+  return {
+    slotId: `current.content.${index}`,
+    fieldPath: ["revisions", revisionIndex, "content", index],
+    container,
+  };
 }

@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AcknowledgementMark } from "./AcknowledgementMark";
@@ -15,7 +14,6 @@ export function HandoverAcknowledgement({
   container,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { fontId } = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   return (
     <g
       opacity={motion.reveal(frame, 114)}
@@ -25,11 +23,7 @@ export function HandoverAcknowledgement({
         fit={{
           slotId: "receiptLabels.acknowledgement",
           fieldPath: ["receiptLabels", "acknowledgement"],
-          // Classic keeps the authored width and line count.
-          container:
-            VIDEO_FONT_REGISTRY[fontId].source === "curated"
-              ? container
-              : undefined,
+          container,
         }}
         text={input.receiptLabels.acknowledgement}
         x={718}

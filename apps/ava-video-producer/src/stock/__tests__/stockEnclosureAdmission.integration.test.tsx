@@ -4,8 +4,13 @@ import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockReq
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../registry/stockContracts";
-import { drawStock } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
+import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 
@@ -180,4 +185,142 @@ test("School Lunch Tray Composition enforces the compartment enclosure for a cur
     drawError,
     /trays\.0\.components\.0\.label: (?:word|height)-overflow.*field plannedComponents\.0\.label/u,
   );
+});
+
+test("reordered Actor Attribution account labels keep all seven authored source paths", () => {
+  const preset = "actor-attribution-split";
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    accounts: [base.accounts[2]!, base.accounts[0]!, base.accounts[1]!],
+    collaborators: [base.collaborators[1]!, base.collaborators[0]!],
+  };
+  const result = exerciseBatch01Paint(
+    { preset, input },
+    [],
+    119,
+    "figtree-studio",
+  );
+  assert.equal(result.report.ok, true, JSON.stringify(result.report.issues));
+  const markup = result.draw();
+  const sourceIndexes = {
+    "collaborators.0.account": 0,
+    "collaborators.1.account": 2,
+    "accounts.shared.label": 1,
+    "events.0.account": 1,
+    "events.1.account": 1,
+    "events.2.account": 2,
+    "events.3.account": 0,
+  };
+  Object.entries(sourceIndexes).forEach(([slotId, sourceIndex]) => {
+    const measured = result.report.layouts[`stock:${preset}::${slotId}`];
+    assert.ok(measured?.profile === "generic", slotId);
+    assert.deepEqual(measured.slot.fieldPath, [
+      "accounts",
+      sourceIndex,
+      "label",
+    ]);
+    const copy = input.accounts[sourceIndex]!.label;
+    assert.equal(measured.slot.text, copy);
+    const text = [
+      ...markup.matchAll(/<text [^>]*data-text-slot="([^"]+)"[^>]*>/gu),
+    ].find((match) => {
+      return match[1] === slotId;
+    });
+    assert.ok(text?.[0].includes(`aria-label="${copy}"`), slotId);
+  });
+});
+
+["figtreeStudio", "inter", "jetbrainsMono"].forEach((family) => {
+  [400, 500, 600, 700].forEach((weight) => {
+    test(`Actor Attribution paints 19 identities with ${family} at ${weight}`, () => {
+      const preset = "actor-attribution-split";
+      const base = stockContracts[preset].defaultInput;
+      const result = exerciseBatch01Paint(
+        {
+          preset,
+          input: { ...base, copy: { ...base.copy, choice: "Choose accounts" } },
+        },
+        [
+          createGraphicTextPatch({
+            data: { family, weight: String(weight), lineHeight: 1.5 },
+          }),
+        ],
+        150,
+        "figtree-studio",
+      );
+      assert.equal(
+        result.report.ok,
+        true,
+        JSON.stringify(result.report.issues),
+      );
+      const markup = result.draw();
+      assert.equal([...markup.matchAll(/data-text-slot=/gu)].length, 19);
+      const measured =
+        result.report.layouts["stock:actor-attribution-split::copy.choice"];
+      assert.ok(measured?.profile === "generic");
+      assert.equal(measured.slot.role.fontId, family);
+      assert.equal(measured.slot.role.fontWeight, weight);
+      assertGeospatialSlotPaint(measured, markup);
+    });
+  });
+});
+
+test("Bounded Location public index fits its actual radius-eight badge until the data type grows", () => {
+  const preset = "bounded-location-displacement";
+  const admitted = exerciseBatch01Paint(
+    { preset },
+    [
+      createGraphicTextPatch({
+        data: { size: 14, lineHeight: 1.5 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  const index =
+    admitted.report.layouts[
+      "stock:bounded-location-displacement::locations.0.publicIndex"
+    ];
+  assert.ok(
+    index?.profile === "generic",
+    JSON.stringify(admitted.report.issues),
+  );
+  assert.equal(admitted.report.ok, true);
+  const center = { x: 500 + 36 * 3.8, y: 180 + 44 * 2.2 };
+  assert.equal(index.slot.x, center.x);
+  assert.equal(index.slot.y, center.y + 4);
+  const markup = admitted.draw();
+  assert.match(markup, /data-public-coordinate="36,44"[^>]*r="8"/u);
+  assertGeospatialSlotPaint(index, markup);
+
+  const rejected = exerciseBatch01Paint(
+    { preset },
+    [
+      createGraphicTextPatch({
+        data: { size: 20, lineHeight: 1.5 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "locations.0.publicIndex",
+      field: "input.locations.0",
+      reason: "word-overflow",
+    },
+    {
+      slotId: "locations.0.publicIndex",
+      field: "input.locations.0",
+      reason: "height-overflow",
+    },
+  ]);
+  assert.ok(
+    rejected.report.issues.every(({ reason }) => {
+      return reason !== "invalid-input";
+    }),
+  );
+  assert.throws(rejected.draw, /locations\.0\.publicIndex: word-overflow/u);
 });

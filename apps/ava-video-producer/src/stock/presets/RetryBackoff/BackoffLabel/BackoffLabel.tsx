@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SlotText } from "./SlotText";
 import type {
@@ -24,8 +23,7 @@ function _createAttemptPanel(index: number, radius: number): TextFitContainer {
 function _getAttemptFits(
   index: number,
   outcome: Input["attempts"][number]["outcome"],
-  // Classic keeps the authored attempt widths and line counts.
-  container: TextFitContainer | undefined,
+  container: TextFitContainer,
 ): { label: TextFitHint; outcome: TextFitHint } {
   return {
     label: {
@@ -53,12 +51,7 @@ export function BackoffLabel({
     index,
     scales.corner(tokens.corner.label),
   );
-  const dataFont = VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId];
-  const { label, outcome } = _getAttemptFits(
-    index,
-    attempt.outcome,
-    dataFont.source === "curated" ? container : undefined,
-  );
+  const { label, outcome } = _getAttemptFits(index, attempt.outcome, container);
   const slotX = container.left;
   const isFinal = index === input.attempts.length - 1;
   return (

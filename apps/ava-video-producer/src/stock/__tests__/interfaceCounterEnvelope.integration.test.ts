@@ -12,6 +12,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { getTextFitInsideOwnBounds } from "../textFit/getTextFitInsideOwnBounds";
 import { getInterfaceSource, renderInterface } from "./interfaceSlots.fixtures";
+import type { TextBounds } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
@@ -66,40 +67,61 @@ function _getCounterChunks(
   return chunks;
 }
 
+function _unionBounds(bounds: readonly TextBounds[]): TextBounds {
+  const xMin = Math.min(
+    ...bounds.map((bound) => {
+      return bound.xMin;
+    }),
+  );
+  const xMax = Math.max(
+    ...bounds.map((bound) => {
+      return bound.xMax;
+    }),
+  );
+  const yMin = Math.min(
+    ...bounds.map((bound) => {
+      return bound.yMin;
+    }),
+  );
+  const yMax = Math.max(
+    ...bounds.map((bound) => {
+      return bound.yMax;
+    }),
+  );
+  return { xMin, xMax, yMin, yMax, width: xMax - xMin, height: yMax - yMin };
+}
+
 function _assertChunkBounds({
   envelopeTexts,
   ...slot
 }: SingleLineTextSlot): void {
   assert.ok(envelopeTexts && envelopeTexts.length <= 64);
-  const availableBounds = { x: 0, y: 0, width: 960, height: 600 };
-  const x = 480;
-  const text = envelopeTexts[0]!;
-  const actual = getTextFitInsideOwnBounds({
+  const witnessSlot = {
     ...slot,
-    x,
-    text,
+    x: 480,
     width: 960,
-    availableBounds,
+    availableBounds: { x: 0, y: 0, width: 960, height: 600 },
+  };
+  const actual = getTextFitInsideOwnBounds({
+    ...witnessSlot,
+    text: envelopeTexts[0]!,
     envelopeTexts,
   });
   assert.ok(
     actual.ok && actual.value.profile === "generic" && actual.value.envelope,
   );
-  envelopeTexts.forEach((witness) => {
-    const individual = getTextFitInsideOwnBounds({
-      ...slot,
-      x,
-      text: witness,
-      width: 960,
-      availableBounds,
-    });
+  const layoutBounds: TextBounds[] = [];
+  const inkBounds: TextBounds[] = [];
+  envelopeTexts.forEach((text) => {
+    const individual = getTextFitInsideOwnBounds({ ...witnessSlot, text });
     assert.ok(individual.ok && individual.value.profile === "generic");
-    assert.ok(actual.value.profile === "generic" && actual.value.envelope);
-    const { xMin, xMax, yMin, yMax } = actual.value.envelope.bounds;
-    const bounds = individual.value.layout.bounds;
-    assert.ok(bounds.xMin >= xMin && bounds.xMax <= xMax);
-    assert.ok(bounds.yMin >= yMin && bounds.yMax <= yMax);
+    layoutBounds.push(individual.value.layout.bounds);
+    const ink = individual.value.layout.inkBounds;
+    assert.ok(ink);
+    inkBounds.push(ink);
   });
+  assert.deepEqual(actual.value.envelope.bounds, _unionBounds(layoutBounds));
+  assert.deepEqual(actual.value.envelope.inkBounds, _unionBounds(inkBounds));
 }
 
 function _assertPaintedCounter(
@@ -135,6 +157,13 @@ function _assertPaintedCounter(
       });
     },
   );
+});
+
+test("signed counter layout and ink extents follow a centered anchor", () => {
+  const source = _getCounterSource("jetbrainsMono", 0.1);
+  const [chunk] = _getCounterChunks({ preset: "status-cycle" }, source, 85);
+  assert.ok(chunk);
+  _assertChunkBounds({ ...chunk, anchor: "middle" });
 });
 
 test("status travel overshoot remains painted while its full envelope is reserved", () => {

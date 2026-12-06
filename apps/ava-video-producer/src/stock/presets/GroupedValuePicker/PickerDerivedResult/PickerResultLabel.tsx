@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
 import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
@@ -44,15 +43,7 @@ export function PickerResultLabel({
       maxLines: 3,
       normalizeWhitespace: true,
       breakLongWords: true,
-      hint: {
-        slotId,
-        fieldPath,
-        // Classic keeps its authored width and line count.
-        container:
-          VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-            ? container
-            : undefined,
-      },
+      hint: { slotId, fieldPath, container },
     }),
   });
   if (!fitted) {

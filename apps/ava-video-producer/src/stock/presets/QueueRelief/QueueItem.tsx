@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -31,7 +30,6 @@ export function QueueItem(props: Readonly<Props>): ReactNode {
   const { x, y, state, serviceSlot, opacity } =
     getQueueItemLayoutFromInputAndFrame({ motion, input, index, frame });
   const container = _createItemContainer(x, y, scales.corner(5));
-  const dataFont = VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId];
   return (
     <g opacity={opacity}>
       <StockRect
@@ -52,8 +50,7 @@ export function QueueItem(props: Readonly<Props>): ReactNode {
           fit={{
             slotId: `items.${index}.label`,
             fieldPath: ["items", index, "label"],
-            // Classic keeps its authored width and line count.
-            container: dataFont.source === "curated" ? container : undefined,
+            container,
           }}
           text={item.label}
           x={x + 20}
