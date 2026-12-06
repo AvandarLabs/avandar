@@ -1,8 +1,7 @@
 import { Motion } from "../../../motion";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReviewLiteral } from "./ReviewLiteral";
 import type { Input } from "./PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
@@ -23,7 +22,6 @@ export function FigureAnchor({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const figureSlot = useStockRawTextSlot("figure.text");
   const reveal = Motion.ramp({
     frame,
     at: 13,
@@ -34,8 +32,8 @@ export function FigureAnchor({
     figureY = 170 + input.figure.y * 3;
   return (
     <g data-source-token={input.figure.text} opacity={reveal}>
-      <LiteralDataText
-        slotContext={figureSlot}
+      <ReviewLiteral
+        fit={{ slotId: "figure.sourceToken", fieldPath: ["figure", "text"] }}
         value={input.figure.text}
         x={100}
         y={145}

@@ -1,9 +1,8 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ReviewTiming } from "../ReviewTiming";
-import { DistanceValue } from "./DistanceValue";
+import { CandidateRailLabels } from "./CandidateRailLabels";
 import type { Input } from "../PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
@@ -11,19 +10,31 @@ type Props = { input: Input; index: number; frame: number; distance: number };
 /**
  * Full candidate text stays clear of arbitrarily close or coincident anchors.
  */
-export function ReviewLabelRail(props: Readonly<Props>): ReactNode {
-  const { input, index, frame, distance } = props;
+export function ReviewLabelRail({
+  input,
+  index,
+  frame,
+  distance,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const indexSlot = useStockWrappedTextSlot(`labels.${index}.index`);
-  const textSlot = useStockWrappedTextSlot(`labels.${index}.text`);
   const label = input.labels[index];
   const y = 185 + index * 95;
   const color = index === 0 ? tokens.color.accentAlt : tokens.color.highlight;
-  const opacity = ReviewTiming.getCandidateFromFrame({ frame, index, motion });
+  const container = {
+    left: 540,
+    top: y,
+    width: 360,
+    height: 92,
+    radius: scales.corner(tokens.corner.chip),
+    stroke: 0.5,
+  };
   return (
-    <g opacity={opacity} data-candidate-label={label.id}>
+    <g
+      opacity={ReviewTiming.getCandidateFromFrame({ frame, index, motion })}
+      data-candidate-label={label.id}
+    >
       <StockRect
         x={540}
         y={y}
@@ -33,22 +44,9 @@ export function ReviewLabelRail(props: Readonly<Props>): ReactNode {
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <LabelSlots
-        labels={[
-          [String(index + 1), 550, y + 24, 22, 14, 1],
-          [label.text, 582, y + 24, 306, 16, 2],
-        ]}
-        slotContexts={[indexSlot, textSlot]}
+      <CandidateRailLabels
+        {...{ input, index, frame, distance, y, container }}
       />
-      {input.showDistanceValues ? (
-        <DistanceValue
-          index={index}
-          labelId={label.id}
-          distance={distance}
-          y={y}
-          frame={frame}
-        />
-      ) : undefined}
     </g>
   );
 }
