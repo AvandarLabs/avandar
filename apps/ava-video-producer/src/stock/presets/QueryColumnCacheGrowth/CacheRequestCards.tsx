@@ -20,12 +20,8 @@ export function CacheRequestCards({
       {input.requests.map((request, index) => {
         return (
           <CacheRequestCard
-            // react-doctor-disable-next-line no-array-index-as-key
             key={index}
-            request={request}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ request, index, frame, accent }}
           />
         );
       })}
