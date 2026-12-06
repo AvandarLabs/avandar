@@ -45,6 +45,7 @@ export function ReturnActivity({
     <ReturnActivityActivityId
       activity={activity}
       index={index}
+      input={input}
       accent={accent}
       atomic={atomic}
       tokens={tokens}
