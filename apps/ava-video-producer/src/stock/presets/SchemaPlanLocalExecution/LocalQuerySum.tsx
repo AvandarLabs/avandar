@@ -1,16 +1,21 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = { result: number; accent: string };
+type Props = { result: number; accent: string; container: TextFitContainer };
 
 /** Fits the local aggregate's native SVG value. */
-export function LocalQuerySum({ result, accent }: Readonly<Props>): ReactNode {
+export function LocalQuerySum({
+  result,
+  accent,
+  container,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <MeasuredSvgText
       role="data"
-      fit={{ slotId: "result.value", fieldPath: ["rows"] }}
+      fit={{ slotId: "result.value", fieldPath: ["rows"], container }}
       nativePresentation={{ "aria-label": String(result) }}
     >
       <text

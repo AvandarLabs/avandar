@@ -14,7 +14,7 @@ export function PredicateCondition({ frame, cue, label }: Props): ReactNode {
     <g opacity={motion.ramp(frame, cue, motion.scale(CONDITION_FADE_FRAMES))}>
       <LabelSlots
         fits={[
-          { slotId: "labels.condition", fieldPath: ["predicate", "label"] },
+          { slotId: "labels.condition", fieldPath: ["labels", "condition"] },
         ]}
         labels={[[label, 516, 109, 396, 12, 2]]}
       />

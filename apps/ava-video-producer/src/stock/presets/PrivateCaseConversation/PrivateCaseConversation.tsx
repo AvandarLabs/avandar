@@ -1,8 +1,8 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConversationFurniture } from "./ConversationFurniture";
 import { ConversationPartition } from "./ConversationPartition/ConversationPartition";
 import { ConversationPeople } from "./ConversationPeople";
+import { useConversationRoomFit } from "./useConversationRoomFit";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
@@ -14,7 +14,7 @@ export function PrivateCaseConversation({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const radius = GraphicThemeHooks.useGraphicShapeScales().corner(20);
+  const container = useConversationRoomFit("meeting");
   return (
     <g>
       <LabelSlots
@@ -24,14 +24,7 @@ export function PrivateCaseConversation({
           {
             slotId: "roomLabels.meeting",
             fieldPath: ["roomLabels", "meeting"],
-            container: {
-              left: 48,
-              top: 150,
-              width: 550,
-              height: 380,
-              radius,
-              stroke: 0.5,
-            },
+            container,
           },
           { slotId: "copy.hold", fieldPath: ["copy", "hold"] },
         ]}

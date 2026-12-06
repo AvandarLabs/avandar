@@ -49,6 +49,7 @@ export function CachedRelation(props: Readonly<Props>): ReactNode {
           <CacheColumn
             key={column.id}
             column={column}
+            table={presentation.table}
             columnIndex={props.input.columns.indexOf(column)}
             index={index}
             rowCount={props.scene.rowCount}

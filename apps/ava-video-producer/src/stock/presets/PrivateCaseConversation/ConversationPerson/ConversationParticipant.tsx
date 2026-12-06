@@ -4,53 +4,45 @@ import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/Graphic
 import type { Input } from "../PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  frame: number;
+type Props = {
   person: Input["people"][number];
   waitingOpacity: number;
   accent: string;
-};
-
-type Props = {
-  person: Readonly<ParentProps>["person"];
-  waitingOpacity: Readonly<ParentProps>["waitingOpacity"];
-  accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   index: number;
   isSupporter: boolean;
   travel: number;
+  isInTransit: boolean;
   x: number;
   y: number;
   posture: Parameters<typeof PersonGlyph>[0]["posture"];
 };
 
-/** Renders the conversation person person in authored paint order. */
-export function ConversationParticipant(options: Readonly<Props>): ReactNode {
+/** Paints the participant, anchor and caption at the current pose. */
+export function ConversationParticipant(props: Readonly<Props>): ReactNode {
   return (
     <g
-      data-person={options.person.id}
+      data-person={props.person.id}
       data-space={
-        options.isSupporter && options.travel === 1 ? "waiting" : "meeting"
+        props.isSupporter && props.travel === 1 ? "waiting" : "meeting"
       }
-      opacity={options.isSupporter ? options.waitingOpacity : 1}
+      opacity={props.isSupporter ? props.waitingOpacity : 1}
     >
       <PersonGlyph
-        x={options.x}
-        y={options.y}
-        posture={options.posture}
-        role={options.person.role === "worker" ? "worker" : "participant"}
-        color={
-          options.isSupporter ? options.tokens.color.highlight : options.accent
-        }
+        x={props.x}
+        y={props.y}
+        posture={props.posture}
+        role={props.person.role === "worker" ? "worker" : "participant"}
+        color={props.isSupporter ? props.tokens.color.highlight : props.accent}
       />
       <circle
-        data-person-anchor={options.person.id}
-        cx={options.x}
-        cy={options.y}
+        data-person-anchor={props.person.id}
+        cx={props.x}
+        cy={props.y}
         r={0}
         fill="none"
       />
-      <ConversationPersonLabel {...options} />
+      <ConversationPersonLabel {...props} />
     </g>
   );
 }

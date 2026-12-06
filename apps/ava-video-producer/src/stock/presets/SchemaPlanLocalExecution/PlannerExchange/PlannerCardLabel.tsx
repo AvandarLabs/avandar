@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   text: string;
+  slotId: string;
   fieldPath: readonly string[];
   pose: { x: number; y: number };
   container: TextFitContainer;
@@ -24,7 +25,7 @@ type Props = {
 export function PlannerCardLabel(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const { fieldPath, pose, container, labelSize, ...label } = props;
+  const { slotId, fieldPath, pose, container, labelSize, ...label } = props;
   const slot = getWrappedSlotFromHint({
     item: "schema-plan-local-execution",
     tokenPath: "text.graphic.data",
@@ -36,7 +37,7 @@ export function PlannerCardLabel(props: Readonly<Props>): ReactNode {
     normalizeWhitespace: true,
     breakLongWords: true,
     hint: {
-      slotId: fieldPath.join("."),
+      slotId,
       fieldPath,
       container:
         VIDEO_FONT_REGISTRY[role.fontId].source === "curated"

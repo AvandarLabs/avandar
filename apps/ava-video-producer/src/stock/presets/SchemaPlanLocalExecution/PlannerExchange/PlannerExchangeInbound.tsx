@@ -47,6 +47,7 @@ export function PlannerExchangeInbound(options: Readonly<Props>): ReactNode {
         <PlannerCardLabel
           pose={pose}
           container={container}
+          slotId="inbound.request.planLabel"
           fieldPath={["request", "planLabel"]}
           text={options.input.request.planLabel}
           x={12}

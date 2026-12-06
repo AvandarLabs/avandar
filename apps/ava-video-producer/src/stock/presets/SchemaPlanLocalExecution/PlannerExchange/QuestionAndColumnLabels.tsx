@@ -39,6 +39,7 @@ export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
       <PlannerCardLabel
         pose={options.pose}
         container={container}
+        slotId="outbound.request.question"
         fieldPath={["request", "question"]}
         text={options.input.request.question}
         x={12}
@@ -54,6 +55,7 @@ export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
               key={field}
               {...{ x, container }}
               pose={options.pose}
+              slotId={"outbound.columns." + field}
               fieldPath={["columns", field]}
               text={options.input.columns[field]}
               {...COLUMN_TEXT_LAYOUT}

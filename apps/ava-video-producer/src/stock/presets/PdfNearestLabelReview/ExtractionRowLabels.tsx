@@ -8,6 +8,15 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; x: number; container: TextFitContainer };
 
+function _getLabelPath(
+  input: Input,
+  chosenLabel: ReturnType<typeof getAssociationFromInput>["chosenLabel"],
+) {
+  return chosenLabel
+    ? ["labels", input.labels.indexOf(chosenLabel), "text"]
+    : ["reviewedLabelId"];
+}
+
 /** Fits the exact figure and its label inside the result card. */
 export function ExtractionRowLabels({
   input,
@@ -53,13 +62,4 @@ export function ExtractionRowLabels({
       />
     </>
   );
-}
-
-function _getLabelPath(
-  input: Input,
-  chosenLabel: ReturnType<typeof getAssociationFromInput>["chosenLabel"],
-) {
-  return chosenLabel
-    ? ["labels", input.labels.indexOf(chosenLabel), "text"]
-    : ["reviewedLabelId"];
 }

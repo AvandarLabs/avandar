@@ -1,14 +1,16 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ExecutionLiteral } from "./ExecutionLiteral";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = { category: string; accent: string };
+type Props = { category: string; accent: string; container: TextFitContainer };
 
 /** Paints the exact category beside its equality mark. */
 export function LocalResultCategory({
   category,
   accent,
+  container,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
@@ -18,6 +20,7 @@ export function LocalResultCategory({
         fit={{
           slotId: "result.equals",
           fieldPath: ["request", "selectedCategory"],
+          container,
         }}
       >
         <text
@@ -35,6 +38,7 @@ export function LocalResultCategory({
         fit={{
           slotId: "result.category",
           fieldPath: ["request", "selectedCategory"],
+          container,
         }}
         value={category}
         x={360}

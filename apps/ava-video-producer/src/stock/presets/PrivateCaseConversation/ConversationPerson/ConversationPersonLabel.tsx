@@ -1,5 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useConversationRoomFit } from "../useConversationRoomFit";
 import type { Input } from "../PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 
@@ -8,14 +8,20 @@ type Props = {
   index: number;
   isSupporter: boolean;
   travel: number;
+  isInTransit: boolean;
   x: number;
 };
 
 /** Fits the person label in its room at each settled position. */
-export function ConversationPersonLabel(options: Readonly<Props>): ReactNode {
-  const { index, isSupporter, travel } = options;
-  const radius = GraphicThemeHooks.useGraphicShapeScales().corner(20);
-  const container = _getRoomAtRest(isSupporter, travel, radius);
+export function ConversationPersonLabel(props: Readonly<Props>): ReactNode {
+  const { index, isSupporter, isInTransit, travel } = props;
+  // Use the canvas during transit, including easing overshoot.
+  const room = isInTransit
+    ? undefined
+    : isSupporter && travel === 1
+      ? "waiting"
+      : "meeting";
+  const container = useConversationRoomFit(room);
   return (
     <LabelSlots
       fits={[
@@ -27,9 +33,9 @@ export function ConversationPersonLabel(options: Readonly<Props>): ReactNode {
       ]}
       labels={[
         [
-          options.person.label,
-          options.x - 105,
-          options.isSupporter ? 483 : 218,
+          props.person.label,
+          props.x - 105,
+          props.isSupporter ? 483 : 218,
           210,
           14,
           3,
@@ -37,20 +43,4 @@ export function ConversationPersonLabel(options: Readonly<Props>): ReactNode {
       ]}
     />
   );
-}
-
-function _getRoomAtRest(isSupporter: boolean, travel: number, radius: number) {
-  // The supporter's label crosses the open space between rooms in transit.
-  if (isSupporter && travel > 0 && travel < 1) {
-    return undefined;
-  }
-  const isWaiting = isSupporter && travel === 1;
-  return {
-    left: isWaiting ? 650 : 48,
-    top: 150,
-    width: isWaiting ? 262 : 550,
-    height: 380,
-    radius,
-    stroke: 0.5,
-  };
 }

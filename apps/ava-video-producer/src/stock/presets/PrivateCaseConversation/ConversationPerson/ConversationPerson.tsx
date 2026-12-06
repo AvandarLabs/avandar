@@ -12,6 +12,18 @@ type Props = {
   accent: string;
 };
 
+function _getSupporterTravel(
+  frame: number,
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+) {
+  const departFrame = 44;
+  const travelFrames = motion.scale(40);
+  return {
+    travel: motion.ramp(frame, departFrame, travelFrames, motion.travel.easing),
+    isInTransit: frame > departFrame && frame < departFrame + travelFrames,
+  };
+}
+
 /** A role owns its seat independently of the authored array order. */
 export function ConversationPerson({
   frame,
@@ -23,7 +35,7 @@ export function ConversationPerson({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const isSupporter = person.role === "supporter";
-  const travel = motion.ramp(frame, 44, motion.scale(40), motion.travel.easing);
+  const { travel, isInTransit } = _getSupporterTravel(frame, motion);
   const x = isSupporter
     ? Motion.mix({
         t: travel,
@@ -49,6 +61,7 @@ export function ConversationPerson({
       tokens={tokens}
       isSupporter={isSupporter}
       travel={travel}
+      isInTransit={isSupporter && isInTransit}
       x={x}
       y={y}
       posture={posture}

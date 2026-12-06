@@ -1,5 +1,6 @@
 import { prop } from "@avandar/utils";
 import { CacheLiteral } from "./CacheLiteral";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   rowIndex: number;
   columnIndex?: number;
   gridStroke?: number;
+  table?: TextFitContainer;
   x: number;
   y: number;
 };
@@ -16,7 +18,7 @@ const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
 });
 /** Exact raw cells wrap once at eight whole graphemes without adding data. */
 export function CacheCell(props: Readonly<Props>): ReactNode {
-  const { value, columnId, rowIndex, columnIndex, x, y } = props;
+  const { value, columnId, rowIndex, columnIndex, table, x, y } = props;
   const segments = Array.from(GRAPHEMES.segment(value), prop("segment"));
   const lines = [
     segments.slice(0, 8).join(""),
@@ -36,6 +38,7 @@ export function CacheCell(props: Readonly<Props>): ReactNode {
           slotId: `columns.${column}.cells.${rowIndex}.${index}`,
           fieldPath: ["columns", column, "cells", rowIndex],
           bounds,
+          container: table,
         };
         return (
           // prettier-ignore
@@ -64,7 +67,6 @@ function _getCellBounds({
   if (gridStroke === undefined) {
     return undefined;
   }
-  // Cell copy holds still while the row strip grows to its settled width.
   return {
     x: x - 10 + gridStroke,
     y: y - 17 + gridStroke,
