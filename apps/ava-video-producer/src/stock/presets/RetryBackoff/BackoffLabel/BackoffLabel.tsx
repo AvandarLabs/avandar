@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SlotText } from "./SlotText";
 import type {
@@ -9,6 +9,37 @@ import type { Input } from "../RetryBackoff.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; accent: string };
+
+function _createAttemptPanel(index: number, radius: number): TextFitContainer {
+  return {
+    left: 40 + index * 220,
+    top: 416,
+    width: 190,
+    height: 140,
+    radius,
+    stroke: 0,
+  };
+}
+
+function _getAttemptFits(
+  index: number,
+  outcome: Input["attempts"][number]["outcome"],
+  // Classic keeps the authored attempt widths and line counts.
+  container: TextFitContainer | undefined,
+): { label: TextFitHint; outcome: TextFitHint } {
+  return {
+    label: {
+      slotId: `attempts.${index}.label`,
+      fieldPath: ["attempts", index, "label"],
+      container,
+    },
+    outcome: {
+      slotId: `attempts.${index}.outcome`,
+      fieldPath: ["outcomeLabels", outcome],
+      container,
+    },
+  };
+}
 /** External attempt copy never widens the quantitative waiting intervals. */
 export function BackoffLabel({
   input,
@@ -22,7 +53,12 @@ export function BackoffLabel({
     index,
     scales.corner(tokens.corner.label),
   );
-  const { label, outcome } = _getAttemptFits(index, attempt.outcome, container);
+  const dataFont = VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId];
+  const { label, outcome } = _getAttemptFits(
+    index,
+    attempt.outcome,
+    dataFont.source === "curated" ? container : undefined,
+  );
   const slotX = container.left;
   const isFinal = index === input.attempts.length - 1;
   return (
@@ -48,34 +84,4 @@ export function BackoffLabel({
       />
     </g>
   );
-}
-
-function _createAttemptPanel(index: number, radius: number): TextFitContainer {
-  return {
-    left: 40 + index * 220,
-    top: 416,
-    width: 190,
-    height: 140,
-    radius,
-    stroke: 0,
-  };
-}
-
-function _getAttemptFits(
-  index: number,
-  outcome: Input["attempts"][number]["outcome"],
-  container: TextFitContainer,
-): { label: TextFitHint; outcome: TextFitHint } {
-  return {
-    label: {
-      slotId: `attempts.${index}.label`,
-      fieldPath: ["attempts", index, "label"],
-      container,
-    },
-    outcome: {
-      slotId: `attempts.${index}.outcome`,
-      fieldPath: ["outcomeLabels", outcome],
-      container,
-    },
-  };
 }

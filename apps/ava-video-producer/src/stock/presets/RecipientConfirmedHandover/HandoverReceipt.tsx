@@ -7,6 +7,10 @@ import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+function _createReceiptContainer(radius: number) {
+  return { left: 704, top: 90, width: 226, height: 467, radius, stroke: 0.5 };
+}
 /**
  * Receipt rows fill only after their actual physical units reach the basket.
  */
@@ -41,8 +45,4 @@ export function HandoverReceipt(props: Readonly<Props>): ReactNode {
       <HandoverAcknowledgement {...{ input, frame, accent, container }} />
     </g>
   );
-}
-
-function _createReceiptContainer(radius: number) {
-  return { left: 704, top: 90, width: 226, height: 467, radius, stroke: 0.5 };
 }

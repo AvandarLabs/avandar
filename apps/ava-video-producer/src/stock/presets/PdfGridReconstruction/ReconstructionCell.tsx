@@ -15,6 +15,22 @@ type Props = {
   width: number;
   accent: string;
 };
+
+function _getCellBounds({
+  isResult,
+  rowIndex,
+  columnIndex,
+  x,
+  y,
+  width,
+}: Readonly<Props>) {
+  const region = isResult ? "result" : "source";
+  return {
+    slotPrefix: `grid.${region}.rows.${rowIndex}.cells.${columnIndex}`,
+    fieldPath: ["grid", "rows", rowIndex, columnIndex],
+    bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 63 },
+  };
+}
 /** Every literal occurrence keeps its original row and column identity. */
 export function ReconstructionCell(props: Readonly<Props>): ReactNode {
   const {
@@ -52,20 +68,4 @@ export function ReconstructionCell(props: Readonly<Props>): ReactNode {
       </g>
     </g>
   );
-}
-
-function _getCellBounds({
-  isResult,
-  rowIndex,
-  columnIndex,
-  x,
-  y,
-  width,
-}: Readonly<Props>) {
-  const region = isResult ? "result" : "source";
-  return {
-    slotPrefix: `grid.${region}.rows.${rowIndex}.cells.${columnIndex}`,
-    fieldPath: ["grid", "rows", rowIndex, columnIndex],
-    bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 63 },
-  };
 }

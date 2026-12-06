@@ -15,6 +15,43 @@ type Props = {
   isPractice: boolean;
 };
 
+type SlotOptions = Pick<Props, "task" | "offset" | "panelRadius"> & {
+  role: ResolvedTypeStyle;
+  slotId: string;
+  x: number;
+  y: number;
+  halfStroke: number;
+};
+
+function _createMeasurementSlot(options: Readonly<SlotOptions>) {
+  const { task, offset, panelRadius, role, slotId, x, y, halfStroke } = options;
+  return getWrappedSlotFromHint({
+    item: "practice-to-work-sample",
+    role,
+    tokenPath: "text.graphic.data",
+    text: `${task.value} ${task.unit}`,
+    x: x + offset.x,
+    y: y + offset.y,
+    width: 180,
+    fontSize: 14,
+    maxLines: 1,
+    breakLongWords: true,
+    normalizeWhitespace: true,
+    hint: {
+      slotId,
+      fieldPath: ["task"],
+      container: {
+        left: offset.x,
+        top: offset.y,
+        width: 220,
+        height: 116,
+        radius: panelRadius,
+        stroke: halfStroke,
+      },
+    },
+  });
+}
+
 /** The measured value and its unit, under the mark. */
 export function MeasurementLabel({
   task,
@@ -58,41 +95,4 @@ export function MeasurementLabel({
       slotId={slotId}
     />
   );
-}
-
-type SlotOptions = Pick<Props, "task" | "offset" | "panelRadius"> & {
-  role: ResolvedTypeStyle;
-  slotId: string;
-  x: number;
-  y: number;
-  halfStroke: number;
-};
-
-function _createMeasurementSlot(options: Readonly<SlotOptions>) {
-  const { task, offset, panelRadius, role, slotId, x, y, halfStroke } = options;
-  return getWrappedSlotFromHint({
-    item: "practice-to-work-sample",
-    role,
-    tokenPath: "text.graphic.data",
-    text: `${task.value} ${task.unit}`,
-    x: x + offset.x,
-    y: y + offset.y,
-    width: 180,
-    fontSize: 14,
-    maxLines: 1,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-    hint: {
-      slotId,
-      fieldPath: ["task", "unit"],
-      container: {
-        left: offset.x,
-        top: offset.y,
-        width: 220,
-        height: 116,
-        radius: panelRadius,
-        stroke: halfStroke,
-      },
-    },
-  });
 }

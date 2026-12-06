@@ -19,48 +19,6 @@ type Props = {
   result: GroupedValuePickerGetPickerResultCopyValue["result"];
   unit: GroupedValuePickerGetPickerResultCopyValue["unit"];
 };
-/** Displays the exact aggregate, missing value, and unit. */
-export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
-  const { input, accent, tokens, scales, value, attachment, unit } = props;
-  const offset = Motion.mix({ t: attachment, from: 25, to: 0 });
-  const container = _createResultContainer(
-    offset,
-    scales.corner(RESULT_CORNER),
-  );
-  return (
-    <>
-      <g
-        data-exact-result={value === null ? "null" : value}
-        data-result-unit={value === null ? "" : unit}
-        opacity={attachment}
-        transform={`translate(${offset} 0)`}
-      >
-        <StockRect
-          data-derived-result="true"
-          x={645}
-          y={340}
-          width={267}
-          height={195}
-          rx={scales.corner(RESULT_CORNER)}
-          fill={tokens.color.elevated}
-          stroke={accent}
-        />
-        <PickerResultLabels
-          offset={offset}
-          container={container}
-          labels={_getResultLabels(props)}
-        />
-        {value !== null ? (
-          <PickerResultLabels
-            offset={offset}
-            container={container}
-            labels={[_getUnitLabel(unit, input.rule)]}
-          />
-        ) : null}
-      </g>
-    </>
-  );
-}
 
 function _createResultContainer(offset: number, radius: number) {
   return {
@@ -107,4 +65,46 @@ function _getUnitLabel(
     slotId: "derivedResult.unit",
     fieldPath: ["labels", rule === "count" ? "countUnit" : "unit"],
   };
+}
+/** Displays the exact aggregate, missing value, and unit. */
+export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
+  const { input, accent, tokens, scales, value, attachment, unit } = props;
+  const offset = Motion.mix({ t: attachment, from: 25, to: 0 });
+  const container = _createResultContainer(
+    offset,
+    scales.corner(RESULT_CORNER),
+  );
+  return (
+    <>
+      <g
+        data-exact-result={value === null ? "null" : value}
+        data-result-unit={value === null ? "" : unit}
+        opacity={attachment}
+        transform={`translate(${offset} 0)`}
+      >
+        <StockRect
+          data-derived-result="true"
+          x={645}
+          y={340}
+          width={267}
+          height={195}
+          rx={scales.corner(RESULT_CORNER)}
+          fill={tokens.color.elevated}
+          stroke={accent}
+        />
+        <PickerResultLabels
+          offset={offset}
+          container={container}
+          labels={_getResultLabels(props)}
+        />
+        {value !== null ? (
+          <PickerResultLabels
+            offset={offset}
+            container={container}
+            labels={[_getUnitLabel(unit, input.rule)]}
+          />
+        ) : null}
+      </g>
+    </>
+  );
 }

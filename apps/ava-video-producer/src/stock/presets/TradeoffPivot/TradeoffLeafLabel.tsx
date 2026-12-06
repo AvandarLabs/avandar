@@ -1,7 +1,14 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
+import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
+import { GenericFitText } from "../../primitives/FitText/GenericFitText";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getChartMotionProgressBounds } from "../legacy/getChartCounterRange";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
+import type { FitText } from "../../primitives/FitText/FitText";
 import type {
   TextFitContainer,
   TextFitHint,
@@ -41,48 +48,95 @@ function _isInsideCanvas(
   });
 }
 
-/** Checks a label within its leaf and at the leaf's current canvas pose. */
+function _isPaintOutsideCanvas(
+  slot: ReturnType<typeof getWrappedSlotFromHint>,
+  pose: Readonly<TradeoffLeafPose>,
+): boolean {
+  const { left, top, width, height } = pose.container;
+  if (_isInsideCanvas(left, top, left + width, top + height, pose)) {
+    return false;
+  }
+  const paint = getStockTextPaint(slot);
+  return Boolean(
+    paint &&
+    !_isInsideCanvas(paint.xMin, paint.yMin, paint.xMax, paint.yMax, pose),
+  );
+}
+
+function _getUnsafeTravelField(
+  theme: ResolvedVideoTheme,
+  slot: ReturnType<typeof getWrappedSlotFromHint>,
+  pose: Readonly<TradeoffLeafPose>,
+): string | undefined {
+  if (VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated") {
+    return undefined;
+  }
+  // Certify the whole interval, including frames between preflight samples.
+  const { minimum, maximum } = getChartMotionProgressBounds(theme, "travel");
+  if (minimum >= 0 && maximum <= 1 && !_isPaintOutsideCanvas(slot, pose)) {
+    return undefined;
+  }
+  const { easingProfile } = theme.semantic.motion;
+  return easingProfile === "authored"
+    ? "motion.travel.easing"
+    : `motion.easingProfiles.${easingProfile}`;
+}
+
+function _reportUnsafeTravel(
+  slot: ReturnType<typeof getWrappedSlotFromHint>,
+  field: string,
+  collector: ReturnType<typeof useTextFitCollector>,
+): null {
+  if (!collector) {
+    throw new Error(
+      `${slot.item}/${slot.slotId}: unsupported-geometry (${field})`,
+    );
+  }
+  collector.report({
+    ...slot,
+    tokenPath: field,
+    unsupportedGeometry: "scale-arrive",
+    unsupportedGeometryField: field,
+  });
+  return null;
+}
+
+/** Checks the leaf box and certifies travel for curated paint. */
 export function TradeoffLeafLabel({
   pose,
   fieldPath,
+  color,
   ...label
 }: Readonly<Props>): ReactNode {
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const { container } = pose;
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const role = theme.semantic.text.graphic.data;
   const slotId = fieldPath.join(".");
-  const fit = { slotId, fieldPath, container };
-  const { left, top, width, height } = container;
-  const painted = _isInsideCanvas(left, top, left + width, top + height, pose)
-    ? undefined
-    : getStockTextPaint(
-        getWrappedSlotFromHint({
-          ...label,
-          role,
-          item: "tradeoff-pivot",
-          tokenPath: "text.graphic.data",
-          normalizeWhitespace: true,
-          breakLongWords: true,
-          hint: fit,
-        }),
-      );
-  const outside =
-    painted &&
-    !_isInsideCanvas(
-      painted.xMin,
-      painted.yMin,
-      painted.xMax,
-      painted.yMax,
-      pose,
-    );
-  return (
-    <FitText
-      {...label}
-      breakLongWords
-      normalizeWhitespace
-      fit={{
-        ...fit,
-        unsupportedGeometry: outside ? "scale-arrive" : undefined,
-      }}
+  const slot = getWrappedSlotFromHint({
+    ...label,
+    role,
+    item: collector?.item ?? "stock-graphic",
+    tokenPath: "text.graphic.data",
+    anchor: label.anchor ?? "start",
+    normalizeWhitespace: true,
+    breakLongWords: true,
+    hint: { slotId, fieldPath, container: pose.container },
+  });
+  const travelField = _getUnsafeTravelField(theme, slot, pose);
+  if (travelField) {
+    return _reportUnsafeTravel(slot, travelField, collector);
+  }
+  const fitted = measureSlotForPaint({ collector, slot });
+  if (!fitted) {
+    return null;
+  }
+  return fitted.profile === "classic" ? (
+    <ClassicFitText fitted={fitted} color={color ?? role.color} />
+  ) : (
+    <GenericFitText
+      fitted={fitted}
+      color={color ?? role.color}
+      slotId={slotId}
     />
   );
 }

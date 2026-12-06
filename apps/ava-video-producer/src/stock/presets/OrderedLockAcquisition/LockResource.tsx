@@ -13,6 +13,29 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _createResourceContainer(index: number, radius: number) {
+  return {
+    left: 340 + index * 260,
+    top: 55,
+    width: 240,
+    height: 84,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getResourceFit(
+  index: number,
+  field: "label" | "id",
+  container: ReturnType<typeof _createResourceContainer>,
+) {
+  return {
+    slotId: `resources.${index}.${field}`,
+    fieldPath: ["resources", index, field],
+    container,
+  };
+}
+
 /** Paints the exact resource label and literal identity in its home tray. */
 export function LockResource({
   resource,
@@ -44,27 +67,4 @@ export function LockResource({
       />
     </g>
   );
-}
-
-function _createResourceContainer(index: number, radius: number) {
-  return {
-    left: 340 + index * 260,
-    top: 55,
-    width: 240,
-    height: 84,
-    radius,
-    stroke: 0.5,
-  };
-}
-
-function _getResourceFit(
-  index: number,
-  field: "label" | "id",
-  container: ReturnType<typeof _createResourceContainer>,
-) {
-  return {
-    slotId: `resources.${index}.${field}`,
-    fieldPath: ["resources", index, field],
-    container,
-  };
 }

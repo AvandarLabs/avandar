@@ -14,7 +14,7 @@ type Props = {
   isContext: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["isContext"];
 };
 
-/** Renders the outline row with authored geometry. */
+/** Paints the literal value in a keyed source row. */
 export function JoinRowLiteralValue({
   row,
   x,

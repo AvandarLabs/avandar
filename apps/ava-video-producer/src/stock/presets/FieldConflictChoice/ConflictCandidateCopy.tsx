@@ -18,6 +18,18 @@ type Props = {
   isResolved: boolean;
   progress: number;
 };
+
+function _getValueFit({
+  fieldIndex,
+  candidateIndex,
+  container,
+}: Readonly<Props>) {
+  return {
+    slotId: `fields.${fieldIndex}.candidates.${candidateIndex}`,
+    fieldPath: ["fields", fieldIndex, "candidates", candidateIndex, "value"],
+    container,
+  };
+}
 /** Result or alternative headings stay attached to the actual source value. */
 export function ConflictCandidateCopy(props: Readonly<Props>): ReactNode {
   const { x, top, progress, isResolved } = props;
@@ -57,16 +69,4 @@ export function ConflictCandidateCopy(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getValueFit({
-  fieldIndex,
-  candidateIndex,
-  container,
-}: Readonly<Props>) {
-  return {
-    slotId: `fields.${fieldIndex}.candidates.${candidateIndex}`,
-    fieldPath: ["fields", fieldIndex, "candidates", candidateIndex, "value"],
-    container,
-  };
 }

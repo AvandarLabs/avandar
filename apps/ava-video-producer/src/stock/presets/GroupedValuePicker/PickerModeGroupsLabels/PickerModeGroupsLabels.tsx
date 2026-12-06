@@ -13,7 +13,29 @@ type Props = {
   radius: number;
 };
 
-/** Renders the labels with authored geometry. */
+function _getGroupFit(
+  group: PickerValueGroup,
+  observationIndex: number,
+  radius: number,
+) {
+  return {
+    slotId: `groups.${observationIndex}.label`,
+    fieldPath:
+      group.value === null
+        ? ["labels", "missing"]
+        : ["observations", observationIndex, "value"],
+    container: {
+      left: group.x,
+      top: group.y,
+      width: 174,
+      height: group.height,
+      radius,
+      stroke: 0.5,
+    },
+  };
+}
+
+/** Labels the group value and count inside its frequency bay. */
 export function PickerModeGroupsLabels({
   frame,
   motion,
@@ -48,26 +70,4 @@ export function PickerModeGroupsLabels({
       />
     </g>
   );
-}
-
-function _getGroupFit(
-  group: PickerValueGroup,
-  observationIndex: number,
-  radius: number,
-) {
-  return {
-    slotId: `groups.${observationIndex}.label`,
-    fieldPath:
-      group.value === null
-        ? ["labels", "missing"]
-        : ["observations", observationIndex, "value"],
-    container: {
-      left: group.x,
-      top: group.y,
-      width: 174,
-      height: group.height,
-      radius,
-      stroke: 0.5,
-    },
-  };
 }

@@ -18,6 +18,13 @@ type Props = {
 };
 /** A candidate panel's corner before the corner style scales it. */
 const PANEL_CORNER = 5;
+
+/** The type of `PANEL_CORNER` used by ConflictCandidate. */
+export type ConflictCandidatePanelCornerValue = typeof PANEL_CORNER;
+
+function _createPanelBounds(x: number, top: number, radius: number) {
+  return { left: x, top, width: 416, height: 66, radius, stroke: 0.5 };
+}
 /** A source value remains literal as its panel lifts into its chosen lane. */
 export function ConflictCandidate(props: Readonly<Props>): ReactNode {
   const { source, sourceIndex, fieldIndex, field, input, progress, accent } =
@@ -52,11 +59,4 @@ export function ConflictCandidate(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-/** The type of `PANEL_CORNER` used by ConflictCandidate. */
-export type ConflictCandidatePanelCornerValue = typeof PANEL_CORNER;
-
-function _createPanelBounds(x: number, top: number, radius: number) {
-  return { left: x, top, width: 416, height: 66, radius, stroke: 0.5 };
 }

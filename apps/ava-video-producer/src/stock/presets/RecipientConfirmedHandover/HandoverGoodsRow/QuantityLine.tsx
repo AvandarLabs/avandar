@@ -13,7 +13,7 @@ export function QuantityLine({ content, index }: Readonly<Props>): ReactNode {
       role="data"
       fit={{
         slotId: `contents.${index}.quantity`,
-        fieldPath: ["contents", index, "offeredUnits"],
+        fieldPath: ["contents", index],
       }}
     >
       <text

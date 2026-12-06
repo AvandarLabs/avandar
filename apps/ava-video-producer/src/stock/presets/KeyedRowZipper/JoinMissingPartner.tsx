@@ -10,6 +10,21 @@ type Props = {
   label: string;
   progress: number;
 };
+
+function _getMissingFit(index: number, y: number, radius: number) {
+  return {
+    slotId: `leftRows.${index}.missing`,
+    fieldPath: ["labels", "missing"],
+    container: {
+      left: 480,
+      top: y,
+      width: 416,
+      height: 60,
+      radius,
+      stroke: 0.5,
+    },
+  };
+}
 /** A left join retains an explicit authored absent-partner label. */
 export function JoinMissingPartner(props: Readonly<Props>): ReactNode {
   const { rowKey, index, y, label, progress } = props;
@@ -42,19 +57,4 @@ export function JoinMissingPartner(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getMissingFit(index: number, y: number, radius: number) {
-  return {
-    slotId: `leftRows.${index}.missing`,
-    fieldPath: ["labels", "missing"],
-    container: {
-      left: 480,
-      top: y,
-      width: 416,
-      height: 60,
-      radius,
-      stroke: 0.5,
-    },
-  };
 }

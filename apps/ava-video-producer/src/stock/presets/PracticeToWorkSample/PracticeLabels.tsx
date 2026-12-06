@@ -15,28 +15,9 @@ type Slot = [
   maxLines: number,
   color?: string,
 ];
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
-export function PracticeLabels({ input, frame }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = _getPracticeSlots(input, frame, tokens.color.inactive);
-  return (
-    <g>
-      {slots.map(([slotId, text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            fit={{ slotId, fieldPath: slotId.split(".") }}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
-    </g>
-  );
+
+function _getPracticeWorkpiece(label: string): Slot {
+  return ["workpieces.practiceLabel", label, 100, 520, 300, 16, 3];
 }
 
 function _getPracticeSlots(
@@ -79,7 +60,26 @@ function _getPracticeSlots(
     ? [...labels, _getPracticeWorkpiece(input.workpieces.practiceLabel)]
     : labels;
 }
-
-function _getPracticeWorkpiece(label: string): Slot {
-  return ["workpieces.practiceLabel", label, 100, 520, 300, 16, 3];
+/**
+ * Authored labels occupy fixed slots with complete text at every accepted
+ * bound.
+ */
+export function PracticeLabels({ input, frame }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const slots = _getPracticeSlots(input, frame, tokens.color.inactive);
+  return (
+    <g>
+      {slots.map(([slotId, text, x, y, width, fontSize, maxLines, color]) => {
+        return (
+          <FitText
+            key={`${x}:${y}`}
+            fit={{ slotId, fieldPath: slotId.split(".") }}
+            {...{ text, x, y, width, fontSize, maxLines, color }}
+            breakLongWords
+            normalizeWhitespace
+          />
+        );
+      })}
+    </g>
+  );
 }

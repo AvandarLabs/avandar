@@ -16,6 +16,10 @@ type Props = {
 };
 /** Frames each source tile takes to fade in. */
 const TILE_FRAMES = 30;
+
+function _createTileContainer(x: number, stroke: number): TextFitContainer {
+  return { left: x, top: 160, width: 144, height: 132, radius: 0, stroke };
+}
 /**
  * Ordered source tile with literal identity, nullable value and selection edge.
  */
@@ -54,8 +58,4 @@ export function PickerObservation(props: Readonly<Props>): ReactNode {
       <PickerObservationFlowArrow {...{ x, tokens }} />
     </g>
   );
-}
-
-function _createTileContainer(x: number, stroke: number): TextFitContainer {
-  return { left: x, top: 160, width: 144, height: 132, radius: 0, stroke };
 }

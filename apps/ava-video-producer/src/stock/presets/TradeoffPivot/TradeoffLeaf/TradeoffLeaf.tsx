@@ -13,6 +13,25 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+function _getLeafPose({
+  panel,
+  entrance,
+  angle,
+}: ReturnType<typeof useTradeoffLeafPresentation>): TradeoffLeafPose {
+  return {
+    angle,
+    scaleX: Motion.mix({ t: entrance, from: 0.06, to: 1 }),
+    container: {
+      left: panel.x,
+      top: panel.y,
+      width: panel.width,
+      height: panel.height,
+      radius: panel.rx,
+      stroke: 0.5,
+    },
+  };
+}
 /**
  * Equal leaves unfold in authored order. The angle carries no numeric meaning.
  */
@@ -52,23 +71,4 @@ export function TradeoffLeaf(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getLeafPose({
-  panel,
-  entrance,
-  angle,
-}: ReturnType<typeof useTradeoffLeafPresentation>): TradeoffLeafPose {
-  return {
-    angle,
-    scaleX: Motion.mix({ t: entrance, from: 0.06, to: 1 }),
-    container: {
-      left: panel.x,
-      top: panel.y,
-      width: panel.width,
-      height: panel.height,
-      radius: panel.rx,
-      stroke: 0.5,
-    },
-  };
 }

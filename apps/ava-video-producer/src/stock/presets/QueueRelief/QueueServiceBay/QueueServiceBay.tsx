@@ -12,12 +12,8 @@ type Props = {
 };
 
 /** A named closed outline expands to full usable service capacity. */
-export function QueueServiceBay({
-  slot,
-  index,
-  expansion,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function QueueServiceBay(props: Readonly<Props>): ReactNode {
+  const { slot, index, expansion, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const top = 154 + index * 100;
@@ -34,11 +30,10 @@ export function QueueServiceBay({
     <g>
       <ServiceSlot
         slot={slot}
-        index={index}
+        container={container}
         expansion={expansion}
         accent={accent}
         tokens={tokens}
-        scales={scales}
       />
       <FitText
         fit={{
@@ -47,9 +42,9 @@ export function QueueServiceBay({
           container,
         }}
         text={slot.label}
-        x={356}
-        y={174 + index * 100}
-        width={248}
+        x={container.left + 12}
+        y={container.top + 20}
+        width={container.width - 24}
         fontSize={14}
         maxLines={2}
         breakLongWords

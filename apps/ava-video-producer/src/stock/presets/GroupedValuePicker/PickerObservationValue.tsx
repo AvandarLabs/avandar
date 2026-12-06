@@ -11,6 +11,25 @@ type Props = {
   container: TextFitContainer;
 };
 
+function _getMissingMarkFit(index: number, container: TextFitContainer) {
+  return {
+    slotId: `observations.${index}.missingMark`,
+    fieldPath: ["observations", index, "value"],
+    container,
+  };
+}
+
+function _getValueFit({ observation, index, container }: Readonly<Props>) {
+  return {
+    slotId: `observations.${index}.value`,
+    fieldPath:
+      observation.value === null
+        ? ["labels", "missing"]
+        : ["observations", index, "value"],
+    container,
+  };
+}
+
 /** Missing marks and formatted source values share the original tile slots. */
 export function PickerObservationValue(props: Readonly<Props>): ReactNode {
   const { observation, x, missingLabel, index, container } = props;
@@ -39,23 +58,4 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
       />
     </>
   );
-}
-
-function _getMissingMarkFit(index: number, container: TextFitContainer) {
-  return {
-    slotId: `observations.${index}.missingMark`,
-    fieldPath: ["observations", index, "value"],
-    container,
-  };
-}
-
-function _getValueFit({ observation, index, container }: Readonly<Props>) {
-  return {
-    slotId: `observations.${index}.value`,
-    fieldPath:
-      observation.value === null
-        ? ["labels", "missing"]
-        : ["observations", index, "value"],
-    container,
-  };
 }

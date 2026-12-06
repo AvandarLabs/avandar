@@ -1,4 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { FitText } from "../../primitives/FitText/FitText";
+import { RefreshStateHeading } from "./RefreshStateHeading";
 import type { Input } from "./StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
@@ -6,25 +7,42 @@ type Props = { input: Input; frame: number };
 
 /** Names the preserved and refreshed fields and describes the active state. */
 export function RefreshHeadings({ input, frame }: Readonly<Props>): ReactNode {
-  const stateField = frame >= 140 ? "after" : "before";
   return (
-    <LabelSlots
-      fits={[
-        { slotId: "copy.context", fieldPath: ["copy", "context"] },
-        {
-          slotId: "copy.state",
-          fieldPath: ["copy", stateField],
-          envelopeTexts: [input.copy.before, input.copy.after],
-        },
-        { slotId: "labels.derived", fieldPath: ["labels", "derived"] },
-        { slotId: "labels.human", fieldPath: ["labels", "human"] },
-      ]}
-      labels={[
-        [input.copy.context, 50, 580, 850, 14, 1],
-        [input.copy[stateField], 50, 30, 850, 14, 1],
-        [input.labels.derived, 220, 58, 350, 14, 3],
-        [input.labels.human, 610, 58, 290, 14, 3],
-      ]}
-    />
+    <g>
+      <FitText
+        normalizeWhitespace
+        breakLongWords
+        fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}
+        text={input.copy.context}
+        x={50}
+        y={580}
+        width={850}
+        fontSize={14}
+        maxLines={1}
+      />
+      <RefreshStateHeading input={input} frame={frame} />
+      <FitText
+        normalizeWhitespace
+        breakLongWords
+        fit={{ slotId: "labels.derived", fieldPath: ["labels", "derived"] }}
+        text={input.labels.derived}
+        x={220}
+        y={58}
+        width={350}
+        fontSize={14}
+        maxLines={3}
+      />
+      <FitText
+        normalizeWhitespace
+        breakLongWords
+        fit={{ slotId: "labels.human", fieldPath: ["labels", "human"] }}
+        text={input.labels.human}
+        x={610}
+        y={58}
+        width={290}
+        fontSize={14}
+        maxLines={3}
+      />
+    </g>
   );
 }

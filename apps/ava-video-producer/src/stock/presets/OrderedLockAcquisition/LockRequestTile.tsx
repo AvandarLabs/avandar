@@ -22,6 +22,22 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _createTileContainer(x: number, y: number, radius: number) {
+  return { left: x, top: y, width: 200, height: 94, radius, stroke: 0.5 };
+}
+
+function _getTileLabelFit(
+  prefix: string,
+  canonicalIndex: number,
+  container: ReturnType<typeof _createTileContainer>,
+) {
+  return {
+    slotId: `${prefix}.label`,
+    fieldPath: ["resources", canonicalIndex, "label"],
+    container,
+  };
+}
+
 /** Each literal request keeps its keyed tile and original SVG contents. */
 export function LockRequestTile(props: Readonly<Props>): ReactNode {
   const { resourceId, operation, resource, canonicalIndex, index } = props;
@@ -60,20 +76,4 @@ export function LockRequestTile(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _createTileContainer(x: number, y: number, radius: number) {
-  return { left: x, top: y, width: 200, height: 94, radius, stroke: 0.5 };
-}
-
-function _getTileLabelFit(
-  prefix: string,
-  canonicalIndex: number,
-  container: ReturnType<typeof _createTileContainer>,
-) {
-  return {
-    slotId: `${prefix}.label`,
-    fieldPath: ["resources", canonicalIndex, "label"],
-    container,
-  };
 }

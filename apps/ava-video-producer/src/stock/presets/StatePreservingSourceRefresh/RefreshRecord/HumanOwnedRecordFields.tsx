@@ -24,6 +24,17 @@ type Props = {
   index: number;
 };
 
+function _getHumanPanel(options: Readonly<Props>) {
+  return {
+    left: 610,
+    top: options.y + 5,
+    width: 290,
+    height: 88,
+    radius: options.scales.corner(options.tokens.corner.chip),
+    stroke: 0.5,
+  };
+}
+
 /** Renders the human owned record fields in authored paint order. */
 export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
   const container = _getHumanPanel(options);
@@ -66,15 +77,4 @@ export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
       />
     </>
   );
-}
-
-function _getHumanPanel(options: Readonly<Props>) {
-  return {
-    left: 610,
-    top: options.y + 5,
-    width: 290,
-    height: 88,
-    radius: options.scales.corner(options.tokens.corner.chip),
-    stroke: 0.5,
-  };
 }
