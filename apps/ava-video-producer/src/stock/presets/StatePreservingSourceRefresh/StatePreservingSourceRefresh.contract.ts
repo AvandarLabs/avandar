@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSourceRefreshTextSlots } from "./getSourceRefreshTextSlots/getSourceRefreshTextSlots";
 import { controls } from "./StatePreservingSourceRefresh.controls";
 import {
   DEFAULT_INPUT,
@@ -14,12 +12,9 @@ import {
 } from "./StatePreservingSourceRefresh.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const statePreservingSourceRefreshContract = {
+export const statePreservingSourceRefreshContract: StockContract<Input> = {
   id: "state-preserving-source-refresh",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSourceRefreshTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -61,4 +56,4 @@ export const statePreservingSourceRefreshContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

@@ -1,6 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import type { useStatePreservingSourceRefreshPresentation } from "./useStatePreservingSourceRefreshPresentation";
 import type { ReactNode } from "react";
 
@@ -9,31 +8,26 @@ type Props = Pick<
   "frame" | "writes" | "tokens" | "scales"
 >;
 /** Render the refresh write count. */
-export function RefreshWriteCount({
-  frame,
-  writes,
-  tokens,
-  scales,
-}: Readonly<Props>): ReactNode {
-  const writeSlot = useStockWrappedTextSlot("writeCount");
-  const countText = String(frame >= 139 ? writes : 0);
+export function RefreshWriteCount(props: Readonly<Props>): ReactNode {
   return (
-    <g data-write-count={frame >= 139 ? writes : 0}>
+    <g data-write-count={props.frame >= 139 ? props.writes : 0}>
       <SketchedShape
         shape={{ kind: "path", d: "M720 559 l12 -12 l5 5 l-12 12 l-7 2 Z" }}
-        profile={tokens.sketch.shape}
+        profile={props.tokens.sketch.shape}
         fill="none"
-        stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        stroke={props.tokens.color.accentAlt}
+        strokeWidth={props.scales.stroke(props.tokens.stroke.default)}
       />
       <LabelSlots
-        labels={[[countText, 755, 566, 145, 16, 1]]}
-        slotContexts={[
+        fits={[
           {
-            ...writeSlot,
-            text: countText,
-            envelopeTexts: writes === 0 ? undefined : [String(writes), "0"],
+            slotId: "write-count",
+            fieldPath: ["sourceRows"],
+            envelopeTexts: ["0", String(props.writes)],
           },
+        ]}
+        labels={[
+          [String(props.frame >= 139 ? props.writes : 0), 755, 566, 145, 16, 1],
         ]}
       />
     </g>

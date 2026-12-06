@@ -1,7 +1,4 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSourceRefreshTextSlots } from "./getSourceRefreshTextSlots/getSourceRefreshTextSlots";
+import { RefreshHeadings } from "./RefreshHeadings";
 import { RefreshRecord } from "./RefreshRecord/RefreshRecord";
 import { RefreshWriteCount } from "./RefreshWriteCount";
 import { useStatePreservingSourceRefreshPresentation } from "./useStatePreservingSourceRefreshPresentation";
@@ -16,42 +13,26 @@ export type Props = GraphicProps & { input: Input };
 export function StatePreservingSourceRefresh(
   props: Readonly<Props>,
 ): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const presentation = useStatePreservingSourceRefreshPresentation(props);
-  const slots = getSourceRefreshTextSlots({
-    input: props.input,
-    theme,
-    canvas: { width: 960, height: 600 },
-  });
 
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <CheckedLabels
-          slots={slots}
-          ids={[
-            "copy.context",
-            props.frame >= 140 ? "copy.after" : "copy.before",
-            "labels.derived",
-            "labels.human",
-          ]}
-        />
-        {props.input.records.map((record, index) => {
-          return (
-            <RefreshRecord
-              key={record.id}
-              input={props.input}
-              record={record}
-              index={index}
-              frame={props.frame}
-              accent={props.accent}
-            />
-          );
-        })}
-        {props.input.showWriteCount ? (
-          <RefreshWriteCount {...presentation} />
-        ) : null}
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <RefreshHeadings input={props.input} frame={props.frame} />
+      {props.input.records.map((record, index) => {
+        return (
+          <RefreshRecord
+            key={record.id}
+            input={props.input}
+            record={record}
+            index={index}
+            frame={props.frame}
+            accent={props.accent}
+          />
+        );
+      })}
+      {props.input.showWriteCount ? (
+        <RefreshWriteCount {...presentation} />
+      ) : null}
+    </g>
   );
 }
