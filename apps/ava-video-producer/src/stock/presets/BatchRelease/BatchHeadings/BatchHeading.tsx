@@ -1,9 +1,8 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import { useBatchTextSlot } from "../useBatchTextSlot";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
+  field: "intakeLabel" | "destinationLabel";
   text: string;
   x: number;
   width: number;
@@ -11,16 +10,15 @@ type Props = {
 };
 /** A heading above one side of the boundary. */
 export function BatchHeading({
-  slotId,
+  field,
   text,
   x,
   width,
   maxLines,
 }: Readonly<Props>): ReactNode {
-  const slot = useBatchTextSlot(slotId);
   return (
     <FitText
-      slotContext={slot}
+      fit={{ slotId: field, fieldPath: [field] }}
       text={text}
       x={x}
       y={64}

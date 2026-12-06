@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatchMember } from "./BatchMember/BatchMember";
-import { useBatchTextSlot } from "./useBatchTextSlot";
 import type { Input } from "./BatchRelease.schema";
 import type { ReactNode } from "react";
 
@@ -20,11 +20,11 @@ type Props = {
 export function BatchMembers(props: Readonly<Props>): ReactNode {
   const { batchIndex, batch, input, frame, accent, layout } = props;
   const { x, y, start, completeAt } = layout;
-  const slot = useBatchTextSlot(`batches.${batchIndex}.label`, x, y);
+  const titleFit = useBatchTitleFit(batchIndex, x, y);
   return (
     <g>
       <FitText
-        slotContext={slot}
+        fit={titleFit}
         text={batch.label}
         x={x + 15}
         y={y + 22}
@@ -40,8 +40,8 @@ export function BatchMembers(props: Readonly<Props>): ReactNode {
           <BatchMember
             key={item.id}
             item={item}
-            slotId={`batches.${batchIndex}.items.${itemIndex}.label`}
             batchId={batch.id}
+            batchIndex={batchIndex}
             index={itemIndex}
             numItems={batch.items.length}
             frame={frame}
@@ -56,4 +56,21 @@ export function BatchMembers(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
+}
+
+function useBatchTitleFit(batchIndex: number, x: number, y: number) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    slotId: `batches.${batchIndex}.label`,
+    fieldPath: ["batches", batchIndex, "label"],
+    container: {
+      left: x,
+      top: y,
+      width: 360,
+      height: 130,
+      radius: scales.corner(tokens.corner.card),
+      stroke: 0,
+    },
+  };
 }

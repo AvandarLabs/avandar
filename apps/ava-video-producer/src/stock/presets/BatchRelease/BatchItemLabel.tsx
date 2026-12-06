@@ -1,19 +1,18 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useBatchTextSlot } from "./useBatchTextSlot";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = { slotId: string; label: string; x: number; y: number };
+type Props = { fit: TextFitHint; label: string; x: number; y: number };
 /** Each item keeps its full label inside its own token slot. */
 export function BatchItemLabel({
-  slotId,
+  fit,
   label,
   x,
   y,
 }: Readonly<Props>): ReactNode {
-  const slot = useBatchTextSlot(slotId, x, y);
   return (
     <FitText
-      slotContext={slot}
+      fit={fit}
       text={label}
       x={x + 8}
       y={y + 18}
