@@ -1,6 +1,3 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPopulationNormalizedMapTextSlots } from "./getPopulationNormalizedMapTextSlots/getPopulationNormalizedMapTextSlots";
 import { PopulationLegend } from "./PopulationLegend";
 import { ZoneFractions } from "./ZoneFractions";
 import { ZoneLids } from "./ZoneLids";
@@ -16,15 +13,11 @@ export function PopulationNormalizedMap({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const slots = getPopulationNormalizedMapTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <ZoneLids input={input} frame={frame} accent={accent} />
-        <ZoneFractions input={input} frame={frame} accent={accent} />
-        <PopulationLegend input={input} frame={frame} accent={accent} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g>
+      <ZoneLids input={input} frame={frame} accent={accent} />
+      <ZoneFractions input={input} frame={frame} accent={accent} />
+      <PopulationLegend input={input} frame={frame} accent={accent} />
+    </g>
   );
 }
