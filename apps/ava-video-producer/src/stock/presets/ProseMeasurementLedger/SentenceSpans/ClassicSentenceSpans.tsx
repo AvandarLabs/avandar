@@ -2,8 +2,8 @@ import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
 import { SourceGlyph } from "./SourceGlyph";
-import type { ProseFragmentSpan } from "../ProseLedgerTextGeometry";
 import type { Input } from "../ProseMeasurementLedger.schema";
+import type { ProseFragmentSpan } from "../sentenceLayout";
 import type { ReactNode } from "react";
 
 type Props = {

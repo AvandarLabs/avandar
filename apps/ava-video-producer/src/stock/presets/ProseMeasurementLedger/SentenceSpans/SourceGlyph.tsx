@@ -3,8 +3,8 @@ import { SentenceGlyphText } from "./SentenceGlyphText";
 import { SENTENCE_SPAN_PATTERNS } from "./SentenceSpanPatterns";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
-import type { ProseFragmentSpan } from "../ProseLedgerTextGeometry";
 import type { Input } from "../ProseMeasurementLedger.schema";
+import type { ProseFragmentSpan } from "../sentenceLayout";
 import type { ReactNode } from "react";
 
 type ParentProps = { input: Input; frame: number; accent: string };

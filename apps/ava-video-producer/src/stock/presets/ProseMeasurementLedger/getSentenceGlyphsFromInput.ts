@@ -1,19 +1,15 @@
 import { prop } from "@avandar/utils";
-import { getPreservedTextLayoutFromText } from "../../../textMetrics/getPreservedTextLayoutFromText";
-import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import {
   SENTENCE_FONT_SIZE,
   SENTENCE_LINE_STEP,
-  SENTENCE_WIDTH,
   SENTENCE_X,
   SENTENCE_Y,
-} from "./ProseLedgerTextGeometry";
+} from "./sentenceLayout";
 import type {
   TextFontSource,
   TextLayout,
 } from "../../../textMetrics/textMetrics.types";
-import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { Input } from "./ProseMeasurementLedger.schema";
 
 export { SENTENCE_FONT_SIZE };
@@ -160,42 +156,9 @@ export function getSentenceGlyphsFromMeasuredLayout({
   });
 }
 
-/**
- * Computes UTF-16 positioned sentence glyphs for `ProseMeasurementLedger`.
- * Curated themes measure complete line runs via
- * `getPreservedTextLayoutFromText`; classic themes and un-themed calls retain
- * frozen conservative widths.
- */
+/** Computes the frozen Classic glyph positions and original UTF-16 offsets. */
 export function getSentenceGlyphsFromInput(
   input: Readonly<Input>,
-  theme?: Readonly<ResolvedVideoTheme>,
 ): SentenceGlyph[] {
-  const sanitized = getSanitizedSentenceFromInput(input);
-  if (!theme) {
-    return _getClassicSentenceGlyphs(sanitized.originalText);
-  }
-  const resolved = getTextStyleFromTypeStyle({
-    role: theme.semantic.text.graphic.secondary,
-    sizePx: SENTENCE_FONT_SIZE,
-    defaultLineHeight: SENTENCE_LINE_STEP / SENTENCE_FONT_SIZE,
-  });
-  if (!resolved.ok || resolved.value.profile === "classic") {
-    return _getClassicSentenceGlyphs(sanitized.originalText);
-  }
-  const measured = getPreservedTextLayoutFromText({
-    text: sanitized.displayText,
-    style: { ...resolved.value, lineHeight: SENTENCE_LINE_STEP },
-    constraints: {
-      width: SENTENCE_WIDTH,
-      maxLines: 20,
-      preserveTokens: true,
-    },
-  });
-  if (!measured.ok) {
-    return [];
-  }
-  return getSentenceGlyphsFromMeasuredLayout({
-    layout: measured.value,
-    sanitized,
-  });
+  return _getClassicSentenceGlyphs(input.fragments.map(prop("text")).join(""));
 }

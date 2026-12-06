@@ -7,8 +7,8 @@ import {
 import { GenericSentenceTextLines } from "./GenericSentenceTextLines";
 import { GenericSentenceUnderlines } from "./GenericSentenceUnderlines";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { ProseFragmentSpan } from "../ProseLedgerTextGeometry";
 import type { Input } from "../ProseMeasurementLedger.schema";
+import type { ProseFragmentSpan } from "../sentenceLayout";
 import type { ReactNode } from "react";
 
 type Props = {
