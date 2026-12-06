@@ -237,3 +237,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter "./packages/**" test
       - run: pnpm verify:packages
+
+  # Rust formatting, Clippy strict lint, and unit/integration tests for
+  # apps/difit-wrapper. Independent of Node/Supabase jobs so it stays fast.
+  difit-wrapper:
+    needs: check-skip
+    if: needs.check-skip.outputs.should-skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/difit-wrapper
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/difit-wrapper
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
