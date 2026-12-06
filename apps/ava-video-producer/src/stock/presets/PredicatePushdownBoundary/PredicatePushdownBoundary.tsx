@@ -1,8 +1,6 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPredicatePushdownTextSlots } from "./getPredicatePushdownTextSlots/getPredicatePushdownTextSlots";
 import { PushdownLedger } from "./PushdownLedger";
 import { PushdownPredicate } from "./PushdownPredicate/PushdownPredicate";
 import { PushdownRows } from "./PushdownRows/PushdownRows";
@@ -14,20 +12,22 @@ type Props = GraphicProps & {
   input: Input;
 };
 const INTRO_FRAMES = 12;
-const HEADING_SLOT_IDS = [
-  "copy.context",
-  "copy.source",
-  "copy.result",
-  "labels.source",
-  "labels.destination",
-] as const;
+const BOUNDARY_FITS = [
+  { slotId: "copy.context", fieldPath: ["copy", "context"] },
+  { slotId: "copy.source", fieldPath: ["copy", "source"] },
+  { slotId: "copy.result", fieldPath: ["copy", "result"] },
+  { slotId: "labels.source", fieldPath: ["labels", "source"] },
+  {
+    slotId: "labels.destination",
+    fieldPath: ["labels", "destination"],
+  },
+];
 /** Source gates filter row copies before they cross a transfer boundary. */
 export function PredicatePushdownBoundary({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const style = GraphicThemeHooks.useGraphicProps({
     name: "PredicatePushdownBoundary",
     props: {},
@@ -35,27 +35,29 @@ export function PredicatePushdownBoundary({
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slots = getPredicatePushdownTextSlots({
-    input,
-    theme,
-    canvas: { width: 960, height: 600 },
-  });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g opacity={motion.ramp(frame, 0, motion.scale(INTRO_FRAMES))}>
-        <CheckedLabels slots={slots} ids={HEADING_SLOT_IDS} />
-        <PushdownPredicate frame={frame} input={input} accent={accent} />
-        <SketchedShape
-          shape={{ kind: "path", d: "M500 192 V572" }}
-          profile={sketch.shape}
-          data-boundary="true"
-          stroke={color.line}
-          strokeWidth={scales.stroke(style.boundaryWidth)}
-          strokeDasharray={style.boundaryDash.join(" ")}
-        />
-        <PushdownRows frame={frame} input={input} accent={accent} />
-        <PushdownLedger input={input} frame={frame} />
-      </g>
-    </StockTextSlotsContext.Provider>
+    <g opacity={motion.ramp(frame, 0, motion.scale(INTRO_FRAMES))}>
+      <LabelSlots
+        fits={BOUNDARY_FITS}
+        labels={[
+          [input.copy.context, 48, 28, 864, 14, 1],
+          [input.copy.source, 48, 55, 400, 12, 3],
+          [input.copy.result, 564, 55, 348, 12, 3],
+          [input.labels.source, 48, 188, 348, 12, 3],
+          [input.labels.destination, 564, 188, 348, 12, 3],
+        ]}
+      />
+      <PushdownPredicate {...{ frame, input, accent }} />
+      <SketchedShape
+        shape={{ kind: "path", d: "M500 192 V572" }}
+        profile={sketch.shape}
+        data-boundary="true"
+        stroke={color.line}
+        strokeWidth={scales.stroke(style.boundaryWidth)}
+        strokeDasharray={style.boundaryDash.join(" ")}
+      />
+      <PushdownRows {...{ frame, input, accent }} />
+      <PushdownLedger {...{ input, frame }} />
+    </g>
   );
 }

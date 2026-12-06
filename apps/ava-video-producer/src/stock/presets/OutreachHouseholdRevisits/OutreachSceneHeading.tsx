@@ -1,4 +1,4 @@
-import { OutreachCheckedLabel } from "./OutreachCheckedLabel";
+import { FitText } from "../../primitives/FitText/FitText";
 import type { useOutreachHouseholdRevisitsPresentation } from "./useOutreachHouseholdRevisitsPresentation";
 import type { ReactNode } from "react";
 
@@ -7,16 +7,18 @@ type Props = Pick<
   "input"
 >;
 /** Render the outreach scene heading. */
-export function OutreachSceneHeading({ input }: Readonly<Props>): ReactNode {
+export function OutreachSceneHeading(props: Readonly<Props>): ReactNode {
   return (
-    <OutreachCheckedLabel
-      slotId="sceneLabel"
-      text={input.sceneLabel}
+    <FitText
+      fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
+      text={props.input.sceneLabel}
       x={50}
       y={38}
       width={850}
-      size={14}
+      fontSize={14}
       maxLines={2}
+      breakLongWords
+      normalizeWhitespace
     />
   );
 }

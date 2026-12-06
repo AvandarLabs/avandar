@@ -1,11 +1,10 @@
 import { FitText } from "../../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../../primitives/useStockWrappedTextSlot";
 import type { Input } from "../../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  person: Input["people"][number];
   index: number;
+  person: Input["people"][number];
   x: number;
   y: number;
 };
@@ -17,9 +16,12 @@ export function ClinicPersonLabel({
   x,
   y,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(`people.${index}.label`);
   return (
     <FitText
+      fit={{
+        slotId: `people.${index}.label`,
+        fieldPath: ["people", index, "label"],
+      }}
       text={person.label}
       x={x - 20}
       y={y + 27}
@@ -28,7 +30,6 @@ export function ClinicPersonLabel({
       maxLines={3}
       breakLongWords
       normalizeWhitespace
-      slotContext={slot}
     />
   );
 }

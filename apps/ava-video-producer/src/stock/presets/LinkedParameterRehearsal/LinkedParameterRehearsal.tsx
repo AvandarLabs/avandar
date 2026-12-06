@@ -1,8 +1,9 @@
+import { isDefined } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLinkedParameterRehearsalTextSlots } from "./getLinkedParameterRehearsalTextSlots/getLinkedParameterRehearsalTextSlots";
 import { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
 import { RehearsalContext } from "./RehearsalContext";
 import { RehearsalOutputs } from "./RehearsalOutputs";
@@ -15,36 +16,10 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-type ValueOptions = {
-  frame: Readonly<Props>["frame"];
-  input: Readonly<Props>["input"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
-type ValueResult = {
-  value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
-  label: ReturnType<typeof getRehearsalStateFromInputAndFrame>["label"];
-  sourceX: number;
-  baselineX: number;
-};
-
 /** Frames the source lane takes to fade in. */
 const INTRO_FRAMES = 20;
 
-/**
- * Samples the linked parameter rehearsal value state for the current authored
- * frame.
- */
-function _getLinkedParameterRehearsalValueState({
-  frame,
-  input,
-  motion,
-}: Readonly<ValueOptions>): ValueResult {
-  const { value, label } = getRehearsalStateFromInputAndFrame({
-    frame,
-    input,
-    motion,
-  });
+function _getPointerPositions(input: Input, value: number) {
   const sourceX =
     380 +
     270 *
@@ -61,50 +36,86 @@ function _getLinkedParameterRehearsalValueState({
         min: input.source.min,
         max: input.source.max,
       });
-  return { value, label, sourceX, baselineX };
+  return { sourceX, baselineX };
+}
+
+function _getSourceValues(
+  input: Input,
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+): readonly number[] {
+  return [
+    ...new Set(
+      Array.from({ length: 180 }, (_, frame) => {
+        return getRehearsalStateFromInputAndFrame({
+          frame,
+          input,
+          motion,
+          skipUnsupportedProgress: true,
+        }).value;
+      }).filter(isDefined),
+    ),
+  ];
+}
+
+function useRehearsalDrawing({ frame, input, accent }: Readonly<Props>) {
+  const collector = useTextFitCollector();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { value, phaseField } = getRehearsalStateFromInputAndFrame({
+    frame,
+    input,
+    motion,
+    // An invalid travel pose has no text paint to measure. Live drawing
+    // still uses the interpolation guard at that frame.
+    skipUnsupportedProgress: Boolean(collector),
+  });
+  if (value === undefined) {
+    return undefined;
+  }
+  const isCurated =
+    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
+  return {
+    ..._getPointerPositions(input, value),
+    sourceValues: isCurated ? _getSourceValues(input, motion) : [],
+    input,
+    accent,
+    tokens,
+    phaseField,
+    value,
+    frame,
+    introOpacity: Motion.ramp({
+      frame,
+      at: 12,
+      dur: motion.scale(INTRO_FRAMES),
+      easing: motion.reveal.easing,
+    }),
+  };
 }
 
 /**
  * Direct dependent pointers rehearse a source change and restore its baseline.
  */
-export function LinkedParameterRehearsal({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = getLinkedParameterRehearsalTextSlots({ input, theme });
-  const state = _getLinkedParameterRehearsalValueState({
-    frame,
-    input,
-    motion,
-  });
-  const introOpacity = Motion.ramp({
-    frame,
-    at: 12,
-    dur: motion.scale(INTRO_FRAMES),
-    easing: motion.reveal.easing,
-  });
-  const drawing = { input, accent, tokens, frame, ...state };
+export function LinkedParameterRehearsal(props: Readonly<Props>): ReactNode {
+  const drawing = useRehearsalDrawing(props);
+  if (!drawing) {
+    return null;
+  }
+  const { value, sourceX, accent, introOpacity } = drawing;
   return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g>
-        <g opacity={introOpacity}>
-          <RehearsalContext {...drawing} />
-          <SourceRulerAndBaseline {...drawing} />
-          <circle
-            data-source-pointer="true"
-            data-value={state.value}
-            cx={state.sourceX}
-            cy={170}
-            r={6}
-            fill={accent}
-          />
-        </g>
-        <RehearsalOutputs {...drawing} />
+    <g>
+      <g opacity={introOpacity}>
+        <RehearsalContext {...drawing} />
+        <SourceRulerAndBaseline {...drawing} />
+        <circle
+          data-source-pointer="true"
+          data-value={value}
+          cx={sourceX}
+          cy={170}
+          r={6}
+          fill={accent}
+        />
       </g>
-    </StockTextSlotsContext.Provider>
+      <RehearsalOutputs {...drawing} />
+    </g>
   );
 }

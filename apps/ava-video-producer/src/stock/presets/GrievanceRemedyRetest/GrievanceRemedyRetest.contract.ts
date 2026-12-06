@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getGrievanceRemedyRetestTextSlots } from "./getGrievanceRemedyRetestTextSlots/getGrievanceRemedyRetestTextSlots";
 import { controls } from "./GrievanceRemedyRetest.controls";
 import { DEFAULT_INPUT, fixtures } from "./GrievanceRemedyRetest.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./GrievanceRemedyRetest.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const grievanceRemedyRetestContract = {
+export const grievanceRemedyRetestContract: StockContract<Input> = {
   id: "grievance-remedy-retest",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const grievanceRemedyRetestContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getGrievanceRemedyRetestTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

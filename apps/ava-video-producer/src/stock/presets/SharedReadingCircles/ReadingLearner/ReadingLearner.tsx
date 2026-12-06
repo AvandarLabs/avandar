@@ -1,8 +1,8 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getReadingLearnerFromInput } from "../getReadingLearnerFromInput";
-import { ReadingCheckedLabel } from "../ReadingCheckedLabel";
 import { ReadingPerson } from "../ReadingPerson";
 import { ReadingRosterEntry } from "../ReadingRosterEntry";
+import { SceneText } from "../SceneText";
 import { ReadingSeat } from "./ReadingSeat";
 import type { Input } from "../SharedReadingCircles.schema";
 import type { ReactNode } from "react";
@@ -44,14 +44,16 @@ export function ReadingLearner({
           handX={handX}
           handY={handY}
         />
-        <ReadingCheckedLabel
-          slotId={`learners.${index}.badge`}
-          x={21}
-          y={0}
+        <SceneText
+          text={String(index + 1)}
+          fieldPath={["learners", index]}
+          slotId={`learners.${index}.readerNumber`}
+          canvasOffset={{ x, y }}
           color={tokens.color.accentAlt}
+          slot={[21, 0, 20, 12, 1]}
         />
       </g>
-      <ReadingRosterEntry index={index} />
+      <ReadingRosterEntry learner={learner} index={index} />
     </g>
   );
 }

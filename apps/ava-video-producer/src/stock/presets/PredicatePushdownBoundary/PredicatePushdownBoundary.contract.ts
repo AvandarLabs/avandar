@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPredicatePushdownTextSlots } from "./getPredicatePushdownTextSlots/getPredicatePushdownTextSlots";
 import { controls } from "./PredicatePushdownBoundary.controls";
 import { DEFAULT_INPUT, fixtures } from "./PredicatePushdownBoundary.fixtures";
 import {
@@ -15,12 +13,9 @@ import {
 } from "./PredicatePushdownBoundary.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
-export const predicatePushdownBoundaryContract = {
+export const predicatePushdownBoundaryContract: StockContract<Input> = {
   id: "predicate-pushdown-boundary",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPredicatePushdownTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -34,4 +29,4 @@ export const predicatePushdownBoundaryContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-} satisfies StockContract<Input>;
+};

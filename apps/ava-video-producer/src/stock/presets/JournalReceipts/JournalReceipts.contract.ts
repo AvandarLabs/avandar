@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getJournalReceiptsTextSlots } from "./getJournalReceiptsTextSlots/getJournalReceiptsTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./JournalReceipts.fixtures";
 import {
   metadata,
@@ -12,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./JournalReceipts.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./JournalReceipts.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const journalReceiptsContract = {
+export const journalReceiptsContract: StockContract<Input> = {
   id: "journal-receipts",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,10 +23,7 @@ export const journalReceiptsContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getJournalReceiptsTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

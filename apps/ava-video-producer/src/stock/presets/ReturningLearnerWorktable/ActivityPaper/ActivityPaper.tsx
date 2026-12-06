@@ -1,7 +1,8 @@
+import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReturningCheckedLabel } from "../ReturningCheckedLabel";
 import { ActivityGlyph } from "./ActivityGlyph";
+import { ActivityPaperNumber } from "./ActivityPaperNumber";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -41,11 +42,7 @@ export function ActivityPaper({
           }
         />
         <ActivityGlyph isReview={activity.kind === "review"} accent={accent} />
-        <ReturningCheckedLabel
-          slotId={`returnActivities.${index}.paperNumber`}
-          x={0}
-          y={19}
-        />
+        <ActivityPaperNumber {...{ index, x }} radius={scales.corner(3)} />
       </g>
     </>
   );

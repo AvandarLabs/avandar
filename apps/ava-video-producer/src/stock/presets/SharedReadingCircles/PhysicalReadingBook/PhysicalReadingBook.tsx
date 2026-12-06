@@ -1,5 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { ReadingCheckedLabel } from "../ReadingCheckedLabel";
+import { PhysicalBookKey } from "./PhysicalBookKey";
 import { ReadingBookCover } from "./ReadingBookCover";
 import { ReadingBookPageTurn } from "./ReadingBookPageTurn";
 import { usePhysicalReadingBookPresentation } from "./usePhysicalReadingBookPresentation";
@@ -35,19 +35,7 @@ export function PhysicalReadingBook(props: Readonly<Props>): ReactNode {
           strokeOpacity={presentation.opening}
         />
         <ReadingBookPageTurn {...presentation} />
-        <g data-book-key={presentation.book.id}>
-          <SketchedShape
-            shape={{ kind: "circle", cx: 0, cy: 0, r: 10 }}
-            profile={presentation.tokens.sketch.shape}
-            fill={presentation.tokens.color.surface}
-            stroke={props.accent}
-          />
-          <ReadingCheckedLabel
-            slotId={`readingGroups.${props.groupIndex}.bookKey`}
-            x={0}
-            y={4}
-          />
-        </g>
+        <PhysicalBookKey {...{ props, presentation }} />
       </g>
     </>
   );

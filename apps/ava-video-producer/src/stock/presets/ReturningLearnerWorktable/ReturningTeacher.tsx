@@ -1,12 +1,14 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReturningCheckedLabel } from "./ReturningCheckedLabel";
+import { SceneText } from "./SceneText";
+import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
-type Props = { teacherX: number; handX: number };
+type Props = { input: Input; teacherX: number; handX: number };
 /** Draws the ReturningTeacher group with fixed authored geometry. */
 export function ReturningTeacher({
+  input,
   teacherX,
   handX,
 }: Readonly<Props>): ReactNode {
@@ -29,7 +31,12 @@ export function ReturningTeacher({
           strokeWidth={scales.stroke(tokens.stroke.emphasis)}
         />
       </g>
-      <ReturningCheckedLabel slotId="people.teacher" x={teacherX} />
+      <SceneText
+        text={input.people.teacher}
+        fieldPath={["people", "teacher"]}
+        anchor="middle"
+        slot={[teacherX, 425, 330, 14, 1]}
+      />
     </>
   );
 }

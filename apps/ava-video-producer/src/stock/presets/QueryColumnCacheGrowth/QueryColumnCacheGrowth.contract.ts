@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getQueryColumnCacheTextSlots } from "./getQueryColumnCacheTextSlots/getQueryColumnCacheTextSlots";
 import { controls } from "./QueryColumnCacheGrowth.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./QueryColumnCacheGrowth.fixtures";
 import { METADATA } from "./QueryColumnCacheGrowth.metadata";
@@ -11,12 +9,9 @@ import {
 } from "./QueryColumnCacheGrowth.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const queryColumnCacheGrowthContract = {
+export const queryColumnCacheGrowthContract: StockContract<Input> = {
   id: "query-column-cache-growth",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getQueryColumnCacheTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -48,4 +43,4 @@ export const queryColumnCacheGrowthContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

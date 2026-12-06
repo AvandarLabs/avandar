@@ -1,31 +1,48 @@
-import { HabitatCheckedLabel } from "../HabitatCheckedLabel";
-import type { Input } from "../HabitatCorridorReconnection.schema";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { ReactNode } from "react";
 
 type Props = {
-  terms: Array<
-    | { label: Input["copy"]["habitat"]; value: string }
-    | { label: Input["copy"]["otherLand"]; value: string }
-    | { label: Input["copy"]["areaUnit"]; value: string }
-  >;
+  terms: ReadonlyArray<{
+    field: "habitat" | "otherLand" | "areaUnit";
+    label: string;
+    value: string;
+  }>;
 };
 
-const LAND_BALANCE_TERM_SLOTS = [
-  { labelSlotId: "copy.habitat", valueSlotId: "landBalance.habitat" },
-  { labelSlotId: "copy.otherLand", valueSlotId: "landBalance.otherLand" },
-  { labelSlotId: "copy.areaUnit", valueSlotId: "landBoundaryHa" },
-] as const;
-
-/** Renders the checked land-balance term labels in authored column order. */
+/** Prints the land-balance terms and their totals in the ledger. */
 export function HabitatLandBalanceTerms({ terms }: Readonly<Props>): ReactNode {
   return (
     <>
-      {terms.map((_term, index) => {
-        const pair = LAND_BALANCE_TERM_SLOTS[index];
+      {terms.map(({ field, label, value }, index) => {
         return (
-          <g key={pair.labelSlotId}>
-            <HabitatCheckedLabel slotId={pair.labelSlotId} />
-            <HabitatCheckedLabel slotId={pair.valueSlotId} />
+          <g key={field}>
+            <FitText
+              text={label}
+              fit={{ slotId: `copy.${field}.term`, fieldPath: ["copy", field] }}
+              x={32 + index * 310}
+              y={512}
+              width={276}
+              fontSize={12}
+              maxLines={3}
+              breakLongWords
+              normalizeWhitespace
+            />
+            <FitText
+              text={value}
+              fit={{
+                slotId: `balance.${field}`,
+                fieldPath: [
+                  field === "areaUnit" ? "landBoundaryHa" : "patches",
+                ],
+              }}
+              x={32 + index * 310}
+              y={555}
+              width={276}
+              fontSize={12}
+              maxLines={2}
+              breakLongWords
+              normalizeWhitespace
+            />
           </g>
         );
       })}

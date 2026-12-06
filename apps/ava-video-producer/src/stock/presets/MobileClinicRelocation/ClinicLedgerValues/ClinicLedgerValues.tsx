@@ -1,38 +1,25 @@
-import { ClinicCheckedLabel } from "../ClinicCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
-type LedgerRowEntry<
-  Key extends string,
-  Label extends string,
-  Value extends number | string,
-  Visible extends boolean,
-> = {
-  key: Key;
-  label: Label;
-  value: Value;
-  visible: Visible;
-};
-
-type LedgerRow =
-  | LedgerRowEntry<"people", Input["copy"]["people"], number, boolean>
-  | LedgerRowEntry<"booked", Input["copy"]["booked"], number, boolean>
-  | LedgerRowEntry<"unbooked", Input["copy"]["unbooked"], number, boolean>
-  | LedgerRowEntry<
-      "slots",
-      Input["copy"]["slots"],
-      string,
-      Input["showSlotLedger"]
-    >
-  | LedgerRowEntry<
-      "open",
-      Input["copy"]["open"],
-      number,
-      Input["showSlotLedger"]
-    >;
+const LABEL_FIELDS = ["people", "booked", "unbooked", "slots", "open"] as const;
 
 type Props = {
-  rows: readonly LedgerRow[];
+  rows: Array<
+    | { label: Input["copy"]["people"]; value: number; visible: boolean }
+    | { label: Input["copy"]["booked"]; value: number; visible: boolean }
+    | { label: Input["copy"]["unbooked"]; value: number; visible: boolean }
+    | {
+        label: Input["copy"]["slots"];
+        value: string;
+        visible: Input["showSlotLedger"];
+      }
+    | {
+        label: Input["copy"]["open"];
+        value: number;
+        visible: Input["showSlotLedger"];
+      }
+  >;
 };
 
 /** Renders the string label with authored geometry. */
@@ -40,26 +27,36 @@ export function ClinicLedgerValues({ rows }: Readonly<Props>): ReactNode {
   return (
     <>
       {rows.map((row, index) => {
+        const labelField = LABEL_FIELDS[index];
+        const valueField = index < 3 ? "people" : "slots";
         return row.visible ? (
-          <g key={row.key}>
-            <ClinicCheckedLabel
-              slotId={`ledger.${row.key}.value`}
+          <g key={index}>
+            <FitText
+              fit={{
+                slotId: `ledger.${labelField}.value`,
+                fieldPath: [valueField],
+              }}
               text={String(row.value)}
               x={50 + index * 180}
               y={495}
               width={165}
-              size={18}
+              fontSize={18}
               maxLines={1}
-              breakLongWords={false}
+              normalizeWhitespace
             />
-            <ClinicCheckedLabel
-              slotId={`copy.${row.key}`}
+            <FitText
+              fit={{
+                slotId: `copy.${labelField}`,
+                fieldPath: ["copy", labelField],
+              }}
               text={row.label}
               x={50 + index * 180}
               y={516}
               width={165}
-              size={12}
+              fontSize={12}
               maxLines={6}
+              breakLongWords
+              normalizeWhitespace
             />
           </g>
         ) : undefined;

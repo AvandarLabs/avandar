@@ -1,5 +1,5 @@
 import { SketchedShape } from "../../../../primitives/SketchedShape";
-import { LocalExecutionRowCells } from "./LocalExecutionRowCells";
+import { LocalRowPair } from "./LocalRowPair";
 import type { getLocalExecutionRowLayout } from "./getLocalExecutionRowLayout";
 import type { ReactNode } from "react";
 
@@ -8,27 +8,21 @@ type Props = Pick<
   "input" | "row" | "index" | "tokens" | "scales"
 >;
 /** Render the local execution row values. */
-export function LocalExecutionRowValues({
-  input,
-  row,
-  index,
-  tokens,
-  scales,
-}: Readonly<Props>): ReactNode {
+export function LocalExecutionRowValues(props: Readonly<Props>): ReactNode {
   return (
     <>
-      {input.showRows ? (
-        <LocalExecutionRowCells row={row} index={index} />
+      {props.input.showRows ? (
+        <LocalRowPair row={props.row} index={props.index} />
       ) : (
         <SketchedShape
           shape={{
             kind: "path",
-            d: `M60 ${359 + index * 32} h130 M310 ${359 + index * 32} h70`,
+            d: `M60 ${359 + props.index * 32} h130 M310 ${359 + props.index * 32} h70`,
           }}
-          profile={tokens.sketch.shape}
-          data-hidden-cells={row.id}
-          stroke={tokens.color.inactive}
-          strokeWidth={scales.stroke(tokens.stroke.heavy)}
+          profile={props.tokens.sketch.shape}
+          data-hidden-cells={props.row.id}
+          stroke={props.tokens.color.inactive}
+          strokeWidth={props.scales.stroke(props.tokens.stroke.heavy)}
         />
       )}
     </>
