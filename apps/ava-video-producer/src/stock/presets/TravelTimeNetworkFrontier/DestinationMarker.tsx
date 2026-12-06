@@ -1,6 +1,5 @@
 import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getTravelCostsFromInput } from "./getTravelCostsFromInput";
 import type { Input } from "./TravelTimeNetworkFrontier.schema";
@@ -14,17 +13,11 @@ type Props = {
   accent: string;
 };
 /** A fixed marker fills only when cumulative network time reaches its node. */
-export function DestinationMarker({
-  node,
-  index,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function DestinationMarker(props: Readonly<Props>): ReactNode {
+  const { node, index, input, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const markerSlot = useStockRawTextSlot(`nodes.${index}.marker`);
   const reached = node.cost <= input.budgetMinutes;
   const active = reached
     ? motion.ramp(
@@ -48,14 +41,37 @@ export function DestinationMarker({
       </g>
       <circle {...center} r={7} fill={accent} fillOpacity={active} />
       <Text
-        slotContext={markerSlot}
         x={center.cx}
         y={center.cy + 4}
         role="data"
         anchor="middle"
+        fit={_getMarkerFit(
+          index,
+          center,
+          scales.stroke(tokens.stroke.default) / 2,
+        )}
       >
         {index + 1}
       </Text>
     </g>
   );
+}
+
+function _getMarkerFit(
+  index: number,
+  center: { cx: number; cy: number },
+  halfStroke: number,
+) {
+  return {
+    slotId: `nodes.${index}.marker`,
+    fieldPath: ["nodes", index],
+    container: {
+      left: center.cx - 10,
+      top: center.cy - 10,
+      width: 20,
+      height: 20,
+      radius: 10,
+      stroke: halfStroke,
+    },
+  };
 }
