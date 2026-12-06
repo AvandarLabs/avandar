@@ -1,6 +1,4 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getReleaseRepairTextSlots } from "./getReleaseRepairTextSlots/getReleaseRepairTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ReleaseRepairObligations.fixtures";
 import { METADATA } from "./ReleaseRepairObligations.metadata";
 import {
@@ -11,12 +9,9 @@ import {
 } from "./ReleaseRepairObligations.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const releaseRepairObligationsContract = {
+export const releaseRepairObligationsContract: StockContract<Input> = {
   id: "release-repair-obligations",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getReleaseRepairTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -58,4 +53,4 @@ export const releaseRepairObligationsContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

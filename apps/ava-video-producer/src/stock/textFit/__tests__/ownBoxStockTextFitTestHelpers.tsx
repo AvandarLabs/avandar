@@ -43,6 +43,43 @@ export function drawStock(
   );
 }
 
+/** Checks a canvas height overflow in preflight and direct drawing. */
+export function assertCanvasOverflow(
+  request: StockRequest,
+  field: string,
+  patch: VideoThemePatch,
+): void {
+  const frame = 150;
+  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [frame],
+  });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some(({ slotId, fieldPath, reason }) => {
+      return (
+        slotId === field &&
+        fieldPath.join(".") === field &&
+        reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(
+    () => {
+      return drawStock(request, outerSource, frame);
+    },
+    (error) => {
+      return (
+        error instanceof Error &&
+        error.message.includes(`/${field}: height-overflow`)
+      );
+    },
+  );
+}
+
 /** Creates a theme patch for graphic text roles. */
 export function createGraphicTextPatch(
   graphic: Readonly<Record<string, unknown>>,
@@ -134,39 +171,14 @@ export function assertPublishedIssue(
   );
 }
 
-/** Checks canvas overflow field diagnostics in preflight and drawing. */
-export function assertCanvasOverflow(
-  request: StockRequest,
-  field: string,
-  patch: VideoThemePatch,
-): void {
-  const frame = 150;
-  const outerSource = getSourceWithThemePatch("figtree-studio", patch);
-  const report = getRenderedTextFitReport({
-    request,
-    outerSource,
-    frames: [frame],
-  });
-  assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some(({ slotId, fieldPath, reason }) => {
-      return (
-        slotId === field &&
-        fieldPath.join(".") === field &&
-        reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(
-    () => {
-      return drawStock(request, outerSource, frame);
-    },
-    (error) => {
-      return (
-        error instanceof Error &&
-        error.message.includes(`/${field}: height-overflow`)
-      );
-    },
+/** Looks up a curated-theme rejection in the shared own-box matrix. */
+export function isOwnBoxFixtureRejected(
+  rejected: readonly string[],
+  themeId: string,
+  id: string,
+): boolean {
+  return (
+    themeId !== "classic" &&
+    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
   );
 }

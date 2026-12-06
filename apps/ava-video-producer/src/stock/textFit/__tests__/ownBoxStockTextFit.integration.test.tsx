@@ -18,6 +18,7 @@ import {
   getClassicStressPatches,
   getClassicWidthChecks,
   getSourceWithThemePatch,
+  isOwnBoxFixtureRejected,
 } from "./ownBoxStockTextFitTestHelpers";
 import type {
   StockPresetId,
@@ -50,6 +51,35 @@ const REJECTED_FIXTURES: Partial<Record<StockPresetId, readonly string[]>> = {
   "expiring-lease": [],
   "pipeline-step-splice": ["whitespace"],
   "chart-focus-edit": [],
+  "data-pipeline": [],
+  "dot-matrix": [],
+  "line-trace": [],
+  "node-traversal": [],
+  "orbital-system": [],
+  "packet-stream": [],
+  "plexus-field": [],
+  "radial-network": [],
+  "scan-lines": [],
+  "schema-mapping": [],
+  "source-merge": [],
+  "stagger-cards": [],
+  "status-cycle": [],
+  "word-reveal": [],
+  "charge-reference-alignment": [],
+  "expectation-overlay-check": [],
+  "gis-layer-intersection-tally": ["dense"],
+  "invalid-table-quarantine": ["dense"],
+  "late-type-evidence": [],
+  "person-led-support-calendar": [],
+  "pooled-donor-allocation":
+    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
+      " ",
+    ),
+  "release-repair-obligations": ["changed"],
+  "resumable-byte-transfer": [],
+  "aquifer-allocation-balance": ["dense"],
+  "battery-dispatch-balance": ["dense", "vertical-dense"],
+  "benefit-shortfall-correction": [],
   "boundary-regrouping-effect": [],
   "bounded-location-displacement": [],
   "carbon-storage-accounting": [],
@@ -112,12 +142,9 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         const request = { preset, input, schemaVersion: 1 } as StockRequest;
         const rendered = getRenderedTextFitReport({ request, theme });
         const published = getStockRequestTextFitReport({ request, theme });
-        const expected = !_isRejectedFixture(rejected, themeId, id);
-        assert.equal(
-          rendered.ok,
-          expected,
-          `${id}: ${JSON.stringify(rendered.issues)}`,
-        );
+        const expected = !isOwnBoxFixtureRejected(rejected, themeId, id);
+        const diagnostic = `${id}: ${JSON.stringify(rendered.issues)}`;
+        assert.equal(rendered.ok, expected, diagnostic);
         assert.equal(published.ok, expected, id);
         if (expected) {
           assert.notEqual(published.filmFontSignature, "");
@@ -131,16 +158,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
     });
   });
 });
-function _isRejectedFixture(
-  rejected: readonly string[],
-  themeId: (typeof THEME_IDS)[number],
-  id: string,
-): boolean {
-  return (
-    themeId !== "classic" &&
-    (rejected.includes(id) || rejected.includes(`${themeId}:${id}`))
-  );
-}
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
   const preset = "aid-cargo-mode-handoff";
   const outerSource = getSourceWithThemePatch(
@@ -176,7 +193,6 @@ test("Aid Cargo rejects canvas overflow in the first parcel label", () => {
     createGraphicTextPatch({ data: { lineHeight: 4.2, letterSpacing: 0.18 } }),
   );
 });
-
 test("Community Coordination rejects canvas overflow in the scenario caption", () => {
   const preset = "community-coordination-table";
   const input = stockContracts[preset].defaultInput;
@@ -329,19 +345,14 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
 
 test("curated Bar Race checks value positions between the default sample frames", () => {
   const request = createOneBarRequest();
+  const motion = {
+    easingProfile: "authored",
+    tempo: 1,
+    hero: 4,
+    reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
+  };
   const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: {
-      video: {
-        semantic: {
-          motion: {
-            easingProfile: "authored",
-            tempo: 1,
-            hero: 4,
-            reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
-          },
-        },
-      },
-    },
+    other: { video: { semantic: { motion } } },
   });
   assert.throws(() => {
     return drawStock(request, outerSource, 14);

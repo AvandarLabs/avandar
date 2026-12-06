@@ -1,11 +1,7 @@
-import { useContext } from "react";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { ByteIntervalRails } from "../ByteIntervalRails";
-import { ByteTransferGeometry } from "../ByteTransferGeometry";
 import { ByteChunkBody } from "./ByteChunkBody";
+import { ByteOffsetLabel } from "./ByteOffsetLabel";
 import { useByteChunkPresentation } from "./useByteChunkPresentation";
 import type { TransferChunk } from "../getByteTransferFromFrame";
 import type { Input } from "../ResumableByteTransfer.schema.ts";
@@ -20,13 +16,6 @@ type Props = {
 /** An intact exact-width chunk travels between retained byte interval rails. */
 export function ByteChunk(props: Readonly<Props>): ReactNode {
   const presentation = useByteChunkPresentation(props);
-  const slots = useContext(StockTextSlotsContext);
-  const offset = props.input.showOffsets
-    ? getStockRawTextSlot(
-        slots ?? [],
-        `chunks.${props.chunk.start / props.input.file.chunkBytes}.offset`,
-      )
-    : undefined;
 
   return (
     <g
@@ -38,11 +27,10 @@ export function ByteChunk(props: Readonly<Props>): ReactNode {
       <ByteChunkBody {...presentation} />
       {props.input.showOffsets ? (
         <g data-offset-label={props.chunk.start}>
-          <LiteralDataText
-            slotContext={offset}
-            value={String(props.chunk.start)}
+          <ByteOffsetLabel
+            start={props.chunk.start}
             x={presentation.x + 4}
-            y={ByteTransferGeometry.offsetY}
+            y={169}
           />
         </g>
       ) : undefined}

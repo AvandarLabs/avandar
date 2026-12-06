@@ -1,5 +1,4 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { QuarantineVerdicts } from "../QuarantineGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
@@ -33,7 +32,10 @@ export function QuarantineAttemptOutcome({
           <SketchedShape
             shape={{
               kind: "path",
-              d: QuarantineVerdicts[input.attempt.outcome].path,
+              d:
+                input.attempt.outcome === "failed"
+                  ? "M690 330 l20 20 m0 -20 l-20 20"
+                  : "M690 340 l8 8 l16 -20",
             }}
             profile={tokens.sketch.shape}
             opacity={input.reload.performed ? 1 - arrival : 1}
@@ -46,7 +48,7 @@ export function QuarantineAttemptOutcome({
       {readable && isReplaced ? (
         <g data-reload-outcome="complete">
           <SketchedShape
-            shape={{ kind: "path", d: QuarantineVerdicts.completed.path }}
+            shape={{ kind: "path", d: "M690 340 l8 8 l16 -20" }}
             profile={tokens.sketch.shape}
             fill="none"
             stroke={accent}

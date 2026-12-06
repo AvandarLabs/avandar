@@ -11,36 +11,34 @@ export function ExistingPlannerCommitments({
   input,
   labelsOnly = false,
 }: Readonly<Props>): ReactNode {
-  const accentAlt = GraphicThemeHooks.useGraphicTokens().color.accentAlt;
-  const entries = input.commitments.flatMap((commitment, index) => {
-    if (commitment.kind !== "existing") {
-      return [];
-    }
-    const cell = AppointmentGeometry.getCellFromCommitment({
-      input,
-      commitment,
-      agreed: false,
-    });
-    return [{ commitment, cell, slotId: `commitments.${index}.label` }];
-  });
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      {entries.map(({ commitment, cell, slotId }) => {
+      {input.commitments.map((commitment, commitmentIndex) => {
+        if (commitment.kind !== "existing") {
+          return null;
+        }
+        const cell = AppointmentGeometry.getCellFromCommitment({
+          input,
+          commitment,
+          agreed: false,
+        });
         return labelsOnly ? (
           <PlannerBookingLabel
             key={commitment.id}
-            slotId={slotId}
+            label={commitment.label}
             bookingId={commitment.id}
+            commitmentIndex={commitmentIndex}
             {...cell}
-            accent={accentAlt}
+            accent={tokens.color.accentAlt}
           />
         ) : (
           <PlannerBooking
             key={commitment.id}
-            slotId={slotId}
             commitment={commitment}
+            commitmentIndex={commitmentIndex}
             {...cell}
-            accent={accentAlt}
+            accent={tokens.color.accentAlt}
             showLabel={false}
           />
         );

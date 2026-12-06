@@ -1,15 +1,12 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StateGlyph } from "./StateGlyph";
 import type { Input } from "../ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   item: Input["tests"][number];
-  index: number;
   state: string;
+  index: number;
   y: number;
   input: Input;
   accent: string;
@@ -17,18 +14,28 @@ type Props = {
 /** Registered equality is judged while missing observations stay unobserved. */
 export function ComparisonVerdict({
   item,
-  index,
   state,
+  index,
   y,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(`tests.${index}.verdict`);
+  const field =
+    state === "unobserved"
+      ? "untested"
+      : state === "match"
+        ? "match"
+        : "mismatch";
   return (
     <g data-verdict={item.observed === null ? undefined : item.id}>
       <LabelSlots
-        slotContexts={[slot]}
-        labels={[[slot.text, slot.x, slot.y, slot.width, 12, slot.maxLines]]}
+        fits={[
+          {
+            slotId: `tests.${index}.labels.${field}`,
+            fieldPath: ["labels", field],
+          },
+        ]}
+        labels={[[input.labels[field], 45, y + 96, 220, 12, 3]]}
       />
       {input.showStateGlyphs ? (
         <StateGlyph state={state} y={y} accent={accent} />

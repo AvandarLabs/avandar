@@ -1,10 +1,9 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Guide } from "../../graphics-common/Guide";
-import { getRadialNetworkTextSlots } from "../../presets/RadialNetwork/getRadialNetworkTextSlots";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getRadialNodes } from "../../presets/RadialNetwork/getRadialNodes";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RadialHub } from "./RadialHub/RadialHub";
 import { CENTER, ORBIT } from "./RadialNetwork.constants";
 import { RadialSpoke } from "./RadialSpoke";
@@ -14,16 +13,14 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: RadialNetworkInput };
 
-function useTextSlots(input: RadialNetworkInput) {
-  const resolved = GraphicThemeHooks.useGraphicTheme();
-  const semantic = GraphicThemeHooks.useGraphicTokens();
-  const textSlots = getRadialNetworkTextSlots({
-    input: input,
-    theme: { ...resolved, semantic },
-    canvas: { width: 960, height: 600 },
-  });
-  return textSlots;
-}
+const HUB_SPOKE_FIT = {
+  slotId: "displayCopy.hubSpoke",
+  fieldPath: ["displayCopy", "hubSpoke"],
+} as const;
+const CENTER_CAPTION_FIT = {
+  slotId: "displayCopy.manyEndpointsOneSharedCenter",
+  fieldPath: ["displayCopy", "manyEndpointsOneSharedCenter"],
+} as const;
 
 /** Draws the bounded authored radial-network study at an explicit frame. */
 export function RadialNetwork({
@@ -31,11 +28,14 @@ export function RadialNetwork({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const textSlots = useTextSlots(input);
   const nodes = getRadialNodes(input.spokes);
   return (
     <g>
-      <Eyebrow fit={getFitFromSlot(textSlots[0])}>{textSlots[0].text}</Eyebrow>
+      <Eyebrow fit={HUB_SPOKE_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["radial-network"].hubSpoke,
+        })}
+      </Eyebrow>
       {input.showOrbit ? (
         <Guide
           cx={CENTER.x}
@@ -48,7 +48,6 @@ export function RadialNetwork({
         return (
           <RadialSpoke
             key={node.label}
-            textSlot={textSlots[i + 1]}
             node={node}
             index={i}
             frame={frame}
@@ -56,14 +55,12 @@ export function RadialNetwork({
           />
         );
       })}
-      <RadialHub
-        textSlots={textSlots}
-        input={input}
-        frame={frame}
-        accent={accent}
-      />
-      <Caption fit={getFitFromSlot(textSlots[textSlots.length - 1])}>
-        {textSlots[textSlots.length - 1].text}
+      <RadialHub input={input} frame={frame} accent={accent} />
+      <Caption fit={CENTER_CAPTION_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor:
+            LEGACY_DISPLAY_COPY["radial-network"].manyEndpointsOneSharedCenter,
+        })}
       </Caption>
     </g>
   );

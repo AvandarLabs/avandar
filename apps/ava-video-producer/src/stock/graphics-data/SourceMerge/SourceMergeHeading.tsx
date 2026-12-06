@@ -1,10 +1,7 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SourceRow } from "./SourceRow";
 import type { SourceMergeHeadingData } from "./SourceMerge.types";
 import type { ReactNode } from "react";
@@ -13,12 +10,14 @@ type Props = SourceMergeHeadingData;
 
 /** Renders the source merge heading layer for SourceMerge. */
 export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
-  const { heading } = getSourceMergeStaticTextSlots(
-    GraphicThemeHooks.useGraphicTheme(),
-  );
   return (
     <>
-      <Eyebrow fit={getFitFromSlot(heading)}>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.unifyTheInputs",
+          fieldPath: ["displayCopy", "unifyTheInputs"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].unifyTheInputs,
         })}

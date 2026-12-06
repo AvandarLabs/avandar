@@ -355,9 +355,9 @@ test("default-text paths exclude stable IDs, selection references and booleans",
 test("reuses the declared-slot report for the same theme and input", () => {
   const theme = VideoThemeSnapshots.toResolvedTheme({
     snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
-    overrideIds: ["line-trace"],
+    overrideIds: ["batch-release"],
   });
-  const capability = stockContracts["line-trace"].textLayout!;
+  const capability = stockContracts["batch-release"].textLayout!;
   const original = capability.getSlots;
   let calls = 0;
   Object.assign(capability, {
@@ -367,15 +367,15 @@ test("reuses the declared-slot report for the same theme and input", () => {
     },
   });
   try {
-    const input = structuredClone(stockContracts["line-trace"].defaultInput);
-    parseStockInput({ preset: "line-trace", rawInput: input, theme });
-    parseStockInput({ preset: "line-trace", rawInput: input, theme });
+    const input = structuredClone(stockContracts["batch-release"].defaultInput);
+    parseStockInput({ preset: "batch-release", rawInput: input, theme });
+    parseStockInput({ preset: "batch-release", rawInput: input, theme });
     assert.equal(calls, 1);
-    input.points[0] = input.points[0] === 0 ? 1 : 0;
-    parseStockInput({ preset: "line-trace", rawInput: input, theme });
+    input.showItemLabels = !input.showItemLabels;
+    parseStockInput({ preset: "batch-release", rawInput: input, theme });
     assert.equal(calls, 2);
     parseStockInput({
-      preset: "line-trace",
+      preset: "batch-release",
       rawInput: input,
       theme,
       canvas: { width: 1200, height: 600 },

@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPooledDonorAllocationTextSlots } from "./getPooledDonorAllocationTextSlots/getPooledDonorAllocationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PooledDonorAllocation.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./PooledDonorAllocation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const pooledDonorAllocationContract = {
+export const pooledDonorAllocationContract: StockContract<Input> = {
   id: "pooled-donor-allocation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const pooledDonorAllocationContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPooledDonorAllocationTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

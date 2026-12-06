@@ -1,18 +1,30 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Text } from "../../graphics-common/Text";
-import { getPlexusFieldTextSlots } from "../../presets/PlexusField/getPlexusFieldTextSlots";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FieldConnections } from "./FieldConnections";
 import { FieldParticles } from "./FieldParticles";
 import { getParticlePointsFromFrame } from "./getParticlePointsFromFrame";
-import type { PlexusFieldInput } from "../../presets/PlexusField/PlexusField.schema";
-import type { Props } from "./PlexusField.types";
+import { FOOTER_Y } from "./PlexusField.constants";
+import type { Drawing, Props } from "./PlexusField.types";
 import type { ReactNode } from "react";
 
-/** Renders the authored particle study for StockGraphic at a given frame. */
-export function PlexusField(props: Readonly<Props>): ReactNode {
-  const textSlots = useTextSlots(props.input);
+const AMBIENT_CONNECTIONS_FIT = {
+  slotId: "displayCopy.ambientConnections",
+  fieldPath: ["displayCopy", "ambientConnections"],
+} as const;
+const DETERMINISTIC_FIELD_FIT = {
+  slotId: "displayCopy.deterministicField",
+  fieldPath: ["displayCopy", "deterministicField"],
+} as const;
+
+function usePlexusDrawing({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): Drawing {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "PlexusField",
     props: {},
@@ -23,12 +35,14 @@ export function PlexusField(props: Readonly<Props>): ReactNode {
   const margin = layout.graphic.margin;
   const right = GRAPHIC_WIDTH - margin;
   const points = getParticlePointsFromFrame({
-    input: props.input,
-    frame: props.frame,
+    input,
+    frame,
     drift: motion.drift.distance,
   });
-  const drawing = {
-    ...props,
+  return {
+    ...graphic,
+    input,
+    frame,
     style,
     color,
     sketch,
@@ -36,33 +50,36 @@ export function PlexusField(props: Readonly<Props>): ReactNode {
     margin,
     right,
     points,
-    textSlots,
   };
+}
+
+/** Renders the authored particle study for StockGraphic at a given frame. */
+export function PlexusField({
+  input,
+  frame,
+  ...graphic
+}: Readonly<Props>): ReactNode {
+  const drawing = usePlexusDrawing({ ...graphic, input, frame });
   return (
     <g>
-      <Eyebrow slotContext={textSlots[0]}>{textSlots[0].text}</Eyebrow>
+      <Eyebrow fit={AMBIENT_CONNECTIONS_FIT}>
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["plexus-field"].ambientConnections,
+        })}
+      </Eyebrow>
       <FieldConnections {...drawing} />
       <FieldParticles {...drawing} />
       <Text
         role="footnote"
-        x={textSlots[3].x}
-        y={textSlots[3].y}
+        x={drawing.right}
+        y={FOOTER_Y}
         anchor="end"
-        slotContext={textSlots[3]}
+        fit={DETERMINISTIC_FIELD_FIT}
       >
-        {textSlots[3].text}
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["plexus-field"].deterministicField,
+        })}
       </Text>
     </g>
   );
-}
-
-function useTextSlots(input: PlexusFieldInput) {
-  const resolved = GraphicThemeHooks.useGraphicTheme();
-  const semantic = GraphicThemeHooks.useGraphicTokens();
-  const textSlots = getPlexusFieldTextSlots({
-    input: input,
-    theme: { ...resolved, semantic },
-    canvas: { width: 960, height: 600 },
-  });
-  return textSlots;
 }

@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ChargeCheckedLabel } from "../ChargeCheckedLabel";
 import { SourceContextComparison } from "./SourceContextComparison";
 import type { Input } from "../ChargeReferenceAlignment.schema";
 import type { CONTEXT_FIELDS } from "../CONTEXT_FIELDS.constants";
@@ -36,9 +36,10 @@ export function ContextWindow({
     });
   return (
     <g key={field} data-context-field={field} data-context-match={isMatched}>
-      <g>
-        <ChargeCheckedLabel slotId={`copy.${copyKey}`} />
-      </g>
+      <LabelSlots
+        labels={[[input.copy[copyKey], 30, y + 13, 205, 12, 2]]}
+        fits={[{ slotId: `copy.${copyKey}`, fieldPath: ["copy", copyKey] }]}
+      />
       <SourceContextComparison
         input={input}
         field={field}

@@ -1,122 +1,140 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
-import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getInterfaceCounterEnvelope } from "../presets/legacy/getInterfaceCounterEnvelope";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StatusTaskSummary } from "../graphics-interface/StatusCycle/StatusTaskSummary";
 import { stockContracts } from "../registry/stockContracts";
-import {
-  getInterfaceSource,
-  getInterfaceReport,
-  renderInterface,
-} from "./interfaceSlots.fixtures";
+import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { getTextFitInsideOwnBounds } from "../textFit/getTextFitInsideOwnBounds";
+import { getInterfaceSource, renderInterface } from "./interfaceSlots.fixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../contracts/StockContract.types";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-  test(`${font} numeric witnesses cover exhaustive signed states and anchored ink`, () => {
-    [-0.2, 0, 0.1].forEach((tracking) => {
-      const source = getScopedVideoThemeSource({
-        outer: getInterfaceSource(font),
-        inner: {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    motion: {
-                      reveal: { easing: [0.3, -1, 0.6, 2] },
-                      travel: { easing: [0.3, -1, 0.6, 2] },
-                    },
-                    text: {
-                      graphic: {
-                        figure: {
-                          letterSpacing: tracking,
-                          figures: "tabular-nums",
-                        },
-                        footnote: {
-                          letterSpacing: tracking,
-                          figures: "tabular-nums",
-                        },
-                      },
-                    },
-                  },
+type CounterPreset = "dot-matrix" | "status-cycle";
+
+function _getCounterSource(font: string, tracking: number): VideoThemeSource {
+  const text = { letterSpacing: tracking, figures: "tabular-nums" };
+  return getScopedVideoThemeSource({
+    outer: getInterfaceSource(font),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                motion: {
+                  reveal: { easing: [0.3, -1, 0.6, 2] },
+                  travel: { easing: [0.3, -1, 0.6, 2] },
                 },
+                text: { graphic: { figure: text, footnote: text } },
               },
             },
-          ],
+          },
         },
-      });
-      const theme = makeResolvedVideoThemeFromSource(source);
-      (["dot-matrix", "status-cycle"] as const).forEach((preset) => {
-        const slotId = preset === "dot-matrix" ? "selectedCount" : "progress";
-        const registered = stockContracts[preset].textLayout!.getSlots({
-          input: stockContracts[preset].defaultInput,
-          theme,
-          canvas: { width: 960, height: 600 },
-        });
-        const original = registered.find((slot) => {
-          return slot.slotId === slotId;
-        });
-        assert.ok(original && original.policy === "single-line");
-        (["start", "middle", "end"] as const).forEach((anchor) => {
-          const slot = {
-            ...original,
-            anchor,
-            width: 10000,
-            availableBounds: {
-              x: -10000,
-              y: -1000,
-              width: 20000,
-              height: 2000,
-            },
-          };
-          const maximum = preset === "dot-matrix" ? 64 : 100;
-          const unit = preset === "dot-matrix" ? "" : "%";
-          const envelopeTexts = getInterfaceCounterEnvelope({
-            slot,
-            theme,
-            maximum,
-            kind: preset === "dot-matrix" ? "reveal" : "travel",
-            unit,
-          });
-          assert.ok(envelopeTexts && envelopeTexts.length <= 64);
-          const result = getStockTextLayoutFromSlot({ ...slot, envelopeTexts });
-          assert.ok(result.ok && result.value.profile === "generic");
-          const exhaustive = Array.from(
-            { length: maximum * 3 + 1 },
-            (_, index) => {
-              const measured = getStockTextLayoutFromSlot({
-                ...slot,
-                text: `${index - maximum}${unit}`,
-                envelopeTexts: undefined,
-              });
-              if (!measured.ok || measured.value.profile !== "generic") {
-                throw new Error("Expected generic counter layout");
-              }
-              return measured.value;
-            },
-          );
-          assert.deepEqual(
-            result.value.envelope?.bounds,
-            getUnionFromBounds(
-              exhaustive.map((layout) => {
-                return layout.layout.bounds;
-              }),
-            ),
-          );
-          assert.deepEqual(
-            result.value.envelope?.inkBounds,
-            getUnionFromBounds(
-              exhaustive.flatMap((layout) => {
-                return layout.layout.inkBounds ? [layout.layout.inkBounds] : [];
-              }),
-            ) ?? undefined,
-          );
-        });
-      });
-    });
+      ],
+    },
   });
+}
+
+function _getCounterChunks(
+  request: StockRequest,
+  source: VideoThemeSource,
+  frame: number,
+): SingleLineTextSlot[] {
+  const chunks: SingleLineTextSlot[] = [];
+  const slotId = request.preset === "dot-matrix" ? "selectedCount" : "progress";
+  getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [frame],
+    onSlot: (slot) => {
+      if (
+        slot.policy === "single-line" &&
+        slot.slotId === slotId &&
+        slot.envelopeTexts
+      ) {
+        chunks.push(slot);
+      }
+    },
+  });
+  return chunks;
+}
+
+function _assertChunkBounds({
+  envelopeTexts,
+  ...slot
+}: SingleLineTextSlot): void {
+  assert.ok(envelopeTexts && envelopeTexts.length <= 64);
+  const availableBounds = { x: 0, y: 0, width: 960, height: 600 };
+  const x = 480;
+  const text = envelopeTexts[0]!;
+  const actual = getTextFitInsideOwnBounds({
+    ...slot,
+    x,
+    text,
+    width: 960,
+    availableBounds,
+    envelopeTexts,
+  });
+  assert.ok(
+    actual.ok && actual.value.profile === "generic" && actual.value.envelope,
+  );
+  envelopeTexts.forEach((witness) => {
+    const individual = getTextFitInsideOwnBounds({
+      ...slot,
+      x,
+      text: witness,
+      width: 960,
+      availableBounds,
+    });
+    assert.ok(individual.ok && individual.value.profile === "generic");
+    assert.ok(actual.value.profile === "generic" && actual.value.envelope);
+    const { xMin, xMax, yMin, yMax } = actual.value.envelope.bounds;
+    const bounds = individual.value.layout.bounds;
+    assert.ok(bounds.xMin >= xMin && bounds.xMax <= xMax);
+    assert.ok(bounds.yMin >= yMin && bounds.yMax <= yMax);
+  });
+}
+
+function _assertPaintedCounter(
+  preset: CounterPreset,
+  source: VideoThemeSource,
+): void {
+  const maximum = preset === "dot-matrix" ? 64 : 100;
+  const unit = preset === "dot-matrix" ? "" : "%";
+  const chunks = _getCounterChunks({ preset }, source, 85);
+  assert.equal(chunks.length, Math.ceil((maximum * 3 + 1) / 64));
+  assert.deepEqual(
+    chunks.flatMap(({ envelopeTexts }) => {
+      return envelopeTexts ?? [];
+    }),
+    Array.from({ length: maximum * 3 + 1 }, (_, index) => {
+      return String(index - maximum) + unit;
+    }),
+  );
+  chunks.forEach((slot) => {
+    assert.equal(slot.anchor, preset === "dot-matrix" ? undefined : "end");
+    _assertChunkBounds(slot);
+  });
+}
+
+["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+  test(
+    font + " paints exhaustive counter chunks for signed themed states",
+    () => {
+      [-0.2, 0, 0.1].forEach((tracking) => {
+        const source = _getCounterSource(font, tracking);
+        _assertPaintedCounter("dot-matrix", source);
+        _assertPaintedCounter("status-cycle", source);
+      });
+    },
+  );
 });
 
 test("status travel overshoot remains painted while its full envelope is reserved", () => {
@@ -127,49 +145,119 @@ test("status travel overshoot remains painted while its full envelope is reserve
         {
           other: {
             video: {
-              semantic: { motion: { travel: { easing: [0.3, 2, 0.6, 2] } } },
+              semantic: {
+                motion: { travel: { easing: [0.3, 2, 0.6, 2] } },
+              },
             },
           },
         },
       ],
     },
   });
-  const input = stockContracts["status-cycle"].defaultInput;
-  const report = getInterfaceReport("status-cycle", input, source);
+  const request = { preset: "status-cycle" } as const;
+  const report = getRenderedTextFitReport({ request, outerSource: source });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const markup = renderInterface("status-cycle", input, source, 85);
+  const markup = renderInterface(request, source, 85);
   const percent = Number(markup.match(/aria-label="(\d+)%"/)?.[1]);
   assert.ok(percent > 100);
 });
 
-test("bounded counter witness cache isolates callers and invalidates actual metric inputs", () => {
-  const theme = makeResolvedVideoThemeFromSource(getInterfaceSource());
-  const slots = stockContracts["dot-matrix"].textLayout!.getSlots({
-    input: stockContracts["dot-matrix"].defaultInput,
-    theme,
-    canvas: { width: 960, height: 600 },
+test("a later-only Dot Matrix counter witness refuses publication and early drawing", () => {
+  const basic = stockContracts["dot-matrix"].defaultInput;
+  const request = {
+    preset: "dot-matrix",
+    input: { ...basic, groups: [{ label: "A", value: 100, selected: true }] },
+  } as const satisfies StockRequest;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "inter-studio",
+    patches: [
+      { fontSizes: { "79": "145px" } },
+      {
+        other: {
+          video: {
+            semantic: {
+              text: {
+                graphic: {
+                  figure: { figures: "tabular-nums" },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
   });
-  const slot = slots.find(propEq("slotId", "selectedCount"));
-  assert.ok(slot && slot.policy === "single-line");
-  const options = { slot, theme, maximum: 64, kind: "reveal" as const };
-  const first = getInterfaceCounterEnvelope(options);
-  assert.ok(first);
-  const expected = [...first];
-  first[0] = "corrupted caller";
-  assert.deepEqual(getInterfaceCounterEnvelope(options), expected);
-  assert.deepEqual(getInterfaceCounterEnvelope({ ...options, maximum: 0 }), [
-    "0",
-  ]);
-  assert.deepEqual(
-    getInterfaceCounterEnvelope({ ...options, maximum: 0, unit: "%" }),
-    ["0%"],
+  const overrideIds = [request.preset];
+  const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
+  const [first, later] = _getCounterChunks(request, source, 0);
+  assert.ok(first && later);
+  assert.equal(getTextFitInsideOwnBounds(first).ok, true);
+  assert.equal(getTextFitInsideOwnBounds(later).ok, false);
+  assert.equal(later.envelopeTexts?.at(-1), "100");
+  const report = getStockRequestTextFitReport({ request, theme, overrideIds });
+  assert.ok(
+    report.issues.some(({ field, slotId, reason }) => {
+      return (
+        field === "input.groups" &&
+        slotId === "selectedCount" &&
+        reason === "word-overflow"
+      );
+    }),
   );
-  const styled = {
-    ...slot,
-    fontSize: 200,
-    role: { ...slot.role, letterSpacing: -0.5 },
-  };
-  const changed = getInterfaceCounterEnvelope({ ...options, slot: styled });
-  assert.notDeepEqual(changed, expected);
-  assert.deepEqual(getInterfaceCounterEnvelope(options), expected);
+  assert.throws(() => {
+    return renderInterface(request, source, 0);
+  }, /dot-matrix\/selectedCount: word-overflow/);
+});
+
+test("a later-only Status Cycle percent reports its authored states and refuses early summary drawing", () => {
+  const request = { preset: "status-cycle" } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "inter-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              text: {
+                graphic: {
+                  footnote: { size: 240, figures: "tabular-nums" },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const overrideIds = [request.preset];
+  const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
+  const [first, later] = _getCounterChunks(request, source, 0);
+  assert.ok(first && later);
+  assert.equal(getTextFitInsideOwnBounds(first).ok, true);
+  assert.equal(getTextFitInsideOwnBounds(later).ok, false);
+  assert.equal(later.envelopeTexts?.at(-1), "100%");
+  const report = getStockRequestTextFitReport({ request, theme, overrideIds });
+  assert.ok(
+    report.issues.some(({ field, slotId, reason }) => {
+      return (
+        field === "input.states" &&
+        slotId === "progress" &&
+        reason === "word-overflow"
+      );
+    }),
+  );
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StatusTaskSummary, {
+          progress: 0,
+          accent: "#000",
+        }),
+      }),
+    );
+  }, /status-cycle\/progress: word-overflow/);
 });
