@@ -35,12 +35,12 @@ from pathlib import Path
 
 SCRIPT_NAME = "diff-review"
 
-APP_RUNNER_REL = os.path.join("apps", "difit-wrapper", "run.sh")
+APP_RUNNER_RELATIVE_PATH = os.path.join("apps", "difit-wrapper", "run.sh")
 
 # Suffixes a committed `dif` runner ends with, preferring apps/difit-wrapper
 # and falling back to any legacy vendored copy inside the repo.
 RUNNER_SUFFIXES = (
-    APP_RUNNER_REL,
+    APP_RUNNER_RELATIVE_PATH,
     os.path.join("diff-review", "scripts", "dif", "run.sh"),
 )
 
@@ -90,34 +90,29 @@ def find_vendored_runner(pkg_dir: Path) -> Path | None:
 
 
 def runner_value(pkg_dir: Path) -> str | None:
-    """The script value: `sh <runner>`, repo-relative whenever possible.
+    """Return the `sh <runner>` script value for `pkg_dir`, or None if absent.
 
-    Order of preference:
-    1. `apps/difit-wrapper/run.sh` inside `pkg_dir`.
-    2. A sibling `dif/run.sh` next to this script (legacy bundled layout),
-       when that file exists on disk.
-    3. A runner vendored elsewhere in the repo (`apps/difit-wrapper/run.sh` or
-       legacy `diff-review/scripts/dif/run.sh`).
-    Returns None if no runner exists on disk.
+    Prefers a repo-relative `apps/difit-wrapper/run.sh` so teammates on a fresh
+    clone can run `diff-review` without a global `dif` install.
     """
-    app_runner = (pkg_dir / APP_RUNNER_REL).resolve()
+    app_runner = (pkg_dir / APP_RUNNER_RELATIVE_PATH).resolve()
     if app_runner.is_file():
-        rel = rel_if_inside(app_runner, pkg_dir)
-        if rel is not None:
-            return f"sh {Path(rel).as_posix()}"
+        relative_path = rel_if_inside(app_runner, pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
 
     own = (Path(__file__).resolve().parent / "dif" / "run.sh").resolve()
     if own.is_file():
-        rel = rel_if_inside(own, pkg_dir)
-        if rel is not None:
-            return f"sh {Path(rel).as_posix()}"
+        relative_path = rel_if_inside(own, pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
         return f"sh {own}"
 
     vendored = find_vendored_runner(pkg_dir)
     if vendored is not None:
-        rel = rel_if_inside(vendored.resolve(), pkg_dir)
-        if rel is not None:
-            return f"sh {Path(rel).as_posix()}"
+        relative_path = rel_if_inside(vendored.resolve(), pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
 
     return None
 

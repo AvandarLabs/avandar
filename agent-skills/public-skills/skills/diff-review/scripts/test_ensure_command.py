@@ -31,8 +31,8 @@ class EnsureCommandTests(unittest.TestCase):
     """Verify runner discovery and package.json updates in ensure-command.py."""
 
     def test_prefers_apps_difit_wrapper_runner_when_present(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            repo_root = Path(tmp_dir)
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = Path(temporary_dir)
             (repo_root / "package.json").write_text(
                 '{\n  "name": "demo",\n  "scripts": {\n    "dev": "vite"\n  }\n}\n',
                 encoding="utf-8",
@@ -50,15 +50,17 @@ class EnsureCommandTests(unittest.TestCase):
                 stdout.getvalue().strip(),
                 "ADDED sh apps/difit-wrapper/run.sh",
             )
-            pkg = json.loads((repo_root / "package.json").read_text(encoding="utf-8"))
+            package_manifest = json.loads(
+                (repo_root / "package.json").read_text(encoding="utf-8")
+            )
             self.assertEqual(
-                pkg["scripts"]["diff-review"],
+                package_manifest["scripts"]["diff-review"],
                 "sh apps/difit-wrapper/run.sh",
             )
 
     def test_returns_exists_when_diff_review_script_already_present(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            repo_root = Path(tmp_dir)
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = Path(temporary_dir)
             (repo_root / "package.json").write_text(
                 '{\n  "scripts": {\n    "diff-review": "sh apps/difit-wrapper/run.sh"\n  }\n}\n',
                 encoding="utf-8",
@@ -71,9 +73,9 @@ class EnsureCommandTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertEqual(stdout.getvalue().strip(), "EXISTS")
 
-    def test_fails_cleanly_when_no_runner_exists_anywhere(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            repo_root = Path(tmp_dir)
+    def test_exits_with_error_when_no_runner_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            repo_root = Path(temporary_dir)
             (repo_root / "package.json").write_text(
                 '{\n  "name": "demo",\n  "scripts": {}\n}\n',
                 encoding="utf-8",
