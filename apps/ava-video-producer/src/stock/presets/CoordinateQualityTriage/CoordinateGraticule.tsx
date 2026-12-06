@@ -3,7 +3,6 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CoordinateGraticuleRulers } from "./CoordinateGraticuleRulers";
 import type { ReactNode } from "react";
-
 /** Inclusive latitude and longitude ruler extents remain schematic. */
 export function CoordinateGraticule(): ReactNode {
   const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();

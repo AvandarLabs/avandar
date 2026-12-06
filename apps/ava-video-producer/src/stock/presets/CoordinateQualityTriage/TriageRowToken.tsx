@@ -1,9 +1,6 @@
 import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
-import { getPosedChartTextSlot } from "../legacy/getChartTextSlot";
-import { useTriageTextSlots } from "./TriageTextSlotsContext";
 import type { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -18,12 +15,6 @@ export function TriageRowToken({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const slots = useTriageTextSlots();
-  const slot = getPosedChartTextSlot(
-    getGeospatialRawTextSlot(slots, `rows.${row.index}.token`),
-    row.x,
-    row.y,
-  );
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -31,6 +22,7 @@ export function TriageRowToken({
     row.reason === "plotted" && row.representativeIndex !== row.index
       ? 1 - motion.ramp(frame, row.arrivedAt, motion.chip)
       : 1;
+  const strokeWidth = shapes.stroke(stroke.hairline);
   return (
     <g data-moving-row-key={row.id} opacity={opacity}>
       <SketchedShape
@@ -39,17 +31,33 @@ export function TriageRowToken({
         profile={sketch.shape}
         fill={color.surface}
         stroke={row.reason === "plotted" ? accent : color.highlight}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+        strokeWidth={strokeWidth}
       />
       <Text
-        slotContext={slot}
+        fit={_getTokenFit(row, strokeWidth)}
         role="data"
-        x={slot.x}
-        y={slot.y}
+        x={row.x}
+        y={row.y + 4}
         anchor="middle"
       >
-        {slot.text}
+        {row.index + 1}
       </Text>
     </g>
   );
+}
+
+function _getTokenFit(row: Props["row"], strokeWidth: number) {
+  const container = {
+    left: row.x - 9,
+    top: row.y - 9,
+    width: 18,
+    height: 18,
+    radius: 9,
+    stroke: strokeWidth / 2,
+  };
+  return {
+    slotId: `rows.${row.index}.token`,
+    fieldPath: ["rows", row.index, "id"],
+    container,
+  };
 }

@@ -1,22 +1,17 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
-import { GeospatialRawText } from "../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
 import { CoordinateGraticule } from "./CoordinateGraticule";
 import { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import { TriageOutcome } from "./TriageOutcome";
-import { useTriageTextSlots } from "./TriageTextSlotsContext";
+import { TriageTotal } from "./TriageTotal";
 import type { Input } from "./CoordinateQualityTriage.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
 /** Numeric graticule, diagnostic trays and reconciled outcome counts. */
 export function TriagePlane({ input, frame }: Readonly<Props>): ReactNode {
-  const slots = useTriageTextSlots();
-  const total = getGeospatialRawTextSlot(slots, "total");
-  const body = GraphicThemeHooks.useGraphicTokens().text.graphic.body;
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { counts } = makeCoordinateTriageFromInputAndFrame({
+  const { counts, rows } = makeCoordinateTriageFromInputAndFrame({
     input,
     frame,
     motion,
@@ -24,22 +19,17 @@ export function TriagePlane({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g>
       <CoordinateGraticule />
-      <GeospatialLabels
-        slots={slots}
-        ids={["labels.plotted", "labels.total"]}
+      <LabelSlots
+        fits={[
+          { slotId: "labels.plotted", fieldPath: ["labels", "plotted"] },
+          { slotId: "labels.total", fieldPath: ["labels", "total"] },
+        ]}
+        labels={[
+          [input.labels.plotted, 40, 132, 290, 14, 3],
+          [input.labels.total, 480, 553, 350, 12, 3],
+        ]}
       />
-      <GeospatialRawText slot={total}>
-        <text
-          data-row-total={input.rows.length}
-          x={total.x}
-          y={total.y}
-          fontSize={body.fontSize}
-          fontWeight={body.fontWeight}
-          fill={body.color}
-        >
-          <tspan>{input.rows.length}</tspan>
-        </text>
-      </GeospatialRawText>
+      <TriageTotal count={input.rows.length} />
       {counts.map((outcome, index) => {
         return (
           <TriageOutcome
@@ -47,6 +37,11 @@ export function TriagePlane({ input, frame }: Readonly<Props>): ReactNode {
             outcome={outcome}
             index={index}
             labels={input.labels}
+            maximum={
+              rows.filter((row) => {
+                return row.reason === outcome.reason;
+              }).length
+            }
           />
         );
       })}
