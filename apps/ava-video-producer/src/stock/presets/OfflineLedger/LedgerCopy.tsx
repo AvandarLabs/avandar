@@ -1,5 +1,6 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LedgerCheckedLabel } from "./LedgerCheckedLabel";
+import { useLedgerCasingContainer } from "./useLedgerCasingContainer";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
@@ -7,30 +8,51 @@ type Props = { frame: number; input: Input };
 /** Captions change with connectivity while the completed work remains. */
 export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const container = useLedgerCasingContainer(input.deviceShape);
   if (!input.showLabels) {
     return undefined;
   }
-  const slots = [
-    {
-      slotId: frame < 36 ? "copy.connected" : "copy.offline",
-      color: tokens.color.text,
-    },
-    { slotId: "surfaceLabel", color: tokens.color.text },
-    ...(frame >= 44
-      ? [{ slotId: "copy.storage", color: tokens.color.text }]
-      : []),
-    ...(frame >= 108
-      ? [{ slotId: "copy.retained", color: tokens.color.text }]
-      : []),
-    { slotId: "copy.example", color: tokens.color.textMuted },
-  ];
+  const captions = _createCaptions(frame, input);
   return (
     <g>
-      {slots.map(({ slotId, color }) => {
+      {captions.map(({ key, text, y }) => {
+        const fieldPath = key === "surfaceLabel" ? [key] : ["copy", key];
         return (
-          <LedgerCheckedLabel key={slotId} slotId={slotId} color={color} />
+          <FitText
+            key={y}
+            text={text}
+            fit={{
+              slotId: fieldPath.join("."),
+              fieldPath,
+              container: key === "surfaceLabel" ? container : undefined,
+            }}
+            x={480}
+            y={y}
+            width={600}
+            fontSize={14}
+            maxLines={2}
+            anchor="middle"
+            normalizeWhitespace
+            breakLongWords
+            color={y === 580 ? tokens.color.textMuted : tokens.color.text}
+          />
         );
       })}
     </g>
   );
+}
+
+function _createCaptions(frame: number, input: Input) {
+  const connection = frame < 36 ? "connected" : "offline";
+  return [
+    { key: connection, text: input.copy[connection], y: 65 },
+    { key: "surfaceLabel", text: input.surfaceLabel, y: 146 },
+    ...(frame >= 44
+      ? [{ key: "storage", text: input.copy.storage, y: 514 }]
+      : []),
+    ...(frame >= 108
+      ? [{ key: "retained", text: input.copy.retained, y: 546 }]
+      : []),
+    { key: "example", text: input.copy.example, y: 580 },
+  ];
 }
