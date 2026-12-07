@@ -1,11 +1,12 @@
 -- The sign-up hook is the only server-side control that rejects a disposable
 -- address, and it is reachable by anyone who can call the Auth API. These
 -- tests pin the matching rules, the exact rejection the client recognises,
--- and the privileges that keep the function out of the Data API.
+-- the privileges that keep the function out of the Data API, and that a
+-- broken or slow lookup never blocks a sign-up.
 begin;
 
 select
-  plan(17);
+  plan(25);
 
 insert into
   private.disposable_email_domains (domain)
@@ -60,6 +61,13 @@ select
     private.util__is_disposable_email ('not-an-email'),
     false,
     'a malformed address is not disposable rather than an error'
+  );
+
+select
+  is(
+    private.util__is_disposable_email ('someone@throwaway.test.'),
+    true,
+    'a trailing dot on the domain does not bypass the list'
   );
 
 select
@@ -127,6 +135,24 @@ select
     'the Auth server role can call the hook'
   );
 
+-- The hook is `security definer`, so EXECUTE on it and USAGE on its schema
+-- are the only privileges the Auth server role needs to call it.
+select
+  ok(
+    has_schema_privilege('supabase_auth_admin', 'public', 'usage'),
+    'the Auth server role can resolve the schema the hook lives in'
+  );
+
+select
+  ok(
+    not has_function_privilege(
+      'anon',
+      'private.util__is_disposable_email(text)',
+      'execute'
+    ),
+    'anon cannot call the lookup, so the list cannot be probed'
+  );
+
 select
   ok(
     not has_function_privilege(
@@ -135,6 +161,22 @@ select
       'execute'
     ),
     'authenticated cannot call the lookup, so the list cannot be probed'
+  );
+
+select
+  ok(
+    not has_function_privilege(
+      'service_role',
+      'private.util__is_disposable_email(text)',
+      'execute'
+    ),
+    'service_role cannot call the lookup, so the list cannot be probed'
+  );
+
+select
+  ok(
+    not has_table_privilege('anon', 'private.disposable_email_domains', 'select'),
+    'anon cannot read the domain list'
   );
 
 select
@@ -148,12 +190,59 @@ select
   );
 
 select
+  ok(
+    not has_table_privilege(
+      'service_role',
+      'private.disposable_email_domains',
+      'select'
+    ),
+    'service_role cannot read the domain list'
+  );
+
+select
   throws_ok(
     $$ insert into private.disposable_email_domains (domain) values ('UPPER.test') $$,
     '23514',
     null,
     'a domain that is not lower-case is rejected, so matching can stay exact'
   );
+
+-- Hiding the list makes the lookup raise. The address is on a listed domain,
+-- so only the hook's exception handler can turn it into an allowed sign-up.
+alter table private.disposable_email_domains
+rename to disposable_email_domains_hidden;
+
+select
+  is(
+    public.auth_hook__before_user_created (
+      '{"user": {"email": "someone@throwaway.test"}}'::jsonb
+    ),
+    '{}'::jsonb,
+    'a sign-up is allowed when the lookup raises, because the hook fails open'
+  );
+
+-- This stand-in list sleeps past the statement timeout, and it would match the
+-- address if it ever returned, so only the timeout branch of the hook's
+-- exception handler can turn it into an allowed sign-up.
+create view private.disposable_email_domains as
+select
+  'throwaway.test'::text as domain
+from
+  pg_sleep(5);
+
+set
+  local statement_timeout = '200ms';
+
+select
+  is(
+    public.auth_hook__before_user_created (
+      '{"user": {"email": "someone@throwaway.test"}}'::jsonb
+    ),
+    '{}'::jsonb,
+    'a sign-up is allowed when the lookup times out, because the hook fails open'
+  );
+
+reset statement_timeout;
 
 select
   *

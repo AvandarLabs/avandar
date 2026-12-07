@@ -27,6 +27,9 @@ alter table private.disposable_email_domains enable row level security;
  * label, so `a.b.example.com` checks `a.b.example.com`, `b.example.com`, and
  * `example.com`, never `com`.
  *
+ * Trailing dots on the domain are ignored, so the fully qualified
+ * `someone@example.com.` is checked as `example.com`.
+ *
  * Never raises. A null or malformed address is simply not disposable, because
  * `auth.users.email` is nullable for phone accounts.
  *
@@ -35,7 +38,7 @@ alter table private.disposable_email_domains enable row level security;
  */
 create or replace function private.util__is_disposable_email (p_email text) returns boolean as $$
   with domain_labels as (
-    select string_to_array(public.util__email_domain(p_email), '.') as labels
+    select string_to_array(rtrim(public.util__email_domain(p_email), '.'), '.') as labels
   ),
   candidate_domains as (
     select array_to_string(labels[label_index:], '.') as domain
@@ -56,8 +59,8 @@ $$ language sql stable
 set
   search_path = '';
 
--- Called only by the sign-up hook and by scheduled jobs, both of which run as
--- this function's owner, so no Data API role needs EXECUTE.
+-- Called only by the sign-up hook, which runs as this function's owner, so no
+-- Data API role needs EXECUTE.
 revoke all on function private.util__is_disposable_email (text)
 from
   public,

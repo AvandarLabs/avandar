@@ -4,11 +4,14 @@
  * creates the user only when it returns an empty object.
  *
  * It rejects an address on a disposable domain. The rejection message is a
- * fixed marker, not prose: the web app recognises it and shows translated
- * copy, and a script calling the Auth API directly needs no explanation.
+ * fixed marker, not prose: a client can recognise it and show its own copy,
+ * and a script calling the Auth API directly needs no explanation.
  *
  * Fails open. A sign-up must never be blocked because this check itself
- * broke, so any error is logged as a warning and the sign-up is allowed.
+ * broke or ran out of time, so any error, including a cancelled statement
+ * such as a statement timeout, is logged as a warning and the sign-up is
+ * allowed. `when others` does not catch a cancelled statement, so that case
+ * has its own handler.
  *
  * `security definer` lets it read the `private` list without that schema or
  * table granting anything to the Auth server's role. It takes no identifiers
@@ -31,6 +34,9 @@ begin
 
   return '{}'::jsonb;
 exception
+  when query_canceled then
+    raise warning 'auth_hook__before_user_created failed open: %', sqlerrm;
+    return '{}'::jsonb;
   when others then
     raise warning 'auth_hook__before_user_created failed open: %', sqlerrm;
     return '{}'::jsonb;
