@@ -1,0 +1,125 @@
+{
+  "frontends": [
+    {
+      "id": "claude-code",
+      "displayName": "Claude Code",
+      "skills": {
+        "projectDir": ".claude/skills",
+        "skillsCliAgent": "claude-code",
+        "impeccableProvider": "claude"
+      },
+      "rules": {
+        "siblingLinkName": "CLAUDE.md"
+      },
+      "hooks": {
+        "configPath": ".claude/settings.json",
+        "layout": "grouped",
+        "projectRoot": "$CLAUDE_PROJECT_DIR",
+        "bindings": {
+          "sessionStart": [
+            { "event": "SessionStart", "matcher": "startup|resume" }
+          ],
+          "afterFileEdits": [{ "event": "PostToolBatch" }]
+        }
+      }
+    },
+    {
+      "id": "codex",
+      "displayName": "Codex",
+      "skills": {
+        "projectDir": ".agents/skills",
+        "skillsCliAgent": "codex",
+        "impeccableProvider": "codex"
+      },
+      "rules": {
+        "siblingLinkName": null
+      },
+      "hooks": {
+        "configPath": ".codex/hooks.json",
+        "layout": "grouped",
+        "projectRoot": "$(git rev-parse --show-toplevel)",
+        "bindings": {
+          "sessionStart": [
+            { "event": "SessionStart", "matcher": "startup|resume" }
+          ],
+          "afterFileEdits": [
+            { "event": "PostToolUse", "matcher": "Edit|Write|apply_patch" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cursor",
+      "displayName": "Cursor",
+      "skills": {
+        "projectDir": ".agents/skills",
+        "skillsCliAgent": "cursor",
+        "impeccableProvider": "cursor"
+      },
+      "rules": {
+        "siblingLinkName": null
+      },
+      "hooks": {
+        "configPath": ".cursor/hooks.json",
+        "layout": "cursor",
+        "projectRoot": "$CURSOR_PROJECT_DIR",
+        "bindings": {
+          "sessionStart": [],
+          "afterFileEdits": [{ "event": "postToolUse", "matcher": "Write" }]
+        }
+      }
+    },
+    {
+      "id": "antigravity",
+      "displayName": "Antigravity",
+      "skills": {
+        "projectDir": ".agents/skills",
+        "skillsCliAgent": "antigravity",
+        "impeccableProvider": null
+      },
+      "rules": {
+        "siblingLinkName": null
+      },
+      "hooks": {
+        "configPath": ".agents/hooks.json",
+        "layout": "named",
+        "projectRoot": "$(git rev-parse --show-toplevel)",
+        "bindings": {
+          "sessionStart": [
+            { "event": "SessionStart", "printsEmptyJson": true }
+          ],
+          "afterFileEdits": [
+            {
+              "event": "PostToolUse",
+              "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content"
+            },
+            { "event": "PostInvocation" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "muse",
+      "displayName": "Muse Code",
+      "skills": {
+        "projectDir": ".agents/skills",
+        "skillsCliAgent": null,
+        "impeccableProvider": null
+      },
+      "rules": {
+        "siblingLinkName": null
+      },
+      "hooks": {
+        "configPath": ".muse/hooks.json",
+        "layout": "grouped",
+        "projectRoot": "$(git rev-parse --show-toplevel)",
+        "bindings": {
+          "sessionStart": [
+            { "event": "SessionStart", "matcher": "startup|resume" }
+          ],
+          "afterFileEdits": [{ "event": "PostToolBatch" }]
+        }
+      }
+    }
+  ]
+}
