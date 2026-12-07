@@ -1,6 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { BatchMember } from "./BatchMember/BatchMember";
-import { useBatchTextSlot } from "./useBatchTextSlot";
+import { BatchTitle } from "./BatchTitle";
 import type { Input } from "./BatchRelease.schema";
 import type { ReactNode } from "react";
 
@@ -20,28 +19,19 @@ type Props = {
 export function BatchMembers(props: Readonly<Props>): ReactNode {
   const { batchIndex, batch, input, frame, accent, layout } = props;
   const { x, y, start, completeAt } = layout;
-  const slot = useBatchTextSlot(`batches.${batchIndex}.label`, x, y);
   return (
     <g>
-      <FitText
-        slotContext={slot}
-        text={batch.label}
-        x={x + 15}
-        y={y + 22}
-        width={330}
-        fontSize={14}
-        maxLines={2}
-        normalizeWhitespace
-        breakLongWords
-        color={accent}
+      <BatchTitle
+        title={batch.label}
+        {...{ batchIndex, x, y, completeAt, frame, accent }}
       />
       {batch.items.map((item, itemIndex) => {
         return (
           <BatchMember
             key={item.id}
             item={item}
-            slotId={`batches.${batchIndex}.items.${itemIndex}.label`}
             batchId={batch.id}
+            batchIndex={batchIndex}
             index={itemIndex}
             numItems={batch.items.length}
             frame={frame}

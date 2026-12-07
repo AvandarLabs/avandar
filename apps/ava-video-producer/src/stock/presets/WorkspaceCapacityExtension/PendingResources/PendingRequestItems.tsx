@@ -1,5 +1,5 @@
 import { PendingCaption } from "../PendingCaption";
-import { ResourceTab } from "../ResourceTab/ResourceTab";
+import { ResourceTab } from "../ResourceTab";
 import type { Input } from "../WorkspaceCapacityExtension.schema";
 import type { ReactNode } from "react";
 
@@ -36,8 +36,8 @@ export function PendingRequestItems(options: Readonly<Props>): ReactNode {
         return (
           <ResourceTab
             key={resource.id}
+            requestedIndex={index}
             resource={resource}
-            slotPrefix={`requestedResources.${index}`}
             index={options.input.existingResources.length + index}
             x={options.requestX + index * 86}
             y={options.requestY}

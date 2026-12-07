@@ -1,8 +1,5 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
-import { GeospatialRawText } from "../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
-import { useAreaTextSlots } from "./AreaTextSlotsContext";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { AreaSiteOrdinal } from "./AreaSiteOrdinal";
 import type { Input } from "./ProportionalSymbolArea.schema";
 import type { ReactNode } from "react";
 
@@ -11,30 +8,42 @@ type Props = {
   index: number;
   input: Input;
   accent: string;
+  radius: number;
 };
 /** A fixed site key binds its circle to the complete source label and value. */
-export function AreaSiteLabels({ index, accent }: Readonly<Props>): ReactNode {
-  const slots = useAreaTextSlots();
-  const number = getGeospatialRawTextSlot(slots, `sites.${index}.number`);
-  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+export function AreaSiteLabels({
+  site,
+  index,
+  input,
+  accent,
+  radius,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      <GeospatialLabels
-        slots={slots}
-        ids={[`sites.${index}.label`, `sites.${index}.value`]}
+      <LabelSlots
+        labels={[
+          [`${index + 1} · ${site.label}`, 516, 171 + index * 68, 396, 14, 2],
+          [
+            `${site.value} ${input.unitLabel}`,
+            516,
+            210 + index * 68,
+            396,
+            12,
+            2,
+          ],
+        ]}
+        fits={[
+          {
+            slotId: `sites.${index}.label`,
+            fieldPath: ["sites", index, "label"],
+          },
+          {
+            slotId: `sites.${index}.value`,
+            fieldPath: ["sites", index, "value"],
+          },
+        ]}
       />
-      <GeospatialRawText slot={number}>
-        <text
-          x={number.x}
-          y={number.y}
-          textAnchor="middle"
-          fill={accent}
-          fontSize={data.fontSize}
-          fontWeight={data.fontWeight}
-        >
-          {index + 1}
-        </text>
-      </GeospatialRawText>
+      <AreaSiteOrdinal {...{ site, index, accent, radius }} />
     </g>
   );
 }

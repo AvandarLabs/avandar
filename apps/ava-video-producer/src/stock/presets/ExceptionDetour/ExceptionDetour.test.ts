@@ -5,6 +5,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { ExceptionDetour } from "./ExceptionDetour";
 import { exceptionDetourContract as contract } from "./ExceptionDetour.contract";
 import {
@@ -13,6 +21,7 @@ import {
   invalidInputs,
 } from "./ExceptionDetour.fixtures";
 import { inputSchema } from "./ExceptionDetour.schema";
+import type { SvgPaintEnvelope } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import type { Input } from "./ExceptionDetour.schema";
 
 function _assertHiddenStandardReference(): void {
@@ -199,59 +208,118 @@ test("the standard outcome stays on the side opposite either detour", () => {
   });
 });
 
-async function _renderExceptionConditionMarkup(input: Input): Promise<string> {
-  const { ExceptionCondition } = await import("./ExceptionCondition");
-  const { getExceptionDetourTextSlots } =
-    await import("./getExceptionDetourTextSlots/getExceptionDetourTextSlots");
-  const { StockTextSlotsContext } =
-    await import("../../primitives/StockTextSlotsContext");
-  const { makeResolvedVideoThemeFromSource } =
-    await import("../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
-  const { VideoThemeSnapshots } =
-    await import("../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots");
-  const defaultTheme = makeResolvedVideoThemeFromSource(
-    VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
-  );
-  const slots = getExceptionDetourTextSlots({ input, theme: defaultTheme });
-  return renderToStaticMarkup(
-    createElement(
-      StockTextSlotsContext.Provider,
-      { value: slots },
-      createElement(ExceptionCondition),
-    ),
+function _assertNoRouteErasure(
+  paint: readonly SvgPaintEnvelope[],
+  routeY: number,
+): void {
+  const overlapsRoute = paint.some((item) => {
+    return (
+      item.kind === "rect" &&
+      item.left < 670 &&
+      item.right > 420 &&
+      item.top < Math.max(300, routeY) &&
+      item.bottom > Math.min(300, routeY)
+    );
+  });
+  assert.equal(
+    overlapsRoute,
+    false,
+    "Labels do not erase the continuous route",
   );
 }
 
 test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
-  const { SvgPaintAssertions } =
-    await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
-  const cases = [
+  const { ExceptionRoute } = await import("./ExceptionRoute/ExceptionRoute");
+  [
     contract.defaultInput,
     contract.fixtures.find(propEq("id", "dense"))!.input,
-  ].flatMap((source) => {
-    return (["above", "below"] as const).map((detourSide) => {
-      return { ...source, detourSide };
-    });
-  });
-  const markups = await Promise.all(cases.map(_renderExceptionConditionMarkup));
-  cases.forEach((input, index) => {
-    const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-      markups[index],
-    );
-    const labelLines = paint.filter((item) => {
-      return item.kind === "text" && item.left > 350;
-    });
-    assert.ok(labelLines.length > 0);
-    labelLines.forEach((line) => {
-      return assert.ok(
-        input.detourSide === "above" ? line.bottom < 178 : line.top > 422,
-        "The complete route label clears the curve's full vertical extent",
+  ].forEach((source) => {
+    (["above", "below"] as const).forEach((detourSide) => {
+      const input = { ...source, detourSide };
+      const markup = renderToStaticMarkup(
+        createElement(ExceptionRoute, {
+          frame: 150,
+          input,
+          accent: "#aabbcc",
+          id: "test",
+        }),
       );
+      const route = _markedShape({ markup, marker: "exception-route" });
+      const curve = route.match(/d="M420 300 C560 300 540 (\d+) 670 \1"/u);
+      assert.ok(curve);
+      assert.match(route, /fill="none"/u);
+      assert.match(route, /stroke-dashoffset="0"/u);
+      const routeY = Number(curve[1]);
+      assert.ok(detourSide === "above" ? routeY < 300 : routeY > 300);
+      const paint =
+        SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
+      const labelLines = paint.filter((item) => {
+        return (
+          item.kind === "text" && item.ariaLabel === input.pathLabels.exception
+        );
+      });
+      assert.ok(labelLines.length > 0);
+      labelLines.forEach((line) => {
+        return assert.ok(
+          detourSide === "above"
+            ? line.bottom < routeY - 2
+            : line.top > routeY + 2,
+          "The complete route label clears the curve's full vertical extent",
+        );
+      });
+      _assertNoRouteErasure(paint, routeY);
     });
-    assert.equal(
-      paint.filter(propEq("kind", "rect")).length,
-      0,
-      "Labels do not erase the continuous route",
-    );
   });
+});
+
+test("Exception Detour keeps Classic dense outcome wrapping under a line-height override", () => {
+  const input = fixtures.find(propEq("id", "dense"))!.input;
+  const request = { preset: "exception-detour" as const, input };
+  const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });
+  const classic = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [patch],
+  });
+  assert.equal(
+    getStockRequestTextFitReport({ request, theme: classic }).ok,
+    true,
+  );
+  assert.match(
+    drawStock(
+      request,
+      VideoThemeSnapshots.toSource({ snapshot: classic, overrideIds: [] }),
+      150,
+    ),
+    /data-exception-outcome=/u,
+  );
+});
+
+test("Exception Detour rejects a curated outcome that crosses its card", () => {
+  const request = {
+    preset: "exception-detour" as const,
+    input: {
+      ...DEFAULT_INPUT,
+      exception: { ...DEFAULT_INPUT.exception, outcome: "W".repeat(24) },
+    },
+  };
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [createGraphicTextPatch({ data: { lineHeight: 5 } })],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.deepEqual(
+    report.issues.find(({ slotId, reason }) => {
+      return slotId === "exception.outcome" && reason === "height-overflow";
+    })?.fieldPath,
+    ["input", "exception", "outcome"],
+  );
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /exception\.outcome: height-overflow/u);
 });

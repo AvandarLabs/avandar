@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getHouseholdMarketChoiceTextSlots } from "./getHouseholdMarketChoiceTextSlots/getHouseholdMarketChoiceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./HouseholdMarketChoice.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./HouseholdMarketChoice.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const householdMarketChoiceContract = {
+export const householdMarketChoiceContract: StockContract<Input> = {
   id: "household-market-choice",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const householdMarketChoiceContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getHouseholdMarketChoiceTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

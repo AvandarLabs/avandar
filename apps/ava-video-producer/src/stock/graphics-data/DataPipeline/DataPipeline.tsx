@@ -1,8 +1,11 @@
 import { Motion } from "../../../motion";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
-import { getDataPipelineStageLayout } from "../../presets/DataPipeline/getDataPipelineStageLayout";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PROGRESS_CUE, PROGRESS_FRAMES } from "./DataPipeline.constants";
+import {
+  STAGE_SPACING,
+  PROGRESS_CUE,
+  PROGRESS_FRAMES,
+} from "./DataPipeline.constants";
 import { PipelineEndpoints } from "./PipelineEndpoints";
 import { PipelineHeading } from "./PipelineHeading";
 import { PipelineProgress } from "./PipelineProgress";
@@ -17,14 +20,13 @@ export function DataPipeline(props: Readonly<Props>): ReactNode {
     props: {},
   });
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const margin = tokens.layout.graphic.margin;
   const stages = props.input.stages.map((stage, index) => {
     return {
       ...stage,
-      x: getDataPipelineStageLayout({ stage, index, theme }).x,
+      x: margin + index * STAGE_SPACING,
     };
   });
   const progress =

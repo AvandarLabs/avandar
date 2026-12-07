@@ -1,11 +1,10 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EntitySpineRowLabels } from "./EntitySpineRowLabels/EntitySpineRowLabels";
-import { useSpineRowSlots } from "./useSpineRowSlots";
+import { SpineLiteral } from "./SpineLiteral";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -27,6 +26,7 @@ type Props = {
 const ALIGN_FRAMES = 35;
 /** A spine row's corner before the corner style scales it. */
 const ROW_CORNER = 6;
+const SETTLED_ROW_X = 460;
 
 type GetSpineRowAttachmentOptions = {
   input: Input;
@@ -65,9 +65,48 @@ function _getSpineRowAttachment({
       easing: motion.travel.easing,
     }),
     from: 495 + index * 12,
-    to: 460,
+    to: SETTLED_ROW_X,
   });
   return { value, y, attachment, x };
+}
+
+function _getSpineRowCard(left: number, top: number, radius: number) {
+  return {
+    left,
+    top,
+    width: 440,
+    height: 84,
+    radius,
+    stroke: 0.5,
+  };
+}
+
+function _getSpineRowLabelFit(
+  index: number,
+  card: ReturnType<typeof _getSpineRowCard>,
+) {
+  return [
+    {
+      slotId: `entities.${index}.label`,
+      fieldPath: ["entities", index, "label"],
+      container: card,
+    },
+  ];
+}
+
+function _getSpineEntityId(
+  value: string,
+  index: number,
+  card: ReturnType<typeof _getSpineRowCard>,
+) {
+  return {
+    value,
+    slotId: `entities.${index}.id`,
+    fieldPath: ["entities", index, "id"],
+    container: card,
+    x: card.left + 15,
+    y: card.top + 75,
+  };
 }
 
 /** One spine row receives a nullable aggregate without changing membership. */
@@ -76,17 +115,23 @@ export function EntitySpineRow(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const state = _getSpineRowAttachment({ ...props, motion });
-  const { labelSlot, idSlot } = useSpineRowSlots(index, state);
+  const { value, y, attachment, x } = _getSpineRowAttachment({
+    input,
+    entity,
+    index,
+    frame,
+    motion,
+  });
+  const card = _getSpineRowCard(x, y, scales.corner(ROW_CORNER));
   return (
     <g
       data-entity-row={entity.id}
-      data-value={state.attachment === 1 ? String(state.value) : "pending"}
+      data-value={attachment === 1 ? String(value) : "pending"}
     >
       <StockRect
         data-spine-body={entity.id}
-        x={state.x}
-        y={state.y}
+        x={x}
+        y={y}
         width={440}
         height={84}
         rx={scales.corner(ROW_CORNER)}
@@ -94,22 +139,14 @@ export function EntitySpineRow(props: Readonly<Props>): ReactNode {
         stroke={accent}
       />
       <LabelSlots
-        slotContexts={[labelSlot]}
-        labels={[[entity.label, state.x + 15, state.y + 18, 200, 14, 3]]}
+        fits={_getSpineRowLabelFit(index, card)}
+        labels={[[entity.label, x + 15, y + 18, 200, 14, 3]]}
       />
-      <LiteralDataText
-        slotContext={idSlot}
-        value={entity.id}
-        x={state.x + 15}
-        y={state.y + 75}
-      />
+      <SpineLiteral {..._getSpineEntityId(entity.id, index, card)} />
+      {/* The fixed result checks the settled card as the backdrop arrives. */}
       <EntitySpineRowLabels
-        entityIndex={index}
-        value={state.value}
-        attachment={state.attachment}
-        frame={frame}
-        input={input}
-        y={state.y}
+        {...{ value, attachment, frame, input, y, index }}
+        card={value === null ? card : { ...card, left: SETTLED_ROW_X }}
       />
     </g>
   );

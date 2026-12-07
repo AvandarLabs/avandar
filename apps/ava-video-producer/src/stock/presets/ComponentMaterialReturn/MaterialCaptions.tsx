@@ -1,26 +1,29 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ROUTE_CATEGORY_KEYS } from "./routeColors";
 import { SceneLabel } from "./SceneLabel";
-import type { ReactNode } from "react";
+import type { Input } from "./ComponentMaterialReturn.schema";
+import type { ComponentProps, ReactNode } from "react";
 
+type Props = { input: Input };
 const ROUTES = [
-  { route: "reuse", x: 45, y: 120 },
-  { route: "repair", x: 380, y: 120 },
-  { route: "recycle", x: 730, y: 70 },
-  { route: "residue", x: 730, y: 160 },
-  { route: "replacement", x: 50, y: 170 },
+  { route: "reuse", x: 45, y: 120, width: 300 },
+  { route: "repair", x: 380, y: 120, width: 300 },
+  { route: "recycle", x: 730, y: 70, width: 210 },
+  { route: "residue", x: 730, y: 160, width: 210 },
+  { route: "replacement", x: 50, y: 170, width: 300 },
 ] as const;
-
 /**
  * Stable captions and route swatches remain above the complete handling path.
  */
-export function MaterialCaptions(): ReactNode {
+export function MaterialCaptions({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const captions = _getMaterialCaptions(input);
   return (
     <g>
-      <SceneLabel slotId="copy.returned" />
-      <SceneLabel slotId="copy.output" />
-      {ROUTES.map(({ route, x, y }) => {
+      {captions.map((label) => {
+        return <SceneLabel key={label.x} {...label} />;
+      })}
+      {ROUTES.map(({ route, x, y, width }) => {
         return (
           <g key={route}>
             <rect
@@ -31,10 +34,37 @@ export function MaterialCaptions(): ReactNode {
               height={10}
               fill={tokens.color.categorical[ROUTE_CATEGORY_KEYS[route]]}
             />
-            <SceneLabel slotId={`copy.${route}`} />
+            <SceneLabel
+              text={input.copy[route]}
+              fit={{ slotId: `copy.${route}`, fieldPath: ["copy", route] }}
+              x={x}
+              y={y}
+              width={width}
+            />
           </g>
         );
       })}
     </g>
   );
+}
+
+function _getMaterialCaptions(
+  input: Input,
+): ReadonlyArray<ComponentProps<typeof SceneLabel>> {
+  return [
+    {
+      fit: { slotId: "copy.returned", fieldPath: ["copy", "returned"] },
+      text: input.copy.returned,
+      x: 50,
+      y: 70,
+      width: 270,
+    },
+    {
+      fit: { slotId: "copy.output", fieldPath: ["copy", "output"] },
+      text: input.copy.output,
+      x: 420,
+      y: 70,
+      width: 280,
+    },
+  ];
 }

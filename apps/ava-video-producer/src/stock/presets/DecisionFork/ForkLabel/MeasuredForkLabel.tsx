@@ -1,7 +1,10 @@
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { GenericText } from "../../../graphics-common/GenericText";
 import { buildSlotIssuesMessage } from "../../../textFit/buildSlotIssuesMessage";
-import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
+import {
+  getWrappedSlotFromHint,
+  withContainer,
+} from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
@@ -11,10 +14,7 @@ import type { ReactNode } from "react";
 
 type Props = ForkLabelProps & { fontSize: number; lineGap: number };
 
-/**
- * Wraps curated fork text without losing literal spaces or moving its
- * baseline.
- */
+/** Wraps curated fork text while preserving its spaces and first baseline. */
 export function MeasuredForkLabel(props: Readonly<Props>): ReactNode {
   const { role = "choice", fit } = props;
   const collector = useTextFitCollector();
@@ -53,7 +53,11 @@ function _getForkSlot({
   fit,
   roleStyle,
 }: Readonly<ForkSlotOptions>) {
-  return {
+  const { bounds, container } = fit ?? {};
+  const bottom = container
+    ? container.top + container.height - container.stroke
+    : bounds && bounds.y + bounds.height;
+  const slot = {
     ...getWrappedSlotFromHint({
       item: "decision-fork",
       role: roleStyle,
@@ -64,18 +68,17 @@ function _getForkSlot({
       width,
       fontSize,
       anchor: "middle",
-      maxLines: fit?.bounds
-        ? 1 +
-          Math.floor(
-            (fit.bounds.y + fit.bounds.height - y) / (fontSize + lineGap),
-          )
-        : 256,
+      maxLines:
+        bottom === undefined
+          ? 256
+          : 1 + Math.floor((bottom - y) / (fontSize + lineGap)),
       breakLongWords: true,
       normalizeWhitespace: false,
-      hint: fit,
+      hint: { ...fit, container: undefined },
     }),
     preserveTokens: { lineGap },
   };
+  return container ? withContainer({ slot, container }) : slot;
 }
 
 type PaintOptions = Pick<Props, "text" | "x" | "y" | "fill"> & {

@@ -1,4 +1,3 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FoundationCopy } from "../FoundationCopy";
 import { FoundationSlabs } from "../FoundationSlabs";
@@ -7,8 +6,13 @@ import { FoundationGroundLine } from "./FoundationGroundLine";
 import type { Props } from "../SharedFoundation";
 import type { ReactNode } from "react";
 /** Two revealed pieces join, or one continuous base is uncovered intact. */
-export function FoundationBase(props: Readonly<Props>): ReactNode {
-  const { frame, accent, input, id } = props;
+export function FoundationBase({
+  frame,
+  accent,
+  input,
+  id,
+  ...remainingProps
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const joining = motion.ramp(
     frame,
@@ -20,7 +24,9 @@ export function FoundationBase(props: Readonly<Props>): ReactNode {
   const clipId = `${id}-foundation-reveal`;
   return (
     <g>
-      <FoundationSupports {...props} />
+      <FoundationSupports
+        {...{ ...remainingProps, frame, accent, input, id }}
+      />
       <defs>
         <clipPath id={clipId}>
           <FoundationSlabs
@@ -37,7 +43,7 @@ export function FoundationBase(props: Readonly<Props>): ReactNode {
           isMask={false}
         />
         <g clipPath={`url(#${clipId})`}>
-          <FoundationCopy />
+          <FoundationCopy input={input} />
         </g>
         <FoundationGroundLine joining={joining} accent={accent} />
       </g>

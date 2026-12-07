@@ -3,21 +3,36 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CellLiteralValue } from "./CellLiteralValue";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
 import { RAIL_CUE, RAIL_FRAMES } from "./cleanupTiming";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./CellNormalization.schema";
+import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
   row: Input["rows"][number];
-  index: number;
   input: Input;
   frame: number;
+  rowText: RowTextPlacement;
 };
+function _getRetainedFit(
+  { index, container }: Readonly<RowTextPlacement>,
+  label: "retained" | "retainedSublabel",
+): TextFitHint {
+  return {
+    slotId: `rows.${index}.${label}`,
+    fieldPath:
+      label === "retained"
+        ? ["rows", index, "before"]
+        : ["columnLabels", "original"],
+    container,
+  };
+}
 /** Retained originals use the rail heading or their own inline sublabel. */
 export function CleanupRetainedValue({
   row,
-  index,
   input,
   frame,
+  rowText,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -34,19 +49,20 @@ export function CleanupRetainedValue({
     >
       {inline ? (
         <CleanupLaneHeading
-          slotId={`rows.${index}.retainedSublabel`}
           text={input.columnLabels.original}
           labelRole="original"
           placement="retained"
           x={88}
           y={42}
           isSublabel
+          fit={_getRetainedFit(rowText, "retainedSublabel")}
         />
       ) : undefined}
       <g data-retained-literal={row.id}>
         <CellLiteralValue
-          slotId={`rows.${index}.retained`}
           value={row.before}
+          offset={rowText.offset}
+          fit={_getRetainedFit(rowText, "retained")}
           x={inline ? 88 : 514}
           y={inline ? 62 : 22}
           showWhitespace={input.showWhitespace}

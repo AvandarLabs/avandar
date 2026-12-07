@@ -2,7 +2,7 @@ import {
   CENTER,
   ORBIT,
 } from "../../graphics-networks/RadialNetwork/RadialNetwork.constants";
-/** Shared endpoint positions for RadialNetwork drawing and preflight. */
+/** Positions RadialNetwork endpoints clockwise around the orbit. */
 export function getRadialNodes(
   spokes: readonly string[],
 ): Array<{ label: string; x: number; y: number }> {

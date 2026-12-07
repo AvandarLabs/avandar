@@ -6,6 +6,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { FeedbackRefinement } from "./FeedbackRefinement";
 import { feedbackRefinementContract as contract } from "./FeedbackRefinement.contract";
 import {
@@ -196,4 +201,67 @@ test("maximum revision copy keeps complete authored text while the wipe traverse
       assert.doesNotMatch(markup, />[\u0300-\u036f\u200d]/u);
     });
   });
+});
+
+const request = {
+  preset: "feedback-refinement",
+  schemaVersion: 1,
+  input: DEFAULT_INPUT,
+} as const;
+const overrideIds = [request.preset];
+
+function _getEntranceOvershootCase(themeId: "classic" | "figtree-studio") {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              motion: {
+                easingProfile: "authored",
+                entrance: { easing: [0.25, 1.85, 0.75, 1.85] },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
+  const report = getStockRequestTextFitReport({
+    request,
+    theme,
+    item: request.preset,
+    overrideIds,
+    revision: "entrance-overshoot",
+  });
+  const draw = () => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 102 }),
+      }),
+    );
+  };
+  return { report, draw };
+}
+
+test("Studio rejects an authored overshoot between sampled feedback frames", () => {
+  const { report, draw } = _getEntranceOvershootCase("figtree-studio");
+  assert.equal(report.ok, false);
+  const issue = report.issues.find(({ slotId }) => {
+    return slotId === "rounds.0.feedback";
+  });
+  assert.deepEqual(issue?.fieldPath, ["input", "rounds", 0, "feedback"]);
+  assert.equal(issue?.reason, "unsupported-geometry");
+  assert.throws(draw, /rounds\.0\.feedback: unsupported-geometry/);
+});
+
+test("Classic admits feedback and draws its authored overshooting pose", () => {
+  const { report, draw } = _getEntranceOvershootCase("classic");
+  assert.equal(report.ok, true);
+  assert.match(draw(), /<text aria-label="[^"]+" x="[^"]+" y="603\.875"/u);
 });

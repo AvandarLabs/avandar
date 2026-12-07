@@ -1,7 +1,12 @@
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { buildSlotIssuesMessage } from "../textFit/buildSlotIssuesMessage";
+import {
+  buildOwnBoundsIssuesMessage,
+  getTextFitInsideOwnBounds,
+} from "../textFit/getTextFitInsideOwnBounds";
 import { getSingleLineSlotFromHint } from "../textFit/textFitSlotHelpers";
+import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicText } from "./ClassicText";
@@ -27,7 +32,7 @@ type Props = {
   anchor?: "start" | "middle" | "end";
   mono?: boolean;
   slotContext?: SingleLineTextSlot;
-  /** Local geometry for the collector measurement. Ignored while drawing. */
+  /** Slot identity, geometry, and admission policy for fit checks. */
   fit?: TextFitHint;
 };
 
@@ -36,7 +41,8 @@ type EffectiveStyle = ReturnType<typeof getEffectiveStockTextStyle>;
 type FitLayoutOptions = {
   props: Readonly<Props>;
   effective: EffectiveStyle;
-  isDrawing: boolean;
+  collector: ReturnType<typeof useTextFitCollector>;
+  isPaintMeasured: ReturnType<typeof usePaintMeasuredTextFit>;
 };
 
 type MetricStyleOptions = {
@@ -110,32 +116,41 @@ function _getCheckedLayout(
   return measured.value;
 }
 
-/** Checks hinted text during drawing when no collector is active. */
+/** Checks drawing-time text after resolving the contract's fit mode. */
 function _getFitLayout({
   props,
   effective,
-  isDrawing,
+  collector,
+  isPaintMeasured,
 }: Readonly<FitLayoutOptions>): StockTextLayout | undefined {
-  if (!isDrawing || !props.fit || props.fit.skip || props.slotContext) {
+  const { fit, slotContext } = props;
+  if (collector || slotContext || fit?.skip || (!fit && !isPaintMeasured)) {
     return undefined;
   }
-  const measured = getStockTextLayoutFromSlot(
-    getSingleLineSlotFromHint({
-      item: props.fit.item ?? "stock-graphic",
-      role: effective.role,
-      tokenPath: `text.graphic.${props.role ?? "body"}`,
-      text: getScalarTextFromChildren(props.children),
-      fontSize: effective.fontSize,
-      x: props.x,
-      y: props.y,
-      anchor: props.anchor ?? "start",
-      hint: props.fit,
-    }),
-  );
+  const slot = getSingleLineSlotFromHint({
+    item: "stock-graphic",
+    role: effective.role,
+    tokenPath: `text.graphic.${props.role ?? "body"}`,
+    text: getScalarTextFromChildren(props.children),
+    fontSize: effective.fontSize,
+    x: props.x,
+    y: props.y,
+    anchor: props.anchor ?? "start",
+    hint: fit,
+  });
+  const measured =
+    isPaintMeasured === false
+      ? getStockTextLayoutFromSlot(slot)
+      : getTextFitInsideOwnBounds(slot);
   if (!measured.ok) {
-    throw new Error(buildSlotIssuesMessage(measured.issues));
+    throw new Error(
+      isPaintMeasured === false
+        ? buildSlotIssuesMessage(measured.issues)
+        : buildOwnBoundsIssuesMessage(measured.issues),
+    );
   }
-  return measured.value;
+  // Unhinted text paints with its default single-line style.
+  return fit ? measured.value : undefined;
 }
 
 function _getMetricStyle({
@@ -208,12 +223,13 @@ export function Text(props: Readonly<Props>): ReactNode {
     ...{ size, fittedSize, mono },
   });
   const collector = useTextFitCollector();
+  const isPaintMeasured = usePaintMeasuredTextFit();
   if (!_reportFit({ props, effective, collector, role, anchor })) {
     return null;
   }
   const checkedLayout =
     _getCheckedLayout(props, effective) ??
-    _getFitLayout({ props, effective, isDrawing: collector === undefined });
+    _getFitLayout({ props, effective, collector, isPaintMeasured });
   const metricStyle = _getMetricStyle({ effective, checkedLayout, props });
   if (metricStyle.profile === "generic") {
     return (

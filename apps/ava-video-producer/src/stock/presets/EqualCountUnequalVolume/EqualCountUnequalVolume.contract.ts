@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./EqualCountUnequalVolume.fixtures";
 import {
   METADATA,
@@ -12,10 +11,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./EqualCountUnequalVolume.schema";
-import { getEqualCountUnequalVolumeTextSlots } from "./getEqualCountUnequalVolumeTextSlots/getEqualCountUnequalVolumeTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const equalCountUnequalVolumeContract = {
+export const equalCountUnequalVolumeContract: StockContract<Input> = {
   id: "equal-count-unequal-volume",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const equalCountUnequalVolumeContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getEqualCountUnequalVolumeTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

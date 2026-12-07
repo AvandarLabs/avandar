@@ -5,10 +5,25 @@ import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMetricFigureFit } from "./getMetricFigureFit";
 import { PILL_AT, FIGURE_SIZE } from "./MetricCounter.constants";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
 type Props = MetricFigureData;
+
+function _getTitleFit({
+  bounds,
+  container,
+}: Readonly<TextFitHint>): TextFitHint {
+  return {
+    slotId: "label",
+    fieldPath: ["label"],
+    width: 620,
+    bounds,
+    container,
+    classicReference: { fontId: "arial", fontSize: 20 },
+  };
+}
 
 /** Renders the metric figure layer for MetricCounter. */
 export function MetricFigure(options: Readonly<Props>): ReactNode {
@@ -23,13 +38,7 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
         x={170}
         y={185}
         fill={options.color.textMuted}
-        fit={{
-          slotId: "label",
-          fieldPath: ["label"],
-          width: 620,
-          bounds: fit.bounds,
-          classicReference: { fontId: "arial", fontSize: 20 },
-        }}
+        fit={_getTitleFit(fit)}
       >
         {options.input.label}
       </Text>

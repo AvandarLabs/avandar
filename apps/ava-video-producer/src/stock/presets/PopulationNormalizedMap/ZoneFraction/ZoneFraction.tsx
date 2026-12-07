@@ -1,7 +1,8 @@
-import { PopulationCheckedLabel } from "../PopulationCheckedLabel";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { useZoneFractionPresentation } from "./useZoneFractionPresentation";
 import { ZoneFractionValues } from "./ZoneFractionValues";
-import type { Input } from "../PopulationNormalizedMap.schema";
+import { ZoneRate } from "./ZoneRate";
+import type { Input } from "../PopulationNormalizedMap.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,21 +14,28 @@ type Props = {
 };
 /** Every denominator stays present even when the numerator hold is disabled. */
 export function ZoneFraction(props: Readonly<Props>): ReactNode {
+  const { index } = props;
   const presentation = useZoneFractionPresentation(props);
 
   return (
     <g data-fraction-zone={props.zone.id}>
-      <g>
-        <PopulationCheckedLabel
-          slotId={`zones.${props.index}.label`}
-          text={props.zone.label}
-        />
-      </g>
-      <ZoneFractionValues {...presentation} index={props.index} />
-      <PopulationCheckedLabel
-        slotId={`zones.${props.index}.value`}
-        text={String(props.frame < 72 ? props.zone.records : presentation.rate)}
+      <LabelSlots
+        fits={[
+          {
+            slotId: `zones.${index}.label`,
+            fieldPath: ["zones", index, "label"],
+          },
+        ]}
+        labels={[[props.zone.label, 600, presentation.y, 340, 12, 1]]}
+      />
+      <ZoneFractionValues {...presentation} index={index} />
+      <ZoneRate
+        index={index}
+        count={props.zone.records}
+        rate={presentation.rate}
         color={props.accent}
+        y={presentation.y + 42}
+        isNormalized={props.frame >= 72}
       />
     </g>
   );

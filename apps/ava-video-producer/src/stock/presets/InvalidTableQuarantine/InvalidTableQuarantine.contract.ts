@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getQuarantineTextSlots } from "./getQuarantineTextSlots";
 import { controls } from "./InvalidTableQuarantine.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./InvalidTableQuarantine.fixtures";
 import { METADATA } from "./InvalidTableQuarantine.metadata";
@@ -11,17 +9,14 @@ import {
 } from "./InvalidTableQuarantine.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const invalidTableQuarantineContract = {
+export const invalidTableQuarantineContract: StockContract<Input> = {
   id: "invalid-table-quarantine",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getQuarantineTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -44,4 +39,4 @@ export const invalidTableQuarantineContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

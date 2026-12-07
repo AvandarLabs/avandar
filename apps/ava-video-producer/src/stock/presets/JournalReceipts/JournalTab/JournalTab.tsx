@@ -110,7 +110,8 @@ export function JournalTab({
     >
       <JournalFoldFace
         entry={entry}
-        entryIndex={index}
+        index={index}
+        canvasOffset={{ x, y }}
         input={input}
         frame={frame}
         accent={accent}

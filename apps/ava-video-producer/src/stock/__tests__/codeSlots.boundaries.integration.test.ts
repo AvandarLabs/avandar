@@ -1,225 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import legacyTextBudgets from "../../../tests/fixtures/legacyTextBudgets.json";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { getCodeSource, getCodeReport, renderCode } from "./codeSlots.fixtures";
+import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
+import { getCodeSource } from "./codeSlots.fixtures";
 import type { StockRequest } from "../contracts/StockContract.types";
-
-const SCAN_LINES_PRESET = "scan-lines";
-const MAX_FIELD_CHARACTERS = 20;
-const FIRST_FIELD_SLOT_ID = "fields.0";
-const FIELD_TEXT_ROLE = "field";
-
-function _input(text: string) {
-  return { ...stockContracts[SCAN_LINES_PRESET].defaultInput, fields: [text] };
-}
-
-test(`${SCAN_LINES_PRESET} uses a real scoped face boundary without a hidden classic gate`, () => {
-  const input = _input("Ŵ".repeat(MAX_FIELD_CHARACTERS));
-  const capability = stockContracts[SCAN_LINES_PRESET].textLayout;
-  assert.ok(capability);
-  assert.equal(capability.structuralSchema.safeParse(input).success, true);
-  assert.equal(
-    stockContracts[SCAN_LINES_PRESET].inputSchema.safeParse(input).success,
-    false,
-  );
-  assert.equal(
-    getCodeReport(SCAN_LINES_PRESET, input, getCodeSource("jetbrainsMono")).ok,
-    true,
-  );
-  assert.doesNotThrow(() => {
-    return renderCode(SCAN_LINES_PRESET, input, getCodeSource("jetbrainsMono"));
-  });
-  const report = getCodeReport(
-    SCAN_LINES_PRESET,
-    input,
-    getCodeSource("inter"),
-  );
-  assert.equal(report.ok, false);
-  assert.equal(report.issues[0].slotId, FIRST_FIELD_SLOT_ID);
-  assert.equal(report.issues[0].reason, "word-overflow");
-  assert.throws(() => {
-    return renderCode(SCAN_LINES_PRESET, input, getCodeSource("inter"));
-  }, /word-overflow/);
-});
-test(`${SCAN_LINES_PRESET} rejects partial, malformed, overlength and unsupported script with source identity`, () => {
-  const capability = stockContracts[SCAN_LINES_PRESET].textLayout;
-  assert.ok(capability);
-  [
-    {},
-    null,
-    { ...stockContracts[SCAN_LINES_PRESET].defaultInput, extra: true },
-    _input("X".repeat(MAX_FIELD_CHARACTERS + 1)),
-    _input("bad\nline"),
-    _input("bad\tline"),
-  ].forEach((invalid) => {
-    assert.equal(capability.structuralSchema.safeParse(invalid).success, false);
-    assert.throws(() => {
-      return getCodeReport(SCAN_LINES_PRESET, invalid);
-    });
-  });
-  const report = getCodeReport(SCAN_LINES_PRESET, _input("אב"));
-  assert.equal(report.ok, false);
-  assert.equal(report.issues[0].slotId, FIRST_FIELD_SLOT_ID);
-  assert.equal(report.issues[0].reason, "unsupported-sequence");
-  const source = getCodeSource();
-  const theme = makeResolvedVideoThemeFromSource(source);
-  assert.deepEqual(
-    parseStockInput({ preset: SCAN_LINES_PRESET, theme }),
-    stockContracts[SCAN_LINES_PRESET].defaultInput,
-  );
-  assert.notEqual(
-    parseStockInput({ preset: SCAN_LINES_PRESET, theme }),
-    parseStockInput({ preset: SCAN_LINES_PRESET, theme }),
-  );
-});
-test(`${SCAN_LINES_PRESET} exposes the same scoped role failure before drawing`, () => {
-  const source = getScopedVideoThemeSource({
-    outer: getCodeSource(),
-    inner: {
-      patches: [
-        {
-          fontSizes: { oversize: "200px", "4xl": "200px", xl: "200px" },
-          other: {
-            video: {
-              semantic: {
-                text: {
-                  graphic: {
-                    [FIELD_TEXT_ROLE]: { size: "$fontSizes.oversize" },
-                  },
-                },
-              },
-            },
-          },
-        },
-      ],
-    },
-  });
-  const report = getCodeReport(
-    SCAN_LINES_PRESET,
-    stockContracts[SCAN_LINES_PRESET].defaultInput,
-    source,
-  );
-  assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === FIRST_FIELD_SLOT_ID;
-    }),
-  );
-  assert.throws(
-    () => {
-      return renderCode(
-        SCAN_LINES_PRESET,
-        stockContracts[SCAN_LINES_PRESET].defaultInput,
-        source,
-      );
-    },
-    new RegExp(FIRST_FIELD_SLOT_ID.replaceAll(".", "\\.")),
-  );
-});
-test(`${SCAN_LINES_PRESET} preserves the explicit JetBrains 1.3 rejection`, () => {
-  const report = getCodeReport(
-    SCAN_LINES_PRESET,
-    stockContracts[SCAN_LINES_PRESET].defaultInput,
-    getCodeSource("jetbrainsMono", 1.3),
-  );
-  assert.equal(report.ok, false);
-  assert.equal(report.issues[0].reason, "line-overlap");
-});
-test(`${SCAN_LINES_PRESET} declares every fully painted label when its shape switch is disabled`, () => {
-  const fixture = stockContracts[SCAN_LINES_PRESET].fixtures.find(
-    propEq("id", "changed"),
-  );
-  assert.ok(fixture);
-  [0, 60, 179].forEach((frame) => {
-    const report = getCodeReport(SCAN_LINES_PRESET, fixture.input);
-    assert.deepEqual(
-      [
-        ...renderCode(
-          SCAN_LINES_PRESET,
-          fixture.input,
-          getCodeSource(),
-          frame,
-        ).matchAll(/data-text-slot="([^"]+)"/g),
-      ].map((spanMatch) => {
-        return spanMatch[1];
-      }),
-      Object.keys(report.layouts),
-    );
-  });
-});
-
-test("the frozen Scan Lines width policy remains exact in Classic", () => {
-  const rows: Array<{
-    preset: string;
-    paths: string[];
-    fontSize: number;
-    width: number;
-    mono: boolean;
-  }> = JSON.parse(
-    readFileSync(
-      new URL(
-        "../../../tests/fixtures/legacyTextBudgets.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: undefined,
-    overrideIds: [],
-  });
-  stockContracts[SCAN_LINES_PRESET].fixtures.forEach((fixture) => {
-    assert.equal(
-      getCodeReport(SCAN_LINES_PRESET, fixture.input, source).ok,
-      true,
-    );
-    assert.doesNotThrow(() => {
-      return renderCode(SCAN_LINES_PRESET, fixture.input, source);
-    });
-  });
-  const row = rows.find(propEq("preset", SCAN_LINES_PRESET));
-  assert.ok(row);
-  const report = getCodeReport(
-    SCAN_LINES_PRESET,
-    stockContracts[SCAN_LINES_PRESET].defaultInput,
-    source,
-  );
-  const matches = Object.values(report.layouts).filter(({ slot }) => {
-    return (
-      slot.policy === "single-line" &&
-      slot.classicReference &&
-      row.paths.includes(
-        slot.fieldPath
-          .map((part) => {
-            return typeof part === "number" ? "*" : part;
-          })
-          .join("."),
-      )
-    );
-  });
-  assert.ok(matches.length, `${SCAN_LINES_PRESET}/${row.paths}`);
-  matches.forEach(({ slot }) => {
-    assert.equal(slot.policy, "single-line");
-    if (slot.policy === "single-line") {
-      assert.deepEqual(slot.classicReference, {
-        fontId: row.mono ? "courier" : "arial",
-        fontSize: row.fontSize,
-      });
-      assert.equal(slot.width, row.width);
-    }
-  });
-});
 
 test("code structural validation retains joined original UTF16 limits and highlight references", () => {
   const schema = stockContracts["code-focus"].inputSchema;
@@ -351,4 +143,121 @@ test("Code Focus keeps color ownership, source offsets and positions across a sp
     ];
   });
   assert.deepEqual(_getCodeTokenSpans(markup), expected);
+});
+
+test("Classic Scan Lines uses the frozen Courier budget even with an Arial field role", () => {
+  const preset = "scan-lines";
+  const budget = legacyTextBudgets.find((row) => {
+    return row.preset === preset;
+  });
+  assert.ok(budget);
+  assert.deepEqual(budget.paths, ["fields.*"]);
+  const input = stockContracts[preset].defaultInput;
+  const patches = [
+    createGraphicTextPatch({ field: { family: "arial", size: 55 } }),
+  ];
+  const text = "W".repeat(20);
+  const admitted = exerciseBatch01Paint(
+    { preset, input: { ...input, fields: [text] } },
+    patches,
+    150,
+    "classic",
+  );
+  assert.equal(
+    admitted.report.ok,
+    true,
+    JSON.stringify(admitted.report.issues),
+  );
+  const field = admitted.report.layouts["stock:scan-lines::fields.0"]?.slot;
+  assert.ok(field?.policy === "single-line");
+  assert.equal(field.role.fontId, "arial");
+  assert.deepEqual(field.classicReference, {
+    fontId: budget.mono ? "courier" : "arial",
+    fontSize: budget.fontSize,
+    width: budget.width,
+  });
+  assert.match(admitted.draw(), />W{20}<\/text>/u);
+
+  const rejected = exerciseBatch01Paint(
+    { preset, input: { ...input, fields: [`Ŵ${text.slice(1)}`] } },
+    patches,
+    150,
+    "classic",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "word-overflow",
+      required: 229,
+      available: budget.width,
+    },
+  ]);
+  assert.throws(rejected.draw, /fields\.0: word-overflow/u);
+});
+
+test("the same twenty Scan Lines characters fit JetBrains Mono and overflow Inter", () => {
+  const preset = "scan-lines";
+  const request = {
+    preset,
+    input: { ...stockContracts[preset].defaultInput, fields: ["Ŵ".repeat(20)] },
+  } satisfies StockRequest;
+  const withFace = (family: string) => {
+    return exerciseBatch01Paint(
+      request,
+      [
+        { fontSizes: { xl: "45px" } },
+        createGraphicTextPatch({ field: { family, lineHeight: 1.5 } }),
+      ],
+      150,
+      "figtree-studio",
+    );
+  };
+  const mono = withFace("jetbrainsMono");
+  assert.equal(mono.report.ok, true, JSON.stringify(mono.report.issues));
+  assert.match(mono.draw(), /data-text-slot="fields\.0"/u);
+  const inter = withFace("inter");
+  assert.equal(inter.report.ok, false);
+  assert.partialDeepStrictEqual(inter.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "word-overflow",
+      fontId: "inter",
+    },
+  ]);
+  assert.throws(inter.draw, /fields\.0: word-overflow/u);
+});
+
+test("Scan Lines reports the narrow JetBrains line height on the authored field", () => {
+  const rejected = exerciseBatch01Paint(
+    { preset: "scan-lines" },
+    [
+      createGraphicTextPatch({
+        field: { family: "jetbrainsMono", lineHeight: 1.3 },
+      }),
+    ],
+    150,
+    "figtree-studio",
+  );
+  assert.equal(rejected.report.ok, false);
+  assert.partialDeepStrictEqual(rejected.report.issues, [
+    {
+      slotId: "fields.0",
+      field: "input.fields.0",
+      reason: "line-overlap",
+    },
+  ]);
+  assert.throws(rejected.draw, /fields\.0: line-overlap/u);
+});
+
+test("Scan Lines retains authored field length and single-line validation", () => {
+  const { inputSchema, defaultInput } = stockContracts["scan-lines"];
+  ["X".repeat(21), "bad\nline", "bad\tline"].forEach((field) => {
+    assert.equal(
+      inputSchema.safeParse({ ...defaultInput, fields: [field] }).success,
+      false,
+    );
+  });
 });

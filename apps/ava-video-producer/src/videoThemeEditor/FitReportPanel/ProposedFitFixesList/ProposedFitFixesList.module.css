@@ -7,7 +7,7 @@
 .proposedFitFixesHeading {
   color: var(--mantine-color-red-9);
   font-size: var(--atlas-font-size-12);
-  font-weight: 700;
+  font-weight: var(--atlas-font-weight-650);
   text-transform: uppercase;
 }
 
@@ -40,12 +40,12 @@
 .proposedFitFixesTitle {
   color: var(--ink);
   font-size: var(--atlas-font-size-13);
-  font-weight: 600;
+  font-weight: var(--atlas-font-weight-600);
   line-height: 1.35;
 }
 
 .proposedFitFixesDescription {
-  color: var(--muted);
+  color: var(--atlas-color-muted);
   font-size: var(--atlas-font-size-12);
   line-height: 1.4;
 }
@@ -59,7 +59,7 @@
   flex-shrink: 0;
   font-family: inherit;
   font-size: var(--atlas-font-size-12);
-  font-weight: 600;
+  font-weight: var(--atlas-font-weight-600);
   line-height: 1.2;
   padding: var(--atlas-space-6) var(--atlas-space-10);
   white-space: nowrap;

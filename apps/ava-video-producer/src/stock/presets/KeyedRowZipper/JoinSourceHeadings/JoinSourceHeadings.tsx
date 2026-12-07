@@ -1,6 +1,5 @@
 import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RightSourceAndKeyHeadings } from "./RightSourceAndKeyHeadings";
 import type { Input } from "../KeyedRowZipper.schema";
@@ -18,7 +17,6 @@ export function JoinSourceHeadings({
   input,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const leftSlot = useStockWrappedTextSlot("labels.left");
   return (
     <g
       opacity={
@@ -32,7 +30,7 @@ export function JoinSourceHeadings({
       }
     >
       <FitText
-        slotContext={leftSlot}
+        fit={{ slotId: "labels.left", fieldPath: ["labels", "left"] }}
         text={input.labels.left}
         x={44}
         y={110}

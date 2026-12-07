@@ -1,6 +1,5 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCoordinateTriageSourcePositionFromIndex } from "./getCoordinateTriageGeometryFromInput";
 import type { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -19,7 +18,7 @@ export function PlottedRowAssociation({
   const { stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { y } = getCoordinateTriageSourcePositionFromIndex(row.index);
+  const y = 132 + row.index * 69;
   return (
     <SketchedShape
       data-row-association={row.id}

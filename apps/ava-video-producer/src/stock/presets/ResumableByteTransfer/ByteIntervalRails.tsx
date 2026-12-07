@@ -1,6 +1,5 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ByteTransferGeometry } from "./ByteTransferGeometry";
 import type { ReactNode } from "react";
 
 type Props = { x: number; width: number };
@@ -12,17 +11,17 @@ export function ByteIntervalRails({ x, width }: Readonly<Props>): ReactNode {
       {" "}
       <StockRect
         x={x}
-        y={ByteTransferGeometry.senderY}
+        y={180}
         width={width}
-        height={ByteTransferGeometry.railHeight}
+        height={54}
         fill="none"
         stroke={tokens.color.line}
       />
       <StockRect
         x={x}
-        y={ByteTransferGeometry.receiverY}
+        y={380}
         width={width}
-        height={ByteTransferGeometry.railHeight}
+        height={54}
         fill="none"
         stroke={tokens.color.line}
       />

@@ -1,29 +1,31 @@
-import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
-import { useTriageTextSlots } from "../TriageTextSlotsContext";
-import type { Props as CoordinateRowSourceProps } from "./CoordinateRowSourceShared.types";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Props as SourceProps } from "./CoordinateRowSourceShared.types";
 import type { ReactNode } from "react";
 
-type Props = Pick<CoordinateRowSourceProps, "row">;
+type Props = { row: SourceProps["row"]; y: number };
 
-/** Renders the plotted key reference label for CoordinateRowSource. */
-export function RowReference({ row }: Readonly<Props>): ReactNode {
-  const slots = useTriageTextSlots();
-  const slot = getGeospatialRawTextSlot(slots, `rows.${row.index}.reference`);
-  const data = slot.role;
+/** Paints the source row's reference to the plotted representative. */
+export function RowReference({ row, y }: Readonly<Props>): ReactNode {
+  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const { index } = row;
   return (
-    <GeospatialRawText slot={slot}>
+    <MeasuredSvgText
+      role="data"
+      fit={{
+        slotId: `rows.${index}.reference`,
+        fieldPath: ["rows", index, "id"],
+      }}
+    >
       <text
         data-plotted-key-reference={row.representativeIndex + 1}
-        x={slot.x}
-        y={slot.y}
+        x={472}
+        y={y + 4}
         fontFamily={data.fontFamily}
         fontWeight={data.fontWeight}
         fontSize={data.fontSize}
         fill={data.color}
-      >
-        {slot.text}
-      </text>
-    </GeospatialRawText>
+      >{`→${row.representativeIndex + 1}`}</text>
+    </MeasuredSvgText>
   );
 }

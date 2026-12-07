@@ -1,18 +1,33 @@
-import { RehearsalCheckedLabel } from "../RehearsalCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
+  min: number;
+  y: number;
+  lane: readonly ["source"] | readonly ["outputs", number];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the ruler minimum tick slot with checked geometry. */
+/** Renders the string label min with authored geometry. */
 export function RehearsalRulerMinimum({
-  slotId,
+  min,
+  y,
+  lane,
   tokens,
 }: Readonly<Props>): ReactNode {
   return (
-    <RehearsalCheckedLabel slotId={slotId} color={tokens.color.textMuted} />
+    <FitText
+      text={String(min)}
+      fit={{ slotId: [...lane, "min"].join("."), fieldPath: [...lane, "min"] }}
+      x={380}
+      y={y + 24}
+      width={128}
+      fontSize={12}
+      maxLines={2}
+      breakLongWords
+      normalizeWhitespace
+      color={tokens.color.textMuted}
+    />
   );
 }

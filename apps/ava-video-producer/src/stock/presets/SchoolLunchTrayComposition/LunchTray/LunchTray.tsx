@@ -24,8 +24,7 @@ export function LunchTray({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const learner = input.learners[index];
-  const tray = input.trays.find(propEq("learnerId", learner.id));
-  const servedIds = tray?.componentIds ?? [];
+  const tray = input.trays.find(propEq("learnerId", learner.id))!;
   const x = 480 + (index - (input.learners.length - 1) / 2) * 150;
   const y = Motion.mix({
     t: motion.ramp(frame, 88, motion.scale(20), motion.travel.easing),
@@ -34,7 +33,7 @@ export function LunchTray({
   });
   return (
     <g data-lunch-learner={learner.id} transform={`translate(${x} 0)`}>
-      <LearnerLabel index={index} />
+      <LearnerLabel text={learner.label} offsetX={x} learnerIndex={index} />
       <PersonGlyph x={0} y={190} size={32} color={accent} />
       <g data-tray-for={learner.id} transform={`translate(0 ${y})`}>
         {input.plannedComponents.map((component, componentIndex) => {
@@ -42,13 +41,14 @@ export function LunchTray({
           // Constructing a Set per tray was slower in the bounded
           // lookup benchmark.
           // react-doctor-disable-next-line js-set-map-lookups
-          const isServed = servedIds.includes(component.id);
+          const isServed = tray.componentIds.includes(component.id);
           return (
             <TrayCompartment
               key={component.id}
               component={component}
-              learnerIndex={index}
               index={componentIndex}
+              learnerIndex={index}
+              trayOffset={{ x, y }}
               frame={frame}
               isServed={isServed}
               showNames={input.showComponentNames}

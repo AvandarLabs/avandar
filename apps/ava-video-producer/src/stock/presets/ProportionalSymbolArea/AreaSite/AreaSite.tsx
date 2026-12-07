@@ -1,7 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AreaSiteLabels } from "../AreaSiteLabels";
 import { AreaTile } from "../AreaTile";
-import { getAreaSiteGeometry } from "../getAreaGeometry";
 import { type Props } from "./AreaSiteShared.types";
 import { SiteSymbol } from "./SiteSymbol";
 import type { ReactNode } from "react";
@@ -20,7 +19,7 @@ export function AreaSite({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const radius = getAreaSiteGeometry(site, input.areaPerUnit).radius,
+  const radius = Math.sqrt((site.value * input.areaPerUnit) / Math.PI),
     progress = motion.ramp(
       frame,
       MORPH_AT,
@@ -45,7 +44,7 @@ export function AreaSite({
         );
       })}
       <SiteSymbol {...{ site, input, radius, progress, accent }} />
-      <AreaSiteLabels {...{ site, index, input, accent }} />
+      <AreaSiteLabels {...{ site, index, input, accent, radius }} />
     </g>
   );
 }

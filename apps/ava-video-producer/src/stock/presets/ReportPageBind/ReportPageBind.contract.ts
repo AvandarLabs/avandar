@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getReportPageBindTextSlots } from "./getReportPageBindTextSlots/getReportPageBindTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ReportPageBind.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./ReportPageBind.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const reportPageBindContract = {
+export const reportPageBindContract: StockContract<Input> = {
   id: "report-page-bind",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -30,8 +28,5 @@ export const reportPageBindContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getReportPageBindTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

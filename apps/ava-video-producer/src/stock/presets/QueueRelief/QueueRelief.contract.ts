@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getQueueTextSlots } from "./getQueueTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./QueueRelief.fixtures";
 import {
   METADATA,
@@ -11,17 +9,14 @@ import {
 import { inputSchema, SEMANTIC_RULES, type Input } from "./QueueRelief.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const queueReliefContract = {
+export const queueReliefContract: StockContract<Input> = {
   id: "queue-relief",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getQueueTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -30,4 +25,4 @@ export const queueReliefContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

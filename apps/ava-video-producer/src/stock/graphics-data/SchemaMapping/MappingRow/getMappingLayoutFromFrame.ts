@@ -1,6 +1,11 @@
 import { Motion } from "../../../../motion";
-import { getSchemaMappingRowY } from "../../../presets/SchemaMapping/getSchemaMappingRowSlots";
-import { LINK_CUE, LINK_STEP, PANEL_WIDTH } from "../SchemaMapping.constants";
+import {
+  FIRST_ROW_Y,
+  LINK_CUE,
+  LINK_STEP,
+  PANEL_WIDTH,
+  ROW_STEP,
+} from "../SchemaMapping.constants";
 import type {
   GetMappingRowYStateOptions,
   GetMappingRowYStateResult,
@@ -15,7 +20,7 @@ export function getMappingLayoutFromFrame({
   tokens,
   motion,
 }: Readonly<GetMappingRowYStateOptions>): GetMappingRowYStateResult {
-  const y = getSchemaMappingRowY(index);
+  const y = FIRST_ROW_Y + index * ROW_STEP;
   const color = index % 2 ? tokens.color.accentAlt : accent;
   const sourceX = left + PANEL_WIDTH;
   const cue = LINK_CUE + index * LINK_STEP;

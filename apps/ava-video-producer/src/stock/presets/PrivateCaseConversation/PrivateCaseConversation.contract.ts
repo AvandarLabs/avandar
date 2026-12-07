@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPrivateCaseConversationTextSlots } from "./getPrivateCaseConversationTextSlots/getPrivateCaseConversationTextSlots";
 import { controls } from "./PrivateCaseConversation.controls";
 import { DEFAULT_INPUT, fixtures } from "./PrivateCaseConversation.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./PrivateCaseConversation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const privateCaseConversationContract = {
+export const privateCaseConversationContract: StockContract<Input> = {
   id: "private-case-conversation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const privateCaseConversationContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPrivateCaseConversationTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

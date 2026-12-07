@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getSealedHandoffTextSlots } from "./getSealedHandoffTextSlots/getSealedHandoffTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SealedHandoff.fixtures";
 import {
   metadata,
@@ -12,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./SealedHandoff.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./SealedHandoff.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const sealedHandoffContract = {
+export const sealedHandoffContract: StockContract<Input> = {
   id: "sealed-handoff",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,10 +23,7 @@ export const sealedHandoffContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getSealedHandoffTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

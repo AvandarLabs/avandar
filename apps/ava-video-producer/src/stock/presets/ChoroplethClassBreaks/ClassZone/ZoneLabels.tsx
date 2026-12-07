@@ -1,36 +1,58 @@
-import { GeospatialLabels } from "../../geospatial/GeospatialLabels";
-import { useClassTextSlots } from "../ClassTextSlotsContext";
-import { getClassZonePositionFromIndex } from "../getClassGeometry";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ZONE_SIZE } from "./ClassZone.constants";
+import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
 
-type Props = { index: number; x: number; y: number };
+type Props = {
+  zone: Input["zones"][number];
+  noDataLabel: string;
+  x: number;
+  y: number;
+  index: number;
+  halfStroke: number;
+};
 
-/** Applies the tile pose after its intrinsic label layout is fixed. */
-export function ZoneLabels({ index, x, y }: Readonly<Props>): ReactNode {
-  const origin = getClassZonePositionFromIndex(index);
-  const dx = x - origin.x,
-    dy = y - origin.y;
-  const slots = useClassTextSlots().map((slot) => {
-    if (!slot.slotId.startsWith(`zones.${index}.`)) {
-      return slot;
-    }
-    return {
-      ...slot,
-      x: slot.x + dx,
-      y: slot.y + dy,
-      availableBounds: slot.availableBounds
-        ? {
-            ...slot.availableBounds,
-            x: slot.availableBounds.x + dx,
-            y: slot.availableBounds.y + dy,
-          }
-        : undefined,
-    };
-  });
+/** Renders the zone labels in authored paint order. */
+export function ZoneLabels(options: Readonly<Props>): ReactNode {
+  const { x, y, index, halfStroke, zone, noDataLabel } = options;
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const unsupportedGeometry = sketch.box.roughness ? "rough-box" : undefined;
+  const container = {
+    left: x,
+    top: y,
+    ...ZONE_SIZE,
+    stroke: halfStroke,
+    radius: 0,
+  };
   return (
-    <GeospatialLabels
-      slots={slots}
-      ids={[`zones.${index}.label`, `zones.${index}.value`]}
+    <LabelSlots
+      fits={[
+        {
+          slotId: `zones.${index}.label`,
+          fieldPath: ["zones", index, "label"],
+          container,
+          unsupportedGeometry,
+        },
+        {
+          slotId: `zones.${index}.value`,
+          fieldPath:
+            zone.value === null ? ["noDataLabel"] : ["zones", index, "value"],
+          container,
+          unsupportedGeometry,
+        },
+      ]}
+      labels={[
+        [zone.label, x + 10, y + 23, 116, 12, 3],
+        [
+          zone.value === null ? noDataLabel : String(zone.value),
+          x + 10,
+          y + 80,
+          116,
+          12,
+          4,
+        ],
+      ]}
     />
   );
 }

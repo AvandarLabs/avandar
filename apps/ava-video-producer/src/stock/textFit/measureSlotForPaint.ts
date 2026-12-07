@@ -1,5 +1,7 @@
-import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { buildSlotIssuesMessage } from "./buildSlotIssuesMessage";
+import {
+  buildOwnBoundsIssuesMessage,
+  getTextFitInsideOwnBounds,
+} from "./getTextFitInsideOwnBounds";
 import type {
   StockTextLayout,
   TextSlot,
@@ -22,12 +24,12 @@ export function measureSlotForPaint({
 }: Readonly<Options>): StockTextLayout | undefined {
   const measured = collector
     ? collector.report(slot)
-    : getStockTextLayoutFromSlot(slot);
+    : getTextFitInsideOwnBounds(slot);
   if (measured.ok) {
     return measured.value;
   }
   if (collector) {
     return undefined;
   }
-  throw new Error(buildSlotIssuesMessage(measured.issues));
+  throw new Error(buildOwnBoundsIssuesMessage(measured.issues));
 }

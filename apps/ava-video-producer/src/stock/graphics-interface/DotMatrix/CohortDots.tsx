@@ -1,14 +1,22 @@
-import { ChartText } from "../../graphics-charts/ChartText";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
-import { FILL_AT } from "./DotMatrix.constants";
+import { Text } from "../../graphics-common/Text";
+import { FILL_AT, HEADING_SIZE } from "./DotMatrix.constants";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
-type Props = Drawing;
+type Props = Pick<
+  Drawing,
+  "input" | "cohort" | "motion" | "frame" | "color" | "atomic" | "accent"
+>;
+
+const HEADING_FIT = {
+  slotId: "heading",
+  fieldPath: ["heading"],
+  width: 620,
+  classicReference: { fontId: "arial", fontSize: 31, width: 620 },
+} as const;
 
 /** Renders the cohort dots layer for DotMatrix. */
 export function CohortDots({
-  textSlots,
   input,
   cohort,
   motion,
@@ -19,9 +27,9 @@ export function CohortDots({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <ChartText slot={getChartSlot(textSlots, "heading")} role="title">
+      <Text role="title" x={64} y={118} size={HEADING_SIZE} fit={HEADING_FIT}>
         {input.heading}
-      </ChartText>
+      </Text>
       {cohort.dots.map((dot, index) => {
         const t = dot.selected
           ? motion.ramp(frame, FILL_AT + index, motion.chip)

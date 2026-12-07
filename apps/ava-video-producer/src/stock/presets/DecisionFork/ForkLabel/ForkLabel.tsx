@@ -61,7 +61,7 @@ function _wrap({
       : _append({ lines: result, text: token, width, size: fontSize });
   }, []);
 }
-/** Stable, bounded SVG lines preserve every authored character. */
+/** Preserves authored wrapping and applies the caller's fit policy. */
 export function ForkLabel({
   text,
   x,
@@ -86,6 +86,11 @@ export function ForkLabel({
     );
   }
   const lines = _wrap({ text, width, fontSize });
+  const classicFit: TextFitHint = {
+    ...fit,
+    width,
+    classicValidation: fit?.classicValidation ?? { policy: "width-only" },
+  };
   return (
     <g aria-label={text}>
       {lines.map((line, index) => {
@@ -94,7 +99,7 @@ export function ForkLabel({
           // Wrapped text uses fixed line slots within one fork
           // label. Duplicate lines carry no independent state.
           // react-doctor-disable-next-line no-array-index-as-key
-          <Text key={index} role={role} x={x} y={y + index * (fontSize + lineGap)} fittedSize={fontSize} anchor="middle" fill={fill} fit={{ ...fit, width, classicValidation: { policy: "width-only" } }}>
+          <Text key={index} role={role} x={x} y={y + index * (fontSize + lineGap)} fittedSize={fontSize} anchor="middle" fill={fill} fit={classicFit}>
             {line}
           </Text>
         );

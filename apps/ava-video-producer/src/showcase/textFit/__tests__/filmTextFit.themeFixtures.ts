@@ -131,35 +131,3 @@ export function makeOverrideScopeTestTheme(): VideoThemeSnapshot {
     },
   });
 }
-
-/** Builds a registration theme whose outer semantic accent is transparent. */
-export function makeTransparentAccentTestTheme(): VideoThemeSnapshot {
-  return _toSnapshot({
-    schemaVersion: 1,
-    id: "transparent-accent",
-    label: "Transparent Accent",
-    extends: "classic",
-    other: {
-      video: {
-        atomic: {
-          fontFamily: { primary: "figtreeStudio", code: "inter" },
-          fontWeight: TEST_FONT_WEIGHTS,
-          swatch: { accent: "#ff550000" },
-        },
-        semantic: {
-          color: {
-            accent: "#ff550000",
-            line: "#00000000",
-            positive: "#00000000",
-            inactive: "#00000000",
-          },
-          text: {
-            graphic: {
-              data: _makePrimaryRole({ weight: "regular", size: 12 }),
-            },
-          },
-        },
-      },
-    },
-  });
-}

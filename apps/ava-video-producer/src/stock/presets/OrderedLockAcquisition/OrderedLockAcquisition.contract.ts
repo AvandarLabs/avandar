@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getOrderedLockTextSlots } from "./getOrderedLockTextSlots/getOrderedLockTextSlots";
 import { controls } from "./OrderedLockAcquisition.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./OrderedLockAcquisition.fixtures";
 import { METADATA } from "./OrderedLockAcquisition.metadata";
@@ -11,12 +9,9 @@ import {
 } from "./OrderedLockAcquisition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const orderedLockAcquisitionContract = {
+export const orderedLockAcquisitionContract: StockContract<Input> = {
   id: "ordered-lock-acquisition",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getOrderedLockTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -47,4 +42,4 @@ export const orderedLockAcquisitionContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

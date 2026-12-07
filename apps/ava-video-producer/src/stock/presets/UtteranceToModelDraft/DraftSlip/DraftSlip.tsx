@@ -1,5 +1,5 @@
 import { PhraseCopy } from "../PhraseCopy";
-import { PhraseSocket } from "../PhraseSocket";
+import { PhraseSocket, type DraftItemFieldPath } from "../PhraseSocket";
 import { DraftSourceGuide } from "./DraftSourceGuide";
 import { useDraftSlipPresentation } from "./useDraftSlipPresentation";
 import type { Input } from "../UtteranceToModelDraft.schema.ts";
@@ -11,7 +11,7 @@ type Props = {
   accent: string;
   item: Input["draft"]["entities"][number];
   index: number;
-  slotPrefix: string;
+  fieldPath: DraftItemFieldPath;
   x: number;
   y: number;
   role: string;
@@ -31,7 +31,8 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
         duration={presentation.duration}
         source={presentation.source}
         itemId={props.item.id}
-        slotId={`${props.slotPrefix}.copy`}
+        slotId={`${props.fieldPath.join(".")}.copy`}
+        partIndex={presentation.sourceIndex}
         x={props.x}
         y={props.y}
       />
@@ -49,7 +50,8 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
           role={props.role}
           label={props.item.label}
           accent={props.accent}
-          slotPrefix={props.slotPrefix}
+          fieldPath={props.fieldPath}
+          origin={{ x: props.x, y: props.y }}
         />
       </g>
     </g>

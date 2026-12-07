@@ -1,5 +1,7 @@
 import { createElement } from "react";
 import { parseStockInput } from "../../contracts/parseStockInput/parseStockInput";
+import { PaintMeasuredTextFitContext } from "../../textFit/usePaintMeasuredTextFit";
+import { stockContracts } from "../stockContracts";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   StockInputByPreset,
@@ -21,9 +23,14 @@ export function makeStockRendererFromComponent<Id extends StockPresetId>({
   theme?: ResolvedVideoTheme,
 ) => React.JSX.Element {
   return (props, rawInput, theme) => {
-    return createElement(Renderer, {
+    const contract = stockContracts[preset];
+    const graphic = createElement(Renderer, {
       ...props,
       input: parseStockInput({ preset: preset, rawInput: rawInput, theme }),
+    });
+    return createElement(PaintMeasuredTextFitContext.Provider, {
+      value: "renderTextFit" in contract && contract.renderTextFit === true,
+      children: graphic,
     });
   };
 }

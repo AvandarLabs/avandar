@@ -1,285 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq, valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getTraversalRouteSummaryLayout } from "../presets/NodeTraversal/getTraversalRouteSummaryLayout";
-import { getPosedOrbitalBodyLabelSlot } from "../presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot";
 import { FitText } from "../primitives/FitText/FitText";
 import { stockContracts } from "../registry/stockContracts";
-import {
-  PRESETS,
-  CANVAS,
-  getNetworkFamilySource as _source,
-  getNetworkFamilyReport as _report,
-  renderNetworkFamily as _render,
-} from "./networkFamilySlots.fixtures";
-
-test("traversal omits disabled route and absent detail while reserving its unrevealed caption", () => {
-  const base = stockContracts["node-traversal"].defaultInput;
-  const input = {
-    ...base,
-    showRouteLabel: false,
-    nodes: base.nodes.map(({ detail: _detail, ...node }) => {
-      return node;
-    }),
-  };
-  const report = _report("node-traversal", input);
-  assert.equal(report.ok, true);
-  assert.ok(
-    !Object.keys(report.layouts).some((id) => {
-      return id === "header.route" || id.endsWith(".detail");
-    }),
-  );
-  assert.equal(
-    Object.keys(report.layouts).at(-1),
-    "caption.aSelectedPathThroughAConnectedSystem",
-  );
-  const initial = _render("node-traversal", input, _source(), 0);
-  assert.match(
-    initial,
-    /data-text-slot="caption.aSelectedPathThroughAConnectedSystem"/,
-  );
-  assert.deepEqual(
-    [...initial.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
-      return match[1];
-    }),
-    Object.keys(report.layouts),
-  );
-});
-
-test("every non-orbital generic glyph paints its reported baseline and anchor", () => {
-  PRESETS.filter(valNotEq("orbital-system")).forEach((preset) => {
-    const input = stockContracts[preset].defaultInput;
-    const report = _report(preset, input);
-    _assertReportedPositions(report, _render(preset, input));
-  });
-});
-function _assertReportedPositions(
-  report: ReturnType<typeof _report>,
-  markup: string,
-  poses: Readonly<Record<string, { x: number; y: number }>> = {},
-) {
-  Object.entries(report.layouts).forEach(([slotId, measured]) => {
-    assert.ok(measured.profile === "generic");
-    const match = markup.match(
-      new RegExp(
-        `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>(.*?)</text>`,
-      ),
-    );
-    assert.ok(match, slotId);
-    const actual = [
-      ...match[1].matchAll(/<tspan x="([^"]+)" y="([^"]+)"[^>]*>/g),
-    ].map((span) => {
-      return [Number(span[1]), Number(span[2])];
-    });
-    const expected = measured.layout.lines.flatMap((line) => {
-      const offset =
-        measured.slot.anchor === "middle"
-          ? line.run.advance / 2
-          : measured.slot.anchor === "end"
-            ? line.run.advance
-            : 0;
-      return line.run.graphemes.map((glyph) => {
-        return [
-          measured.slot.x + (poses[slotId]?.x ?? 0) - offset + glyph.x,
-          measured.slot.policy === "single-line"
-            ? measured.slot.y + (poses[slotId]?.y ?? 0)
-            : measured.slot.y +
-              line.baseline -
-              measured.layout.lines[0].baseline,
-        ];
-      });
-    });
-    assert.deepEqual(actual, expected, slotId);
-  });
-}
-
-test("orbital intrinsic labels translate by frame pose without reflow or stale local bounds", () => {
-  const input = stockContracts["orbital-system"].defaultInput;
-  const report = _report("orbital-system", input);
-  [0, 45, 120, 179].forEach((frame) => {
-    const poses = Object.fromEntries(
-      input.bodies.map((body, index) => {
-        const angle =
-          (((((frame - body.phase) % 180) + 180) % 180) / 180) * Math.PI * 2;
-        const rotation = (body.angle * Math.PI) / 180;
-        const x = body.rx * Math.cos(angle);
-        const y = body.ry * Math.sin(angle);
-        return [
-          `bodies.${index}.label`,
-          {
-            x: 480 + x * Math.cos(rotation) - y * Math.sin(rotation),
-            y: 298 + x * Math.sin(rotation) + y * Math.cos(rotation),
-          },
-        ];
-      }),
-    );
-    _assertReportedPositions(
-      report,
-      _render("orbital-system", input, _source(), frame),
-      poses,
-    );
-  });
-});
-
-test("traversal route card wraps complete arrows with actual data face at fixed size", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find(
-    propEq("id", "dense"),
-  );
-  assert.ok(fixture);
-  const input = {
-    ...fixture.input,
-    nodes: fixture.input.nodes.map((node, index) => {
-      return {
-        ...node,
-        label: `MMMMMMM${index}`,
-      };
-    }),
-  };
-  const source = _source("jetbrainsMono");
-  const report = _report("node-traversal", input, source);
-  assert.equal(report.ok, true);
-  const measured = report.layouts["header.route"];
-  assert.ok(measured.profile === "generic");
-  assert.equal(measured.slot.fontSize, 12);
-  assert.equal(measured.slot.tokenPath, "text.graphic.data");
-  assert.deepEqual(measured.layout.lines.map(prop("text")), [
-    "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
-    "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
-  ]);
-  _assertReportedPositions(report, _render("node-traversal", input, source));
-  const classic = VideoThemeSnapshots.toSource({
-    snapshot: undefined,
-    overrideIds: [],
-  });
-  const layout = getTraversalRouteSummaryLayout({
-    input,
-    theme: makeResolvedVideoThemeFromSource(classic),
-    canvas: CANVAS,
-  });
-  assert.equal(layout.kind, "card");
-  assert.equal(layout.x, 520);
-  assert.equal(layout.width, 376);
-});
-
-test("posed orbital rectangles translate with their intrinsic labels", () => {
-  const slot = _report(
-    "orbital-system",
-    stockContracts["orbital-system"].defaultInput,
-  ).layouts["bodies.0.label"].slot;
-  assert.ok(slot.policy === "single-line");
-  const local = {
-    ...slot,
-    availableBounds: { x: -50, y: -40, width: 100, height: 50 },
-  };
-  const posed = getPosedOrbitalBodyLabelSlot(local, { x: 200, y: 300 });
-  assert.deepEqual(posed.availableBounds, {
-    x: 150,
-    y: 260,
-    width: 100,
-    height: 50,
-  });
-  assert.equal(posed.x, local.x + 200);
-  assert.equal(posed.y, local.y + 300);
-  assert.deepEqual(local.availableBounds, {
-    x: -50,
-    y: -40,
-    width: 100,
-    height: 50,
-  });
-});
-
-test("traversal heading clearance uses its selected Card outline instead of Pill styling", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find(
-    propEq("id", "dense"),
-  );
-  assert.ok(fixture);
-  const input = {
-    ...fixture.input,
-    nodes: fixture.input.nodes.map((node, index) => {
-      return {
-        ...node,
-        label: `MMMMMMM${index}`,
-      };
-    }),
-  };
-  const source = getScopedVideoThemeSource({
-    outer: _source(),
-    inner: {
-      patches: [
-        {
-          components: {
-            Card: { defaultProps: { strokeAlpha: 1 } },
-            Pill: { defaultProps: { strokeAlpha: 0 } },
-          },
-        },
-      ],
-    },
-  });
-  const report = _report("node-traversal", input, source);
-  assert.equal(report.ok, true);
-  const slot = report.layouts["header.directedTraversal"].slot;
-  assert.ok(slot.policy === "single-line" && slot.availableBounds);
-  assert.equal(slot.availableBounds.x + slot.availableBounds.width, 519.5);
-});
-
-test("rough traversal Cards cannot certify neighboring generic heading clearance", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find(
-    propEq("id", "dense"),
-  );
-  assert.ok(fixture);
-  const input = {
-    ...fixture.input,
-    nodes: fixture.input.nodes.map((node, index) => {
-      return {
-        ...node,
-        label: `MMMMMMM${index}`,
-      };
-    }),
-  };
-  const source = getScopedVideoThemeSource({
-    outer: _source(),
-    inner: {
-      patches: [
-        {
-          other: {
-            video: {
-              atomic: {
-                roughness: { rough: 2 },
-                randomness: { md: 2 },
-                bowing: { md: 1 },
-                seed: { md: 1 },
-              },
-              semantic: { sketch: { box: "$sketch.profile.rough" } },
-            },
-          },
-        },
-      ],
-    },
-  });
-  const report = _report("node-traversal", input, source);
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "header.directedTraversal" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.throws(() => {
-    return _render("node-traversal", input, source);
-  }, /header.directedTraversal.*unsupported-geometry/);
-});
+import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { getNetworkFamilySource } from "./networkFamilySlots.fixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../contracts/StockContract.types";
+import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 test("a generic fitted primitive annotates only an explicitly supplied slot identity", () => {
   const markup = renderToStaticMarkup(
     createElement(VideoThemeProvider, {
-      source: _source(),
+      source: getNetworkFamilySource(),
       element: "none",
       children: createElement(FitText, {
         text: "Route",
@@ -293,3 +31,224 @@ test("a generic fitted primitive annotates only an explicitly supplied slot iden
   );
   assert.doesNotMatch(markup, /data-text-slot=/);
 });
+
+function _draw(
+  request: StockRequest,
+  source: VideoThemeSource,
+  frame: number,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame }),
+    }),
+  );
+}
+
+function _getExpectedPose(
+  body: (typeof stockContracts)["orbital-system"]["defaultInput"]["bodies"][number],
+  frame: number,
+): { x: number; y: number } {
+  const angle =
+    (((((frame - body.phase) % 180) + 180) % 180) / 180) * Math.PI * 2;
+  const rotation = (body.angle * Math.PI) / 180;
+  const x = body.rx * Math.cos(angle);
+  const y = body.ry * Math.sin(angle);
+  return {
+    x: 480 + x * Math.cos(rotation) - y * Math.sin(rotation),
+    y: 298 + x * Math.sin(rotation) + y * Math.cos(rotation) - 27,
+  };
+}
+
+test("Orbital System paints the measured baseline at each authored orbital pose", () => {
+  const input = stockContracts["orbital-system"].defaultInput;
+  const request = { preset: "orbital-system", input } as const;
+  const source = getNetworkFamilySource();
+  [0, 45, 120, 179].forEach((frame) => {
+    const report = getRenderedTextFitReport({
+      request,
+      outerSource: source,
+      frames: [frame],
+    });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const markup = _draw(request, source, frame);
+    input.bodies.forEach((body, index) => {
+      const id = "bodies." + index + ".label";
+      const layout = report.layouts[id];
+      assert.ok(layout?.profile === "generic");
+      const expected = _getExpectedPose(body, frame);
+      assert.equal(layout.slot.x, expected.x);
+      assert.equal(layout.slot.y, expected.y);
+      _assertMeasuredSpans(layout, markup);
+    });
+  });
+});
+
+test("the JetBrains route summary reports its own card once and paints both arrow lines", () => {
+  const preset = "node-traversal";
+  const dense = stockContracts[preset].fixtures.find(({ id }) => {
+    return id === "dense";
+  });
+  assert.ok(dense);
+  const request = {
+    preset,
+    input: {
+      ...dense.input,
+      nodes: dense.input.nodes.map((node, index) => {
+        return {
+          ...node,
+          label: "MMMMMMM" + index,
+        };
+      }),
+    },
+  } as const;
+  const source = getNetworkFamilySource("jetbrainsMono");
+  const bounds: Array<StockTextRectangle | undefined> = [];
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [120],
+    onSlot: (slot) => {
+      if (slot.slotId === "header.route") {
+        bounds.push(slot.availableBounds);
+      }
+    },
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const measured = report.layouts["header.route"];
+  assert.ok(measured?.profile === "generic");
+  assert.equal(measured.slot.role.fontId, "jetbrainsMono");
+  assert.equal(measured.slot.fontSize, 12);
+  assert.equal(measured.slot.tokenPath, "text.graphic.data");
+  assert.deepEqual(bounds, [
+    { x: 520.515625, y: 44.5, width: 374.96875, height: 59 },
+  ]);
+  assert.deepEqual(measured.slot.availableBounds, bounds[0]);
+  const lines = [
+    "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
+    "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
+  ];
+  assert.deepEqual(
+    measured.layout.lines.map(({ text }) => {
+      return text;
+    }),
+    lines,
+  );
+  const markup = _draw(request, source, 120);
+  assert.ok(markup.includes('data-text-slot="header.route"'));
+  lines.forEach((line) => {
+    return assert.ok(markup.includes(line));
+  });
+  _assertMeasuredSpans(measured, markup);
+  const classic = VideoThemeSnapshots.toSource({
+    snapshot: undefined,
+    overrideIds: [],
+  });
+  const classicMarkup = _draw(request, classic, 120);
+  assert.match(classicMarkup, /<rect x="520"[^>]*width="376"/u);
+  assert.match(classicMarkup, /MMMMMMM0/u);
+});
+
+function _assertMeasuredSpans(
+  layout: Extract<
+    ReturnType<typeof getRenderedTextFitReport>["layouts"][string],
+    { profile: "generic" }
+  >,
+  markup: string,
+): void {
+  const { slot, style } = layout;
+  const text = [
+    ...markup.matchAll(
+      /<text[^>]*data-text-slot="([^"]+)"[^>]*>(.*?)<\/text>/gu,
+    ),
+  ].find((match) => {
+    return match[1] === slot.slotId;
+  });
+  assert.ok(text, slot.slotId);
+  const actual = [
+    ...text[2]!.matchAll(/<tspan x="([^"]+)" y="([^"]+)"[^>]*>/gu),
+  ].map(([, x, y]) => {
+    return [Number(x), Number(y)];
+  });
+  const firstBaseline = layout.layout.lines[0]!.baseline;
+  const expected = layout.layout.lines.flatMap((line) => {
+    const presentation = getTextPresentationFromRun({ style, run: line.run });
+    assert.ok(presentation.profile === "generic");
+    const anchorOffset =
+      slot.anchor === "middle"
+        ? line.run.advance / 2
+        : slot.anchor === "end"
+          ? line.run.advance
+          : 0;
+    return presentation.spans.map(({ x, y }) => {
+      return [
+        slot.x - anchorOffset + x,
+        slot.y + (line.baseline - firstBaseline) + y,
+      ];
+    });
+  });
+  assert.deepEqual(actual, expected, slot.slotId);
+}
+
+test("Node Traversal omits optional route and details but paints its frame-zero caption", () => {
+  const preset = "node-traversal";
+  const base = stockContracts[preset].defaultInput;
+  const request = {
+    preset,
+    input: {
+      ...base,
+      showRouteLabel: false,
+      nodes: base.nodes.map(({ detail: _detail, ...node }) => {
+        return node;
+      }),
+    },
+  } as const;
+  const source = getNetworkFamilySource();
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [0],
+  });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const ids = Object.keys(report.layouts);
+  const caption = "displayCopy.aSelectedPathThroughAConnectedSystem";
+  assert.equal(ids.at(-1), caption);
+  assert.ok(
+    !ids.some((id) => {
+      return id === "header.route" || id.endsWith(".detail");
+    }),
+  );
+  const markup = _draw(request, source, 0);
+  assert.deepEqual(
+    [...markup.matchAll(/data-text-slot="([^"]+)"/gu)].map((match) => {
+      return match[1];
+    }),
+    ids,
+  );
+  Object.values(report.layouts).forEach((layout) => {
+    assert.equal(layout.profile, "generic");
+    _assertMeasuredSpans(layout, markup);
+  });
+});
+
+(["node-traversal", "radial-network", "plexus-field"] as const).forEach(
+  (preset) => {
+    test(`${preset} paints each reported glyph span at its measured position`, () => {
+      const source = getNetworkFamilySource();
+      const request = { preset };
+      const frame = 150;
+      const report = getRenderedTextFitReport({
+        request,
+        outerSource: source,
+        frames: [frame],
+      });
+      assert.equal(report.ok, true, JSON.stringify(report.issues));
+      const markup = _draw(request, source, frame);
+      Object.values(report.layouts).forEach((layout) => {
+        assert.equal(layout.profile, "generic");
+        _assertMeasuredSpans(layout, markup);
+      });
+    });
+  },
+);

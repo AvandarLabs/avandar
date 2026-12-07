@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./DisclosureAperture.fixtures";
 import {
   metadata,
@@ -8,11 +7,10 @@ import {
   bindingExamples,
 } from "./DisclosureAperture.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./DisclosureAperture.schema";
-import { getDisclosureApertureTextSlots } from "./getDisclosureApertureTextSlots/getDisclosureApertureTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./DisclosureAperture.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const disclosureApertureContract = {
+export const disclosureApertureContract: StockContract<Input> = {
   id: "disclosure-aperture",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -25,10 +23,7 @@ export const disclosureApertureContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getDisclosureApertureTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

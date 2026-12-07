@@ -1,57 +1,66 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LeaseCenteredCaption } from "./LeaseCenteredCaption";
-import { LeaseLifetimeCaption } from "./LeaseLifetimeCaption";
+import { LeaseLifetime } from "./LeaseLifetime";
 import { EXPIRY_CUE } from "./leaseShape";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./ExpiringLease.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
-type CaptionItem = {
-  slotId: string;
-  text: string;
-  y: number;
-  fontSize: FitTextSize;
-  color?: string;
+const TEXT = {
+  x: 480,
+  width: 850,
+  maxLines: 2,
+  anchor: "middle" as const,
+  breakLongWords: true,
+  normalizeWhitespace: true,
+} satisfies Pick<
+  Parameters<typeof FitText>[0],
+  | "x"
+  | "width"
+  | "maxLines"
+  | "anchor"
+  | "breakLongWords"
+  | "normalizeWhitespace"
+>;
+type Caption = Pick<
+  Parameters<typeof FitText>[0],
+  "text" | "y" | "fontSize" | "color"
+> & {
+  fieldPath: readonly string[];
 };
 
-function _buildCaptionItems(
-  input: Readonly<Input>,
-  frame: number,
+function _getCaptions(
+  input: Input,
+  hasExpired: boolean,
   mutedColor: string,
-): CaptionItem[] {
-  const isHeld = frame < EXPIRY_CUE;
+): Caption[] {
+  const custodyState = hasExpired ? "expired" : "held";
   return [
     {
-      slotId: "permissionLabel",
       text: input.permissionLabel,
+      fieldPath: ["permissionLabel"],
       y: 52,
       fontSize: 18,
     },
-    { slotId: "copy.dock", text: input.copy.dock, y: 486, fontSize: 16 },
     {
-      slotId: isHeld ? "copy.held" : "copy.expired",
-      text: isHeld ? input.copy.held : input.copy.expired,
+      text: input.copy.dock,
+      fieldPath: ["copy", "dock"],
+      y: 486,
+      fontSize: 16,
+    },
+    {
+      text: input.copy[custodyState],
+      fieldPath: ["copy", custodyState],
       y: 550,
       fontSize: 16,
     },
     {
-      slotId: "copy.example",
       text: input.copy.example,
+      fieldPath: ["copy", "example"],
       y: 585,
       fontSize: 12,
       color: mutedColor,
     },
-    ...(isHeld
-      ? []
-      : [
-          {
-            slotId: "copy.unassigned",
-            text: input.copy.unassigned,
-            y: 518,
-            fontSize: 14 as const,
-          },
-        ]),
   ];
 }
 
@@ -60,14 +69,32 @@ function _buildCaptionItems(
  */
 export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const items = _buildCaptionItems(input, frame, tokens.color.textMuted);
+  const hasExpired = frame >= EXPIRY_CUE;
+  const captions = _getCaptions(input, hasExpired, tokens.color.textMuted);
   return (
     <g>
-      {items.map((item) => {
-        return <LeaseCenteredCaption key={item.y} {...item} />;
+      {captions.map(({ fieldPath, ...caption }) => {
+        const slotId = fieldPath.join(".");
+        return (
+          <FitText
+            key={slotId}
+            {...TEXT}
+            {...caption}
+            fit={{ slotId, fieldPath }}
+          />
+        );
       })}
+      {hasExpired ? (
+        <FitText
+          {...TEXT}
+          text={input.copy.unassigned}
+          y={518}
+          fontSize={14}
+          fit={{ slotId: "copy.unassigned", fieldPath: ["copy", "unassigned"] }}
+        />
+      ) : undefined}
       {input.showLifetime ? (
-        <LeaseLifetimeCaption lifetime={input.lifetime} />
+        <LeaseLifetime lifetime={input.lifetime} />
       ) : undefined}
     </g>
   );

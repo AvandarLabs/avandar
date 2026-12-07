@@ -8,9 +8,9 @@ import type { ReactNode } from "react";
 /** Authored edit explanations stay beneath their per-row or column label. */
 export function CleanupEditExplanation({
   row,
-  index,
   input,
   frame,
+  rowText,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   if (!input.showEditLabels) {
@@ -29,16 +29,20 @@ export function CleanupEditExplanation({
     >
       {inline ? undefined : (
         <CleanupLaneHeading
-          slotId={`rows.${index}.editSublabel`}
           text={input.columnLabels.change}
           labelRole="change"
           placement="edit"
           x={88}
           y={42}
           isSublabel
+          fit={{
+            slotId: `rows.${rowText.index}.editSublabel`,
+            fieldPath: ["columnLabels", "change"],
+            container: rowText.container,
+          }}
         />
       )}
-      <EditValue row={row} index={index} isInline={inline} />
+      <EditValue row={row} isInline={inline} rowText={rowText} />
     </g>
   );
 }

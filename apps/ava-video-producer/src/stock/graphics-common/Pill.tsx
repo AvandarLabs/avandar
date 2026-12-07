@@ -1,13 +1,17 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
+import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
 import { TextFitSlot } from "../textFit/TextFitSlot";
+import { withEnclosingBounds } from "../textFit/textFitSlotHelpers";
+import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GenericText } from "./GenericText";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
 import { PillShape } from "./PillShape";
 import { Text } from "./Text";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../textFit/textFit.types";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   x: number;
@@ -17,7 +21,7 @@ type Props = {
   width: number;
   alignment?: "cap" | "ink";
   slotContext?: SingleLineTextSlot;
-  /** Identity for the collector. The pill derives its own bounds. */
+  /** Text-slot identity. The pill derives its own bounds. */
   fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
 type CheckedSlotOptions = {
@@ -29,8 +33,8 @@ type PillSlotOptions = Pick<
   Props,
   "x" | "y" | "text" | "width" | "alignment" | "fit"
 > & {
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
   collector: ReturnType<typeof useTextFitCollector>;
+  context: Props["slotContext"];
 };
 
 type ReportedSlotOptions = {
@@ -58,17 +62,19 @@ function _getCheckedSlot({
     : undefined;
 }
 
-function _getPillSlot({
+function usePillSlot({
   x,
   y,
   text,
   width,
   alignment,
   fit,
-  theme,
   collector,
+  context,
 }: Readonly<PillSlotOptions>): SingleLineTextSlot {
-  return getPillTextSlot({
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  const slot = getPillTextSlot({
     theme,
     x,
     y,
@@ -83,6 +89,41 @@ function _getPillSlot({
           tokenPath: "text.graphic.pill",
         }
       : undefined,
+  });
+  if (
+    !isPaintMeasured ||
+    context ||
+    VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated"
+  ) {
+    return slot;
+  }
+  return _withRoundedPillBounds({ slot, theme, x, y, width });
+}
+
+function _withRoundedPillBounds({
+  slot,
+  theme,
+  x,
+  y,
+  width,
+}: Readonly<
+  Pick<PillSlotOptions, "x" | "y" | "width"> & {
+    slot: SingleLineTextSlot;
+    theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
+  }
+>): SingleLineTextSlot {
+  const pill = theme.components.Pill;
+  return withEnclosingBounds({
+    slot,
+    container: {
+      left: x,
+      top: y,
+      width,
+      height: pill.height,
+      radius:
+        Math.min(pill.radius, pill.height / 2) * theme.semantic.corner.scale,
+      stroke: pill.strokeAlpha > 0 ? 0.5 : 0,
+    },
   });
 }
 
@@ -100,20 +141,79 @@ function _getReportedSlot({
   };
 }
 
+type PillFitOptions = {
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  context: Props["slotContext"];
+  collector: PillSlotOptions["collector"];
+};
+
+type PillFit = {
+  paint?: Omit<ComponentProps<typeof GenericText>, "children" | "fill">;
+};
+
+function usePillFit({
+  slot,
+  fit,
+  context,
+  collector,
+}: Readonly<PillFitOptions>): PillFit | undefined {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const filter = GraphicThemeHooks.useGraphicFilter("text.graphic.pill");
+  const isPaintMeasured = usePaintMeasuredTextFit();
+  if (
+    collector ||
+    context ||
+    isPaintMeasured === false ||
+    (!fit && !isPaintMeasured)
+  ) {
+    return undefined;
+  }
+  const measured = measureSlotForPaint({
+    collector: undefined,
+    slot: _getReportedSlot({
+      slot: { ...slot, role: tokens.text.graphic.pill },
+      fit,
+      text: slot.text,
+      item: "stock-graphic",
+    }),
+  });
+  if (measured?.profile !== "generic") {
+    // Classic paints through Text after admission.
+    return {};
+  }
+  return {
+    paint: {
+      x: slot.x,
+      y: slot.y,
+      anchor: "middle",
+      role: measured.slot.role,
+      style: measured.style,
+      run: measured.layout.lines[0]?.run,
+      filter,
+      slotId: slot.slotId,
+    },
+  };
+}
+
 /** A themed pill-shaped tag in the caller's colour and width. */
 export function Pill({
   color,
   slotContext,
   ...slotProps
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = _getPillSlot({ ...slotProps, theme, collector });
+  const { x, y, width, text, fit } = slotProps;
+  const slot = usePillSlot({
+    ...slotProps,
+    collector,
+    context: slotContext,
+  });
   const isCollecting = collector !== undefined && slotContext === undefined;
+  const measured = usePillFit({ slot, fit, context: slotContext, collector });
   const checkedSlot = isCollecting
     ? undefined
     : _getCheckedSlot({ slot, context: slotContext });
-  const { x, y, width, text, fit } = slotProps;
   return (
     <g>
       <PillShape x={x} y={y} width={width} color={color} />
@@ -122,17 +222,23 @@ export function Pill({
           slot={_getReportedSlot({ slot, fit, text, item: collector.item })}
         />
       ) : null}
-      <Text
-        role="pill"
-        x={slot.x}
-        y={slot.y}
-        fill={color}
-        anchor="middle"
-        slotContext={checkedSlot}
-        fit={isCollecting ? { skip: true } : undefined}
-      >
-        {text}
-      </Text>
+      {measured?.paint ? (
+        <GenericText {...measured.paint} fill={color}>
+          {text}
+        </GenericText>
+      ) : (
+        <Text
+          role="pill"
+          x={slot.x}
+          y={slot.y}
+          fill={color}
+          anchor="middle"
+          slotContext={checkedSlot}
+          fit={isCollecting || measured ? { skip: true } : undefined}
+        >
+          {text}
+        </Text>
+      )}
     </g>
   );
 }

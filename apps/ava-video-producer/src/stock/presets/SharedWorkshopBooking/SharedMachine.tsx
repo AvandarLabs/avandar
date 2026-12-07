@@ -1,6 +1,6 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SharedWorkshopCheckedLabel } from "./SharedWorkshopCheckedLabel";
 import type { Input } from "./SharedWorkshopBooking.schema";
 import type { ReactNode } from "react";
 
@@ -43,12 +43,10 @@ export function SharedMachine({ input, accent }: Readonly<Props>): ReactNode {
           fill="none"
         />
       )}
-      <g>
-        <SharedWorkshopCheckedLabel
-          slotId="machine.label"
-          text={input.machine.label}
-        />
-      </g>
+      <LabelSlots
+        fits={[{ slotId: "machine.label", fieldPath: ["machine", "label"] }]}
+        labels={[[input.machine.label, 48, 535, 280, 14, 3]]}
+      />
     </g>
   );
 }

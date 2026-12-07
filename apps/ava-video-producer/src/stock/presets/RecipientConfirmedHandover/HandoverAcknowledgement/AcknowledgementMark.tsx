@@ -1,6 +1,6 @@
+import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HandoverCheckedLabel } from "../HandoverCheckedLabel";
 import { type Props as HandoverAcknowledgementSharedProps } from "./HandoverAcknowledgementShared.types";
 import type { ReactNode } from "react";
 
@@ -10,11 +10,24 @@ type Props = Omit<HandoverAcknowledgementSharedProps, "frame">;
 export function AcknowledgementMark({
   input,
   accent,
+  container,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   if (input.acknowledgementMark === "initials") {
-    return <HandoverCheckedLabel slotId="initialsText" />;
+    return (
+      <FitText
+        fit={{ slotId: "initialsText", fieldPath: ["initialsText"], container }}
+        text={input.initialsText}
+        x={860}
+        y={552}
+        width={60}
+        fontSize={14}
+        maxLines={1}
+        normalizeWhitespace
+        breakLongWords
+      />
+    );
   }
   return (
     <SketchedShape

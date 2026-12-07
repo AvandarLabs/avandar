@@ -32,23 +32,23 @@ export function ServiceEntrance({
     ? motion.ramp(frame, 44, motion.scale(32), motion.travel.easing)
     : 0;
   const threshold = input.accessChange === "clear-entrance" ? 356 : 326;
-  const rampEnd = Motion.mix({ t: change, from: 246, to: 356 });
   const barrier =
     input.accessChange === "unfold-ramp"
-      ? `M${x - 42} 326 L${x - 42 - 58 * change} ${rampEnd}`
+      ? `M${x - 42} 326 L${x - 42 - 58 * change} ${Motion.mix({ t: change, from: 246, to: 356 })}`
       : `M${x - 30 + change * 94} 356 h60 v-38 h-60 Z`;
-  const frameProps = { service, accent, tokens, scales, x, selected };
   return (
     <g>
-      <ServiceEntranceLabel index={index} />
-      <ServiceDoorFrame {...frameProps} change={change} threshold={threshold} />
+      <ServiceEntranceLabel {...{ service, input, x, index }} />
+      <ServiceDoorFrame
+        {...{ service, accent, tokens, scales, x, selected, change }}
+        threshold={threshold}
+      />
       <ServiceThresholdBarrier
-        {...frameProps}
-        input={input}
+        {...{ service, input, accent, tokens, scales, x, selected }}
         barrier={barrier}
       />
-      <ServiceEntranceSymbol service={service} x={x} tokens={tokens} />
-      <ServiceChoiceLabel input={input} frame={frame} selected={selected} />
+      <ServiceEntranceSymbol {...{ service, x, tokens }} />
+      <ServiceChoiceLabel {...{ input, frame, x, selected }} />
     </g>
   );
 }

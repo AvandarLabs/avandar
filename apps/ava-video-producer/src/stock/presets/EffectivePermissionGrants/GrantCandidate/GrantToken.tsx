@@ -1,4 +1,4 @@
-import { PermissionCheckedSlot } from "../PermissionCheckedSlot";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
@@ -28,7 +28,15 @@ export function GrantToken({
         r={11}
         fill={color}
       />
-      <PermissionCheckedSlot slotId={`grants.${index}.label`} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `grants.${index}.label`,
+            fieldPath: ["grants", index, "label"],
+          },
+        ]}
+        labels={[[grant.label, x - 40, 486, 80, 12, 5]]}
+      />
     </>
   );
 }

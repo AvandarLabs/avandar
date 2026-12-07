@@ -1,10 +1,13 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheRequestCards } from "./CacheRequestCards";
 import { CacheRequestRoutes } from "./CacheRequestRoutes/CacheRequestRoutes";
-import { CacheSetNotation } from "./CacheSetNotation";
 import { MissingCacheColumns } from "./MissingCacheColumns";
 import type { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
+
+const SET_NOTATIONS = ["R₁ ⊆ C", "R₂ ∖ C", "C ∪ R₂"] as const;
 
 type Props = {
   input: Input;
@@ -21,6 +24,7 @@ export function CacheRequests({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { text } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
       <CacheRequestCards input={input} frame={frame} accent={accent} />
@@ -34,7 +38,26 @@ export function CacheRequests({
         <MissingCacheColumns input={input} missingIds={scene.missingIds} />
       ) : undefined}
       {input.showSetNotation ? (
-        <CacheSetNotation frame={frame} accent={accent} />
+        <MeasuredSvgText
+          role="label"
+          fit={{
+            slotId: "requests.setNotation",
+            fieldPath: ["requests"],
+            envelopeTexts: SET_NOTATIONS,
+          }}
+        >
+          <text
+            data-set-notation="true"
+            x={60}
+            y={32}
+            fill={accent}
+            fontSize={text.graphic.label.fontSize}
+            fontFamily={text.graphic.label.fontFamily}
+            fontWeight={text.graphic.label.fontWeight}
+          >
+            {SET_NOTATIONS[frame < 61 ? 0 : frame < 106 ? 1 : 2]}
+          </text>
+        </MeasuredSvgText>
       ) : undefined}
     </g>
   );

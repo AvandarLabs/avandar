@@ -15,8 +15,8 @@ type DeskResult = {
 type Desk = Input["learners"][number] & DeskResult;
 
 type Props = {
-  desk: Desk;
   learnerIndex: number;
+  desk: Desk;
   transition: number;
   accent: string;
   input: Input;

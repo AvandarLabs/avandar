@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getResidentBudgetBallotsTextSlots } from "./getResidentBudgetBallotsTextSlots/getResidentBudgetBallotsTextSlots";
 import { controls } from "./ResidentBudgetBallots.controls";
 import { DEFAULT_INPUT, fixtures } from "./ResidentBudgetBallots.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./ResidentBudgetBallots.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const residentBudgetBallotsContract = {
+export const residentBudgetBallotsContract: StockContract<Input> = {
   id: "resident-budget-ballots",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const residentBudgetBallotsContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getResidentBudgetBallotsTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

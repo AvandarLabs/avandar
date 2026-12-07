@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getTravelTimeNetworkFrontierTextSlots } from "./getTravelTimeNetworkFrontierTextSlots/getTravelTimeNetworkFrontierTextSlots";
 import { controls } from "./TravelTimeNetworkFrontier.controls";
 import { DEFAULT_INPUT, fixtures } from "./TravelTimeNetworkFrontier.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./TravelTimeNetworkFrontier.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
-export const travelTimeNetworkFrontierContract = {
+export const travelTimeNetworkFrontierContract: StockContract<Input> = {
   id: "travel-time-network-frontier",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,11 +25,8 @@ export const travelTimeNetworkFrontierContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getTravelTimeNetworkFrontierTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};

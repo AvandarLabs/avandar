@@ -1,18 +1,36 @@
-import { ObservationCheckedLabel } from "../ObservationCheckedLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotIds: readonly string[];
+  labels: ReadonlyArray<{
+    text: string;
+    x: number;
+    y: number;
+    width: number;
+    maxLines: number;
+    fit: TextFitHint;
+  }>;
 };
 
-/** Renders the checked caption labels with authored geometry. */
+/** Renders the text label with authored geometry. */
 export function ObservationCaptionSlots({
-  slotIds,
+  labels,
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {slotIds.map((slotId) => {
-        return <ObservationCheckedLabel key={slotId} slotId={slotId} />;
+      {labels.map(({ text, x, y, width, maxLines, fit }) => {
+        return (
+          <FitText
+            key={`${x}:${y}`}
+            fit={fit}
+            {...{ text, x, y, width }}
+            fontSize={12}
+            maxLines={maxLines}
+            breakLongWords
+            normalizeWhitespace
+          />
+        );
       })}
     </>
   );

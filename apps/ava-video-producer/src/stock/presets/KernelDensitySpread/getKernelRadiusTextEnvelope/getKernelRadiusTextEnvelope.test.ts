@@ -1,39 +1,50 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
 import { getTextRunFromText } from "../../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getChartSource } from "../../../__tests__/chartSlots.fixtures";
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getKernelDensitySpreadTextSlots } from "../getKernelDensitySpreadTextSlots";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DEFAULT_INPUT } from "../KernelDensitySpread.fixtures";
 import {
   getKernelRadiusTextFromRadius,
   getKernelRadiusTextsFromRange,
 } from "./getKernelRadiusTextEnvelope";
 import type { EasingValue } from "../../../../videoTheme/videoTheme.types";
+import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 
 function _radius(easing?: EasingValue) {
-  const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const effective = easing
-    ? {
-        ...theme,
+  const source = getChartSource();
+  const patch = {
+    other: {
+      video: {
         semantic: {
-          ...theme.semantic,
           motion: {
-            ...theme.semantic.motion,
             easingProfile: "authored" as const,
-            travel: { ...theme.semantic.motion.travel, easing },
+            travel: { easing },
           },
         },
+      },
+    },
+  };
+  const slots: TextSlot[] = [];
+  getRenderedTextFitReport({
+    request: {
+      preset: "kernel-density-spread",
+      schemaVersion: 1,
+      input: DEFAULT_INPUT,
+    },
+    outerSource: easing ? { ...source, scope: { patches: [patch] } } : source,
+    frames: [179],
+    onSlot: (slot) => {
+      if (slot.slotId === "radii") {
+        slots.push(slot);
       }
-    : theme;
-  return getKernelDensitySpreadTextSlots({
-    input: DEFAULT_INPUT,
-    theme: effective,
-    canvas: { width: 960, height: 600 },
-  }).find(propEq("slotId", "radii"))!;
+    },
+  });
+  const radius = slots[0];
+  assert.ok(radius, "the painted radius produces a text fit slot");
+  return radius;
 }
 
 test("precision-three domain contains every exhaustive bounded reference output and decimal carry", () => {

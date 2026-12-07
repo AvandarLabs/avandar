@@ -1,8 +1,8 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DialogueCheckedLabel } from "./DialogueCheckedLabel";
 import { DialogueGestures } from "./DialogueGestures";
+import { PeopleLabels } from "./PeopleLabels";
 import type { Input } from "./InterpretedCaseDialogue.schema";
 import type { ReactNode } from "react";
 
@@ -42,11 +42,7 @@ export function DialoguePeople({
         color={tokens.color.accentAlt}
       />
       <DialogueGestures frame={frame} accent={accent} />{" "}
-      <g>
-        <DialogueCheckedLabel slotId="people.participant" />
-        <DialogueCheckedLabel slotId="people.worker" />
-        <DialogueCheckedLabel slotId="people.interpreter" />
-      </g>
+      <PeopleLabels input={input} />
     </g>
   );
 }

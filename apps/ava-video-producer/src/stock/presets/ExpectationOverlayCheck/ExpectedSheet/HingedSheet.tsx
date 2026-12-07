@@ -1,6 +1,6 @@
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ExpectationGeometry } from "../ExpectationGeometry";
+import { ExpectedSheetShared } from "./ExpectedSheetShared";
 import type { ReactNode } from "react";
 
 type Props = { isHinge: boolean; scale: number; accent: string };
@@ -17,9 +17,9 @@ export function HingedSheet({
   return (
     <g data-hinge={isHinge} transform={`matrix(1 0 0 ${scale} 0 0)`}>
       <StockRect
-        width={ExpectationGeometry.sheet.width}
-        height={ExpectationGeometry.sheet.height}
-        rx={scales.corner(ExpectationGeometry.sheet.corner)}
+        width={ExpectedSheetShared.WIDTH}
+        height={ExpectedSheetShared.HEIGHT}
+        rx={scales.corner(ExpectedSheetShared.SHEET_CORNER)}
         fill={accent}
         fillOpacity={scales.wash(atomic.opacity["6"])}
         stroke={accent}

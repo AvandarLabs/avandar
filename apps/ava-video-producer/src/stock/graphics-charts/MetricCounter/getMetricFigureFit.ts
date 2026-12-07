@@ -65,6 +65,14 @@ function _getFigureHint(theme: ResolvedVideoTheme): TextFitHint {
     fieldPath: ["value"],
     width: 624,
     classicReference: { fontId: "arial", fontSize: 103 },
+    container: {
+      left: METRIC_PANEL.x,
+      top: METRIC_PANEL.y,
+      width: METRIC_PANEL.width,
+      height: METRIC_PANEL.height,
+      radius: theme.components.Panel.radius * theme.semantic.corner.scale,
+      stroke: inset,
+    },
     bounds: {
       x: METRIC_PANEL.x + inset,
       y: METRIC_PANEL.y + inset,

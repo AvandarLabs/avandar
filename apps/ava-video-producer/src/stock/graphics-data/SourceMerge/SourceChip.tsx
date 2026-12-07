@@ -1,57 +1,87 @@
-import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type {
-  StockTextRectangle,
-  SingleLineTextSlot,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { MergeText } from "./MergeText";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
-import type { ReactNode } from "react";
+import type { TextFitHint } from "../../textFit/textFit.types";
+import type { ComponentProps, ReactNode } from "react";
 
 type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
-  chip: StockTextRectangle;
+  index: number;
+  frame: number;
+  at: number;
+  x: number;
+  y: number;
   color: string;
-  textSlot: SingleLineTextSlot;
 }>;
-/** The source's kind badge inside its row panel. */
-export function SourceChip({
-  source,
-  chip,
+type ChipDrawing = { rect: ComponentProps<typeof StockRect>; fit: TextFitHint };
+
+function useSourceChipDrawing({
+  x,
+  y,
+  index,
   color,
-  textSlot,
-}: Props): ReactNode {
+}: Pick<Props, "x" | "y" | "index" | "color">): ChipDrawing {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
   });
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const rect = {
+    x: x + 17,
+    y: y + 20,
+    width: 46,
+    height: 46,
+    rx: shapes.corner(style.chipRadius),
+    fill: color,
+    fillOpacity: shapes.wash(style.chipFillAlpha),
+    stroke: color,
+    strokeOpacity: style.chipStrokeAlpha,
+    strokeWidth: shapes.stroke(style.chipStrokeWidth),
+  };
+  const fit: TextFitHint = {
+    slotId: `sources.${index}.kind`,
+    fieldPath: ["sources", index, "kind"],
+    classicReference: { fontId: "courier", fontSize: 13, width: 40 },
+    container: {
+      left: rect.x,
+      top: rect.y,
+      width: 46,
+      height: 46,
+      radius: rect.rx,
+      stroke: rect.strokeOpacity > 0 ? rect.strokeWidth / 2 : 0,
+    },
+    unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
+  };
+  return { rect, fit };
+}
+/** The source's kind badge inside its row panel. */
+export function SourceChip({
+  source,
+  index,
+  x,
+  y,
+  color,
+  frame,
+  at,
+}: Props): ReactNode {
+  const { fit, rect } = useSourceChipDrawing({ x, y, index, color });
   return (
     <>
-      <StockRect
-        x={chip.x}
-        y={chip.y}
-        width={chip.width}
-        height={chip.height}
-        rx={shapes.corner(style.chipRadius)}
-        fill={color}
-        fillOpacity={shapes.wash(style.chipFillAlpha)}
-        stroke={color}
-        strokeOpacity={style.chipStrokeAlpha}
-        strokeWidth={shapes.stroke(style.chipStrokeWidth)}
-      />
-      <Text
+      <StockRect {...rect} />
+      <MergeText
+        {...{ frame, index, at }}
         role="pill"
-        x={textSlot.x}
-        y={textSlot.y}
+        x={x + 40}
+        y={y + 49}
         fill={color}
         anchor="middle"
-        fit={getFitFromSlot(textSlot)}
+        fit={fit}
       >
         {source.kind}
-      </Text>
+      </MergeText>
     </>
   );
 }

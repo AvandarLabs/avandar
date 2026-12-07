@@ -19,13 +19,11 @@ export function CacheRequestCards({
     <g>
       {input.requests.map((request, index) => {
         return (
+          // The schema gives these two fixed request slots no record IDs.
+          // react-doctor-disable-next-line no-array-index-as-key
           <CacheRequestCard
-            // react-doctor-disable-next-line no-array-index-as-key
             key={index}
-            request={request}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ request, index, frame, accent }}
           />
         );
       })}

@@ -1,5 +1,4 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ServiceSlot } from "./ServiceSlot";
 import type { Input } from "../QueueRelief.schema";
@@ -13,33 +12,41 @@ type Props = {
 };
 
 /** A named closed outline expands to full usable service capacity. */
-export function QueueServiceBay({
-  slot,
-  index,
-  expansion,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const label = useStockWrappedTextSlot(`serviceSlots.${index}.label`);
+export function QueueServiceBay(props: Readonly<Props>): ReactNode {
+  const { slot, index, expansion, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const top = 154 + index * 100;
+  // The caption stays fixed as the outline widens, so use the settled bay.
+  const container = {
+    left: 344,
+    top,
+    width: 272,
+    height: 90,
+    radius: scales.corner(6),
+    stroke: 0.5,
+  };
   return (
     <g>
       <ServiceSlot
         slot={slot}
-        index={index}
+        container={container}
         expansion={expansion}
         accent={accent}
         tokens={tokens}
-        scales={scales}
       />
       <FitText
-        slotContext={label}
+        fit={{
+          slotId: `serviceSlots.${index}.label`,
+          fieldPath: ["serviceSlots", index, "label"],
+          container,
+        }}
         text={slot.label}
-        x={label.x}
-        y={label.y}
-        width={label.width}
+        x={container.left + 12}
+        y={container.top + 20}
+        width={container.width - 24}
         fontSize={14}
-        maxLines={label.maxLines}
+        maxLines={2}
         breakLongWords
         normalizeWhitespace
       />

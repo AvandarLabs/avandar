@@ -1,6 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PublicCellSymbol } from "./PublicCellSymbol";
 import type { makePublicCellsFromInput } from "./makePublicCellsFromInput";
@@ -20,9 +19,17 @@ export function PublicReleaseTile({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const labelSlot = useStockWrappedTextSlot(`cells.${cell.index}.public.label`);
   const x = 550 + (cell.index % 2) * 190;
   const y = 170 + Math.floor(cell.index / 2) * 100;
+  const { index } = cell;
+  const container = {
+    left: x,
+    top: y,
+    width: 170,
+    height: 88,
+    radius: scales.corner(tokens.corner.cell),
+    stroke: 0.5,
+  };
   return (
     <g data-public-state={cell.status}>
       <StockRect
@@ -36,8 +43,14 @@ export function PublicReleaseTile({
         stroke={cell.status === "released" ? accent : tokens.color.line}
       />
       <LabelSlots
+        fits={[
+          {
+            slotId: `cells.${index}.public.label`,
+            fieldPath: ["cells", index, "label"],
+            container,
+          },
+        ]}
         labels={[[cell.label, x + 12, y + 20, 146, 12, 3]]}
-        slotContexts={[labelSlot]}
       />
       <PublicCellSymbol status={cell.status} labels={labels} x={x} y={y} />
     </g>

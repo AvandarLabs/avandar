@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getPublicationSnapshotSliceTextSlots } from "./getPublicationSnapshotSliceTextSlots/getPublicationSnapshotSliceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PublicationSnapshotSlice.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./PublicationSnapshotSlice.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
-export const publicationSnapshotSliceContract = {
+export const publicationSnapshotSliceContract: StockContract<Input> = {
   id: "publication-snapshot-slice",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const publicationSnapshotSliceContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getPublicationSnapshotSliceTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

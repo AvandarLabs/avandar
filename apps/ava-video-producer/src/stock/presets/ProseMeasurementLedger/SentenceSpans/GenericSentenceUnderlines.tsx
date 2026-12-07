@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import {
   SENTENCE_UNDERLINE_OFFSET_Y,
   type ProseFragmentSpan,
-} from "../ProseLedgerTextGeometry";
+} from "../sentenceLayout";
 import { SENTENCE_SPAN_PATTERNS } from "./SentenceSpanPatterns";
 import type { SentenceGlyph } from "../getSentenceGlyphsFromInput";
 import type { ReactNode } from "react";

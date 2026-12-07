@@ -41,7 +41,7 @@ export type TextFitHint = {
   width?: number;
   /** Ink and advance must stay inside this rectangle. */
   bounds?: StockTextRectangle;
-  /** Alternative to `bounds`: derive the rectangle from an enclosing box. */
+  /** Enclosing box. Single-line slots may also intersect it with `bounds`. */
   container?: TextFitContainer;
   /** Legal animation witnesses, for example every counter state. */
   envelopeTexts?: readonly string[];
@@ -54,6 +54,8 @@ export type TextFitHint = {
     | SingleLineTextSlot["classicValidation"]
     | TextFitWidthOnlyValidation;
   unsupportedGeometry?: TextSlot["unsupportedGeometry"];
+  /** Specific theme field responsible for unsupported geometry. */
+  unsupportedGeometryField?: TextSlot["unsupportedGeometryField"];
   /** A parent primitive already reported this line under its own slot. */
   skip?: boolean;
 };

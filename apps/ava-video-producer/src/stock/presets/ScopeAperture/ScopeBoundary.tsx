@@ -1,19 +1,15 @@
-import { Motion } from "../../../motion";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FocusedQuestion } from "./FocusedQuestion";
 import { OutsideCaption } from "./OutsideCaption";
 import { ScopeHeading } from "./ScopeHeading";
-import type { Props } from "./ScopeAperture";
+import type { TextFitContainer } from "../../textFit/textFit.types";
+import type { Props as ApertureProps } from "./ScopeAperture";
 import type { ReactNode } from "react";
 
-type GetScopeBoundaryBoundsOptions = { contraction: number };
-
-type GetScopeBoundaryBoundsResult = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+type Props = Pick<ApertureProps, "frame" | "accent" | "input"> & {
+  aperture: TextFitContainer;
+  settledAperture: TextFitContainer;
 };
 
 /**
@@ -22,59 +18,28 @@ type GetScopeBoundaryBoundsResult = {
  */
 const DRAW_ON_LENGTH = 1;
 
-/** Samples the authored scope boundary drawing bounds. */
-function _getScopeBoundaryBounds(
-  contraction: Readonly<Readonly<GetScopeBoundaryBoundsOptions>["contraction"]>,
-): GetScopeBoundaryBoundsResult {
-  return {
-    x: Motion.mix({
-      t: contraction,
-      from: 60,
-      to: 240,
-    }),
-    y: Motion.mix({
-      t: contraction,
-      from: 140,
-      to: 150,
-    }),
-    width: Motion.mix({
-      t: contraction,
-      from: 840,
-      to: 480,
-    }),
-    height: Motion.mix({
-      t: contraction,
-      from: 380,
-      to: 360,
-    }),
-  };
-}
-
 /** The full-field frame contracts around one explicitly authored question. */
 export function ScopeBoundary({
   frame,
   accent,
   input,
+  aperture,
+  settledAperture,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const contraction = motion.ramp(
-    frame,
-    36,
-    motion.scale(72),
-    motion.travel.easing,
-  );
   return (
     <g>
-      <ScopeHeading frame={frame} input={input} accent={accent} id="heading" />
+      <ScopeHeading {...{ frame, input, accent, id: "heading" }} />
       <StockRect
         data-aperture="true"
-        {..._getScopeBoundaryBounds(contraction)}
-        rx={scales.corner(tokens.corner.cell)}
+        x={aperture.left}
+        y={aperture.top}
+        width={aperture.width}
+        height={aperture.height}
+        rx={aperture.radius}
         fill="none"
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={aperture.stroke * 2}
         pathLength={DRAW_ON_LENGTH}
         strokeDasharray={DRAW_ON_LENGTH}
         strokeDashoffset={
@@ -82,17 +47,10 @@ export function ScopeBoundary({
         }
       />
       <FocusedQuestion
-        frame={frame}
-        input={input}
-        accent={accent}
-        id="question"
+        {...{ frame, input, accent, id: "question" }}
+        aperture={settledAperture}
       />
-      <OutsideCaption
-        frame={frame}
-        input={input}
-        accent={accent}
-        id="outside"
-      />
+      <OutsideCaption {...{ frame, input, accent, id: "outside" }} />
     </g>
   );
 }

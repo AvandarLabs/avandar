@@ -1,5 +1,5 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { CoverCheckedLabel } from "../CoverCheckedLabel";
+import { SceneText } from "../SceneText";
 import { TeachingHand } from "./TeachingHand";
 import { useCoverStaffPresentation } from "./useCoverStaffPresentation";
 import type { Input } from "../TeacherLearningCover.schema.ts";
@@ -21,9 +21,11 @@ export function CoverStaff(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      <CoverCheckedLabel
-        slotId={`staff.${props.role}.label`}
-        x={props.role === "teacher" ? props.x : undefined}
+      <SceneText
+        text={props.person.label}
+        fieldPath={["staff", props.role, "label"]}
+        anchor="middle"
+        slot={[props.role === "cover" ? 175 : props.x, 150, 170, 14, 3]}
       />
       <g
         data-staff-role={props.role}

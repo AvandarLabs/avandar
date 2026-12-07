@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getParcelSetbackInsetTextSlots } from "./getParcelSetbackInsetTextSlots/getParcelSetbackInsetTextSlots";
 import { controls } from "./ParcelSetbackInset.controls";
 import { defaultInput, fixtures } from "./ParcelSetbackInset.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./ParcelSetbackInset.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
-export const parcelSetbackInsetContract = {
+export const parcelSetbackInsetContract: StockContract<Input> = {
   id: "parcel-setback-inset",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,8 +28,5 @@ export const parcelSetbackInsetContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getParcelSetbackInsetTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};

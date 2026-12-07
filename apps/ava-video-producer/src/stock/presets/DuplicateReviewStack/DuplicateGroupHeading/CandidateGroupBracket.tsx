@@ -1,8 +1,6 @@
 import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
-import { translateWrappedDuplicateSlot } from "../DuplicateReviewTextGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../DuplicateReviewStack.schema";
 import type { ReactNode } from "react";
@@ -11,7 +9,6 @@ type ParentProps = {
   frame: number;
   input: Input;
   group: Input["groups"][number];
-  groupIndex: number;
   x: number;
   y: number;
   isPair: boolean;
@@ -20,8 +17,8 @@ type ParentProps = {
 };
 
 type Props = {
+  groupIndex: number;
   group: Readonly<ParentProps>["group"];
-  groupIndex: Readonly<ParentProps>["groupIndex"];
   x: Readonly<ParentProps>["x"];
   y: Readonly<ParentProps>["y"];
   isPair: Readonly<ParentProps>["isPair"];
@@ -31,11 +28,6 @@ type Props = {
 
 /** Renders the candidate group bracket in authored paint order. */
 export function CandidateGroupBracket(options: Readonly<Props>): ReactNode {
-  const labelSlot = translateWrappedDuplicateSlot(
-    useStockWrappedTextSlot(`groups.${options.groupIndex}.label`),
-    options.x,
-    options.y - 50,
-  );
   return (
     <>
       <SketchedShape
@@ -52,7 +44,10 @@ export function CandidateGroupBracket(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.line}
       />
       <FitText
-        slotContext={labelSlot}
+        fit={{
+          slotId: `groups.${options.groupIndex}.label`,
+          fieldPath: ["groups", options.groupIndex, "label"],
+        }}
         text={options.group.label}
         x={options.x}
         y={options.y - 50}

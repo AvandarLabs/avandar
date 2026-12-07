@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getReturningLearnerWorktableTextSlots } from "./getReturningLearnerWorktableTextSlots/getReturningLearnerWorktableTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ReturningLearnerWorktable.fixtures";
 import {
   METADATA,
@@ -15,7 +13,7 @@ import {
 } from "./ReturningLearnerWorktable.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const returningLearnerWorktableContract = {
+export const returningLearnerWorktableContract: StockContract<Input> = {
   id: "returning-learner-worktable",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,10 +26,7 @@ export const returningLearnerWorktableContract = {
   fixtures,
   metadata: METADATA,
   controls,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getReturningLearnerWorktableTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

@@ -20,7 +20,7 @@ export function DraftEntitySlip({
       key={entity.id}
       item={entity}
       index={index}
-      slotPrefix={`draft.entities.${index}`}
+      fieldPath={["draft", "entities", index]}
       {...scene}
       x={input.modelLayout === "horizontal" ? 60 + index * 610 : 60}
       y={input.modelLayout === "horizontal" ? 285 : 275 + index * 120}

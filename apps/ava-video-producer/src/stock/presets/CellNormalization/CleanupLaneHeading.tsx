@@ -1,10 +1,9 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
   text: string;
   labelRole: "original" | "result" | "change";
   placement: "primary" | "retained" | "edit";
@@ -14,10 +13,35 @@ type Props = {
   color?: string;
   /** A smaller sublabel inside a row, rather than a lane heading. */
   isSublabel?: boolean;
+  fit?: TextFitHint;
 };
+
+function _getLaneFit(
+  {
+    fit,
+    labelRole,
+    placement,
+  }: Readonly<Pick<Props, "fit" | "labelRole" | "placement">>,
+  hasRoughBox: boolean,
+): TextFitHint {
+  return fit
+    ? {
+        ...fit,
+        unsupportedGeometry: hasRoughBox
+          ? "rough-box"
+          : fit.unsupportedGeometry,
+      }
+    : {
+        slotId:
+          placement === "primary"
+            ? `headings.primary.${labelRole}`
+            : "headings.comparison",
+        fieldPath: ["columnLabels", labelRole],
+      };
+}
+
 /** A supplied label stays attached to the value lane it actually describes. */
 export function CleanupLaneHeading({
-  slotId,
   text,
   labelRole,
   placement,
@@ -26,9 +50,9 @@ export function CleanupLaneHeading({
   opacity = 1,
   color,
   isSublabel = false,
+  fit,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = useStockWrappedTextSlot(slotId);
   return (
     <g
       data-cleanup-label={labelRole}
@@ -36,8 +60,11 @@ export function CleanupLaneHeading({
       opacity={opacity}
     >
       <FitText
-        slotContext={slot}
         text={text}
+        fit={_getLaneFit(
+          { fit, labelRole, placement },
+          Boolean(tokens.sketch.box.roughness),
+        )}
         x={x}
         y={y}
         width={352}

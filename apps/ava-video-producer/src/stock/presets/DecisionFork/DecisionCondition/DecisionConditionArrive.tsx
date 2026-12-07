@@ -30,14 +30,11 @@ type Props = {
 /** Renders the decision condition arrive in authored paint order. */
 export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
   const box = { x: options.x - 96, y: 302, width: 192, height: 72 };
-  const inset = options.scales.stroke(options.style.conditionStrokeWidth) / 2;
+  const strokeWidth = options.scales.stroke(options.style.conditionStrokeWidth);
+  const radius = options.scales.corner(options.style.conditionRadius);
   return (
     <Arrive frame={options.frame} at={20} index={options.index}>
-      <StockRect
-        {...box}
-        rx={options.scales.corner(options.style.conditionRadius)}
-        fill={options.color.ground}
-      />
+      <StockRect {...box} rx={radius} fill={options.color.ground} />
       <ForkLabel
         text={options.branch.condition}
         x={options.x}
@@ -45,21 +42,25 @@ export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
         fit={{
           slotId: `branches.${options.index}.condition`,
           fieldPath: ["branches", options.index, "condition"],
-          bounds: {
-            x: box.x + inset,
-            y: box.y + inset,
-            width: box.width - 2 * inset,
-            height: box.height - 2 * inset,
+          // Classic conditions skip card geometry checks and retain wrapping.
+          classicValidation: { policy: "unbounded", allowParagraphs: true },
+          container: {
+            left: box.x,
+            top: box.y,
+            width: box.width,
+            height: box.height,
+            radius,
+            stroke: strokeWidth / 2,
           },
         }}
       />
       <StockRect
         {...box}
-        rx={options.scales.corner(options.style.conditionRadius)}
+        rx={radius}
         fill="none"
         stroke={options.accent}
         strokeOpacity={options.selected}
-        strokeWidth={options.scales.stroke(options.style.conditionStrokeWidth)}
+        strokeWidth={strokeWidth}
       />
     </Arrive>
   );

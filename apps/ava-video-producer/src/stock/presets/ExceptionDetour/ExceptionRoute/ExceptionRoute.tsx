@@ -51,8 +51,8 @@ export function ExceptionRoute({
           }
         />
       </g>
-      <ExceptionCondition />
-      <ExceptionOutcome targetY={targetY} accent={accent} />
+      <ExceptionCondition {...{ input, targetY }} />
+      <ExceptionOutcome {...{ input, targetY, accent }} />
       <ResolvedBracket frame={frame} targetY={targetY} />
     </g>
   );

@@ -7,7 +7,6 @@ import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
 const MARK_FRAMES = 2;
-
 type Props = {
   input: Input;
   frame: number;
@@ -16,13 +15,17 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   group: (readonly PickerValueGroup[])[number];
-  groupIndex: number;
 };
-
 /** Keeps frequency marks inside their keyed counting bay. */
 export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent, tokens, scales, motion, group, groupIndex } =
-    props;
+  const { input, frame, accent, tokens, scales, motion, group } = props;
+  const radius = scales.corner(tokens.corner.chip);
+  const opacity = Motion.ramp({
+    frame,
+    at: 90,
+    dur: motion.scale(MARK_FRAMES),
+    easing: motion.reveal.easing,
+  });
   return (
     <g key={String(group.value)} data-mode-group={String(group.value)}>
       <StockRect
@@ -31,16 +34,13 @@ export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
         y={group.y}
         width={174}
         height={group.height}
-        rx={scales.corner(tokens.corner.chip)}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
       <PickerModeGroupsLabels
-        frame={frame}
-        motion={motion}
-        group={group}
-        groupIndex={groupIndex}
-        input={input}
+        {...{ frame, motion, group, input }}
+        radius={radius}
       />
       {Array.from({ length: group.count }, (_, index) => {
         return (
@@ -55,9 +55,7 @@ export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
               y={group.y + (group.value === null ? 90 : 50) +
                 index * (group.value === null ? 20 : 36)}
               width={12} height={8} fill={accent}
-              opacity={Motion.ramp({ frame, at: 90,
-                dur: motion.scale(MARK_FRAMES), easing: motion.reveal.easing,
-              })}
+              opacity={opacity}
             />
         );
       })}

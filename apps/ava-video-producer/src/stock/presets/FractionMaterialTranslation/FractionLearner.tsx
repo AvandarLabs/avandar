@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FractionCheckedLabel } from "./FractionCheckedLabel";
+import { SceneText } from "./SceneText";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FractionMaterialTranslation.schema";
 import type { ReactNode } from "react";
@@ -15,9 +15,9 @@ type GetMaterialContactArguments = {
 };
 
 type Props = {
+  index: number;
   input: Input;
   representation: Input["representations"][number];
-  index: number;
   initialX: number;
   frame: number;
   accent: string;
@@ -76,7 +76,12 @@ export function FractionLearner({
   const learnerX = initialX - 60;
   return (
     <>
-      <FractionCheckedLabel slotId={`representations.${index}.learnerLabel`} />
+      <SceneText
+        text={representation.learnerLabel}
+        fieldPath={["representations", index, "learnerLabel"]}
+        anchor="middle"
+        slot={[initialX, 162, 230, 14, 2]}
+      />
       <g data-fraction-learner={representation.id}>
         <PersonGlyph x={learnerX} y={270} size={64} color={accent} />
         <SketchedShape

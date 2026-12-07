@@ -1,4 +1,4 @@
-import { ReportBoundLabel } from "../ReportBoundLabel";
+import { FitText } from "../../../primitives/FitText/FitText";
 import { ReportHeaderPaper } from "../ReportHeaderPaper";
 import { useReportHeaderPresentation } from "./useReportHeaderPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
@@ -25,12 +25,11 @@ export function ReportHeader(props: Readonly<Props>): ReactNode {
       />
       {presentation.labels.map((label) => {
         return (
-          <ReportBoundLabel
-            key={label.slotId}
-            slotId={label.slotId}
-            x={label.x}
-            fontSize={label.fontSize}
-            color={label.color}
+          <FitText
+            key={`${label.y}:${label.anchor ?? "start"}`}
+            {...label}
+            breakLongWords
+            normalizeWhitespace
           />
         );
       })}

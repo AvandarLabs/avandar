@@ -84,6 +84,31 @@ export function withContainer<Slot extends TextSlot>({
   };
 }
 
+/** Intersects the rounded enclosure with the budget and keeps slot width. */
+export function withEnclosingBounds<Slot extends TextSlot>({
+  slot,
+  container,
+}: Readonly<ContainerOptions<Slot>>): Slot {
+  const enclosure = _getBoundsFromContainer({ slot, container });
+  const bounds = slot.availableBounds;
+  if (!bounds) {
+    return { ...slot, availableBounds: enclosure };
+  }
+  const x = Math.max(bounds.x, enclosure.x);
+  const y = Math.max(bounds.y, enclosure.y);
+  return {
+    ...slot,
+    availableBounds: {
+      x,
+      y,
+      width:
+        Math.min(bounds.x + bounds.width, enclosure.x + enclosure.width) - x,
+      height:
+        Math.min(bounds.y + bounds.height, enclosure.y + enclosure.height) - y,
+    },
+  };
+}
+
 /** Builds the single-line slot a `Text` draws, from its props and hint. */
 export function getSingleLineSlotFromHint({
   hint,
@@ -107,10 +132,13 @@ export function getSingleLineSlotFromHint({
     availableBounds: hint?.bounds,
     envelopeTexts: hint?.envelopeTexts,
     unsupportedGeometry: hint?.unsupportedGeometry,
+    unsupportedGeometryField: hint?.unsupportedGeometryField,
   };
-  return hint?.container
-    ? withContainer({ slot, container: hint.container })
-    : slot;
+  if (!hint?.container) {
+    return slot;
+  }
+  const enclosed = { slot, container: hint.container };
+  return hint.bounds ? withEnclosingBounds(enclosed) : withContainer(enclosed);
 }
 
 /** Builds the wrapped slot a `FitText` draws, from its props and hint. */
@@ -139,6 +167,7 @@ export function getWrappedSlotFromHint({
     breakLongWords,
     availableBounds: hint?.bounds,
     unsupportedGeometry: hint?.unsupportedGeometry,
+    unsupportedGeometryField: hint?.unsupportedGeometryField,
   };
   return hint?.container
     ? withContainer({ slot, container: hint.container })

@@ -1,7 +1,4 @@
-import { useContext } from "react";
 import { FitText } from "../../primitives/FitText/FitText";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { getCheckedCacheWrappedSlot } from "./CacheReuseTextGeometry";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -12,16 +9,12 @@ export function CacheCaptions({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const slots = useContext(StockTextSlotsContext);
-  const phase = frame < 68 ? "miss" : frame < 102 ? "store" : "hit";
-  const caption = input.pathLabels[phase];
-  const requestSlot = getCheckedCacheWrappedSlot(slots, "request.label");
-  const pathSlot = input.showPathLabels
-    ? getCheckedCacheWrappedSlot(slots, `pathLabels.${phase}`)
-    : undefined;
+  const pathPhase = frame < 68 ? "miss" : frame < 102 ? "store" : "hit";
+  const caption = input.pathLabels[pathPhase];
   return (
     <g>
       <FitText
+        fit={{ slotId: "request.label", fieldPath: ["request", "label"] }}
         text={input.request.label}
         x={40}
         y={64}
@@ -30,10 +23,13 @@ export function CacheCaptions({
         maxLines={2}
         normalizeWhitespace
         breakLongWords
-        slotContext={requestSlot}
       />
       {input.showPathLabels ? (
         <FitText
+          fit={{
+            slotId: `pathLabels.${pathPhase}`,
+            fieldPath: ["pathLabels", pathPhase],
+          }}
           text={caption}
           x={40}
           y={390}
@@ -43,7 +39,6 @@ export function CacheCaptions({
           normalizeWhitespace
           breakLongWords
           color={accent}
-          slotContext={pathSlot}
         />
       ) : undefined}
     </g>

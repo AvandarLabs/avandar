@@ -37,7 +37,7 @@ export function MovingExceptionCase(options: Readonly<Props>): ReactNode {
         fill="none"
         opacity={options.motion.reveal(options.frame, RESOLVED_CUE)}
       />
-      <CaseLabel />
+      <CaseLabel text={options.input.caseLabel} />
     </g>
   );
 }

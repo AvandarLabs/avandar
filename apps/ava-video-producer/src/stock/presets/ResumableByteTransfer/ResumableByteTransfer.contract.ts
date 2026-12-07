@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getByteTransferTextSlots } from "./getByteTransferTextSlots";
 import { controls } from "./ResumableByteTransfer.controls";
 import { DEFAULT_INPUT, fixtures } from "./ResumableByteTransfer.fixtures";
 import { METADATA } from "./ResumableByteTransfer.metadata";
@@ -11,17 +9,14 @@ import {
 } from "./ResumableByteTransfer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const resumableByteTransferContract = {
+export const resumableByteTransferContract: StockContract<Input> = {
   id: "resumable-byte-transfer",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getByteTransferTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -45,4 +40,4 @@ export const resumableByteTransferContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

@@ -1,17 +1,12 @@
 import { prop } from "@avandar/utils";
-import { useContext } from "react";
 import { Motion } from "../../../motion";
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { OutboxLiteral } from "./OutboxLiteral";
+import { OutboxProposalCaption } from "./OutboxProposalCaption";
 import { OutboxProposalSheet } from "./OutboxProposalSheet";
+import { OutboxProposalWritePath } from "./OutboxProposalWritePath";
 import { OUTCOME_CUE, UNMOUNT_CUE } from "./outboxShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 
@@ -52,70 +47,93 @@ function _getProposalProgress({
     }),
   };
 }
-/** The leading graphemes of `value` written so far. */
-function _buildWrittenValue({
-  value,
-  writing,
-}: Readonly<{
-  value: string;
-  writing: number;
-}>): string {
-  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
-  return graphemes.slice(0, Math.ceil(writing * graphemes.length)).join("");
-}
-function _getJournalIdSlot(
-  slots: readonly TextSlot[] | undefined,
-  side: Props["side"],
-  showIdentifier: boolean,
-) {
-  if (!slots) {
-    throw new Error("Missing stock text slots provider");
-  }
-  return side === "journal" && showIdentifier
-    ? getStockRawTextSlot(slots, "proposal.journal.id")
-    : undefined;
-}
-/** Value-bearing provisional halves are written and withdrawn together. */
-export function OutboxProposal(props: Readonly<Props>): ReactNode {
-  const { input, frame, side, accent } = props;
+
+function useProposalSheet(side: Props["side"]) {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = useContext(StockTextSlotsContext);
-  const afterSlot = useStockRawTextSlot(`proposal.${side}.after`);
-  const journalIdSlot = _getJournalIdSlot(slots, side, input.showIdentifier);
-  const { writing, withdrawal } = _getProposalProgress({ frame, side, motion });
-  const writtenValue = _buildWrittenValue({
-    value: input.change.after,
-    writing,
+  return {
+    left: side === "local" ? 100 : 540,
+    top: 390,
+    width: 320,
+    height: 84,
+    radius: scales.corner(tokens.corner.chip),
+    stroke: 0.5,
+  };
+}
+/** Every nonempty prefix the writing motion can expose. */
+function _getWrittenPrefixes(graphemes: readonly string[]): string[] {
+  return graphemes.map((_grapheme, index) => {
+    return graphemes.slice(0, index + 1).join("");
   });
-  const x = side === "local" ? 100 : 540;
+}
+
+function _getWrittenLiteral({
+  side,
+  sheet,
+  yOffset,
+  writing,
+  value,
+}: Readonly<{
+  side: Props["side"];
+  sheet: ReturnType<typeof useProposalSheet>;
+  yOffset: number;
+  writing: number;
+  value: string;
+}>) {
+  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
+  const written = graphemes.slice(0, Math.ceil(writing * graphemes.length));
+  return {
+    slotId: `proposal.${side}.after`,
+    fieldPath: ["change", "after"],
+    container: sheet,
+    envelopeTexts: _getWrittenPrefixes(graphemes),
+    yOffset,
+    x: sheet.left + 12,
+    y: 455,
+    value: written.join(""),
+  };
+}
+
+/** Value-bearing provisional halves are written and withdrawn together. */
+export function OutboxProposal({
+  input,
+  frame,
+  side,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { writing, withdrawal } = _getProposalProgress({ frame, side, motion });
+  const yOffset = Motion.mix({ t: withdrawal, from: 0, to: 34 });
+  const sheet = useProposalSheet(side);
   return (
     <g
       data-provisional-half={side}
       opacity={1 - withdrawal}
-      transform={`translate(0 ${Motion.mix({ t: withdrawal, from: 0, to: 34 })})`}
+      transform={`translate(0 ${yOffset})`}
     >
-      <OutboxProposalSheet x={x} accent={accent} />
-      <CheckedLabels slots={slots ?? []} ids={[`proposal.${side}.pending`]} />
-      <LiteralDataText
-        x={x + 12}
-        y={455}
-        value={writtenValue}
-        slotContext={{ ...afterSlot, text: writtenValue }}
+      <OutboxProposalSheet sheet={sheet} accent={accent} />
+      <OutboxProposalCaption
+        text={input.labels.pending}
+        {...{ sheet, side, yOffset }}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x + 12} 465 h${296 * writing}` }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+      <OutboxLiteral
+        {..._getWrittenLiteral({
+          side,
+          sheet,
+          yOffset,
+          writing,
+          value: input.change.after,
+        })}
       />
+      <OutboxProposalWritePath x={sheet.left} writing={writing} />
       {side === "journal" && input.showIdentifier ? (
-        <LiteralDataText
-          x={x + 12}
+        <OutboxLiteral
+          slotId="proposal.journal.id"
+          fieldPath={["change", "id"]}
+          yOffset={yOffset}
+          x={sheet.left + 12}
           y={491}
           value={input.change.id}
-          slotContext={journalIdSlot}
         />
       ) : undefined}
     </g>

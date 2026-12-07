@@ -36,7 +36,7 @@ export function DraftModel(props: Readonly<Props>): ReactNode {
             key={relation.id}
             item={relation}
             index={2}
-            slotPrefix={`draft.relationships.${relationIndex}`}
+            fieldPath={["draft", "relationships", relationIndex]}
             {...presentation.scene}
             x={props.input.modelLayout === "horizontal" ? 365 : 470}
             y={props.input.modelLayout === "horizontal" ? 315 : 300}

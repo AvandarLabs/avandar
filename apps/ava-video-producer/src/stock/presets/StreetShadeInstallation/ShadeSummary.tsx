@@ -2,9 +2,8 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./StreetShadeInstallation.schema";
 import type { ReactNode } from "react";
-
+/** Inputs for ShadeSummary. */
 type Props = { input: Input; frame: number };
-
 /** Resolved quantities retain their supplied denominator and copy. */
 export function ShadeSummary({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -27,10 +26,24 @@ export function ShadeSummary({ input, frame }: Readonly<Props>): ReactNode {
         opacity={motion.reveal(frame, 108)}
       >
         {input.showAreaBalance ? (
-          <SceneLabel slotId="areaBalance" />
+          <SceneLabel
+            text={`${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`}
+            fit={{ slotId: "summary", fieldPath: ["copy", "shaded"] }}
+            x={45}
+            y={552}
+            width={865}
+            lines={2}
+          />
         ) : undefined}
       </g>
-      <SceneLabel slotId="copy.disclaimer" />
+      <SceneLabel
+        text={input.copy.disclaimer}
+        fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
+        x={45}
+        y={590}
+        width={865}
+        lines={1}
+      />
     </g>
   );
 }

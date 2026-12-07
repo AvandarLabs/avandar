@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getShelterUsableAreaCapacityTextSlots } from "./getShelterUsableAreaCapacityTextSlots/getShelterUsableAreaCapacityTextSlots";
 import { controls } from "./ShelterUsableAreaCapacity.controls";
 import { DEFAULT_INPUT, fixtures } from "./ShelterUsableAreaCapacity.fixtures";
 import {
@@ -15,7 +13,7 @@ import {
 } from "./ShelterUsableAreaCapacity.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const shelterUsableAreaCapacityContract = {
+export const shelterUsableAreaCapacityContract: StockContract<Input> = {
   id: "shelter-usable-area-capacity",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,11 +25,8 @@ export const shelterUsableAreaCapacityContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getShelterUsableAreaCapacityTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-} satisfies StockContract<Input>;
+};

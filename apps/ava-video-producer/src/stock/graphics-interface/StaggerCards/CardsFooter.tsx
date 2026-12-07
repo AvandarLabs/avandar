@@ -1,33 +1,40 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { ChartText } from "../../graphics-charts/ChartText";
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = { textSlots: readonly SingleLineTextSlot[] };
-
 /** Renders the cards footer layer for StaggerCards. */
-export function CardsFooter({ textSlots }: Readonly<Props>): ReactNode {
+export function CardsFooter(): ReactNode {
   return (
     <>
-      <ChartText
-        slot={getChartSlot(textSlots, "displayCopy.conceptualCards")}
+      <Text
         role="pill"
+        x={64}
+        y={554}
+        fit={{
+          slotId: "displayCopy.conceptualCards",
+          fieldPath: ["displayCopy", "conceptualCards"],
+        }}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["stagger-cards"].conceptualCards,
         })}
-      </ChartText>
-      <ChartText
-        slot={getChartSlot(textSlots, "displayCopy.siblingsArriveInSequence")}
+      </Text>
+      <Text
         role="pill"
+        x={896}
+        y={554}
+        anchor="end"
+        fit={{
+          slotId: "displayCopy.siblingsArriveInSequence",
+          fieldPath: ["displayCopy", "siblingsArriveInSequence"],
+        }}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["stagger-cards"].siblingsArriveInSequence,
         })}
-      </ChartText>
+      </Text>
     </>
   );
 }

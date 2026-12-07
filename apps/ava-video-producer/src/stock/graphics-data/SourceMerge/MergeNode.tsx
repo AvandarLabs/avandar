@@ -1,8 +1,8 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Text } from "../../graphics-common/Text";
-import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MERGE, MERGE_GLYPH } from "./SourceMerge.constants";
 import type { ReactNode } from "react";
@@ -11,23 +11,19 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
+const MERGE_NODE_COPY_FIT = {
+  slotId: "displayCopy.merge",
+  fieldPath: ["displayCopy", "merge"],
+} as const;
 
-function useMergeNodeDrawing() {
+/** The node where every source edge meets, with its glyph and label. */
+export function MergeNode({ frame, accent }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
   });
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const { merge } = getSourceMergeStaticTextSlots(
-    GraphicThemeHooks.useGraphicTheme(),
-  );
-  return { style, color, sketch, shapes, merge };
-}
-
-/** The node where every source edge meets, with its glyph and label. */
-export function MergeNode({ frame, accent }: Props): ReactNode {
-  const { style, color, sketch, shapes, merge } = useMergeNodeDrawing();
   return (
     <Arrive frame={frame} at={24}>
       <SketchedShape
@@ -54,12 +50,14 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
       />
       <Text
         role="note"
-        x={merge.x}
-        y={merge.y}
+        x={MERGE.x}
+        y={394}
         anchor="middle"
-        fit={getFitFromSlot(merge)}
+        fit={MERGE_NODE_COPY_FIT}
       >
-        {merge.text}
+        {getStockDisplayCopyFromDescriptor({
+          descriptor: LEGACY_DISPLAY_COPY["source-merge"].merge,
+        })}
       </Text>
     </Arrive>
   );

@@ -1,11 +1,6 @@
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GenericPreviewValue } from "./GenericPreviewValue";
-import type {
-  SingleLineTextSlot,
-  StockTextLayout,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,39 +8,34 @@ type Props = {
   isOutput: boolean;
   y: number;
   color: string;
+  container: TextFitContainer;
 };
 
-function _getCheckedPreviewLayout(
-  slot: SingleLineTextSlot,
-  value: string,
-  y: number,
-): StockTextLayout {
-  if (slot.text !== value || slot.x !== 88 || slot.y !== y) {
-    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
-  }
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
-  }
-  return measured.value;
-}
-
-/** Paints checked Classic or Generic preview text for `PreviewValue`. */
-export function PreviewLiteralValue(props: Readonly<Props>): ReactNode {
-  const { value, isOutput, y, color } = props;
-  const valueStyle = GraphicThemeHooks.useGraphicTokens().text.graphic.value;
-  const slot = useStockRawTextSlot(
-    isOutput ? "preview.outputValue" : "preview.inputValue",
-  );
-  const layout = _getCheckedPreviewLayout(slot, value, y);
-  if (layout.profile === "classic") {
-    return (
+/** Measures preview data while preserving its raw SVG copy. */
+export function PreviewLiteralValue({
+  value,
+  isOutput,
+  y,
+  color,
+  container,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const valueStyle = tokens.text.graphic.value;
+  const field = isOutput ? "outputValue" : "inputValue";
+  return (
+    <MeasuredSvgText
+      role="value"
+      fit={{
+        slotId: `preview.${field}`,
+        fieldPath: ["preview", field],
+        container,
+        unsupportedGeometry: tokens.sketch.box.roughness
+          ? "rough-box"
+          : undefined,
+        classicValidation: { policy: "unbounded", allowParagraphs: true },
+      }}
+      nativePresentation={{ "aria-label": value, xmlSpace: "preserve" }}
+    >
       <text
         data-preview-input={isOutput ? undefined : value}
         data-preview-output={isOutput ? value : undefined}
@@ -60,18 +50,6 @@ export function PreviewLiteralValue(props: Readonly<Props>): ReactNode {
       >
         {value}
       </text>
-    );
-  }
-  return (
-    <GenericPreviewValue
-      slot={slot}
-      value={value}
-      isOutput={isOutput}
-      x={88}
-      y={y}
-      color={color}
-      style={layout.style}
-      run={layout.layout.lines[0]?.run}
-    />
+    </MeasuredSvgText>
   );
 }

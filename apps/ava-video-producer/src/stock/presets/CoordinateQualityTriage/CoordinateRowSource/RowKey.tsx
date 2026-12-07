@@ -1,8 +1,6 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
-import { useTriageTextSlots } from "../TriageTextSlotsContext";
 import { type Props as CoordinateRowSourceSharedProps } from "./CoordinateRowSourceShared.types";
 import type { ReactNode } from "react";
 
@@ -10,11 +8,10 @@ type Props = { row: CoordinateRowSourceSharedProps["row"]; y: number };
 
 /** The row's number in a ring at the head of its line. */
 export function RowKey({ row, y }: Readonly<Props>): ReactNode {
-  const slots = useTriageTextSlots();
-  const slot = getGeospatialRawTextSlot(slots, `rows.${row.index}.key`);
   const { color, stroke, sketch, text } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const data = text.graphic.data;
+  const strokeWidth = shapes.stroke(stroke.hairline);
   return (
     <>
       <SketchedShape
@@ -22,14 +19,18 @@ export function RowKey({ row, y }: Readonly<Props>): ReactNode {
         profile={sketch.shape}
         fill={color.surface}
         stroke={color.inactive}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+        strokeWidth={strokeWidth}
       />
-      <GeospatialRawText slot={slot}>
+      <MeasuredSvgText
+        role="data"
+        fit={_getRowKeyFit(row.index, y, strokeWidth)}
+        nativePresentation={{ "aria-label": String(row.index + 1) }}
+      >
         <text
           data-row-key={row.id}
           aria-label={String(row.index + 1)}
-          x={slot.x}
-          y={slot.y}
+          x={450}
+          y={y + 4}
           fontFamily={data.fontFamily}
           fontWeight={data.fontWeight}
           fontSize={data.fontSize}
@@ -38,7 +39,23 @@ export function RowKey({ row, y }: Readonly<Props>): ReactNode {
         >
           {row.index + 1}
         </text>
-      </GeospatialRawText>
+      </MeasuredSvgText>
     </>
   );
+}
+
+function _getRowKeyFit(index: number, y: number, strokeWidth: number) {
+  const container = {
+    left: 441,
+    top: y - 9,
+    width: 18,
+    height: 18,
+    radius: 9,
+    stroke: strokeWidth / 2,
+  };
+  return {
+    slotId: `rows.${index}.key`,
+    fieldPath: ["rows", index, "id"],
+    container,
+  };
 }

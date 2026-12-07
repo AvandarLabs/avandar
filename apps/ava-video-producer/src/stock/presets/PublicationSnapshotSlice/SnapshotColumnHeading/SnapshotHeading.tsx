@@ -1,25 +1,51 @@
 import { Motion } from "../../../../motion";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SnapshotCheckedText } from "../SnapshotCheckedText";
+import { usePublishedSnapshotBox } from "../usePublishedSnapshotBox";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
+  label: string;
+  x: number;
+  width: number;
   frame: number;
+  columnIndex: number;
 };
 /** The heading copied into the snapshot, settling onto its row. */
-export function SnapshotHeading({ slotId, frame }: Readonly<Props>): ReactNode {
+export function SnapshotHeading({
+  label,
+  x,
+  width,
+  frame,
+  columnIndex,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = Motion.mix({
-    t: motion.ramp(frame, 92, motion.scale(3), motion.travel.easing),
-    from: 156,
-    to: 176,
-  });
+  const container = usePublishedSnapshotBox();
   return (
     <g opacity={motion.ramp(frame, 56, motion.scale(1))}>
-      <g>
-        <SnapshotCheckedText slotId={slotId} y={y} />
-      </g>
+      <LabelSlots
+        fits={[
+          {
+            slotId: `snapshot.columns.${columnIndex}.label`,
+            fieldPath: ["table", "columns", columnIndex, "label"],
+            container,
+          },
+        ]}
+        labels={[
+          [
+            label,
+            x,
+            Motion.mix({
+              t: motion.ramp(frame, 92, motion.scale(3), motion.travel.easing),
+              from: 156,
+              to: 176,
+            }),
+            width,
+            12,
+            4,
+          ],
+        ]}
+      />
     </g>
   );
 }

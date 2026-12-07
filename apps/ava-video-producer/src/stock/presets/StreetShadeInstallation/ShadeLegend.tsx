@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { INSTALLATION_CATEGORIES } from "./installationColors";
 import { SceneLabel } from "./SceneLabel";
@@ -5,7 +6,6 @@ import type { Input } from "./StreetShadeInstallation.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
-
 /** Every installation names its owning zone, including zero-area objects. */
 export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -15,6 +15,7 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       {input.installations.map((item, index) => {
+        const zoneIndex = input.zones.findIndex(propEq("id", item.zoneId));
         return (
           <g key={item.id} data-label-owner={item.id}>
             <rect
@@ -25,8 +26,26 @@ export function ShadeLegend({ input }: Readonly<Props>): ReactNode {
               height={14}
               fill={palette[index]}
             />
-            <SceneLabel slotId={`installations.${index}.label`} />
-            <SceneLabel slotId={`installations.${index}.zoneLabel`} />
+            <SceneLabel
+              text={item.label}
+              fit={{
+                slotId: `installations.${index}.label`,
+                fieldPath: ["installations", index, "label"],
+              }}
+              x={45 + index * 225}
+              y={450}
+              width={195}
+            />
+            <SceneLabel
+              text={input.zones[zoneIndex].label}
+              fit={{
+                slotId: `installations.${index}.zoneLabel`,
+                fieldPath: ["zones", zoneIndex, "label"],
+              }}
+              x={45 + index * 225}
+              y={496}
+              width={195}
+            />
           </g>
         );
       })}

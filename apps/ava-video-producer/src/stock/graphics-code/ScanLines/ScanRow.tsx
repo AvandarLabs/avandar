@@ -1,15 +1,36 @@
 import { Text } from "../../graphics-common/Text";
-import {
-  getScanLinesFieldSlot,
-  getScanLinesRowY,
-} from "../../presets/ScanLines/getScanLinesTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RowDivider } from "./RowDivider";
+import { RECORDS_PANEL } from "./ScanLines.constants";
 import { ScanLinesShared } from "./ScanLinesShared/ScanLinesShared";
+import { type ScanRowProps as Props } from "./ScanLinesShared/ScanLinesShared.types";
 import { ScanRowCheck } from "./ScanRowCheck";
 import { ScanRowPlaceholder } from "./ScanRowPlaceholder";
-import type { ScanRowProps as Props } from "./ScanLinesShared/ScanLinesShared.types";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
+
+function useScanFieldFit(index: number): TextFitHint {
+  const { sketch, corner } = GraphicThemeHooks.useGraphicTokens();
+  const panel = GraphicThemeHooks.useGraphicProps({
+    name: "Panel",
+    props: { radius: corner.card },
+  });
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  return {
+    slotId: `fields.${index}`,
+    fieldPath: ["fields", index],
+    classicReference: { fontId: "courier", fontSize: 18, width: 220 },
+    container: {
+      left: RECORDS_PANEL.x,
+      top: RECORDS_PANEL.y,
+      width: RECORDS_PANEL.width,
+      height: RECORDS_PANEL.height,
+      radius: shapes.corner(panel.radius),
+      stroke: shapes.stroke(panel.strokeWidth) / 2,
+    },
+    unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
+  };
+}
 
 /** One field row: its label, placeholder values, and the check it earns. */
 export function ScanRow({
@@ -19,24 +40,19 @@ export function ScanRow({
   scanY,
   accent,
   showChecks,
-}: Readonly<Props>): ReactNode {
+}: Props): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = getScanLinesRowY(index);
-  const slot = getScanLinesFieldSlot({
-    text: row,
-    index,
-    isLast,
-    theme: GraphicThemeHooks.useGraphicTheme(),
-  });
+  const y = 178 + index * 55;
   const passed = motion.ramp(scanY, y - 12, ScanLinesShared.ROW_PASS_SPAN);
+  const fit = useScanFieldFit(index);
   return (
     <g>
       <Text
-        slotContext={slot}
         role="field"
-        x={slot.x}
-        y={slot.y}
+        x={184}
+        y={y + 9}
         size={ScanLinesShared.FIELD_SIZE}
+        fit={fit}
       >
         {row}
       </Text>

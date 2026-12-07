@@ -1,10 +1,10 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  slotId: string;
   text: string;
+  fit: TextFitHint;
   x: number;
   y: number;
   width: number;
@@ -13,18 +13,18 @@ type Props = {
 };
 /** Fixed readable labels preserve original authored copy in aria. */
 export function SceneLabel({
-  slotId,
   text,
+  fit,
   x,
   y,
   width,
   lines = 3,
   color,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(slotId);
   return (
     <FitText
       text={text}
+      fit={fit}
       x={x}
       y={y}
       width={width}
@@ -33,7 +33,6 @@ export function SceneLabel({
       breakLongWords
       normalizeWhitespace
       color={color}
-      slotContext={slot}
     />
   );
 }

@@ -1,28 +1,24 @@
-import { useContext } from "react";
-import { CheckedLabels } from "../../primitives/CheckedLabels";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { OutboxLiteral } from "./OutboxLiteral";
 import { PendingDeliveryTicket } from "./PendingDeliveryTicket";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { useOutboxEnclosure } from "./useOutboxEnclosure";
 import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
 
-function _getOptionalIdSlot(
-  slots: readonly TextSlot[] | undefined,
-  showIdentifier: boolean,
+function _getDurableCaptionFit(
+  state: "before" | "after",
+  enclosure: ReturnType<typeof useOutboxEnclosure>,
 ) {
-  if (!slots) {
-    throw new Error("Missing stock text slots provider");
-  }
-  return showIdentifier
-    ? getStockRawTextSlot(slots, "change.id.local")
-    : undefined;
+  return [
+    {
+      slotId: `copy.${state}`,
+      fieldPath: ["copy", state],
+      container: enclosure,
+    },
+  ];
 }
-
 /** Both durable halves share one atomic frame boundary and correlation ID. */
 export function OutboxDurableState({
   input,
@@ -30,35 +26,35 @@ export function OutboxDurableState({
   accent,
 }: Readonly<Props>): ReactNode {
   const isCommitted = input.outcome === "commit" && frame >= 111;
-  const slots = useContext(StockTextSlotsContext);
-  const valueSlot = useStockRawTextSlot(
-    isCommitted ? "change.after.local" : "change.before",
-  );
-  const idSlot = _getOptionalIdSlot(slots, input.showIdentifier);
-  const localValue = isCommitted ? input.change.after : input.change.before;
+  const state = isCommitted ? "after" : "before";
+  const enclosure = useOutboxEnclosure();
   return (
     <g>
       <g
         data-local-durable={isCommitted}
-        data-local-value={localValue}
+        data-local-value={input.change[state]}
         data-correlation-id={input.change.id}
       >
-        <CheckedLabels
-          slots={slots ?? []}
-          ids={[isCommitted ? "copy.after" : "copy.before"]}
+        <LabelSlots
+          fits={_getDurableCaptionFit(state, enclosure)}
+          labels={[[input.copy[state], 100, 250, 320, 12, 3]]}
         />
-        <LiteralDataText
+        <OutboxLiteral
+          slotId={`durable.${state}`}
+          fieldPath={["change", state]}
+          container={enclosure}
           x={100}
           y={330}
-          value={localValue}
-          slotContext={valueSlot}
+          value={input.change[state]}
         />
         {input.showIdentifier ? (
-          <LiteralDataText
+          <OutboxLiteral
+            slotId={"durable.id"}
+            fieldPath={["change", "id"]}
+            container={enclosure}
             x={100}
             y={350}
             value={input.change.id}
-            slotContext={idSlot}
           />
         ) : undefined}
       </g>

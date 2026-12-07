@@ -6,14 +6,6 @@ import {
 import { getTextRunFromSegments } from "../../../textMetrics/getTextRunFromSegments";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
-import {
-  SENTENCE_FONT_SIZE,
-  SENTENCE_LINE_STEP,
-  SENTENCE_MAX_X,
-  SENTENCE_WIDTH,
-  SENTENCE_X,
-  SENTENCE_Y,
-} from "./UtteranceDraftTextGeometry";
 import type {
   TextRun,
   TextStyle,
@@ -21,7 +13,13 @@ import type {
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { Input } from "./UtteranceToModelDraft.schema";
 
-export { SENTENCE_FONT_SIZE };
+/** Fixed size shared by fragment placement and painting. */
+export const SENTENCE_FONT_SIZE = 12;
+const SENTENCE_X = 60;
+const SENTENCE_Y = 115;
+const SENTENCE_MAX_X = 900;
+const SENTENCE_WIDTH = SENTENCE_MAX_X - SENTENCE_X;
+const SENTENCE_LINE_STEP = 38;
 
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",

@@ -18,9 +18,7 @@ import type {
 
 type ConflictLatchBlocksReportPreset =
   | "qualify-apparent-conflict"
-  | "readiness-latch"
-  | "repeating-blocks-to-table"
-  | "report-page-bind";
+  | "readiness-latch";
 
 function _createProps<Id extends ConflictLatchBlocksReportPreset>(
   preset: Id,
@@ -96,8 +94,7 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `qualify-apparent-conflict`, `readiness-latch`,
- * `repeating-blocks-to-table`, and `report-page-bind` integration suites.
+ * the `qualify-apparent-conflict` and `readiness-latch` integration suites.
  */
 export const ConflictLatchBlocksReportFixtures = {
   /**
@@ -147,20 +144,10 @@ export const ConflictLatchBlocksReportFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : preset === "readiness-latch"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : preset === "repeating-blocks-to-table"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

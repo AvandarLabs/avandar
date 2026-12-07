@@ -1,4 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
+import { getReleaseIssueTabRect } from "./getReleaseIssueTabRect";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -27,10 +28,7 @@ export function ReleaseIssueTab(options: Readonly<Props>): ReactNode {
   return (
     <StockRect
       data-issue-tab={options.issue.id}
-      x={options.artifactX - 8}
-      y={options.y - 12}
-      width={25}
-      height={24}
+      {...getReleaseIssueTabRect(options.artifactX, options.y)}
       rx={options.scales.corner(2)}
       fill={options.tokens.color.surface}
       stroke={

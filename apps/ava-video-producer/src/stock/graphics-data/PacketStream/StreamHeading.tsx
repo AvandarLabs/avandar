@@ -2,10 +2,7 @@ import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCop
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getPacketStreamHeaderLayout } from "../../presets/PacketStream/getPacketStreamHeaderLayout";
 import { StockRect } from "../../primitives/StockRect";
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HEADING_SIZE } from "./PacketStream.constants";
 import type { Drawing } from "./PacketStream.types";
 import type { ReactNode } from "react";
@@ -13,11 +10,10 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the stream heading layer for PacketStream. */
-export function StreamHeading({ input, id }: Readonly<Props>): ReactNode {
-  const { eyebrow, heading } = getPacketStreamHeaderLayout({
-    heading: input.heading,
-    theme: GraphicThemeHooks.useGraphicTheme(),
-  });
+export function StreamHeading({
+  id,
+  input,
+}: Readonly<Pick<Props, "id" | "input">>): ReactNode {
   return (
     <>
       <defs>
@@ -25,17 +21,27 @@ export function StreamHeading({ input, id }: Readonly<Props>): ReactNode {
           <StockRect x={230} y={155} width={554} height={305} />
         </clipPath>
       </defs>
-      <Eyebrow fit={getFitFromSlot(eyebrow)}>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.packetStream",
+          fieldPath: ["displayCopy", "packetStream"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].packetStream,
         })}
       </Eyebrow>
       <Text
         role="title"
-        x={heading.x}
-        y={heading.y}
+        x={64}
+        y={112}
         size={HEADING_SIZE}
-        fit={getFitFromSlot(heading)}
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 832,
+          classicReference: { fontId: "arial", fontSize: 29, width: 832 },
+        }}
       >
         {input.heading}
       </Text>

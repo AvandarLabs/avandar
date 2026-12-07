@@ -1,6 +1,8 @@
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TransferCheckedText } from "./TransferCheckedText";
+import { useTransferLabelGeometry } from "./useTransferLabelGeometry";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
@@ -16,6 +18,7 @@ export function FolioCover({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const geometry = useTransferLabelGeometry(true);
   const isClosed = frame >= 92 && opening === 0;
   const cover = {
     x: folioX,
@@ -37,15 +40,36 @@ export function FolioCover({
       {isClosed
         ? input.artifacts.map((artifact, index) => {
             return (
-              <g key={artifact.id}>
-                <TransferCheckedText
-                  slotId={`artifacts.${index}.cover.label`}
-                  x={folioX + 22}
-                />
-              </g>
+              <LabelSlots
+                fits={[_createCoverFit(index, cover, geometry)]}
+                key={artifact.id}
+                labels={[
+                  [artifact.label, folioX + 22, 238 + index * 86, 220, 14, 3],
+                ]}
+              />
             );
           })
         : undefined}
     </g>
   );
+}
+
+function _createCoverFit(
+  index: number,
+  cover: { x: number; y: number; width: number; height: number; rx: number },
+  geometry: ReturnType<typeof useTransferLabelGeometry>,
+): TextFitHint {
+  return {
+    ...geometry,
+    slotId: `artifacts.${index}.cover.label`,
+    fieldPath: ["artifacts", index, "label"],
+    container: {
+      left: cover.x,
+      top: cover.y,
+      width: cover.width,
+      height: cover.height,
+      radius: cover.rx,
+      stroke: 0.5,
+    },
+  };
 }

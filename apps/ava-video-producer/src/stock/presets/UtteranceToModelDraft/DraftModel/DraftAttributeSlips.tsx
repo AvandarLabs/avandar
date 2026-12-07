@@ -16,7 +16,7 @@ export function DraftAttributeSlips({
             key={attribute.id}
             item={attribute}
             index={3}
-            slotPrefix={`draft.attributes.${attributeIndex}`}
+            fieldPath={["draft", "attributes", attributeIndex]}
             {...scene}
             x={
               input.modelLayout === "horizontal"

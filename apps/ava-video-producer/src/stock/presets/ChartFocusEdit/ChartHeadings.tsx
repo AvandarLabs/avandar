@@ -1,4 +1,3 @@
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartHeadingSlots } from "./ChartHeadingSlots/ChartHeadingSlots";
 import { RefinementMotion } from "./RefinementMotion";
@@ -14,23 +13,26 @@ type Props = { input: Input; frame: number; accent: string };
 const TITLE_FONT_SIZE = 24;
 const CAPTION_FONT_SIZE = 14;
 /** Authored stage captions change as the presentation is refined. */
-export function ChartHeadings(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent } = props;
+export function ChartHeadings({
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const refinement = RefinementMotion.getRefinementFromFrame({ frame, motion });
   const slots: HeadingSlot[] = [
     {
-      slotContext: useStockWrappedTextSlot("headings.title"),
       text: input.headings.title,
+      fit: { slotId: "headings.title", fieldPath: ["headings", "title"] },
       y: 50,
       fontSize: TITLE_FONT_SIZE,
       maxLines: 2,
       opacity: 1,
     },
     {
-      slotContext: useStockWrappedTextSlot("headings.before"),
       text: input.headings.before,
+      fit: { slotId: "headings.before", fieldPath: ["headings", "before"] },
       y: 119,
       fontSize: CAPTION_FONT_SIZE,
       maxLines: 1,
@@ -38,8 +40,8 @@ export function ChartHeadings(props: Readonly<Props>): ReactNode {
       opacity: 1 - refinement,
     },
     {
-      slotContext: useStockWrappedTextSlot("headings.after"),
       text: input.treatment === "direct-labels" ? input.headings.after : "",
+      fit: { slotId: "headings.after", fieldPath: ["headings", "after"] },
       y: 119,
       fontSize: CAPTION_FONT_SIZE,
       maxLines: 1,

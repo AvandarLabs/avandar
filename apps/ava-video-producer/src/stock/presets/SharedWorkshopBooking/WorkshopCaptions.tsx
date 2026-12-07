@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
+import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SharedWorkshopCheckedLabel } from "./SharedWorkshopCheckedLabel";
 import type { Input } from "./SharedWorkshopBooking.schema";
 import type { ReactNode } from "react";
 /** Inputs for WorkshopCaptions. */
@@ -11,28 +11,31 @@ export function WorkshopCaptions({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const hasUnresolved = input.requests.some(propEq("agreedSlotId", null));
+  const unresolved: Array<[string, number, number, number, 14, number]> =
+    hasUnresolved ? [[input.labels.unresolved, 390, 360, 540, 14, 2]] : [];
   return (
     <g>
-      <g>
-        <SharedWorkshopCheckedLabel
-          slotId="labels.example"
-          text={input.labels.example}
-        />
-        <SharedWorkshopCheckedLabel
-          slotId="labels.requested"
-          text={input.labels.requested}
-        />
-        <SharedWorkshopCheckedLabel
-          slotId="labels.agreed"
-          text={input.labels.agreed}
-        />
-        {hasUnresolved ? (
-          <SharedWorkshopCheckedLabel
-            slotId="labels.unresolved"
-            text={input.labels.unresolved}
-          />
-        ) : undefined}
-      </g>
+      <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.requested", fieldPath: ["labels", "requested"] },
+          { slotId: "labels.agreed", fieldPath: ["labels", "agreed"] },
+          ...(hasUnresolved
+            ? [
+                {
+                  slotId: "labels.unresolved",
+                  fieldPath: ["labels", "unresolved"],
+                },
+              ]
+            : []),
+        ]}
+        labels={[
+          [input.labels.example, 48, 40, 864, 16, 2],
+          [input.labels.requested, 390, 96, 540, 14, 2],
+          [input.labels.agreed, 48, 304, 280, 14, 3],
+          ...unresolved,
+        ]}
+      />
       <g data-agreed-caption-guide="">
         <SketchedShape
           shape={{

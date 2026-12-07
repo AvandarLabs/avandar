@@ -1,5 +1,6 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CategoryContextHeading } from "./CategoryContextHeading";
-import { CategoryValueLabel } from "./CategoryValueLabel";
 import type { Input } from "./ChartFocusEdit.schema";
 import type { ReactNode } from "react";
 
@@ -20,23 +21,39 @@ export function CategoryContext({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const showContextHeading =
-    input.treatment !== "direct-labels" && input.focusId === category.id;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
       {input.showValueLabels ? (
-        <CategoryValueLabel category={category} index={index} y={y} />
+        <MeasuredSvgText
+          role="value"
+          fit={{
+            slotId: `categories.${index}.value`,
+            fieldPath: ["categories", index, "value"],
+          }}
+        >
+          <text
+            data-value-label={category.id}
+            x={884}
+            y={y + 15}
+            fill={tokens.text.graphic.value.color}
+            fontSize={tokens.text.graphic.value.fontSize}
+            fontFamily={tokens.text.graphic.value.fontFamily}
+            fontWeight={tokens.text.graphic.value.fontWeight}
+            textAnchor="end"
+          >
+            {category.value}
+          </text>
+        </MeasuredSvgText>
       ) : undefined}
-      {showContextHeading ? (
-        <CategoryContextHeading
-          category={category}
-          index={index}
-          input={input}
-          y={y}
-          frame={frame}
-          accent={accent}
-        />
-      ) : undefined}
+      <CategoryContextHeading
+        category={category}
+        index={index}
+        input={input}
+        y={y}
+        frame={frame}
+        accent={accent}
+      />
     </g>
   );
 }

@@ -1,5 +1,5 @@
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { IdentityGuide } from "./IdentityGuide";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as ParentProps } from "./TravelingCaseShared.types";
@@ -30,11 +30,20 @@ export function LiftedCase(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         stroke={options.accent}
       />
-      <ClusterCheckedRawText
-        slotId={`cases.${options.index}.lifted`}
-        fill={options.tokens.color.text}
-        liveX={options.x}
-        liveY={options.y + 4}
+      <MeasuredSvgText
+        role="data"
+        fit={{
+          slotId: `cases.${options.index}.lifted`,
+          fieldPath: ["cases", options.index],
+          container: {
+            left: options.x - 9,
+            top: options.y - 9,
+            width: 18,
+            height: 18,
+            radius: 9,
+            stroke: 0.5,
+          },
+        }}
       >
         <text
           x={options.x}
@@ -47,7 +56,7 @@ export function LiftedCase(options: Readonly<Props>): ReactNode {
         >
           {options.index + 1}
         </text>
-      </ClusterCheckedRawText>
+      </MeasuredSvgText>
     </g>
   );
 }

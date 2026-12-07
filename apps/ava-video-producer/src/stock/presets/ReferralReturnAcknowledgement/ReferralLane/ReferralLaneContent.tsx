@@ -17,21 +17,6 @@ type ParentProps = {
   accent: string;
 };
 
-type DrawingProps = {
-  referral: Readonly<ParentProps>["referral"];
-  index: Readonly<ParentProps>["index"];
-  input: Readonly<ParentProps>["input"];
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  travel: ReturnType<typeof getReferralLaneStateFromFrame>["travel"];
-  x: ReturnType<typeof getReferralLaneStateFromFrame>["x"];
-  y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
-  state: ReturnType<typeof getReferralLaneStateFromFrame>["state"];
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  returned: ReturnType<typeof getReferralLaneStateFromFrame>["returned"];
-  receiptX: ReturnType<typeof getReferralLaneStateFromFrame>["receiptX"];
-};
-
 type Props = {
   index: Readonly<ParentProps>["index"];
   frame: Readonly<ParentProps>["frame"];
@@ -39,7 +24,19 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
-  drawing: DrawingProps;
+  drawing: {
+    referral: Readonly<ParentProps>["referral"];
+    input: Readonly<ParentProps>["input"];
+    accent: Readonly<ParentProps>["accent"];
+    tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+    travel: ReturnType<typeof getReferralLaneStateFromFrame>["travel"];
+    x: ReturnType<typeof getReferralLaneStateFromFrame>["x"];
+    y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
+    state: ReturnType<typeof getReferralLaneStateFromFrame>["state"];
+    scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+    returned: ReturnType<typeof getReferralLaneStateFromFrame>["returned"];
+    receiptX: ReturnType<typeof getReferralLaneStateFromFrame>["receiptX"];
+  };
 };
 
 /** Renders the referral lane content in authored paint order. */
@@ -61,13 +58,20 @@ export function ReferralLaneContent(options: Readonly<Props>): ReactNode {
         profile={options.tokens.sketch.shape}
         stroke={options.tokens.color.line}
       />
-      <ReferralLanePersonId {...options.drawing} />
+      <ReferralLanePersonId {...options.drawing} index={options.index} />
       <ReferralSlip {...options.drawing} />
       <ReturnedReferralReceipt {...options.drawing} />
       {options.input.showLedger ? (
         <ReferralStateMarker {...options.drawing} />
       ) : (
-        <ReferralStateCaption {...options.drawing} />
+        <ReferralStateCaption
+          {...options.drawing}
+          {...{
+            frame: options.frame,
+            index: options.index,
+            motion: options.motion,
+          }}
+        />
       )}
     </g>
   );

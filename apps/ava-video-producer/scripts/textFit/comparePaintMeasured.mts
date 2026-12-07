@@ -13,8 +13,10 @@
 // and its issues, whether drawing throws, the markup hash of every frame
 // under the classic theme, and where text sits under the curated themes.
 // Inputs are the default input, every fixture, and stress mutations of the
-// default input. The default mode recomputes all of that, compares it with
-// the record, prints one JSON summary line, and exits 1 when a gate fails.
+// default input. The default input is also evaluated under stressed copies of
+// each theme: tall lines, wide tracking and large type. The default mode
+// recomputes all of that, compares it with the record, prints one JSON
+// summary line, and exits 1 when a gate fails.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -28,6 +30,7 @@ import type {
 type GateRow = {
   key: string;
   themeId: string;
+  stressId: string;
   inputId: string;
   isShipped: boolean;
   isInvalid: boolean;
@@ -53,7 +56,11 @@ type GateResult = {
   drawsFailingInput: string[];
   throwsOnPassingInput: string[];
   curatedLoosened: { key: string; baselineIssues: string[] }[];
+  stressChanged: { key: string; before: string[]; after: string[] }[];
 };
+
+/** A theme patch that makes text larger, taller or wider than authored. */
+type ThemeStress = { stressId: string; patch: unknown };
 
 type DrawOptions = {
   preset: StockPresetId;
@@ -65,6 +72,7 @@ type DrawOptions = {
 type RowOptions = {
   preset: StockPresetId;
   themeId: string;
+  stressId: string;
   snapshot: unknown;
   source: unknown;
   item: GateInput;
@@ -84,6 +92,11 @@ const SAMPLED_FRAMES = [
 ];
 const POSITION_FRAMES = [0, 30, 60, 90, 120, 150, 179];
 const STRESS_LENGTHS = [10, 20, 40, 80];
+const NO_STRESS = "";
+const LARGE_TYPE_SCALE = 1.5;
+const TALL_LINE_HEIGHT = 3;
+const WIDE_LETTER_SPACING = 2;
+const CLASSIC_THEME = require(`${ROOT}/themes/classic.theme.json`);
 const TEXT_ELEMENT = /<(text|tspan)\b([^>]*)>([^<]*)/gu;
 const GROUP_TRANSFORM = /<g\b[^>]*\btransform="([^"]*)"/gu;
 const POSITION_ATTRIBUTES = [
@@ -252,23 +265,70 @@ function _drawFrames({ preset, input, source, frames }: Readonly<DrawOptions>) {
   return { markups, hasDrawThrown: !hasDrawnAll };
 }
 
+function _makeRolePatch(roleStyle: Readonly<Record<string, number>>) {
+  const roles = Object.keys(CLASSIC_THEME.other.video.semantic.text.graphic);
+  const graphic = Object.fromEntries(
+    roles.map((role) => {
+      return [role, roleStyle];
+    }),
+  );
+  return { other: { video: { semantic: { text: { graphic } } } } };
+}
+
+/** Every font size step of the classic scale, enlarged by one factor. */
+function _makeLargeTypePatch() {
+  const fontSizes = Object.fromEntries(
+    Object.entries(CLASSIC_THEME.fontSizes as Record<string, string>).map(
+      ([step, size]) => {
+        const pixels = Number.parseFloat(size) * LARGE_TYPE_SCALE;
+        return [step, `${Math.round(pixels)}px`];
+      },
+    ),
+  );
+  return { fontSizes };
+}
+
+const THEME_STRESSES: readonly ThemeStress[] = [
+  {
+    stressId: "tall-lines",
+    patch: _makeRolePatch({ lineHeight: TALL_LINE_HEIGHT }),
+  },
+  {
+    stressId: "wide-tracking",
+    patch: _makeRolePatch({ letterSpacing: WIDE_LETTER_SPACING }),
+  },
+  { stressId: "large-type", patch: _makeLargeTypePatch() },
+];
+
 function _getFramesForRow(options: Readonly<RowOptions>): readonly number[] {
-  if (!options.item.isShipped) {
+  if (!options.item.isShipped || options.stressId !== NO_STRESS) {
     return SAMPLED_FRAMES;
   }
   return options.themeId === "classic" ? ALL_FRAMES : POSITION_FRAMES;
 }
 
-function _getRow(options: Readonly<RowOptions>): GateRow {
-  const { preset, themeId, snapshot, source, item } = options;
+/** The fit report for a row. An input whose report throws counts as invalid. */
+function _getReport(options: Readonly<RowOptions>) {
+  const { preset, snapshot, item } = options;
   const request = { preset, schemaVersion: 1, input: item.input };
-  const report = getStockRequestTextFitReport({
-    request: request as StockRequest,
-    theme: snapshot,
-    revision: "gate",
-    item: preset,
-    overrideIds: [preset],
-  });
+  try {
+    return getStockRequestTextFitReport({
+      request: request as StockRequest,
+      theme: snapshot,
+      revision: "gate",
+      item: preset,
+      overrideIds: [preset],
+    });
+  } catch {
+    return { ok: false, issues: [{ slotId: "input", reason: "invalid-input" }] };
+  }
+}
+
+function _getRow(options: Readonly<RowOptions>): GateRow {
+  const { preset, themeId, stressId, snapshot, source, item } = options;
+  const isStressed = stressId !== NO_STRESS;
+  const themeKey = isStressed ? `${themeId}+${stressId}` : themeId;
+  const report = _getReport(options);
   const issues: string[] = report.issues.map(
     (issue: { slotId: string; reason: string }) => {
       return `${issue.slotId.replace(/^stock:[^:]+::/u, "")}|${issue.reason}`;
@@ -282,8 +342,9 @@ function _getRow(options: Readonly<RowOptions>): GateRow {
   });
   const isClassic = themeId === "classic";
   return {
-    key: `${themeId}|${item.inputId}`,
+    key: `${themeKey}|${item.inputId}`,
     themeId,
+    stressId,
     inputId: item.inputId,
     isShipped: item.isShipped,
     isInvalid: issues.some((issue) => {
@@ -293,28 +354,62 @@ function _getRow(options: Readonly<RowOptions>): GateRow {
     issues: [...new Set(issues)].sort(),
     hasDrawThrown: drawn.hasDrawThrown,
     frameHashes:
-      item.isShipped && isClassic ? drawn.markups.map(_buildHash) : [],
+      item.isShipped && isClassic && !isStressed
+        ? drawn.markups.map(_buildHash)
+        : [],
     textPositions:
-      item.isShipped && !isClassic
+      item.isShipped && !isClassic && !isStressed
         ? drawn.markups.map(_buildTextPositions)
         : [],
   };
 }
 
+type ThemeRowsOptions = {
+  preset: StockPresetId;
+  themeId: string;
+  stress: Readonly<ThemeStress> | undefined;
+  inputs: readonly GateInput[];
+};
+
+/** Rows for one theme, plain or under one stress patch. */
+function _getThemeRows(options: Readonly<ThemeRowsOptions>): GateRow[] {
+  const { preset, themeId, stress, inputs } = options;
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    ...(stress ? { patches: [stress.patch] } : {}),
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot,
+    overrideIds: [preset],
+  });
+  return inputs.map((item) => {
+    return _getRow({
+      preset,
+      themeId,
+      stressId: stress?.stressId ?? NO_STRESS,
+      snapshot,
+      source,
+      item,
+    });
+  });
+}
+
 function _getRows(preset: StockPresetId): GateRow[] {
   const inputs = _getGateInputs(preset);
+  const defaultInput = inputs.slice(0, 1);
   return THEME_IDS.flatMap((themeId) => {
-    const snapshot = VideoThemeSnapshots.fromLibrary({
-      library: BUILT_IN_VIDEO_THEMES,
-      themeId,
-    });
-    const source = VideoThemeSnapshots.toSource({
-      snapshot,
-      overrideIds: [preset],
-    });
-    return inputs.map((item) => {
-      return _getRow({ preset, themeId, snapshot, source, item });
-    });
+    return [
+      ..._getThemeRows({ preset, themeId, stress: undefined, inputs }),
+      ...THEME_STRESSES.flatMap((stress) => {
+        return _getThemeRows({
+          preset,
+          themeId,
+          stress,
+          inputs: defaultInput,
+        });
+      }),
+    ];
   });
 }
 
@@ -322,28 +417,47 @@ function _isSameList(left: readonly string[], right: readonly string[]) {
   return left.length === right.length && left.join() === right.join();
 }
 
-/** Adds one row's broken gates to the result. */
-function _checkRow(
+/** Adds one row's verdict change, if any, to the list it belongs in. */
+function _checkVerdict(
+  result: GateResult,
+  before: Readonly<GateRow>,
+  after: Readonly<GateRow>,
+): void {
+  const isComparable = !(before.isInvalid && after.isInvalid);
+  if (!isComparable || before.isOk === after.isOk) {
+    return;
+  }
+  if (after.themeId === "classic") {
+    result.classicVerdict.push(after.key);
+    return;
+  }
+  if (after.stressId !== NO_STRESS) {
+    result.stressChanged.push({
+      key: after.key,
+      before: before.issues,
+      after: after.issues,
+    });
+    return;
+  }
+  if (before.isOk) {
+    result.curatedStricter.push(after.key);
+    return;
+  }
+  result.curatedLoosened.push({
+    key: after.key,
+    baselineIssues: before.issues,
+  });
+}
+
+/** Adds one row's markup, position and drawing failures to the result. */
+function _checkDrawing(
   result: GateResult,
   before: Readonly<GateRow>,
   after: Readonly<GateRow>,
 ): void {
   const isClassic = after.themeId === "classic";
-  const isComparable = !(before.isInvalid && after.isInvalid);
   if (isClassic && !_isSameList(before.frameHashes, after.frameHashes)) {
     result.classicMarkup.push(after.key);
-  }
-  if (isClassic && isComparable && before.isOk !== after.isOk) {
-    result.classicVerdict.push(after.key);
-  }
-  if (!isClassic && isComparable && before.isOk && !after.isOk) {
-    result.curatedStricter.push(after.key);
-  }
-  if (!isClassic && isComparable && !before.isOk && after.isOk) {
-    result.curatedLoosened.push({
-      key: after.key,
-      baselineIssues: before.issues,
-    });
   }
   const hasBothDrawn = !before.hasDrawThrown && !after.hasDrawThrown;
   if (hasBothDrawn && !_isSameList(before.textPositions, after.textPositions)) {
@@ -369,6 +483,7 @@ function _compareRows(
     drawsFailingInput: [],
     throwsOnPassingInput: [],
     curatedLoosened: [],
+    stressChanged: [],
   };
   const currentByKey = new Map(
     current.map((row) => {
@@ -381,7 +496,8 @@ function _compareRows(
       result.classicVerdict.push(`${before.key} (missing now)`);
       return;
     }
-    _checkRow(result, before, after);
+    _checkVerdict(result, before, after);
+    _checkDrawing(result, before, after);
   });
   return result;
 }
@@ -425,6 +541,7 @@ function _runPreset(preset: StockPresetId) {
     drawsFailingInput: result.drawsFailingInput.length,
     throwsOnPassingInput: result.throwsOnPassingInput.length,
     curatedLoosened: result.curatedLoosened.length,
+    stressChanged: result.stressChanged.length,
   };
 }
 

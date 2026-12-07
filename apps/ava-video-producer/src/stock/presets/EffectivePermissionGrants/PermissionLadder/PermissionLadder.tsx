@@ -38,7 +38,7 @@ export function PermissionLadder({
   const requiredY = 440 - PermissionRoles.rank[input.requiredRole] * 90;
   return (
     <g>
-      <PermissionRanks />
+      <PermissionRanks input={input} />
       <SketchedShape
         shape={{ kind: "path", d: "M790 440 V170" }}
         profile={tokens.sketch.shape}
@@ -50,7 +50,13 @@ export function PermissionLadder({
         resultY={resultY}
         accent={accent}
       />
-      <ResultLink requiredY={requiredY} resultY={resultY} frame={frame} />
+      <ResultLink
+        requiredY={requiredY}
+        resultY={resultY}
+        label={input.labels[effective]}
+        effective={effective}
+        frame={frame}
+      />
     </g>
   );
 }

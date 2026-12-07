@@ -1,29 +1,51 @@
-import { RehearsalCheckedLabel } from "./RehearsalCheckedLabel";
+import { FitText } from "../../primitives/FitText/FitText";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
 
+type ParentProps = GraphicProps & {
+  input: Input;
+};
+
 type Props = {
-  frame: number;
-  accent: Readonly<GraphicProps>["accent"];
+  input: Readonly<ParentProps>["input"];
+  accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  phaseField: keyof Input["phaseLabels"];
 };
 
 /** Renders the rehearsal context in authored paint order. */
 export function RehearsalContext(options: Readonly<Props>): ReactNode {
-  const phaseSlotId =
-    options.frame < 84
-      ? "phaseLabels.baseline"
-      : options.frame < 144
-        ? "phaseLabels.trial"
-        : "phaseLabels.restored";
   return (
     <>
-      <RehearsalCheckedLabel
-        slotId="contextLabel"
+      <FitText
+        text={options.input.contextLabel}
+        fit={{ slotId: "contextLabel", fieldPath: ["contextLabel"] }}
+        x={64}
+        y={48}
+        width={832}
+        fontSize={14}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
         color={options.tokens.color.textMuted}
       />
-      <RehearsalCheckedLabel slotId={phaseSlotId} color={options.accent} />
+      <FitText
+        text={options.input.phaseLabels[options.phaseField]}
+        fit={{
+          slotId: `phaseLabels.${options.phaseField}`,
+          fieldPath: ["phaseLabels", options.phaseField],
+        }}
+        x={64}
+        y={102}
+        width={832}
+        fontSize={18}
+        maxLines={2}
+        breakLongWords
+        normalizeWhitespace
+        color={options.accent}
+      />
     </>
   );
 }

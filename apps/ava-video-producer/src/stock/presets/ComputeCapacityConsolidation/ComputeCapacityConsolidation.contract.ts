@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -15,10 +14,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ComputeCapacityConsolidation.schema";
-import { getComputeCapacityConsolidationTextSlots } from "./getComputeCapacityConsolidationTextSlots/getComputeCapacityConsolidationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for the authored study. */
-export const computeCapacityConsolidationContract = {
+export const computeCapacityConsolidationContract: StockContract<Input> = {
   id: "compute-capacity-consolidation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -33,8 +31,5 @@ export const computeCapacityConsolidationContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getComputeCapacityConsolidationTextSlots,
-  }),
-} satisfies StockContract<Input>;
+  renderTextFit: true,
+};
