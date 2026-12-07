@@ -1,5 +1,3 @@
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getReadinessLatchTextSlots } from "./getReadinessLatchTextSlots/getReadinessLatchTextSlots";
 import { CONTROLS } from "./ReadinessLatch.controls";
 import { DEFAULT_INPUT, fixtures } from "./ReadinessLatch.fixtures";
 import { METADATA } from "./ReadinessLatch.metadata";
@@ -12,12 +10,9 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const readinessLatchContract = {
+export const readinessLatchContract: StockContract<Input> = {
   id: "readiness-latch",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getReadinessLatchTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -51,4 +46,4 @@ export const readinessLatchContract = {
       input: DEFAULT_INPUT,
     },
   ],
-} satisfies StockContract<Input>;
+};

@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
+import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReadinessResultLabel } from "./ReadinessResultLabel";
 import type { Input } from "./ReadinessLatch.schema";
 import type { ReactNode } from "react";
 
@@ -45,6 +45,17 @@ type CenterXResult = {
     y: number;
   };
 };
+
+const LABEL = {
+  width: 204,
+  fontSize: 12 as const,
+  maxLines: 3,
+  breakLongWords: true,
+  normalizeWhitespace: true,
+} satisfies Pick<
+  Parameters<typeof FitText>[0],
+  "width" | "fontSize" | "maxLines" | "breakLongWords" | "normalizeWhitespace"
+>;
 
 /**
  * Samples the readiness result center xstate for the current authored frame.
@@ -113,12 +124,24 @@ export function ReadinessResult({
     motion,
     scales,
   });
+  const fit = {
+    slotId: "sharedAction",
+    fieldPath: ["sharedAction"],
+    container: {
+      left: panel.x,
+      top: panel.y,
+      width: panel.width,
+      height: panel.height,
+      radius: panel.rx,
+      stroke: panel.strokeWidth / 2,
+    },
+  };
   return (
     <g opacity={motion.reveal(frame, 22)}>
       <StockRect data-result="single" {...panel} />
       <circle cx={centerX - 108} cy={centerY} r={8} fill={accent} />
       {input.showLabels ? (
-        <ReadinessResultLabel text={label.text} x={label.x} y={label.y} />
+        <FitText {...LABEL} {...label} fit={fit} />
       ) : undefined}
     </g>
   );

@@ -1,27 +1,42 @@
+import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ReadinessCaptionLine } from "./ReadinessCaptionLine";
 import type { Input } from "./ReadinessLatch.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; allReady: boolean };
-
-/** Shared action and state captions remain clear of the last dense ribbon. */
+const TEXT = {
+  x: 480,
+  width: 850,
+  maxLines: 2,
+  anchor: "middle" as const,
+  breakLongWords: true,
+  normalizeWhitespace: true,
+} satisfies Pick<
+  Parameters<typeof FitText>[0],
+  | "x"
+  | "width"
+  | "maxLines"
+  | "anchor"
+  | "breakLongWords"
+  | "normalizeWhitespace"
+>;
+/** Paints the current latch state and example caption in Readiness Latch. */
 export function ReadinessCaptions({
   input,
   frame,
   allReady,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const isReleased = allReady && frame >= 122;
+  const stateField = allReady && frame >= 122 ? "released" : "held";
   const captions = [
     {
-      slotId: isReleased ? "copy.released" : "copy.held",
-      text: isReleased ? input.copy.released : input.copy.held,
+      field: stateField,
+      text: input.copy[stateField],
       y: 572,
       fontSize: 16 as const,
     },
     {
-      slotId: "copy.example",
+      field: "example",
       text: input.copy.example,
       y: 596,
       fontSize: 12 as const,
@@ -30,8 +45,15 @@ export function ReadinessCaptions({
   ];
   return (
     <g>
-      {captions.map((caption) => {
-        return <ReadinessCaptionLine key={caption.y} {...caption} />;
+      {captions.map(({ field, ...caption }) => {
+        return (
+          <FitText
+            key={caption.y}
+            {...TEXT}
+            {...caption}
+            fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
+          />
+        );
       })}
     </g>
   );

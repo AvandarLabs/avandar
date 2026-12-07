@@ -13,6 +13,7 @@ export const REJECTED_FIXTURES: Partial<
   "aid-cargo-mode-handoff": [],
   "community-coordination-table": [],
   "event-bus": [],
+  "readiness-latch": [],
   "bar-race": [],
   "code-focus": [],
   "terminal-type": [],
