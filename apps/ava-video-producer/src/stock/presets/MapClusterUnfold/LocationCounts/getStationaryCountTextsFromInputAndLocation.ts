@@ -2,8 +2,13 @@ import { propEq } from "@avandar/utils";
 import { getClusterPointPositionFromPoint } from "../getClusterPointPositionFromPoint";
 import type { Input } from "../MapClusterUnfold.schema";
 
-/** Returns the count text a stationary badge can paint as other points pass. */
-export function getStationaryCountTexts(
+/**
+ * Bounds the stationary badge counts that `LocationCounts` checks. A
+ * moving point counts as possible if both endpoint intervals reach the
+ * location. Such points may reach it at different times, so the range can
+ * include counts that never occur in one frame.
+ */
+export function getStationaryCountTextsFromInputAndLocation(
   input: Input,
   location: Readonly<{ x: number; y: number }>,
 ): readonly string[] {
@@ -14,13 +19,12 @@ export function getStationaryCountTexts(
       getClusterPointPositionFromPoint({ point, cluster, grouping: 1 }),
     ] as const;
   });
-  const guaranteedMembers = positions.filter(([source]) => {
+  const numGuaranteedMembers = positions.filter(([source]) => {
     return (
       source.isStationary && source.x === location.x && source.y === location.y
     );
   }).length;
-  // A moving point can join only if both endpoint intervals reach the badge.
-  const possibleVisitors = positions.filter(([source, target]) => {
+  const numPossibleVisitors = positions.filter(([source, target]) => {
     return (
       !source.isStationary &&
       location.x >= Math.min(source.x, target.x) &&
@@ -29,9 +33,9 @@ export function getStationaryCountTexts(
       location.y <= Math.max(source.y, target.y)
     );
   }).length;
-  const minimum = Math.max(2, guaranteedMembers);
-  const maximum = guaranteedMembers + possibleVisitors;
-  return Array.from({ length: maximum - minimum + 1 }, (_, index) => {
-    return String(minimum + index);
+  const minimumCount = Math.max(2, numGuaranteedMembers);
+  const maximumCount = numGuaranteedMembers + numPossibleVisitors;
+  return Array.from({ length: maximumCount - minimumCount + 1 }, (_, index) => {
+    return String(minimumCount + index);
   });
 }

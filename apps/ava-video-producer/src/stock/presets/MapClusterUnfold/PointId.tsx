@@ -14,7 +14,7 @@ type Props = Pick<TextFitHint, "bounds" | "unsupportedGeometry"> & {
   index: number;
 };
 
-/** Measures the literal member ID at its baseline in the roster. */
+/** Measures each literal member ID at its baseline in `PointRoster`. */
 export function PointId({
   value,
   x,
