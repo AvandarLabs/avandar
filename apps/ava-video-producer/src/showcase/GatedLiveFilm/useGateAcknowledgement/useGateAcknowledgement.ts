@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   FilmThemeMessages,
   type FilmThemeAcknowledgement,
-} from "../FilmThemeMessages/FilmThemeMessages";
-import { postToParentGallery } from "../postToParentGallery";
-import type { FilmTextFitIssue } from "../textFit/filmTextFit.types";
+} from "../../FilmThemeMessages/FilmThemeMessages";
+import { postToParentGallery } from "../../postToParentGallery";
+import type { FilmTextFitIssue } from "../../textFit/filmTextFit.types";
 
 /** Inputs for posting gated live-film readiness and error acknowledgements. */
 export type GateAcknowledgementOptions = {
@@ -95,7 +95,7 @@ function useMemoizedGateAcknowledgement(
 
 /**
  * Posts fit-error, font-error, or strict ready acknowledgements to the parent
- * gallery once per unique acknowledgement key.
+ * gallery, deduplicating consecutive posts with the same acknowledgement key.
  */
 export function useGateAcknowledgement(
   options: Readonly<GateAcknowledgementOptions>,

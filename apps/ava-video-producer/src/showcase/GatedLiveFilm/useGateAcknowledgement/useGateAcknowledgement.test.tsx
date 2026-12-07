@@ -19,7 +19,7 @@ const ERROR_CASES = [
 ] as const;
 
 ERROR_CASES.forEach(({ label, fitOk, fontStatus }) => {
-  test(`posts a ${label} once per theme with the same request and font faces`, async (context) => {
+  test(`reposts a ${label} after a theme change and deduplicates consecutive repeats`, async (context) => {
     const { root, post } = _mountGate(context);
     const options = {
       filmId: "film",
@@ -44,6 +44,8 @@ ERROR_CASES.forEach(({ label, fitOk, fontStatus }) => {
     assert.equal(post.mock.callCount(), 2, "changed theme hash");
     await renderTheme("second-theme");
     assert.equal(post.mock.callCount(), 2, "unchanged key");
+    await renderTheme("first-theme");
+    assert.equal(post.mock.callCount(), 3, "returned to the first theme");
   });
 });
 

@@ -3,7 +3,7 @@ import { useDocumentFontReadiness } from "../../textMetrics/loading/useDocumentF
 import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
-import { useGateAcknowledgement } from "./useGateAcknowledgement";
+import { useGateAcknowledgement } from "./useGateAcknowledgement/useGateAcknowledgement";
 import {
   useLastValidFrame,
   type ValidFrameSnapshot,
