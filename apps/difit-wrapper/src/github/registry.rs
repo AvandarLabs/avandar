@@ -1,15 +1,8 @@
-//! The record of which review comments are bound for (or live on) the GitHub
-//! PR, persisted as `.difit/<branch>-difit-<scope>-github.json`, plus the
-//! session's live GitHub state.
+//! GitHub review sync state and PR comment content, persisted in the private
+//! `github.json` record.
 //!
-//! The comment itself stays in the transcript like any other, so difit still
-//! shows it after a relaunch. The persisted part only says which message ids
-//! are PR comments, which GitHub comment and thread each maps to, and where it
-//! is in its lifecycle. Several threads touch it: the web shell marks a new
-//! comment `pending` the moment the browser saves it (before difit or the
-//! poller can see it) and queues reviewer requests; the poller's sync pass talks
-//! to GitHub and records the outcomes. Every mutation is saved atomically while
-//! the lock is held.
+//! The shell and poller share the registry and live GitHub state. The shell
+//! marks PR destinations before saving comments. Every saved mutation is atomic.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -18,8 +11,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 
+use super::content::PrContent;
 use super::session::{Session, SubmitRequest};
-use crate::difit::transcript;
+use crate::protocol::fs_secure;
 
 /// Where one PR comment is in its lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,19 +92,41 @@ impl SyncedComment {
     }
 }
 
-/// The persisted registry.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+const fn registry_version() -> u32 {
+    1
+}
+
+/// The persisted private record: version 1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Registry {
+    /// Always 1.
+    #[serde(default = "registry_version")]
+    pub version: u32,
+    /// PR comment lifecycle records keyed by difit message ID.
     #[serde(default)]
     pub comments: BTreeMap<String, SyncedComment>,
-    /// Viewed-file changes made in difit that GitHub does not have yet: the
-    /// latest one per path.
+    /// Viewed-file changes GitHub does not have yet: the latest per path.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub queued_viewed: BTreeMap<String, bool>,
     /// A review submit the browser asked for that GitHub has not taken yet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queued_submit: Option<SubmitRequest>,
+    /// PR comment content, so PR comments survive a relaunch.
+    #[serde(default)]
+    pub content: PrContent,
+}
+
+impl Default for Registry {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            comments: BTreeMap::new(),
+            queued_viewed: BTreeMap::new(),
+            queued_submit: None,
+            content: PrContent::default(),
+        }
+    }
 }
 
 impl Registry {
@@ -162,29 +178,65 @@ pub struct State {
     pub session: Session,
 }
 
-/// The state shared between the web shell and the poller, with the registry
-/// saved to `path` on every change.
+/// The state shared between the web shell and the poller, saved to `path`
+/// (`0600`, atomic) on every change unless it lives in memory only.
 #[derive(Debug, Clone)]
 pub struct SharedRegistry {
     inner: Arc<Mutex<State>>,
     path: PathBuf,
+    persist: bool,
+    load_notice: Arc<Mutex<Option<String>>>,
 }
 
 impl SharedRegistry {
-    /// Load the registry at `path`. A missing or unreadable file starts empty.
+    /// Load the record at `path`. A missing file starts empty; an unreadable,
+    /// corrupt, or newer one is moved aside to `<name>.corrupt`, starts empty,
+    /// and leaves a notice for the log.
     #[must_use]
     pub fn load(path: PathBuf) -> Self {
-        let registry = fs::read_to_string(&path)
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+        let (registry, notice) = read_registry(&path);
+        Self::with(registry, path, true, notice)
+    }
+
+    /// A record kept in memory only (storage disabled).
+    #[must_use]
+    pub fn in_memory() -> Self {
+        Self::with(Registry::default(), PathBuf::new(), false, None)
+    }
+
+    fn with(registry: Registry, path: PathBuf, persist: bool, notice: Option<String>) -> Self {
         Self {
             inner: Arc::new(Mutex::new(State {
                 registry,
                 session: Session::new(),
             })),
             path,
+            persist,
+            load_notice: Arc::new(Mutex::new(notice)),
         }
+    }
+
+    /// Take the load notice, once.
+    pub fn take_load_notice(&self) -> Option<String> {
+        self.load_notice
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+    }
+
+    /// Replace the PR content, saving only when it changed.
+    pub fn set_content(&self, content: PrContent) {
+        let mut state = self.lock();
+        if state.registry.content != content {
+            state.registry.content = content;
+            self.save(&state.registry);
+        }
+    }
+
+    /// Whether `id` is a PR comment the registry tracks.
+    #[must_use]
+    pub fn is_pr_comment(&self, id: &str) -> bool {
+        self.read(|state| state.registry.comments.contains_key(id))
     }
 
     /// Where the registry is persisted.
@@ -243,10 +295,16 @@ impl SharedRegistry {
     pub fn update_state<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
         let mut state = self.lock();
         let change_result = change(&mut state);
-        if let Ok(text) = serde_json::to_string_pretty(&state.registry) {
-            let _ = transcript::write_text(&self.path, &format!("{text}\n"));
-        }
+        self.save(&state.registry);
         change_result
+    }
+
+    fn save(&self, registry: &Registry) {
+        if self.persist
+            && let Ok(bytes) = crate::protocol::json_format::to_pretty_bytes(registry)
+        {
+            let _ = fs_secure::write_atomic(&self.path, &bytes);
+        }
     }
 
     /// Apply `change` to the session only (nothing to save).
@@ -258,6 +316,44 @@ impl SharedRegistry {
         self.inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+fn read_registry(path: &Path) -> (Registry, Option<String>) {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return (Registry::default(), None);
+        }
+        Err(error) => {
+            return (
+                Registry::default(),
+                Some(format!(
+                    "[dif] Could not read the private GitHub record {}: {error}. Starting empty.",
+                    path.display()
+                )),
+            );
+        }
+    };
+    match serde_json::from_str::<Registry>(&text) {
+        Ok(registry) if registry.version == 1 => (registry, None),
+        _ => (Registry::default(), Some(move_aside(path))),
+    }
+}
+
+fn move_aside(path: &Path) -> String {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".corrupt");
+    let aside = path.with_file_name(name);
+    match fs::rename(path, &aside) {
+        Ok(()) => format!(
+            "[dif] The private GitHub record was unreadable. Moved it to {} and started empty.",
+            aside.display()
+        ),
+        Err(error) => format!(
+            "[dif] The private GitHub record {} was unreadable and could not be moved aside ({error}). Starting empty.",
+            path.display()
+        ),
     }
 }
 

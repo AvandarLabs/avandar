@@ -12,6 +12,7 @@
 //! The TUI, difit lifecycle, comment poller, and injection layers are added
 //! on top in later modules.
 
+pub mod bridge;
 pub mod cli;
 pub mod clipboard;
 pub mod comparison;

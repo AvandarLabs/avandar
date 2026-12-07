@@ -31,6 +31,7 @@ pub mod checkout;
 pub mod client;
 pub mod conflicts;
 pub mod connection;
+pub mod content;
 #[cfg(test)]
 mod fakes;
 pub mod graphql;

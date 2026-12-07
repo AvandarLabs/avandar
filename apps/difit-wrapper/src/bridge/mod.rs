@@ -1,0 +1,7 @@
+//! The two-way bridge between canonical `threads.json` and difit's live
+//! comments.
+//!
+//! The bridge covers projection, adoption, the three-way reconcile, and the per-tick
+//! driver that seeds new difit sessions and writes under the protocol lock.
+
+pub mod difit_shape;

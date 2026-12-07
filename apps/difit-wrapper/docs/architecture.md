@@ -41,8 +41,10 @@ src/
 │   ├── editor.rs      add / edit / remove difit comments in place via comments-json + POST /api/comments
 │   ├── server.rs      build the difit command, pick a free port, spawn, wait-ready
 │   └── poller.rs      background thread: poll comments-json → import inbound, GitHub sync, publish + mirror
+├── bridge/            raw difit comment shape and canonical thread projection
 ├── github/
-│   ├── registry.rs    the -github.json record of PR comments + the shared lock over it and the session (atomic saves)
+│   ├── registry.rs    versioned private review record, saved atomically
+│   ├── content.rs     PR threads and mixed-thread replies stored privately
 │   ├── session.rs     live GitHub state: PR, viewer, pending review, queued requests, pull status, viewed sync; /__wrap/github.json
 │   ├── anchor.rs      difit thread position → GitHub path / side / line range (pure)
 │   ├── plan.rs        push: difit comments vs the registry → draft / reply / update / delete / resolve actions (pure)
