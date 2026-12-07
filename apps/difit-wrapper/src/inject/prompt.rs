@@ -1,53 +1,103 @@
-//! Building the prompt typed into the LLM pane for one reviewer comment.
-//!
-//! The prompt is deliberately minimal: it names the file and line (or line
-//! range), quotes the comment, and hands off to the `/diff-review` skill.
-//! Everything about *how* to respond (classify question vs change request,
-//! the commit policy, composing a valid import-shape reply, POSTing it to the
-//! live difit server, and what to print in chat) lives in that skill, which
-//! reads the port and comparison from `dif`'s `.difit/.session-*.json` file.
-//! Keeping it out of the prompt means we don't re-explain the contract on every
-//! single comment.
+//! Build review skill prompts for Claude Code and Codex.
 
 use super::dispatch::{PendingComment, location_label};
+use crate::session::AgentKind;
 
-/// Build the prompt for `comment`: location, the quoted body, and a handoff to
-/// the `/diff-review` skill.
-#[must_use]
-pub fn build_prompt(comment: &PendingComment) -> String {
-    let location = location_label(comment.file_path.as_deref(), &comment.line_label);
-    format!(
-        "New review comment on {location}:\n\
-         \"{body}\"\n\n\
-         Address it using the /diff-review skill.",
-        body = comment.body,
-    )
+/// The agent and comparison every prompt targets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptTarget {
+    /// The LLM frontend.
+    pub agent: AgentKind,
+    /// The canonical comparison (`.`, `working`, `staged`, or a base ref).
+    pub comparison: String,
 }
 
-/// Build one prompt for a bulk "Send all": every comment's location and quoted
-/// body, numbered, then a single handoff to the `/diff-review` skill.
-///
-/// One prompt for the whole pass keeps the per-prompt overhead (and the skill
-/// load it triggers) to once per batch instead of once per comment. A single
-/// comment reads exactly like an eager one.
-#[must_use]
-pub fn build_batch_prompt(comments: &[PendingComment]) -> String {
-    if let [only] = comments {
-        return build_prompt(only);
+impl PromptTarget {
+    fn skill(&self, name: &str) -> String {
+        match self.agent {
+            AgentKind::Claude => format!("/{name}"),
+            AgentKind::Codex => format!("${name}"),
+        }
     }
-    let items: Vec<String> = comments
-        .iter()
-        .enumerate()
-        .map(|(index, comment)| {
-            let location = location_label(comment.file_path.as_deref(), &comment.line_label);
-            format!("{}. On {location}:\n\"{}\"", index + 1, comment.body)
-        })
-        .collect();
+
+    /// Prepare the review (`review-prep`).
+    #[must_use]
+    pub fn prepare(&self) -> String {
+        let skill = self.skill("review-prep");
+        let comparison = &self.comparison;
+        match comparison.as_str() {
+            "walkthrough" | "guide" | "summary" | "cleanup" => {
+                format!("{skill} Prepare the review for comparison {comparison}.")
+            }
+            _ => format!("{skill} {comparison}"),
+        }
+    }
+
+    /// Critique the diff (`review-critique`).
+    #[must_use]
+    pub fn critique(&self) -> String {
+        format!("{} {}", self.skill("review-critique"), self.comparison)
+    }
+
+    /// Regenerate the guide (`review-prep` guide mode).
+    #[must_use]
+    pub fn regenerate_guide(&self) -> String {
+        format!("{} guide {}", self.skill("review-prep"), self.comparison)
+    }
+
+    /// Answer `comments` (`review-respond`) with explicit thread ids.
+    #[must_use]
+    pub fn respond(&self, comments: &[PendingComment]) -> String {
+        let invocation = self.skill("review-respond");
+        if let [only] = comments {
+            return format!(
+                "{invocation} Comparison: {}. Handle only thread {}.\nNew review comment on {}:\n\"{}\"",
+                self.comparison,
+                only.thread_id,
+                location(only),
+                only.body
+            );
+        }
+        let ids: Vec<&str> = comments
+            .iter()
+            .map(|comment| comment.thread_id.as_str())
+            .collect();
+        let items: Vec<String> = comments
+            .iter()
+            .enumerate()
+            .map(|(index, comment)| {
+                format!(
+                    "{}. On {} (thread {}):\n\"{}\"",
+                    index + 1,
+                    location(comment),
+                    comment.thread_id,
+                    comment.body
+                )
+            })
+            .collect();
+        format!(
+            "{invocation} Comparison: {}. Handle only threads {}.\n{} new review comments:\n\n{}",
+            self.comparison,
+            ids.join(", "),
+            comments.len(),
+            items.join("\n\n")
+        )
+    }
+}
+
+fn location(comment: &PendingComment) -> String {
+    location_label(comment.file_path.as_deref(), &comment.line_label)
+}
+
+/// The orientation a fresh `Ctrl+N` session starts with: it names the skills
+/// and the comparison without invoking anything.
+#[must_use]
+pub fn orientation_prompt(comparison: &str) -> String {
     format!(
-        "{count} new review comments:\n\n{items}\n\n\
-         Address them using the /diff-review skill.",
-        count = comments.len(),
-        items = items.join("\n\n"),
+        "This conversation is about the code review of the current diff (comparison {comparison}). \
+         Use the review-prep skill to prepare the review, the review-critique skill to critique it, \
+         and the review-respond skill to answer review threads, always for comparison {comparison}. \
+         I'll leave comments in the browser as we go."
     )
 }
 
@@ -55,73 +105,111 @@ pub fn build_batch_prompt(comments: &[PendingComment]) -> String {
 mod tests {
     use super::*;
 
-    fn comment() -> PendingComment {
+    fn comment(thread: &str, body: &str) -> PendingComment {
         PendingComment {
-            thread_id: "t1".to_owned(),
-            message_id: "m1".to_owned(),
+            thread_id: thread.to_owned(),
+            message_id: format!("{thread}-m"),
             file_path: Some("src/a.rs".to_owned()),
             line_label: "L42".to_owned(),
-            body: "drop this fallback".to_owned(),
+            body: body.to_owned(),
+        }
+    }
+
+    fn claude() -> PromptTarget {
+        PromptTarget {
+            agent: AgentKind::Claude,
+            comparison: "develop".to_owned(),
+        }
+    }
+
+    fn codex() -> PromptTarget {
+        PromptTarget {
+            agent: AgentKind::Codex,
+            comparison: ".".to_owned(),
         }
     }
 
     #[test]
-    fn prompt_names_location_and_body() {
-        let p = build_prompt(&comment());
-        assert!(p.contains("src/a.rs:L42"));
-        assert!(p.contains("drop this fallback"));
+    fn actions_use_each_agents_native_skill_syntax() {
+        assert_eq!(claude().prepare(), "/review-prep develop");
+        assert_eq!(claude().critique(), "/review-critique develop");
+        assert_eq!(claude().regenerate_guide(), "/review-prep guide develop");
+        assert_eq!(codex().prepare(), "$review-prep .");
+        assert_eq!(codex().critique(), "$review-critique .");
+        assert_eq!(codex().regenerate_guide(), "$review-prep guide .");
     }
 
     #[test]
-    fn prompt_hands_off_to_the_skill() {
-        let p = build_prompt(&comment());
-        assert!(p.contains("/diff-review skill"));
-    }
-
-    #[test]
-    fn prompt_stays_minimal_no_policy_or_endpoint() {
-        // The contract (commit policy, POST endpoint, reply shape) lives in the
-        // skill now, not in every injected prompt.
-        let p = build_prompt(&comment());
-        assert!(!p.contains("commit"), "no commit policy in the prompt: {p}");
-        assert!(
-            !p.contains("api/comment-imports"),
-            "no endpoint in the prompt: {p}"
+    fn a_base_named_like_a_mode_still_requests_preparation() {
+        let target = PromptTarget {
+            agent: AgentKind::Claude,
+            comparison: "cleanup".into(),
+        };
+        assert_eq!(
+            target.prepare(),
+            "/review-prep Prepare the review for comparison cleanup."
         );
     }
 
     #[test]
-    fn batch_prompt_numbers_every_comment_with_one_handoff() {
-        let second = PendingComment {
-            thread_id: "t2".to_owned(),
-            message_id: "m2".to_owned(),
-            file_path: Some("src/b.rs".to_owned()),
-            line_label: "L7-9".to_owned(),
-            body: "rename this".to_owned(),
-        };
-        let p = build_batch_prompt(&[comment(), second]);
-        assert!(p.starts_with("2 new review comments"), "{p}");
-        assert!(
-            p.contains("1. On src/a.rs:L42:\n\"drop this fallback\""),
-            "{p}"
+    fn one_comment_names_its_thread_and_quotes_its_body() {
+        assert_eq!(
+            claude().respond(&[comment("thr-1", "drop this fallback")]),
+            "/review-respond Comparison: develop. Handle only thread thr-1.\nNew review comment on src/a.rs:L42:\n\"drop this fallback\""
         );
-        assert!(p.contains("2. On src/b.rs:L7-9:\n\"rename this\""), "{p}");
-        assert_eq!(p.matches("/diff-review skill").count(), 1);
+        assert!(
+            codex()
+                .respond(&[comment("thr-1", "x")])
+                .starts_with("$review-respond Comparison: .. Handle only thread thr-1.")
+        );
     }
 
     #[test]
-    fn batch_of_one_reads_like_a_single_comment() {
-        assert_eq!(build_batch_prompt(&[comment()]), build_prompt(&comment()));
+    fn send_all_lists_every_thread_once() {
+        let prompt = claude().respond(&[comment("thr-1", "a"), comment("thr-2", "b")]);
+        assert!(prompt.starts_with("/review-respond Comparison: develop. Handle only threads thr-1, thr-2.\n2 new review comments:"), "{prompt}");
+        assert!(
+            prompt.contains("1. On src/a.rs:L42 (thread thr-1):\n\"a\""),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("2. On src/a.rs:L42 (thread thr-2):\n\"b\""),
+            "{prompt}"
+        );
+        assert_eq!(prompt.matches("/review-respond").count(), 1);
     }
 
     #[test]
-    fn missing_file_falls_back_to_the_diff() {
-        let c = PendingComment {
-            file_path: None,
-            line_label: String::new(),
-            ..comment()
-        };
-        let p = build_prompt(&c);
-        assert!(p.contains("the diff"));
+    fn orientation_names_the_skills_without_invoking_them() {
+        let text = orientation_prompt("develop");
+        for skill in [
+            "review-prep",
+            "review-critique",
+            "review-respond",
+            "develop",
+        ] {
+            assert!(text.contains(skill), "{text}");
+        }
+        assert!(
+            !text.contains("/review-") && !text.contains("$review-"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn no_prompt_names_legacy_coordination() {
+        let prompts = [
+            claude().prepare(),
+            claude().critique(),
+            claude().regenerate_guide(),
+            claude().respond(&[comment("thr-1", "a")]),
+            codex().respond(&[comment("thr-1", "a"), comment("thr-2", "b")]),
+            orientation_prompt("develop"),
+        ];
+        for prompt in prompts {
+            for banned in ["/diff-review", "session", "POST", "port", "http"] {
+                assert!(!prompt.contains(banned), "{banned:?} in {prompt:?}");
+            }
+        }
     }
 }

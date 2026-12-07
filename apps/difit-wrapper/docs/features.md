@@ -12,52 +12,17 @@ dif <branch> --codex # run the right pane with Codex instead of Claude
 dif <branch> -cx     # short alias for --codex
 ```
 
-On launch `dif`:
-
-1. Resolves the repo root, branch, and comparison key.
-2. Creates `.difit/<branch>-difit-<scope>.json` as an empty transcript (`[]`) if
-   the review has none yet. An existing transcript is never touched.
-3. Picks a deterministic free port, starts difit on the requested host
-   (127.0.0.1 by default) seeded with the transcript, starts the browser web
-   shell, and opens the browser — **without waiting for difit to answer**. The
-   shell page loads at once and its iframe retries until difit is up, so the
-   review opens as fast as the browser can be told to.
-4. Starts the background comments poller.
-5. Starts the right pane in the repo root, **idle**. Claude is the default;
-   `--codex` and `-cx` select Codex. Nothing is typed into it: a launch shows the
-   diff, it does not commission a review. A resumed Claude session simply comes
-   back with the context it already had.
-6. Focuses the **diff main view** (left), not the LLM pane.
+On launch, `dif` resolves the repository, branch, and comparison, then opens
+the browser shell immediately. The poller seeds difit's comments after the
+server answers. The LLM pane opens idle on every launch.
 
 ### Launching with no prepared review
 
-**The diff never waits on the LLM.** difit only needs git, so everything above
-happens the same whether or not a review has been prepared. When
-`-guide.md`/`-guide.json` are missing, the only differences are:
-
-- A modal asks: **"No diff review found"** — start one? `y` / `Enter` starts it,
-  `n` / `Esc` dismisses. Nothing is generated unless you say Yes; dismissing
-  leaves the diff open and changes nothing. Answering Yes types the tiny prepare
-  command into the LLM pane: `/diff-review` plus only the comparison argument you
-  passed to `dif` (`/diff-review .`, `/diff-review develop`, etc.). Bare `dif`
-  runs just `/diff-review`. You can also type `/diff-review` in the LLM pane
-  yourself at any time, which is the only route left after dismissing.
-- The left pane's title reads `preparing guide`, and a banner there says the diff
-  is live and that nothing is generating a review.
-- A local control endpoint is written to live-session metadata so the skill can
-  tell the running TUI which comparison it chose (see
-  [integrations.md](integrations.md#comparison-handoff)).
-
-You can review — and comment — immediately. Comments you write before the guide
-exists are mirrored into the transcript and queued to the LLM like any other, so
-they are waiting in its input the moment it finishes the round it is on.
-
-Once a review is under way, the guide, summary, test plan, and `claude` threads
-appear on their own as the skill writes them: the browser shell polls the markdown and `-guide.json`
-every few seconds, and the poller pushes the transcript's new threads into the
-live difit server, which streams them to the browser over SSE. No relaunch, and
-no manual refresh. When the artifacts land, the pane logs
-`Diff guide ready` and the title drops `preparing guide`.
+When the canonical guide is missing or invalid, the launch modal offers
+**Prepare** (`p`), **Critique** (`c`), or **Not now** (`n`). The explicit
+comparison goes to the selected skill through Claude Code slash commands or
+Codex skill mentions. The diff is already available in the browser.
+Guide files and local threads appear as they are written.
 
 ## The two halves
 
@@ -73,12 +38,12 @@ right **Claude/Codex** pane.
     Claude or Codex pane is focused. Drag to select text in any pane and it is
     copied on release (see [Mouse](#mouse)).
   - **Test plan view** (`Test plan`): the review's manual test plan, rendered
-    from markdown. The `diff-review` skill writes it as a separate artifact from
+    from markdown. The `review-prep` skill writes it as a separate artifact from
     the diff guide, and `dif` refreshes it in place.
   - **Diff guide view** (`Diff guide`): the review's diff guide, rendered from
     markdown with full styling (colored headings, **bold**, `code`, lists, and
     tables render as such). The guide is a guide to what's *left* to review; the
-    `diff-review` skill writes it and keeps it current. Absent guide → a
+    `review-prep` skill writes it and keeps it current. Absent guide → a
     hint to press `Ctrl+G`. This view is a **basic vim pager with a visible
     cursor**: `j`/`k`/`h`/`l` move the cursor, `w`/`b` move by word, `d`/`u` are
     half-page, `gg`/`G` are top/bottom, all with count prefixes (`3j`, `8w`).
@@ -126,17 +91,11 @@ log:
 
 ## Live comment handling
 
-Leave comments in the browser as usual. Each new reviewer comment is typed into
-the LLM pane automatically **and submitted or queued for you** (Claude uses
-Enter; Codex uses Tab), with a handoff to the `/diff-review` skill. The agent
-first decides whether the comment needs a code change or is just a question: a
-question gets an answer posted back as a reply (which appears in the browser
-live); a change gets edited (committing or not per the
-[commit policy](integrations.md#commit-policy-by-comparison)) and explained in
-the chat, with at most a terse `Done.` posted to the thread. You never have to
-tell the agent to "address the comments," and replies appear without a restart.
-(Code *changes* are different: the diff difit rendered at launch goes stale, so
-`dif` logs a refresh warning in the left pane; see below.)
+Leave local comments in the browser. An open thread whose last message is
+human is eligible to be dispatched to `review-respond` with its comparison,
+thread ID, location, and body. Replies written to the shared thread file
+appear in the browser while difit runs. Code changes can prompt a diff
+refresh when the Git watcher detects that the displayed diff is stale.
 
 Comments that already exist when `dif` launches are treated as a baseline and
 are not auto-dispatched; only comments added after launch trigger work. The
@@ -295,10 +254,15 @@ one.
 
 "Regenerate diff guide", the palette command, or its direct **`Ctrl+G`**
 shortcut (shown dimmed as `[^G]` on the palette row), asks the LLM to rebuild the
-diff guide for this review via the `/diff-review` skill. `dif` only types
+diff guide for this review via the `review-prep` guide mode. `dif` only types
 the request into the LLM pane; the skill writes the guide markdown file, and
 the diff guide view picks it up automatically on its next refresh (no Refresh diff needed).
 Use it after the agent (or you) changes code so the guide reflects the current diff.
+
+### Critique the diff
+
+Choose **Critique the diff** in the palette to invoke `review-critique` for
+the current comparison. Findings appear in the local review threads.
 
 ### Open Diff In Browser
 
@@ -315,7 +279,7 @@ closed the tab difit opened on launch).
 is an **interrupt**, not a queued message: `dif` kills the running LLM child
 and respawns the pane on a brand-new session that auto-submits the
 review-orientation prompt on startup. (The pane's *own* first launch submits
-nothing — see [Launching with no prepared review](#launching-with-no-prepared-review).) This is deliberate: typing
+nothing - see [Launching with no prepared review](#launching-with-no-prepared-review).) This is deliberate: typing
 `/new` would merely land in the LLM's input queue and, if it were mid-thought,
 could sit unsent for minutes (and the follow-up prompt with it). Respawning
 reuses the pane, so its size and scrollback log carry over; the difit server and
@@ -340,7 +304,7 @@ does not reach Claude Code's own `Ctrl+S` (stash prompt).
 
 The diff guide lives at `.difit/<branch>-difit-<scope>-guide.md` and is always a
 guide to **what's left to review**, organized as numbered groups (Group 1, Group
-2, …). The `diff-review` skill owns its content:
+2, …). The `review-prep` skill owns its content:
 
 - **Mark a group reviewed** ("group 1 is reviewed") and it is **removed** from
   the guide entirely. It is not even listed as "already reviewed", so the guide stays
@@ -356,7 +320,7 @@ guide to **what's left to review**, organized as numbered groups (Group 1, Group
 
 `dif` renders the guide; the skill writes the guide and reviewed-state files. See
 [data-model.md](data-model.md#files-under-difit) and the
-`diff-review` skill.
+`review-prep` skill.
 
 The diff summary lives at `.difit/<branch>-difit-<scope>-summary.md` and is shown
 only in the browser web shell sidebar. The manual test plan lives at

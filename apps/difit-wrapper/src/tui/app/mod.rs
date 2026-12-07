@@ -42,11 +42,6 @@ const CODE_CHANGE_SETTLE: Duration = Duration::from_secs(3);
 /// code change to be credited to the agent rather than to a manual edit.
 const LLM_ATTRIBUTION_WINDOW: Duration = Duration::from_secs(120);
 
-/// The prompt `Ctrl+G` (and the palette's "Regenerate diff guide") types into
-/// the LLM pane. Intentionally minimal: the skill derives the paths itself.
-const REGENERATE_GUIDE_PROMPT: &str = "Regenerate the diff guide for this review using the diff-review skill, \
-     and decide whether the diff summary and test plan need to be regenerated too.";
-
 /// Which pane currently receives input / scroll.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
@@ -58,6 +53,8 @@ pub enum Panel {
 
 /// All TUI state for one review session.
 pub struct App {
+    /// Agent and comparison targeted by review prompts.
+    pub prompts: crate::inject::prompt::PromptTarget,
     /// The difit server, rendered as a read-only log on the left.
     pub difit: PtyPane,
     /// The LLM session on the right; `None` once it exits.
@@ -222,6 +219,7 @@ impl App {
         match action {
             PaletteAction::RestartDifit => self.restart_difit(),
             PaletteAction::RegenerateGuide => self.regenerate_guide(),
+            PaletteAction::CritiqueDiff => self.critique_diff(),
             PaletteAction::OpenInBrowser => self.open_in_browser(),
             PaletteAction::NewLlmSession => self.new_llm_session(),
             PaletteAction::ResyncGithub => self.resync_with_github(),

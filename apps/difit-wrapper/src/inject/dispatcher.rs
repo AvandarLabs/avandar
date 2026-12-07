@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use crate::protocol::threads::ThreadsDoc;
 
 use super::dispatch::{PendingComment, human_message_ids, pending_dispatches};
-use super::prompt::{build_batch_prompt, build_prompt};
+use super::prompt::PromptTarget;
 
 /// What to do with open comments on this tick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +43,8 @@ pub struct DispatchOutcome {
 }
 
 /// Tracks which reviewer comments have already been handed to the LLM.
-#[derive(Default)]
 pub struct Dispatcher {
+    target: PromptTarget,
     dispatched: HashSet<String>,
     baseline_seeded: bool,
     /// Comments to send even while delivery holds, once they reach canonical storage.
@@ -56,18 +56,24 @@ pub struct Dispatcher {
 impl Dispatcher {
     /// A fresh dispatcher with an empty baseline.
     #[must_use]
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(target: PromptTarget) -> Self {
+        Self {
+            target,
+            dispatched: HashSet::new(),
+            baseline_seeded: false,
+            send_now: HashSet::new(),
+            restored: HashSet::new(),
+        }
     }
 
     /// A fresh dispatcher that keeps `held` (the comments still held for
     /// "Send all" when `dif` last quit) out of the launch baseline, so they are
     /// held again instead of being taken as already sent.
     #[must_use]
-    pub fn restoring(held: impl IntoIterator<Item = String>) -> Self {
+    pub fn restoring(held: impl IntoIterator<Item = String>, target: PromptTarget) -> Self {
         Self {
             restored: held.into_iter().collect(),
-            ..Self::default()
+            ..Self::new(target)
         }
     }
 
@@ -94,8 +100,11 @@ impl Dispatcher {
             self.dispatched.insert(comment.message_id.clone());
         }
         let prompts = match delivery {
-            Delivery::SendAll if !open.is_empty() => vec![build_batch_prompt(&open)],
-            _ => open.iter().map(build_prompt).collect(),
+            Delivery::SendAll if !open.is_empty() => vec![self.target.respond(&open)],
+            _ => open
+                .iter()
+                .map(|comment| self.target.respond(std::slice::from_ref(comment)))
+                .collect(),
         };
         DispatchOutcome { prompts, held }
     }
@@ -121,6 +130,14 @@ impl Dispatcher {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn target() -> PromptTarget {
+        PromptTarget {
+            agent: crate::session::AgentKind::Claude,
+            comparison: "develop".into(),
+        }
+    }
+
     use crate::protocol::threads::{
         Anchor, AnchorKind, AuthorRole, Category, Message, Side, Thread, ThreadState, ThreadsDoc,
     };
@@ -199,13 +216,13 @@ mod tests {
 
     #[test]
     fn first_snapshot_seeds_baseline_and_dispatches_nothing() {
-        let mut d = Dispatcher::new();
+        let mut d = Dispatcher::new(target());
         assert!(eager(&mut d, &one_open()).is_empty());
     }
 
     #[test]
     fn comment_added_after_baseline_is_dispatched_once() {
-        let mut d = Dispatcher::new();
+        let mut d = Dispatcher::new(target());
         // Baseline: empty review.
         assert!(eager(&mut d, &ThreadsDoc::empty()).is_empty());
         // New comment appears.
@@ -217,7 +234,7 @@ mod tests {
     }
 
     fn seeded() -> Dispatcher {
-        let mut d = Dispatcher::new();
+        let mut d = Dispatcher::new(target());
         d.next_dispatch(&ThreadsDoc::empty(), Delivery::Eager);
         d
     }
@@ -285,7 +302,7 @@ mod tests {
 
     #[test]
     fn comments_held_when_dif_last_quit_are_held_again() {
-        let mut d = Dispatcher::restoring(["m1".to_owned()]);
+        let mut d = Dispatcher::restoring(["m1".to_owned()], target());
         let launch = d.next_dispatch(&two_open(), Delivery::Hold);
         assert!(launch.prompts.is_empty());
         assert_eq!(launch.held, vec!["m1"], "m2 is baseline, m1 is still held");
@@ -297,14 +314,14 @@ mod tests {
 
     #[test]
     fn comments_present_at_launch_are_not_dispatched() {
-        let mut d = Dispatcher::new();
+        let mut d = Dispatcher::new(target());
         // Baseline already contains the open comment → never dispatched.
         assert!(eager(&mut d, &one_open()).is_empty());
         assert!(eager(&mut d, &one_open()).is_empty());
     }
     #[test]
     fn a_human_reply_after_an_agent_answer_is_dispatched_again() {
-        let mut d = Dispatcher::new();
+        let mut d = Dispatcher::new(target());
         let mut doc = doc_with(vec![thread("t1", vec![human("m1"), agent("m2")])]);
         assert!(d.next_dispatch(&doc, Delivery::Eager).prompts.is_empty());
         doc.threads[0].messages.push(human("m3"));

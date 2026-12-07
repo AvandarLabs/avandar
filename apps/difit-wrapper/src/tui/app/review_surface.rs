@@ -8,7 +8,7 @@ use crate::github::session::Session;
 use crate::tui::keymap::send_prompt_to_pty;
 use crate::tui::startup::fresh_llm_command;
 
-use super::{App, REGENERATE_GUIDE_PROMPT};
+use super::App;
 
 impl App {
     /// Service a pending "Regenerate guide" request from the browser web shell.
@@ -57,12 +57,20 @@ impl App {
         self.last_inject_at = Some(Instant::now());
     }
 
-    /// Ask the LLM to regenerate the diff guide (via the `diff-review`
+    /// Ask the LLM to regenerate the diff guide (via the `review-prep`
     /// skill). `dif` only types the request; the skill writes the guide file,
     /// which the diff guide view then picks up on its next refresh.
     pub fn regenerate_guide(&mut self) {
         if let Some(llm) = self.llm.as_ref().filter(|p| p.is_alive()) {
-            send_prompt_to_pty(llm, REGENERATE_GUIDE_PROMPT, self.agent_kind);
+            send_prompt_to_pty(llm, &self.prompts.regenerate_guide(), self.agent_kind);
+            self.last_inject_at = Some(Instant::now());
+        }
+    }
+
+    /// Ask the LLM to critique the diff (`review-critique`).
+    pub fn critique_diff(&mut self) {
+        if let Some(llm) = self.llm.as_ref().filter(|pane| pane.is_alive()) {
+            send_prompt_to_pty(llm, &self.prompts.critique(), self.agent_kind);
             self.last_inject_at = Some(Instant::now());
         }
     }
@@ -92,6 +100,7 @@ impl App {
             self.session_id_path.as_deref(),
             self.agent_kind,
             &self.llm_cmd,
+            &self.prompts.comparison,
         );
         if let Err(e) = llm.respawn_shell_command_with_env(&command, &[], &self.repo_root) {
             llm.write_to_screen(&format!(

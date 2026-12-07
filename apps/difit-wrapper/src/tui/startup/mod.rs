@@ -18,6 +18,7 @@ use crate::git_watcher::GitWatcher;
 use crate::github::registry::SharedRegistry;
 use crate::inject::dispatcher::Dispatcher;
 use crate::inject::mode::DispatchControl;
+use crate::inject::prompt::PromptTarget;
 use crate::inject::reply_watcher::ReplyWatcher;
 use crate::ports;
 use crate::protocol::addressing::ReviewPaths;
@@ -42,9 +43,7 @@ mod llm_command;
 mod surface;
 
 use llm_command::spawn_llm;
-pub(crate) use llm_command::{
-    fresh_llm_command, fresh_llm_command_with_prompt, prepare_review_prompt,
-};
+pub(crate) use llm_command::{fresh_llm_command, fresh_llm_command_with_prompt};
 use surface::start_launch_surface;
 
 /// Placeholder PTY size; the first draw resizes both panes to the real layout.
@@ -79,17 +78,8 @@ pub fn launch(cli: &Cli) -> Result<App> {
     let git_watcher = GitWatcher::start(target.repo_root.clone(), Duration::from_secs(1));
     let channels = comment_channels(&target);
     let surface = start_launch_surface(&target, &channels, git_watcher.signature_source())?;
-    // `dif` never starts a review by itself. The LLM pane opens idle; when no
-    // review is prepared, the modal below asks, and only an explicit answer
-    // injects anything.
-    let start_review = (!review_ready(&target.storage.paths)).then(|| {
-        StartReviewModal::new(
-            prepare_review_prompt(cli.comparison_key.as_deref()),
-            comparison_label(&target.comparison),
-        )
-    });
     let panes = prepare_panes(&target);
-    let app = create_app(target, surface, channels, git_watcher, start_review, panes);
+    let app = create_app(target, surface, channels, git_watcher, panes);
     app.log_launch_notices();
     app.write_runtime_meta();
     if !app.guide_ready {
@@ -153,10 +143,18 @@ struct LaunchPanes {
     held: HeldComments,
     guide: Guide,
     test_plan: Guide,
+    prompts: PromptTarget,
+    start_review: Option<StartReviewModal>,
 }
 
 fn prepare_panes(target: &LaunchTarget) -> LaunchPanes {
     let storage = &target.storage;
+    let prompts = PromptTarget {
+        agent: target.agent_kind,
+        comparison: storage.paths.comparison.clone(),
+    };
+    let start_review = (!review_ready(&storage.paths))
+        .then(|| StartReviewModal::new(&prompts, comparison_label(&target.comparison)));
     let session_id_path = storage.when_ready(storage.viewer.llm_session(target.agent_kind));
     LaunchPanes {
         llm: spawn_llm(
@@ -169,6 +167,8 @@ fn prepare_panes(target: &LaunchTarget) -> LaunchPanes {
         held: HeldComments::load(storage.when_ready(&storage.viewer.held)),
         guide: Guide::new(storage.paths.guide_md()),
         test_plan: Guide::new(storage.paths.test_plan_md()),
+        prompts,
+        start_review,
     }
 }
 
@@ -178,14 +178,13 @@ fn create_app(
     surface: LaunchSurface,
     comment_channels: web::CommentChannels,
     git_watcher: GitWatcher,
-    start_review: Option<StartReviewModal>,
     panes: LaunchPanes,
 ) -> App {
     App {
         llm: panes.llm,
         served_sig: git_watcher.current(),
         git_watcher,
-        guide_ready: start_review.is_none(),
+        guide_ready: panes.start_review.is_none(),
         difit: surface.difit,
         agent_kind: target.agent_kind,
         llm_cmd: target.llm_cmd,
@@ -197,7 +196,7 @@ fn create_app(
         comparison: target.comparison,
         session_id_path: panes.session_id_path,
         storage: target.storage,
-        dispatcher: Dispatcher::restoring(panes.held.ids().to_vec()),
+        dispatcher: Dispatcher::restoring(panes.held.ids().to_vec(), panes.prompts.clone()),
         held_comments: panes.held,
         comment_channels,
         reply_watcher: ReplyWatcher::new(),
@@ -218,7 +217,8 @@ fn create_app(
         web_shell: surface.web_shell,
         open_url: Some(surface.open_url),
         shell_port: target.shell_port,
-        start_review,
+        start_review: panes.start_review,
+        prompts: panes.prompts,
         should_quit: false,
     }
 }
@@ -229,7 +229,7 @@ fn create_app(
 fn preparing_notice(comparison_label: &str) -> String {
     format!(
         "\r\n\x1b[36m[dif] No prepared diff review for {comparison_label}: the diff is live anyway.\x1b[0m\r\n\
-         \x1b[36m[dif] Nothing is generating a review: answer Yes in the prompt, or run /diff-review in the LLM pane yourself.\x1b[0m\r\n\
+         \x1b[36m[dif] Nothing is generating a review: choose Prepare in the prompt, or run review-prep in the LLM pane yourself.\x1b[0m\r\n\
          \x1b[36m[dif] Comment now if you like: your comments are saved and queued to the LLM.\x1b[0m\r\n"
     )
 }
@@ -258,18 +258,12 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn preparing_notice_does_not_claim_a_review_is_running() {
+    fn the_preparing_notice_points_at_review_prep() {
         let notice = preparing_notice("@ develop");
-
-        assert!(notice.contains("@ develop"), "names the comparison");
-        assert!(notice.contains("the diff is live"));
-        // Nothing runs a review on its own, so the banner must not claim one is
-        // under way; it must say how to start one instead.
-        // The contract, not the wording: the notice must tell the reviewer how
-        // to start a review, since nothing starts one for them.
-        assert!(notice.contains("/diff-review"));
+        assert!(notice.contains("@ develop") && notice.contains("the diff is live"));
+        assert!(notice.contains("review-prep"), "{notice}");
+        assert!(!notice.contains("/diff-review"), "{notice}");
     }
-
     #[test]
     fn a_review_is_ready_with_a_valid_v1_guide_and_its_markdown() {
         let tmp = tempfile::tempdir().unwrap();

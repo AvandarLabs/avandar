@@ -83,35 +83,9 @@ alerts. See [architecture.md](architecture.md#difit-pane-activity-log).
 
 ### Regenerating the diff guide ("Regenerate diff guide" / `Ctrl+G`)
 
-The diff guide is generated and maintained by the `diff-review` skill, not
-by `dif`. `Ctrl+G` (or the palette entry) types a minimal request into the LLM
-pane - "Regenerate the diff guide … using the diff-review skill" - via the
-same `send_prompt_to_pty` path as comment injection (and likewise records
-`last_inject_at`). The skill writes `.difit/<branch>-difit-<scope>-guide.md`; the
-diff guide view re-reads the file on its next tick (`Guide::refresh`, a content
-diff) and renders it. No server restart and no `dif`-side writes to the guide.
-
-**Caching.** Everything the shell *owns* - its HTML/JS/CSS, `inject.js`,
-`meta.json`, `groups.json`, the injected difit document, and the filtered
-`/api/diff` - is served `Cache-Control: no-store` (`send_bytes_nostore` in
-`web/server.rs`). This is load-bearing: the frontend is compiled into the binary,
-so after `dif` relaunches with a rebuilt frontend a cached copy would keep the
-browser running stale code (e.g. an old "Show new changes" handler that never
-clears). difit's own content-hashed static bundle still goes through plain
-`send_bytes` and stays cacheable.
-
-The served page also appends a per-build tag (`shell.js?v=<hash>`,
-`shell.css?v=<hash>`; the hash covers all embedded frontend assets) so even a
-browser that ignored `no-store` for an already-cached entry fetches the current
-frames after a relaunch, because the URL itself changes.
-
-The **browser web shell** can trigger the same regeneration from its "Regenerate"
-button. Since the shell server thread can't type into the LLM pane, it bridges
-through a shared flag: `POST /__wrap/regenerate` sets `Ctx::regen`
-(`Arc<AtomicBool>`) and returns `202`; the event loop polls
-`WebShell::take_regen_request()` each tick (`App::poll_web_shell_requests`) and
-runs the same `regenerate_guide()`. Both the TUI guide view and the shell's
-`groups.json` poll then pick up the rewritten guide.
+`Ctrl+G`, the palette action, and the shell button invoke guide mode for
+the current comparison. The skill writes the canonical guide. The terminal
+and browser refresh the guide automatically.
 
 ## The LLM Pane
 
@@ -130,15 +104,9 @@ A session *can* be launched with a prompt appended as a final argument, which th
 frontend submits on startup while staying interactive (the `prompt` parameter of
 `session::build_llm_command`). **Launching `dif` never uses it**: the pane comes
 up idle, fresh or resumed, because a launch is a request to see the diff, not to
-commission a review. Two paths still pass a prompt:
-
-- **The start-review modal answered Yes**, when the LLM pane has already died. It
-  respawns on a fresh session seeded with `/diff-review [comparison]`. While the
-  pane is alive, the same answer is typed into it instead.
-- **`Ctrl+N` / "New LLM session"**, which mints a fresh session seeded with the
-  orientation message from `session::initial_prompt` (it states the conversation
-  is about the current diff review and to load the `/diff-review` skill). That is
-  an explicit user action, not a launch.
+commission a review. When Prepare or Critique is selected, the prompt goes to the active pane.
+If its child has exited and the pane is available, the wrapper respawns it
+with that prompt. `Ctrl+N` opens a new session with review orientation.
 
 For Claude, the session id is remembered in
 `.difit-wrapper/claude-session`; a relaunch resumes it when its
@@ -344,36 +312,22 @@ threads by message order and sets `data-dif-gh` / `data-dif-gh-thread`
 attributes rather than classes, because React rewrites `className` but leaves
 unknown attributes alone.
 
-## The injected prompt and the skill handoff
+## Skill prompts
 
-The injected prompt is deliberately **minimal**: the comment's `file:line` (or
-line range), the quoted body, and "Address it using the /diff-review
-skill." It carries **no** commit policy, POST endpoint, or port. Everything about
-*how* to respond lives in the `diff-review` skill so we don't re-explain
-the contract on every comment (`src/inject/prompt.rs`).
+| Action | Claude Code | Codex |
+| --- | --- | --- |
+| Prepare | `/review-prep <comparison>` | `$review-prep <comparison>` |
+| Critique | `/review-critique <comparison>` | `$review-critique <comparison>` |
+| Regenerate guide | `/review-prep guide <comparison>` | `$review-prep guide <comparison>` |
+| Send one or Send all | `/review-respond` with comparison and thread IDs | `$review-respond` with comparison and thread IDs |
+| New LLM session | Orientation names the comparison and skills | Orientation names the comparison and skills |
 
-The skill reads `dif`'s `.difit/.session-<…>.json` for the `port` (where to POST)
-and the `comparison_key` (which sets the commit policy below). It also decides
-whether the comment even needs a code change.
+A response prompt includes the location and quoted body of each comment.
+The response skill reads and writes canonical threads by ID. The bridge
+picks up the reply after the next poll.
 
 ## Commit policy (by comparison)
 
-The skill first decides whether the comment **calls for a code change** or is
-just a question/discussion that needs only an answer (no edit). When a change is
-warranted it applies the policy, derived from the `comparison_key` in the
-session file:
-
-| Comparison | Policy (when a change is warranted) |
-| --- | --- |
-| a branch (`develop` / `main` / `@ …`) | edit, **commit** with a focused message naming the comment |
-| `.` / `staged` / `working` | edit, **fold into the existing uncommitted changes, do not commit** |
-
-## The Reply Contract
-
-The skill (not the prompt) owns the reply: it composes a JSON array with one
-import-shape `reply` entry (same `filePath`/`position` as the thread,
-`author: "claude"`, a fresh id, ISO timestamps, the reply body) and POSTs it to
-`POST /api/comment-imports` on the live port. The poller mirrors the posted
-reply back into the transcript on its next tick. A pure question always gets a
-reply; for a code-change comment the reply is optional and terse. The skill
-defines the exact wording and what the agent prints in chat.
+For a base-ref comparison, the response skill commits focused fixes after
+verification. For `.`, `working`, and `staged`, fixes stay in the
+uncommitted review changes.
