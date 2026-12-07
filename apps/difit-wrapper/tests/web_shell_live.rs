@@ -3,8 +3,6 @@
 //! `Referer`. `#[ignore]` because it spawns difit (node) and binds ports — run
 //! it on demand with `cargo test --test web_shell_live -- --ignored`.
 
-use std::net::TcpListener;
-use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
@@ -22,13 +20,8 @@ fn mime(resp: &ureq::http::Response<ureq::Body>) -> String {
         .to_owned()
 }
 
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
+mod support;
+use support::free_port;
 
 /// Kills the difit child on drop so a panicking assertion can't leak a
 /// `--keep-alive` server.
@@ -100,26 +93,20 @@ fn injects_and_filters_against_real_difit() {
     }
 
     // A guide.json putting only a.ts in group 1.
-    let guide: PathBuf = root.join("guide.json");
+    let state = tempfile::tempdir().unwrap();
+    let review = support::review_paths(state.path());
+    std::fs::create_dir_all(&review.review_dir).unwrap();
     std::fs::write(
-        &guide,
-        r#"[{ "n": 1, "kind": "bug", "name": "g1", "files": [ { "path": "a.ts" } ] }]"#,
+        review.guide_json(),
+        r#"{"version": 1, "comparison": "develop", "generatedAt": "2026-12-07T00:00:00Z",
+            "groups": [{"n": 1, "kind": "bug", "name": "g1", "orient": "", "files": [{"path": "a.ts", "tag": ""}]}]}"#,
     )
     .unwrap();
 
     let shell_port = free_port();
     let mut shell = WebShell::start(
-        difit_port,
-        shell_port,
-        guide,
-        "feat/web-shell".into(),
-        "web-shell".into(),
-        root.join("summary.md"),
-        root.join("test-plan.md"),
-        dif::web::CommentChannels {
-            dispatch: std::sync::Arc::new(dif::inject::mode::DispatchControl::new()),
-            github: dif::github::registry::SharedRegistry::load(root.join("r-github.json")),
-        },
+        support::shell_config(difit_port, shell_port, review, root.to_path_buf()),
+        support::channels(dif::github::registry::SharedRegistry::in_memory()),
     )
     .unwrap();
     std::thread::sleep(Duration::from_millis(50));

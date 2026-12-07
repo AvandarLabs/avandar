@@ -26,21 +26,18 @@ src/
 │   └── viewed.rs      file viewed state and content hash types
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
-├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy
-├── slug.rs            slugify, branch_slug, deterministic port_for
+├── comparison.rs      ComparisonKey + difit args + CommitPolicy
+├── ports.rs           deterministic difit and shell ports
 ├── viewer_state/      private paths, runtime files, session IDs, and held messages
 ├── git.rs             repo_root, default comparison resolution, diff_signature
 ├── git_watcher.rs     background thread publishing the repo's diff signature
-├── paths.rs           .difit transcript + session-id + guide + summary + test-plan + reviewed-state + github-sync paths
 ├── session.rs         pure LLM command builder (resume/fresh + prompt)
 ├── pty_pane.rs        PTY-backed pane parsed through vt100 (reused by both panes)
 ├── difit/
-│   ├── imports.rs     server↔import comment shapes + conversion
-│   ├── transcript.rs  atomic read/write/create of the .difit transcript
-│   ├── importer.rs    entries an out-of-band transcript write adds → POST to difit (pure + POST)
+│   ├── imports.rs     difit comment snapshots and reviewer handle
 │   ├── editor.rs      add / edit / remove difit comments in place via comments-json + POST /api/comments
 │   ├── server.rs      build the difit command, pick a free port, spawn, wait-ready
-│   └── poller.rs      background thread: poll comments-json → import inbound, GitHub sync, publish + mirror
+│   └── poller.rs      background thread: seed sessions, sync PR state, and reconcile local threads
 ├── bridge/            thread projection, adoption, anchor placement, and live sync driver
 ├── github/
 │   ├── registry.rs    versioned private review record, saved atomically
@@ -67,15 +64,14 @@ src/
     ├── mod.rs         terminal setup/teardown, run()
     ├── startup/
     │   ├── mod.rs     resolve the launch target (repo, agent, comparison, ports, paths) and assemble App
-    │   ├── surface.rs create the transcript, start difit + poller + browser shell
+    │   ├── surface.rs start difit, the comment poller, and the browser shell
     │   └── llm_command.rs  the LLM pane's launch command: resume or fresh, never seeding a review
     ├── app/
     │   ├── mod.rs     App state + focus + main-view switching + palette
-    │   ├── review_surface.rs  web-shell requests, comparison retarget, relaunch, new LLM session, difit restart
+    │   ├── review_surface.rs  web shell requests and pane restarts
     │   ├── llm.rs     difit log, session meta, guide-ready transition, code-change warning, comment injection
     │   ├── scroll.rs  markdown scroll + vim motions + open-under-cursor; per-pane scrolling for the wheel
     │   └── select.rs  drag-to-copy: map mouse cells onto a pane, extend, copy on release
-    ├── control.rs     local POST /comparison endpoint for retargeting the comparison while the review is still being prepared
     ├── draw.rs        two-half layout, main-view tab strip + log/test-plan/guide routing, palette overlay
     ├── draw_palette.rs  the command-palette modal renderer
     ├── start_review/   the "no diff review found, start one?" modal
@@ -91,7 +87,6 @@ src/
     ├── open_target.rs  pure path/URL token parsing + classify; opener (nvim new tab/tmux, else `open`)
     ├── markdown/      diff-guide markdown → ratatui Text (mod.rs walk, inline.rs, table.rs)
     ├── change_alert.rs  pure change-author attribution + restart-alert wording
-    ├── session_meta.rs  the live-session metadata file
     ├── event_loop.rs  50ms loop: draw, inject, route input (incl. palette + main-view keys)
     ├── mouse.rs       mouse routing: wheel scrolls the pane under the pointer, click focuses, drag selects; the mouse modes dif enables
     ├── multi_click.rs  double/triple-click counting and the word / line under the pointer (pure)
@@ -172,110 +167,35 @@ OSC 52 is a few lines in `clipboard.rs` rather than a new dependency.
 
 ## Threads
 
-- **Main thread** — the TUI event loop (draw + input at ~50ms).
-- **Per-pane reader/writer/waiter threads** — each `PtyPane` spawns three (PTY
+- **Main thread** - the TUI event loop (draw + input at ~50ms).
+- **Per-pane reader/writer/waiter threads** - each `PtyPane` spawns three (PTY
   master → vt100 parser, mpsc channel → PTY master, child wait → exit status).
   Two panes (difit, LLM) → six. A "Refresh diff" respawns the difit pane: its
   old three threads wind down on EOF and three fresh ones start against the same
   parser.
-- **Poller thread** — polls difit's `/api/comments-json` once a second,
-  publishes the latest snapshot under a lock, and mirrors it to the transcript.
-  It also runs the *inbound* half of that contract: when the transcript on disk
-  is not the text the poller last wrote, the entries difit has never held are
-  POSTed to `/api/comment-imports` and the mirror is skipped for that tick. It
-  starts with difit at launch, and is momentarily absent only while a comparison
-  retarget swaps difit out.
-  The same thread runs the GitHub sync pass (`github::sync`) over every
-  snapshot, so `gh` and `git` calls (pushing PR comments, submitting the review,
-  the minute-by-minute pull, fast-forwarding) never block the TUI.
-- **Git-watcher thread** — recomputes the repo's diff signature once a second
+- **Poller thread.** Seeds each new difit comment session from shared threads
+  and private PR content. Subsequent polls sync GitHub and reconcile changes
+  between the browser and `threads.json`. HTTP and Git calls stay off the
+  TUI thread and outside the protocol lock.
+- **Git-watcher thread** - recomputes the repo's diff signature once a second
   (`git rev-parse HEAD` + `status` + `diff HEAD`, hashed) and publishes it under
   a lock, so the UI loop can notice stale-diff state without spawning git itself.
 
 ## Data flow
 
-```
-reviewer types a comment in the browser
-        │
-        ▼
-difit server (PtyPane, left)  ──poll /api/comments-json──►  Poller thread
-        ▲                                                      │
-        │                                          publishes Snapshot + writes
-        │                                          .difit/<…>.json transcript
-        │                                                      │
-   POST /api/comment-imports                                   ▼
-   (agent reply, live)                            event loop: Dispatcher
-        ▲                                          (baseline, then once-each)
-        │                                                      │
-        └──────────── LLM pane (PtyPane, right) ◄── typed prompt
+```text
+Other viewers and review skills <--> threads.lock + threads.json
+                                             |
+                                         Live bridge <--> difit and browser
+                                             |
+                                      Private GitHub record <--> GitHub
 ```
 
-When no prepared review exists yet, that loop is already running — difit needs
-only git — and a second flow runs *alongside* it while the LLM catches up:
-
-```
-transcript created as []  →  difit + browser shell + poller start, browser opens
-        │
-        ▼
-LLM pane starts idle  →  "No diff review found — start one?" modal
-        │                         │
-        │                         └── No → nothing runs; the diff stays open
-        ▼
-Yes → /diff-review [comparison] injected into the LLM pane
-        │
-        ▼
-diff-review skill may POST selected comparison to control.rs
-   (honored only while no guide exists and difit holds no comment)
-        │
-        ▼
-diff-review skill writes .difit transcript + guide.md + guide.json + summary.md + test-plan.md
-        │
-        ├─ transcript ─► Poller sees a write it did not make ─► POST /api/comment-imports
-        │                                                        ─► SSE ─► open browser
-        │
-        └─ guide.json / summary.md / test-plan.md ─► web shell's 3s poll ─► sidebar
-        │
-        ▼
-App::update_difit_log sees review_files_ready() → logs "Diff guide ready",
-the comparison is settled (control endpoint stops accepting updates)
-```
-
-The reviewer never has to ask the agent to "address the comments": the poller
-sees each new reviewer comment and the loop types it into the LLM, either at once
-(eager) or when the reviewer presses **Send all** in the browser (bulk, the
-default). A comment the reviewer sent to the GitHub PR instead takes a separate
-path and never reaches the LLM:
-
-```
-comment box toggle = PR  →  inject.js tags the save (X-Dif-Destination: github)
-        │
-        ▼
-web shell (review_routes.rs): new message ids vs difit's comments-json
-        │  marks them pending in .difit/<…>-github.json, then proxies the save
-        ▼
-difit holds the comment (and the transcript mirrors it, as for any comment)
-        │
-        ├─► Dispatcher skips every id in the registry
-        │
-        └─► Poller thread: github::sync plans against the registry
-              drafts / replies / edits / deletes / resolves  →  pending review
-              Review (N) → submit  →  published on the PR
-
-Browser online / offline  →  POST /__wrap/github/connection
-        offline, or a gh call that cannot reach GitHub  →  no calls; everything queued
-        back online (or the 20s retry)  →  queue sent, then a pull
-
-Poller thread, every 60s or on Sync: github::sync_pull
-        PR threads + viewed files  →  difit (editor.rs) + registry
-        PR head ahead + clean branch  →  fast-forward  →  shell reloads difit
-        reviewer's Sync + dirty branch  →  stash, fast-forward, restore  →  page reloads
-        restore conflicts  →  browser modal  →  reviewer, or the LLM pane via the TUI
-        viewed changes  →  /__wrap/github.json events  →  inject/viewed.js
-```
-
-For a local comment, the agent posts its reply back to the live server, which
-pushes it to the browser over SSE, with no restart. See
-[integrations.md](integrations.md), which also covers the GitHub sync contract.
+The poller seeds a new difit session before it interprets browser edits.
+During ordinary polls it syncs the linked PR, refreshes its private record,
+and runs the three-way reconciliation. External changes appear in the
+browser through difit's normal event stream. The shell reads guide and
+Markdown files from the same review directory.
 
 ## Difit-pane activity log
 
@@ -332,11 +252,11 @@ view. The pull itself runs on the poller thread like every GitHub call.
 The "Refresh diff" action relaunches the difit server **in place**. `PtyPane`
 gained two capabilities for this:
 
-- `kill_child()` — signal the current child without tearing down the pane.
+- `kill_child()` - signal the current child without tearing down the pane.
   Because the difit command is launched with `exec difit …`, the pane's tracked
   PID is difit itself, so the signal frees the port instead of orphaning a
   server behind the wrapper shell.
-- `respawn_shell_command_with_env()` — spawn a fresh child into a new PTY while
+- `respawn_shell_command_with_env()` - spawn a fresh child into a new PTY while
   **reusing the existing `vt100` parser**, so the pane's screen + scrollback (the
   log) carry over. A respawn replaces the per-child handles (writer/killer/exit
   + master) but keeps the shared parser, leaving the log continuous.
@@ -344,7 +264,7 @@ gained two capabilities for this:
 `App::restart_difit` orchestrates: write a `[dif]` status line into the pane,
 kill difit, `server::wait_until_port_free` (so the relaunch rebinds the same
 port rather than letting difit auto-reassign), then respawn with the same
-comparison/port and a freshly re-read transcript. The poller and LLM pane are
+comparison and port. The comment bridge reseeds the new server. The poller and LLM pane are
 untouched; the poller reconnects on its own. It then bumps the web shell's
 restart counter instead of opening the browser: the open tab sees it in
 `meta.json` and reloads itself, so a refresh never adds a tab.
@@ -358,12 +278,12 @@ anyhow, clap, serde/serde_json, chrono, uuid) plus these additions:
 - `rustix` provides safe directory-relative filesystem calls and exclusive
   rename on Linux and macOS. The macOS-only `libc` dependency supplies the
   `O_SEARCH` flag so directory traversal also works with search-only parents.
-- `ureq` — a small blocking HTTP client for the poller's GET and the readiness
+- `ureq` - a small blocking HTTP client for the poller's GET and the readiness
   probe. Blocking fits the dedicated poller thread; no async runtime is pulled
   in.
-- `pulldown-cmark` (default features off) — the canonical Rust CommonMark/GFM
+- `pulldown-cmark` (default features off) - the canonical Rust CommonMark/GFM
   parser (used by rustdoc + mdBook). The diff guide view needs to render real
-  markdown — crucially **tables** — and the sibling `tasks` crate's hand-rolled
+  markdown - crucially **tables** - and the sibling `tasks` crate's hand-rolled
   renderer does not do tables. We drive pulldown-cmark's event stream and render
   to ratatui ourselves (`tui/markdown/`) so the guide renders as widgets, not
   plaintext (crucially **tables**), and integrates with our pane layout. The

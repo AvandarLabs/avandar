@@ -5,11 +5,14 @@ use std::time::Instant;
 
 use crate::difit::poller::Poller;
 use crate::inject::dispatcher::Delivery;
+use crate::protocol::timestamp;
 use crate::pty_pane::PtyPane;
 use crate::tui::change_alert::{change_alert_for, change_author};
 use crate::tui::keymap::send_prompt_to_pty;
-use crate::tui::session_meta::{self, SessionMeta};
-use crate::tui::startup::review_files_ready;
+use crate::tui::startup::review_ready;
+use crate::viewer_state::legacy::legacy_notice;
+use crate::viewer_state::runtime::{self, RuntimeMeta};
+use crate::viewer_state::storage::StorageStatus;
 
 use super::{App, CODE_CHANGE_SETTLE, LLM_ATTRIBUTION_WINDOW};
 
@@ -19,6 +22,10 @@ impl App {
     /// re-reads the diff guide so the guide view stays current. Called each
     /// tick from the event loop.
     pub fn update_difit_log(&mut self) {
+        for line in self.comment_channels.live.take_logs() {
+            self.difit
+                .write_to_screen(&format!("\r\n\x1b[36m{line}\x1b[0m\r\n"));
+        }
         self.note_guide_ready();
         if let Some(snapshot) = self.poller.as_ref().and_then(Poller::latest) {
             for location in self.reply_watcher.new_reply_locations(&snapshot) {
@@ -32,46 +39,57 @@ impl App {
         self.warn_if_code_changed();
     }
 
-    /// Notice, once, that the LLM finished preparing the review.
-    ///
-    /// Nothing has to be started: difit and the browser shell have been serving
-    /// the diff since launch, and the shell polls the guide, summary, and test
-    /// plan in on its own. This only records that the comparison is now settled
-    /// (so the skill can no longer retarget it) and says so in the pane.
     fn note_guide_ready(&mut self) {
-        if self.guide_ready {
-            return;
-        }
-        let guide_path = self.guide.path().to_path_buf();
-        if !review_files_ready(&self.transcript_path, &guide_path, &self.guide_json_path) {
+        if self.guide_ready || !review_ready(&self.storage.paths) {
             return;
         }
         self.guide_ready = true;
-        self.review_control.set_accepts_updates(false);
         self.difit.write_to_screen(
-            "\r\n\x1b[36m[dif] Diff guide ready — the browser sidebar is filling in.\x1b[0m\r\n",
+            "\r\n\x1b[36m[dif] Diff guide ready. The browser sidebar is filling in.\x1b[0m\r\n",
         );
     }
 
-    pub(crate) fn write_session_meta(&self, shell_url: Option<String>) {
-        session_meta::write(
-            &self.session_meta,
-            &self.session_meta_for(
-                shell_url.unwrap_or_else(|| format!("http://localhost:{}/", self.port)),
-            ),
-        );
-    }
-
-    fn session_meta_for(&self, shell_url: String) -> SessionMeta {
-        SessionMeta {
-            port: self.port,
+    /// Record this launch in the private `session.json` (skipped when storage is disabled).
+    pub(crate) fn write_runtime_meta(&self) {
+        let Some(path) = self.storage.when_ready(&self.storage.viewer.session) else {
+            return;
+        };
+        let meta = RuntimeMeta {
             pid: std::process::id(),
-            comments_file: self.transcript_path.display().to_string(),
-            comparison_key: self.comparison.key(),
+            difit_port: self.port,
             shell_port: self.shell_port,
-            shell_url,
-            control_port: self.control_port,
-            comparison_update_url: self.review_control.comparison_url(),
+            shell_url: self
+                .open_url
+                .clone()
+                .unwrap_or_else(|| format!("http://localhost:{}/", self.port)),
+            comparison: self.storage.paths.comparison.clone(),
+            started_at: timestamp::utc_now(),
+        };
+        if let Err(error) = runtime::write(&path, &meta) {
+            self.difit.write_to_screen(&format!(
+                "\r\n\x1b[31m[dif] Could not write {}: {error}\x1b[0m\r\n",
+                path.display()
+            ));
+        }
+    }
+
+    /// Launch-time notices: disabled storage, a legacy `.difit` transcript,
+    /// and an unreadable private GitHub record.
+    pub(crate) fn log_launch_notices(&self) {
+        if let StorageStatus::Disabled(reason) = &self.storage.status {
+            self.difit.write_to_screen(&format!(
+                "\r\n\x1b[31m[dif] Review state is disabled for this session ({reason}). Comments, viewed files, and private files are not saved, and comments are not sent to the LLM.\x1b[0m\r\n"
+            ));
+        }
+        let legacy = legacy_notice(
+            &self.repo_root,
+            &self.storage.paths.branch,
+            &self.comparison,
+        );
+        let registry = self.comment_channels.github.take_load_notice();
+        for line in legacy.into_iter().chain(registry) {
+            self.difit
+                .write_to_screen(&format!("\r\n\x1b[33m{line}\x1b[0m\r\n"));
         }
     }
 

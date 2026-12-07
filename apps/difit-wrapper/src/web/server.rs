@@ -19,14 +19,16 @@ use crate::inject::mode::DispatchControl;
 
 /// Per-request context shared across handler threads.
 pub struct Ctx {
+    /// Canonical paths for this review.
+    pub review: crate::protocol::addressing::ReviewPaths,
+    /// Git repository containing the files under review.
+    pub repo_root: PathBuf,
+    /// Is review storage writable?
+    pub storage_ready: bool,
+    /// State shared with the comment bridge.
+    pub live: crate::bridge::live::BridgeLive,
     /// The difit server we proxy to.
     pub difit_port: u16,
-    /// The `…-guide.json` this review's group filter + sidebar read from.
-    pub guide_json_path: PathBuf,
-    /// The `…-summary.md` high-level summary served to the sidebar.
-    pub diff_summary_path: PathBuf,
-    /// The `…-test-plan.md` manual test plan served to the sidebar.
-    pub test_plan_path: PathBuf,
     /// The branch under review — the header title (served at `/__wrap/meta.json`).
     pub branch: String,
     /// The worktree's directory name — the header pill when it differs from the branch.
@@ -217,6 +219,10 @@ fn serve_api_diff(
     filter: &DiffFilter,
     commented_only: bool,
 ) -> std::io::Result<()> {
+    if !query.is_empty() {
+        ctx.live
+            .update(|live| query.clone_into(&mut live.diff_query));
+    }
     let Ok(upstream) = proxy::get(ctx.difit_port, &with_query("/api/diff", query)) else {
         return send_status(request, 502);
     };
@@ -228,11 +234,11 @@ fn serve_api_diff(
     let body = match filter {
         DiffFilter::None => body,
         DiffFilter::Group(n) => {
-            let allowed = groups::Groups::load(&ctx.guide_json_path).allowed(*n);
+            let allowed = groups::Groups::load(&ctx.review.guide_json()).allowed(*n);
             filter::filter_diff(&body, &allowed)
         }
         DiffFilter::Ungrouped => {
-            let guide = groups::Groups::load(&ctx.guide_json_path).all_files();
+            let guide = groups::Groups::load(&ctx.review.guide_json()).all_files();
             filter::filter_ungrouped(&body, &guide)
         }
     };

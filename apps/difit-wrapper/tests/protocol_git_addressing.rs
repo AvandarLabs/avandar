@@ -262,14 +262,7 @@ fn assert_pty_launches(root: &Path) {
         &Plan::Fresh(String::new()),
         None,
     );
-    let difit = build_command(
-        root,
-        &ComparisonKey::Uncommitted,
-        12345,
-        "localhost",
-        None,
-        false,
-    );
+    let difit = build_command(root, &ComparisonKey::Uncommitted, 12345, "localhost", false);
     for (first, second) in [(&llm, &difit), (&difit, &llm)] {
         let command = format!("{first} > pty-output");
         let mut pane =

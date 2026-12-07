@@ -3,7 +3,7 @@
 //!
 //! The reviewer chooses, per comment box in the browser, whether a comment goes
 //! to the LLM pane (local) or to the PR. A PR comment is saved in difit and the
-//! transcript like any other, so the browser keeps showing it, but it is never
+//! private GitHub record, so the browser keeps showing it, and it is never
 //! typed into the LLM pane. Instead it becomes a draft in the reviewer's pending
 //! GitHub review, published when they submit the review from the browser.
 //! Everything else on the PR flows back: comments and replies from people and
@@ -11,7 +11,7 @@
 //! commits.
 //!
 //!   - [`registry`]: which message ids are PR comments and their GitHub ids,
-//!     persisted beside the transcript as `-github.json`.
+//!     persisted in the viewer-private `github.json`.
 //!   - [`session`]: the live, unpersisted GitHub state the browser reads.
 //!   - [`anchor`]: where a comment lands on the PR (file, side, lines).
 //!   - [`plan`]: pure diffing of difit's comments against the registry (push).

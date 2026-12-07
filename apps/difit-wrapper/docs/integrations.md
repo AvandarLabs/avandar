@@ -5,162 +5,63 @@ becomes an addressed change without a manual handoff.
 
 ## difit endpoints used
 
-difit exposes a small HTTP API on its port; `dif` uses three pieces of it:
-
-| Endpoint | Who | Purpose |
-| --- | --- | --- |
-| `GET /api/comments-json` | the poller | read the live `{version, threads}` state |
-| `POST /api/comment-imports` | agent reply | merge import-shape entries; difit bumps `version` and broadcasts `commentsChanged` over its `/api/watch` SSE, so the browser refetches and updates **live** |
-| (readiness) `GET /api/comments-json` | startup | confirm difit bound before starting the poller |
-
-The live `POST` path is why there is **no server restart** in the loop: difit's
-own client subscribes to `/api/watch` and refetches on `commentsChanged`, so a
-reply posted by the agent shows up in the open browser immediately.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/comments-json` | Read the live comment session version and threads |
+| `POST /api/comments` | Save the merged projection with the version that was read |
+| `GET /api/diff` | Locate displayed lines for file and diff anchors |
+| `GET /api/watch` | Notify the browser of changes through difit's event stream |
 
 ## difit lifecycle
 
-`dif` runs difit inside a read-only `PtyPane` (the left pane is difit's server
-log) only after the matching review artifacts exist. Git repository overrides `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_SHALLOW_FILE`, and `GIT_PREFIX` are cleared for addressing and root probes, diff watching, checkout, and `gh`. Both difit and LLM PTY children also start their interactive shells without these overrides, on launch and respawn. The command is:
+Both PTY children use the checkout resolved at launch. The app clears
+`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`,
+`GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_SHALLOW_FILE`,
+and `GIT_PREFIX` for addressing and root probes, the diff watcher, checkout,
+`gh`, and both interactive shells on launch and respawn.
 
+```sh
+cd <repo> && exec <difit> <args> --port <port> --host <host> --keep-alive --include-untracked --no-open
 ```
-cd <repo> && exec <difit> <args…> --port <P> --host <H> --keep-alive --include-untracked [--comment <json>]
-```
 
-- `<difit>` resolves to the repo's local `node_modules/.bin/difit` when it
-  exists (a repo can pin difit as a devDependency so no global install or `PATH`
-  entry is required), and falls back to a bare `difit` from `PATH` for repos
-  with no local install (e.g. non-JS projects). See `difit_program` in
-  `src/difit/server.rs`.
-- `<args…>` come from the comparison key (`.`/`staged`/`working`, or `@ <branch>`).
-- `--port <P>` is a confirmed-free port (we bind-test it first; difit would
-  otherwise silently auto-reassign an occupied port and strand the poller).
-- `--host <H>` defaults to `127.0.0.1`, keeping difit's listener on the same
-  local IPv4 interface used by the browser shell.
-- `--keep-alive` keeps difit up when the browser disconnects.
-- `--comment <json>` seeds difit with the existing transcript on launch.
-- The browser opens by default (difit's behavior); tests pass `--no-open`.
-- `exec` replaces the wrapper shell with difit so the pane's tracked PID **is**
-  difit. Killing the pane child then signals difit directly rather than leaving
-  an orphaned server holding the port — which matters for in-place restart.
+The wrapper prefers the repository's local difit executable when available.
+It opens its shell without waiting for difit or the review files. When difit
+answers, the poller seeds the session from local threads and private PR
+content. A lower comment version or a reset to an empty version zero
+triggers another seed. The GitHub pass is skipped on seed ticks.
 
-difit dies with the TUI: dropping the `PtyPane` kills the child.
+### Live comment synchronization
 
-### Launching with no prepared review
+Each normal tick compares canonical threads, the current difit snapshot,
+and their last agreed projection. Browser edits are applied to a fresh
+canonical read under `threads.lock`. External edits project into the open
+browser without restarting difit. When a human body changes on both sides,
+the newer timestamp wins and a tie follows canonical. Removed messages retain
+session tombstones so stale browser saves cannot resurrect them. Browser
+Resolve updates the thread state, and canonical reopen restores the thread.
 
-**difit never waits on the LLM.** The diff comes from git alone, so a launch
-with no prepared review starts difit, the poller, and the browser shell exactly
-as a prepared one does. Two things differ:
-
-1. The transcript is created first, as `[]`
-   (`transcript::ensure_exists`), so the review has its canonical file from the
-   first moment and the poller has somewhere to mirror. An existing transcript
-   is never touched.
-2. The LLM pane starts idle and the TUI asks, in a modal, whether to start a
-   review. Nothing is injected unless the reviewer answers Yes; a No closes the
-   modal and starts nothing. A Yes types the minimal slash command that prepares
-   the review: `/diff-review` plus the comparison argument the user explicitly
-   passed to the TUI. Examples: `dif .` runs `/diff-review .`, `dif develop` runs
-   `/diff-review develop`, and bare `dif` runs `/diff-review`. Flags such as
-   `--codex` / `-cx` are never included in that prompt. If the pane has died by
-   then, the answer respawns it on a fresh session seeded with that command.
-
-Nothing blocks on difit answering, either: the shell binds and serves its page
-immediately and its iframe silently retries the proxied difit document (see
-[web-shell.md](web-shell.md)), so the browser is opened as soon as the URL
-exists rather than after a readiness probe.
-
-The reviewer can comment straight away. Those comments are mirrored to the
-transcript and dispatched to the LLM pane like any other, which means they queue
-in the agent's own input while it is still writing the round.
-
-Each UI tick calls `review_files_ready` through `App::update_difit_log`. When
-the transcript and both guide files exist, `App::note_guide_ready` records it,
-logs a line in the pane, and stops accepting comparison updates. Nothing is
-started — everything already is.
-
-### Importing the skill's transcript writes into the live server
-
-Because difit is already running when the skill writes its round, the transcript
-is a two-way channel, not just a mirror:
-
-- **Outbound (mirror).** Each tick the poller rewrites the transcript from
-  difit's `/api/comments-json`, remembering the exact text it wrote.
-- **Inbound (import).** If the file on disk is *not* that text, the skill (or
-  anything else) wrote it. `difit::importer::inbound_entries` returns the
-  entries difit has never held, the poller POSTs them to
-  `/api/comment-imports`, and it skips the mirror for that tick so the write is
-  not clobbered before difit ingests it. difit pushes them to the browser over
-  SSE; the next poll mirrors the merged conversation back to disk.
-
-Guards on the inbound path:
-
-- An entry with no id or no `filePath` is skipped — difit cannot place it, and
-  one bad entry must not fail the batch.
-- Every id difit has held this session (plus everything already imported) is
-  remembered, so an id is never POSTed twice and a comment the reviewer just
-  deleted is never resurrected by a slightly stale file.
-- A malformed or half-written file is ignored until it parses.
-- A failed POST leaves the ids unimported so the next tick retries; the
-  transcript keeps the skill's entries either way.
-
-The skill may still POST its entries itself (Continue mode does). That is
-idempotent with this path: entries already in difit are, by definition, not
-inbound.
-
-### Reseeding a new difit comment session
-
-difit keys its comments by the comparison's *resolved* commits, not by the
-requested names. Once HEAD or the base moves (a commit, a merge, a pull), the
-browser's next `/api/diff` request opens a new comment session, and
-`/api/comments-json` then answers from it: version 0 and no threads. A plain
-mirror would write that over the transcript and wipe the conversation, and the
-GitHub sync would read every PR-bound comment as deleted and resolve or delete
-it on the PR.
-
-So before anything else in a tick, the poller checks for a new session:
-`difit::importer::reseed_entries` treats a snapshot as new when it is version 0
-with no threads, or when its version is below the last one mirrored. In that
-case, the poller POSTs every transcript entry the new session lacks and skips
-the GitHub pass and the mirror for that tick. A session the reviewer emptied by
-deleting comments keeps counting up, so it is mirrored as usual.
-
-### Comparison handoff
-
-If the skill chooses a comparison inside an already-open TUI (for example the
-user launched bare `pnpm diff-review`, then the final summary says
-`Run: pnpm diff-review .`), it POSTs `{ "comparisonKey": "." }` to the metadata
-file's `comparison_update_url`.
-
-`App` honors that only while the review is still being prepared: no guide
-artifacts yet **and** no comment in difit. It then retargets the in-memory
-comparison, transcript path, guide paths, summary path, test-plan path, difit
-port, and shell port, and relaunches difit, the poller, and the browser shell on
-the new target (`App::relaunch_review_surface`), reusing the left pane so its log
-stays continuous.
-
-Once a guide exists the control endpoint returns `409`, and a retarget that
-arrives after the reviewer has started commenting is logged and ignored: a
-review that is underway is never switched out from under the browser.
+A save with a matching `baseVersion` replaces the difit snapshot. A stale
+save merges by ID, so deletions or other unconfirmed changes can be retried
+on the next poll. PR content lives in the private `github.json`. Shared
+threads and viewed files carry only their protocol fields.
 
 ### Relaunching difit in place ("Refresh diff")
 
-"Refresh diff" — the command palette entry or its `Ctrl+R` shortcut (see
-[features.md](features.md#refresh-diff)) — relaunches only the difit server,
+"Refresh diff" - the command palette entry or its `Ctrl+R` shortcut (see
+[features.md](features.md#refresh-diff)) - relaunches only the difit server,
 keeping the same comparison, port, and pane log. `dif` prompts a refresh by
 logging an orange warning in the left pane once it detects (via the git-watcher)
 that the code changed since launch; it never refreshes on its own, so a comment
 you're mid-typing in the browser is never dropped. The flow:
 
-1. `App::restart_difit` re-reads the `.difit` transcript and rebuilds the same
-   difit command (same comparison + port, `--comment` reseeded). difit is spawned
-   with `--no-open` — exactly as at launch — because the **web shell owns the
-   browser surface**; a refresh must not pop difit's own frontend.
+1. `App::restart_difit` rebuilds the launch command with the same comparison
+   and port. The poller reseeds comments after the new server starts.
 2. It writes a `[dif] Refreshing diff: stopping difit…` status line into the pane, calls
    `PtyPane::kill_child` (SIGKILL lands on difit thanks to `exec`), then
    `server::wait_until_port_free` so the port is released before rebinding.
 3. It writes `[dif] Refreshing diff: starting difit…` and calls
    `PtyPane::respawn_shell_command_with_env`, which spawns the new difit into a
-   fresh PTY **reusing the same `vt100` parser** — so the log is continuous, not
+   fresh PTY **reusing the same `vt100` parser** - so the log is continuous, not
    cleared.
 4. It bumps the running `WebShell`'s restart counter
    (`WebShell::note_difit_restart`). The shell serves it as `difitRestarts` in
@@ -184,15 +85,15 @@ alerts. See [architecture.md](architecture.md#difit-pane-activity-log).
 
 The diff guide is generated and maintained by the `diff-review` skill, not
 by `dif`. `Ctrl+G` (or the palette entry) types a minimal request into the LLM
-pane — "Regenerate the diff guide … using the diff-review skill" — via the
+pane - "Regenerate the diff guide … using the diff-review skill" - via the
 same `send_prompt_to_pty` path as comment injection (and likewise records
 `last_inject_at`). The skill writes `.difit/<branch>-difit-<scope>-guide.md`; the
 diff guide view re-reads the file on its next tick (`Guide::refresh`, a content
 diff) and renders it. No server restart and no `dif`-side writes to the guide.
 
-**Caching.** Everything the shell *owns* — its HTML/JS/CSS, `inject.js`,
+**Caching.** Everything the shell *owns* - its HTML/JS/CSS, `inject.js`,
 `meta.json`, `groups.json`, the injected difit document, and the filtered
-`/api/diff` — is served `Cache-Control: no-store` (`send_bytes_nostore` in
+`/api/diff` - is served `Cache-Control: no-store` (`send_bytes_nostore` in
 `web/server.rs`). This is load-bearing: the frontend is compiled into the binary,
 so after `dif` relaunches with a rebuilt frontend a cached copy would keep the
 browser running stale code (e.g. an old "Show new changes" handler that never
@@ -240,7 +141,7 @@ commission a review. Two paths still pass a prompt:
   an explicit user action, not a launch.
 
 For Claude, the session id is remembered in
-`.difit/.claude-session-<branch>-<scope>`; a relaunch resumes it when its
+`.difit-wrapper/claude-session`; a relaunch resumes it when its
 transcript still exists, else starts fresh. Codex can resume a saved id through
 `codex resume <id>`, but the current Codex CLI does not expose a flag for `dif`
 to choose the id of a fresh interactive session, so `dif` does not persist a
@@ -258,7 +159,7 @@ of steering or interrupting the current turn.
 ## Injection: baseline, then once-each, held or eager
 
 - On the first successful poll, every existing reviewer comment id is recorded
-  as a **baseline** and *not* dispatched — `dif` only acts on comments added
+  as a **baseline** and *not* dispatched - `dif` only acts on comments added
   after launch. (Pre-existing open comments are intentionally left for you to
   trigger manually in the LLM pane if you want them addressed.) Comments held
   for **Send all** when `dif` last quit are the exception: their ids are saved
@@ -283,7 +184,7 @@ of steering or interrupting the current turn.
   it against difit's comments (as for a PR save) and records the new message ids
   in `DispatchControl`; the event loop hands them to the `Dispatcher`, which
   types each one alone as soon as difit holds it and keeps holding the rest.
-- **PR-bound comments are skipped.** Any message id in the `-github.json`
+- **PR-bound comments are skipped.** Any message id in the `github.json`
   registry is never held, counted, or typed. See
   [GitHub PR sync](#github-pr-sync).
 
@@ -352,7 +253,7 @@ reached, and sent once it can (`github::connection`, `github::sync_queue`).
   cannot reach GitHub stops the rest of the pass. A comment stays `pending`, an
   edit keeps a body that differs from GitHub's, a delete or resolve is recorded
   on the comment as `removal`, viewed changes stay in `queuedViewed`, and a
-  submit stays in `queuedSubmit`. All of it lives in `-github.json`, so it
+  submit stays in `queuedSubmit`. All of it lives in `github.json`, so it
   survives a relaunch: a review submitted offline goes out on the next launch
   that can reach GitHub. A queued submit is refused with the reason once a
   lookup finds the branch has no open PR.

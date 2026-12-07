@@ -1,30 +1,49 @@
-//! Background poller: keeps difit's live comments and the transcript in step.
+//! Synchronize difit, the protocol store, and the linked PR.
 //!
-//! A dedicated thread polls `GET /api/comments-json` once per interval, parses
-//! the snapshot, publishes the latest under a shared lock for the TUI to read
-//! (injection detection), and atomically rewrites the transcript file whenever
-//! the content changes. This replaces the retired `difit-watch.py`.
-//!
-//! The transcript is not write-only, though: the `diff-review` skill authors its
-//! review rounds straight into that file while difit is already serving. Before
-//! mirroring, the thread therefore checks whether the file changed underneath it
-//! and imports anything difit has never held (see [`importer`](super::importer)),
-//! so the skill's threads reach the open browser instead of being overwritten.
+//! Background poller. Each tick fetches difit's comments once, then either
+//! seeds a new comment session (skipping the GitHub pass and the reconcile,
+//! so neither reads an empty session as mass deletion) or runs the GitHub
+//! pass, refreshes the private PR content, and runs the threads bridge. The
+//! latest snapshot is published for the TUI.
 
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
-use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use super::imports::{Snapshot, snapshot_to_imports};
-use super::{importer, transcript};
+use serde_json::Value;
+
+use super::imports::Snapshot;
+use crate::bridge::difit_shape::DifitSnapshot;
+use crate::bridge::sync::BridgeSync;
+use crate::github::content::content_from_snapshot;
+use crate::github::registry::SharedRegistry;
 use crate::github::sync::GithubSync;
 
-/// Handle to the running poller thread + the latest snapshot it has seen.
+/// The GitHub sync pass, behind a trait so the seed-tick rule is testable.
+pub trait GithubPass: Send {
+    /// Run one pass against `snapshot`.
+    fn tick(&mut self, snapshot: &Snapshot);
+}
+
+impl GithubPass for GithubSync {
+    fn tick(&mut self, snapshot: &Snapshot) {
+        Self::tick(self, snapshot);
+    }
+}
+
+/// Everything a tick drives.
+pub struct PollerParts {
+    /// The GitHub pass (`None` in tests that do not need it).
+    pub github: Option<Box<dyn GithubPass>>,
+    /// The private registry and PR content.
+    pub registry: SharedRegistry,
+    /// The threads bridge.
+    pub bridge: BridgeSync,
+}
+
+/// Handle to the running poller thread and the latest snapshot it has seen.
 pub struct Poller {
     latest: Arc<Mutex<Option<Snapshot>>>,
     stop: Arc<AtomicBool>,
@@ -32,37 +51,15 @@ pub struct Poller {
 }
 
 impl Poller {
-    /// Start polling `port`, mirroring into `transcript_path`. The thread runs
-    /// until [`Poller::stop`] (or drop).
+    /// Poll difit on `port` every `interval` until [`Poller::stop`] or drop.
     #[must_use]
-    pub fn start(port: u16, transcript_path: PathBuf, interval: Duration) -> Self {
-        Self::start_with_github(port, transcript_path, interval, None)
-    }
-
-    /// Like [`Poller::start`], also running `github` over every snapshot so
-    /// PR-bound comments are posted, edited, and deleted on the PR.
-    #[must_use]
-    pub fn start_with_github(
-        port: u16,
-        transcript_path: PathBuf,
-        interval: Duration,
-        mut github: Option<GithubSync>,
-    ) -> Self {
+    pub fn start(port: u16, interval: Duration, mut parts: PollerParts) -> Self {
         let latest = Arc::new(Mutex::new(None));
         let stop = Arc::new(AtomicBool::new(false));
         let handle = {
             let latest = Arc::clone(&latest);
             let stop = Arc::clone(&stop);
-            thread::spawn(move || {
-                run(
-                    port,
-                    &transcript_path,
-                    interval,
-                    &latest,
-                    &stop,
-                    &mut github,
-                );
-            })
+            thread::spawn(move || run(port, interval, &latest, &stop, &mut parts))
         };
         Self {
             latest,
@@ -74,7 +71,7 @@ impl Poller {
     /// A clone of the most recent snapshot, if any has been fetched.
     #[must_use]
     pub fn latest(&self) -> Option<Snapshot> {
-        self.latest.lock().ok().and_then(|g| g.clone())
+        self.latest.lock().ok().and_then(|guard| guard.clone())
     }
 
     /// Signal the thread to stop and join it.
@@ -94,119 +91,51 @@ impl Drop for Poller {
 
 fn run(
     port: u16,
-    transcript_path: &Path,
     interval: Duration,
     latest: &Arc<Mutex<Option<Snapshot>>>,
     stop: &Arc<AtomicBool>,
-    github: &mut Option<GithubSync>,
+    parts: &mut PollerParts,
 ) {
     let url = format!("http://localhost:{port}/api/comments-json");
-    // The exact text we last mirrored, so anything else on disk is an inbound
-    // write from the skill.
-    let mut last_written: Option<String> = None;
-    // Every id difit has held this session, plus everything we imported.
-    let mut seen: HashSet<String> = HashSet::new();
-    // The version of the last snapshot mirrored, to tell a new difit session
-    // (its version starts over) from the one being mirrored.
-    let mut last_version: Option<i64> = None;
-
     while !stop.load(Ordering::Relaxed) {
-        if let Some(snapshot) = fetch(&url) {
-            // A fresh difit session is not a mass deletion: skip the GitHub
-            // pass and the mirror so neither treats every comment as removed.
-            if reseed_new_session(port, transcript_path, &snapshot, last_version) {
-                sleep_interruptible(interval, stop);
-                continue;
-            }
-            last_version = Some(snapshot.version);
-            seen.extend(importer::snapshot_ids(&snapshot));
-            if let Some(github) = github.as_mut() {
-                github.tick(&snapshot);
-            }
-            // An inbound write wins this tick: mirroring now would overwrite the
-            // skill's round before difit has ingested it. The next poll sees the
-            // imported entries in difit and mirrors the merged conversation.
-            if import_inbound(port, transcript_path, last_written.as_deref(), &mut seen) {
-                publish(latest, snapshot);
-                sleep_interruptible(interval, stop);
-                continue;
-            }
-            if let Some(text) = mirror(transcript_path, &snapshot, last_written.as_deref()) {
-                last_written = Some(text);
-            }
-            publish(latest, snapshot);
+        if let Some(snapshot) = fetch(&url).and_then(|raw| tick(parts, &raw))
+            && let Ok(mut slot) = latest.lock()
+        {
+            *slot = Some(snapshot);
         }
         sleep_interruptible(interval, stop);
     }
 }
 
-/// Import the transcript entries a new difit comment session lacks. Returns
-/// whether it did, so the caller skips this tick. A failed POST is retried on
-/// the next tick, since the session still lacks them.
-fn reseed_new_session(
-    port: u16,
-    transcript_path: &Path,
-    snapshot: &Snapshot,
-    last_version: Option<i64>,
-) -> bool {
-    let Ok(text) = std::fs::read_to_string(transcript_path) else {
-        return false;
-    };
-    let entries = importer::reseed_entries(snapshot, &text, last_version);
-    if entries.is_empty() {
-        return false;
+/// One tick against difit's raw `/api/comments-json` answer.
+fn tick(parts: &mut PollerParts, raw: &Value) -> Option<Snapshot> {
+    let difit: DifitSnapshot = serde_json::from_value(raw.clone()).ok()?;
+    let snapshot: Snapshot = serde_json::from_value(raw.clone()).ok()?;
+    if parts.bridge.needs_seed(&difit) {
+        let content = parts.registry.snapshot().content;
+        parts.bridge.seed(&difit, &content);
+        return Some(snapshot);
     }
-    let _ = importer::post(port, &entries);
-    true
+    if let Some(github) = parts.github.as_mut() {
+        github.tick(&snapshot);
+    }
+    let pr_ids: HashSet<String> = parts
+        .registry
+        .read(|state| state.registry.comments.keys().cloned().collect());
+    parts
+        .registry
+        .set_content(content_from_snapshot(&difit.threads, |id| {
+            pr_ids.contains(id)
+        }));
+    let hidden = parts.registry.github_ids();
+    let content = parts.registry.snapshot().content;
+    parts
+        .bridge
+        .tick(&difit, &|id: &str| hidden.contains(id), &content);
+    Some(snapshot)
 }
 
-/// Push transcript entries difit has never held into the live server. Returns
-/// whether this tick found any, so the caller can hold off on mirroring.
-///
-/// A failed POST leaves the ids unseen so the next tick retries; the transcript
-/// keeps the skill's entries either way.
-fn import_inbound(
-    port: u16,
-    transcript_path: &Path,
-    last_written: Option<&str>,
-    seen: &mut HashSet<String>,
-) -> bool {
-    let Ok(text) = std::fs::read_to_string(transcript_path) else {
-        return false;
-    };
-    let inbound = importer::inbound_entries(&text, last_written, seen);
-    if inbound.is_empty() {
-        return false;
-    }
-    if importer::post(port, &inbound) {
-        seen.extend(inbound.into_iter().map(|entry| entry.id));
-    }
-    true
-}
-
-/// Rewrite the transcript from `snapshot` when its content changed. Returns the
-/// text written, or `None` when the file already matched (or the write failed).
-fn mirror(
-    transcript_path: &Path,
-    snapshot: &Snapshot,
-    last_written: Option<&str>,
-) -> Option<String> {
-    let text = transcript::serialize(&snapshot_to_imports(snapshot)).ok()?;
-    if last_written == Some(text.as_str()) {
-        return None;
-    }
-    transcript::write_text(transcript_path, &text)
-        .ok()
-        .map(|()| text)
-}
-
-fn publish(latest: &Arc<Mutex<Option<Snapshot>>>, snapshot: Snapshot) {
-    if let Ok(mut slot) = latest.lock() {
-        *slot = Some(snapshot);
-    }
-}
-
-fn fetch(url: &str) -> Option<Snapshot> {
+fn fetch(url: &str) -> Option<Value> {
     ureq::get(url)
         .config()
         .timeout_global(Some(Duration::from_millis(800)))
@@ -214,16 +143,105 @@ fn fetch(url: &str) -> Option<Snapshot> {
         .call()
         .ok()?
         .body_mut()
-        .read_json::<Snapshot>()
+        .read_json::<Value>()
         .ok()
 }
 
-/// Sleep `interval`, waking early (every 100ms) to notice the stop flag.
+/// Sleep `interval`, waking every 100 ms to notice the stop flag.
 fn sleep_interruptible(interval: Duration, stop: &Arc<AtomicBool>) {
     let tick = Duration::from_millis(100);
     let mut elapsed = Duration::ZERO;
     while elapsed < interval && !stop.load(Ordering::Relaxed) {
         thread::sleep(tick);
         elapsed += tick;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::bridge::difit_api::DifitComments;
+    use crate::bridge::difit_shape::DifitSnapshot;
+    use crate::bridge::live::BridgeLive;
+    use crate::bridge::sync::{BridgeConfig, BridgeSync};
+    use crate::git_watcher::SignatureSource;
+    use crate::github::registry::SharedRegistry;
+    use crate::protocol::lock::LockOptions;
+
+    struct CountingPass(Arc<AtomicUsize>);
+
+    impl GithubPass for CountingPass {
+        fn tick(&mut self, _snapshot: &Snapshot) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    struct NullDifit;
+
+    impl DifitComments for NullDifit {
+        fn fetch(&self) -> Option<DifitSnapshot> {
+            None
+        }
+        fn save(&self, _threads: &[serde_json::Value], _base_version: i64) -> anyhow::Result<()> {
+            Ok(())
+        }
+        fn diff(&self, _query: &str) -> Option<Vec<u8>> {
+            None
+        }
+    }
+
+    fn parts(passes: &Arc<AtomicUsize>, registry: SharedRegistry) -> PollerParts {
+        let config = BridgeConfig {
+            threads_path: None,
+            guide_path: "/no/guide.json".into(),
+            reviewer: "jp".into(),
+            lock: LockOptions::default(),
+            commit: Box::new(|| None),
+            signature: SignatureSource::default(),
+            live: BridgeLive::default(),
+        };
+        PollerParts {
+            github: Some(Box::new(CountingPass(Arc::clone(passes)))),
+            registry,
+            bridge: BridgeSync::new(config, Box::new(NullDifit)),
+        }
+    }
+
+    #[test]
+    fn a_seed_tick_skips_the_github_pass() {
+        let passes = Arc::new(AtomicUsize::new(0));
+        let mut parts = parts(&passes, SharedRegistry::in_memory());
+        let empty = json!({"version": 0, "threads": []});
+        tick(&mut parts, &empty);
+        assert_eq!(passes.load(Ordering::SeqCst), 0, "the first fetch seeds");
+        tick(&mut parts, &empty);
+        assert_eq!(passes.load(Ordering::SeqCst), 1);
+        tick(&mut parts, &json!({"version": 4, "threads": []}));
+        assert_eq!(passes.load(Ordering::SeqCst), 2);
+        tick(&mut parts, &empty);
+        assert_eq!(
+            passes.load(Ordering::SeqCst),
+            2,
+            "a restarted session seeds again"
+        );
+    }
+
+    #[test]
+    fn a_normal_tick_keeps_pr_content_privately() {
+        let passes = Arc::new(AtomicUsize::new(0));
+        let registry = SharedRegistry::in_memory();
+        registry.mark_pending(&["gh-1".to_owned()]);
+        let mut parts = parts(&passes, registry.clone());
+        let snapshot = json!({"version": 2, "threads": [
+            {"id": "gh-1", "filePath": "a.rs", "position": {"side": "new", "line": 1},
+             "messages": [{"id": "gh-1", "body": "pr", "author": "User"}]}]});
+        tick(&mut parts, &snapshot);
+        tick(&mut parts, &snapshot);
+        assert_eq!(registry.snapshot().content.threads.len(), 1);
     }
 }

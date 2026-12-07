@@ -17,7 +17,6 @@ use crate::session::AgentKind;
 use crate::viewer_state::held::HeldComments;
 use crate::web;
 
-use super::control::ReviewControl;
 use super::guide::Guide;
 use super::main_diff_view::MainDiffView;
 use super::mouse::PaneAreas;
@@ -81,14 +80,12 @@ pub struct App {
     /// The comparison difit was launched with, replayed verbatim on restart so
     /// the relaunched server shows the same diff.
     pub comparison: ComparisonKey,
-    /// The transcript file, re-read on restart to reseed difit's comments.
-    pub transcript_path: PathBuf,
     /// Where the LLM session id is persisted, rewritten when `Ctrl+N` starts
     /// a fresh session so a later `dif` launch can `--resume` it.
-    pub session_id_path: PathBuf,
-    /// Local control endpoint used by the `diff-review` skill to update the
-    /// selected comparison while the TUI is still preparing.
-    pub review_control: ReviewControl,
+    pub session_id_path: Option<PathBuf>,
+    /// This review's canonical and private paths, and whether they are usable.
+    pub storage: crate::viewer_state::storage::ReviewStorage,
+
     /// Turns difit snapshots into LLM prompts, once per comment.
     pub dispatcher: Dispatcher,
     /// The comments held for "Send all", saved so a relaunch keeps them.
@@ -124,8 +121,6 @@ pub struct App {
     pub test_plan: Guide,
     /// Vim-motion accumulator for the diff guide view (count + `gg` prefix).
     pub vim: VimState,
-    /// The live-session metadata file, removed on exit.
-    pub session_meta: PathBuf,
     /// The global command palette, open when `Some`.
     pub palette: Option<PaletteState>,
     /// Whether the `Alt+S` keyboard-shortcuts help modal is open.
@@ -146,23 +141,11 @@ pub struct App {
     pub web_shell: Option<crate::web::WebShell>,
     /// URL opened for the current review.
     pub open_url: Option<String>,
-    /// Whether the skill's review artifacts (transcript + both guides) exist.
+    /// Whether a valid v1 guide.json and guide.md are available.
     /// difit runs regardless; this only tracks whether the *review* is prepared.
     pub guide_ready: bool,
     /// Reserved browser shell port, reused when delayed startup becomes ready.
     pub shell_port: u16,
-    /// Reserved control server port for live TUI coordination.
-    pub control_port: u16,
-    /// Structured guide path required by the browser shell.
-    pub guide_json_path: PathBuf,
-    /// High-level diff summary path served by the browser shell.
-    pub diff_summary_path: PathBuf,
-    /// Manual test plan path served by the browser shell and rendered in TUI.
-    pub test_plan_path: PathBuf,
-    /// Current branch name used in browser shell metadata.
-    pub branch: String,
-    /// Current worktree name used in browser shell metadata.
-    pub worktree: String,
     /// The "no diff review found, start one?" modal, open when `Some`.
     /// Raised at launch when no review is prepared; nothing starts a review
     /// unless the reviewer answers Yes here.

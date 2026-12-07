@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::cli::{ConfigAction, ConfigArgs};
-use crate::{git, paths};
+use crate::git;
 
 const CLAUDE_CMD: &str = "claude_cmd";
 const CODEX_CMD: &str = "codex_cmd";
@@ -47,7 +47,7 @@ impl DifConfig {
 /// Path to the repo-local dif config file.
 #[must_use]
 pub fn config_path(repo_root: &Path) -> PathBuf {
-    paths::difit_dir(repo_root).join("dif.config.json")
+    repo_root.join(".difit").join("dif.config.json")
 }
 
 /// Persist one known config variable.

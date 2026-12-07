@@ -30,10 +30,10 @@ pub fn handle(route: Route, request: Request, ctx: &Ctx) -> std::io::Result<()> 
             request,
             200,
             "application/json",
-            groups::read_raw(&ctx.guide_json_path),
+            groups::read_roster(&ctx.review.guide_json()),
         ),
-        Route::DiffSummary => send_markdown_file(request, &ctx.diff_summary_path),
-        Route::TestPlan => send_markdown_file(request, &ctx.test_plan_path),
+        Route::DiffSummary => send_markdown_file(request, &ctx.review.summary_md()),
+        Route::TestPlan => send_markdown_file(request, &ctx.review.test_plan_md()),
         Route::Meta => send_bytes_nostore(
             request,
             200,

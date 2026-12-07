@@ -1,34 +1,29 @@
 //! Integration test for the web-shell server: routing, embedded assets, the
 //! groups fail-open, and the proxy error path — all without a running difit.
 
-use std::net::TcpListener;
-use std::sync::Arc;
+use std::path::Path;
 use std::time::Duration;
 
 use dif::github::registry::SharedRegistry;
-use dif::inject::mode::DispatchControl;
-use dif::web::{CommentChannels, WebShell};
+use dif::web::{CommentChannels, ShellConfig, WebShell};
 
-/// A shell for `develop` with no guide, summary, or test plan on disk.
+mod support;
+use support::free_port;
+
+fn config(difit_port: u16, shell_port: u16, worktree: &str) -> ShellConfig {
+    let review = support::review_paths(Path::new("/no/such/state"));
+    let mut config = support::shell_config(difit_port, shell_port, review, "/no/such/repo".into());
+    config.branch = "develop".into();
+    config.worktree = worktree.into();
+    config
+}
+
 fn start_develop_shell(difit_port: u16, shell_port: u16, channels: CommentChannels) -> WebShell {
-    WebShell::start(
-        difit_port,
-        shell_port,
-        "/no/such/guide.json".into(),
-        "develop".into(),
-        "develop".into(),
-        "/no/such/summary.md".into(),
-        "/no/such/test-plan.md".into(),
-        channels,
-    )
-    .expect("shell binds")
+    WebShell::start(config(difit_port, shell_port, "develop"), channels).expect("shell binds")
 }
 
 fn channels() -> CommentChannels {
-    CommentChannels {
-        dispatch: Arc::new(DispatchControl::new()),
-        github: SharedRegistry::load("/no/such/dir/r-github.json".into()),
-    }
+    support::channels(SharedRegistry::in_memory())
 }
 
 /// The response's media type without parameters (`text/css; charset=utf-8` ->
@@ -41,14 +36,6 @@ fn mime(resp: &ureq::http::Response<ureq::Body>) -> String {
         .unwrap_or_default()
         .trim()
         .to_owned()
-}
-
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
 }
 
 #[test]
@@ -79,17 +66,8 @@ fn serves_shell_assets_and_fails_soft_without_difit() {
     // Nothing is listening on this port, so proxied routes must 502, not hang.
     let difit_port = free_port();
     // A worktree named for a different branch: the pill should show.
-    let mut shell = WebShell::start(
-        difit_port,
-        shell_port,
-        "/no/such/guide.json".into(),
-        "develop".into(),
-        "avandar".into(),
-        "/no/such/summary.md".into(),
-        "/no/such/test-plan.md".into(),
-        channels(),
-    )
-    .expect("shell binds");
+    let mut shell = WebShell::start(config(difit_port, shell_port, "avandar"), channels())
+        .expect("shell binds");
     std::thread::sleep(Duration::from_millis(50));
     let base = format!("http://127.0.0.1:{shell_port}");
 
@@ -357,10 +335,7 @@ fn a_pr_bound_save_marks_only_the_new_comment_and_still_reaches_difit() {
     let difit_port = free_port();
     let saves = fake_difit(difit_port);
     let dir = tempfile::tempdir().unwrap();
-    let channels = CommentChannels {
-        dispatch: Arc::new(DispatchControl::new()),
-        github: SharedRegistry::load(dir.path().join("r-github.json")),
-    };
+    let channels = support::channels(SharedRegistry::load(dir.path().join("r-github.json")));
     let shell_port = free_port();
     let mut shell = start_develop_shell(difit_port, shell_port, channels.clone());
     std::thread::sleep(Duration::from_millis(50));

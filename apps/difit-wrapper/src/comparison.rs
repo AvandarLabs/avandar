@@ -8,9 +8,6 @@
 //!
 //! From the key we derive three things the rest of the program needs:
 //!   - the positional args handed to `difit`,
-//!   - the transcript *scope slug* (must match the filenames the
-//!     `diff-review` skill computes, so the slug rules are frozen to
-//!     match the historical `difit-stop.py` algorithm), and
 //!   - the per-comment commit policy: a branch comparison commits each
 //!     addressed comment; the uncommitted/staged/working scopes fold edits
 //!     into the existing changes without committing.
@@ -77,25 +74,6 @@ impl ComparisonKey {
         }
     }
 
-    /// The transcript scope slug, e.g. `dot`, `staged`, `at-develop`.
-    ///
-    /// Frozen to match the historical `difit-stop.py` algorithm so transcript
-    /// filenames line up with what the `diff-review` skill computes:
-    /// join the difit args with a space, substitute `@`→`at` and `.`→`dot`,
-    /// lowercase, collapse non-alphanumerics to single dashes, trim, and fall
-    /// back to `diff` if empty.
-    #[must_use]
-    pub fn scope_slug(&self) -> String {
-        let raw = self.difit_args().join(" ");
-        let substituted = raw.to_lowercase().replace('@', "at").replace('.', "dot");
-        let slug = crate::slug::slugify(&substituted);
-        if slug.is_empty() {
-            "diff".to_owned()
-        } else {
-            slug
-        }
-    }
-
     /// The per-comment commit policy for this comparison.
     #[must_use]
     pub const fn commit_policy(&self) -> CommitPolicy {
@@ -146,23 +124,6 @@ mod tests {
         assert_eq!(
             ComparisonKey::Staged.difit_args(),
             vec!["staged".to_owned()]
-        );
-    }
-
-    #[test]
-    fn scope_slug_matches_skill_examples() {
-        assert_eq!(ComparisonKey::Uncommitted.scope_slug(), "dot");
-        assert_eq!(ComparisonKey::Staged.scope_slug(), "staged");
-        assert_eq!(ComparisonKey::Working.scope_slug(), "working");
-        assert_eq!(ComparisonKey::parse("develop").scope_slug(), "at-develop");
-        assert_eq!(ComparisonKey::parse("main").scope_slug(), "at-main");
-    }
-
-    #[test]
-    fn scope_slug_collapses_branch_punctuation() {
-        assert_eq!(
-            ComparisonKey::parse("feat/share").scope_slug(),
-            "at-feat-share"
         );
     }
 

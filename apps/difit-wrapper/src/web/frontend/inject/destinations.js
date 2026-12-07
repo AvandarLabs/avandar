@@ -4,7 +4,7 @@
   "use strict";
   // ===== Comment destinations: the TUI's LLM pane, or the GitHub PR =====
   // Every difit comment box gets a TUI / PR toggle. A PR comment is saved in
-  // difit like any other (so it still shows here and in the transcript), but
+  // difit like any other (so it still shows here), but
   // its save carries an `X-Dif-Destination: github` header: the shell marks it
   // as a PR comment before difit sees it, so it is never typed into the LLM
   // pane, and the poller adds it to the reviewer's pending GitHub review as a

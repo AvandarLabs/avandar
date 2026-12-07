@@ -96,7 +96,7 @@ impl App {
         }
         let command = fresh_llm_command_with_prompt(
             &self.repo_root,
-            &self.session_id_path,
+            self.session_id_path.as_deref(),
             self.agent_kind,
             &self.llm_cmd,
             Some(prompt),
