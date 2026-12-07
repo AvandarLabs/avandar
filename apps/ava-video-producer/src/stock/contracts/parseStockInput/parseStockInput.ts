@@ -7,7 +7,9 @@ import type {
 } from "../StockContract.types";
 import type { z } from "zod";
 
-/** Complete input. */
+/**
+ * A preset and optional unvalidated input. Omission selects its full default.
+ */
 export type ParseStockInputOptions<Id extends StockPresetId> = Readonly<{
   preset: Id;
   rawInput?: unknown;

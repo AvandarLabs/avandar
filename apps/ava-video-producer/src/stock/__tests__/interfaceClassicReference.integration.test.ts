@@ -6,6 +6,7 @@ import {
   createChartTextSlotFixture,
   getChartSource,
 } from "./chartSlots.fixtures";
+import { getInterfaceSource } from "./interfaceSlots.fixtures";
 
 function _getSlot(font = "arial") {
   return createChartTextSlotFixture({
@@ -59,4 +60,21 @@ test("generic ignores frozen classic width and target text", () => {
       assert.equal(result.issues[0].field, "classicReference");
     }
   });
+});
+
+test("classic unbounded interface slot remains admitted", () => {
+  const target = createChartTextSlotFixture({
+    item: "interface-clearance-test",
+    slotId: "target",
+    fieldPath: ["target"],
+    theme: makeResolvedVideoThemeFromSource(getInterfaceSource("arial")),
+    roleName: "body",
+    text: "Ag",
+    x: 50,
+    y: 100,
+    width: 300,
+    availableBounds: { x: 0, y: 0, width: 400, height: 300 },
+    classicValidation: { policy: "unbounded" },
+  });
+  assert.equal(getStockTextLayoutFromSlot(target).ok, true);
 });

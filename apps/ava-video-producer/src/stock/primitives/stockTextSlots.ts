@@ -93,7 +93,10 @@ export function getStockRawSlot(
     availableBounds: slot.availableBounds ?? STOCK_TEXT_CANVAS,
   };
 }
-/** Measures every anchored paint state for declared local neighbors. */
+/**
+ * Returns the union of anchored ink bounds across current and envelope texts.
+ * These bounds support geometry such as rounded box insets.
+ */
 export function getStockTextPaint(slot: TextSlot): TextBounds | undefined {
   const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
   return (

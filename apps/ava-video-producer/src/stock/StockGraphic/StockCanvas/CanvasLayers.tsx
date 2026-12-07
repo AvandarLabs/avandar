@@ -41,7 +41,6 @@ export function CanvasLayers(options: Readonly<Props>): ReactNode {
               id: options.id,
             },
             options.input,
-            options.theme,
           )}
         </g>
       </GraphicThemeHooks.GraphicIdContext.Provider>

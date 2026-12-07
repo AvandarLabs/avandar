@@ -106,7 +106,6 @@ function _validateAllShots({
   plan.shots.forEach((shot) => {
     starts.set(shot.id, totalFrames);
     totalFrames += shot.durationInFrames;
-    const shotSource = _getEffectiveShotSource({ plan, shot, options });
     const shotTheme = _getEffectiveShotTheme({
       plan,
       shot,
@@ -118,7 +117,6 @@ function _validateAllShots({
       shot,
       issue,
       theme: shotTheme,
-      shotSource,
       captionOptions: options?.captionOptions,
       sceneHeight,
     });

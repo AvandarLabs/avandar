@@ -217,7 +217,7 @@ test("generic coverage issues preserve authored codepoint and source ranges", ()
   assert.equal(issue.slotId, slot.slotId);
 });
 
-test("empty declared slots explicitly produce a successful text-free revision", () => {
+test("a report with no reported slots is successful and text-free", () => {
   assert.deepEqual(
     getReportFromSlots({ item: "text-free", revision: 7, slots: [] }),
     { item: "text-free", revision: 7, ok: true, layouts: {}, issues: [] },

@@ -73,9 +73,9 @@ function _createCollector({
 }
 
 /**
- * Creates a collector that measures each reported slot with the same engine
- * the declared-slot preflight uses and keeps one layout and one issue per
- * slot, however many frames report it.
+ * Collects slots submitted across frames, retaining one layout per slot.
+ * Issues are deduplicated by slot, reason and field, with frames indexed by
+ * slot and reason.
  */
 export function createTextFitCollector(
   item: string,

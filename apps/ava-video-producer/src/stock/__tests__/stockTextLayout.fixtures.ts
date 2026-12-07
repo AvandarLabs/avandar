@@ -128,7 +128,7 @@ export function getGraphemeRangesFromLayout(
   });
 }
 
-/** Measures explicit slots with the drawing collector. */
+/** Reports intrinsic layouts for the supplied slots through a collector. */
 export function getReportFromSlots(
   options: Readonly<{
     item: string;

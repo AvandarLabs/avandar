@@ -24,10 +24,7 @@ import { stockRenderers } from "../registry/stockRenderers/stockRenderers";
 import { getChartSource } from "./chartSlots.fixtures";
 import { SupportAllocationAlignmentGisFixtures as gisFixtures } from "./SupportAllocationAlignmentGisFixtures";
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
-import type {
-  ResolvedVideoTheme,
-  VideoThemeSource,
-} from "../../videoTheme/videoTheme.types";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 function _getStyle(
   font: "figtreeStudio" | "inter" | "jetbrainsMono",
@@ -204,31 +201,26 @@ test("enforces CSS style precedence, supplied style fallback, and no-shaping CSS
 const TEST_PROPS = { frame: 200, accent: "#aabbcc", id: "test" };
 
 function _renderInter(
-  render: (theme: ResolvedVideoTheme) => ReactNode,
+  render: () => ReactNode,
   source: VideoThemeSource = getChartSource("inter"),
 ): string {
-  return _renderCuratedSvg(
-    source,
-    render(makeResolvedVideoThemeFromSource(source)),
-  );
+  return _renderCuratedSvg(source, render());
 }
 
 test("preset-local SVG helpers measure real curated-theme preset renders accurately", () => {
   assertReleaseConnectorClearance(
-    _renderInter((theme) => {
+    _renderInter(() => {
       return stockRenderers["release-repair-obligations"](
         TEST_PROPS,
         stockContracts["release-repair-obligations"].defaultInput,
-        theme,
       );
     }),
   );
   const schemaEnvelopes = getTextEnvelopesFromMarkup(
-    _renderInter((theme) => {
+    _renderInter(() => {
       return stockRenderers["schema-column-evolution"](
         TEST_PROPS,
         stockContracts["schema-column-evolution"].defaultInput,
-        theme,
       );
     }),
   );
@@ -245,11 +237,10 @@ test("preset-local SVG helpers measure real curated-theme preset renders accurat
     agreedBandId: base.timeBands[1].id,
   };
   PlannerVisibilityAssertions.assertCommitmentLabelsVisible({
-    markup: _renderInter((theme) => {
+    markup: _renderInter(() => {
       return stockRenderers["person-led-support-calendar"](
         { ...TEST_PROPS, frame: 150 },
         { ...base, commitments: [base.commitments[0], commitment] },
-        theme,
       );
     }, gisFixtures.theme("inter")),
     labels: ["-"],
@@ -273,11 +264,10 @@ test("direct SVG test consumers measure real curated FitText and preset text mar
   assert.equal(fitEnvelopes.length, 1);
   assert.equal(fitEnvelopes[0].ariaLabel, "WIDE LABEL");
   assert.equal(fitEnvelopes[0].lines.filter(propEq("kind", "text")).length, 1);
-  const transferMarkup = _renderInter((theme) => {
+  const transferMarkup = _renderInter(() => {
     return stockRenderers["resumable-byte-transfer"](
       { ...TEST_PROPS, frame: 150 },
       RESUMABLE_DEFAULT_INPUT,
-      theme,
     );
   });
   const rawCaption = [

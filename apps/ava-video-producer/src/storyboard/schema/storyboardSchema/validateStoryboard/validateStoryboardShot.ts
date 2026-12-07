@@ -10,10 +10,7 @@ import { validateStageShotGeometry } from "./validateStageShotGeometry";
 import { validateTiltedWindowShot } from "./validateTiltedWindowShot";
 import { validateTitleShot } from "./validateTitleShot";
 import { validateTypographyShot } from "./validateTypographyShot";
-import type {
-  ResolvedVideoTheme,
-  VideoThemeSource,
-} from "../../../../videoTheme/videoTheme.types";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardCaptionOptions,
   StoryboardIssue,
@@ -26,7 +23,6 @@ type ShotValidationOptions = {
   shot: StoryboardShot;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
-  shotSource?: VideoThemeSource;
   captionOptions?: StoryboardCaptionOptions;
   sceneHeight?: number;
 };
@@ -80,7 +76,6 @@ export function validateStoryboardShot({
   shot,
   issue,
   theme,
-  shotSource,
   captionOptions,
   sceneHeight,
 }: Readonly<ShotValidationOptions>): void {
@@ -107,7 +102,6 @@ export function validateStoryboardShot({
     shot,
     sceneHeight,
     theme,
-    shotSource,
     issue,
   });
 }

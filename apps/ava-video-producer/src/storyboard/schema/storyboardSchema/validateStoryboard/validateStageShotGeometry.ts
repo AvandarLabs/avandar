@@ -3,10 +3,7 @@ import { SceneGeometry } from "../../../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../../../scenes/layout/TextLayout";
 import { parseStockInput } from "../../../../stock/contracts/parseStockInput/parseStockInput";
 import { StageSceneGeometryValidation } from "./StageSceneGeometryValidation";
-import type {
-  ResolvedVideoTheme,
-  VideoThemeSource,
-} from "../../../../videoTheme/videoTheme.types";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardIssue,
   StoryboardPlan,
@@ -18,7 +15,6 @@ type ShotGeometryOptions = {
   shot: StoryboardShot;
   sceneHeight: number | undefined;
   theme: Readonly<ResolvedVideoTheme> | undefined;
-  shotSource?: VideoThemeSource;
   issue: StoryboardIssue;
 };
 
@@ -121,8 +117,8 @@ function _checkThemedSceneGeometry({
 }
 
 /**
- * Validates shot-level stock and themed stage text geometry in the effective
- * theme while preserving classic validation when `theme` is omitted.
+ * Validates stock input structure and, when a theme is supplied, stage scene
+ * text geometry in the effective theme.
  */
 export function validateStageShotGeometry({
   plan,

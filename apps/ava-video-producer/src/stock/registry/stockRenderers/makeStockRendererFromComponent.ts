@@ -1,7 +1,6 @@
 import { createElement } from "react";
 import { parseStockInput } from "../../contracts/parseStockInput/parseStockInput";
 import { PaintMeasuredTextFitContext } from "../../textFit/usePaintMeasuredTextFit";
-import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   StockInputByPreset,
   StockPresetId,
@@ -16,11 +15,7 @@ export function makeStockRendererFromComponent<Id extends StockPresetId>({
 }: Readonly<{
   preset: Id;
   Renderer: ComponentType<GraphicProps & { input: StockInputByPreset[Id] }>;
-}>): (
-  props: GraphicProps,
-  rawInput?: unknown,
-  theme?: ResolvedVideoTheme,
-) => React.JSX.Element {
+}>): (props: GraphicProps, rawInput?: unknown) => React.JSX.Element {
   return (props, rawInput) => {
     const graphic = createElement(Renderer, {
       ...props,

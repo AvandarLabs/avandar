@@ -91,12 +91,11 @@ test("generic mode rejects the same oversized role edits across representative p
   });
 });
 
-Object.entries(stockContracts).forEach(([presetId]) => {
+Object.keys(stockContracts).forEach((presetId) => {
   const request = { preset: presetId } as StockRequest;
-  const { preset } = request;
-  test(preset + " admits and paints large Classic role edits", () => {
+  test(presetId + " admits and paints large Classic role edits", () => {
     const theme = _makeLargeRoleSnapshot();
-    const overrideIds = [preset];
+    const overrideIds = [request.preset];
     const source = VideoThemeSnapshots.toSource({
       snapshot: theme,
       overrideIds,

@@ -6,14 +6,23 @@ import { renderUnderCollector } from "../__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "./createTextFitCollector";
 
 test("a shape painted after text does not change its fit", () => {
-  const collector = createTextFitCollector("demo");
+  const label = (
+    <Text x={100} y={100} fit={{ slotId: "label", width: 400 }}>
+      Hello world
+    </Text>
+  );
+  const labelCollector = createTextFitCollector("demo");
   renderUnderCollector({
+    themeId: "figtree-studio",
+    children: label,
+    collector: labelCollector,
+  });
+  const shapeCollector = createTextFitCollector("demo");
+  const markup = renderUnderCollector({
     themeId: "figtree-studio",
     children: (
       <>
-        <Text x={100} y={100} fit={{ slotId: "label", width: 400 }}>
-          Hello world
-        </Text>
+        {label}
         <StockRect
           x={100}
           y={70}
@@ -24,9 +33,15 @@ test("a shape painted after text does not change its fit", () => {
         />
       </>
     ),
-    collector,
+    collector: shapeCollector,
   });
-  assert.equal(collector.toReport("r").ok, true);
+  const labelReport = labelCollector.toReport("r");
+  const shapeReport = shapeCollector.toReport("r");
+  assert.ok(labelReport.layouts.label);
+  assert.ok(shapeReport.layouts.label);
+  assert.match(markup, /<rect\b/);
+  assert.equal(shapeReport.ok, true);
+  assert.deepEqual(shapeReport.layouts.label, labelReport.layouts.label);
 });
 
 test("Text reports a too-wide line to the collector and does not throw", () => {
