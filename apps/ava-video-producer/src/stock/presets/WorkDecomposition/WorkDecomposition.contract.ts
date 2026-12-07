@@ -13,7 +13,7 @@ import {
 } from "./WorkDecomposition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const workDecompositionContract: StockContract<Input> = {
+export const workDecompositionContract = {
   id: "work-decomposition",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const workDecompositionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

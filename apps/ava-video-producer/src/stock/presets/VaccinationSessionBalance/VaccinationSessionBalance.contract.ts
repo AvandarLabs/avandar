@@ -13,7 +13,7 @@ import {
 } from "./VaccinationSessionBalance.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
-export const vaccinationSessionBalanceContract: StockContract<Input> = {
+export const vaccinationSessionBalanceContract = {
   id: "vaccination-session-balance",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const vaccinationSessionBalanceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

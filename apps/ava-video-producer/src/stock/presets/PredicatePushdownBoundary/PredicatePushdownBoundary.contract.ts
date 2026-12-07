@@ -13,9 +13,8 @@ import {
 } from "./PredicatePushdownBoundary.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
-export const predicatePushdownBoundaryContract: StockContract<Input> = {
+export const predicatePushdownBoundaryContract = {
   id: "predicate-pushdown-boundary",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const predicatePushdownBoundaryContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

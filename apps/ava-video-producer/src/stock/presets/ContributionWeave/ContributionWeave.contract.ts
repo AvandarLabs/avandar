@@ -10,7 +10,7 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const contributionWeaveContract: StockContract<Input> = {
+export const contributionWeaveContract = {
   id: "contribution-weave",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -23,7 +23,6 @@ export const contributionWeaveContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: [
     ["warp", 0, "label"],
     ["warp", 1, "label"],
@@ -42,4 +41,4 @@ export const contributionWeaveContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

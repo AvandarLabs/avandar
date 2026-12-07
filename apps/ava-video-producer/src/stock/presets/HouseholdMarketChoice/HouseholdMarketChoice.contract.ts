@@ -13,7 +13,7 @@ import {
 } from "./HouseholdMarketChoice.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const householdMarketChoiceContract: StockContract<Input> = {
+export const householdMarketChoiceContract = {
   id: "household-market-choice",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const householdMarketChoiceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

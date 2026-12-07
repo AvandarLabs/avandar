@@ -13,9 +13,8 @@ import {
 } from "./ChartFocusEdit.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const chartFocusEditContract: StockContract<Input> = {
+export const chartFocusEditContract = {
   id: "chart-focus-edit",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const chartFocusEditContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

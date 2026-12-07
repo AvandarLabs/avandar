@@ -13,7 +13,7 @@ import {
 } from "./SchoolTransitionRehearsal.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const schoolTransitionRehearsalContract: StockContract<Input> = {
+export const schoolTransitionRehearsalContract = {
   id: "school-transition-rehearsal",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const schoolTransitionRehearsalContract: StockContract<Input> = {
   defaultInput,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

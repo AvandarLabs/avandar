@@ -13,7 +13,7 @@ import {
 } from "./MissedVisitReconnect.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
-export const missedVisitReconnectContract: StockContract<Input> = {
+export const missedVisitReconnectContract = {
   id: "missed-visit-reconnect",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const missedVisitReconnectContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

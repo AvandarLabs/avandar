@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./SealedHandoff.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./SealedHandoff.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const sealedHandoffContract: StockContract<Input> = {
+export const sealedHandoffContract = {
   id: "sealed-handoff",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const sealedHandoffContract: StockContract<Input> = {
   fixtures,
   metadata,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

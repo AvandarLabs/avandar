@@ -16,14 +16,13 @@ import {
 } from "./CoordinateFrameRegistration.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
-export const coordinateFrameRegistrationContract: StockContract<Input> = {
+export const coordinateFrameRegistrationContract = {
   id: "coordinate-frame-registration",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -32,4 +31,4 @@ export const coordinateFrameRegistrationContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

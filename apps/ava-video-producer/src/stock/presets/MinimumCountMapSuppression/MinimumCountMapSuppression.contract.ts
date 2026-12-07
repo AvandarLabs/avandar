@@ -13,7 +13,7 @@ import {
 } from "./MinimumCountMapSuppression.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
-export const minimumCountMapSuppressionContract: StockContract<Input> = {
+export const minimumCountMapSuppressionContract = {
   id: "minimum-count-map-suppression",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const minimumCountMapSuppressionContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

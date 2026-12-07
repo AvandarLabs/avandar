@@ -13,7 +13,7 @@ import {
 } from "./ShelterUsableAreaCapacity.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const shelterUsableAreaCapacityContract: StockContract<Input> = {
+export const shelterUsableAreaCapacityContract = {
   id: "shelter-usable-area-capacity",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const shelterUsableAreaCapacityContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

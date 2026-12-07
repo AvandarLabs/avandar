@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./ClassroomDayPresence.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ClassroomDayPresence.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const classroomDayPresenceContract: StockContract<Input> = {
+export const classroomDayPresenceContract = {
   id: "classroom-day-presence",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const classroomDayPresenceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

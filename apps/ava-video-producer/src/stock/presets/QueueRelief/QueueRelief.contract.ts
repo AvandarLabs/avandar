@@ -9,14 +9,13 @@ import {
 import { inputSchema, SEMANTIC_RULES, type Input } from "./QueueRelief.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const queueReliefContract: StockContract<Input> = {
+export const queueReliefContract = {
   id: "queue-relief",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -25,4 +24,4 @@ export const queueReliefContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

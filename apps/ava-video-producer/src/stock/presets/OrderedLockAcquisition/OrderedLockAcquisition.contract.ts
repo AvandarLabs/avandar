@@ -9,9 +9,8 @@ import {
 } from "./OrderedLockAcquisition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const orderedLockAcquisitionContract: StockContract<Input> = {
+export const orderedLockAcquisitionContract = {
   id: "ordered-lock-acquisition",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -42,4 +41,4 @@ export const orderedLockAcquisitionContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

@@ -9,7 +9,7 @@ import {
 } from "./ServiceablePanelSwap.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const serviceablePanelSwapContract: StockContract<Input> = {
+export const serviceablePanelSwapContract = {
   id: "serviceable-panel-swap",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -32,7 +32,6 @@ export const serviceablePanelSwapContract: StockContract<Input> = {
       },
     },
   }),
-
   defaultTextPaths: [
     ["modules", 0, "label"],
     ["modules", 1, "label"],
@@ -55,4 +54,4 @@ export const serviceablePanelSwapContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

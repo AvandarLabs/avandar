@@ -13,14 +13,13 @@ import {
 } from "./KernelDensitySpread.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
-export const kernelDensitySpreadContract: StockContract<Input> = {
+export const kernelDensitySpreadContract = {
   id: "kernel-density-spread",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const kernelDensitySpreadContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

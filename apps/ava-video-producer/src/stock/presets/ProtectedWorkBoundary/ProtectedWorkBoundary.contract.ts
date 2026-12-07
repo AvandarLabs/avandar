@@ -13,7 +13,7 @@ import {
 } from "./ProtectedWorkBoundary.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const protectedWorkBoundaryContract: StockContract<Input> = {
+export const protectedWorkBoundaryContract = {
   id: "protected-work-boundary",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const protectedWorkBoundaryContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./PocketInference.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./PocketInference.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const pocketInferenceContract: StockContract<Input> = {
+export const pocketInferenceContract = {
   id: "pocket-inference",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -25,4 +25,4 @@ export const pocketInferenceContract: StockContract<Input> = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

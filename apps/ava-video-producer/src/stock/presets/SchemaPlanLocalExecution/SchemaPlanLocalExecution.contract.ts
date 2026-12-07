@@ -9,9 +9,8 @@ import {
 } from "./SchemaPlanLocalExecution.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const schemaPlanLocalExecutionContract: StockContract<Input> = {
+export const schemaPlanLocalExecutionContract = {
   id: "schema-plan-local-execution",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -47,4 +46,4 @@ export const schemaPlanLocalExecutionContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

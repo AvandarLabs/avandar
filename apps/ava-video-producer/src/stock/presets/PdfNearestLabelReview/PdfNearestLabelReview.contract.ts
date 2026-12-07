@@ -9,9 +9,8 @@ import {
 } from "./PdfNearestLabelReview.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const pdfNearestLabelReviewContract: StockContract<Input> = {
+export const pdfNearestLabelReviewContract = {
   id: "pdf-nearest-label-review",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -40,4 +39,4 @@ export const pdfNearestLabelReviewContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

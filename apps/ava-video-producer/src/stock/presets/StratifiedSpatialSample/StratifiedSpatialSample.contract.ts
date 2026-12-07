@@ -13,7 +13,7 @@ import {
 } from "./StratifiedSpatialSample.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
-export const stratifiedSpatialSampleContract: StockContract<Input> = {
+export const stratifiedSpatialSampleContract = {
   id: "stratified-spatial-sample",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const stratifiedSpatialSampleContract: StockContract<Input> = {
   defaultInput,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

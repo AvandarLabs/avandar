@@ -13,7 +13,7 @@ import {
 } from "./StreetShadeInstallation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for the authored study. */
-export const streetShadeInstallationContract: StockContract<Input> = {
+export const streetShadeInstallationContract = {
   id: "street-shade-installation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const streetShadeInstallationContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

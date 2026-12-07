@@ -9,9 +9,8 @@ import {
 } from "./GroupedValuePicker.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const groupedValuePickerContract: StockContract<Input> = {
+export const groupedValuePickerContract = {
   id: "grouped-value-picker",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -41,4 +40,4 @@ export const groupedValuePickerContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

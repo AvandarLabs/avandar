@@ -15,9 +15,8 @@ import {
 } from "./EnvironmentalObservationGaps.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./EnvironmentalObservationGaps.schema";
-
 /** Versioned renderer-free contract for the named scene. */
-export const environmentalObservationGapsContract: StockContract<Input> = {
+export const environmentalObservationGapsContract = {
   id: "environmental-observation-gaps",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -30,7 +29,6 @@ export const environmentalObservationGapsContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

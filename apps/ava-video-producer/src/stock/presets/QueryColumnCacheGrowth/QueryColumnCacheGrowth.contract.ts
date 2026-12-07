@@ -9,9 +9,8 @@ import {
 } from "./QueryColumnCacheGrowth.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const queryColumnCacheGrowthContract: StockContract<Input> = {
+export const queryColumnCacheGrowthContract = {
   id: "query-column-cache-growth",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -43,4 +42,4 @@ export const queryColumnCacheGrowthContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

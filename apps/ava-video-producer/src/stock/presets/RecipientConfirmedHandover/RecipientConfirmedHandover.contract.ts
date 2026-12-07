@@ -13,7 +13,7 @@ import {
 } from "./RecipientConfirmedHandover.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const recipientConfirmedHandoverContract: StockContract<Input> = {
+export const recipientConfirmedHandoverContract = {
   id: "recipient-confirmed-handover",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const recipientConfirmedHandoverContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

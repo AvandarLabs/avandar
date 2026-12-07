@@ -16,7 +16,7 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const habitatCorridorReconnectionContract: StockContract<Input> = {
+export const habitatCorridorReconnectionContract = {
   id: "habitat-corridor-reconnection",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -31,4 +31,4 @@ export const habitatCorridorReconnectionContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

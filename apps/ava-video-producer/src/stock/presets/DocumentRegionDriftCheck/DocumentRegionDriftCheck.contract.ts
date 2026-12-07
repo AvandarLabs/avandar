@@ -13,9 +13,8 @@ import {
 } from "./DocumentRegionDriftCheck.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
-export const documentRegionDriftCheckContract: StockContract<Input> = {
+export const documentRegionDriftCheckContract = {
   id: "document-region-drift-check",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -40,4 +39,4 @@ export const documentRegionDriftCheckContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

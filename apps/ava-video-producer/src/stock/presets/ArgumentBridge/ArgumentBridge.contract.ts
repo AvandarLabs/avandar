@@ -10,14 +10,13 @@ import { inputSchema, SEMANTIC_RULES } from "./ArgumentBridge.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ArgumentBridge.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const argumentBridgeContract: StockContract<Input> = {
+export const argumentBridgeContract = {
   id: "argument-bridge",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -26,4 +25,4 @@ export const argumentBridgeContract: StockContract<Input> = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

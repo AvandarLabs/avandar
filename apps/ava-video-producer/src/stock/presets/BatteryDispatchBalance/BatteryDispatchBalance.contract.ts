@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./BatteryDispatchBalance.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./BatteryDispatchBalance.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const batteryDispatchBalanceContract: StockContract<Input> = {
+export const batteryDispatchBalanceContract = {
   id: "battery-dispatch-balance",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const batteryDispatchBalanceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./SharedFoundation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./SharedFoundation.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const sharedFoundationContract: StockContract<Input> = {
+export const sharedFoundationContract = {
   id: "shared-foundation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const sharedFoundationContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

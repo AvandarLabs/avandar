@@ -13,9 +13,8 @@ import {
 } from "./ProvenancePeelback.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const provenancePeelbackContract: StockContract<Input> = {
+export const provenancePeelbackContract = {
   id: "provenance-peelback",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -29,4 +28,4 @@ export const provenancePeelbackContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

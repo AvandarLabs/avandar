@@ -13,7 +13,7 @@ import {
 } from "./PublicationSnapshotSlice.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
-export const publicationSnapshotSliceContract: StockContract<Input> = {
+export const publicationSnapshotSliceContract = {
   id: "publication-snapshot-slice",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const publicationSnapshotSliceContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

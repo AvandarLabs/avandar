@@ -13,9 +13,8 @@ import {
 } from "./KeyedRowZipper.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const keyedRowZipperContract: StockContract<Input> = {
+export const keyedRowZipperContract = {
   id: "keyed-row-zipper",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -29,4 +28,4 @@ export const keyedRowZipperContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

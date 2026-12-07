@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./OfflineLedger.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./OfflineLedger.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const offlineLedgerContract: StockContract<Input> = {
+export const offlineLedgerContract = {
   id: "offline-ledger",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -23,7 +23,6 @@ export const offlineLedgerContract: StockContract<Input> = {
   fixtures,
   metadata,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

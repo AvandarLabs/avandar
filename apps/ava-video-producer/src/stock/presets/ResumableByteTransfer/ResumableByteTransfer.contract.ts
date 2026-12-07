@@ -9,14 +9,13 @@ import {
 } from "./ResumableByteTransfer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const resumableByteTransferContract: StockContract<Input> = {
+export const resumableByteTransferContract = {
   id: "resumable-byte-transfer",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -40,4 +39,4 @@ export const resumableByteTransferContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

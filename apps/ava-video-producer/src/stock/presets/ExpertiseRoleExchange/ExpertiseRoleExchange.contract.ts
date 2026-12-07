@@ -9,7 +9,7 @@ import {
 } from "./ExpertiseRoleExchange.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const expertiseRoleExchangeContract: StockContract<Input> = {
+export const expertiseRoleExchangeContract = {
   id: "expertise-role-exchange",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -50,4 +50,4 @@ export const expertiseRoleExchangeContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

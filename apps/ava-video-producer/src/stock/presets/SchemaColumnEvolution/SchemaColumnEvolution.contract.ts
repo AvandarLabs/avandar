@@ -13,9 +13,8 @@ import {
 } from "./SchemaColumnEvolution.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const schemaColumnEvolutionContract: StockContract<Input> = {
+export const schemaColumnEvolutionContract = {
   id: "schema-column-evolution",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const schemaColumnEvolutionContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

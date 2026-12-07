@@ -13,7 +13,7 @@ import {
 } from "./PriorityInsertion.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const priorityInsertionContract: StockContract<Input> = {
+export const priorityInsertionContract = {
   id: "priority-insertion",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const priorityInsertionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

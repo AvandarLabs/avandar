@@ -13,7 +13,7 @@ import {
 } from "./PublicWorksMeasurementCheck.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const publicWorksMeasurementCheckContract: StockContract<Input> = {
+export const publicWorksMeasurementCheckContract = {
   id: "public-works-measurement-check",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const publicWorksMeasurementCheckContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

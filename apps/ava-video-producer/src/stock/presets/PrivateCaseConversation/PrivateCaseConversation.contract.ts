@@ -13,7 +13,7 @@ import {
 } from "./PrivateCaseConversation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const privateCaseConversationContract: StockContract<Input> = {
+export const privateCaseConversationContract = {
   id: "private-case-conversation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const privateCaseConversationContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

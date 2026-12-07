@@ -13,7 +13,7 @@ import {
 } from "./SpecimenAliquotBalance.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const specimenAliquotBalanceContract: StockContract<Input> = {
+export const specimenAliquotBalanceContract = {
   id: "specimen-aliquot-balance",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const specimenAliquotBalanceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

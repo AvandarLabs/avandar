@@ -9,7 +9,7 @@ import {
 } from "./ScheduleBuffer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const scheduleBufferContract: StockContract<Input> = {
+export const scheduleBufferContract = {
   id: "schedule-buffer",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -22,7 +22,6 @@ export const scheduleBufferContract: StockContract<Input> = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: [
     ["tasks", 0, "label"],
     ["tasks", 1, "label"],
@@ -43,4 +42,4 @@ export const scheduleBufferContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

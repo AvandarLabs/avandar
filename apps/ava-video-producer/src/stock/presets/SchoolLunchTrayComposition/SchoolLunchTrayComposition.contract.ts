@@ -13,7 +13,7 @@ import {
 } from "./SchoolLunchTrayComposition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const schoolLunchTrayCompositionContract: StockContract<Input> = {
+export const schoolLunchTrayCompositionContract = {
   id: "school-lunch-tray-composition",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const schoolLunchTrayCompositionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

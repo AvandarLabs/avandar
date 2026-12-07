@@ -13,7 +13,7 @@ import {
 } from "./OutreachHouseholdRevisits.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const outreachHouseholdRevisitsContract: StockContract<Input> = {
+export const outreachHouseholdRevisitsContract = {
   id: "outreach-household-revisits",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const outreachHouseholdRevisitsContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

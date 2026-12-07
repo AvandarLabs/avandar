@@ -13,7 +13,7 @@ import {
 } from "./CarbonStorageAccounting.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const carbonStorageAccountingContract: StockContract<Input> = {
+export const carbonStorageAccountingContract = {
   id: "carbon-storage-accounting",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const carbonStorageAccountingContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

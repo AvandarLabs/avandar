@@ -13,7 +13,7 @@ import {
 } from "./LinkedParameterRehearsal.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const linkedParameterRehearsalContract: StockContract<Input> = {
+export const linkedParameterRehearsalContract = {
   id: "linked-parameter-rehearsal",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -26,7 +26,6 @@ export const linkedParameterRehearsalContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

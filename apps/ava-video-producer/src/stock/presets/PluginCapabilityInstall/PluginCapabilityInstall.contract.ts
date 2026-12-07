@@ -13,7 +13,7 @@ import {
 } from "./PluginCapabilityInstall.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const pluginCapabilityInstallContract: StockContract<Input> = {
+export const pluginCapabilityInstallContract = {
   id: "plugin-capability-install",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const pluginCapabilityInstallContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

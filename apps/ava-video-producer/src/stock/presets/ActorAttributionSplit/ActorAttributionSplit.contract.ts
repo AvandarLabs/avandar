@@ -13,14 +13,13 @@ import {
 } from "./ActorAttributionSplit.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const actorAttributionSplitContract: StockContract<Input> = {
+export const actorAttributionSplitContract = {
   id: "actor-attribution-split",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const actorAttributionSplitContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

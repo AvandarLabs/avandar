@@ -13,9 +13,8 @@ import {
 } from "./DuplicateReviewStack.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const duplicateReviewStackContract: StockContract<Input> = {
+export const duplicateReviewStackContract = {
   id: "duplicate-review-stack",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const duplicateReviewStackContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -13,7 +13,7 @@ import {
 } from "./PracticeToWorkSample.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const practiceToWorkSampleContract: StockContract<Input> = {
+export const practiceToWorkSampleContract = {
   id: "practice-to-work-sample",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const practiceToWorkSampleContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

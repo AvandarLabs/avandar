@@ -10,7 +10,7 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const custodyTransferContract: StockContract<Input> = {
+export const custodyTransferContract = {
   id: "custody-transfer",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -23,7 +23,6 @@ export const custodyTransferContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: [
     ["holders", "sender"],
     ["holders", "recipient"],
@@ -46,4 +45,4 @@ export const custodyTransferContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

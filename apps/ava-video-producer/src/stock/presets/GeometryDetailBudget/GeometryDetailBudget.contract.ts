@@ -13,14 +13,13 @@ import {
 } from "./GeometryDetailBudget.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
-export const geometryDetailBudgetContract: StockContract<Input> = {
+export const geometryDetailBudgetContract = {
   id: "geometry-detail-budget",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: makeStockJsonSchemaFromZodSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const geometryDetailBudgetContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

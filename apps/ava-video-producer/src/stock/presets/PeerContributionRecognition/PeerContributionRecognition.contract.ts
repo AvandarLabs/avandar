@@ -12,7 +12,7 @@ import {
 } from "./PeerContributionRecognition.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const peerContributionRecognitionContract: StockContract<Input> = {
+export const peerContributionRecognitionContract = {
   id: "peer-contribution-recognition",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -52,4 +52,4 @@ export const peerContributionRecognitionContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

@@ -13,14 +13,13 @@ import {
 } from "./MapClusterUnfold.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
-export const mapClusterUnfoldContract: StockContract<Input> = {
+export const mapClusterUnfoldContract = {
   id: "map-cluster-unfold",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const mapClusterUnfoldContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

@@ -13,9 +13,8 @@ import {
 } from "./PipelineStepSplice.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const pipelineStepSpliceContract: StockContract<Input> = {
+export const pipelineStepSpliceContract = {
   id: "pipeline-step-splice",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const pipelineStepSpliceContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

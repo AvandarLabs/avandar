@@ -9,7 +9,7 @@ import {
 } from "./SharedJigPreparation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const sharedJigPreparationContract: StockContract<Input> = {
+export const sharedJigPreparationContract = {
   id: "shared-jig-preparation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,7 +25,6 @@ export const sharedJigPreparationContract: StockContract<Input> = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.shared-jig-preparation",
   }),
-
   defaultTextPaths: [
     ["makerLabel"],
     ["guide", "label"],
@@ -48,4 +47,4 @@ export const sharedJigPreparationContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

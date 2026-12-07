@@ -9,14 +9,13 @@ import {
 } from "./InvalidTableQuarantine.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const invalidTableQuarantineContract: StockContract<Input> = {
+export const invalidTableQuarantineContract = {
   id: "invalid-table-quarantine",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -39,4 +38,4 @@ export const invalidTableQuarantineContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

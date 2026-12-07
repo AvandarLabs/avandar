@@ -13,7 +13,7 @@ import {
 } from "./ConvoyRouteDetour.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const convoyRouteDetourContract: StockContract<Input> = {
+export const convoyRouteDetourContract = {
   id: "convoy-route-detour",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const convoyRouteDetourContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

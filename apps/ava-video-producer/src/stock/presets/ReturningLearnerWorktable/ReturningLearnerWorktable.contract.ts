@@ -13,7 +13,7 @@ import {
 } from "./ReturningLearnerWorktable.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const returningLearnerWorktableContract: StockContract<Input> = {
+export const returningLearnerWorktableContract = {
   id: "returning-learner-worktable",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const returningLearnerWorktableContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

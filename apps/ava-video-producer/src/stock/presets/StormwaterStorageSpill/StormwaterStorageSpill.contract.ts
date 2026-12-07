@@ -13,7 +13,7 @@ import {
 } from "./StormwaterStorageSpill.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for the authored study. */
-export const stormwaterStorageSpillContract: StockContract<Input> = {
+export const stormwaterStorageSpillContract = {
   id: "stormwater-storage-spill",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const stormwaterStorageSpillContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

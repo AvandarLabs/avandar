@@ -9,7 +9,7 @@ import {
 } from "./PortableWorkTransfer.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const portableWorkTransferContract: StockContract<Input> = {
+export const portableWorkTransferContract = {
   id: "portable-work-transfer",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -48,4 +48,4 @@ export const portableWorkTransferContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

@@ -9,7 +9,7 @@ import {
 } from "./RecurringLeakPrevention.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const recurringLeakPreventionContract: StockContract<Input> = {
+export const recurringLeakPreventionContract = {
   id: "recurring-leak-prevention",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,7 +25,6 @@ export const recurringLeakPreventionContract: StockContract<Input> = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.recurring-leak-prevention",
   }),
-
   defaultTextPaths: [
     ["fixtureLabel"],
     ["workerLabel"],
@@ -48,4 +47,4 @@ export const recurringLeakPreventionContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

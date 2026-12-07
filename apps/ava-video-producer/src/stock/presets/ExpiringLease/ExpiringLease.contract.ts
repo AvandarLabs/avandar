@@ -10,9 +10,8 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const expiringLeaseContract: StockContract<Input> = {
+export const expiringLeaseContract = {
   id: "expiring-lease",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -46,4 +45,4 @@ export const expiringLeaseContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

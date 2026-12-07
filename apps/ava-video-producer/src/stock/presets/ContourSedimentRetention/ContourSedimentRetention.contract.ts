@@ -12,9 +12,8 @@ import {
   type Input,
 } from "./ContourSedimentRetention.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
-
 /** Complete renderer-free contract for the authored study. */
-export const contourSedimentRetentionContract: StockContract<Input> = {
+export const contourSedimentRetentionContract = {
   id: "contour-sediment-retention",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,7 +26,6 @@ export const contourSedimentRetentionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./ScopeAperture.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ScopeAperture.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const scopeApertureContract: StockContract<Input> = {
+export const scopeApertureContract = {
   id: "scope-aperture",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -25,4 +25,4 @@ export const scopeApertureContract: StockContract<Input> = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

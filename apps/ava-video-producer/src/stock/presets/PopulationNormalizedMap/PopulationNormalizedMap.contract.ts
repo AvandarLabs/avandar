@@ -13,7 +13,7 @@ import {
 } from "./PopulationNormalizedMap.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
-export const populationNormalizedMapContract: StockContract<Input> = {
+export const populationNormalizedMapContract = {
   id: "population-normalized-map",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const populationNormalizedMapContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

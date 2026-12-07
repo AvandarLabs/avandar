@@ -12,9 +12,8 @@ import {
   type Input,
 } from "./DoseCohortReturnPaths.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
-
 /** Complete renderer-free typed content contract. */
-export const doseCohortReturnPathsContract: StockContract<Input> = {
+export const doseCohortReturnPathsContract = {
   id: "dose-cohort-return-paths",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -27,7 +26,6 @@ export const doseCohortReturnPathsContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

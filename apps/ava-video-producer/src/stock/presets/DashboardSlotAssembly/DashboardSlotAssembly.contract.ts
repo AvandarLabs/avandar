@@ -10,7 +10,7 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const dashboardSlotAssemblyContract: StockContract<Input> = {
+export const dashboardSlotAssemblyContract = {
   id: "dashboard-slot-assembly",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -23,7 +23,6 @@ export const dashboardSlotAssemblyContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: [
     ["boardTitle"],
     ["widgets", 0, "title"],
@@ -46,4 +45,4 @@ export const dashboardSlotAssemblyContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

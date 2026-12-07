@@ -13,14 +13,13 @@ import {
 } from "./LateTypeEvidence.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
-export const lateTypeEvidenceContract: StockContract<Input> = {
+export const lateTypeEvidenceContract = {
   id: "late-type-evidence",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const lateTypeEvidenceContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

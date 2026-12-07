@@ -13,7 +13,7 @@ import {
 } from "./TeacherLearningCover.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const teacherLearningCoverContract: StockContract<Input> = {
+export const teacherLearningCoverContract = {
   id: "teacher-learning-cover",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const teacherLearningCoverContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -16,7 +16,7 @@ import {
 } from "./FractionMaterialTranslation.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const fractionMaterialTranslationContract: StockContract<Input> = {
+export const fractionMaterialTranslationContract = {
   id: "fraction-material-translation",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -29,7 +29,6 @@ export const fractionMaterialTranslationContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

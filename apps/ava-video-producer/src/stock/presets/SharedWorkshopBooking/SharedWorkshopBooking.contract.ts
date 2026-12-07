@@ -13,7 +13,7 @@ import {
 } from "./SharedWorkshopBooking.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const sharedWorkshopBookingContract: StockContract<Input> = {
+export const sharedWorkshopBookingContract = {
   id: "shared-workshop-booking",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const sharedWorkshopBookingContract: StockContract<Input> = {
   defaultInput,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

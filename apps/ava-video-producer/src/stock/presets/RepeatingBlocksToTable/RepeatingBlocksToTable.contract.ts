@@ -13,9 +13,8 @@ import {
 } from "./RepeatingBlocksToTable.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
-export const repeatingBlocksToTableContract: StockContract<Input> = {
+export const repeatingBlocksToTableContract = {
   id: "repeating-blocks-to-table",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const repeatingBlocksToTableContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

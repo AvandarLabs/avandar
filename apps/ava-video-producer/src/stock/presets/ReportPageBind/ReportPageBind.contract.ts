@@ -13,7 +13,7 @@ import {
 } from "./ReportPageBind.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
-export const reportPageBindContract: StockContract<Input> = {
+export const reportPageBindContract = {
   id: "report-page-bind",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -28,4 +28,4 @@ export const reportPageBindContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

@@ -21,7 +21,6 @@ export const decisionForkContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: decisionForkJsonSchema,
   semanticRules: DECISION_FORK_SEMANTIC_RULES,
   defaultInput,

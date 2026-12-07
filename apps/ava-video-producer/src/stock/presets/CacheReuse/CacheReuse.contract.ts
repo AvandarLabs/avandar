@@ -9,9 +9,8 @@ import {
 } from "./CacheReuse.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const cacheReuseContract: StockContract<Input> = {
+export const cacheReuseContract = {
   id: "cache-reuse",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -45,4 +44,4 @@ export const cacheReuseContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

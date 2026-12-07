@@ -11,14 +11,13 @@ import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./PairedContrast.schema";
 
 /** Complete versioned content contract, independent from renderer imports. */
-export const pairedContrastContract: StockContract<Input> = {
+export const pairedContrastContract = {
   id: "paired-contrast",
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -27,4 +26,4 @@ export const pairedContrastContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

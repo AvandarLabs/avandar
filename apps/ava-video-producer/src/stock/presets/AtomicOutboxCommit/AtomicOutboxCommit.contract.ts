@@ -9,9 +9,8 @@ import {
 } from "./AtomicOutboxCommit.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const atomicOutboxCommitContract: StockContract<Input> = {
+export const atomicOutboxCommitContract = {
   id: "atomic-outbox-commit",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -44,4 +43,4 @@ export const atomicOutboxCommitContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

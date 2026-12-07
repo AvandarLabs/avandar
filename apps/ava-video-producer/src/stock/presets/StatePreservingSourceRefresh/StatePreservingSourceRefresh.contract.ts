@@ -12,9 +12,8 @@ import {
 } from "./StatePreservingSourceRefresh.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const statePreservingSourceRefreshContract: StockContract<Input> = {
+export const statePreservingSourceRefreshContract = {
   id: "state-preserving-source-refresh",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -56,4 +55,4 @@ export const statePreservingSourceRefreshContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

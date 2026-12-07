@@ -11,14 +11,13 @@ import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./TradeoffPivot.schema";
 
 /** Complete versioned content contract, independent from renderer imports. */
-export const tradeoffPivotContract: StockContract<Input> = {
+export const tradeoffPivotContract = {
   id: "tradeoff-pivot",
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -27,4 +26,4 @@ export const tradeoffPivotContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

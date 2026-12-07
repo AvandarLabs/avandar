@@ -13,7 +13,7 @@ import {
 } from "./EqualCountUnequalVolume.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const equalCountUnequalVolumeContract: StockContract<Input> = {
+export const equalCountUnequalVolumeContract = {
   id: "equal-count-unequal-volume",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const equalCountUnequalVolumeContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

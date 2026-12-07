@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./JournalReceipts.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./JournalReceipts.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const journalReceiptsContract: StockContract<Input> = {
+export const journalReceiptsContract = {
   id: "journal-receipts",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const journalReceiptsContract: StockContract<Input> = {
   fixtures,
   metadata,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

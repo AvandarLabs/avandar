@@ -13,9 +13,8 @@ import {
 } from "./ProseMeasurementLedger.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
-export const proseMeasurementLedgerContract: StockContract<Input> = {
+export const proseMeasurementLedgerContract = {
   id: "prose-measurement-ledger",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const proseMeasurementLedgerContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

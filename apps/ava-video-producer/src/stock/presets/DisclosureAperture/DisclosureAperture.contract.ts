@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./DisclosureAperture.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./DisclosureAperture.schema";
 /** Versioned data-only assembly for the named renderer. */
-export const disclosureApertureContract: StockContract<Input> = {
+export const disclosureApertureContract = {
   id: "disclosure-aperture",
   schemaVersion: 1,
   metadataVersion: 2,
@@ -23,7 +23,6 @@ export const disclosureApertureContract: StockContract<Input> = {
   fixtures,
   metadata,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

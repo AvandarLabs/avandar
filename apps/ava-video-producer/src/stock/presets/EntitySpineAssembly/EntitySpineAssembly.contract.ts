@@ -9,9 +9,8 @@ import {
 } from "./EntitySpineAssembly.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const entitySpineAssemblyContract: StockContract<Input> = {
+export const entitySpineAssemblyContract = {
   id: "entity-spine-assembly",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -44,4 +43,4 @@ export const entitySpineAssemblyContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

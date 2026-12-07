@@ -9,14 +9,13 @@ import {
 } from "./RetryBackoff.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const retryBackoffContract: StockContract<Input> = {
+export const retryBackoffContract = {
   id: "retry-backoff",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -44,4 +43,4 @@ export const retryBackoffContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

@@ -13,9 +13,8 @@ import {
 } from "./WorkspaceCapacityExtension.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
-export const workspaceCapacityExtensionContract: StockContract<Input> = {
+export const workspaceCapacityExtensionContract = {
   id: "workspace-capacity-extension",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const workspaceCapacityExtensionContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

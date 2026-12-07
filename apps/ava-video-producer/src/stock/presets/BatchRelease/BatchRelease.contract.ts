@@ -8,11 +8,9 @@ import {
   type Input,
 } from "./BatchRelease.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
-
 /** Complete renderer-free authored animation contract. */
-export const batchReleaseContract: StockContract<Input> = {
+export const batchReleaseContract = {
   id: "batch-release",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -44,4 +42,4 @@ export const batchReleaseContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

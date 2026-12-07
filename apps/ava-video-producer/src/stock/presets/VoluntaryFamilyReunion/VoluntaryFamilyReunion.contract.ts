@@ -13,7 +13,7 @@ import {
 } from "./VoluntaryFamilyReunion.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const voluntaryFamilyReunionContract: StockContract<Input> = {
+export const voluntaryFamilyReunionContract = {
   id: "voluntary-family-reunion",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const voluntaryFamilyReunionContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

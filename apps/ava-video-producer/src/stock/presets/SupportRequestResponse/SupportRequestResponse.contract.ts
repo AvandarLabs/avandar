@@ -9,7 +9,7 @@ import {
 } from "./SupportRequestResponse.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
-export const supportRequestResponseContract: StockContract<Input> = {
+export const supportRequestResponseContract = {
   id: "support-request-response",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -46,4 +46,4 @@ export const supportRequestResponseContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

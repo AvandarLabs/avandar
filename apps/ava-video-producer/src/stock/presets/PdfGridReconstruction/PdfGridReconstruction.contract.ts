@@ -9,9 +9,8 @@ import {
 } from "./PdfGridReconstruction.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
-export const pdfGridReconstructionContract: StockContract<Input> = {
+export const pdfGridReconstructionContract = {
   id: "pdf-grid-reconstruction",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -41,4 +40,4 @@ export const pdfGridReconstructionContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

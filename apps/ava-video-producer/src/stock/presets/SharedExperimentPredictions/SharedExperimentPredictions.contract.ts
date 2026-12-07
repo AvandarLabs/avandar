@@ -16,7 +16,7 @@ import {
 } from "./SharedExperimentPredictions.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const sharedExperimentPredictionsContract: StockContract<Input> = {
+export const sharedExperimentPredictionsContract = {
   id: "shared-experiment-predictions",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -29,7 +29,6 @@ export const sharedExperimentPredictionsContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

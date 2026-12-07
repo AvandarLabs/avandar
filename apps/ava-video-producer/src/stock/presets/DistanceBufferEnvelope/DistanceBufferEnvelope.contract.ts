@@ -13,14 +13,13 @@ import {
 } from "./DistanceBufferEnvelope.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
-export const distanceBufferEnvelopeContract: StockContract<Input> = {
+export const distanceBufferEnvelopeContract = {
   id: "distance-buffer-envelope",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -29,4 +28,4 @@ export const distanceBufferEnvelopeContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

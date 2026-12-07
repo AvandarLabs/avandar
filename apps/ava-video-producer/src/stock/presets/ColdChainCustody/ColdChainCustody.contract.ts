@@ -13,7 +13,7 @@ import {
 } from "./ColdChainCustody.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
-export const coldChainCustodyContract: StockContract<Input> = {
+export const coldChainCustodyContract = {
   id: "cold-chain-custody",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const coldChainCustodyContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

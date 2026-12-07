@@ -13,7 +13,7 @@ import {
 } from "./ContactWindowOverlap.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
-export const contactWindowOverlapContract: StockContract<Input> = {
+export const contactWindowOverlapContract = {
   id: "contact-window-overlap",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const contactWindowOverlapContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

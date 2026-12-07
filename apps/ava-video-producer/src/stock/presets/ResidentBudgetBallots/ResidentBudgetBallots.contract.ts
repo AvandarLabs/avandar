@@ -13,7 +13,7 @@ import {
 } from "./ResidentBudgetBallots.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const residentBudgetBallotsContract: StockContract<Input> = {
+export const residentBudgetBallotsContract = {
   id: "resident-budget-ballots",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const residentBudgetBallotsContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

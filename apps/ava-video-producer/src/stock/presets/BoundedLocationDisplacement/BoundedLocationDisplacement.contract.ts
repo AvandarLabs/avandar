@@ -16,7 +16,7 @@ import {
 } from "./BoundedLocationDisplacement.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
-export const boundedLocationDisplacementContract: StockContract<Input> = {
+export const boundedLocationDisplacementContract = {
   id: "bounded-location-displacement",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,8 +28,7 @@ export const boundedLocationDisplacementContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

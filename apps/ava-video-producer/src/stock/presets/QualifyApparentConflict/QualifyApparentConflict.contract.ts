@@ -10,9 +10,8 @@ import { inputSchema, SEMANTIC_RULES } from "./QualifyApparentConflict.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./QualifyApparentConflict.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const qualifyApparentConflictContract: StockContract<Input> = {
+export const qualifyApparentConflictContract = {
   id: "qualify-apparent-conflict",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -26,4 +25,4 @@ export const qualifyApparentConflictContract: StockContract<Input> = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

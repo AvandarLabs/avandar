@@ -13,9 +13,8 @@ import {
 } from "./NestedDrilldownWindow.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const nestedDrilldownWindowContract: StockContract<Input> = {
+export const nestedDrilldownWindowContract = {
   id: "nested-drilldown-window",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const nestedDrilldownWindowContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

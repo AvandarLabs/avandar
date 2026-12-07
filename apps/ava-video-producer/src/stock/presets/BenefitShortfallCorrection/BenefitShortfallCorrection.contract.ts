@@ -13,7 +13,7 @@ import {
 } from "./BenefitShortfallCorrection.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
-export const benefitShortfallCorrectionContract: StockContract<Input> = {
+export const benefitShortfallCorrectionContract = {
   id: "benefit-shortfall-correction",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -25,8 +25,7 @@ export const benefitShortfallCorrectionContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

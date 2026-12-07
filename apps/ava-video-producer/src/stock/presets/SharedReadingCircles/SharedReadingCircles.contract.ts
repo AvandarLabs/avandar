@@ -13,7 +13,7 @@ import {
 } from "./SharedReadingCircles.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
-export const sharedReadingCirclesContract: StockContract<Input> = {
+export const sharedReadingCirclesContract = {
   id: "shared-reading-circles",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,7 +26,6 @@ export const sharedReadingCirclesContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

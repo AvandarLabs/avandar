@@ -13,9 +13,8 @@ import {
 } from "./FeedbackRefinement.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
-export const feedbackRefinementContract: StockContract<Input> = {
+export const feedbackRefinementContract = {
   id: "feedback-refinement",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -29,4 +28,4 @@ export const feedbackRefinementContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-};
+} satisfies StockContract<Input>;

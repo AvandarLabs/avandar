@@ -16,7 +16,7 @@ import {
 } from "./LocationUncertaintyBoundary.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const locationUncertaintyBoundaryContract: StockContract<Input> = {
+export const locationUncertaintyBoundaryContract = {
   id: "location-uncertainty-boundary",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -31,4 +31,4 @@ export const locationUncertaintyBoundaryContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

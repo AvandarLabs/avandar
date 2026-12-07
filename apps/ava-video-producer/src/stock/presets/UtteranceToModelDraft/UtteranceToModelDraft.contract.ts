@@ -13,9 +13,8 @@ import {
 } from "./UtteranceToModelDraft.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const utteranceToModelDraftContract: StockContract<Input> = {
+export const utteranceToModelDraftContract = {
   id: "utterance-to-model-draft",
-
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -29,4 +28,4 @@ export const utteranceToModelDraftContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

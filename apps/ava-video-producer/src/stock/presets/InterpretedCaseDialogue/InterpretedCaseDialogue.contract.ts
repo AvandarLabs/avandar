@@ -13,7 +13,7 @@ import {
 } from "./InterpretedCaseDialogue.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
-export const interpretedCaseDialogueContract: StockContract<Input> = {
+export const interpretedCaseDialogueContract = {
   id: "interpreted-case-dialogue",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,4 +28,4 @@ export const interpretedCaseDialogueContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

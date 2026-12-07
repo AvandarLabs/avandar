@@ -9,7 +9,7 @@ import {
 } from "./RevisionRestore.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
-export const revisionRestoreContract: StockContract<Input> = {
+export const revisionRestoreContract = {
   id: "revision-restore",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -22,7 +22,6 @@ export const revisionRestoreContract: StockContract<Input> = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: [
     ["revisions", 0, "label"],
     ["revisions", 0, "content", 0],
@@ -48,4 +47,4 @@ export const revisionRestoreContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

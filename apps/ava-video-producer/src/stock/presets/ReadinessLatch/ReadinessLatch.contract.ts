@@ -10,9 +10,8 @@ import {
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
-export const readinessLatchContract: StockContract<Input> = {
+export const readinessLatchContract = {
   id: "readiness-latch",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -46,4 +45,4 @@ export const readinessLatchContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-};
+} satisfies StockContract<Input>;

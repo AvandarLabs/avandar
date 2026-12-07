@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./AquiferAllocationBalance.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./AquiferAllocationBalance.schema";
 /** Versioned renderer-free contract for the named scene. */
-export const aquiferAllocationBalanceContract: StockContract<Input> = {
+export const aquiferAllocationBalanceContract = {
   id: "aquifer-allocation-balance",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const aquiferAllocationBalanceContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

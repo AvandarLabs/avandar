@@ -11,9 +11,8 @@ import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./CapabilityMatrix.schema";
 
 /** Complete versioned content contract, independent from renderer imports. */
-export const capabilityMatrixContract: StockContract<Input> = {
+export const capabilityMatrixContract = {
   id: "capability-matrix",
-
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
@@ -27,4 +26,4 @@ export const capabilityMatrixContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;

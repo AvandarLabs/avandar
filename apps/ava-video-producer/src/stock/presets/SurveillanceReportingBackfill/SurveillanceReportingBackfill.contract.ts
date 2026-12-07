@@ -16,7 +16,7 @@ import {
 } from "./SurveillanceReportingBackfill.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
-export const surveillanceReportingBackfillContract: StockContract<Input> = {
+export const surveillanceReportingBackfillContract = {
   id: "surveillance-reporting-backfill",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -28,8 +28,7 @@ export const surveillanceReportingBackfillContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-};
+} satisfies StockContract<Input>;

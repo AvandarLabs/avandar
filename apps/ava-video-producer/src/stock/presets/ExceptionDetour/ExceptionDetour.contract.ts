@@ -10,7 +10,7 @@ import { inputSchema, SEMANTIC_RULES } from "./ExceptionDetour.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ExceptionDetour.schema";
 /** Complete versioned content contract, independent of renderer imports. */
-export const exceptionDetourContract: StockContract<Input> = {
+export const exceptionDetourContract = {
   id: "exception-detour",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -23,7 +23,6 @@ export const exceptionDetourContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-};
+} satisfies StockContract<Input>;
