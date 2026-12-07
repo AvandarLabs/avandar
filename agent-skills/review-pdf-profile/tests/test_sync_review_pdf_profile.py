@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -22,6 +23,16 @@ IDENTITY = {
     "GIT_COMMITTER_EMAIL": "sync-test@example.com",
 }
 PROFILE = {"version": 1, "header": {"image": "assets/header.png"}, "callout": "Notice ${year}"}
+PROFILE_PATHS = [".ava-review/assets/header.png", ".ava-review/pdf-profile.json"]
+# A required clean filter that always fails, as in a Git LFS repository on a
+# machine without git-lfs, makes git add exit non-zero for a matching file.
+FAILING_FILTER_CONFIG = {
+    "GIT_CONFIG_COUNT": "2",
+    "GIT_CONFIG_KEY_0": "filter.fail.clean",
+    "GIT_CONFIG_VALUE_0": "false",
+    "GIT_CONFIG_KEY_1": "filter.fail.required",
+    "GIT_CONFIG_VALUE_1": "true",
+}
 
 
 class SyncTestCase(unittest.TestCase):
@@ -40,6 +51,9 @@ class SyncTestCase(unittest.TestCase):
             "HOME": str(self.root / "home"),
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
+            # Keeps Git from finding a repository above the temporary directory,
+            # so the source is inside a work tree only when a test makes it one.
+            "GIT_CEILING_DIRECTORIES": str(self.root),
             "PATH": f"{self.bin_dir}:{os.environ['PATH']}",
         }
         self.public_remote = self.create_remote("public-repo")
@@ -78,15 +92,25 @@ class SyncTestCase(unittest.TestCase):
         return {"name": name, "url": str(remote), "visibility": visibility, "isArchived": is_archived, "defaultBranchRef": {"name": "main"}}
 
     def write_fake_gh(self, repositories: list[dict[str, object]]) -> None:
+        self.write_fake_gh_output(json.dumps(repositories))
+
+    def write_fake_gh_output(self, output: str) -> None:
+        """Make the fake gh print this text for any command."""
         listing = self.root / "repositories.json"
-        listing.write_text(json.dumps(repositories), encoding="utf-8")
+        listing.write_text(output, encoding="utf-8")
         fake = self.bin_dir / "gh"
         fake.write_text(f'#!/bin/sh\ncat "{listing}"\n', encoding="utf-8")
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
 
-    def run_sync(self, *args: str) -> tuple[int, str, str]:
+    def env_without_git(self) -> dict[str, str]:
+        """Return the environment with a PATH holding only the fake gh and cat, so git cannot start."""
+        (self.bin_dir / "cat").symlink_to(shutil.which("cat") or "/bin/cat")
+        return {**self.env, "PATH": str(self.bin_dir)}
+
+    def run_sync(self, *args: str, env: dict[str, str] | None = None) -> tuple[int, str, str]:
         stdout, stderr = io.StringIO(), io.StringIO()
-        code = sync.main(["sync_review_pdf_profile.py", *args], stdout=stdout, stderr=stderr, env=self.env, source_dir=self.source)
+        run_env = self.env if env is None else env
+        code = sync.main(["sync_review_pdf_profile.py", *args], stdout=stdout, stderr=stderr, env=run_env, source_dir=self.source)
         return code, stdout.getvalue(), stderr.getvalue()
 
     def remote_file(self, remote: Path, path: str) -> str:
@@ -94,6 +118,28 @@ class SyncTestCase(unittest.TestCase):
 
     def commit_count(self, remote: Path) -> int:
         return int(self.git("rev-list", "--count", "main", cwd=remote).strip())
+
+    def add_remote_files(self, remote: Path, files: dict[str, str]) -> None:
+        """Commit these files to the remote's main branch through a throwaway clone."""
+        clone = self.root / "seed-clones" / remote.name
+        shutil.rmtree(clone, ignore_errors=True)
+        self.git("clone", "-q", str(remote), str(clone), cwd=self.root)
+        for relative, content in files.items():
+            (clone / relative).write_text(content, encoding="utf-8")
+        self.git("add", "--force", "--all", cwd=clone)
+        self.git("commit", "-q", "-m", "seed", cwd=clone)
+        self.git("push", "-q", "origin", "main", cwd=clone)
+
+    def commit_source(self) -> Path:
+        """Make the source checkout a Git repository with everything committed and return its root."""
+        checkout = self.source.parent
+        self.git("init", "-q", "-b", "main", cwd=checkout)
+        self.git("add", "--all", cwd=checkout)
+        self.git("commit", "-q", "-m", "source", cwd=checkout)
+        return checkout
+
+    def remote_profile_paths(self, remote: Path) -> list[str]:
+        return self.git("ls-tree", "-r", "--name-only", "main", "--", ".ava-review", cwd=remote).split()
 
 
 class SelectTargetsTests(unittest.TestCase):
@@ -198,6 +244,116 @@ class SyncModesTests(SyncTestCase):
         self.assertEqual((code, stdout), (130, ""))
         self.assertIn("Interrupted before every repository was reported.", stderr)
         self.assertIn("Run pnpm review-profile:sync --check", stderr)
+
+    def test_an_interrupt_still_prints_the_repositories_already_reported(self) -> None:
+        with mock.patch.object(sync, "sync_target", side_effect=["differs", KeyboardInterrupt()]):
+            code, stdout, stderr = self.run_sync()
+        self.assertEqual((code, stdout), (130, "private-repo\tdiffers\n"))
+        self.assertIn("Interrupted before every repository was reported.", stderr)
+
+    def test_a_one_repository_summary_uses_the_singular(self) -> None:
+        self.assertEqual(sync.build_summary_line({"alpha": "pushed"}), "1 repository: 1 pushed, 0 in sync, 0 differing.")
+
+
+class SourceGuardTests(SyncTestCase):
+    def assert_refused_before_listing(self, code: int, stdout: str, stderr: str, message: str) -> None:
+        self.assertEqual((code, stdout), (1, ""))
+        self.assertIn(message, stderr)
+        self.assertNotIn("Listing the", stderr)
+        self.assertEqual((self.commit_count(self.public_remote), self.commit_count(self.private_remote)), (1, 1))
+
+    def test_push_refuses_a_modified_source_profile(self) -> None:
+        self.commit_source()
+        (self.source / "pdf-profile.json").write_text(json.dumps({"version": 1}) + "\n", encoding="utf-8")
+        self.assert_refused_before_listing(*self.run_sync("--push"), "uncommitted or untracked changes")
+        self.assertIn("  ⚠️ Run git status -- .ava-review", self.run_sync("--push")[2])
+        self.assertEqual(self.run_sync()[0], 0)
+
+    def test_push_refuses_an_untracked_file_in_the_source_profile(self) -> None:
+        self.commit_source()
+        (self.source / "assets" / "extra.png").write_bytes(b"extra")
+        self.assert_refused_before_listing(*self.run_sync("--push"), "uncommitted or untracked changes")
+
+    def test_push_from_a_committed_source_profile_succeeds(self) -> None:
+        checkout = self.commit_source()
+        (checkout / "notes.txt").write_text("outside the profile directory\n", encoding="utf-8")
+        code, stdout, _ = self.run_sync("--push")
+        self.assertEqual((code, stdout), (0, "private-repo\tpushed\npublic-repo\tpushed\n"))
+
+    def test_push_stops_before_listing_when_git_cannot_run(self) -> None:
+        code, stdout, stderr = self.run_sync("--push", env=self.env_without_git())
+        self.assert_refused_before_listing(code, stdout, stderr, "Could not run git")
+
+    def test_an_invalid_source_profile_exits_1_before_listing(self) -> None:
+        contents = {
+            "not JSON": "{not json",
+            "not an object": "[1]",
+            "no version": "{}",
+            "wrong version": '{"version": 2}',
+            "boolean version": '{"version": true}',
+        }
+        for label, content in contents.items():
+            with self.subTest(label):
+                (self.source / "pdf-profile.json").write_text(content, encoding="utf-8")
+                self.assert_refused_before_listing(*self.run_sync("--push"), "Invalid source profile")
+
+
+class TargetIsolationTests(SyncTestCase):
+    def test_a_target_gitignore_never_leaves_the_profile_incomplete(self) -> None:
+        self.add_remote_files(self.public_remote, {".gitignore": "*.png\n"})
+        self.add_remote_files(self.private_remote, {".gitignore": ".ava-review\n"})
+        code, stdout, _ = self.run_sync("--push")
+        self.assertEqual((code, stdout), (0, "private-repo\tpushed\npublic-repo\tpushed\n"))
+        self.assertEqual(self.remote_profile_paths(self.public_remote), PROFILE_PATHS)
+        self.assertEqual(self.remote_profile_paths(self.private_remote), PROFILE_PATHS)
+        self.assertEqual(self.run_sync("--check")[:2], (0, "private-repo\tin sync\npublic-repo\tin sync\n"))
+
+    def test_a_failing_git_add_fails_that_repository_and_continues(self) -> None:
+        self.add_remote_files(self.public_remote, {".gitattributes": "*.png filter=fail\n"})
+        code, stdout, _ = self.run_sync("--push", env={**self.env, **FAILING_FILTER_CONFIG})
+        self.assertEqual(code, 1)
+        lines = dict(line.split("\t", 1) for line in stdout.splitlines())
+        self.assertTrue(lines["public-repo"].startswith("failed: add: "), lines["public-repo"])
+        self.assertIn("clean filter", lines["public-repo"])
+        self.assertEqual(lines["private-repo"], "pushed")
+        self.assertEqual(self.commit_count(self.public_remote), 2)
+
+    def test_a_profile_path_that_is_a_file_in_a_target_fails_only_that_repository(self) -> None:
+        self.add_remote_files(self.public_remote, {".ava-review": "not a directory\n"})
+        code, stdout, _ = self.run_sync("--push")
+        self.assertEqual(code, 1)
+        lines = dict(line.split("\t", 1) for line in stdout.splitlines())
+        self.assertTrue(lines["public-repo"].startswith("failed: write: Not a directory: "), lines["public-repo"])
+        self.assertNotIn("PosixPath(", lines["public-repo"])
+        self.assertEqual(lines["private-repo"], "pushed")
+        self.assertEqual(self.commit_count(self.public_remote), 2)
+
+    def test_missing_git_fails_each_repository_without_stopping_the_run(self) -> None:
+        code, stdout, stderr = self.run_sync(env=self.env_without_git())
+        self.assertEqual(code, 1)
+        self.assertEqual([line.split("\t", 1)[0] for line in stdout.splitlines()], ["private-repo", "public-repo"])
+        self.assertTrue(all(line.split("\t", 1)[1].startswith("failed: clone: ") for line in stdout.splitlines()), stdout)
+        self.assertNotIn("Traceback", stderr)
+
+    def test_unreadable_gh_output_exits_1_with_a_clean_error(self) -> None:
+        outputs = {"not JSON": "not json", "an object": '{"name": "x"}', "a list of strings": '["x"]'}
+        for label, output in outputs.items():
+            with self.subTest(label):
+                self.write_fake_gh_output(output)
+                code, stdout, stderr = self.run_sync()
+                self.assertEqual((code, stdout), (1, ""))
+                self.assertIn("❌ sync_review_pdf_profile.py: gh repo list returned", stderr)
+                self.assertIn("  ⚠️ ", stderr)
+
+    def test_a_push_changes_only_the_profile_directory(self) -> None:
+        for remote in (self.public_remote, self.private_remote):
+            self.add_remote_files(remote, {"README.md": "keep me\n"})
+        self.assertEqual(self.run_sync("--push")[0], 0)
+        for remote in (self.public_remote, self.private_remote):
+            with self.subTest(remote.name):
+                self.assertEqual(self.remote_file(remote, "README.md"), "keep me\n")
+                changed = self.git("show", "--name-only", "--format=", "main", cwd=remote).split()
+                self.assertEqual(changed, PROFILE_PATHS)
 
 
 if __name__ == "__main__":
