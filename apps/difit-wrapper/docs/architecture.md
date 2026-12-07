@@ -15,6 +15,7 @@ src/
 │   ├── fs_secure.rs   directory publication and synced exclusive and atomic writes
 │   ├── git_inputs.rs  Git-backed addressing inputs
 │   ├── json_format.rs protocol JSON encoding
+│   ├── lock.rs        exclusive holder records, timed retry, and stale eviction
 │   ├── origin.rs      origin URL parsing
 │   ├── timestamp.rs   RFC 3339 UTC formatting and validation
 │   └── tri.rs         absent, null, and present JSON fields
@@ -407,8 +408,9 @@ M1 stale eviction and successful release operate separately from failed
 creation. Portable pathname unlink cannot atomically check the identity
 or mtime of the entry it removes. Implementing M1 as written preserves
 interoperability and assumes a holder finishes and releases before it can
-be mistaken for stale. Rechecking identity or age immediately before
-unlink reduces the race window between evictors. An absolute guarantee
+be mistaken for stale. The guard retains the original file descriptor and
+compares its identity with the directory entry before release. Stale eviction
+rechecks both identity and modification time immediately before unlink. An absolute guarantee
 would require coordinated changes across M1 writers, such as holding an
 OS lock on a stable inode or recovering abandoned entries only while all
 writers are stopped. The latter gives up automatic eviction.

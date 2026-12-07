@@ -6,6 +6,7 @@ pub mod addressing;
 pub mod fs_secure;
 pub mod git_inputs;
 pub mod json_format;
+pub mod lock;
 pub mod origin;
 pub mod timestamp;
 pub mod tri;

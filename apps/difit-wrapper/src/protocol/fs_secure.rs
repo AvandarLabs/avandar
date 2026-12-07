@@ -221,8 +221,10 @@ impl Drop for StagedDirectory<'_> {
 /// shared path may already name a successor, so this function never unlinks
 /// it. A caller acquiring a protocol lock leaves recovery to stale eviction
 /// and must only install a release guard after success.
-pub fn write_new_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_synced(&mut create_new_file(path)?, bytes)
+pub fn write_new_file(path: &Path, bytes: &[u8]) -> io::Result<File> {
+    let mut file = create_new_file(path)?;
+    write_synced(&mut file, bytes)?;
+    Ok(file)
 }
 
 /// Sync a unique owner-only sibling temp file, rename it over the target,
