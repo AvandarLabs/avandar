@@ -3,8 +3,6 @@ import {
   getSketchPathsFromShape,
   type SketchShape,
 } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape/getObstacleBoxesFromShape";
-import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import type { ResolvedSketchProfile } from "../../videoTheme/videoTheme.types";
 import type { ReactNode, SVGProps } from "react";
 
@@ -71,30 +69,6 @@ function _plainShape({ shape: form, profile: _profile, ...attributes }: Props) {
     })
     .exhaustive();
 }
-type ReportObstacleOptions = {
-  props: Readonly<Props>;
-  collector: ReturnType<typeof useTextFitCollector>;
-};
-
-function _reportObstacle({
-  props,
-  collector,
-}: Readonly<ReportObstacleOptions>): void {
-  const { shape, stroke, strokeWidth, fill, fillOpacity } = props;
-  if (collector && stroke && stroke !== "none") {
-    getObstacleBoxesFromShape({
-      shape,
-      halfStroke: (strokeWidth ?? 1) / 2,
-      isOpaquelyFilled:
-        fill !== undefined &&
-        fill !== "none" &&
-        (fillOpacity === undefined || fillOpacity >= 0.95),
-    }).forEach((box) => {
-      collector.reportObstacle(box);
-    });
-  }
-}
-
 /**
  * A circle, ellipse, line, path, or rect drawn smooth, exactly as the plain
  * SVG element, or as seeded hand-drawn paths when the profile is rough. Path
@@ -112,8 +86,6 @@ export function SketchedShape(props: Props): ReactNode {
     opacity,
     ...pathAttributes
   } = props;
-  const collector = useTextFitCollector();
-  _reportObstacle({ props, collector });
   const paths =
     stroke && stroke !== "none"
       ? getSketchPathsFromShape({

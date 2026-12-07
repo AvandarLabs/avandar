@@ -1,5 +1,4 @@
 import { Motion } from "../../../motion";
-import { TextFitVisible } from "../../textFit/TextFitVisible/TextFitVisible";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { Arrival } from "./Arrival";
 import type { ReactNode } from "react";
@@ -31,10 +30,8 @@ export function Arrive({
     easing: motion.entrance.easing,
   });
   return (
-    <TextFitVisible isVisible={progress >= 0.5}>
-      <Arrival motion={motion} frame={frame} start={start} progress={progress}>
-        {children}
-      </Arrival>
-    </TextFitVisible>
+    <Arrival motion={motion} frame={frame} start={start} progress={progress}>
+      {children}
+    </Arrival>
   );
 }

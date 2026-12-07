@@ -1,38 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Text } from "../../graphics-common/Text";
-import {
-  makeFitLabel,
-  makeFitObstacle,
-  renderUnderCollector,
-} from "../__tests__/textFitTestHelpers";
-import { TextFitObstacles } from "../TextFitObstacles/TextFitObstacles";
+import { StockRect } from "../../primitives/StockRect";
+import { renderUnderCollector } from "../__tests__/textFitTestHelpers";
 import { createTextFitCollector } from "./createTextFitCollector";
 
-test("a shape painted after text clears the text", () => {
+test("a shape painted after text does not change its fit", () => {
   const collector = createTextFitCollector("demo");
   renderUnderCollector({
     themeId: "figtree-studio",
     children: (
-      <TextFitObstacles>
-        {makeFitLabel()}
-        {makeFitObstacle()}
-      </TextFitObstacles>
-    ),
-    collector,
-  });
-  assert.equal(collector.toReport("r").ok, false);
-});
-
-test("a shape painted before text does not clear the text", () => {
-  const collector = createTextFitCollector("demo");
-  renderUnderCollector({
-    themeId: "figtree-studio",
-    children: (
-      <TextFitObstacles>
-        {makeFitObstacle()}
-        {makeFitLabel()}
-      </TextFitObstacles>
+      <>
+        <Text x={100} y={100} fit={{ slotId: "label", width: 400 }}>
+          Hello world
+        </Text>
+        <StockRect
+          x={100}
+          y={70}
+          width={200}
+          height={40}
+          stroke="black"
+          fill="black"
+        />
+      </>
     ),
     collector,
   });
