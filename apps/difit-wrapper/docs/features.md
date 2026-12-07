@@ -241,7 +241,7 @@ session. It:
 1. Kills the running difit server.
 2. Waits for the port to free, then relaunches difit with the **same**
    comparison and port it was started with (`dif` → `dif`, `dif <args>` →
-   `dif <args>`), reseeding the current `.difit` transcript.
+   `dif <args>`), reinstating comments from shared threads and private PR state.
 
 The log view is **not cleared**: `dif` writes `[dif] Refreshing diff: stopping
 difit…` / `[dif] Refreshing diff: starting difit…` status lines into the log and the new server output appends
@@ -304,32 +304,20 @@ pull finishes. On a branch with no open PR it logs that there is nothing to
 resync and asks for nothing. `Ctrl+S` is intercepted before the LLM pane, so it
 does not reach Claude Code's own `Ctrl+S` (stash prompt).
 
-## The diff guide, test plan, and reviewed state
+## Guide, walkthrough, and viewed state
 
-The diff guide lives at `.difit/<branch>-difit-<scope>-guide.md` and is always a
-guide to **what's left to review**, organized as numbered groups (Group 1, Group
-2, …). The `review-prep` skill owns its content:
+The browser sidebar reads the canonical guide groups and shows live local
+and PR thread counts for each file. Viewed files have a check and dismissed
+files show a changed-since-viewed marker. Progress excludes generated guide
+groups. Open file or diff threads that cannot be placed are counted below
+the guide. In the diff, review thread labels show category, severity, and
+outdated status.
 
-- **Mark a group reviewed** ("group 1 is reviewed") and it is **removed** from
-  the guide entirely. It is not even listed as "already reviewed", so the guide stays
-  short.
-- **Mark a file reviewed** and it stays in its group (it may matter for the other
-  files there) but is tagged reviewed; a group is only dropped once the whole
-  group is reviewed.
-- If a reviewed file **changes again**, it returns to "needs review" and is
-  flagged in the guide as changed-since-review.
-- Reviewed state is tracked in `.difit/<branch>-difit-<scope>-reviewed.json`, so
-  "what have I already reviewed?" can still be answered even though those items
-  no longer clutter the guide.
-
-`dif` renders the guide; the skill writes the guide and reviewed-state files. See
-[data-model.md](data-model.md#files-under-difit) and the
-`review-prep` skill.
-
-The diff summary lives at `.difit/<branch>-difit-<scope>-summary.md` and is shown
-only in the browser web shell sidebar. The manual test plan lives at
-`.difit/<branch>-difit-<scope>-test-plan.md`; `dif` shows it as its own TUI tab
-before Diff guide, while the browser shows it as a separate sidebar tab.
+The shell shows the summary and test plan from their shared Markdown files.
+The terminal has separate Diff guide and Test plan views. The browser's
+Walkthrough link opens the PDF when available or the Markdown walkthrough.
+When a protocol file is invalid or uses a newer version, the shell reports
+the issue while the diff remains available.
 
 ## Session continuity
 

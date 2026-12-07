@@ -383,7 +383,7 @@
   // A thread's body lists the root message, then one wrapper per reply, then
   // (while open) the reply form.
   function messageElements(threadEl) {
-    var body = threadEl.children[1];
+    var body = Array.from(threadEl.children).filter(function (child) { return !child.classList.contains("dif-thread-badge"); })[1];
     if (!body) return [];
     return Array.from(body.children)
       .filter(function (child, idx) {

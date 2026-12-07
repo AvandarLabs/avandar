@@ -25,7 +25,7 @@ use crate::git_watcher::SignatureSource;
 use crate::github::content::PrContent;
 use crate::protocol::guide::GuideDoc;
 use crate::protocol::lock::{LockError, LockOptions, lock_path_for};
-use crate::protocol::store::{ReadOutcome, StoreError, read_doc};
+use crate::protocol::store::{FileStamp, ReadOutcome, StoreError, read_doc, stamp};
 use crate::protocol::threads::ThreadsDoc;
 use crate::protocol::timestamp;
 
@@ -56,6 +56,8 @@ pub struct BridgeSync {
     difit: Box<dyn DifitComments>,
     canonical: CanonicalCache,
     placements: PlacementCache,
+    guide_stamp: Option<FileStamp>,
+    guide_paths: Vec<String>,
     base: View,
     tombstones: HashSet<String>,
     seeded: bool,
@@ -74,6 +76,8 @@ impl BridgeSync {
             difit,
             canonical,
             placements: PlacementCache::default(),
+            guide_stamp: None,
+            guide_paths: Vec::new(),
             base: View::new(),
             tombstones: HashSet::new(),
             seeded: false,
@@ -160,6 +164,7 @@ impl BridgeSync {
     }
 
     fn refresh(&mut self) {
+        self.refresh_guide();
         let was_read_only = matches!(self.canonical.state(), CanonicalState::ReadOnly(_));
         self.canonical.refresh();
         match self.canonical.state().clone() {
@@ -186,20 +191,37 @@ impl BridgeSync {
         });
     }
 
+    fn refresh_guide(&mut self) {
+        let stamp = stamp(&self.config.guide_path);
+        if stamp == self.guide_stamp {
+            return;
+        }
+        self.guide_stamp = stamp;
+        self.guide_paths = match read_doc::<GuideDoc>(&self.config.guide_path) {
+            ReadOutcome::Valid { doc, .. } => doc.paths(),
+            ReadOutcome::Missing => Vec::new(),
+            ReadOutcome::Corrupt(reason) | ReadOutcome::Newer(reason) => {
+                self.config
+                    .live
+                    .log(format!("[dif] Could not read guide.json: {reason}"));
+                Vec::new()
+            }
+        };
+    }
+
     fn placements_for(&mut self, doc: &ThreadsDoc) -> Placements {
         let query = self.config.live.read(|live| live.diff_query.clone());
         let key = format!(
             "{}?{query}",
             self.config.signature.current().unwrap_or_default()
         );
-        let guide_path = self.config.guide_path.clone();
-        let guide_paths = move || match read_doc::<GuideDoc>(&guide_path) {
-            ReadOutcome::Valid { doc, .. } => doc.paths(),
-            _ => Vec::new(),
-        };
         let difit = &self.difit;
-        self.placements
-            .placements(doc, &key, guide_paths, || difit.diff(&query))
+        self.placements.placements(
+            doc,
+            &key,
+            || self.guide_paths.clone(),
+            || difit.diff(&query),
+        )
     }
 
     fn adopt_context(&self, doc: &ThreadsDoc, difit: &View) -> AdoptContext {

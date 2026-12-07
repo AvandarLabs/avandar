@@ -186,6 +186,8 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         route @ (Route::ShellPage
         | Route::InjectJs
         | Route::ShellAsset(_)
+        | Route::Walkthrough
+        | Route::ThreadsMeta
         | Route::Groups
         | Route::DiffSummary
         | Route::TestPlan

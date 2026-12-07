@@ -19,6 +19,7 @@ pub mod assets;
 pub mod filter;
 pub mod github_routes;
 pub mod groups;
+pub mod groups_json;
 pub mod inject;
 pub mod meta;
 pub mod proxy;
@@ -26,7 +27,9 @@ pub mod review_routes;
 pub mod router;
 pub mod server;
 pub mod shell_routes;
+pub mod threads_meta;
 pub mod viewed_routes;
+pub mod walkthrough;
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};

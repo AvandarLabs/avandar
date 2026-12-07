@@ -52,6 +52,10 @@ pub enum Route {
     GithubSubmit,
     /// The canonical viewed document and its revision.
     ViewedState,
+    /// Download or open the review walkthrough.
+    Walkthrough,
+    /// Canonical thread labels for browser badges.
+    ThreadsMeta,
     /// A local viewed toggle.
     SetViewed,
     /// `POST /__wrap/github/conflicts`: who resolves a pull's merge conflicts.
@@ -140,6 +144,8 @@ pub fn route(method: &str, path: &str, query: &str, referer: Option<&str>) -> Ro
         "/__wrap/github.json" => Route::GithubState,
         "/__wrap/github/pull" => Route::GithubPull,
         "/__wrap/github/submit" => Route::GithubSubmit,
+        "/__wrap/walkthrough" if method == "GET" => Route::Walkthrough,
+        "/__wrap/threads-meta.json" if method == "GET" => Route::ThreadsMeta,
         "/__wrap/viewed.json" if method == "GET" => Route::ViewedState,
         "/__wrap/viewed" if method == "POST" => Route::SetViewed,
         "/__wrap/github/conflicts" => Route::GithubConflicts,

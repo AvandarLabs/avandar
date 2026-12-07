@@ -47,12 +47,6 @@ impl Groups {
     }
 }
 
-/// The groups array served at `/__wrap/groups.json` (`[]` without a valid guide).
-#[must_use]
-pub fn read_roster(path: &Path) -> Vec<u8> {
-    serde_json::to_vec(&Groups::load(path).groups).unwrap_or_else(|_| b"[]".to_vec())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +89,5 @@ mod tests {
         ] {
             assert!(Groups::load(write(text).path()).groups.is_empty(), "{text}");
         }
-        assert_eq!(read_roster(Path::new("/no/such/guide.json")), b"[]");
     }
 }

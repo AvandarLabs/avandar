@@ -6,13 +6,15 @@ pub const SHELL_HTML: &str = include_str!("frontend/shell.html");
 /// The shell page's stylesheet.
 pub const SHELL_CSS: &str = include_str!("frontend/shell.css");
 /// The script injected into difit's document: the core (`inject.js`), then the
-/// PR comment destinations and GitHub viewed sync. Each part is its own IIFE.
+/// PR destinations, the viewed applier, and canonical thread badges. Each part is its own IIFE.
 pub const INJECT_JS: &str = concat!(
     include_str!("frontend/inject.js"),
     "\n",
     include_str!("frontend/inject/destinations.js"),
     "\n",
     include_str!("frontend/inject/viewed.js"),
+    "\n",
+    include_str!("frontend/inject/badges.js"),
 );
 
 /// The shell script, assembled from the ordered fragments under `frontend/shell/`.
@@ -130,5 +132,9 @@ mod tests {
     fn a_pr_thread_reply_box_is_pr_only() {
         assert!(super::INJECT_JS.contains("function isPrThreadForm("));
         assert!(super::INJECT_JS.contains("Replies in a PR thread go to the PR"));
+    }
+    #[test]
+    fn thread_badges_are_injected() {
+        assert!(super::INJECT_JS.contains("data-dif-severity"));
     }
 }

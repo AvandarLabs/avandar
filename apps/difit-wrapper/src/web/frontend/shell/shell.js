@@ -31,6 +31,10 @@
   "use strict";
 
   var groups = [];
+  var guideStatus = "missing";
+  var guideMessage = "";
+  var guideGeneratedAt = null;
+  var notShown = 0;
   var view = "full"; // "full" | "g<n>" | "new"
   var sideMode = "guide"; // "guide" | "test-plan"
   var collapsedGroups = {};
@@ -117,6 +121,8 @@
     commentedBtn: document.getElementById("commentedBtn"),
     commentedCount: document.getElementById("commentedCount"),
     brandTitle: document.getElementById("brandTitle"),
+    walkthroughLink: document.getElementById("walkthroughLink"),
+    sideNotice: document.getElementById("sideNotice"),
     worktreePill: document.getElementById("worktreePill"),
     cmdBtn: document.getElementById("cmdBtn"),
     cmdKbd: document.getElementById("cmdKbd"),

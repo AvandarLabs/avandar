@@ -224,3 +224,15 @@ fn viewed_routes() {
         Route::ShellAsset("github/viewed".to_owned())
     );
 }
+
+#[test]
+fn walkthrough_and_thread_meta_routes() {
+    assert_eq!(
+        route("GET", "/__wrap/walkthrough", "", None),
+        Route::Walkthrough
+    );
+    assert_eq!(
+        route("GET", "/__wrap/threads-meta.json", "", None),
+        Route::ThreadsMeta
+    );
+}

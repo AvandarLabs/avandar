@@ -444,6 +444,22 @@ styles are injected as a `<style>` element because difit's document has no
 shell stylesheet. See [integrations.md](integrations.md#github-pr-sync) for the
 contracts.
 
+### Live guide and comment badges
+
+`GET /__wrap/groups.json` serves an object with `status`, `message`,
+`comparison`, `generatedAt`, `groups`, `notShown`, and `progress`.
+Each group keeps the v1 guide's number, kind, optional ticket, name, and
+orientation. Its file rows contain `path`, `tag`, `openThreads`, `prThreads`,
+and `viewed`. The counters are derived from current local and private PR
+threads. `progress` counts viewed and total files outside generated groups.
+The proxy still filters difit's diff using only the guide's per-group paths.
+
+`GET /__wrap/threads-meta.json` maps projected thread IDs to category,
+severity, and outdated state. The injected script uses those fields for
+inline badges. `meta.json` includes `notices` for read-only state and a
+`walkthrough` availability field. `GET /__wrap/walkthrough` serves the PDF
+or Markdown with caching disabled.
+
 ### Only files with comments
 
 A **With comments** toggle in the top bar's right section (`frontend/shell/commented.js`,

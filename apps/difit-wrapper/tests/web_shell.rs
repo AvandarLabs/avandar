@@ -219,7 +219,10 @@ fn serves_shell_assets_and_fails_soft_without_difit() {
         .into_body()
         .read_to_string()
         .unwrap();
-    assert_eq!(groups, "[]");
+    let groups: serde_json::Value = serde_json::from_str(&groups).unwrap();
+    assert_eq!(groups["status"], "missing");
+    assert_eq!(groups["groups"], serde_json::json!([]));
+
     let summary = ureq::get(&format!("{base}/__wrap/diff-summary.md"))
         .call()
         .unwrap()
