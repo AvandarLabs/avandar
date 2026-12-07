@@ -8,3 +8,6 @@ pub mod adopt;
 pub mod anchors;
 pub mod difit_shape;
 pub mod projection;
+pub mod reconcile;
+mod reconcile_messages;
+pub mod view;
