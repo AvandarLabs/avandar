@@ -165,6 +165,7 @@ export function getStoryboardTextFitReport(
   });
   const issues = [...captionEvaluation.issues, ...shotEvaluation.issues];
   return {
+    frameCoverage: options.frameCoverage ?? "sampled",
     ok: issues.length === 0,
     revision,
     item,

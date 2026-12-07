@@ -70,6 +70,7 @@ export function getStockRequestTextFitReport(
     evaluation,
   });
   return {
+    frameCoverage: options.frameCoverage ?? "sampled",
     ok: evaluation.issues.length === 0,
     revision,
     item,

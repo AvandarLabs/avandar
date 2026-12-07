@@ -76,7 +76,9 @@ async function _startExport({
   });
   ShowcaseFilms.assertExportable(film);
   const revision = String(context.getGeneration());
-  assertTextFitReport(getFilmTextFitReport({ film, revision }));
+  assertTextFitReport(
+    getFilmTextFitReport({ frameCoverage: "all", film, revision }),
+  );
   const fontDependencies = getFontDependenciesFromFilm(film);
   const fingerprint =
     film.kind === "stock"

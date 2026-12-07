@@ -47,6 +47,8 @@ export type CaptionCueFit = {
  * preparation, caption downloads, and live browser playback.
  */
 export type FilmTextFitReport = {
+  /** The frames the stock checks in this report rendered. */
+  frameCoverage: TextFitFrameCoverage;
   ok: boolean;
   revision: string;
   item: string;

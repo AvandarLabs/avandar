@@ -327,22 +327,18 @@ export async function renderFilm({
   expectedStockSourceHash?: string;
 }>): Promise<string> {
   const { privateKey } = requireLicense();
-  assertTextFitReport(getFilmTextFitReport({ film, revision: id }));
+  assertTextFitReport(
+    getFilmTextFitReport({ frameCoverage: "all", film, revision: id }),
+  );
   const stockFingerprint = await _getStockFingerprint({
     film,
     expectedStockSourceHash,
   });
   const directory = path.join(appRoot, "out/showcase/exports", id);
-  const serveUrl = await _prepare({
-    film,
-    directory,
-  });
+  const serveUrl = await _prepare({ film, directory });
   const plan = _getFilmPlan(film);
   const render = { film, directory, serveUrl, plan, progress };
-  await _renderPictureFrames({
-    render,
-    privateKey,
-  });
+  await _renderPictureFrames({ render, privateKey });
   const finalVideoPath = await _encodeGateAndMix(render);
   await _writeDeliveryRecord({
     film,

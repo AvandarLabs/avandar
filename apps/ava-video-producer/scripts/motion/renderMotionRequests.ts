@@ -258,6 +258,7 @@ export async function renderMotionRequests(
   requests.forEach(({ request, theme, sourceHash }) => {
     assertTextFitReport(
       getStockRequestTextFitReport({
+        frameCoverage: "all",
         request,
         theme,
         revision: sourceHash,

@@ -44,6 +44,7 @@ export function getFilmTextFitReport(
     };
   }
   return {
+    frameCoverage: options.frameCoverage ?? "sampled",
     ok: true,
     revision,
     item: film.id,

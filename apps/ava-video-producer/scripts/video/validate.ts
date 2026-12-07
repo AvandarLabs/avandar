@@ -41,6 +41,7 @@ export async function validate({
 }: Readonly<ValidatePlanOptions>): Promise<FilmTextFitReport> {
   const report = assertTextFitReport(
     getStoryboardTextFitReport({
+      frameCoverage: "all",
       plan,
       theme,
       revision,

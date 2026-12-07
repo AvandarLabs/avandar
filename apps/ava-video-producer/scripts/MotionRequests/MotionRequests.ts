@@ -119,6 +119,7 @@ async function _makeMotionRequestsFromArgs(
     }
     assertTextFitReport(
       getStockRequestTextFitReport({
+        frameCoverage: "all",
         request,
         theme,
         revision: contracts.sourceHash,
