@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import {
   getWrappedSlotFromHint,
@@ -36,6 +37,7 @@ type RowLabelOptions = Pick<Props, "record" | "recordPath"> & {
   container: TextFitContainer;
   notchRight: number;
   role: ResolvedTypeStyle;
+  unsupportedGeometry: TextFitHint["unsupportedGeometry"];
 };
 
 function _createNotchFit({
@@ -45,7 +47,7 @@ function _createNotchFit({
   notchRight,
   role,
 }: Readonly<
-  Omit<RowLabelOptions, "record" | "recordPath"> & {
+  Pick<RowLabelOptions, "container" | "notchRight" | "role"> & {
     label: Label;
     fit: TextFitHint;
   }
@@ -86,29 +88,36 @@ function _createRowLabelProps({
   container,
   notchRight,
   role,
+  unsupportedGeometry,
 }: Readonly<RowLabelOptions>): LabelSlotsProps {
   const { left: x, top: y, stroke } = container;
-  const labels: LabelSlotsProps["labels"] = [
-    [record.label, x + 14, y + 16, 294, 12, 2],
-    [record.id, x + 14, y + 52, 280, 12, 1],
-    [record.recordedValue, x + 310, y + 15, 195, 12, 3],
+  const labelsWithFields: ReadonlyArray<
+    readonly [field: "label" | "id" | "recordedValue", label: Label]
+  > = [
+    ["label", [record.label, x + 14, y + 16, 294, 12, 2]],
+    ["id", [record.id, x + 14, y + 52, 280, 12, 1]],
+    ["recordedValue", [record.recordedValue, x + 310, y + 15, 195, 12, 3]],
   ];
-  const fits = (["label", "id", "recordedValue"] as const).map(
-    (field, index) => {
-      const fieldPath = [...recordPath, field];
-      const fit = { slotId: fieldPath.join("."), fieldPath };
-      return field !== "recordedValue" && notchRight > x + stroke
+  const entries = labelsWithFields.map(([field, label]) => {
+    const fieldPath = [...recordPath, field];
+    const identity = {
+      slotId: fieldPath.join("."),
+      fieldPath,
+      unsupportedGeometry,
+    };
+    const fit =
+      field !== "recordedValue" && notchRight > x + stroke
         ? _createNotchFit({
-            label: labels[index],
-            fit,
+            label,
+            fit: identity,
             container,
             notchRight,
             role,
           })
-        : { ...fit, container };
-    },
-  );
-  return { labels, fits };
+        : { ...identity, container };
+    return { label, fit };
+  });
+  return { labels: entries.map(prop("label")), fits: entries.map(prop("fit")) };
 }
 
 type RowFitOptions = Pick<Props, "record" | "recordPath" | "x" | "y"> & {
@@ -120,6 +129,8 @@ function useEvolutionRowFit(options: Readonly<RowFitOptions>) {
   const { record, recordPath, x, y, isLater, isMissing } = options;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const unsupportedGeometry =
+    tokens.sketch.box.roughness > 0 ? "rough-box" : undefined;
   const {
     originalWidth,
     addedWidth,
@@ -145,11 +156,13 @@ function useEvolutionRowFit(options: Readonly<RowFitOptions>) {
     container,
     notchRight,
     role: tokens.text.graphic.data,
+    unsupportedGeometry,
   });
   const addedFieldPath = [...recordPath, "addedValue"];
-  const addedFit = {
+  const addedFit: TextFitHint = {
     slotId: addedFieldPath.join("."),
     fieldPath: isMissing ? ["fields", "missingLabel"] : addedFieldPath,
+    unsupportedGeometry,
     container: { ...container, width: originalWidth + addedWidth },
   };
   return { labels, addedFit };

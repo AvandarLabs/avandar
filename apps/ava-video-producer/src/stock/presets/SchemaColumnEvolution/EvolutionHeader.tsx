@@ -9,15 +9,17 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; x: number; expansion: number; accent: string };
 
-function _createHeaderFits(x: number, radius: number) {
+function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
   const { boxHalfStroke, headerTop, headerHeight, originalWidth, addedWidth } =
     EVOLUTION_TABLE;
+  const unsupportedGeometry = hasRoughBox ? "rough-box" : undefined;
   const openingSpace =
     STOCK_TEXT_CANVAS.width - EVOLUTION_TABLE.initialX - originalWidth;
   return {
     existing: {
       slotId: "fields.existingLabel",
       fieldPath: ["fields", "existingLabel"],
+      unsupportedGeometry,
       container: {
         left: x,
         top: headerTop,
@@ -32,6 +34,7 @@ function _createHeaderFits(x: number, radius: number) {
     added: {
       slotId: "fields.addedLabel",
       fieldPath: ["fields", "addedLabel"],
+      unsupportedGeometry,
       bounds: {
         x: x + originalWidth + boxHalfStroke,
         y: headerTop + boxHalfStroke,
@@ -51,7 +54,7 @@ export function EvolutionHeader(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const radius = scales.corner(tokens.corner.cell);
-  const fits = _createHeaderFits(x, radius);
+  const fits = _createHeaderFits(x, radius, tokens.sketch.box.roughness > 0);
   return (
     <g>
       <StockRect
