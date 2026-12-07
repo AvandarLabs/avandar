@@ -195,3 +195,47 @@ def build_converter_args(profile: Mapping[str, Any], profile_dir: Path, year: in
     if "callout" in profile:
         args.append(_callout_arg(profile["callout"], year, path))
     return args
+
+
+def check_converter_version(converter: str, env: Mapping[str, str]) -> None:
+    """Raise ProfileError unless the converter is new enough for profile options."""
+    required = ".".join(str(part) for part in MINIMUM_CONVERTER_VERSION)
+    remedy = "Update markdown-to-pdf, confirm `markdown-to-pdf --version`, and retry."
+    try:
+        completed = subprocess.run([converter, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(env), check=False)
+    except OSError as exc:
+        raise ProfileError(f"The PDF profile needs markdown-to-pdf {required} or later, and its version cannot be read ({exc}).", remedy) from exc
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", completed.stdout + completed.stderr)
+    if match is None or tuple(int(part) for part in match.groups()) < MINIMUM_CONVERTER_VERSION:
+        found = match.group(0) if match else "an unknown version"
+        raise ProfileError(f"The PDF profile needs markdown-to-pdf {required} or later, found {found}.", remedy)
+
+
+def resolve_repository_root(directory: Path, env: Mapping[str, str]) -> Path | None:
+    """Return the Git work tree root that contains directory, or None outside a repository."""
+    command = ["git", "-C", str(directory), "rev-parse", "--show-toplevel"]
+    try:
+        completed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(env), check=False)
+    except OSError:
+        return None
+    root = completed.stdout.strip()
+    return Path(root) if completed.returncode == 0 and root else None
+
+
+def resolve_profile_args(directory: Path, converter: str, env: Mapping[str, str], year: int) -> tuple[list[str], str]:
+    """Return the extra converter arguments for directory's repository and a status note.
+
+    The note is "" when the repository has no profile. A profile whose
+    conditions fail gives no arguments and a note saying why. Raises
+    ProfileError for an invalid profile or a converter too old to apply one.
+    """
+    root = resolve_repository_root(directory, env)
+    path = find_profile(root) if root is not None else None
+    if root is None or path is None:
+        return [], ""
+    profile = load_profile(path)
+    is_applicable, reason = is_profile_applicable(profile, root, env)
+    if not is_applicable:
+        return [], f"PDF profile {path} skipped: {reason}."
+    check_converter_version(converter, env)
+    return build_converter_args(profile, path.parent, year), f"Applying PDF profile {path}."

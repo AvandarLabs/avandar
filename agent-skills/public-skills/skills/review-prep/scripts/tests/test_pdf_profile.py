@@ -197,5 +197,76 @@ class BuildConverterArgsTests(ProfileTestCase):
                     self.build(body)
 
 
+class ResolveProfileArgsTests(ProfileTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.bin_dir = self.root / "bin"
+        self.bin_dir.mkdir()
+
+    def write_converter(self, version_output: str) -> str:
+        """Write a fake converter that answers --version and return its path."""
+        converter = self.bin_dir / "markdown-to-pdf"
+        converter.write_text(f'#!/bin/sh\necho "{version_output}"\n', encoding="utf-8")
+        converter.chmod(converter.stat().st_mode | stat.S_IXUSR)
+        return str(converter)
+
+    def resolve(self, directory: Path, version_output: str = "markdown-to-pdf 0.21.0") -> tuple[list[str], str]:
+        return pdf_profile.resolve_profile_args(directory, self.write_converter(version_output), self.env, 2031)
+
+    def test_supported_converter_versions_pass(self) -> None:
+        for version_output in ("markdown-to-pdf 0.16.0", "markdown-to-pdf 0.21.0", "markdown-to-pdf 1.0.0"):
+            with self.subTest(version_output=version_output):
+                pdf_profile.check_converter_version(self.write_converter(version_output), self.env)
+
+    def test_old_or_unreadable_converter_versions_fail(self) -> None:
+        for version_output in ("markdown-to-pdf 0.15.9", "no version here"):
+            with self.subTest(version_output=version_output):
+                with self.assertRaises(pdf_profile.ProfileError) as raised:
+                    pdf_profile.check_converter_version(self.write_converter(version_output), self.env)
+                self.assertIn("0.16.0", str(raised.exception))
+
+    def test_a_missing_converter_fails(self) -> None:
+        with self.assertRaises(pdf_profile.ProfileError):
+            pdf_profile.check_converter_version(str(self.bin_dir / "absent"), self.env)
+
+    def test_the_repository_root_is_found_from_a_subdirectory(self) -> None:
+        nested = self.repo / "docs" / "deep"
+        nested.mkdir(parents=True)
+        self.assertEqual(pdf_profile.resolve_repository_root(nested, self.env), self.repo)
+
+    def test_there_is_no_repository_root_outside_a_repository(self) -> None:
+        self.assertIsNone(pdf_profile.resolve_repository_root(self.root, self.env))
+
+    def test_no_profile_gives_no_arguments_and_no_note(self) -> None:
+        self.assertEqual(self.resolve(self.repo), ([], ""))
+
+    def test_outside_a_repository_gives_no_arguments_and_no_note(self) -> None:
+        self.assertEqual(self.resolve(self.root), ([], ""))
+
+    def test_an_applicable_profile_gives_arguments_and_a_note(self) -> None:
+        self.write_profile({"version": 1, "margins": {"left": 66}})
+        args, note = self.resolve(self.repo)
+        self.assertEqual(args, ["--margin-left", "66"])
+        self.assertIn("Applying PDF profile", note)
+        self.assertIn(str(self.profile_path), note)
+
+    def test_a_failed_condition_skips_the_body_and_the_version_check(self) -> None:
+        self.write_profile({"version": 1, "when": {"gitEmailDomain": "example.com"}, "surprise": True})
+        self.set_email("dev@elsewhere.test")
+        args, note = self.resolve(self.repo, "markdown-to-pdf 0.1.0")
+        self.assertEqual(args, [])
+        self.assertIn("skipped", note)
+
+    def test_an_applicable_profile_needs_a_supported_converter(self) -> None:
+        self.write_profile({"version": 1, "margins": {"left": 66}})
+        with self.assertRaises(pdf_profile.ProfileError):
+            self.resolve(self.repo, "markdown-to-pdf 0.15.9")
+
+    def test_an_invalid_envelope_fails_even_when_it_would_not_apply(self) -> None:
+        self.write_profile({"version": 2, "when": {"gitEmailDomain": "example.com"}})
+        with self.assertRaises(pdf_profile.ProfileError):
+            self.resolve(self.repo)
+
+
 if __name__ == "__main__":
     unittest.main()
