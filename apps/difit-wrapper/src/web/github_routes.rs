@@ -49,6 +49,13 @@ pub fn handle(route: &Route, mut request: Request, ctx: &Ctx) -> std::io::Result
                 Err(_) => send_status(request, 400),
             }
         }
+        Route::GithubConnection => match parse_connection(&body) {
+            Some(online) => {
+                ctx.github.session(|s| s.report_connection(online));
+                send_status(request, 202)
+            }
+            None => send_status(request, 400),
+        },
         Route::GithubConflicts => match parse_conflict_answer(&body) {
             Some(resolution) => {
                 ctx.github.session(|s| s.answer_conflicts(resolution));

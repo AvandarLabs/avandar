@@ -372,3 +372,18 @@ fn a_pr_bound_save_marks_only_the_new_comment_and_still_reaches_difit() {
     assert_eq!(saves.recv_timeout(Duration::from_secs(1)).unwrap(), body);
     shell.shutdown();
 }
+
+#[test]
+fn browser_connection_reports_reach_the_github_session() {
+    let channels = channels();
+    let shell = start_develop_shell(free_port(), free_port(), channels.clone());
+    let response = ureq::post(&format!("{}__wrap/github/connection", shell.url()))
+        .send_json(serde_json::json!({"online": false}))
+        .unwrap();
+    assert_eq!(response.status(), 202);
+    assert!(
+        !channels
+            .github
+            .read(|state| state.session.connection.is_online())
+    );
+}
