@@ -684,3 +684,9 @@ Diff-guide modes).
 - **Manual/e2e**: mark a file viewed in a group tab → it reads as viewed in the
   Full tab (shared origin); post a comment in a group tab → visible everywhere;
   difit live SSE updates still arrive inside an iframe.
+
+### Replies in PR threads
+
+Replies inside a GitHub PR thread go to the PR. To ask the LLM about that
+comment, start a new local thread on the same line. PR messages stay in the
+private GitHub record and do not enter `threads.json`.

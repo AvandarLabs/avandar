@@ -325,7 +325,8 @@ directory is tightened to `0700`.
 A failed lockfile write returns the error without a release guard. It can
 leave an empty or partial lockfile for M1's existing stale recovery, just as
 the Python writer does. The descriptor remains tied to the acquired inode,
-so any in-flight permission changes or writes affect that inode. There is no
+so any in-flight permission changes or writes affect that inode. A bounded retry handles temporary descriptor lookup failures
+under concurrent startup. There is no
 pathname removal on this failure path, even if another writer has already
 acquired the same name. Only atomic writes clean up after a failed write or
 rename. Those writes use exclusively created UUID temporary names that

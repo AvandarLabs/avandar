@@ -189,7 +189,7 @@ impl<'parent> StagedDirectory<'parent> {
         set_directory_mode(parent, name, mode)?;
         #[cfg(target_os = "macos")]
         if matches!(kind, DirectoryKind::Review) {
-            strip_extended_acl(open_directory(parent, name, OFlags::NOFOLLOW)?)?;
+            strip_extended_acl(open_directory(parent, name, OFlags::NOFOLLOW)?.as_fd())?;
         }
         Ok(staged)
     }
@@ -259,27 +259,36 @@ fn create_new_file(path: &Path) -> io::Result<File> {
 fn write_synced(file: &mut File, bytes: &[u8]) -> io::Result<()> {
     file.set_permissions(Permissions::from_mode(FILE_MODE))?;
     #[cfg(target_os = "macos")]
-    strip_extended_acl(file.as_fd().try_clone_to_owned()?)?;
+    strip_extended_acl(file.as_fd())?;
     file.write_all(bytes)?;
     file.sync_all()
 }
 
 #[cfg(target_os = "macos")]
-fn strip_extended_acl(entry: OwnedFd) -> io::Result<()> {
-    // Darwin resolves /dev/fd/0 through the inherited descriptor. Even if
-    // a shared name is reclaimed, chmod still operates on the opened inode.
-    let output = std::process::Command::new("/bin/chmod")
-        .args(["-N", "/dev/fd/0"])
-        .stdin(entry)
-        .output()?;
-    if !output.status.success() {
-        return Err(io::Error::other(format!(
-            "could not strip extended ACL ({}): {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        )));
+fn strip_extended_acl(entry: BorrowedFd<'_>) -> io::Result<()> {
+    // Keep the inode open across attempts. Concurrent chmod children can see
+    // a transient ENOENT while resolving the inherited /dev/fd/0 entry.
+    const MAX_ATTEMPTS: usize = 4;
+    for attempt in 1.. {
+        let output = std::process::Command::new("/bin/chmod")
+            .env("LC_ALL", "C")
+            .args(["-N", "/dev/fd/0"])
+            .stdin(entry.try_clone_to_owned()?)
+            .output()?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let error = String::from_utf8_lossy(&output.stderr);
+        if attempt == MAX_ATTEMPTS || !error.contains("/dev/fd/0: No such file or directory") {
+            return Err(io::Error::other(format!(
+                "could not strip extended ACL ({}): {}",
+                output.status,
+                error.trim(),
+            )));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    Ok(())
+    unreachable!("the final chmod attempt returns its result")
 }
 
 /// Remove `path`, treating "already gone" as success. This is an

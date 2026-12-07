@@ -124,6 +124,10 @@ any other control in the browser shell) shows a tooltip explaining it.
 
 ### Keeping the GitHub PR in sync
 
+Replies inside a GitHub PR thread go to the PR. To ask the LLM about that
+comment, start a new local thread on the same line. PR messages stay in the
+private GitHub record and do not enter `threads.json`.
+
 When the branch has an open PR, `dif` keeps it and the review in step. The only
 thing that never goes to GitHub is the local conversation: comments and replies
 sent to the TUI (the default).

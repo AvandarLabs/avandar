@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   // ===== Comment destinations: the TUI's LLM pane, or the GitHub PR =====
-  // Every difit comment box gets a TUI / PR toggle. A PR comment is saved in
+  // Replies in a PR thread always go to the PR. A PR comment is saved in
   // difit like any other (so it still shows here), but
   // its save carries an `X-Dif-Destination: github` header: the shell marks it
   // as a PR comment before difit sees it, so it is never typed into the LLM
@@ -121,6 +121,11 @@
     var root = thread && thread.messages && thread.messages[0];
     return root ? github.comments[root.id] : null;
   }
+  var PR_ONLY_TITLE = "Replies in a PR thread go to the PR. To ask the LLM about it, start a new comment on the line.";
+  function isPrThreadForm(form) {
+    var textarea = form && form.querySelector("textarea");
+    return !!textarea && textarea.placeholder === REPLY_PLACEHOLDER && !!threadRootEntry(form);
+  }
   // What the submit button says for `dest`: where the comment goes, and for
   // the TUI whether it waits for Send all.
   function buildSubmitLabel(form, dest) {
@@ -138,14 +143,15 @@
     setAttr(submit, "data-dif-submit-label", label);
     setAttr(submit, "aria-label", label);
     var otherDest = oppositeDest(form);
-    var canSendOther = otherDest === "local" || canPostToPr();
+    var canSendOther = !isPrThreadForm(form) && (otherDest === "local" || canPostToPr());
     var hints = [];
     if (canSendOther) hints.push(SEND_OTHER_HINT + ": " + buildSubmitLabel(form, otherDest) + " instead");
     if (dest !== "github" && deliveryMode === "bulk") hints.push(SEND_NOW_HINT + ": Send to TUI now, skipping the queue");
     setAttr(submit, "title", hints.length ? hints.join("\n") : null);
   }
   function setDest(form, dest) {
-    if (dest === "github" && !canPostToPr()) dest = "local";
+    if (isPrThreadForm(form)) dest = "github";
+    else if (dest === "github" && !canPostToPr()) dest = "local";
     form.setAttribute("data-dif-dest", dest);
     // A roving tabindex: only the checked radio is in the tab order, and the
     // arrow keys move between them, as the ARIA radio group pattern expects.
@@ -201,7 +207,7 @@
     group.addEventListener("keydown", function (event) { onDestArrowKey(form, event); });
     cancel.parentNode.insertBefore(group, cancel);
     // A reply in a PR thread defaults to the PR; everything else to the TUI.
-    setDest(form, threadRootEntry(form) ? "github" : "local");
+    setDest(form, isPrThreadForm(form) ? "github" : "local");
   }
   function prButtonTitle() {
     if (github.available) {
@@ -223,18 +229,36 @@
       var githubButton = form.querySelector('.dif-dest button[data-dest="github"]');
       githubButton.disabled = !canPostToPr();
       githubButton.title = prButtonTitle();
-      if (!canPostToPr() && form.getAttribute("data-dif-dest") === "github") setDest(form, "local");
+      var prOnly = isPrThreadForm(form);
+      var localButton = form.querySelector('.dif-dest button[data-dest="local"]');
+      localButton.disabled = prOnly;
+      if (prOnly) localButton.title = PR_ONLY_TITLE;
+      if (prOnly && form.getAttribute("data-dif-dest") !== "github") setDest(form, "github");
+      else if (!prOnly && !canPostToPr() && form.getAttribute("data-dif-dest") === "github") setDest(form, "local");
       else labelSubmit(form);
     });
   }
 
   // Arm the next comment save when a PR box submits (button or Mod+Enter).
   function armIfGithub(form) {
-    if (form && form.getAttribute && form.getAttribute("data-dif-dest") === "github") {
+    if (isPrThreadForm(form) || (form && form.getAttribute && form.getAttribute("data-dif-dest") === "github")) {
       armedGithubAt = Date.now();
     }
   }
-  document.addEventListener("submit", function (event) { armIfGithub(event.target); }, true);
+  function handlePrOnlySubmit(event, form) {
+    if (!isPrThreadForm(form)) return false;
+    if (canPostToPr()) {
+      armedSendNowAt = 0;
+      armIfGithub(form);
+    } else {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    return true;
+  }
+  document.addEventListener("submit", function (event) {
+    if (!handlePrOnlySubmit(event, event.target)) armIfGithub(event.target);
+  }, true);
   document.addEventListener("keydown", function (event) {
     if (!isToggleCombo(event)) return;
     var form = event.target && event.target.closest ? event.target.closest("form") : null;
@@ -255,6 +279,7 @@
     var target = event.target;
     if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || !target || target.tagName !== "TEXTAREA") return;
     var form = target.closest("form");
+    if (handlePrOnlySubmit(event, form)) return;
     // Bulk + TUI: Cmd+Alt+Enter sends this comment at once. difit still
     // submits (it saves on Mod+Enter); this only tags the save.
     if (isSendNowCombo(event) && form && form.getAttribute("data-dif-dest") !== "github" && deliveryMode === "bulk") {

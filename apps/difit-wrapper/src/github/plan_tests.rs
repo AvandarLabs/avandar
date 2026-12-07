@@ -301,3 +301,25 @@ fn a_queued_removal_is_planned_again_after_the_snapshot_that_dropped_it() {
         }]
     );
 }
+
+#[test]
+fn removing_a_local_thread_resolves_its_published_pr_reply_and_deletes_a_draft() {
+    let previous = Previous::from_snapshot(&snapshot_from_json(ROOT_AND_REPLY));
+    for status in [SyncStatus::Published, SyncStatus::Draft] {
+        let reg = registry_from_entries(&[(
+            "m2",
+            synced_comment_on_github(status, "C2", true, "also this"),
+        )]);
+        let actions = plan(&snapshot_from_json(EMPTY), &previous, &reg);
+        let resolved = matches!(actions.as_slice(), [SyncAction::Resolve { message_id, .. }] if message_id == "m2");
+        let deleted = matches!(actions.as_slice(), [SyncAction::Delete { message_id, .. }] if message_id == "m2");
+        assert!(
+            if status == SyncStatus::Published {
+                resolved
+            } else {
+                deleted
+            },
+            "{status:?}: {actions:?}"
+        );
+    }
+}

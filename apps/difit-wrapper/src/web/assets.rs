@@ -124,4 +124,9 @@ mod tests {
             "the __difShell hook must not return"
         );
     }
+    #[test]
+    fn a_pr_thread_reply_box_is_pr_only() {
+        assert!(super::INJECT_JS.contains("function isPrThreadForm("));
+        assert!(super::INJECT_JS.contains("Replies in a PR thread go to the PR"));
+    }
 }
