@@ -6,6 +6,10 @@ import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { updatePasswordAndSignIn } from "@/lib/auth/updatePasswordAndSignIn/updatePasswordAndSignIn";
+import { useCaptcha } from "@/lib/captcha/useCaptcha";
+import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage";
+import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 
 export const Route = createFileRoute("/update-password")({
   component: UpdatePasswordPage,
@@ -20,24 +24,27 @@ export const Route = createFileRoute("/update-password")({
   },
 });
 
-function useUpdatePasswordMutation(redirectTarget: string | undefined) {
+function useUpdatePasswordMutation(
+  options: Readonly<{
+    redirectTarget: string | undefined;
+    runWithCaptchaToken: RunWithCaptchaToken;
+  }>,
+) {
+  const { redirectTarget, runWithCaptchaToken } = options;
   const router = useRouter();
   const { t } = useLingui();
+  const authErrorToMessage = useAuthErrorMessage();
   return useMutation({
     mutationFn: async (values: {
       password: string;
       confirmPassword: string;
     }) => {
-      const { user: updatedUser } = await AuthClient.updatePassword(
-        values.password,
-      );
-      if (updatedUser?.email) {
-        // After updating password, sign in with the new password
-        await AuthClient.signIn({
-          email: updatedUser.email,
-          password: values.password,
-        });
-      }
+      await updatePasswordAndSignIn({
+        password: values.password,
+        updatePassword: AuthClient.updatePassword,
+        signIn: AuthClient.signIn,
+        runWithCaptchaToken,
+      });
     },
     onSuccess: () => {
       if (redirectTarget) {
@@ -54,7 +61,7 @@ function useUpdatePasswordMutation(redirectTarget: string | undefined) {
     onError: (error) => {
       notifications.show({
         title: t`Password update failed`,
-        message: error.message,
+        message: authErrorToMessage(error),
         color: "danger",
       });
     },
@@ -63,8 +70,9 @@ function useUpdatePasswordMutation(redirectTarget: string | undefined) {
 
 function useUpdatePasswordForm(redirectTarget: string | undefined) {
   const { t } = useLingui();
+  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
   const [sendUpdatedPassword, isPasswordUpdatePending] =
-    useUpdatePasswordMutation(redirectTarget);
+    useUpdatePasswordMutation({ redirectTarget, runWithCaptchaToken });
 
   const form = useForm({
     mode: "uncontrolled",
@@ -88,16 +96,15 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
     sendUpdatedPassword(values);
   });
 
-  return { form, onFormSubmit, isPasswordUpdatePending };
+  return { form, onFormSubmit, isPasswordUpdatePending, captchaWidget };
 }
 
 function UpdatePasswordPage() {
   const { user } = Route.useRouteContext();
   const searchParams = Route.useSearch();
   const { t } = useLingui();
-  const { form, onFormSubmit, isPasswordUpdatePending } = useUpdatePasswordForm(
-    searchParams.redirect,
-  );
+  const { form, onFormSubmit, isPasswordUpdatePending, captchaWidget } =
+    useUpdatePasswordForm(searchParams.redirect);
 
   if (!user) {
     return <Loader />;
@@ -127,6 +134,7 @@ function UpdatePasswordPage() {
           <Trans>Update password</Trans>
           {isPasswordUpdatePending ? <Loader /> : null}
         </Button>
+        {captchaWidget}
       </Stack>
     </form>
   );

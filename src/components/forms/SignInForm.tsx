@@ -13,6 +13,8 @@ type Props = {
   form: UseFormReturnType<SignInFormValues>;
   isSignInPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  /** The invisible captcha element, or undefined when captcha is inactive. */
+  captchaWidget: ReactNode;
 };
 
 /** Email and password sign-in form rendered inside the `/signin` route. */
@@ -20,6 +22,7 @@ export function SignInForm({
   form,
   isSignInPending,
   onSubmit,
+  captchaWidget,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const passwordInputProps = form.getInputProps("password");
@@ -54,6 +57,7 @@ export function SignInForm({
         <Link to="/forgot-password">
           <Trans>Forgot your password?</Trans>
         </Link>
+        {captchaWidget}
       </Stack>
     </form>
   );

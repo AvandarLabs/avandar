@@ -4367,6 +4367,10 @@ msgstr "Uonyeshaji wa Data"
 msgid "Show {rowLabel} on the map"
 msgstr "Onyesha {rowLabel} kwenye ramani"
 
+#: src/lib/hooks/auth/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again."
+msgstr "Hatukuweza kuthibitisha kivinjari chako. Tafadhali jaribu tena."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5676,6 +5680,12 @@ msgstr "Fomu ya Manual inaonyesha makadirio"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "Pendekeza zinazolingana"
+
+#: src/lib/hooks/auth/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Tafadhali tumia anwani ya barua pepe ya kudumu. Huduma za barua pepe za "
+"muda hazitumiki."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx

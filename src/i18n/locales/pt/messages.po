@@ -4378,6 +4378,10 @@ msgstr "Visualização de Dados"
 msgid "Show {rowLabel} on the map"
 msgstr "Mostrar {rowLabel} no mapa"
 
+#: src/lib/hooks/auth/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again."
+msgstr "Não foi possível verificar seu navegador. Tente novamente."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5691,6 +5695,12 @@ msgstr "O formulário manual mostra uma aproximação"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "Sugerir correspondências"
+
+#: src/lib/hooks/auth/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Use um endereço de e-mail permanente. Serviços de e-mail temporário não "
+"são compatíveis."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx

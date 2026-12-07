@@ -1,5 +1,5 @@
 import type { FormType } from "@avandar/ui/hooks";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactElement } from "react";
 
 /** Values collected by the self-registration form. */
 export type RegistrationFormValues = {
@@ -15,6 +15,8 @@ export type RegistrationFormController = {
   isOnline: boolean;
   isRegistrationPending: boolean;
   isRegistrationSuccess: boolean;
+  /** The invisible captcha element to render inside the form, or undefined. */
+  captchaWidget: ReactElement | undefined;
 };
 
 /** Mutation state and action for submitting registration credentials. */

@@ -13,6 +13,8 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { SignInForm } from "@/components/forms/SignInForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
+import { useCaptcha } from "@/lib/captcha/useCaptcha";
+import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
 // TODO(jpsyx): move this to some shared utility file.
@@ -37,6 +39,8 @@ export const Route = createFileRoute("/signin")({
 function useSignInForm(redirectTarget: string | undefined) {
   const router = useRouter();
   const navigate = useNavigate();
+  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
+  const authErrorToMessage = useAuthErrorMessage();
   const form = useForm({
     mode: "uncontrolled",
     initialValues: {
@@ -46,7 +50,15 @@ function useSignInForm(redirectTarget: string | undefined) {
   });
 
   const [sendSignInRequest, isSignInPending] = useMutation({
-    mutationFn: AuthClient.signIn,
+    mutationFn: (values: { email: string; password: string }) => {
+      return runWithCaptchaToken((captchaToken) => {
+        return AuthClient.signIn({
+          email: values.email,
+          password: values.password,
+          captchaToken,
+        });
+      });
+    },
     onSuccess: () => {
       if (redirectTarget) {
         navigate({ to: redirectTarget });
@@ -55,7 +67,7 @@ function useSignInForm(redirectTarget: string | undefined) {
       }
     },
     onError: (error) => {
-      form.setFieldError("password", error.message);
+      form.setFieldError("password", authErrorToMessage(error));
     },
   });
 
@@ -66,13 +78,13 @@ function useSignInForm(redirectTarget: string | undefined) {
     sendSignInRequest(values);
   });
 
-  return { form, onFormSubmit, isSignInPending };
+  return { form, onFormSubmit, isSignInPending, captchaWidget };
 }
 
 function SignInPage() {
   const searchParams = Route.useSearch();
   const { t } = useLingui();
-  const { form, onFormSubmit, isSignInPending } = useSignInForm(
+  const { form, onFormSubmit, isSignInPending, captchaWidget } = useSignInForm(
     searchParams.redirect,
   );
 
@@ -95,6 +107,7 @@ function SignInPage() {
         form={form}
         isSignInPending={isSignInPending}
         onSubmit={onFormSubmit}
+        captchaWidget={captchaWidget}
       />
     </AuthLayout>
   );

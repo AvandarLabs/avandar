@@ -7,6 +7,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
+import { useCaptcha } from "@/lib/captcha/useCaptcha";
+import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -21,9 +23,16 @@ export const Route = createFileRoute("/forgot-password")({
 
 function useForgotPasswordForm(isOnline: boolean) {
   const { t } = useLingui();
+  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
+  const authErrorToMessage = useAuthErrorMessage();
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
     mutationFn: async (values: { email: string }) => {
-      await AuthClient.requestPasswordResetEmail({ email: values.email });
+      await runWithCaptchaToken((captchaToken) => {
+        return AuthClient.requestPasswordResetEmail({
+          email: values.email,
+          captchaToken,
+        });
+      });
     },
     onSuccess: () => {
       notifications.show({
@@ -35,7 +44,7 @@ function useForgotPasswordForm(isOnline: boolean) {
     onError: (error) => {
       notifications.show({
         title: t`Password reset failed`,
-        message: error.message,
+        message: authErrorToMessage(error),
         color: "danger",
       });
     },
@@ -58,7 +67,7 @@ function useForgotPasswordForm(isOnline: boolean) {
     sendResetPasswordRequest(values);
   });
 
-  return { form, onFormSubmit, isResetPasswordPending };
+  return { form, onFormSubmit, isResetPasswordPending, captchaWidget };
 }
 
 /**
@@ -68,7 +77,7 @@ function useForgotPasswordForm(isOnline: boolean) {
 function ForgotPasswordPage() {
   const isOnline = useIsOnline();
   const { t } = useLingui();
-  const { form, onFormSubmit, isResetPasswordPending } =
+  const { form, onFormSubmit, isResetPasswordPending, captchaWidget } =
     useForgotPasswordForm(isOnline);
 
   return (
@@ -104,6 +113,7 @@ function ForgotPasswordPage() {
               <Trans>Reset password</Trans>
             </Button>
           </Group>
+          {captchaWidget}
         </Stack>
       </form>
     </AuthLayout>

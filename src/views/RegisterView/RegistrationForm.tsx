@@ -13,6 +13,7 @@ export function RegistrationForm(): ReactElement {
     isOnline,
     isRegistrationPending,
     isRegistrationSuccess,
+    captchaWidget,
   } = useRegistrationForm();
 
   return (
@@ -28,6 +29,7 @@ export function RegistrationForm(): ReactElement {
           isRegistrationPending={isRegistrationPending}
           isRegistrationSuccess={isRegistrationSuccess}
         />
+        {captchaWidget}
       </Stack>
     </form>
   );
