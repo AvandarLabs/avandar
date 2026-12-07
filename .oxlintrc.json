@@ -48,8 +48,6 @@
     ".claude/**",
     ".cursor",
     ".cursor/**",
-    ".opencode",
-    ".opencode/**",
     ".playwright-mcp/**",
     "agent-skills/**",
     "apps/desktop/build/**",

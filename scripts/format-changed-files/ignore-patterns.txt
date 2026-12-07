@@ -16,7 +16,6 @@
 ^agent-skills/
 ^\.claude/
 ^\.cursor/
-^\.opencode/
 
 # Generated Supabase types
 ^shared/types/database\.types\.ts$

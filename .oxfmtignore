@@ -37,8 +37,6 @@ shared/types/database.types.ts
 .claude/**
 .cursor
 .cursor/**
-.opencode
-.opencode/**
 agent-skills/**
 apps/desktop/build/**
 apps/desktop/bundle/**
