@@ -97,8 +97,7 @@ walkthrough/    the walkthrough's contract, one file per part, and one file
 references/     comment and reply voice, a worked pipeline explanation,
                 worked screenshot examples
 scripts/        validators, helpers, the glossary marker, the changed-unit
-                lister, the blast radius counter, the PDF renderer, and
-                the dif runner
+                lister, the blast radius counter, and the PDF renderer
 ```
 
 ## Artifact names
@@ -116,8 +115,8 @@ Examples on `feat/share`:
 - `develop`: `feat-share-difit-at-develop`
 - `main`: `feat-share-difit-at-main`
 
-Use the slug rules in `scripts/dif/src/comparison.rs` and
-`scripts/dif/src/slug.rs`. Append these suffixes to the stem:
+Use the slug rules in `apps/difit-wrapper/src/comparison.rs` and
+`apps/difit-wrapper/src/slug.rs`. Append these suffixes to the stem:
 
 | Artifact | Suffix |
 | --- | --- |

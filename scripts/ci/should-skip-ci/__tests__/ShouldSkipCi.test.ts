@@ -88,6 +88,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
       "DESIGN.md",
       "CHANGELOG.md",
       "apps/ava-video-producer/docs/guide.md",
+      "apps/difit-wrapper/docs/architecture.md",
       "src/components/Help/notes.md",
     ];
 
@@ -104,7 +105,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
     const rejectedPaths = [
       "docs/ai-agent/eval-runs/r1/summary.json",
       "agent-skills/symlink-skills-dirs.sh",
-      "agent-skills/public-skills/skills/diff-review/scripts/dif/src/cli.rs",
+      "agent-skills/public-skills/review-protocol/tools/review_store.py",
       ".agents/skills/impeccable/scripts/impeccable",
       ".claude/skills/foo/script.js",
       "docs/page.mdx",

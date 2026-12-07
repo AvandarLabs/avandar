@@ -58,6 +58,8 @@
     "apps/ava-video-producer/src/avandar/generated/**",
     "apps/desktop/bundle/**",
     "apps/desktop/.electrobun-cache/**",
+    "apps/difit-wrapper/src/web/frontend/**",
+    "apps/difit-wrapper/target/**",
     "playwright-report/**",
     "**/locales/**/messages.ts",
     "**/.temp/**",

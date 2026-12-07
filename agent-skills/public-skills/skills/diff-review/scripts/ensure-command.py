@@ -2,7 +2,7 @@
 """Ensure a `diff-review` script exists in the repo's package.json.
 
 Idempotent. On the first run in a repo it adds a `diff-review` script that runs
-the bundled `dif` review TUI (via scripts/dif/run.sh); on later runs it does
+the `dif` review TUI (via apps/difit-wrapper/run.sh); on later runs it does
 nothing. The inserted value is a **repo-relative** path whenever a runner exists
 inside the repo — either because the skill itself is vendored there, or because
 a copy of the runner is committed elsewhere in the repo while the skill runs
@@ -35,10 +35,14 @@ from pathlib import Path
 
 SCRIPT_NAME = "diff-review"
 
-# The suffix a bundled `dif` runner always ends with, regardless of where in a
-# repo the skill is vendored. Used to locate an in-repo copy when the skill
-# itself is installed elsewhere (see `runner_value`).
-RUNNER_SUFFIX = os.path.join("diff-review", "scripts", "dif", "run.sh")
+APP_RUNNER_RELATIVE_PATH = os.path.join("apps", "difit-wrapper", "run.sh")
+
+# Suffixes a committed `dif` runner ends with, preferring apps/difit-wrapper
+# and falling back to any legacy vendored copy inside the repo.
+RUNNER_SUFFIXES = (
+    APP_RUNNER_RELATIVE_PATH,
+    os.path.join("diff-review", "scripts", "dif", "run.sh"),
+)
 
 # Directories never worth walking when searching a repo for a vendored runner.
 PRUNE_DIRS = {"node_modules", ".git", "target", "dist", "build", ".difit"}
@@ -78,36 +82,39 @@ def find_vendored_runner(pkg_dir: Path) -> Path | None:
         dirs[:] = [d for d in dirs if d not in PRUNE_DIRS and not d.startswith(".")]
         if "run.sh" in files:
             candidate = Path(root) / "run.sh"
-            if str(candidate).endswith(RUNNER_SUFFIX):
+            if any(str(candidate).endswith(suffix) for suffix in RUNNER_SUFFIXES):
                 matches.append(candidate)
     # Shallowest path wins so a nested worktree/vendor copy loses to the canonical one.
     matches.sort(key=lambda p: len(p.parts))
     return matches[0] if matches else None
 
 
-def runner_value(pkg_dir: Path) -> str:
-    """The script value: `sh <runner>`, repo-relative whenever possible.
+def runner_value(pkg_dir: Path) -> str | None:
+    """Return the `sh <runner>` script value for `pkg_dir`, or None if absent.
 
-    Order of preference:
-    1. The runner shipped next to this script, when it lives inside the repo
-       (the skill is vendored in the repo) — a repo-relative path.
-    2. A runner vendored elsewhere in the repo, when this script is installed
-       outside it — also a repo-relative path, so teammates on a fresh clone
-       (who have no global `dif`) can run `<pm> diff-review` too.
-    3. An absolute path to our own runner, only when the repo has no copy.
+    Prefers a repo-relative `apps/difit-wrapper/run.sh` so teammates on a fresh
+    clone can run `diff-review` without a global `dif` install.
     """
+    app_runner = (pkg_dir / APP_RUNNER_RELATIVE_PATH).resolve()
+    if app_runner.is_file():
+        relative_path = rel_if_inside(app_runner, pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
+
     own = (Path(__file__).resolve().parent / "dif" / "run.sh").resolve()
-    rel = rel_if_inside(own, pkg_dir)
-    if rel is not None:
-        return f"sh {rel}"
+    if own.is_file():
+        relative_path = rel_if_inside(own, pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
+        return f"sh {own}"
 
     vendored = find_vendored_runner(pkg_dir)
     if vendored is not None:
-        rel = rel_if_inside(vendored.resolve(), pkg_dir)
-        if rel is not None:
-            return f"sh {rel}"
+        relative_path = rel_if_inside(vendored.resolve(), pkg_dir)
+        if relative_path is not None:
+            return f"sh {Path(relative_path).as_posix()}"
 
-    return f"sh {own}"
+    return None
 
 
 def detect_indent(text: str) -> str:
@@ -159,6 +166,12 @@ def main(argv: list[str]) -> int:
         return 0
 
     value = runner_value(pkg_path.parent)
+    if value is None:
+        print(
+            "ERROR: no dif runner found (expected apps/difit-wrapper/run.sh in the repo).",
+            file=sys.stderr,
+        )
+        return 2
     new_text = insert_script(text, value)
 
     # Safety net: never write something that isn't valid JSON with our entry.

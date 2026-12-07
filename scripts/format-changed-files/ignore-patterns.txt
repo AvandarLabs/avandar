@@ -41,3 +41,7 @@
 ^apps/ava-video-producer/src/textMetrics/data/.+\.json$
 ^apps/ava-video-producer/scripts/fonts/(manifest|sources)\.json$
 ^apps/ava-video-producer/public/fonts/[^/]+/SOURCE\.json$
+
+# difit-wrapper embedded web-shell IIFE fragments/plain CSS and Cargo build output
+^apps/difit-wrapper/src/web/frontend/
+^apps/difit-wrapper/target/
