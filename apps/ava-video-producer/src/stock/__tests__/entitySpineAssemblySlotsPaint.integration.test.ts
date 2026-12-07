@@ -15,111 +15,131 @@ import { ReviewSpineSubscriptionFixtures as fixtures } from "./ReviewSpineSubscr
 
 const preset = "entity-spine-assembly";
 
-test("entity spine assembly checked paint matches Node preflight across setup, stack, sum travel, and settled frames", () => {
+function _getSpinePaint(font: string) {
   const input = stockContracts[preset].defaultInput;
-  (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
 
-    const earlyMarkup = fixtures.render(preset, input, source, 30);
-    assertGeospatialSlotPaint(report.layouts["copy.before"], earlyMarkup);
-    assertGeospatialSlotPaint(report.layouts["observations.0.id"], earlyMarkup);
-    assertGeospatialSlotPaint(
-      report.layouts["observations.0.value"],
-      earlyMarkup,
-    );
-    const row0EarlyX = Motion.mix({
-      t: Motion.ramp({
-        frame: 30,
-        at: 13,
-        dur: motion.scale(35),
-        easing: motion.travel.easing,
-      }),
-      from: 495,
-      to: 460,
-    });
-    assertGeospatialSlotPaint(report.layouts["entities.0.label"], earlyMarkup, {
-      x: row0EarlyX + 15,
-      y: 138,
-    });
-    assertGeospatialSlotPaint(report.layouts["entities.0.id"], earlyMarkup, {
-      x: row0EarlyX + 15,
-      y: 195,
-    });
+function _assertSetupPaint(font: string) {
+  const { input, source, motion, report } = _getSpinePaint(font);
+  const earlyMarkup = fixtures.render(preset, input, source, 30);
+  assertGeospatialSlotPaint(report.layouts["copy.before"], earlyMarkup);
+  assertGeospatialSlotPaint(report.layouts["observations.0.id"], earlyMarkup);
+  assertGeospatialSlotPaint(
+    report.layouts["observations.0.value"],
+    earlyMarkup,
+  );
+  const row0EarlyX = Motion.mix({
+    t: Motion.ramp({
+      frame: 30,
+      at: 13,
+      dur: motion.scale(35),
+      easing: motion.travel.easing,
+    }),
+    from: 495,
+    to: 460,
+  });
+  assertGeospatialSlotPaint(report.layouts["entities.0.label"], earlyMarkup, {
+    x: row0EarlyX + 15,
+    y: 138,
+  });
+  assertGeospatialSlotPaint(report.layouts["entities.0.id"], earlyMarkup, {
+    x: row0EarlyX + 15,
+    y: 195,
+  });
+}
 
-    const stackMarkup = fixtures.render(preset, input, source, 82);
-    assertGeospatialSlotPaint(report.layouts["groups.0.entityId"], stackMarkup);
-    assertGeospatialSlotPaint(report.layouts["groups.1.entityId"], stackMarkup);
-    assertGeospatialSlotPaint(
-      report.layouts["contributions.0.value"],
-      stackMarkup,
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["contributions.1.value"],
-      stackMarkup,
-    );
+function _assertStackPaint(font: string) {
+  const { input, source, report } = _getSpinePaint(font);
+  const stackMarkup = fixtures.render(preset, input, source, 82);
+  assertGeospatialSlotPaint(report.layouts["groups.0.entityId"], stackMarkup);
+  assertGeospatialSlotPaint(report.layouts["groups.1.entityId"], stackMarkup);
+  assertGeospatialSlotPaint(
+    report.layouts["contributions.0.value"],
+    stackMarkup,
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["contributions.1.value"],
+    stackMarkup,
+  );
+}
 
-    const travelMarkup = fixtures.render(preset, input, source, 120);
-    const sum0Contribution = getSpineContributionFromFrame({
-      input,
-      observation: input.observations[0],
-      index: 0,
+function _assertTravelPaint(font: string) {
+  const { input, source, motion, report } = _getSpinePaint(font);
+  const travelMarkup = fixtures.render(preset, input, source, 120);
+  const sum0Contribution = getSpineContributionFromFrame({
+    input,
+    observation: input.observations[0],
+    index: 0,
+    frame: 120,
+    motion,
+  });
+  const sum0X = Motion.mix({
+    t: Motion.ramp({
       frame: 120,
-      motion,
-    });
-    const sum0X = Motion.mix({
+      at: 115,
+      dur: 13,
+      easing: motion.travel.easing,
+    }),
+    from: 235,
+    to: 690,
+  });
+  const sum0Y =
+    Motion.mix({
       t: Motion.ramp({
         frame: 120,
-        at: 115,
-        dur: 13,
+        at: 106,
+        dur: 9,
         easing: motion.travel.easing,
       }),
-      from: 235,
-      to: 690,
-    });
-    const sum0Y =
-      Motion.mix({
-        t: Motion.ramp({
-          frame: 120,
-          at: 106,
-          dur: 9,
-          easing: motion.travel.easing,
-        }),
-        from: sum0Contribution.groupStart + 36,
-        to: 216,
-      }) +
-      (138 - 216) *
-        Motion.ramp({
-          frame: 120,
-          at: 128,
-          dur: 11,
-          easing: motion.travel.easing,
-        });
-    assertGeospatialSlotPaint(report.layouts["sums.0.value"], travelMarkup, {
-      x: sum0X,
-      y: sum0Y,
-    });
+      from: sum0Contribution.groupStart + 36,
+      to: 216,
+    }) +
+    (138 - 216) *
+      Motion.ramp({
+        frame: 120,
+        at: 128,
+        dur: 11,
+        easing: motion.travel.easing,
+      });
+  assertGeospatialSlotPaint(report.layouts["sums.0.value"], travelMarkup, {
+    x: sum0X,
+    y: sum0Y,
+  });
+}
 
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    [
-      "copy.context",
-      "copy.after",
-      "field.label",
-      "field.unit",
-      "observations.0.id",
-      "observations.0.entityId",
-      "observations.0.value",
-      "entities.0.label",
-      "entities.0.id",
-      "entities.0.result",
-      "entities.2.result",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+function _assertSettledPaint(font: string) {
+  const { input, source, report } = _getSpinePaint(font);
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  [
+    "copy.context",
+    "copy.after",
+    "field.label",
+    "field.unit",
+    "observations.0.id",
+    "observations.0.entityId",
+    "observations.0.value",
+    "entities.0.label",
+    "entities.0.id",
+    "entities.0.result",
+    "entities.2.result",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("entity spine assembly checked paint matches Node preflight across setup, stack, sum travel, and settled frames", () => {
+  (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
+    _assertSetupPaint(font);
+    _assertStackPaint(font);
+    _assertTravelPaint(font);
+    _assertSettledPaint(font);
   });
 });
 

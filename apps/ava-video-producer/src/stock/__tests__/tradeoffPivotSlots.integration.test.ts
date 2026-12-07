@@ -34,37 +34,42 @@ test("tradeoff inventory includes priority, both leaves and every point before r
   );
 });
 
+type TradeoffFixture =
+  (typeof stockContracts)[typeof preset]["fixtures"][number];
+
+function _assertTradeoffFontCoverage(fixture: TradeoffFixture, font: string) {
+  const source = getChartSource(font);
+  const report = fixtures.report(preset, fixture.input, source);
+  assert.equal(report.ok, fixture.id !== "dense", `${fixture.id}/${font}`);
+  if (!report.ok) {
+    assert.ok(report.issues.every(propEq("reason", "unsupported-sequence")));
+    assert.throws(() => {
+      return fixtures.render(preset, fixture.input, source);
+    }, /tradeoff-pivot.*approach/);
+    return;
+  }
+  [0, 50, 85, 150].forEach((frame) => {
+    const markup = fixtures.render(preset, fixture.input, source, frame);
+    assert.equal(
+      (markup.match(/<text\b/g) ?? []).length,
+      Object.keys(report.layouts).length,
+    );
+    Object.values(report.layouts).forEach((layout) => {
+      return assertGeospatialSlotPaint(layout, markup);
+    });
+  });
+}
+
 test("every tradeoff fixture preserves Classic admission and explicit curated coverage", () => {
-  for (const fixture of stockContracts[preset].fixtures) {
+  stockContracts[preset].fixtures.forEach((fixture) => {
     assert.equal(
       fixtures.report(preset, fixture.input, getChartSource("arial")).ok,
       true,
     );
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-      const source = getChartSource(font);
-      const report = fixtures.report(preset, fixture.input, source);
-      assert.equal(report.ok, fixture.id !== "dense", `${fixture.id}/${font}`);
-      if (!report.ok) {
-        assert.ok(
-          report.issues.every(propEq("reason", "unsupported-sequence")),
-        );
-        assert.throws(() => {
-          return fixtures.render(preset, fixture.input, source);
-        }, /tradeoff-pivot.*approach/);
-        continue;
-      }
-      [0, 50, 85, 150].forEach((frame) => {
-        const markup = fixtures.render(preset, fixture.input, source, frame);
-        assert.equal(
-          (markup.match(/<text\b/g) ?? []).length,
-          Object.keys(report.layouts).length,
-        );
-        Object.values(report.layouts).forEach((layout) => {
-          return assertGeospatialSlotPaint(layout, markup);
-        });
-      });
-    }
-  }
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      _assertTradeoffFontCoverage(fixture, font);
+    });
+  });
 });
 test("tradeoff priority has a real-font height boundary at its authored baseline", () => {
   const input = {

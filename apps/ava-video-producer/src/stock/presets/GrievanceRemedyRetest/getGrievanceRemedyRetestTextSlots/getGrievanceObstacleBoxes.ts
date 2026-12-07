@@ -197,8 +197,8 @@ function _getPartsAndHandleObstacles(
   const oldY = _mix(pose.replacement, 322, 410);
   const repX = _mix(pose.replacement, 730, 550);
   const repY = _mix(pose.replacement, 365, 321);
-  const handleDx = input.object.kind === "desk-lamp" ? 12 : 14;
-  const handleDy = _mix(pose.functioning, 12, 0) - pose.attempt;
+  const objectHandleDx = input.object.kind === "desk-lamp" ? 12 : 14;
+  const objectHandleDy = _mix(pose.functioning, 12, 0) - pose.attempt;
   return [
     ..._createSegment(
       { x: oldX, y: oldY },
@@ -211,7 +211,7 @@ function _getPartsAndHandleObstacles(
       : []),
     ..._createSegment(
       { x: 560, y: 330 },
-      { x: 560 + handleDx, y: 330 + handleDy },
+      { x: 560 + objectHandleDx, y: 330 + objectHandleDy },
       metrics.heavyHalf,
       false,
     ),

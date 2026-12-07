@@ -71,48 +71,52 @@ test("generic data flow text rejects unverified rough box geometry", () => {
   });
 });
 
-test("every generic raw text glyph uses its reported source and anchored baseline", () => {
-  for (const preset of PRESETS) {
-    const input = stockContracts[preset].defaultInput;
-    const report = _report(preset, input);
-    const markup = _render(preset, input);
-    for (const [slotId, value] of Object.entries(report.layouts)) {
-      assert.equal(value.profile, "generic");
-      if (value.profile !== "generic") {
-        continue;
-      }
-      const expression = new RegExp(
-        `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>([\\s\\S]*?)<\\/text>`,
-      );
-      const match = markup.match(expression);
-      assert.ok(match, slotId);
-      const line = value.layout.lines[0];
-      const span = match[1].match(
-        /<tspan[^>]*x="([^"]+)"[^>]*y="([^"]+)"[^>]*font-family="([^"]+)"/,
-      );
-      assert.ok(span, slotId);
-      const offset =
-        value.slot.anchor === "middle"
-          ? line.run.advance / 2
-          : value.slot.anchor === "end"
-            ? line.run.advance
-            : 0;
-      assert.ok(
-        Math.abs(Number(span[1]) - (value.slot.x - offset)) < 1e-10,
-        slotId,
-      );
-      assert.equal(Number(span[2]), value.slot.y);
-      const presentation = getTextPresentationFromRun({
-        style: value.style,
-        run: line.run,
-      });
-      assert.ok(presentation.profile === "generic");
-      assert.equal(
-        span[3].replaceAll("&#x27;", "'"),
-        presentation.spans[0].fontFamily,
-      );
+function _assertPresetGlyphBaselines(preset: (typeof PRESETS)[number]) {
+  const input = stockContracts[preset].defaultInput;
+  const report = _report(preset, input);
+  const markup = _render(preset, input);
+  Object.entries(report.layouts).forEach(([slotId, value]) => {
+    assert.equal(value.profile, "generic");
+    if (value.profile !== "generic") {
+      return;
     }
-  }
+    const expression = new RegExp(
+      `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>([\\s\\S]*?)<\\/text>`,
+    );
+    const match = markup.match(expression);
+    assert.ok(match, slotId);
+    const line = value.layout.lines[0];
+    const span = match[1].match(
+      /<tspan[^>]*x="([^"]+)"[^>]*y="([^"]+)"[^>]*font-family="([^"]+)"/,
+    );
+    assert.ok(span, slotId);
+    const offset =
+      value.slot.anchor === "middle"
+        ? line.run.advance / 2
+        : value.slot.anchor === "end"
+          ? line.run.advance
+          : 0;
+    assert.ok(
+      Math.abs(Number(span[1]) - (value.slot.x - offset)) < 1e-10,
+      slotId,
+    );
+    assert.equal(Number(span[2]), value.slot.y);
+    const presentation = getTextPresentationFromRun({
+      style: value.style,
+      run: line.run,
+    });
+    assert.ok(presentation.profile === "generic");
+    assert.equal(
+      span[3].replaceAll("&#x27;", "'"),
+      presentation.spans[0].fontFamily,
+    );
+  });
+}
+
+test("every generic raw text glyph uses its reported source and anchored baseline", () => {
+  PRESETS.forEach((preset) => {
+    _assertPresetGlyphBaselines(preset);
+  });
 });
 
 test("stream footer reserves separate anchored regions for neighboring labels", () => {

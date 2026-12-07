@@ -13,81 +13,91 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
 const preset = "repeating-blocks-to-table";
 
-test("repeating blocks to table checked paint matches Node preflight across source, slide, and settled frames", () => {
+function _getBlocksPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = fixtures.theme(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+type BlocksPaint = ReturnType<typeof _getBlocksPaint>;
+
+function _assertSourcePaint(paint: BlocksPaint) {
+  const { input, source, motion } = paint;
+  const sourceMarkup = fixtures.render(preset, input, source, 36);
+  const sourceCellPose = getBlockCellGeometryFromFrame({
+    input,
+    frame: 36,
+    blockIndex: 0,
+    fieldIndex: 0,
+    motion,
+  });
+  const sourceFieldSlot = fixtures
+    .slots(preset, input, source)
+    .find(propEq("slotId", "cells.0.0.fieldLabel"));
+  assert.ok(sourceFieldSlot && sourceFieldSlot.policy !== "single-line");
+  const sourceFieldLayout = getStockTextLayoutFromSlot({
+    ...sourceFieldSlot,
+    x: sourceCellPose.x + 10,
+    y: sourceCellPose.y - 30,
+    width: sourceCellPose.width - 20,
+    availableBounds: undefined,
+  });
+  assert.equal(sourceFieldLayout.ok, true);
+  assertGeospatialSlotPaint(sourceFieldLayout.value, sourceMarkup);
+}
+
+function _assertFramePaint(paint: BlocksPaint, frame: number) {
+  const { input, source, motion, report } = paint;
+  const markup = fixtures.render(preset, input, source, frame);
+  assertGeospatialSlotPaint(report.layouts["copy.context"], markup);
+  assertGeospatialSlotPaint(report.layouts["copy.source"], markup);
+  assertGeospatialSlotPaint(report.layouts["copy.result"], markup);
+  assertGeospatialSlotPaint(report.layouts["fields.0.label"], markup);
+  assertGeospatialSlotPaint(report.layouts["blocks.0.sourceHeading"], markup);
+  assertGeospatialSlotPaint(report.layouts["blocks.0.sourceNumber"], markup);
+  const cellPose = getBlockCellGeometryFromFrame({
+    input,
+    frame,
+    blockIndex: 0,
+    fieldIndex: 0,
+    motion,
+  });
+  assertGeospatialSlotPaint(report.layouts["cells.0.0.fieldLabel"], markup, {
+    x: cellPose.x + 10,
+    y: cellPose.y - 30,
+  });
+  assertGeospatialSlotPaint(report.layouts["cells.0.0.value"], markup, {
+    x: cellPose.x + 10,
+    y: cellPose.y + 25,
+  });
+}
+
+function _assertSettledPaint(paint: BlocksPaint) {
+  const { input, source, report } = paint;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  assertGeospatialSlotPaint(
+    report.layouts["blocks.0.resultHeading"],
+    settledMarkup,
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["blocks.0.resultNumber"],
+    settledMarkup,
+  );
+}
+
+test("repeating blocks to table checked paint matches Node preflight across source, slide, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = fixtures.theme(font);
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const motion = makeVideoMotionFromTokens(theme.semantic.motion);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const sourceMarkup = fixtures.render(preset, input, source, 36);
-    const sourceCellPose = getBlockCellGeometryFromFrame({
-      input,
-      frame: 36,
-      blockIndex: 0,
-      fieldIndex: 0,
-      motion,
-    });
-    const sourceFieldSlot = fixtures
-      .slots(preset, input, source)
-      .find(propEq("slotId", "cells.0.0.fieldLabel"));
-    assert.ok(sourceFieldSlot && sourceFieldSlot.policy !== "single-line");
-    const sourceFieldLayout = getStockTextLayoutFromSlot({
-      ...sourceFieldSlot,
-      x: sourceCellPose.x + 10,
-      y: sourceCellPose.y - 30,
-      width: sourceCellPose.width - 20,
-      availableBounds: undefined,
-    });
-    assert.equal(sourceFieldLayout.ok, true);
-    assertGeospatialSlotPaint(sourceFieldLayout.value, sourceMarkup);
-
+    const paint = _getBlocksPaint(font);
+    _assertSourcePaint(paint);
     [80, 150].forEach((frame) => {
-      const markup = fixtures.render(preset, input, source, frame);
-      assertGeospatialSlotPaint(report.layouts["copy.context"], markup);
-      assertGeospatialSlotPaint(report.layouts["copy.source"], markup);
-      assertGeospatialSlotPaint(report.layouts["copy.result"], markup);
-      assertGeospatialSlotPaint(report.layouts["fields.0.label"], markup);
-      assertGeospatialSlotPaint(
-        report.layouts["blocks.0.sourceHeading"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        report.layouts["blocks.0.sourceNumber"],
-        markup,
-      );
-      const cellPose = getBlockCellGeometryFromFrame({
-        input,
-        frame,
-        blockIndex: 0,
-        fieldIndex: 0,
-        motion,
-      });
-      assertGeospatialSlotPaint(
-        report.layouts["cells.0.0.fieldLabel"],
-        markup,
-        {
-          x: cellPose.x + 10,
-          y: cellPose.y - 30,
-        },
-      );
-      assertGeospatialSlotPaint(report.layouts["cells.0.0.value"], markup, {
-        x: cellPose.x + 10,
-        y: cellPose.y + 25,
-      });
+      _assertFramePaint(paint, frame);
     });
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    assertGeospatialSlotPaint(
-      report.layouts["blocks.0.resultHeading"],
-      settledMarkup,
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["blocks.0.resultNumber"],
-      settledMarkup,
-    );
+    _assertSettledPaint(paint);
   });
 });
 

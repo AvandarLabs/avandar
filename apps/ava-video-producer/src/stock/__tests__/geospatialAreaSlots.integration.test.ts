@@ -58,49 +58,55 @@ function _render(input: Input, source = getChartSource(), frame = 150) {
     }),
   );
 }
-test("area complete fixture inventories agree with preflight and checked SVG", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
-      const source = getChartSource(font);
-      const slots = _slots(fixture.input, source);
-      assert.deepEqual(slots.map(prop("slotId")), _ids(fixture.input));
-      const report = getTextFitReportFromContent({
-        item: contract.id,
-        revision: 0,
-        slots,
-      });
-      if (
-        fixture.id === "minimum" &&
-        (font === "inter" || font === "jetbrainsMono")
-      ) {
-        assert.equal(report.ok, false);
-        assert.deepEqual(
-          report.issues.map((issue) => {
-            return [issue.slotId, issue.reason];
-          }),
-          [["sites.0.number", "height-overflow"]],
-        );
-        assert.throws(() => {
-          return _render(fixture.input, source);
-        }, /sites\.0\.number/);
-        continue;
-      }
-      assert.equal(
-        report.ok,
-        true,
-        `${font}/${fixture.id}:${JSON.stringify(report.issues)}`,
-      );
-      const markup = _render(fixture.input, source);
-      assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      if (font === "arial") {
-        assert.doesNotMatch(markup, /data-text-slot=/);
-      } else {
-        Object.values(report.layouts).forEach((layout) => {
-          assertGeospatialSlotPaint(layout, markup);
-        });
-      }
-    }
+type AreaFixture = (typeof contract.fixtures)[number];
+
+function _assertAreaFixturePaint(font: string, fixture: AreaFixture) {
+  const source = getChartSource(font);
+  const slots = _slots(fixture.input, source);
+  assert.deepEqual(slots.map(prop("slotId")), _ids(fixture.input));
+  const report = getTextFitReportFromContent({
+    item: contract.id,
+    revision: 0,
+    slots,
+  });
+  if (
+    fixture.id === "minimum" &&
+    (font === "inter" || font === "jetbrainsMono")
+  ) {
+    assert.equal(report.ok, false);
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return [issue.slotId, issue.reason];
+      }),
+      [["sites.0.number", "height-overflow"]],
+    );
+    assert.throws(() => {
+      return _render(fixture.input, source);
+    }, /sites\.0\.number/);
+    return;
   }
+  assert.equal(
+    report.ok,
+    true,
+    `${font}/${fixture.id}:${JSON.stringify(report.issues)}`,
+  );
+  const markup = _render(fixture.input, source);
+  assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
+  if (font === "arial") {
+    assert.doesNotMatch(markup, /data-text-slot=/);
+  } else {
+    Object.values(report.layouts).forEach((layout) => {
+      assertGeospatialSlotPaint(layout, markup);
+    });
+  }
+}
+
+test("area complete fixture inventories agree with preflight and checked SVG", () => {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
+      _assertAreaFixturePaint(font, fixture);
+    });
+  });
 });
 test("area checked structural capability preserves exact semantic failures", () => {
   const capability = stockContracts["proportional-symbol-area"].textLayout;

@@ -340,14 +340,8 @@ test("batch release preserves Classic admission with rough geometry and large ed
   });
 });
 
-type EasingIssue = {
-  slotId: string;
-  reason: string;
-  field?: string;
-};
-
 function _assertUnsupportedEasingIssue(
-  issues: ReadonlyArray<Readonly<EasingIssue>>,
+  issues: ReturnType<typeof fixtures.report>["issues"],
   slotId: string,
   field: string,
 ): void {

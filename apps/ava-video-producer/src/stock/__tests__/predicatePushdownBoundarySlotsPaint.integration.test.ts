@@ -13,76 +13,95 @@ import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCac
 
 const preset = "predicate-pushdown-boundary";
 
-test("predicate pushdown boundary checked paint matches Node preflight across predicate travel, transfer travel, and settled frames", () => {
+function _getPredicatePaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+type PredicatePaint = ReturnType<typeof _getPredicatePaint>;
+
+function _assertPredicateFramePaint(paint: PredicatePaint) {
+  const { input, source, motion, report } = paint;
+  const predicateFrame = 24;
+  const predicateMarkup = fixtures.render(
+    preset,
+    input,
+    source,
+    predicateFrame,
+  );
+  const predicateX = Motion.mix({
+    t: Motion.ramp({
+      frame: predicateFrame,
+      at: 13,
+      dur: motion.scale(37),
+      easing: motion.travel.easing,
+    }),
+    from: 300,
+    to: 64,
+  });
+  assertGeospatialSlotPaint(
+    report.layouts["predicate.label"],
+    predicateMarkup,
+    {
+      x: predicateX,
+      y: 109,
+    },
+  );
+  assertGeospatialSlotPaint(report.layouts["predicate.unit"], predicateMarkup, {
+    x: predicateX + 174,
+    y: 139,
+  });
+}
+
+function _assertTransferFramePaint(paint: PredicatePaint) {
+  const { input, source, motion, report } = paint;
+  const transferFrame = 110;
+  const transferMarkup = fixtures.render(preset, input, source, transferFrame);
+  const travelX = Motion.mix({
+    t: Motion.ramp({
+      frame: transferFrame,
+      at: 96,
+      dur: motion.scale(28),
+      easing: motion.travel.easing,
+    }),
+    from: 64,
+    to: 580,
+  });
+  assertGeospatialSlotPaint(
+    report.layouts["transferRows.0.id"],
+    transferMarkup,
+    {
+      x: travelX,
+      y: 246 + 1 * 32 - 5,
+    },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["transferRows.0.value"],
+    transferMarkup,
+    { x: travelX, y: 246 + 1 * 32 + 10 },
+  );
+}
+
+function _assertSettledPaint(paint: PredicatePaint) {
+  const { input, source, report } = paint;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  Object.keys(report.layouts).forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("predicate pushdown boundary checked paint matches Node preflight across predicate travel, transfer travel, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const predicateFrame = 24;
-    const predicateMarkup = fixtures.render(
-      preset,
-      input,
-      source,
-      predicateFrame,
-    );
-    const predicateX = Motion.mix({
-      t: Motion.ramp({
-        frame: predicateFrame,
-        at: 13,
-        dur: motion.scale(37),
-        easing: motion.travel.easing,
-      }),
-      from: 300,
-      to: 64,
-    });
-    assertGeospatialSlotPaint(
-      report.layouts["predicate.label"],
-      predicateMarkup,
-      { x: predicateX, y: 109 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["predicate.unit"],
-      predicateMarkup,
-      { x: predicateX + 174, y: 139 },
-    );
-
-    const transferFrame = 110;
-    const transferMarkup = fixtures.render(
-      preset,
-      input,
-      source,
-      transferFrame,
-    );
-    const travelX = Motion.mix({
-      t: Motion.ramp({
-        frame: transferFrame,
-        at: 96,
-        dur: motion.scale(28),
-        easing: motion.travel.easing,
-      }),
-      from: 64,
-      to: 580,
-    });
-    assertGeospatialSlotPaint(
-      report.layouts["transferRows.0.id"],
-      transferMarkup,
-      { x: travelX, y: 246 + 1 * 32 - 5 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["transferRows.0.value"],
-      transferMarkup,
-      { x: travelX, y: 246 + 1 * 32 + 10 },
-    );
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    Object.keys(report.layouts).forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    const paint = _getPredicatePaint(font);
+    _assertPredicateFramePaint(paint);
+    _assertTransferFramePaint(paint);
+    _assertSettledPaint(paint);
   });
 });
 

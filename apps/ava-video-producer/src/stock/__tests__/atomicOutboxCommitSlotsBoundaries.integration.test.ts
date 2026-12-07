@@ -82,11 +82,15 @@ test("atomic outbox commit enforces latch handle, latch bar, and proposal progre
     },
   };
   const thickHandle = _patchSemantic({ stroke: { emphasis: 12, scale: 3 } });
-  const handleReport = fixtures.report(preset, wideRecordInput, thickHandle);
-  assert.equal(handleReport.ok, false);
+  const thickHandleReport = fixtures.report(
+    preset,
+    wideRecordInput,
+    thickHandle,
+  );
+  assert.equal(thickHandleReport.ok, false);
   assert.ok(
-    _hasIssue(handleReport, "change.recordLabel", "height-overflow"),
-    JSON.stringify(handleReport.issues),
+    _hasIssue(thickHandleReport, "change.recordLabel", "height-overflow"),
+    JSON.stringify(thickHandleReport.issues),
   );
 
   const descenderRecordInput = {

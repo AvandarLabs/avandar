@@ -45,66 +45,74 @@ test("report page bind declares header, section copy, conditional page numbers, 
   assert.ok(changedIds.includes("sections.2.pageNumber"));
 });
 
+type ReportPageFixture =
+  (typeof stockContracts)[typeof preset]["fixtures"][number];
+
+function _assertClassicFixturePaint(fixture: ReportPageFixture) {
+  const classicSource = fixtures.theme("arial");
+  const classicReport = fixtures.report(preset, fixture.input, classicSource);
+  assert.equal(
+    classicReport.ok,
+    true,
+    `${fixture.id}/arial:${JSON.stringify(classicReport.issues)}`,
+  );
+  [0, 12, 38, 60, 104, 120, 150, 179].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, fixture.input, classicSource, frame);
+    });
+  });
+}
+
+function _assertCuratedFontPaint(fixture: ReportPageFixture, font: string) {
+  const source = fixtures.theme(font);
+  const report = fixtures.report(preset, fixture.input, source);
+  assert.equal(
+    report.ok,
+    false,
+    `${fixture.id}/${font}: formatLabel escapes growing ReportHeaderPaper`,
+  );
+  assert.ok(
+    report.issues.some((issue) => {
+      return issue.slotId === "formatLabel" && issue.reason === "word-overflow";
+    }),
+    `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+  );
+  if (fixture.input.showPageNumbers) {
+    assert.ok(
+      report.issues.some((issue) => {
+        return issue.slotId.endsWith(".pageNumber");
+      }),
+      `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+    );
+  }
+  assert.throws(() => {
+    return fixtures.render(preset, fixture.input, source, 150);
+  });
+
+  if (fixture.id === "dense") {
+    return;
+  }
+  const fittingControl = {
+    ...fixture.input,
+    formatLabel: " ",
+    showPageNumbers: false,
+  };
+  const cleanReport = fixtures.report(preset, fittingControl, source);
+  assert.equal(
+    cleanReport.ok,
+    true,
+    `${fixture.id}/${font}/control:${JSON.stringify(cleanReport.issues)}`,
+  );
+  assert.ok(
+    fixtures.render(preset, fittingControl, source, 150).includes("<text"),
+  );
+}
+
 test("report page bind classifies all shipped fixtures honestly across Classic and curated faces", () => {
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classicSource = fixtures.theme("arial");
-    const classicReport = fixtures.report(preset, fixture.input, classicSource);
-    assert.equal(
-      classicReport.ok,
-      true,
-      `${fixture.id}/arial:${JSON.stringify(classicReport.issues)}`,
-    );
-    [0, 12, 38, 60, 104, 120, 150, 179].forEach((frame) => {
-      assert.doesNotThrow(() => {
-        return fixtures.render(preset, fixture.input, classicSource, frame);
-      });
-    });
-
+    _assertClassicFixturePaint(fixture);
     (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-      const source = fixtures.theme(font);
-      const report = fixtures.report(preset, fixture.input, source);
-      assert.equal(
-        report.ok,
-        false,
-        `${fixture.id}/${font}: formatLabel escapes growing ReportHeaderPaper`,
-      );
-      assert.ok(
-        report.issues.some((issue) => {
-          return (
-            issue.slotId === "formatLabel" && issue.reason === "word-overflow"
-          );
-        }),
-        `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-      );
-      if (fixture.input.showPageNumbers) {
-        assert.ok(
-          report.issues.some((issue) => {
-            return issue.slotId.endsWith(".pageNumber");
-          }),
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-      }
-      assert.throws(() => {
-        return fixtures.render(preset, fixture.input, source, 150);
-      });
-
-      if (fixture.id === "dense") {
-        return;
-      }
-      const fittingControl = {
-        ...fixture.input,
-        formatLabel: " ",
-        showPageNumbers: false,
-      };
-      const cleanReport = fixtures.report(preset, fittingControl, source);
-      assert.equal(
-        cleanReport.ok,
-        true,
-        `${fixture.id}/${font}/control:${JSON.stringify(cleanReport.issues)}`,
-      );
-      assert.ok(
-        fixtures.render(preset, fittingControl, source, 150).includes("<text"),
-      );
+      _assertCuratedFontPaint(fixture, font);
     });
   });
 });

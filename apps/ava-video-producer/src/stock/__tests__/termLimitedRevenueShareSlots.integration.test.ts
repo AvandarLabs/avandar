@@ -46,69 +46,82 @@ test("term limited revenue share declares header, period, optional amount, term,
   assert.equal(changedIds.length, 12);
 });
 
+type TermFixture = (typeof stockContracts)[typeof preset]["fixtures"][number];
+
+function _assertClassicFixturePaint(fixture: TermFixture) {
+  const classicSource = fixtures.theme("arial");
+  const classicReport = fixtures.report(preset, fixture.input, classicSource);
+  assert.equal(
+    classicReport.ok,
+    true,
+    `${fixture.id}/arial:${JSON.stringify(classicReport.issues)}`,
+  );
+  [0, 12, 66, 80, 96, 150, 179].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, fixture.input, classicSource, frame);
+    });
+  });
+}
+
+function _assertStackedControlPaint(fixture: TermFixture, font: string) {
+  const source = fixtures.theme(font);
+  if (fixture.id === "dense") {
+    return;
+  }
+  const stackedControl = {
+    ...fixture.input,
+    arrangementLayout: "stacked" as const,
+  };
+  const cleanReport = fixtures.report(preset, stackedControl, source);
+  assert.equal(
+    cleanReport.ok,
+    true,
+    `${fixture.id}/${font}/stacked:${JSON.stringify(cleanReport.issues)}`,
+  );
+  assert.ok(
+    fixtures.render(preset, stackedControl, source, 150).includes("<text"),
+  );
+}
+
+function _assertCuratedFontPaint(fixture: TermFixture, font: string) {
+  const source = fixtures.theme(font);
+  const report = fixtures.report(preset, fixture.input, source);
+  if (fixture.input.arrangementLayout === "stacked") {
+    assert.equal(
+      report.ok,
+      true,
+      `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+    );
+    assert.ok(
+      fixtures.render(preset, fixture.input, source, 150).includes("<text"),
+    );
+    return;
+  }
+  assert.equal(
+    report.ok,
+    false,
+    `${fixture.id}/${font}: side-by-side termBoundaryLabel collides with TermTurn arc`,
+  );
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "arrangement.termBoundaryLabel" &&
+        issue.reason === "word-overflow"
+      );
+    }),
+    `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, fixture.input, source, 150);
+  });
+  _assertStackedControlPaint(fixture, font);
+}
+
 test("term limited revenue share classifies all shipped fixtures honestly across Classic and curated faces", () => {
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classicSource = fixtures.theme("arial");
-    const classicReport = fixtures.report(preset, fixture.input, classicSource);
-    assert.equal(
-      classicReport.ok,
-      true,
-      `${fixture.id}/arial:${JSON.stringify(classicReport.issues)}`,
-    );
-    [0, 12, 66, 80, 96, 150, 179].forEach((frame) => {
-      assert.doesNotThrow(() => {
-        return fixtures.render(preset, fixture.input, classicSource, frame);
-      });
-    });
-
+    _assertClassicFixturePaint(fixture);
     (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-      const source = fixtures.theme(font);
-      const report = fixtures.report(preset, fixture.input, source);
-      if (fixture.input.arrangementLayout === "stacked") {
-        assert.equal(
-          report.ok,
-          true,
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        assert.ok(
-          fixtures.render(preset, fixture.input, source, 150).includes("<text"),
-        );
-        return;
-      }
-      assert.equal(
-        report.ok,
-        false,
-        `${fixture.id}/${font}: side-by-side termBoundaryLabel collides with TermTurn arc`,
-      );
-      assert.ok(
-        report.issues.some((issue) => {
-          return (
-            issue.slotId === "arrangement.termBoundaryLabel" &&
-            issue.reason === "word-overflow"
-          );
-        }),
-        `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-      );
-      assert.throws(() => {
-        return fixtures.render(preset, fixture.input, source, 150);
-      });
-
-      const stackedControl = {
-        ...fixture.input,
-        arrangementLayout: "stacked" as const,
-      };
-      if (fixture.id === "dense") {
-        return;
-      }
-      const cleanReport = fixtures.report(preset, stackedControl, source);
-      assert.equal(
-        cleanReport.ok,
-        true,
-        `${fixture.id}/${font}/stacked:${JSON.stringify(cleanReport.issues)}`,
-      );
-      assert.ok(
-        fixtures.render(preset, stackedControl, source, 150).includes("<text"),
-      );
+      _assertCuratedFontPaint(fixture, font);
     });
   });
 });

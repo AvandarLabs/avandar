@@ -184,7 +184,7 @@ function _getDynamicPoseObstacles(
   pose: Readonly<StormwaterFramePose>,
   metrics: Readonly<StormwaterThemeMetrics>,
 ): StormwaterObstacle[] {
-  const handleMotions: readonly StormwaterMotionKind[] =
+  const revealingHandleMotions: readonly StormwaterMotionKind[] =
     Math.abs(pose.handleProgress) > 1e-9 ? ["reveal"] : [];
   const shoulder = { x: 278, y: 186 };
   const elbow = { x: 302, y: 190 };
@@ -196,7 +196,7 @@ function _getDynamicPoseObstacles(
       end: hand,
       halfStroke: metrics.emphasisHalf,
       kind: "shape",
-      motions: handleMotions,
+      motions: revealingHandleMotions,
     }),
     ...createStormwaterMiterJoinObstacle({
       vertex: elbow,
@@ -204,9 +204,9 @@ function _getDynamicPoseObstacles(
       outgoingDirection: { x: hand.x - elbow.x, y: hand.y - elbow.y },
       halfStroke: metrics.emphasisHalf,
       kind: "shape",
-      motions: handleMotions,
+      motions: revealingHandleMotions,
     }),
-    ..._getHandleObstacles(pose.handleY, handleMotions, metrics),
+    ..._getHandleObstacles(pose.handleY, revealingHandleMotions, metrics),
     ...getStormwaterFlowObstacleBoxes({
       overflowSide: input.overflowSide,
       volumes,

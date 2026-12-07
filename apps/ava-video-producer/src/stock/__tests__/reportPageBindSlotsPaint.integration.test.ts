@@ -205,8 +205,39 @@ test("report page bind retains Classic unbounded page numbers while rejecting ge
   });
 });
 
-test("report page bind paints checked generic page numbers with accessible label across primary faces", () => {
+function _getFittingPageNumber(
+  font: string,
+  semantic: Record<string, unknown>,
+) {
   const defaultInput = stockContracts[preset].defaultInput;
+  const source = _patchSemantic(semantic, font);
+  const theme = makeResolvedVideoThemeFromSource(source);
+  const settled = getReportPagePoseFromTheme(defaultInput, theme, 0, 179);
+  const metrics = getReportThemeMetrics(theme);
+  const declared = fixtures
+    .slots(preset, defaultInput, source)
+    .find((candidate): candidate is SingleLineTextSlot => {
+      return (
+        candidate.slotId === "sections.0.pageNumber" &&
+        candidate.policy === "single-line"
+      );
+    });
+  assert.ok(declared, `${font}: expected sections.0.pageNumber slot`);
+  const availableBounds = createReportBounds({
+    left: settled.x - 16 + REPORT_UNIT_HALF_STROKE,
+    top: settled.y - 8 + REPORT_UNIT_HALF_STROKE,
+    right: settled.x - metrics.barHalf,
+    bottom: settled.y - 8 + 136 - REPORT_UNIT_HALF_STROKE,
+  });
+  const fittingSlot: SingleLineTextSlot = {
+    ...declared,
+    width: availableBounds.width,
+    availableBounds,
+  };
+  return { source, fittingSlot };
+}
+
+test("report page bind paints checked generic page numbers with accessible label across primary faces", () => {
   fixtures.validateDocument({
     atomic: { strokeWidth: { narrow: 0.2 }, size: { pageNumber: 11 } },
     semantic: {
@@ -221,30 +252,7 @@ test("report page bind paints checked generic page numbers with accessible label
     text: { graphic: { data: { size: 11 } } },
   };
   PRIMARY_FONTS.forEach((font) => {
-    const source = _patchSemantic(semantic, font);
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const settled = getReportPagePoseFromTheme(defaultInput, theme, 0, 179);
-    const metrics = getReportThemeMetrics(theme);
-    const declared = fixtures
-      .slots(preset, defaultInput, source)
-      .find((candidate): candidate is SingleLineTextSlot => {
-        return (
-          candidate.slotId === "sections.0.pageNumber" &&
-          candidate.policy === "single-line"
-        );
-      });
-    assert.ok(declared, `${font}: expected sections.0.pageNumber slot`);
-    const availableBounds = createReportBounds({
-      left: settled.x - 16 + REPORT_UNIT_HALF_STROKE,
-      top: settled.y - 8 + REPORT_UNIT_HALF_STROKE,
-      right: settled.x - metrics.barHalf,
-      bottom: settled.y - 8 + 136 - REPORT_UNIT_HALF_STROKE,
-    });
-    const fittingSlot: SingleLineTextSlot = {
-      ...declared,
-      width: availableBounds.width,
-      availableBounds,
-    };
+    const { source, fittingSlot } = _getFittingPageNumber(font, semantic);
     const measured = getStockTextLayoutFromSlot(fittingSlot);
     assert.equal(
       measured.ok,

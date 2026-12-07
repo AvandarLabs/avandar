@@ -265,45 +265,57 @@ test("traversal details retain transformed groups, tracking, tabular figures and
   assert.match(_render("node-traversal", input, source), /aria-label="éß10→✓"/);
 });
 
+function _getNodeTraversalInvalidCollections() {
+  const input = stockContracts["node-traversal"].defaultInput;
+  return [
+    { ...input, nodes: [] },
+    {
+      ...input,
+      nodes: Array.from({ length: 8 }, () => {
+        return input.nodes[0];
+      }),
+    },
+    { ...input, edges: [[0, 0]] },
+    { ...input, edges: [[0, 6]] },
+    { ...input, route: [6, 0] },
+  ];
+}
+
+function _getRadialNetworkInvalidCollections() {
+  const input = stockContracts["radial-network"].defaultInput;
+  return [
+    { ...input, spokes: [] },
+    {
+      ...input,
+      spokes: Array.from({ length: 9 }, () => {
+        return "Node";
+      }),
+    },
+  ];
+}
+
+function _getOrbitalSystemInvalidCollections() {
+  const input = stockContracts["orbital-system"].defaultInput;
+  return [
+    { ...input, bodies: [] },
+    {
+      ...input,
+      bodies: Array.from({ length: 4 }, () => {
+        return input.bodies[0];
+      }),
+    },
+  ];
+}
+
 function _getInvalidCollections(preset: (typeof PRESETS)[number]): unknown[] {
   if (preset === "node-traversal") {
-    const input = stockContracts[preset].defaultInput;
-    return [
-      { ...input, nodes: [] },
-      {
-        ...input,
-        nodes: Array.from({ length: 8 }, () => {
-          return input.nodes[0];
-        }),
-      },
-      { ...input, edges: [[0, 0]] },
-      { ...input, edges: [[0, 6]] },
-      { ...input, route: [6, 0] },
-    ];
+    return _getNodeTraversalInvalidCollections();
   }
   if (preset === "radial-network") {
-    const input = stockContracts[preset].defaultInput;
-    return [
-      { ...input, spokes: [] },
-      {
-        ...input,
-        spokes: Array.from({ length: 9 }, () => {
-          return "Node";
-        }),
-      },
-    ];
+    return _getRadialNetworkInvalidCollections();
   }
   if (preset === "orbital-system") {
-    const input = stockContracts[preset].defaultInput;
-    return [
-      { ...input, bodies: [] },
-      {
-        ...input,
-        bodies: Array.from({ length: 4 }, () => {
-          return input.bodies[0];
-        }),
-      },
-    ];
+    return _getOrbitalSystemInvalidCollections();
   }
   return [0, 65, 1.5].map((particleCount) => {
     return {

@@ -14,62 +14,83 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
 const preset = "release-repair-obligations";
 
-test("release repair obligations checked paint matches Node preflight across setup, unfold, travel, and delivered frames", () => {
+function _getReleasePaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+type ReleasePaint = ReturnType<typeof _getReleasePaint>;
+
+function _assertIssueRowsPaint(
+  report: ReleasePaint["report"],
+  markup: string,
+  artifactX: number,
+) {
+  [0, 1].forEach((index) => {
+    const rowY = 212 + index * 48;
+    assertGeospatialSlotPaint(
+      report.layouts[`artifact.issues.${index}.ordinal`],
+      markup,
+      { x: artifactX + 5, y: rowY + 4 },
+    );
+    assertGeospatialSlotPaint(
+      report.layouts[`artifact.issues.${index}.label`],
+      markup,
+      { x: artifactX + 32, y: rowY },
+    );
+  });
+}
+
+function _assertReleaseFramePaint(paint: ReleasePaint, frame: number) {
+  const { input, source, motion, report } = paint;
+  const artifactX = Motion.mix({
+    t: motion.ramp(frame, 91, motion.scale(39), motion.travel.easing),
+    from: 60,
+    to: 580,
+  });
+  const markup = fixtures.render(preset, input, source, frame);
+  [
+    "recipientLabel",
+    "labels.resolved",
+    "labels.open",
+    "labels.ready",
+    "labels.register",
+    "labels.example",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], markup);
+  });
+  assertGeospatialSlotPaint(report.layouts["artifact.label"], markup, {
+    x: artifactX + 20,
+    y: 116,
+  });
+  assertGeospatialSlotPaint(report.layouts["labels.limitations"], markup, {
+    x: artifactX + 20,
+    y: 164,
+  });
+  _assertIssueRowsPaint(report, markup, artifactX);
+  if (frame > 41) {
+    [
+      "register.1.ordinal",
+      "register.1.label",
+      "register.1.owner",
+      "register.1.dueLabel",
+    ].forEach((slotId) => {
+      assertGeospatialSlotPaint(report.layouts[slotId], markup);
+    });
+  }
+}
+
+test("release repair obligations checked paint matches Node preflight across setup, unfold, travel, and delivered frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const motion = makeVideoMotionFromTokens(theme.semantic.motion);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+    const paint = _getReleasePaint(font);
     [24, 72, 110, 150].forEach((frame) => {
-      const artifactX = Motion.mix({
-        t: motion.ramp(frame, 91, motion.scale(39), motion.travel.easing),
-        from: 60,
-        to: 580,
-      });
-      const markup = fixtures.render(preset, input, source, frame);
-      [
-        "recipientLabel",
-        "labels.resolved",
-        "labels.open",
-        "labels.ready",
-        "labels.register",
-        "labels.example",
-      ].forEach((slotId) => {
-        assertGeospatialSlotPaint(report.layouts[slotId], markup);
-      });
-      assertGeospatialSlotPaint(report.layouts["artifact.label"], markup, {
-        x: artifactX + 20,
-        y: 116,
-      });
-      assertGeospatialSlotPaint(report.layouts["labels.limitations"], markup, {
-        x: artifactX + 20,
-        y: 164,
-      });
-      [0, 1].forEach((index) => {
-        const rowY = 212 + index * 48;
-        assertGeospatialSlotPaint(
-          report.layouts[`artifact.issues.${index}.ordinal`],
-          markup,
-          { x: artifactX + 5, y: rowY + 4 },
-        );
-        assertGeospatialSlotPaint(
-          report.layouts[`artifact.issues.${index}.label`],
-          markup,
-          { x: artifactX + 32, y: rowY },
-        );
-      });
-      if (frame > 41) {
-        [
-          "register.1.ordinal",
-          "register.1.label",
-          "register.1.owner",
-          "register.1.dueLabel",
-        ].forEach((slotId) => {
-          assertGeospatialSlotPaint(report.layouts[slotId], markup);
-        });
-      }
+      _assertReleaseFramePaint(paint, frame);
     });
   });
 });

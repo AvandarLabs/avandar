@@ -48,10 +48,10 @@ function _getUpperCaptionBottomY(
   const lines = getStockSlotLineBounds(slot);
   const enclosureLeft = ENCLOSURE_X - BOX_HALF_STROKE;
   const enclosureRight = ENCLOSURE_X + ENCLOSURE_WIDTH + BOX_HALF_STROKE;
-  const handleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
-  const handleRight = LATCH_HANDLE_RIGHT_X + emphasisHalf;
+  const latchHandleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
+  const latchHandleRight = LATCH_HANDLE_RIGHT_X + emphasisHalf;
   const hitsHandle = lines.some((line) => {
-    return line.xMax > handleLeft && line.xMin < handleRight;
+    return line.xMax > latchHandleLeft && line.xMin < latchHandleRight;
   });
   const hitsLatch = lines.some((line) => {
     return line.xMax > LATCH_LEFT_X && line.xMin < LATCH_RIGHT_X;
@@ -122,10 +122,10 @@ function _getColumnHeaderTopY(
   const heavyHalf = getOutboxStrokeHalf(theme, "heavy");
   const emphasisHalf = getOutboxStrokeHalf(theme, "emphasis");
   const lines = getStockSlotLineBounds(slot);
-  const handleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
-  const handleRight = LATCH_HANDLE_RIGHT_X + emphasisHalf;
+  const latchHandleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
+  const latchHandleRight = LATCH_HANDLE_RIGHT_X + emphasisHalf;
   const hitsHandle = lines.some((line) => {
-    return line.xMax > handleLeft && line.xMin < handleRight;
+    return line.xMax > latchHandleLeft && line.xMin < latchHandleRight;
   });
   return Math.max(
     ENCLOSURE_Y + BOX_HALF_STROKE,

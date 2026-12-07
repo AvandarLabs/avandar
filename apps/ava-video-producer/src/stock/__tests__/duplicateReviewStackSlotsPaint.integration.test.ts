@@ -15,68 +15,80 @@ import { ReviewSpineSubscriptionFixtures as fixtures } from "./ReviewSpineSubscr
 
 const preset = "duplicate-review-stack";
 
+function _assertStackViewPaint(font: string) {
+  const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  const settled = fixtures.render(preset, input, source, 150);
+  Object.keys(report.layouts).forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settled);
+  });
+}
+
+function _getPairPaint(font: string) {
+  const input = stockContracts[preset].fixtures[3].input;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(
+    report.ok,
+    true,
+    `${font}/pair:${JSON.stringify(report.issues)}`,
+  );
+  return { input, source, motion, report };
+}
+
+function _assertPairMidPaint(font: string) {
+  const { input, source, motion, report } = _getPairPaint(font);
+  const pairMid = fixtures.render(preset, input, source, 85);
+  const midGroup = getDuplicateGroupLayoutFromGroupAndFrame({
+    frame: 85,
+    input,
+    group: input.groups[0],
+    groupIndex: 0,
+    motion,
+  });
+  const midCard = getDuplicateCardLayoutFromGroupAndFrame({
+    frame: 85,
+    input,
+    group: input.groups[0],
+    groupIndex: 0,
+    record: input.groups[0].records[1],
+    index: 1,
+    motion,
+  });
+  assertGeospatialSlotPaint(report.layouts["groups.0.label"], pairMid, {
+    x: midGroup.x,
+    y: midGroup.y - 50,
+  });
+  assertGeospatialSlotPaint(
+    report.layouts["groups.0.records.1.label"],
+    pairMid,
+    { x: midCard.x + 4, y: midCard.y + 18 },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["groups.0.records.1.comparisonValue"],
+    pairMid,
+    { x: midCard.x + 3, y: midCard.y + 76 },
+  );
+}
+
+function _assertPairSettledPaint(font: string) {
+  const { input, source, report } = _getPairPaint(font);
+  const pairSettled = fixtures.render(preset, input, source, 150);
+  Object.keys(report.layouts).forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], pairSettled);
+  });
+}
+
 test("duplicate review stack checked paint matches Node preflight across initial, folding, and settled frames in stack and pair views", () => {
-  const stackInput = stockContracts[preset].defaultInput;
-  const pairInput = stockContracts[preset].fixtures[3].input;
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-
-    const stackReport = fixtures.report(preset, stackInput, source);
-    assert.equal(
-      stackReport.ok,
-      true,
-      `${font}:${JSON.stringify(stackReport.issues)}`,
-    );
-    const stackSettled = fixtures.render(preset, stackInput, source, 150);
-    Object.keys(stackReport.layouts).forEach((slotId) => {
-      assertGeospatialSlotPaint(stackReport.layouts[slotId], stackSettled);
-    });
-
-    const pairReport = fixtures.report(preset, pairInput, source);
-    assert.equal(
-      pairReport.ok,
-      true,
-      `${font}/pair:${JSON.stringify(pairReport.issues)}`,
-    );
-    const pairMid = fixtures.render(preset, pairInput, source, 85);
-    const midGroup = getDuplicateGroupLayoutFromGroupAndFrame({
-      frame: 85,
-      input: pairInput,
-      group: pairInput.groups[0],
-      groupIndex: 0,
-      motion,
-    });
-    const midCard = getDuplicateCardLayoutFromGroupAndFrame({
-      frame: 85,
-      input: pairInput,
-      group: pairInput.groups[0],
-      groupIndex: 0,
-      record: pairInput.groups[0].records[1],
-      index: 1,
-      motion,
-    });
-    assertGeospatialSlotPaint(pairReport.layouts["groups.0.label"], pairMid, {
-      x: midGroup.x,
-      y: midGroup.y - 50,
-    });
-    assertGeospatialSlotPaint(
-      pairReport.layouts["groups.0.records.1.label"],
-      pairMid,
-      { x: midCard.x + 4, y: midCard.y + 18 },
-    );
-    assertGeospatialSlotPaint(
-      pairReport.layouts["groups.0.records.1.comparisonValue"],
-      pairMid,
-      { x: midCard.x + 3, y: midCard.y + 76 },
-    );
-
-    const pairSettled = fixtures.render(preset, pairInput, source, 150);
-    Object.keys(pairReport.layouts).forEach((slotId) => {
-      assertGeospatialSlotPaint(pairReport.layouts[slotId], pairSettled);
-    });
+    _assertStackViewPaint(font);
+    _assertPairMidPaint(font);
+    _assertPairSettledPaint(font);
   });
 });
 

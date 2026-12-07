@@ -11,68 +11,87 @@ import { LockRefreshConflictFixtures as fixtures } from "./LockRefreshConflictFi
 
 const preset = "ordered-lock-acquisition";
 
-test("ordered lock acquisition checked paint matches Node preflight across before, lifted, and settled frames", () => {
+function _getOrderedPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, report };
+}
+
+type OrderedPaint = ReturnType<typeof _getOrderedPaint>;
+
+function _assertBeforePaint(paint: OrderedPaint) {
+  const { input, source, report } = paint;
+  const beforeMarkup = fixtures.render(preset, input, source, 36);
+  [
+    "copy.before",
+    "copy.context",
+    "resources.0.label",
+    "resources.0.id",
+    "resources.1.label",
+    "resources.1.id",
+    "operations.0.label",
+    "operations.0.originalOrder.0",
+    "operations.0.originalOrder.1",
+    "operations.0.requests.0.label",
+    "operations.0.requests.0.id",
+    "operations.0.requests.1.label",
+    "operations.0.requests.1.id",
+    "operations.1.label",
+    "operations.1.originalOrder.0",
+    "operations.1.originalOrder.1",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], beforeMarkup);
+  });
+  assertGeospatialSlotPaint(
+    report.layouts["operations.1.requests.0.label"],
+    beforeMarkup,
+    { x: 352, y: 400 },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["operations.1.requests.1.id"],
+    beforeMarkup,
+    { x: 612, y: 462 },
+  );
+}
+
+function _assertLiftedPaint(paint: OrderedPaint) {
+  const { input, source, report } = paint;
+  const liftedMarkup = fixtures.render(preset, input, source, 61);
+  assertGeospatialSlotPaint(
+    report.layouts["operations.1.requests.1.label"],
+    liftedMarkup,
+    { x: 612, y: 500 },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["operations.1.requests.1.id"],
+    liftedMarkup,
+    { x: 612, y: 562 },
+  );
+}
+
+function _assertSettledPaint(paint: OrderedPaint) {
+  const { input, source, report } = paint;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  [
+    "copy.after",
+    "copy.context",
+    "operations.1.requests.0.label",
+    "operations.1.requests.0.id",
+    "operations.1.requests.1.label",
+    "operations.1.requests.1.id",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("ordered lock acquisition checked paint matches Node preflight across before, lifted, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const beforeMarkup = fixtures.render(preset, input, source, 36);
-    [
-      "copy.before",
-      "copy.context",
-      "resources.0.label",
-      "resources.0.id",
-      "resources.1.label",
-      "resources.1.id",
-      "operations.0.label",
-      "operations.0.originalOrder.0",
-      "operations.0.originalOrder.1",
-      "operations.0.requests.0.label",
-      "operations.0.requests.0.id",
-      "operations.0.requests.1.label",
-      "operations.0.requests.1.id",
-      "operations.1.label",
-      "operations.1.originalOrder.0",
-      "operations.1.originalOrder.1",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], beforeMarkup);
-    });
-    assertGeospatialSlotPaint(
-      report.layouts["operations.1.requests.0.label"],
-      beforeMarkup,
-      { x: 352, y: 400 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["operations.1.requests.1.id"],
-      beforeMarkup,
-      { x: 612, y: 462 },
-    );
-
-    const liftedMarkup = fixtures.render(preset, input, source, 61);
-    assertGeospatialSlotPaint(
-      report.layouts["operations.1.requests.1.label"],
-      liftedMarkup,
-      { x: 612, y: 500 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["operations.1.requests.1.id"],
-      liftedMarkup,
-      { x: 612, y: 562 },
-    );
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    [
-      "copy.after",
-      "copy.context",
-      "operations.1.requests.0.label",
-      "operations.1.requests.0.id",
-      "operations.1.requests.1.label",
-      "operations.1.requests.1.id",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    const paint = _getOrderedPaint(font);
+    _assertBeforePaint(paint);
+    _assertLiftedPaint(paint);
+    _assertSettledPaint(paint);
   });
 });
 

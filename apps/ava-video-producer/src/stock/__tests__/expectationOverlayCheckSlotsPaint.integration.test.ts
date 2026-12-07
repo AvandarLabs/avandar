@@ -12,73 +12,103 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
 const preset = "expectation-overlay-check";
 
+type ExpectationFixture =
+  (typeof stockContracts)[typeof preset]["fixtures"][number];
+
+function _getExpectationPaint(fixture: ExpectationFixture, font: string) {
+  const input = fixture.input;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true);
+  return { input, source, motion, report };
+}
+
+type ExpectationPaint = ReturnType<typeof _getExpectationPaint>;
+
+function _getExpectedExpectationIds(paint: ExpectationPaint, frame: number) {
+  const { input } = paint;
+  return [
+    "exampleLabel",
+    ...input.tests.flatMap((item, index) => {
+      return [
+        `tests.${index}.label`,
+        ...(input.showInputs ? [`tests.${index}.inputLabel`] : []),
+        `tests.${index}.labels.expected`,
+        `tests.${index}.labels.observed`,
+        `tests.${index}.expected`,
+        ...(item.observed !== null ? [`tests.${index}.observed`] : []),
+        ...(frame >= 109 ? [`tests.${index}.verdict`] : []),
+      ];
+    }),
+  ];
+}
+
+function _assertSheetPoses(
+  paint: ExpectationPaint,
+  markup: string,
+  frame: number,
+) {
+  const { input, motion } = paint;
+  const registration = motion.ramp(
+    frame,
+    43,
+    motion.scale(45),
+    motion.travel.easing,
+  );
+  const separation = motion.ramp(
+    frame,
+    89,
+    motion.scale(19),
+    motion.travel.easing,
+  );
+  input.tests.forEach((item, index) => {
+    const y = 130 + index * 145;
+    const state =
+      item.observed === null
+        ? "unobserved"
+        : item.expected === item.observed
+          ? "match"
+          : "mismatch";
+    const top =
+      (input.sheetMotion === "hinge" ? y + 20 : y - 45 + 65 * registration) -
+      (state === "match" ? 0 : 39) * separation;
+    assert.ok(
+      markup.includes(
+        `data-expected-sheet="${item.id}" transform="translate(510 ${top})"`,
+      ),
+    );
+  });
+}
+
+function _assertExpectationFramePaint(paint: ExpectationPaint, frame: number) {
+  const { input, source, report } = paint;
+  const markup = fixtures.render(preset, input, source, frame);
+  const ids = [...markup.matchAll(/<text[^>]*data-text-slot="([^"]+)"/g)].map(
+    (match) => {
+      return match[1];
+    },
+  );
+  assert.deepEqual(
+    [...ids].sort(),
+    _getExpectedExpectationIds(paint, frame).sort(),
+  );
+  ids.forEach((id) => {
+    assertGeospatialSlotPaint(report.layouts[id], markup);
+  });
+  _assertSheetPoses(paint, markup, frame);
+}
+
 test("expectation checked paint retains intrinsic sheet glyphs through lower and hinge poses", () => {
   stockContracts[preset].fixtures
     .filter(propNotEq("id", "dense"))
     .forEach((fixture) => {
       ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-        const input = fixture.input;
-        const source = getChartSource(font);
-        const theme = makeResolvedVideoThemeFromSource(source);
-        const motion = makeVideoMotionFromTokens(theme.semantic.motion);
-        const report = fixtures.report(preset, input, source);
-        assert.equal(report.ok, true);
+        const paint = _getExpectationPaint(fixture, font);
         [0, 43, 62, 88, 100, 109, 150].forEach((frame) => {
-          const markup = fixtures.render(preset, input, source, frame);
-          const ids = [
-            ...markup.matchAll(/<text[^>]*data-text-slot="([^"]+)"/g),
-          ].map((match) => {
-            return match[1];
-          });
-          const expected = [
-            "exampleLabel",
-            ...input.tests.flatMap((item, index) => {
-              return [
-                `tests.${index}.label`,
-                ...(input.showInputs ? [`tests.${index}.inputLabel`] : []),
-                `tests.${index}.labels.expected`,
-                `tests.${index}.labels.observed`,
-                `tests.${index}.expected`,
-                ...(item.observed !== null ? [`tests.${index}.observed`] : []),
-                ...(frame >= 109 ? [`tests.${index}.verdict`] : []),
-              ];
-            }),
-          ];
-          assert.deepEqual([...ids].sort(), expected.sort());
-          ids.forEach((id) => {
-            assertGeospatialSlotPaint(report.layouts[id], markup);
-          });
-          const registration = motion.ramp(
-            frame,
-            43,
-            motion.scale(45),
-            motion.travel.easing,
-          );
-          const separation = motion.ramp(
-            frame,
-            89,
-            motion.scale(19),
-            motion.travel.easing,
-          );
-          input.tests.forEach((item, index) => {
-            const y = 130 + index * 145;
-            const state =
-              item.observed === null
-                ? "unobserved"
-                : item.expected === item.observed
-                  ? "match"
-                  : "mismatch";
-            const top =
-              (input.sheetMotion === "hinge"
-                ? y + 20
-                : y - 45 + 65 * registration) -
-              (state === "match" ? 0 : 39) * separation;
-            assert.ok(
-              markup.includes(
-                `data-expected-sheet="${item.id}" transform="translate(510 ${top})"`,
-              ),
-            );
-          });
+          _assertExpectationFramePaint(paint, frame);
         });
       });
     });

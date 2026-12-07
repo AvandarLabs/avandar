@@ -11,67 +11,86 @@ import { LockRefreshConflictFixtures as fixtures } from "./LockRefreshConflictFi
 
 const preset = "field-conflict-choice";
 
-test("field conflict choice checked paint matches Node preflight across initial, traveling, and settled frames", () => {
+function _getFieldPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, report };
+}
+
+function _assertBeforePaint(font: string) {
+  const { input, source, report } = _getFieldPaint(font);
+  const beforeMarkup = fixtures.render(preset, input, source, 36);
+  [
+    "recordTitle",
+    "fields.0.label",
+    "fields.0.candidates.0.sourceLabel",
+    "fields.0.candidates.0.value",
+    "fields.0.candidates.1.sourceLabel",
+    "fields.0.candidates.1.value",
+    "fields.1.label",
+    "fields.1.candidates.0.sourceLabel",
+    "fields.1.candidates.0.value",
+    "fields.1.candidates.1.sourceLabel",
+    "fields.1.candidates.1.value",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], beforeMarkup);
+  });
+}
+
+function _assertTravelingPaint(font: string) {
+  const { input, source, report } = _getFieldPaint(font);
+  const travelingMarkup = fixtures.render(preset, input, source, 77);
+  assertGeospatialSlotPaint(
+    report.layouts["fields.0.candidates.0.heading"],
+    travelingMarkup,
+    { x: 56, y: 144 },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["fields.0.candidates.0.value"],
+    travelingMarkup,
+    { x: 56, y: 184 },
+  );
+  assertGeospatialSlotPaint(
+    report.layouts["fields.0.status"],
+    travelingMarkup,
+    {
+      x: 56,
+      y: 211,
+    },
+  );
+}
+
+function _assertSettledPaint(font: string) {
+  const { input, source, report } = _getFieldPaint(font);
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  [
+    "recordTitle",
+    "fields.0.label",
+    "fields.0.status",
+    "fields.0.candidates.0.heading",
+    "fields.0.candidates.0.sourceLabel",
+    "fields.0.candidates.0.value",
+    "fields.0.candidates.1.heading",
+    "fields.0.candidates.1.sourceLabel",
+    "fields.0.candidates.1.value",
+    "fields.1.label",
+    "fields.1.status",
+    "fields.1.candidates.0.sourceLabel",
+    "fields.1.candidates.0.value",
+    "fields.1.candidates.1.sourceLabel",
+    "fields.1.candidates.1.value",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("field conflict choice checked paint matches Node preflight across initial, traveling, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const beforeMarkup = fixtures.render(preset, input, source, 36);
-    [
-      "recordTitle",
-      "fields.0.label",
-      "fields.0.candidates.0.sourceLabel",
-      "fields.0.candidates.0.value",
-      "fields.0.candidates.1.sourceLabel",
-      "fields.0.candidates.1.value",
-      "fields.1.label",
-      "fields.1.candidates.0.sourceLabel",
-      "fields.1.candidates.0.value",
-      "fields.1.candidates.1.sourceLabel",
-      "fields.1.candidates.1.value",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], beforeMarkup);
-    });
-
-    const travelingMarkup = fixtures.render(preset, input, source, 77);
-    assertGeospatialSlotPaint(
-      report.layouts["fields.0.candidates.0.heading"],
-      travelingMarkup,
-      { x: 56, y: 144 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["fields.0.candidates.0.value"],
-      travelingMarkup,
-      { x: 56, y: 184 },
-    );
-    assertGeospatialSlotPaint(
-      report.layouts["fields.0.status"],
-      travelingMarkup,
-      { x: 56, y: 211 },
-    );
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    [
-      "recordTitle",
-      "fields.0.label",
-      "fields.0.status",
-      "fields.0.candidates.0.heading",
-      "fields.0.candidates.0.sourceLabel",
-      "fields.0.candidates.0.value",
-      "fields.0.candidates.1.heading",
-      "fields.0.candidates.1.sourceLabel",
-      "fields.0.candidates.1.value",
-      "fields.1.label",
-      "fields.1.status",
-      "fields.1.candidates.0.sourceLabel",
-      "fields.1.candidates.0.value",
-      "fields.1.candidates.1.sourceLabel",
-      "fields.1.candidates.1.value",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    _assertBeforePaint(font);
+    _assertTravelingPaint(font);
+    _assertSettledPaint(font);
   });
 });
 

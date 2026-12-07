@@ -14,67 +14,83 @@ import { ReviewSpineSubscriptionFixtures as fixtures } from "./ReviewSpineSubscr
 
 const preset = "filter-subscription-scope";
 
-test("filter subscription scope checked paint matches Node preflight across initial, sliding, and settled frames", () => {
+function _getFilterPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+type FilterPaint = ReturnType<typeof _getFilterPaint>;
+
+function _assertEarlyPaint(paint: FilterPaint) {
+  const { input, source, report } = paint;
+  const earlyMarkup = fixtures.render(preset, input, source, 40);
+  assertGeospatialSlotPaint(report.layouts["selectedCategory"], earlyMarkup, {
+    x: 64,
+    y: 124,
+  });
+  const earlySubscribedValue = getStockTextLayoutFromSlot({
+    ...report.layouts["views.0.totalValue"].slot,
+    text: "10 items",
+  });
+  const earlySubscribedCount = getStockTextLayoutFromSlot({
+    ...report.layouts["views.0.totalCount"].slot,
+    text: "3 records",
+  });
+  assert.ok(earlySubscribedValue.ok && earlySubscribedCount.ok);
+  assertGeospatialSlotPaint(earlySubscribedValue.value, earlyMarkup);
+  assertGeospatialSlotPaint(earlySubscribedCount.value, earlyMarkup);
+  assertGeospatialSlotPaint(report.layouts["views.2.totalValue"], earlyMarkup);
+
+  const midExclusionMarkup = fixtures.render(preset, input, source, 120);
+  assertGeospatialSlotPaint(earlySubscribedValue.value, midExclusionMarkup);
+  assertGeospatialSlotPaint(earlySubscribedCount.value, midExclusionMarkup);
+}
+
+function _assertSlidingPaint(paint: FilterPaint) {
+  const { input, source, motion, report } = paint;
+  const midMarkup = fixtures.render(preset, input, source, 70);
+  const midSocketX = Motion.mix({
+    t: Motion.ramp({
+      frame: 70,
+      at: 51,
+      dur: motion.scale(39),
+      easing: motion.travel.easing,
+    }),
+    from: 48,
+    to: 354,
+  });
+  assertGeospatialSlotPaint(report.layouts["selectedCategory"], midMarkup, {
+    x: midSocketX + 16,
+    y: 124,
+  });
+}
+
+function _assertSettledPaint(paint: FilterPaint) {
+  const { input, source, report } = paint;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  Object.keys(report.layouts).forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("filter subscription scope checked paint matches Node preflight across initial, sliding, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const earlyMarkup = fixtures.render(preset, input, source, 40);
-    assertGeospatialSlotPaint(report.layouts["selectedCategory"], earlyMarkup, {
-      x: 64,
-      y: 124,
-    });
-    const earlySubscribedValue = getStockTextLayoutFromSlot({
-      ...report.layouts["views.0.totalValue"].slot,
-      text: "10 items",
-    });
-    const earlySubscribedCount = getStockTextLayoutFromSlot({
-      ...report.layouts["views.0.totalCount"].slot,
-      text: "3 records",
-    });
-    assert.ok(earlySubscribedValue.ok && earlySubscribedCount.ok);
-    assertGeospatialSlotPaint(earlySubscribedValue.value, earlyMarkup);
-    assertGeospatialSlotPaint(earlySubscribedCount.value, earlyMarkup);
-    assertGeospatialSlotPaint(
-      report.layouts["views.2.totalValue"],
-      earlyMarkup,
-    );
-
-    const midExclusionMarkup = fixtures.render(preset, input, source, 120);
-    assertGeospatialSlotPaint(earlySubscribedValue.value, midExclusionMarkup);
-    assertGeospatialSlotPaint(earlySubscribedCount.value, midExclusionMarkup);
-
-    const midMarkup = fixtures.render(preset, input, source, 70);
-    const midSocketX = Motion.mix({
-      t: Motion.ramp({
-        frame: 70,
-        at: 51,
-        dur: motion.scale(39),
-        easing: motion.travel.easing,
-      }),
-      from: 48,
-      to: 354,
-    });
-    assertGeospatialSlotPaint(report.layouts["selectedCategory"], midMarkup, {
-      x: midSocketX + 16,
-      y: 124,
-    });
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    Object.keys(report.layouts).forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    const paint = _getFilterPaint(font);
+    _assertEarlyPaint(paint);
+    _assertSlidingPaint(paint);
+    _assertSettledPaint(paint);
   });
 });
 
-test("filter subscription scope preserves measured spans and literal underlines across all twelve primary face instances", () => {
+function _getMeasuredSpanInput() {
   const base = stockContracts[preset].defaultInput;
-  const input = {
+  return {
     ...base,
     records: [
       { id: "a", category: "a\nb", value: 2 },
@@ -83,54 +99,69 @@ test("filter subscription scope preserves measured spans and literal underlines 
     ],
     selectedCategory: "a\nb",
   };
-  (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    (["400", "500", "600", "700"] as const).forEach((weight) => {
-      const source = getScopedVideoThemeSource({
-        outer: getChartSource(font, 1.5),
-        inner: {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    text: {
-                      graphic: {
-                        data: {
-                          weight,
-                          letterSpacing: 0.04,
-                          transform: "uppercase",
-                          numeric: "tabular-nums",
-                        },
-                      },
+}
+
+function _getMeasuredSpanSource(
+  font: string,
+  weight: "400" | "500" | "600" | "700",
+) {
+  return getScopedVideoThemeSource({
+    outer: getChartSource(font, 1.5),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    data: {
+                      weight,
+                      letterSpacing: 0.04,
+                      transform: "uppercase",
+                      numeric: "tabular-nums",
                     },
                   },
                 },
               },
             },
-          ],
+          },
         },
-      });
-      const report = fixtures.report(preset, input, source);
-      assert.equal(
-        report.ok,
-        true,
-        `${font}/${weight}:${JSON.stringify(report.issues)}`,
-      );
-      const socketLayout = report.layouts["selectedCategory"];
-      assert.ok(socketLayout.profile === "generic");
-      assert.equal(socketLayout.style.font.fontId, font);
-      assert.equal(socketLayout.style.font.weight, Number(weight));
-      const markup = fixtures.render(preset, input, source, 150);
-      assertGeospatialSlotPaint(socketLayout, markup);
-      assertGeospatialSlotPaint(
-        report.layouts["views.0.records.0.index"],
-        markup,
-      );
-      assertGeospatialSlotPaint(
-        report.layouts["views.0.records.1.category"],
-        markup,
-      );
-      assert.match(markup, /data-literal-underline=""/);
+      ],
+    },
+  });
+}
+
+function _assertMeasuredSpanPaint(
+  font: string,
+  weight: "400" | "500" | "600" | "700",
+) {
+  const input = _getMeasuredSpanInput();
+  const source = _getMeasuredSpanSource(font, weight);
+  const report = fixtures.report(preset, input, source);
+  assert.equal(
+    report.ok,
+    true,
+    `${font}/${weight}:${JSON.stringify(report.issues)}`,
+  );
+  const socketLayout = report.layouts["selectedCategory"];
+  assert.ok(socketLayout.profile === "generic");
+  assert.equal(socketLayout.style.font.fontId, font);
+  assert.equal(socketLayout.style.font.weight, Number(weight));
+  const markup = fixtures.render(preset, input, source, 150);
+  assertGeospatialSlotPaint(socketLayout, markup);
+  assertGeospatialSlotPaint(report.layouts["views.0.records.0.index"], markup);
+  assertGeospatialSlotPaint(
+    report.layouts["views.0.records.1.category"],
+    markup,
+  );
+  assert.match(markup, /data-literal-underline=""/);
+}
+
+test("filter subscription scope preserves measured spans and literal underlines across all twelve primary face instances", () => {
+  (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
+    (["400", "500", "600", "700"] as const).forEach((weight) => {
+      _assertMeasuredSpanPaint(font, weight);
     });
   });
 });

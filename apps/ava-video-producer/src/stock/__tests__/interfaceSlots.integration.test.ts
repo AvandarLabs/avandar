@@ -19,58 +19,79 @@ import {
   renderInterface,
 } from "./interfaceSlots.fixtures";
 
-for (const preset of INTERFACE_PRESETS) {
-  test(`${preset} fixtures share pure report and every painted identity`, () => {
-    for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-      const source = getInterfaceSource(font);
-      for (const fixture of stockContracts[preset].fixtures) {
-        const report = getInterfaceReport(preset, fixture.input, source);
-        if (
-          preset === "word-reveal" &&
-          font !== "arial" &&
-          font !== "figtreeStudio"
-        ) {
-          assert.equal(report.ok, false);
-          assert.ok(report.issues.some(propEq("slotId", "words.1.word")));
-          continue;
-        }
-        if (
-          preset === "status-cycle" &&
-          ["inter", "jetbrainsMono"].includes(font) &&
-          fixture.id !== "changed"
-        ) {
-          assert.equal(report.ok, false);
-          assert.ok(report.issues.some(propEq("slotId", "states.1.timeline")));
-          continue;
-        }
-        assert.equal(
-          report.ok,
-          true,
-          `${font}/${fixture.id}: ${JSON.stringify(report.issues)}`,
-        );
-        assert.deepEqual(
-          Object.keys(report.layouts),
-          getInterfaceExpectedIds(preset, fixture.input, font),
-        );
-        const markup = renderInterface(preset, fixture.input, source);
-        if (font !== "arial") {
-          const ids = [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map(
-            (match) => {
-              return match[1];
-            },
-          );
-          assert.equal([...markup.matchAll(/<text\b/g)].length, ids.length);
-          const expected = Object.keys(report.layouts).filter((id) => {
-            return (
-              preset !== "dot-matrix" ||
-              !id.startsWith("groups.") ||
-              stockContracts["dot-matrix"].inputSchema.parse(fixture.input)
-                .showLegend
-            );
-          });
-          assert.deepEqual(ids.sort(), expected.sort());
-        }
-      }
-    }
+type InterfacePreset = (typeof INTERFACE_PRESETS)[number];
+type InterfaceReport = ReturnType<typeof getInterfaceReport>;
+type InterfaceFixture =
+  (typeof stockContracts)[InterfacePreset]["fixtures"][number];
+
+function _assertPaintedIdentities(
+  preset: InterfacePreset,
+  fixture: InterfaceFixture,
+  report: InterfaceReport,
+  markup: string,
+) {
+  const ids = [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
   });
+  assert.equal([...markup.matchAll(/<text\b/g)].length, ids.length);
+  const expected = Object.keys(report.layouts).filter((id) => {
+    return (
+      preset !== "dot-matrix" ||
+      !id.startsWith("groups.") ||
+      stockContracts["dot-matrix"].inputSchema.parse(fixture.input).showLegend
+    );
+  });
+  assert.deepEqual(ids.sort(), expected.sort());
 }
+
+function _assertFixtureOutcome(
+  preset: InterfacePreset,
+  font: string,
+  fixture: InterfaceFixture,
+) {
+  const source = getInterfaceSource(font);
+  const report = getInterfaceReport(preset, fixture.input, source);
+  if (
+    preset === "word-reveal" &&
+    font !== "arial" &&
+    font !== "figtreeStudio"
+  ) {
+    assert.equal(report.ok, false);
+    assert.ok(report.issues.some(propEq("slotId", "words.1.word")));
+    return;
+  }
+  if (
+    preset === "status-cycle" &&
+    ["inter", "jetbrainsMono"].includes(font) &&
+    fixture.id !== "changed"
+  ) {
+    assert.equal(report.ok, false);
+    assert.ok(report.issues.some(propEq("slotId", "states.1.timeline")));
+    return;
+  }
+  assert.equal(
+    report.ok,
+    true,
+    `${font}/${fixture.id}: ${JSON.stringify(report.issues)}`,
+  );
+  assert.deepEqual(
+    Object.keys(report.layouts),
+    getInterfaceExpectedIds(preset, fixture.input, font),
+  );
+  const markup = renderInterface(preset, fixture.input, source);
+  if (font !== "arial") {
+    _assertPaintedIdentities(preset, fixture, report, markup);
+  }
+}
+
+INTERFACE_PRESETS.forEach((preset) => {
+  test(`${preset} fixtures share pure report and every painted identity`, () => {
+    const fixtures: readonly InterfaceFixture[] =
+      stockContracts[preset].fixtures;
+    ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      fixtures.forEach((fixture) => {
+        _assertFixtureOutcome(preset, font, fixture);
+      });
+    });
+  });
+});

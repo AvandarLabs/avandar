@@ -185,7 +185,11 @@ function _sampleStormwaterPose(
   ) => {
     return _sampleProgress(theme, kind, frame, startFrame, authoredFrames);
   };
-  const handleProgress = sample("reveal", HANDLE_REVEAL_FRAME, revealAuthored);
+  const revealedHandleProgress = sample(
+    "reveal",
+    HANDLE_REVEAL_FRAME,
+    revealAuthored,
+  );
   const inflowHide = sample("reveal", INFLOW_HIDE_FRAME, revealAuthored);
   const outletProgress = sample(
     "travel",
@@ -201,8 +205,8 @@ function _sampleStormwaterPose(
   return {
     frame,
     inflowVisible: 1 - inflowHide > 0,
-    handleProgress,
-    handleY: 210 + (185 - 210) * handleProgress,
+    handleProgress: revealedHandleProgress,
+    handleY: 210 + (185 - 210) * revealedHandleProgress,
     detentionHeight:
       (volumes.detained / volumes.incoming) * 140 * outletProgress,
     outletProgress,

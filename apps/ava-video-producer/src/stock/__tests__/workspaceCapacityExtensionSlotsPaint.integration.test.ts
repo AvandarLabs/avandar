@@ -36,58 +36,88 @@ function _getRequestY(
   return { seating, requestY };
 }
 
-test("workspace capacity extension checked paint matches Node preflight across pending and seated frames", () => {
+function _getCapacityPaint(font: string) {
   const input = stockContracts[preset].fixtures.find(
     propEq("id", "dense"),
   )!.input;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  return { input, source, motion, report };
+}
+
+type CapacityPaint = ReturnType<typeof _getCapacityPaint>;
+
+function _assertCopyPaint(
+  paint: CapacityPaint,
+  markup: string,
+  isExpanded: boolean,
+  seating: number,
+) {
+  const { report } = paint;
+  [
+    "copy.workspace",
+    "copy.capacity",
+    isExpanded ? "allowances.expandedAllowance" : "allowances.currentAllowance",
+    "choice.label",
+    "copy.retained",
+    "copy.example",
+    ...(seating < 1 ? ["copy.pending"] : []),
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], markup);
+  });
+}
+
+function _assertResourceTabsPaint(
+  paint: CapacityPaint,
+  markup: string,
+  requestY: number,
+) {
+  const { input, report } = paint;
   const requestX = 90 + input.existingResources.length * 86;
+  input.existingResources.forEach((_, index) => {
+    const tabX = 90 + index * 86;
+    (["badge", "label"] as const).forEach((key) => {
+      const layout = report.layouts[`existingResources.${index}.${key}`];
+      assertGeospatialSlotPaint(layout, markup, {
+        x: tabX + layout.slot.x,
+        y: 240 + layout.slot.y,
+      });
+    });
+  });
+  input.requestedResources.forEach((_, index) => {
+    const tabX = requestX + index * 86;
+    (["badge", "label"] as const).forEach((key) => {
+      const layout = report.layouts[`requestedResources.${index}.${key}`];
+      assertGeospatialSlotPaint(layout, markup, {
+        x: tabX + layout.slot.x,
+        y: requestY + layout.slot.y,
+      });
+    });
+  });
+}
+
+function _assertCapacityFramePaint(paint: CapacityPaint, frame: number) {
+  const { input, source, motion } = paint;
+  const markup = fixtures.render(preset, input, source, frame);
+  const isExpanded = input.choice.decision === "expand" && frame >= 125;
+  const { seating, requestY } = _getRequestY(
+    frame,
+    input.choice.decision,
+    motion,
+  );
+  _assertCopyPaint(paint, markup, isExpanded, seating);
+  _assertResourceTabsPaint(paint, markup, requestY);
+}
+
+test("workspace capacity extension checked paint matches Node preflight across pending and seated frames", () => {
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-    const source = getChartSource(font);
-    const theme = makeResolvedVideoThemeFromSource(source);
-    const motion = makeVideoMotionFromTokens(theme.semantic.motion);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const paint = _getCapacityPaint(font);
     [0, 38, 114, 150].forEach((frame) => {
-      const markup = fixtures.render(preset, input, source, frame);
-      const isExpanded = input.choice.decision === "expand" && frame >= 125;
-      const { seating, requestY } = _getRequestY(
-        frame,
-        input.choice.decision,
-        motion,
-      );
-      [
-        "copy.workspace",
-        "copy.capacity",
-        isExpanded
-          ? "allowances.expandedAllowance"
-          : "allowances.currentAllowance",
-        "choice.label",
-        "copy.retained",
-        "copy.example",
-        ...(seating < 1 ? ["copy.pending"] : []),
-      ].forEach((slotId) => {
-        assertGeospatialSlotPaint(report.layouts[slotId], markup);
-      });
-      input.existingResources.forEach((_, index) => {
-        const tabX = 90 + index * 86;
-        (["badge", "label"] as const).forEach((key) => {
-          const layout = report.layouts[`existingResources.${index}.${key}`];
-          assertGeospatialSlotPaint(layout, markup, {
-            x: tabX + layout.slot.x,
-            y: 240 + layout.slot.y,
-          });
-        });
-      });
-      input.requestedResources.forEach((_, index) => {
-        const tabX = requestX + index * 86;
-        (["badge", "label"] as const).forEach((key) => {
-          const layout = report.layouts[`requestedResources.${index}.${key}`];
-          assertGeospatialSlotPaint(layout, markup, {
-            x: tabX + layout.slot.x,
-            y: requestY + layout.slot.y,
-          });
-        });
-      });
+      _assertCapacityFramePaint(paint, frame);
     });
   });
 });

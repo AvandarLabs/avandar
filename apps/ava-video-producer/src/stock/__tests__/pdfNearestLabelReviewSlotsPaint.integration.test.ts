@@ -13,57 +13,76 @@ import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCac
 
 const preset = "pdf-nearest-label-review";
 
-test("pdf nearest label review checked paint matches Node preflight across setup, sliding, and settled frames", () => {
+function _getPdfNearestPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+type PdfNearestPaint = ReturnType<typeof _getPdfNearestPaint>;
+
+function _assertSetupPaint(paint: PdfNearestPaint) {
+  const { input, source, report } = paint;
+  const setupMarkup = fixtures.render(preset, input, source, 36);
+  [
+    "copy.context",
+    "copy.source",
+    "copy.result",
+    "figure.text",
+    "labels.0.index",
+    "labels.0.text",
+    "labels.1.index",
+    "labels.1.text",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], setupMarkup);
+  });
+}
+
+function _assertMidPaint(paint: PdfNearestPaint) {
+  const { input, source, motion, report } = paint;
+  const midFrame = 114;
+  const midMarkup = fixtures.render(preset, input, source, midFrame);
+  const progress = Motion.ramp({
+    frame: midFrame,
+    at: 96,
+    dur: motion.scale(43),
+    easing: motion.travel.easing,
+  });
+  const midX = Motion.mix({ t: progress, from: 588, to: 540 });
+  assertGeospatialSlotPaint(report.layouts["extraction.label"], midMarkup, {
+    x: midX + 12,
+    y: 464,
+  });
+  assertGeospatialSlotPaint(report.layouts["extraction.figure"], midMarkup, {
+    x: midX + 12,
+    y: 507,
+  });
+  assertGeospatialSlotPaint(
+    report.layouts["extraction.coordinates"],
+    midMarkup,
+    { x: midX + 12, y: 532 },
+  );
+}
+
+function _assertSettledPaint(paint: PdfNearestPaint) {
+  const { input, source, report } = paint;
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  Object.keys(report.layouts).forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("pdf nearest label review checked paint matches Node preflight across setup, sliding, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const setupMarkup = fixtures.render(preset, input, source, 36);
-    [
-      "copy.context",
-      "copy.source",
-      "copy.result",
-      "figure.text",
-      "labels.0.index",
-      "labels.0.text",
-      "labels.1.index",
-      "labels.1.text",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], setupMarkup);
-    });
-
-    const midFrame = 114;
-    const midMarkup = fixtures.render(preset, input, source, midFrame);
-    const progress = Motion.ramp({
-      frame: midFrame,
-      at: 96,
-      dur: motion.scale(43),
-      easing: motion.travel.easing,
-    });
-    const midX = Motion.mix({ t: progress, from: 588, to: 540 });
-    assertGeospatialSlotPaint(report.layouts["extraction.label"], midMarkup, {
-      x: midX + 12,
-      y: 464,
-    });
-    assertGeospatialSlotPaint(report.layouts["extraction.figure"], midMarkup, {
-      x: midX + 12,
-      y: 507,
-    });
-    assertGeospatialSlotPaint(
-      report.layouts["extraction.coordinates"],
-      midMarkup,
-      { x: midX + 12, y: 532 },
-    );
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    Object.keys(report.layouts).forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    const paint = _getPdfNearestPaint(font);
+    _assertSetupPaint(paint);
+    _assertMidPaint(paint);
+    _assertSettledPaint(paint);
   });
 });
 

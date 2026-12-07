@@ -74,64 +74,90 @@ test("grid inventories include all cells, raw values, moving tokens and source i
     );
   });
 });
-test("grid fixed paint agrees with pure layouts and preserves local token frames", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
-      const source = getChartSource(font),
-        slots = _slots(fixture.input, source);
-      const report = getTextFitReportFromContent({
-        item: contract.id,
-        revision: 0,
-        slots,
-      });
-      if (font !== "arial" && fixture.id === "changed") {
-        assert.equal(report.ok, false);
-        assert.deepEqual(
-          report.issues.map((issue) => {
-            return [issue.slotId, issue.reason];
-          }),
-          [["points.2.id", "unsupported-sequence"]],
-        );
-        assert.throws(() => {
-          return _render(fixture.input, source);
-        }, /points.2.id/);
-        continue;
-      }
-      if (font === "jetbrainsMono" && fixture.id === "dense") {
-        assert.equal(report.ok, false);
-        assert.deepEqual(
-          report.issues.map((issue) => {
-            return [issue.slotId, issue.reason];
-          }),
-          [
-            ["points.9.token", "height-overflow"],
-            ["points.10.token", "height-overflow"],
-            ["points.11.token", "height-overflow"],
-          ],
-        );
-        assert.throws(() => {
-          return _render(fixture.input, source);
-        }, /points.9.token/);
-        continue;
-      }
-      assert.equal(
-        report.ok,
-        true,
-        `${font}/${fixture.id}:${JSON.stringify(report.issues)}`,
-      );
-      const markup = _render(fixture.input, source);
-      assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      if (font !== "arial") {
-        Object.values(report.layouts)
-          .filter((layout) => {
-            return !layout.slot.slotId.endsWith(".token");
-          })
-          .forEach((layout) => {
-            return assertGeospatialSlotPaint(layout, markup);
-          });
-      }
-    }
+type GridFixture = (typeof contract.fixtures)[number];
+
+function _assertRejectedGridPaint(
+  fixture: GridFixture,
+  source: ReturnType<typeof getChartSource>,
+  report: ReturnType<typeof getTextFitReportFromContent>,
+  expectedIssues: string[][],
+  rejectedSlotPattern: RegExp,
+) {
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    expectedIssues,
+  );
+  assert.throws(() => {
+    return _render(fixture.input, source);
+  }, rejectedSlotPattern);
+}
+
+function _assertPaintedGridLayouts(
+  report: ReturnType<typeof getTextFitReportFromContent>,
+  markup: string,
+) {
+  Object.values(report.layouts)
+    .filter((layout) => {
+      return !layout.slot.slotId.endsWith(".token");
+    })
+    .forEach((layout) => {
+      return assertGeospatialSlotPaint(layout, markup);
+    });
+}
+
+function _assertGridFixturePaint(font: string, fixture: GridFixture) {
+  const source = getChartSource(font),
+    slots = _slots(fixture.input, source);
+  const report = getTextFitReportFromContent({
+    item: contract.id,
+    revision: 0,
+    slots,
+  });
+  if (font !== "arial" && fixture.id === "changed") {
+    _assertRejectedGridPaint(
+      fixture,
+      source,
+      report,
+      [["points.2.id", "unsupported-sequence"]],
+      /points.2.id/,
+    );
+    return;
   }
+  if (font === "jetbrainsMono" && fixture.id === "dense") {
+    _assertRejectedGridPaint(
+      fixture,
+      source,
+      report,
+      [
+        ["points.9.token", "height-overflow"],
+        ["points.10.token", "height-overflow"],
+        ["points.11.token", "height-overflow"],
+      ],
+      /points.9.token/,
+    );
+    return;
+  }
+  assert.equal(
+    report.ok,
+    true,
+    `${font}/${fixture.id}:${JSON.stringify(report.issues)}`,
+  );
+  const markup = _render(fixture.input, source);
+  assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
+  if (font !== "arial") {
+    _assertPaintedGridLayouts(report, markup);
+  }
+}
+
+test("grid fixed paint agrees with pure layouts and preserves local token frames", () => {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
+      _assertGridFixturePaint(font, fixture);
+    });
+  });
 });
 test("grid checked structural capability retains original semantic details", () => {
   const capability = stockContracts["spatial-grid-binning"].textLayout;

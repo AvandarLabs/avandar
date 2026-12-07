@@ -13,62 +13,78 @@ import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldo
 
 const preset = "keyed-row-zipper";
 
-test("keyed row zipper checked paint matches Node preflight across setup, moving, and settled frames", () => {
+function _getKeyedPaint(font: string) {
   const input = stockContracts[preset].defaultInput;
+  const source = getChartSource(font);
+  const motion = makeVideoMotionFromTokens(
+    makeResolvedVideoThemeFromSource(source).semantic.motion,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+  return { input, source, motion, report };
+}
+
+function _assertSetupPaint(font: string) {
+  const { input, source, report } = _getKeyedPaint(font);
+  const setupMarkup = fixtures.render(preset, input, source, 36);
+  ["labels.title", "labels.left", "labels.right", "labels.key"].forEach(
+    (slotId) => {
+      assertGeospatialSlotPaint(report.layouts[slotId], setupMarkup);
+    },
+  );
+}
+
+function _assertMidPaint(font: string) {
+  const { input, source, motion, report } = _getKeyedPaint(font);
+  const midMarkup = fixtures.render(preset, input, source, 72);
+  const midRight2 = getJoinRowLayoutFromInputAndFrame({
+    input,
+    frame: 72,
+    side: "right",
+    row: input.rightRows[2],
+    index: 2,
+    motion,
+  });
+  assertGeospatialSlotPaint(report.layouts["rightRows.2.key"], midMarkup, {
+    x: midRight2.x + 12,
+    y: midRight2.y + 14,
+  });
+  assertGeospatialSlotPaint(report.layouts["rightRows.2.value"], midMarkup, {
+    x: midRight2.x + 12,
+    y: midRight2.y + 33,
+  });
+}
+
+function _assertSettledPaint(font: string) {
+  const { input, source, report } = _getKeyedPaint(font);
+  const settledMarkup = fixtures.render(preset, input, source, 150);
+  [
+    "labels.title",
+    "labels.result",
+    "labels.unmatched",
+    "leftRows.0.key",
+    "leftRows.0.value",
+    "leftRows.1.key",
+    "leftRows.1.value",
+    "leftRows.1.missingPartner",
+    "leftRows.2.key",
+    "leftRows.2.value",
+    "rightRows.0.key",
+    "rightRows.0.value",
+    "rightRows.1.key",
+    "rightRows.1.value",
+    "rightRows.2.key",
+    "rightRows.2.value",
+  ].forEach((slotId) => {
+    assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
+  });
+}
+
+test("keyed row zipper checked paint matches Node preflight across setup, moving, and settled frames", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = getChartSource(font);
-    const motion = makeVideoMotionFromTokens(
-      makeResolvedVideoThemeFromSource(source).semantic.motion,
-    );
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
-
-    const setupMarkup = fixtures.render(preset, input, source, 36);
-    ["labels.title", "labels.left", "labels.right", "labels.key"].forEach(
-      (slotId) => {
-        assertGeospatialSlotPaint(report.layouts[slotId], setupMarkup);
-      },
-    );
-
-    const midMarkup = fixtures.render(preset, input, source, 72);
-    const midRight2 = getJoinRowLayoutFromInputAndFrame({
-      input,
-      frame: 72,
-      side: "right",
-      row: input.rightRows[2],
-      index: 2,
-      motion,
-    });
-    assertGeospatialSlotPaint(report.layouts["rightRows.2.key"], midMarkup, {
-      x: midRight2.x + 12,
-      y: midRight2.y + 14,
-    });
-    assertGeospatialSlotPaint(report.layouts["rightRows.2.value"], midMarkup, {
-      x: midRight2.x + 12,
-      y: midRight2.y + 33,
-    });
-
-    const settledMarkup = fixtures.render(preset, input, source, 150);
-    [
-      "labels.title",
-      "labels.result",
-      "labels.unmatched",
-      "leftRows.0.key",
-      "leftRows.0.value",
-      "leftRows.1.key",
-      "leftRows.1.value",
-      "leftRows.1.missingPartner",
-      "leftRows.2.key",
-      "leftRows.2.value",
-      "rightRows.0.key",
-      "rightRows.0.value",
-      "rightRows.1.key",
-      "rightRows.1.value",
-      "rightRows.2.key",
-      "rightRows.2.value",
-    ].forEach((slotId) => {
-      assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
-    });
+    _assertSetupPaint(font);
+    _assertMidPaint(font);
+    _assertSettledPaint(font);
   });
 });
 
