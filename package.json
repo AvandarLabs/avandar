@@ -29,6 +29,7 @@
     "test:dev-fanout-server": "pnpm --filter @avandar/dev-fanout-server test",
     "test:difit-wrapper": "pnpm --filter @avandar/difit-wrapper test",
     "test:pipeline-server": "pnpm --filter @avandar/pipeline-server test",
+    "test:review-skills": "bash agent-skills/tests/review-skills/run-tests.sh",
     "test:frontend": "node scripts/test-runners/runFrontendTests.ts",
     "test:executed": "vitest run --config vitest.executed.config.ts",
     "test:hooks": "pnpm --filter @avandar/hooks test",
