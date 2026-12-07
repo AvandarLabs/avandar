@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getRejectAndReplaceTextSlots } from "./getRejectAndReplaceTextSlots/getRejectAndReplaceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RejectAndReplace.fixtures";
 import {
   metadata,
@@ -13,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./RejectAndReplace.schema";
 
 /** Complete versioned content contract, independent from renderer imports. */
-export const rejectAndReplaceContract = {
+export const rejectAndReplaceContract: StockContract<Input> = {
   id: "reject-and-replace",
   schemaVersion: 1,
   metadataVersion: 1,
@@ -26,10 +24,7 @@ export const rejectAndReplaceContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getRejectAndReplaceTextSlots,
-  }),
+  renderTextFit: true,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

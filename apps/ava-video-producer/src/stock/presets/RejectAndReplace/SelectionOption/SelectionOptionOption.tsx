@@ -21,6 +21,7 @@ type Props = {
   entry: number;
   x: number;
   panel: { x: number; y: number; width: number; height: number; rx: number };
+  textFit: { x: number; width: number };
 };
 
 /** Renders the selection option option in authored paint order. */
@@ -51,6 +52,17 @@ export function SelectionOptionOption(options: Readonly<Props>): ReactNode {
           frame: options.frame,
           input: options.input,
           isReplacement: options.isReplacement,
+        }}
+        // The replacement enters from off-canvas. Its labels enter with the
+        // panel and are checked against the canvas at the settled x=480.
+        // The rejected option keeps its narrowest panel width during travel.
+        container={{
+          left: options.textFit.x - options.textFit.width / 2,
+          top: options.panel.y,
+          width: options.textFit.width,
+          height: options.panel.height,
+          radius: options.panel.rx,
+          stroke: 0.5,
         }}
       />
     </g>

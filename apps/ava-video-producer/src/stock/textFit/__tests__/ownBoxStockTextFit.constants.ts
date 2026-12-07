@@ -17,6 +17,7 @@ export const REJECTED_FIXTURES: Partial<
   "document-region-drift-check": [],
   "schema-column-evolution": ["minimum"],
   "work-decomposition": [],
+  "reject-and-replace": ["dense"],
   "bar-race": [],
   "code-focus": [],
   "terminal-type": [],

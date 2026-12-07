@@ -21,6 +21,7 @@ type GetSelectionOptionEntryStateResult = {
   entry: number;
   x: number;
   width: number;
+  textFit: { x: number; width: number };
 };
 
 /** Samples the selection option entry state for the current authored frame. */
@@ -36,25 +37,35 @@ function _getSelectionOptionEntryState({
     motion.scale(isReplacement ? 30 : 18),
     motion.travel.easing,
   );
+  const settledX = isReplacement ? 480 : 156;
+  const settledWidth = isReplacement ? 320 : 296;
   const x = isReplacement
     ? Motion.mix({
         t: entry,
         from: 1000,
-        to: 480,
+        to: settledX,
       })
     : Motion.mix({
         t: move,
         from: 480,
-        to: 156,
+        to: settledX,
       });
   const width = isReplacement
-    ? 320
+    ? settledWidth
     : Motion.mix({
         t: move,
         from: 320,
-        to: 296,
+        to: settledWidth,
       });
-  return { entry, x, width };
+  return {
+    entry,
+    x,
+    width,
+    textFit: {
+      x: isReplacement ? settledX : x,
+      width: Math.min(width, settledWidth),
+    },
+  };
 }
 
 /**
@@ -69,7 +80,7 @@ export function SelectionOption({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { entry, x, width } = _getSelectionOptionEntryState({
+  const { entry, x, width, textFit } = _getSelectionOptionEntryState({
     frame,
     isReplacement,
     motion,
@@ -91,6 +102,7 @@ export function SelectionOption({
       entry={entry}
       x={x}
       panel={panel}
+      textFit={textFit}
     />
   );
 }
