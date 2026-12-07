@@ -2,22 +2,28 @@ import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
 
 /**
  * Sits between the captcha widget, which produces tokens whenever it likes,
- * and a form, which needs one token at the moment it submits.
+ * and a form, which needs one token at the moment it submits. Each token is
+ * handed out once, because a captcha token can be verified only once.
  */
 export type CaptchaTokenBroker = {
-  /** The widget produced a token. Answers every waiting request. */
+  /**
+   * The widget produced a token. Hands it to the earliest waiting request, or
+   * holds it for the next request when none is waiting. A held token is
+   * replaced by a newer one.
+   */
   provideToken: (token: string) => void;
   /** The widget reported an error. Rejects every waiting request. */
   reportFailure: () => void;
   /**
-   * Forgets the current token and any failure. Call it when a token expires,
-   * and after every submit, because a token can be verified only once.
+   * Forgets the held token and any failure, for example when the widget's
+   * token expires. Requests that are already waiting are not affected.
    */
   clearToken: () => void;
   /**
-   * Resolves with the current token, or with the next one to arrive. Rejects
-   * with `CaptchaUnavailableError` when the widget has failed or when no
-   * token arrives within the timeout.
+   * Resolves with the held token, or with the next one to arrive. Each token
+   * is handed out once, so no other request receives it. Rejects with
+   * `CaptchaUnavailableError` when the widget has failed or when no token
+   * arrives within the timeout.
    */
   requestToken: () => Promise<string>;
 };
@@ -30,27 +36,28 @@ type TokenWaiter = {
 };
 
 /**
- * Holds the token requests that are waiting for the widget. A request that
- * waits longer than `timeoutMs` is rejected, and its timer is cleared as soon
- * as the request settles.
+ * Holds the token requests that are waiting for the widget, in arrival order.
+ * A request that waits longer than `timeoutMs` is rejected, and its timer is
+ * cleared as soon as the request settles.
  */
 function _createTokenWaiterQueue(timeoutMs: number): {
   /** Waits for the next token, or rejects when none arrives in time. */
   wait: () => Promise<string>;
-  /** Resolves every waiting request with the token. */
-  resolveAll: (token: string) => void;
+  /**
+   * Hands the token to the earliest waiting request and returns true. Returns
+   * false, without settling any request, when none is waiting.
+   */
+  handToFirstWaiter: (token: string) => boolean;
   /** Rejects every waiting request with the error. */
   rejectAll: (error: CaptchaUnavailableError) => void;
 } {
   let tokenWaiters: TokenWaiter[] = [];
 
-  const takeTokenWaiters = () => {
-    const takenWaiters = tokenWaiters;
-    tokenWaiters = [];
-    takenWaiters.forEach((tokenWaiter) => {
-      clearTimeout(tokenWaiter.timeoutId);
+  const removeTokenWaiter = (tokenWaiterToRemove: TokenWaiter) => {
+    clearTimeout(tokenWaiterToRemove.timeoutId);
+    tokenWaiters = tokenWaiters.filter((waiter) => {
+      return waiter !== tokenWaiterToRemove;
     });
-    return takenWaiters;
   };
 
   return {
@@ -60,22 +67,27 @@ function _createTokenWaiterQueue(timeoutMs: number): {
           resolve,
           reject,
           timeoutId: setTimeout(() => {
-            tokenWaiters = tokenWaiters.filter((waiter) => {
-              return waiter !== tokenWaiter;
-            });
+            removeTokenWaiter(tokenWaiter);
             reject(new CaptchaUnavailableError());
           }, timeoutMs),
         };
         tokenWaiters = [...tokenWaiters, tokenWaiter];
       });
     },
-    resolveAll: (token) => {
-      takeTokenWaiters().forEach((tokenWaiter) => {
-        tokenWaiter.resolve(token);
-      });
+    handToFirstWaiter: (token) => {
+      const firstWaiter = tokenWaiters.at(0);
+      if (firstWaiter === undefined) {
+        return false;
+      }
+      removeTokenWaiter(firstWaiter);
+      firstWaiter.resolve(token);
+      return true;
     },
     rejectAll: (error) => {
-      takeTokenWaiters().forEach((tokenWaiter) => {
+      const allWaiters = tokenWaiters;
+      tokenWaiters = [];
+      allWaiters.forEach((tokenWaiter) => {
+        clearTimeout(tokenWaiter.timeoutId);
         tokenWaiter.reject(error);
       });
     },
@@ -84,8 +96,8 @@ function _createTokenWaiterQueue(timeoutMs: number): {
 
 /**
  * Creates a broker that gives each token request up to `timeoutMs` to receive
- * a token. For example, a form hook creates one broker for its widget, then
- * asks it for a token on submit.
+ * a token, and hands each token to one request only. For example, a form hook
+ * creates one broker for its widget, then asks it for a token on submit.
  */
 export function createCaptchaTokenBroker(
   timeoutMs: number,
@@ -96,9 +108,10 @@ export function createCaptchaTokenBroker(
 
   return {
     provideToken: (token) => {
-      currentToken = token;
       hasFailed = false;
-      tokenWaiterQueue.resolveAll(token);
+      if (!tokenWaiterQueue.handToFirstWaiter(token)) {
+        currentToken = token;
+      }
     },
     reportFailure: () => {
       currentToken = undefined;
@@ -111,7 +124,9 @@ export function createCaptchaTokenBroker(
     },
     requestToken: () => {
       if (currentToken !== undefined) {
-        return Promise.resolve(currentToken);
+        const heldToken = currentToken;
+        currentToken = undefined;
+        return Promise.resolve(heldToken);
       }
       if (hasFailed) {
         return Promise.reject(new CaptchaUnavailableError());
