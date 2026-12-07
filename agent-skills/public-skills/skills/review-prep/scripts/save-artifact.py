@@ -21,6 +21,7 @@ Exit 0 on success, 1 on a validation or runtime error, 2 on a usage error.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import importlib.util
 import json
 import os
@@ -29,11 +30,14 @@ import secrets
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from types import ModuleType
 from typing import Any, NoReturn, TextIO
+
+from artifact_io import check_artifact_path, fsync_directory, state_root_for
 
 PROGRAM_NAME = "save-artifact.py"
 HELPER_PATH = Path(__file__).with_name("review_store.py")
@@ -84,6 +88,7 @@ def emit_error(stream: TextIO, message: str, remedy: str) -> None:
 
 
 def repo_args(repo: str | None) -> list[str]:
+    """Return the optional repository argument for the helper."""
     return ["--repo", repo] if repo else []
 
 
@@ -110,16 +115,9 @@ def resolve_review(repo: str | None, comparison: str, env: Mapping[str, str]) ->
     return json.loads(completed.stdout)
 
 
-def state_root_for(paths: Mapping[str, str]) -> Path:
-    """Return the XDG state root above <root>/<repoKey>/<branchKey>/<scopeKey>."""
-    root = Path(paths["reviewDir"])
-    for _ in range(len(PurePosixPath(paths["repoKey"]).parts) + 2):
-        root = root.parent
-    return root
-
-
 def ensure_private_dirs(target: Path, state_root: Path) -> None:
     """Create every missing directory from state_root down to target with mode 0700."""
+    check_artifact_path(target, state_root)
     state_root.parent.mkdir(parents=True, exist_ok=True)
     chain = [target, *target.parents]
     missing = [directory for directory in chain[: chain.index(state_root) + 1] if not directory.exists()]
@@ -131,22 +129,9 @@ def ensure_private_dirs(target: Path, state_root: Path) -> None:
         os.chmod(directory, 0o700)
 
 
-def fsync_directory(directory: Path) -> None:
-    """fsync a directory so a rename into it is durable, best effort."""
-    try:
-        descriptor = os.open(directory, os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        os.fsync(descriptor)
-    except OSError:
-        pass
-    finally:
-        os.close(descriptor)
-
-
-def atomic_write(target: Path, payload: bytes) -> None:
-    """Write payload through a fsynced 0600 sibling and os.replace; leave no temp file."""
+@contextmanager
+def staged_artifact(target: Path, payload: bytes) -> Iterator[Path]:
+    """Stage flushed bytes in a private sibling, removing it on exit."""
     temp_path = target.with_name(f".{target.name}.{os.getpid()}.{secrets.token_hex(6)}.tmp")
     descriptor = os.open(temp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     try:
@@ -155,18 +140,53 @@ def atomic_write(target: Path, payload: bytes) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.chmod(temp_path, 0o600)
-        os.replace(temp_path, target)
-    except BaseException:
+        yield temp_path
+    finally:
         temp_path.unlink(missing_ok=True)
-        raise
+
+
+def atomic_write(target: Path, payload: bytes) -> None:
+    """Replace one artifact atomically with its staged bytes."""
+    with staged_artifact(target, payload) as staged:
+        os.replace(staged, target)
     fsync_directory(target.parent)
 
 
+def write_guide_pair(outputs: Sequence[tuple[Path, bytes]]) -> None:
+    """Serialize guide saves and restore the previous JSON if Markdown installation fails."""
+    (guide_json, json_bytes), (guide_markdown, markdown_bytes) = outputs
+    descriptor = os.open(guide_json.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        with ExitStack() as staging:
+            staged_json = staging.enter_context(staged_artifact(guide_json, json_bytes))
+            staged_markdown = staging.enter_context(staged_artifact(guide_markdown, markdown_bytes))
+            saved_json = (
+                staging.enter_context(staged_artifact(guide_json, guide_json.read_bytes()))
+                if guide_json.exists()
+                else None
+            )
+            os.replace(staged_json, guide_json)
+            try:
+                os.replace(staged_markdown, guide_markdown)
+            except OSError:
+                if saved_json is None:
+                    guide_json.unlink()
+                else:
+                    os.replace(saved_json, guide_json)
+                raise
+    finally:
+        os.close(descriptor)
+        fsync_directory(guide_json.parent)
+
+
 def utc_now() -> str:
+    """Return the current UTC timestamp at second precision."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def check_helper_report(completed: subprocess.CompletedProcess[str], message: str) -> None:
+    """Raise an artifact error that preserves the helper's diagnostics."""
     if completed.returncode != 0:
         raise ArtifactError(message, "Fix the guide from the report above and save again.", (completed.stdout + completed.stderr).strip())
 
@@ -224,6 +244,7 @@ def load_render_guide() -> ModuleType:
 
 
 def read_source(source: str, stdin: TextIO) -> str:
+    """Read the source text from stdin or the caller's input file."""
     if source == "-":
         return stdin.read()
     try:
@@ -256,7 +277,12 @@ def save(args: argparse.Namespace, stdin: TextIO, env: Mapping[str, str]) -> lis
         return [assets_dir]
     outputs = build_outputs(args.artifact, read_source(args.source, stdin), paths, args.repo, env)
     ensure_private_dirs(Path(paths["reviewDir"]), state_root)
-    for target, payload in outputs:
+    for target, _ in outputs:
+        check_artifact_path(target, state_root)
+    if args.artifact == "guide.json":
+        write_guide_pair(outputs)
+    else:
+        target, payload = outputs[0]
         atomic_write(target, payload)
     return [target for target, _ in outputs]
 

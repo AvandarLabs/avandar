@@ -38,7 +38,7 @@ CHANGED_FILE = """\
 diff --git a/src/run.ts b/src/run.ts
 --- a/src/run.ts
 +++ b/src/run.ts
-@@ -10,2 +10,3 @@ export function runQuery(query) {
+@@ -10 +10,2 @@ export function runQuery(query) {
 -  const name = query.name;
 +  const id = query.id;
 +  const name = query.name;
@@ -302,12 +302,37 @@ class ThreadsOption(unittest.TestCase):
         self.assertIn("DEFAULT_EDIT", completed.stdout)
         self.assertNotIn("mergeEdit", completed.stdout)
 
-    def test_an_unreadable_threads_file_exits_2_on_stderr(self):
+    def test_an_invalid_threads_document_exits_2_on_stderr(self):
         threads_path = self.root / "threads.json"
-        threads_path.write_text("[]", encoding="utf-8")
-        completed = self.run_script("develop", "--threads", str(threads_path))
+        for payload in ([], {"threads": None}, {"threads": [None]}):
+            with self.subTest(payload=payload):
+                threads_path.write_text(json.dumps(payload), encoding="utf-8")
+                completed = self.run_script("develop", "--threads", str(threads_path))
+                self.assertEqual(completed.returncode, 2)
+                self.assertIn("cannot read threads", completed.stderr)
+
+    def test_trailing_unknown_options_exit_2(self):
+        completed = self.run_script("develop", "--unknown")
         self.assertEqual(completed.returncode, 2)
-        self.assertIn("cannot read threads", completed.stderr)
+        self.assertEqual(completed.stdout, "")
+
+    def test_paths_with_spaces_and_unicode_match_explainer_anchors(self):
+        path = "src/two café.ts"
+        (self.repo / path).write_text("export const value = 1;\n", encoding="utf-8")
+        untracked = self.run_script("working")
+        self.assertEqual(untracked.returncode, 0, untracked.stderr)
+        self.assertIn(path, untracked.stdout.splitlines())
+        git(self.repo, "add", "--", path)
+        threads_path = self.root / "threads.json"
+        threads_path.write_text(json.dumps({"threads": [explainer(path, "RIGHT", 1)]}), encoding="utf-8")
+        staged = self.run_script("staged", "--threads", str(threads_path))
+        self.assertEqual(staged.returncode, 0, staged.stderr)
+        self.assertIn("0 of 1 units", staged.stdout)
+
+    def test_cli_without_an_argument_uses_the_default_base(self):
+        completed = self.run_script()
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("comparison: develop", completed.stdout)
 
     def test_help_prints_to_stdout_and_exits_zero(self):
         completed = self.run_script("--help")

@@ -126,7 +126,7 @@ class RenderPdfTests(unittest.TestCase):
         code, stdout, stderr = self.run_render(env={**self.env, "PATH": SYSTEM_PATH})
         self.assertEqual((code, stdout), (1, ""))
         self.assertIn("markdown-to-pdf", stderr)
-        self.assertIn("⚠️", stderr)
+        self.assertIn("⚠️ Install markdown-to-pdf, confirm `command -v markdown-to-pdf` succeeds", stderr)
         self.assertFalse(self.pdf.parent.exists())
 
     def test_a_missing_walkthrough_exits_1(self) -> None:
@@ -134,6 +134,15 @@ class RenderPdfTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("walkthrough.md", stderr)
         self.assertFalse(self.pdf.parent.exists())
+
+    def test_render_refuses_a_symlinked_pdf_directory(self) -> None:
+        self.write_walkthrough()
+        self.pdf.parent.symlink_to(self.repo, target_is_directory=True)
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 1)
+        self.assertIn("symbolic link", stderr)
+        self.assertFalse(self.log.exists())
+        self.assertFalse((self.repo / self.pdf.name).exists())
 
     def test_a_converter_failure_keeps_the_previous_pdf(self) -> None:
         self.write_walkthrough()

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -118,10 +119,14 @@ class SaveArtifactTests(unittest.TestCase):
         self.assertEqual((review_dir / "guide.md").read_text(encoding="utf-8"), render_guide.render_guide_markdown(saved, "feat/share"))
 
     def test_generated_at_is_stamped_in_utc(self) -> None:
+        before = datetime.now(timezone.utc).replace(microsecond=0)
         self.assertEqual(self.save_guide(guide_doc())[0], 0)
+        after = datetime.now(timezone.utc).replace(microsecond=0)
         saved = json.loads((self.review_dir() / "guide.json").read_text(encoding="utf-8"))
-        self.assertNotEqual(saved["generatedAt"], "2000-01-01T00:00:00Z")
         self.assertRegex(saved["generatedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        saved_at = datetime.fromisoformat(saved["generatedAt"].replace("Z", "+00:00"))
+        self.assertLessEqual(before, saved_at)
+        self.assertLessEqual(saved_at, after)
 
     def test_directories_are_0700_and_files_are_0600(self) -> None:
         self.assertEqual(self.save_guide(guide_doc())[0], 0)
@@ -157,10 +162,39 @@ class SaveArtifactTests(unittest.TestCase):
 
     def test_no_temporary_file_survives_a_failed_write(self) -> None:
         self.assertEqual(self.save_guide(guide_doc())[0], 0)
+        before = {path: path.read_bytes() for path in self.state_files()}
         with mock.patch.object(save_artifact.os, "replace", side_effect=OSError("disk full")):
-            code, _, _ = self.run_save("--comparison", "develop", "summary.md", self.source("s.md", "- Adds a.\n"))
+            code, _, stderr = self.run_save("--comparison", "develop", "summary.md", self.source("s.md", "- Adds a.\n"))
         self.assertEqual(code, 1)
-        self.assertEqual([path for path in self.state_files() if path.name.endswith(".tmp")], [])
+        self.assertIn("disk full", stderr)
+        self.assertEqual({path: path.read_bytes() for path in self.state_files()}, before)
+
+    def test_a_second_replacement_failure_preserves_the_previous_guide_pair(self) -> None:
+        self.assertEqual(self.save_guide(guide_doc())[0], 0)
+        before = {path: path.read_bytes() for path in self.state_files()}
+        update = guide_doc()
+        update["groups"][0]["name"] = "New name"
+        replace = os.replace
+
+        def fail_markdown(source, target):
+            if Path(target).name == "guide.md":
+                raise OSError("cannot install guide markdown")
+            replace(source, target)
+
+        with mock.patch.object(save_artifact.os, "replace", side_effect=fail_markdown):
+            code, _, stderr = self.save_guide(update)
+        self.assertEqual(code, 1)
+        self.assertIn("cannot install guide markdown", stderr)
+        self.assertEqual({path: path.read_bytes() for path in self.state_files()}, before)
+
+    def test_asset_creation_refuses_a_symlinked_review_directory(self) -> None:
+        review_dir = self.review_dir()
+        review_dir.parent.mkdir(parents=True)
+        review_dir.symlink_to(self.repo, target_is_directory=True)
+        code, _, stderr = self.run_save("--comparison", "develop", "--assets-dir")
+        self.assertEqual(code, 1)
+        self.assertIn("symbolic link", stderr)
+        self.assertFalse((self.repo / "walkthrough-assets").exists())
 
     def test_a_direct_guide_md_save_is_refused(self) -> None:
         code, _, stderr = self.run_save("--comparison", "develop", "guide.md", self.source("g.md", "# x\n"))
@@ -170,6 +204,8 @@ class SaveArtifactTests(unittest.TestCase):
 
     def test_summary_allows_one_to_three_bullets_and_nothing_else(self) -> None:
         cases = {
+            "- One.\n": 0,
+            "- One.\n- Two.\n": 0,
             "- One.\n- Two.\n- Three.\n": 0,
             "- One.\n- Two.\n- Three.\n- Four.\n": 1,
             "- One.\nA trailing note.\n": 1,

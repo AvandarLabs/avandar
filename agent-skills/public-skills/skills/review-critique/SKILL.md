@@ -52,11 +52,14 @@ The comparison argument is `.`, `working`, `staged`, or a base ref:
 ## Workflow
 
 1. **Pull request target only:**
-   1. Read the title, body, `baseRefName`, and `headRefName` before fetching
-      code:
+   1. Identify the GitHub repository configured as `origin`. For a pull
+      request URL, confirm it names that repository before extracting the
+      number. Bind metadata discovery to the same repository as the fetch
+      using `GH_REPO`, then read the title, body, `baseRefName`, and
+      `headRefName`:
 
       ```bash
-      python3 <skill-dir>/scripts/get-pr-info.py <number>
+      GH_REPO=github.com/<owner>/<repo> python3 <skill-dir>/scripts/get-pr-info.py <number>
       ```
 
    2. Run `git fetch origin pull/<number>/head`. Follow the user's documented
@@ -67,7 +70,8 @@ The comparison argument is `.`, `working`, `staged`, or a base ref:
       `git -C <worktree> merge --ff-only FETCH_HEAD`. When it exists and
       cannot fast-forward, or its worktree is dirty, stop and report the
       branch and worktree state. Never reset or force-move a branch.
-   4. Run `git fetch origin <baseRefName>`. The comparison is
+   4. Fetch the base into its remote-tracking ref with
+      `git fetch origin "refs/heads/<baseRefName>:refs/remotes/origin/<baseRefName>"`. The comparison is
       `origin/<baseRefName>`, and every helper call passes `--repo <worktree>`.
    5. Leave the worktree and branch in place after the review, and report
       their path and name. Deleting the branch later lets its review directory
@@ -99,7 +103,7 @@ The comparison argument is `.`, `working`, `staged`, or a base ref:
    [Finding threads](contracts/findings.md):
 
    ```bash
-   python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads create --input <scratch-file>
+   python3 <skill-dir>/scripts/review_store.py [--repo <path>] --comparison <comparison> threads create --input <scratch-file>
    ```
 
 7. **Report** per [Critique report](contracts/findings.md#critique-report).

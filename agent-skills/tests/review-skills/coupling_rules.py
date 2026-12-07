@@ -61,6 +61,7 @@ FORBIDDEN_PATTERNS: dict[str, tuple[str, ...]] = {
 }
 REQUEST_CALL_NAMES = frozenset({"Request", "request.Request", "urllib.request.Request"})
 URLOPEN_CALL_NAMES = frozenset({"urlopen", "request.urlopen", "urllib.request.urlopen"})
+SUBPROCESS_CALLS = frozenset({"run", "Popen", "call", "check_call", "check_output"})
 
 
 @dataclass(frozen=True)
@@ -123,12 +124,14 @@ def _keyword_value(call: ast.Call, name: str) -> ast.AST | None:
 
 
 def find_network_violations(path: Path, source: str) -> list[Violation]:
-    """Reject urllib requests that carry a body or use a method other than GET."""
+    """Reject remote writes expressed as requests or literal subprocess commands."""
     violations = []
     for node in ast.walk(ast.parse(source, filename=str(path))):
         if not isinstance(node, ast.Call):
             continue
         name = _dotted_name(node.func)
+        if name.removeprefix("subprocess.") in SUBPROCESS_CALLS:
+            violations.extend(_find_subprocess_violations(path, node))
         sends_data = len(node.args) >= 2 or _keyword_value(node, "data") is not None
         if name in REQUEST_CALL_NAMES:
             method = _keyword_value(node, "method") or (node.args[5] if len(node.args) >= 6 else None)
@@ -139,6 +142,20 @@ def find_network_violations(path: Path, source: str) -> list[Violation]:
         elif name in URLOPEN_CALL_NAMES and sends_data:
             violations.append(Violation(path, node.lineno, "python network", f"{name}(...) sends data"))
     return violations
+
+
+def _find_subprocess_violations(path: Path, call: ast.Call) -> list[Violation]:
+    args = call.args[0] if call.args else _keyword_value(call, "args")
+    if not isinstance(args, (ast.List, ast.Tuple)):
+        return []
+    command = " ".join(
+        item.value if isinstance(item, ast.Constant) and isinstance(item.value, str) else ""
+        for item in args.elts
+    )
+    rule = "remote comment posting"
+    matches = any(token.lower() in command.lower() for token in FORBIDDEN_SUBSTRINGS[rule])
+    matches = matches or any(re.search(pattern, command, re.IGNORECASE) for pattern in FORBIDDEN_PATTERNS[rule])
+    return [Violation(path, call.lineno, rule, "subprocess command performs a remote write")] if matches else []
 
 
 def find_skill_violations(skill_dir: Path, skill_name: str) -> list[Violation]:

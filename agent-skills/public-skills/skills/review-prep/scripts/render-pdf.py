@@ -28,6 +28,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from artifact_io import check_artifact_path, fsync_directory, state_root_for
+
 PROGRAM_NAME = "render-pdf.py"
 HELPER_PATH = Path(__file__).with_name("review_store.py")
 EXAMPLES = """examples:
@@ -76,20 +78,6 @@ def resolve_review(repo: str | None, comparison: str | None, env: Mapping[str, s
     return json.loads(completed.stdout)
 
 
-def fsync_directory(directory: Path) -> None:
-    """fsync a directory so a rename into it is durable, best effort."""
-    try:
-        descriptor = os.open(directory, os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        os.fsync(descriptor)
-    except OSError:
-        pass
-    finally:
-        os.close(descriptor)
-
-
 def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str, str]) -> None:
     """Render into a staging directory inside pdfs/ and atomically replace target."""
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".tmp-pdf-") as staging_dir:
@@ -121,14 +109,17 @@ def render(repo: str | None, comparison: str | None, env: Mapping[str, str], std
             "Install markdown-to-pdf, confirm `command -v markdown-to-pdf` succeeds, and retry.",
         )
     paths = resolve_review(repo, comparison, env)
+    state_root = state_root_for(paths)
     markdown = Path(paths["reviewDir"]) / "walkthrough.md"
+    check_artifact_path(markdown, state_root)
     if not markdown.is_file():
         raise RenderError(f"No walkthrough.md in {paths['reviewDir']}.", "Save the walkthrough with save-artifact.py walkthrough.md first, then retry.")
     pdfs_dir = markdown.parent / "pdfs"
+    target = pdfs_dir / paths["pdfName"]
+    check_artifact_path(target, state_root)
     was_created = not pdfs_dir.exists()
     pdfs_dir.mkdir(mode=0o700, exist_ok=True)
     os.chmod(pdfs_dir, 0o700)
-    target = pdfs_dir / paths["pdfName"]
     stderr.write(f"⏳ Rendering {markdown} -> {target} (--compact)...\n")
     try:
         run_converter(converter, markdown, target, env)
@@ -171,6 +162,9 @@ def main(argv: Sequence[str], *, stdout: TextIO | None = None, stderr: TextIO | 
         target = render(args.repo, args.comparison, dict(os.environ if env is None else env), err)
     except RenderError as exc:
         emit_error(err, str(exc), exc.remedy)
+        return 1
+    except OSError as exc:
+        emit_error(err, f"Cannot write the walkthrough PDF: {exc}", "Check the review directory and retry.")
         return 1
     err.write(_paint(err, "1;32", f"✅ Wrote {target}") + "\n")
     out.write(f"{target}\n")

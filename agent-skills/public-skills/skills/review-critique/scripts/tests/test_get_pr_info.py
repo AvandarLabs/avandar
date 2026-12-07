@@ -92,7 +92,12 @@ class GhTests(unittest.TestCase):
         with mock.patch.object(get_pr_info, "_have", return_value=True), mock.patch.object(get_pr_info.subprocess, "run", return_value=completed) as run:
             info = get_pr_info.via_gh("7")
         self.assertEqual(info, {**NORMALIZED, "source": "gh"})
-        self.assertEqual(run.call_args.args[0], ["gh", "pr", "view", "7", "--json", get_pr_info.GH_FIELDS])
+        command = run.call_args.args[0]
+        self.assertEqual(command[:5], ["gh", "pr", "view", "7", "--json"])
+        self.assertCountEqual(
+            command[5].split(","),
+            ["number", "title", "body", "author", "url", "baseRefName", "headRefName", "isCrossRepository"],
+        )
 
 
 class RestTests(unittest.TestCase):
@@ -109,20 +114,23 @@ class RestTests(unittest.TestCase):
         get_pr_info.os.environ.pop("GH_TOKEN", None)
 
     def test_rest_fallback_is_normalized(self) -> None:
-        with mock.patch.object(get_pr_info.urllib.request, "urlopen", return_value=FakeResponse(REST_PAYLOAD)):
-            self.assertEqual(get_pr_info.via_api("7", "origin"), {**NORMALIZED, "source": "api"})
+        stdout = io.StringIO()
+        with mock.patch.object(get_pr_info.urllib.request, "urlopen", return_value=FakeResponse(REST_PAYLOAD)), contextlib.redirect_stdout(stdout):
+            self.assertEqual(get_pr_info.main(["get-pr-info.py", "7"]), 0)
+        self.assertEqual(json.loads(stdout.getvalue()), {**NORMALIZED, "source": "api"})
 
     def test_every_request_is_a_bodyless_get_with_the_skill_user_agent(self) -> None:
         with mock.patch.object(get_pr_info.urllib.request, "urlopen", return_value=FakeResponse(REST_PAYLOAD)) as urlopen:
             get_pr_info.via_api("7", "origin")
-        for call in urlopen.call_args_list:
-            request = call.args[0]
-            self.assertEqual(request.get_method(), "GET")
-            self.assertIsNone(request.data)
-            self.assertEqual(request.get_header("User-agent"), "review-critique-skill")
-            self.assertTrue(request.full_url.endswith("/repos/acme/app/pulls/7"))
-            self.assertEqual(len(call.args), 1)
-            self.assertNotIn("data", call.kwargs)
+        self.assertEqual(urlopen.call_count, 1)
+        call = urlopen.call_args
+        request = call.args[0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertIsNone(request.data)
+        self.assertEqual(request.get_header("User-agent"), "review-critique-skill")
+        self.assertEqual(request.full_url, "https://api.github.com/repos/acme/app/pulls/7")
+        self.assertEqual(len(call.args), 1)
+        self.assertNotIn("data", call.kwargs)
 
     def test_a_token_is_sent_as_a_bearer_header(self) -> None:
         get_pr_info.os.environ["GITHUB_TOKEN"] = "secret-token"

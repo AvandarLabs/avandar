@@ -35,179 +35,12 @@ Exit 0 on success, 2 on a usage error, a git error, or an unreadable threads
 file. Errors go to stderr.
 """
 
+import argparse
 import json
-import re
 import subprocess
 import sys
-from dataclasses import dataclass, field
 
-# A top-level declaration in the common languages, at column 0. Indented lines
-# never start a unit, so a method stays part of its class.
-DECLARATION = re.compile(
-    r"^(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?"
-    r"(function\*?|class|const|let|var|type|interface|enum|namespace|module"
-    r"|def|fn|struct|trait|impl|mod|func"
-    r"|pub(\([a-z]+\))?\s+(async\s+)?(fn|struct|enum|trait|const|mod|type|static))\b"
-)
-# A comment or blank line. One directly above a declaration documents it.
-COMMENT_OR_BLANK = re.compile(r"^\s*$|^\s*(/\*|\*|//|#(?!include\b)|--)")
-# An import or re-export statement, which may span several lines. A unit made
-# only of these is not a unit.
-IMPORT_STATEMENT = re.compile(
-    r"""\bimport\s+(type\s+)?([\w*${}\s,]+?\s+from\s+)?['"][^'"]+['"]"""
-    r"""|\bexport\s+(type\s+)?(\*(\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"][^'"]+['"]"""
-    r"|\b(from\s+[\w.]+\s+)?import\s+(\([^)]*\)|[\w., ]+)"
-    r"|\buse\s[^;]*;|#include\b[^\n]*"
-)
-HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$")
-
-EXCLUSIONS = (
-    (
-        "tests",
-        re.compile(
-            r"(^|/)(tests?|__tests__|e2e|spec)/|\.(test|spec)\.[^/]+$"
-            r"|(^|/)test_[^/]+\.py$|_test\.(go|py)$"
-        ),
-    ),
-    (
-        "generated",
-        re.compile(
-            r"\.gen\.|(^|/)generated/|\.po$|\.snap$|\.min\.(js|css)$|(^|/)dist/"
-        ),
-    ),
-    (
-        "lockfiles",
-        re.compile(
-            r"(^|/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock"
-            r"|poetry\.lock|uv\.lock|Gemfile\.lock|go\.sum|bun\.lockb?)$"
-        ),
-    ),
-)
-
-
-@dataclass
-class Unit:
-    path: str
-    name: str
-    added: int = 0
-    removed: int = 0
-    new_start: int | None = None
-    new_end: int | None = None
-    old_start: int | None = None
-    old_end: int | None = None
-    lines: list = field(default_factory=list, repr=False, compare=False)
-
-    def touch_new(self, line_number, text):
-        self.added += 1
-        self.new_start = min(self.new_start or line_number, line_number)
-        self.new_end = max(self.new_end or line_number, line_number)
-        self.lines.append(text)
-
-    def touch_old(self, line_number, text):
-        self.removed += 1
-        self.old_start = min(self.old_start or line_number, line_number)
-        self.old_end = max(self.old_end or line_number, line_number)
-        self.lines.append(text)
-
-
-def excluded_category(path):
-    """The exclusion category a path falls in, or None for a source file."""
-    for category, pattern in EXCLUSIONS:
-        if pattern.search(path):
-            return category
-    return None
-
-
-def parse_diff(text):
-    """Units from a unified diff, in order of first appearance."""
-    units = {}
-    path = None
-    current = None
-    in_header = False
-    old_line = new_line = 0
-    # Comment and blank lines wait here until the next code line shows whether
-    # they document a new declaration or belong to the current unit.
-    pending = []
-
-    def unit_named(name):
-        key = (path, name)
-        if key not in units:
-            units[key] = Unit(path, name)
-        return units[key]
-
-    def flush():
-        for sign, number, body in pending:
-            if sign == "+":
-                current.touch_new(number, body)
-            else:
-                current.touch_old(number, body)
-        pending.clear()
-
-    for line in text.splitlines():
-        if line.startswith("diff --git "):
-            if current is not None:
-                flush()
-            path, current, in_header = None, None, True
-            continue
-        if in_header and line.startswith("--- "):
-            old_path = line[4:]
-            if old_path != "/dev/null":
-                path = old_path[2:] if old_path.startswith("a/") else old_path
-            continue
-        if in_header and line.startswith("+++ "):
-            new_path = line[4:]
-            if new_path != "/dev/null":
-                path = new_path[2:] if new_path.startswith("b/") else new_path
-            continue
-        hunk = HUNK.match(line)
-        if hunk:
-            if current is not None:
-                flush()
-            in_header = False
-            old_line, new_line = int(hunk.group(1)), int(hunk.group(3))
-            current = unit_named(hunk.group(5).strip() or "(top of file)")
-            continue
-        if current is None or not line or line.startswith("\\"):
-            continue
-        sign, body = line[0], line[1:]
-        if sign not in "+-":
-            flush()
-            old_line += 1
-            new_line += 1
-            continue
-        if COMMENT_OR_BLANK.match(body):
-            pending.append((sign, new_line if sign == "+" else old_line, body))
-        else:
-            if DECLARATION.match(body):
-                # Blank lines before the comment block stay with the unit
-                # above; the comment block itself documents this declaration.
-                blanks = 0
-                while blanks < len(pending) and not pending[blanks][2].strip():
-                    blanks += 1
-                documenting = pending[blanks:]
-                del pending[blanks:]
-                flush()
-                current = unit_named(body.strip())
-                pending.extend(documenting)
-            flush()
-            if sign == "+":
-                current.touch_new(new_line, body)
-            else:
-                current.touch_old(old_line, body)
-        if sign == "+":
-            new_line += 1
-        else:
-            old_line += 1
-    if current is not None:
-        flush()
-
-    return [unit for unit in units.values() if unit.lines and not _only_imports(unit)]
-
-
-def _only_imports(unit):
-    """True when every changed line belongs to an import or is blank."""
-    rest = IMPORT_STATEMENT.sub("", "\n".join(unit.lines))
-    return not rest.strip(" \t\n;")
+from diff_units import excluded_category, parse_diff
 
 
 def _anchor_overlaps(anchor, start, end):
@@ -245,13 +78,27 @@ def read_threads(path):
     """Threads from a threads.json file; a missing file means no threads."""
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle).get("threads", [])
+            document = json.load(handle)
     except FileNotFoundError:
         return []
 
+    if not isinstance(document, dict) or not isinstance(document.get("threads"), list):
+        raise ValueError("expected an object with a threads array")
+    if "version" in document and document["version"] != 1:
+        raise ValueError("unsupported threads version")
+    for thread in document["threads"]:
+        if not isinstance(thread, dict) or not isinstance(thread.get("anchor"), dict):
+            raise ValueError("expected a thread object with an anchor")
+        anchor = thread["anchor"]
+        if anchor.get("kind") in ("line", "range") and not all(
+            type(anchor.get(field)) is int for field in ("start", "end")
+        ):
+            raise ValueError("expected integer line bounds")
+    return document["threads"]
+
 
 def _git(args, ok_codes=(0,)):
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    result = subprocess.run(["git", "-c", "core.quotePath=true", *args], capture_output=True, text=True, errors="surrogateescape")
     if result.returncode not in ok_codes:
         raise subprocess.CalledProcessError(
             result.returncode, args, result.stdout, result.stderr
@@ -276,7 +123,10 @@ def _default_base(cwd=None):
     return "main"
 
 
-DIFF_FLAGS = ("-U0", "--no-color", "--no-ext-diff", "--find-renames")
+DIFF_FLAGS = (
+    "-U0", "--no-color", "--no-ext-diff", "--find-renames",
+    "--src-prefix=a/", "--dst-prefix=b/",
+)
 
 
 def diff_text(comparison, diff_flags=DIFF_FLAGS):
@@ -289,8 +139,9 @@ def diff_text(comparison, diff_flags=DIFF_FLAGS):
     if comparison not in (".", "working"):
         return _git([*flags, f"{comparison}...HEAD"])
     text = _git([*flags, "HEAD"] if comparison == "." else flags)
-    for untracked in _git(["ls-files", "--others", "--exclude-standard"]).splitlines():
-        text += _git([*flags, "--no-index", "/dev/null", untracked], ok_codes=(0, 1))
+    for untracked in _git(["ls-files", "--others", "--exclude-standard", "-z"]).split("\0"):
+        if untracked:
+            text += _git([*flags, "--no-index", "--", "/dev/null", untracked], ok_codes=(0, 1))
     return text
 
 
@@ -310,6 +161,7 @@ def _range(start, end):
 
 
 def format_unit(unit):
+    """Return the row for a unit, with its preferred line range."""
     if unit.new_start is not None:
         where = _range(unit.new_start, unit.new_end)
     else:
@@ -318,61 +170,78 @@ def format_unit(unit):
     return f"  {where:<14} +{unit.added:<4} -{unit.removed:<4} {name}"
 
 
-def main(argv):
-    args = argv[1:]
-    if any(arg in ("-h", "--help") for arg in args):
-        print(__doc__)
-        return 0
-    include_all = "--all" in args
-    args = [arg for arg in args if arg != "--all"]
-    threads_path = None
-    if "--threads" in args:
-        index = args.index("--threads")
-        if index + 1 >= len(args):
-            print(__doc__, file=sys.stderr)
-            return 2
-        threads_path = args[index + 1]
-        del args[index : index + 2]
-    comparison = args[0] if args else _default_base()
-
-    try:
-        units = parse_diff(diff_text(comparison))
-    except subprocess.CalledProcessError as err:
-        print(f"ERROR: git diff failed for '{comparison}': {err.stderr.strip()}", file=sys.stderr)
-        return 2
-
+def _exclude_units(units):
     skipped = {}
-    if not include_all:
-        kept = []
-        for unit in units:
-            category = excluded_category(unit.path)
-            if category:
-                skipped.setdefault(category, set()).add(unit.path)
-            else:
-                kept.append(unit)
-        units = kept
+    kept = []
+    for unit in units:
+        category = excluded_category(unit.path)
+        if category:
+            skipped.setdefault(category, set()).add(unit.path)
+        else:
+            kept.append(unit)
+    return kept, skipped
 
-    heading = summary_line(units, comparison)
-    if threads_path:
-        try:
-            threads = read_threads(threads_path)
-        except (OSError, ValueError, AttributeError) as err:
-            print(f"ERROR: cannot read threads ({threads_path}): {err}", file=sys.stderr)
-            return 2
-        total = len(units)
-        units = uncovered(units, threads)
-        heading = f"{len(units)} of {total} units have no explainer thread (comparison: {comparison})."
 
+def _print_units(units, skipped, heading):
     print(heading)
     if skipped:
         counts = ", ".join(f"{len(paths)} {category}" for category, paths in sorted(skipped.items()))
         print(f"Left out, by file: {counts}. Pass --all to include them.")
-    path = None
+    current_path = None
     for unit in units:
-        if unit.path != path:
-            path = unit.path
-            print(f"\n{path}")
+        if unit.path != current_path:
+            current_path = unit.path
+            print(f"\n{current_path}")
         print(format_unit(unit))
+
+
+def _report_error(message, remedy):
+    print(f"❌ list-changed-units.py: {message}", file=sys.stderr)
+    print(f"  ⚠️ {remedy}", file=sys.stderr)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        _report_error(message, "Run python3 list-changed-units.py --help for usage.")
+        raise ValueError(message)
+
+
+def main(argv):
+    """List reviewable units and return a shell exit code."""
+    if any(arg in ("-h", "--help") for arg in argv[1:]):
+        print(__doc__)
+        return 0
+    parser = _Parser(prog="list-changed-units.py", allow_abbrev=False)
+    parser.add_argument("comparison", nargs="?")
+    parser.add_argument("--threads")
+    parser.add_argument("--all", action="store_true")
+    try:
+        args = parser.parse_args(argv[1:])
+    except ValueError:
+        return 2
+    comparison = args.comparison or _default_base()
+
+    try:
+        units = parse_diff(diff_text(comparison))
+    except subprocess.CalledProcessError as error:
+        _report_error(f"git diff failed for '{comparison}': {error.stderr.strip()}", "Check the comparison ref and repository, then retry.")
+        return 2
+
+    skipped = {}
+    if not args.all:
+        units, skipped = _exclude_units(units)
+    heading = summary_line(units, comparison)
+    if args.threads:
+        try:
+            threads = read_threads(args.threads)
+        except (OSError, ValueError) as error:
+            _report_error(f"cannot read threads ({args.threads}): {error}", "Pass a valid threads.json file or omit --threads.")
+            return 2
+        total_units = len(units)
+        units = uncovered(units, threads)
+        heading = f"{len(units)} of {total_units} units have no explainer thread (comparison: {comparison})."
+    _print_units(units, skipped, heading)
     return 0
 
 

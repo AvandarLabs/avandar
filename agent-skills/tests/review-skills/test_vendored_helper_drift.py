@@ -38,7 +38,14 @@ class VendoredHelperDriftTests(unittest.TestCase):
                 )
 
     def test_the_vendored_set_excludes_tests_and_caches(self) -> None:
-        files = sync_review_skills.list_helper_files(CANONICAL)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "tools"
+            _copy_helper(source)
+            for path in ("tests/test_fixture.py", "review_store_lib/__pycache__/fixture.py"):
+                candidate = source / path
+                candidate.parent.mkdir()
+                candidate.write_text("pass\n", encoding="utf-8")
+            files = sync_review_skills.list_helper_files(source)
         self.assertIn(Path("review_store.py"), files)
         self.assertIn(Path("review_store_lib") / "__init__.py", files)
         self.assertFalse(any(path.parts[0] == "tests" for path in files))
@@ -100,14 +107,15 @@ class SyncCommandTests(unittest.TestCase):
                 skills_dir=skills_dir,
             )
             self.assertEqual(code, 1)
-            self.assertIn("sync_review_skills.py", stderr.getvalue())
-            sync_review_skills.main(
+            self.assertIn(f"⚠️ Run {sync_review_skills.SYNC_COMMAND} to resync the copies.", stderr.getvalue())
+            sync_code = sync_review_skills.main(
                 ["sync_review_skills.py"],
                 stdout=io.StringIO(),
                 stderr=io.StringIO(),
                 canonical_dir=CANONICAL,
                 skills_dir=skills_dir,
             )
+            self.assertEqual(sync_code, 0)
             recheck = sync_review_skills.main(
                 ["sync_review_skills.py", "--check"],
                 stdout=io.StringIO(),

@@ -110,11 +110,18 @@ class ReviewSummaryTests(unittest.TestCase):
         )
         return code, stdout.getvalue(), stderr.getvalue()
 
-    def state_snapshot(self) -> dict[str, bytes]:
+    def state_snapshot(self) -> dict[str, tuple[int, int, int, bytes | None]]:
         state = self.root / "state"
         if not state.exists():
             return {}
-        return {str(path): path.read_bytes() for path in sorted(state.rglob("*")) if path.is_file()}
+        entries = {}
+        for path in state.rglob("*"):
+            metadata = path.stat()
+            entries[str(path)] = (
+                metadata.st_mode, metadata.st_ino, metadata.st_mtime_ns,
+                path.read_bytes() if path.is_file() else None,
+            )
+        return entries
 
     def test_no_guide_exits_3_with_one_line(self) -> None:
         code, stdout, _ = self.run_summary()
@@ -164,10 +171,16 @@ class ReviewSummaryTests(unittest.TestCase):
 
     def test_a_roster_over_30_lines_collapses_to_one_line_per_group(self) -> None:
         files = [{"path": f"src/f{index:02d}.ts", "tag": "fixture"} for index in range(30)]
-        self.write_guide([{"n": 1, "kind": "feature", "ticket": None, "name": "core", "orient": "", "files": files}])
+        self.write_guide([
+            {"n": 1, "kind": "feature", "ticket": None, "name": "core", "orient": "", "files": files[:15]},
+            {"n": 2, "kind": "test", "ticket": None, "name": "tests", "orient": "", "files": files[15:]},
+        ])
         _, stdout, _ = self.run_summary()
-        self.assertIn("**GROUP 1: core** · 30 files · 0 threads · 0/30 viewed", stdout)
-        self.assertNotIn("├─", stdout)
+        roster = [line for line in stdout.splitlines() if line.startswith("**GROUP") or "`src/" in line]
+        self.assertEqual(roster, [
+            "**GROUP 1: core** · 15 files · 0 threads · 0/15 viewed",
+            "**GROUP 2: tests** · 15 files · 0 threads · 0/15 viewed",
+        ])
 
     def test_a_roster_of_exactly_30_lines_is_listed_per_file(self) -> None:
         files = [{"path": f"src/f{index:02d}.ts", "tag": "fixture"} for index in range(29)]

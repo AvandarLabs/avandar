@@ -8,6 +8,16 @@ from pathlib import Path
 
 import coupling_rules
 
+VIEWER_TERMS = (
+    "difit", ".difit", "jpr-review", "ava-review.nvim", "JPR_SOCKET",
+    "-github.json", "-held.json", "ensure-command.py",
+)
+TRANSPORT_TERMS = (
+    "localhost", "127.0.0.1", "0.0.0.0", "comment-imports", "comparison_update_url",
+    ".session-", "AF_UNIX", "socketserver", "http.server",
+)
+REMOTE_WRITE_TERMS = ("gh pr comment", "gh pr review", "addPullRequestReview", "addPullRequestReviewComment")
+
 PATTERN_SAMPLES = (
     "run dif now",
     "the jpr tool",
@@ -68,11 +78,16 @@ class ScannerSelfTests(unittest.TestCase):
         return [v.detail for v in coupling_rules.find_skill_violations(self.skill_dir, "review-prep")]
 
     def test_every_forbidden_substring_is_reported_in_any_case(self) -> None:
-        for tokens in coupling_rules.FORBIDDEN_SUBSTRINGS.values():
+        for rule, tokens in (
+            ("viewer or legacy tooling", VIEWER_TERMS),
+            ("viewer transport", TRANSPORT_TERMS),
+            ("remote comment posting", REMOTE_WRITE_TERMS),
+        ):
             for token in tokens:
                 with self.subTest(token=token):
                     _plant(self.skill_dir, "notes.md", f"See {token.upper()} here.\n")
-                    self.assertIn(token, self._details())
+                    findings = coupling_rules.find_skill_violations(self.skill_dir, "review-prep")
+                    self.assertIn((rule, token), [(finding.rule, finding.detail) for finding in findings])
 
     def test_every_forbidden_pattern_is_reported(self) -> None:
         for sample in PATTERN_SAMPLES:
@@ -103,6 +118,16 @@ class ScannerSelfTests(unittest.TestCase):
             with self.subTest(call=call):
                 _plant(self.skill_dir, "tool.py", f"import urllib.request\n{call}\n")
                 self.assertEqual(self._details(), [])
+
+    def test_python_subprocess_commands_that_post_are_reported(self) -> None:
+        for args in (["gh", "pr", "comment", "7"], ["gh", "api", "--method=POST", "endpoint"]):
+            with self.subTest(args=args):
+                _plant(self.skill_dir, "tool.py", f"import subprocess\nsubprocess.run({args!r})\n")
+                self.assertTrue(self._details())
+
+    def test_python_subprocess_can_read_pr_metadata(self) -> None:
+        _plant(self.skill_dir, "tool.py", "import subprocess\nsubprocess.run(['gh', 'pr', 'view', '7'])\n")
+        self.assertEqual(self._details(), [])
 
     def test_png_files_are_skipped(self) -> None:
         self.skill_dir.mkdir(parents=True)

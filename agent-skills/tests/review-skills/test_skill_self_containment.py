@@ -79,8 +79,10 @@ def run_standalone_install(skill_dir: Path, work_dir: Path) -> list[str]:
         failures.append(f"review_store.py --help failed: {help_run.stderr}")
     repo = _make_repo(work_dir, env)
     resolved = _run([sys.executable, helper, "--repo", str(repo), "resolve-dir", "--raw"], work_dir, env)
-    expected_root = str(work_dir / "state" / "ava-review")
-    if resolved.returncode != 0 or not resolved.stdout.strip().startswith(expected_root):
+    expected_root = work_dir / "state" / "ava-review"
+    paths = resolved.stdout.splitlines()
+    actual_path = Path(paths[0]) if len(paths) == 1 else Path()
+    if resolved.returncode != 0 or expected_root not in actual_path.parents:
         failures.append(f"resolve-dir --raw failed: {resolved.stdout}{resolved.stderr}")
     return failures
 

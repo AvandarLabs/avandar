@@ -74,7 +74,7 @@ class FileRow:
 class GroupRows:
     """One reviewable guide group with its file rows."""
 
-    n: int
+    group_number: int
     name: str
     orient: str
     files: tuple[FileRow, ...]
@@ -95,6 +95,7 @@ def emit_error(stream: TextIO, message: str, remedy: str) -> None:
 
 
 def plural(count: int, noun: str) -> str:
+    """Format a count with its singular or plural noun."""
     return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
@@ -167,7 +168,7 @@ def render_box(title: str, rows: Sequence[str]) -> list[str]:
 
 def render_group_files(group: GroupRows) -> list[str]:
     """List one group's files with tree branches, thread counts, tags, and marks."""
-    heading = f"**GROUP {group.n}: {group.name}**" + (f"  *({group.orient})*" if group.orient else "")
+    heading = f"**GROUP {group.group_number}: {group.name}**" + (f"  *({group.orient})*" if group.orient else "")
     lines = [heading]
     for index, row in enumerate(group.files):
         branch = "└─" if index == len(group.files) - 1 else "├─"
@@ -180,7 +181,7 @@ def render_group_line(group: GroupRows) -> str:
     """Summarize one group in a single line for a long roster."""
     threads = sum(row.threads for row in group.files)
     viewed = sum(1 for row in group.files if row.mark == VIEWED_MARK)
-    return f"**GROUP {group.n}: {group.name}** · {plural(len(group.files), 'file')} · {plural(threads, 'thread')} · {viewed}/{len(group.files)} viewed"
+    return f"**GROUP {group.group_number}: {group.name}** · {plural(len(group.files), 'file')} · {plural(threads, 'thread')} · {viewed}/{len(group.files)} viewed"
 
 
 def render_summary(paths: Mapping[str, str], threads: Sequence[Mapping[str, Any]], groups: Sequence[GroupRows], generated_count: int) -> str:
@@ -209,6 +210,7 @@ def render_summary(paths: Mapping[str, str], threads: Sequence[Mapping[str, Any]
 
 
 def repo_root_for(repo: str | None, env: Mapping[str, str]) -> Path:
+    """Return the root of the worktree whose file hashes will be read."""
     completed = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=repo or None, capture_output=True, text=True, env=dict(env), check=False)
     if completed.returncode != 0:
         raise SummaryError("Not inside a Git repository.", "Run inside the repository or pass --repo <path>.", completed.stderr.strip())
