@@ -47,10 +47,9 @@ export function platformSessionToSupabaseSession(
  * the browser check. Once captcha is enabled on the project, the server
  * rejects the request without a valid token.
  */
-export async function requestPasswordResetEmail(params: {
-  email: string;
-  captchaToken?: string;
-}): Promise<void> {
+export async function requestPasswordResetEmail(
+  params: Readonly<{ email: string; captchaToken?: string }>,
+): Promise<void> {
   const { email, captchaToken } = params;
   const { error } = await AvaSupabase.db().auth.resetPasswordForEmail(email, {
     redirectTo: `${import.meta.env.VITE_APP_URL}/update-password`,
@@ -119,7 +118,11 @@ export async function getCurrentSession(): Promise<Session | undefined> {
  * ignores `captchaToken`: its sign-in does not run through the browser check.
  */
 export async function signInWithPassword(
-  signInParams: { email: string; password: string; captchaToken?: string },
+  signInParams: Readonly<{
+    email: string;
+    password: string;
+    captchaToken?: string;
+  }>,
   state: AuthClientState,
 ): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
   const { email, password, captchaToken } = signInParams;
@@ -152,11 +155,13 @@ export async function signInWithPassword(
  * browser check. Once captcha is enabled on the project, the server rejects
  * the request without a valid token.
  */
-export async function registerUser(registerParams: {
-  email: string;
-  password: string;
-  captchaToken?: string;
-}): Promise<{ user: User }> {
+export async function registerUser(
+  registerParams: Readonly<{
+    email: string;
+    password: string;
+    captchaToken?: string;
+  }>,
+): Promise<{ user: User }> {
   const { email, password, captchaToken } = registerParams;
   const { error, data } = await AvaSupabase.db().auth.signUp({
     email,

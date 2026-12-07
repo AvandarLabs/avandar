@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import {
   registerUser,
   requestPasswordResetEmail,
   signInWithPassword,
 } from "./authClientHelpers";
+import type {
+  AuthProvider,
+  Session as PlatformSession,
+} from "$/platform/types/AuthProvider.types";
+import type { PlatformImpls } from "@/config/platform/PlatformProvider/PlatformProvider";
 
 const supabaseAuth = vi.hoisted(() => {
   return {
@@ -11,6 +17,11 @@ const supabaseAuth = vi.hoisted(() => {
     signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
   };
+});
+
+/** Switches the helpers between the web and the desktop shell per test. */
+const platformState = vi.hoisted(() => {
+  return { isDesktop: false };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -26,7 +37,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 vi.mock("$/platform/isDesktop", () => {
   return {
     isDesktop: () => {
-      return false;
+      return platformState.isDesktop;
     },
   };
 });
@@ -34,6 +45,7 @@ vi.mock("$/platform/isDesktop", () => {
 describe("authClientHelpers on the web", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    platformState.isDesktop = false;
     supabaseAuth.signUp.mockResolvedValue({
       data: { user: { id: "user-1" } },
       error: null,
@@ -84,11 +96,14 @@ describe("authClientHelpers on the web", () => {
 
     expect(supabaseAuth.resetPasswordForEmail).toHaveBeenCalledWith(
       "person@example.com",
-      expect.objectContaining({ captchaToken: "token-1" }),
+      {
+        redirectTo: `${import.meta.env.VITE_APP_URL}/update-password`,
+        captchaToken: "token-1",
+      },
     );
   });
 
-  it("sends no captcha token when captcha is inactive", async () => {
+  it("passes an undefined captcha token to Supabase when none is given", async () => {
     await registerUser({
       email: "person@example.com",
       password: "a-password",
@@ -99,5 +114,57 @@ describe("authClientHelpers on the web", () => {
       password: "a-password",
       options: { captchaToken: undefined },
     });
+  });
+});
+
+describe("authClientHelpers in the desktop shell", () => {
+  const platformSession: PlatformSession = {
+    userId: "user-1",
+    email: "person@example.com",
+    accessToken: "access-1",
+    accessTokenExpiresAt: Date.now() + 3_600_000,
+    mode: "online",
+  };
+  const authProvider: AuthProvider = {
+    getSession: vi.fn(),
+    signIn: vi.fn(async () => {
+      return platformSession;
+    }),
+    signOut: vi.fn(),
+    refreshIfNeeded: vi.fn(),
+    onAuthChange: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    platformState.isDesktop = true;
+    PlatformRegistry.setImpls({
+      authProvider,
+      duckDb: {} as PlatformImpls["duckDb"],
+      datasetBlobStore: {} as PlatformImpls["datasetBlobStore"],
+    });
+  });
+
+  afterEach(() => {
+    platformState.isDesktop = false;
+    PlatformRegistry.resetForTests();
+  });
+
+  it("does not send the captcha token to the desktop sign-in", async () => {
+    await signInWithPassword(
+      {
+        email: "person@example.com",
+        password: "a-password",
+        captchaToken: "token-1",
+      },
+      { isManuallySignedOut: false },
+    );
+
+    expect(authProvider.signIn).toHaveBeenCalledWith({
+      kind: "password",
+      email: "person@example.com",
+      password: "a-password",
+    });
+    expect(supabaseAuth.signInWithPassword).not.toHaveBeenCalled();
   });
 });
