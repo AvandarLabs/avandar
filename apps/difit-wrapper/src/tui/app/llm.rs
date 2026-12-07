@@ -5,7 +5,10 @@ use std::time::Instant;
 
 use crate::difit::poller::Poller;
 use crate::inject::dispatcher::Delivery;
+use crate::protocol::lock::LockOptions;
+use crate::protocol::store::StoreError;
 use crate::protocol::timestamp;
+use crate::protocol::viewed_ops::refresh_dismissals;
 use crate::pty_pane::PtyPane;
 use crate::tui::change_alert::{change_alert_for, change_author};
 use crate::tui::keymap::send_prompt_to_pty;
@@ -93,6 +96,27 @@ impl App {
         }
     }
 
+    /// Dismiss VIEWED files whose content changed since they were viewed, and
+    /// say how many in the log. Paused while `viewed.json` is corrupt or newer
+    /// (the shell shows that notice) or storage is disabled.
+    pub(crate) fn dismiss_changed_viewed(&self) {
+        let Some(path) = self.storage.when_ready(&self.storage.paths.viewed_json()) else {
+            return;
+        };
+        let line = match refresh_dismissals(&path, &self.repo_root, &LockOptions::default()) {
+            Ok(dismissed) if dismissed.is_empty() => return,
+            Ok(dismissed) => format!(
+                "[dif] {} viewed file(s) changed since you viewed them: {}",
+                dismissed.len(),
+                dismissed.join(", ")
+            ),
+            Err(StoreError::Corrupt(_) | StoreError::Newer(_)) => return,
+            Err(error) => format!("[dif] Could not refresh viewed files: {error}"),
+        };
+        self.difit
+            .write_to_screen(&format!("\r\n\x1b[33m{line}\x1b[0m\r\n"));
+    }
+
     /// Warn (in orange, in the log view) that difit must be restarted when the
     /// repo's diff signature has diverged from what difit is showing and held
     /// steady. The warning re-arms on each *new* settled signature so a manual
@@ -116,6 +140,7 @@ impl App {
                 let settled = since.elapsed() >= CODE_CHANGE_SETTLE;
                 let already_warned = self.warned_sig.as_deref() == Some(current.as_str());
                 if settled && !already_warned {
+                    self.dismiss_changed_viewed();
                     let author = change_author(
                         self.last_inject_at.map(|t| t.elapsed()),
                         LLM_ATTRIBUTION_WINDOW,

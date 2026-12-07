@@ -19,3 +19,4 @@ pub mod timestamp;
 pub mod tri;
 pub mod validate;
 pub mod viewed;
+pub mod viewed_ops;

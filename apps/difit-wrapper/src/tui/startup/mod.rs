@@ -81,6 +81,7 @@ pub fn launch(cli: &Cli) -> Result<App> {
     let panes = prepare_panes(&target);
     let app = create_app(target, surface, channels, git_watcher, panes);
     app.log_launch_notices();
+    app.dismiss_changed_viewed();
     app.write_runtime_meta();
     if !app.guide_ready {
         app.difit

@@ -23,7 +23,8 @@ src/
 │   ├── timestamp.rs   RFC 3339 UTC formatting and validation
 │   ├── tri.rs         absent, null, and present JSON fields
 │   ├── validate/      closed v1 schema and cross-field validation
-│   └── viewed.rs      file viewed state and content hash types
+│   ├── viewed.rs      file viewed state and content hash types
+│   └── viewed_ops.rs  disk hashing and dismissal
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + CommitPolicy
@@ -295,6 +296,11 @@ anyhow, clap, serde/serde_json, chrono, uuid) plus these additions:
 `tui-term` does.
 
 `#![forbid(unsafe_code)]`.
+
+The `sha2` crate provides the RustCrypto SHA-256 implementation used for
+protocol content hashes. Hashing reads the worktree before taking
+`viewed.lock`. The locked update dismisses only entries still marked viewed
+at the previously recorded hash.
 
 ## Secure review state writes
 
