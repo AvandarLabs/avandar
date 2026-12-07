@@ -205,8 +205,7 @@ exposes one hook, `useCaptcha()`, that returns:
 | Member | Behaviour |
 | --- | --- |
 | `captchaWidget` | The element a form renders. Null when captcha is inactive. Invisible when active. |
-| `requestCaptchaToken()` | Resolves with a token. Resolves with `undefined` when captcha is inactive. Rejects with a typed error when the widget reports an error or produces no token within 10 seconds. |
-| `resetCaptcha()` | Discards the current token and starts a fresh check. A no-op when inactive. |
+| `runWithCaptchaToken(run)` | Runs one auth request with a token. Passes `undefined` when captcha is inactive. Rejects with a typed error, without running the request, when the widget reports an error or produces no token within 10 seconds. Afterwards it always discards the token and starts a fresh check, because a token is single-use. |
 
 The widget starts its check when the form mounts, so a token is normally
 ready before the visitor finishes typing. The library refreshes an expired
@@ -224,10 +223,9 @@ and pass it to supabase-js as `options.captchaToken`. The desktop branch of
 The registration form, the sign-in form, and the forgot-password form each:
 
 1. Render `captchaWidget`.
-2. On submit, await `requestCaptchaToken()` and pass the result to the auth
-   client.
-3. Call `resetCaptcha()` after every attempt, successful or not, because a
-   token is single-use.
+2. On submit, send the auth request through `runWithCaptchaToken`, which
+   supplies the token and resets the captcha after every attempt, successful
+   or not.
 
 The update-password form is unchanged. It runs on an existing session and
 Supabase does not gate it.
@@ -243,7 +241,7 @@ data, never English text, as the internationalization rule requires.
 | Kind | Recognised by | Shown on | Copy |
 | --- | --- | --- | --- |
 | Disposable email | The hook's marker string in the error message | The email field of the registration form | "Please use a permanent email address. Temporary email services are not supported." |
-| Captcha failed | Error code `captcha_failed`, or a rejected `requestCaptchaToken()` | The field or notification each form already uses for errors | "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site." |
+| Captcha failed | Error code `captcha_failed`, from Supabase Auth or from a rejected `runWithCaptchaToken` | The field or notification each form already uses for errors | "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site." |
 
 Every other auth error keeps its current behaviour.
 
@@ -272,7 +270,7 @@ With captcha inactive, steps 1 and 3 do not happen and the token is
 
 | Situation | Result |
 | --- | --- |
-| Turnstile script blocked or slow | `requestCaptchaToken()` rejects after 10 seconds. The form shows the captcha message and stays usable for a retry. |
+| Turnstile script blocked or slow | `runWithCaptchaToken` rejects after 10 seconds. The form shows the captcha message and stays usable for a retry. |
 | Cloudflare judges the visitor a bot | Same as above. There is no interactive fallback in Invisible mode. |
 | Token expired or already used | The form resets the captcha after every attempt, so the next submit uses a fresh token. |
 | Hook raises or times out internally | The exception handler returns `{}` and the sign-up proceeds. |
@@ -299,9 +297,10 @@ Implementation follows red/green TDD.
 ### Unit tests (Vitest)
 
 - Error classification: the marker, `captcha_failed`, and an unrelated error.
-- `useCaptcha` with the Turnstile component mocked: inactive without a site
-  key, inactive in the desktop shell, token delivery, timeout, widget error,
-  and reset.
+- The two pure modules `useCaptcha` composes. The site-key resolver: inactive
+  without a site key and inactive in the desktop shell. The token broker:
+  token delivery, timeout, widget error, and reset. The hook itself is glue
+  and is proven in a real browser by the token spec below.
 - The auth client passes `captchaToken` through on all three calls and omits
   it when undefined.
 - The refresh script's pure logic: parsing the upstream file, computing the
@@ -321,6 +320,10 @@ Implementation follows red/green TDD.
   key, so every spec that signs in or registers runs with captcha active.
 - **Existing specs.** `account-registration.spec.ts` and `login.spec.ts` pass
   unchanged. They are run one at a time.
+- **Token spec.** A new spec signs in through the form and asserts that the
+  request to the Auth API carries the token the stub produced. It proves in
+  the gate that the widget rendered, the form waited for it, and the auth
+  client put it where Supabase Auth reads it.
 - **New assertion.** A registration with a listed disposable domain shows the
   translated message, and no user exists for that address afterwards. The flow
   is driven through the form, and the database is read only as an oracle.
@@ -399,10 +402,10 @@ hook. Neither needs a deploy.
 | Local stack | `supabase/config.toml` (hook enabled, captcha comment pointing at the runbook). |
 | Database tests | New files under `supabase/tests/database/`. |
 | Refresh tooling | `scripts/db/disposable-email-domains/` and a new script entry in `package.json`. |
-| Web app | `src/lib/captcha/`, `src/clients/AuthClient/`, `src/views/RegisterView/`, `src/components/forms/SignInForm.tsx`, `src/routes/signin.tsx`, `src/routes/forgot-password.tsx`, the Lingui catalogs, and the Vite environment typings. |
+| Web app | `src/lib/captcha/`, `src/clients/AuthClient/`, `src/views/RegisterView/`, `src/components/forms/SignInForm.tsx`, `src/routes/signin.tsx`, `src/routes/forgot-password.tsx`, `src/lib/hooks/auth/`, and the Lingui catalogs. |
 | Dependencies | `@marsidev/react-turnstile` in `package.json` and the lockfile. |
 | Environment | `.env.example`. |
-| End-to-end | `tests/e2e/setup/`, `tests/e2e/fixtures/e2e.fixture.ts`, `playwright.config.ts`, `tests/e2e/account-registration.spec.ts`, and the new live spec. |
+| End-to-end | `tests/e2e/setup/`, `tests/e2e/fixtures/e2e.fixture.ts`, `playwright.config.ts`, `tests/e2e/account-registration.spec.ts`, the new token spec, and the new live spec. |
 | Documentation | `docs/signup-protection.md`, and the roadmap's M1 status and artifacts. |
 
 This milestone changes `supabase/config.toml` and schema files, so the work
