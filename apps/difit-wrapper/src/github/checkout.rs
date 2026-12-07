@@ -8,8 +8,8 @@
 //! and tells the reviewer why.
 
 use std::path::PathBuf;
-use std::process::Command;
 
+use crate::protocol::git_inputs::git_command;
 use anyhow::{Context, Result, bail};
 
 /// The message on the stash entry a reviewer-requested pull makes.
@@ -148,10 +148,7 @@ impl GitCheckout {
     }
 
     fn git(&self, args: &[&str]) -> std::io::Result<std::process::Output> {
-        Command::new("git")
-            .args(args)
-            .current_dir(&self.repo_root)
-            .output()
+        git_command(&self.repo_root).args(args).output()
     }
 
     fn ok(&self, args: &[&str]) -> Result<()> {

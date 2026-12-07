@@ -1,58 +1,53 @@
 //! Git probes and the default comparison-key resolution.
 //!
-//! The default `dif` (no argument) compares against `develop` if it exists,
-//! else `main`. That decision needs to ask git whether a branch exists, so it
-//! goes behind a tiny [`BranchProbe`] trait that tests can fake without a real
-//! repository.
+//! The default comparison follows the review protocol ref order. A [`RefProbe`]
+//! lets tests resolve it without a real repository.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
 use crate::comparison::ComparisonKey;
+use crate::protocol::git_inputs;
 
-/// Something that can answer "does this branch exist?". Implemented for real
-/// by [`Git`]; faked in tests.
-pub trait BranchProbe {
-    /// Whether a local branch named `name` exists.
-    fn branch_exists(&self, name: &str) -> bool;
+/// Something that can answer "does this ref exist?". Implemented for real by
+/// [`Git`]; faked in tests.
+pub trait RefProbe {
+    /// Whether `full_ref` (for example `refs/heads/develop`) resolves.
+    fn ref_exists(&self, full_ref: &str) -> bool;
 }
 
-/// The real git-backed probe.
-pub struct Git;
+/// The real probe, run in a repository with repository overrides cleared.
+pub struct Git<'a>(pub &'a Path);
 
-impl BranchProbe for Git {
-    fn branch_exists(&self, name: &str) -> bool {
-        Command::new("git")
-            .args(["rev-parse", "--verify", "--quiet", name])
-            .output()
-            .is_ok_and(|o| o.status.success())
+impl RefProbe for Git<'_> {
+    fn ref_exists(&self, full_ref: &str) -> bool {
+        git_inputs::ref_exists(self.0, full_ref)
     }
 }
 
-/// Resolve the comparison key: an explicit argument is parsed directly; with
-/// no argument we default to the `develop` branch if it exists, else `main`.
+/// Resolve the comparison key. An argument is trimmed; a blank or missing one
+/// takes the review protocol default: the first of `develop`,
+/// `origin/develop`, `main`, `origin/main` that exists, else `main`.
 #[must_use]
-pub fn resolve_comparison_key(arg: Option<&str>, probe: &impl BranchProbe) -> ComparisonKey {
-    arg.map_or_else(
-        || {
-            let default = if probe.branch_exists("develop") {
-                "develop"
-            } else {
-                "main"
-            };
-            ComparisonKey::Branch(default.to_owned())
-        },
-        ComparisonKey::parse,
-    )
+pub fn resolve_comparison_key(arg: Option<&str>, probe: &impl RefProbe) -> ComparisonKey {
+    arg.map(|value| value.trim_matches(crate::protocol::is_python_whitespace))
+        .filter(|value| !value.is_empty())
+        .map_or_else(
+            || {
+                ComparisonKey::Branch(git_inputs::default_comparison_with(|full_ref| {
+                    probe.ref_exists(full_ref)
+                }))
+            },
+            ComparisonKey::parse,
+        )
 }
 
 /// The enclosing git repo root (`git rev-parse --show-toplevel`).
 pub fn repo_root() -> Result<PathBuf> {
-    let out = Command::new("git")
+    let out = git_inputs::git_command(Path::new("."))
         .args(["rev-parse", "--show-toplevel"])
         .output()
         .context("running git rev-parse --show-toplevel")?;
@@ -64,31 +59,6 @@ pub fn repo_root() -> Result<PathBuf> {
         .trim()
         .to_owned();
     Ok(PathBuf::from(path))
-}
-
-/// The current branch name, or a `detached-<short-sha>` placeholder when the
-/// head is detached.
-pub fn current_branch() -> Result<String> {
-    let out = Command::new("git")
-        .args(["branch", "--show-current"])
-        .output()
-        .context("running git branch --show-current")?;
-    let name = String::from_utf8(out.stdout)
-        .context("git printed non-utf8 branch")?
-        .trim()
-        .to_owned();
-    if !name.is_empty() {
-        return Ok(name);
-    }
-    let sha = Command::new("git")
-        .args(["rev-parse", "--short", "HEAD"])
-        .output()
-        .context("running git rev-parse --short HEAD")?;
-    let sha = String::from_utf8(sha.stdout)
-        .unwrap_or_default()
-        .trim()
-        .to_owned();
-    Ok(format!("detached-{sha}"))
 }
 
 /// A signature of the repo's diff state, used to notice when claude (or anyone)
@@ -118,8 +88,7 @@ pub fn diff_signature(repo_root: &Path) -> Option<String> {
 
 /// Run `git <args>` in `repo_root`, returning its stdout on success.
 fn git_capture(repo_root: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git")
-        .current_dir(repo_root)
+    let out = git_inputs::git_command(repo_root)
         .args(args)
         .output()
         .ok()?;
@@ -131,11 +100,12 @@ fn git_capture(repo_root: &Path, args: &[&str]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
 
     /// A probe that says yes only to a fixed set of branch names.
     struct FakeProbe(Vec<&'static str>);
-    impl BranchProbe for FakeProbe {
-        fn branch_exists(&self, name: &str) -> bool {
+    impl RefProbe for FakeProbe {
+        fn ref_exists(&self, name: &str) -> bool {
             self.0.contains(&name)
         }
     }
@@ -154,19 +124,19 @@ mod tests {
     }
 
     #[test]
-    fn default_prefers_develop_when_present() {
-        let probe = FakeProbe(vec!["develop", "main"]);
+    fn default_follows_the_protocol_order() {
+        let only_origin_main = FakeProbe(vec!["refs/remotes/origin/main"]);
         assert_eq!(
-            resolve_comparison_key(None, &probe),
+            resolve_comparison_key(None, &only_origin_main),
+            ComparisonKey::Branch("origin/main".to_owned())
+        );
+        let develop_and_main = FakeProbe(vec!["refs/heads/main", "refs/heads/develop"]);
+        assert_eq!(
+            resolve_comparison_key(None, &develop_and_main),
             ComparisonKey::Branch("develop".to_owned())
         );
-    }
-
-    #[test]
-    fn default_falls_back_to_main() {
-        let probe = FakeProbe(vec!["main"]);
         assert_eq!(
-            resolve_comparison_key(None, &probe),
+            resolve_comparison_key(Some(" "), &FakeProbe(vec![])),
             ComparisonKey::Branch("main".to_owned())
         );
     }

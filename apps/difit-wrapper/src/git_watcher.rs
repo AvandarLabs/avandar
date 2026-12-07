@@ -16,6 +16,25 @@ use std::time::Duration;
 
 use crate::git;
 
+/// A cloneable handle to the latest diff signature, for readers on other
+/// threads (the bridge caches anchor placement per signature).
+#[derive(Debug, Clone, Default)]
+pub struct SignatureSource(Arc<Mutex<Option<String>>>);
+
+impl SignatureSource {
+    /// A source that always reports `signature` (tests, disabled watchers).
+    #[must_use]
+    pub fn fixed(signature: Option<String>) -> Self {
+        Self(Arc::new(Mutex::new(signature)))
+    }
+
+    /// The latest signature.
+    #[must_use]
+    pub fn current(&self) -> Option<String> {
+        self.0.lock().ok().and_then(|guard| guard.clone())
+    }
+}
+
 /// Handle to the running git-signature watcher thread.
 pub struct GitWatcher {
     current: Arc<Mutex<Option<String>>>,
@@ -47,6 +66,12 @@ impl GitWatcher {
     #[must_use]
     pub fn current(&self) -> Option<String> {
         self.current.lock().ok().and_then(|g| g.clone())
+    }
+
+    /// A handle that follows this watcher's signature.
+    #[must_use]
+    pub fn signature_source(&self) -> SignatureSource {
+        SignatureSource(Arc::clone(&self.current))
     }
 
     /// Signal the thread to stop and join it.
@@ -87,5 +112,15 @@ fn sleep_interruptible(interval: Duration, stop: &Arc<AtomicBool>) {
     while elapsed < interval && !stop.load(Ordering::Relaxed) {
         thread::sleep(tick);
         elapsed += tick;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_signature_source_reads_the_latest_value() {
+        let source = super::SignatureSource::fixed(Some("sig".to_owned()));
+        assert_eq!(source.current().as_deref(), Some("sig"));
+        assert_eq!(super::SignatureSource::default().current(), None);
     }
 }

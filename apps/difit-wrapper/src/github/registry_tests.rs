@@ -134,3 +134,84 @@ fn queued_viewed_changes_persist_and_reload() {
         Some(&true)
     );
 }
+
+#[test]
+fn a_corrupt_record_is_moved_aside_and_the_session_starts_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    std::fs::write(&path, "{ not json").unwrap();
+    let registry = SharedRegistry::load(path.clone());
+    assert!(registry.snapshot().comments.is_empty());
+    assert!(!path.exists());
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("github.json.corrupt")).unwrap(),
+        "{ not json"
+    );
+    let notice = registry.take_load_notice().unwrap();
+    assert!(notice.contains("github.json.corrupt"), "{notice}");
+    assert_eq!(registry.take_load_notice(), None);
+}
+
+#[test]
+fn saved_records_are_versioned_owner_only_and_keep_content() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let registry = SharedRegistry::load(path.clone());
+    let content = crate::github::content::PrContent {
+        threads: vec![serde_json::json!({"id": "gh-1", "messages": [{"id": "gh-1"}]})],
+        local_replies: Vec::new(),
+    };
+    registry.set_content(content.clone());
+    let saved: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved["version"], 1);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert_eq!(SharedRegistry::load(path).snapshot().content, content);
+}
+
+#[test]
+fn unchanged_content_is_not_rewritten() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let registry = SharedRegistry::load(path.clone());
+    registry.set_content(crate::github::content::PrContent::default());
+    assert!(!path.exists(), "an unchanged empty content writes nothing");
+}
+
+#[test]
+fn an_in_memory_registry_never_touches_disk() {
+    let registry = SharedRegistry::in_memory();
+    registry.mark_pending(&["m1".to_owned()]);
+    assert!(registry.github_ids().contains("m1"));
+    assert_eq!(registry.take_load_notice(), None);
+}
+
+#[test]
+fn a_non_utf8_record_is_backed_up_before_new_private_state_is_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let bytes = [b'{', 0xff, b'}'];
+    fs::write(&path, bytes).unwrap();
+    let registry = SharedRegistry::load(path);
+    registry.mark_pending(&["new".to_owned()]);
+    assert_eq!(
+        fs::read(dir.path().join("github.json.corrupt")).unwrap(),
+        bytes
+    );
+}
+
+#[test]
+fn a_failed_corruption_backup_leaves_the_original_bytes_intact() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let bytes = [b'{', 0xff, b'}'];
+    fs::write(&path, bytes).unwrap();
+    fs::create_dir(dir.path().join("github.json.corrupt")).unwrap();
+    let registry = SharedRegistry::load(path.clone());
+    registry.mark_pending(&["new".to_owned()]);
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}

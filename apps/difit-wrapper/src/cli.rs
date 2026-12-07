@@ -2,7 +2,8 @@
 //!
 //! Mirrors the old zsh wrapper's single optional positional: a comparison key
 //! (`.`, `staged`, `working`, or a base branch). With no key, the default is
-//! resolved against git (`develop` if it exists, else `main`) in
+//! resolved against git (`develop`, `origin/develop`, `main`, then
+//! `origin/main`, falling back to `main`) in
 //! [`crate::git::resolve_comparison_key`].
 
 use clap::{Args, Parser, Subcommand};
@@ -19,8 +20,8 @@ pub struct Cli {
     #[arg(long)]
     pub codex: bool,
     /// Comparison key: `.` (uncommitted), `staged`, `working`, or a base
-    /// branch. Omit to compare against `develop` (or `main` if there is no
-    /// `develop`).
+    /// branch. Omit to use the first existing ref: `develop`,
+    /// `origin/develop`, `main`, or `origin/main` (falling back to `main`).
     pub comparison_key: Option<String>,
     /// Repo-local configuration commands.
     #[command(subcommand)]

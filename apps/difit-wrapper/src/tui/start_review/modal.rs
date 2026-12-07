@@ -1,101 +1,94 @@
-//! State and wording for the launch-time "no diff review found, start one?"
-//! modal.
-//!
-//! `dif` never generates a review on its own. Launching only ever shows the
-//! diff: difit, the browser shell, and the poller come up immediately, and the
-//! LLM pane opens idle with nothing typed into it. When no prepared review
-//! exists for the comparison, this modal asks whether to start one, and *only*
-//! an explicit Yes injects the `/diff-review [comparison]` command. Declining
-//! closes the modal and leaves the diff exactly as it is.
-//!
-//! The state here is pure (a choice plus the prompt to inject) so the whole
-//! decision is unit-testable without a terminal. Rendering lives in
-//! [`draw`](super::draw) and key handling in [`keys`](super::keys).
+//! Choose a review action when the comparison has no prepared guide.
 
-/// Which button the modal has selected.
+use crate::inject::prompt::PromptTarget;
+
+/// The modal's buttons, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Choice {
-    /// Start the review: inject the prepare command.
-    Yes,
-    /// Do nothing: close the modal and keep browsing the diff.
-    No,
+    /// Inject `review-prep`.
+    Prepare,
+    /// Inject `review-critique`.
+    Critique,
+    /// Do nothing.
+    NotNow,
 }
+
+const ORDER: [Choice; 3] = [Choice::Prepare, Choice::Critique, Choice::NotNow];
 
 /// What the caller should do once the modal resolves.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    /// Inject this prompt into the LLM pane, then close.
-    StartReview(String),
-    /// Close and do nothing at all.
+    /// Type this prompt into the LLM pane, then close.
+    Inject(String),
+    /// Close and do nothing.
     Dismiss,
 }
 
-/// The open modal: the prompt a Yes would run, plus the current selection.
+/// The open modal.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StartReviewModal {
-    prompt: String,
+    prepare: String,
+    critique: String,
     comparison_label: String,
     choice: Choice,
 }
 
 impl StartReviewModal {
-    /// Open the modal for `comparison_label`, offering to run `prompt`.
-    ///
-    /// Starts on [`Choice::Yes`]: the reviewer opened `dif` to review
-    /// something, so it is the answer they most often want, and No is one
-    /// keystroke away (`n`, `Esc`, or `left`).
+    /// Open the modal for `target`, starting on Prepare.
     #[must_use]
-    pub const fn new(prompt: String, comparison_label: String) -> Self {
+    pub fn new(target: &PromptTarget, comparison_label: String) -> Self {
         Self {
-            prompt,
+            prepare: target.prepare(),
+            critique: target.critique(),
             comparison_label,
-            choice: Choice::Yes,
+            choice: Choice::Prepare,
         }
     }
 
-    /// The currently selected button.
+    /// The selected button.
     #[must_use]
     pub const fn choice(&self) -> Choice {
         self.choice
     }
 
-    /// The comparison this review would cover, e.g. `@ develop`.
+    /// The comparison label, e.g. `@ develop`.
     #[must_use]
     pub fn comparison_label(&self) -> &str {
         &self.comparison_label
     }
 
-    /// Select Yes (`right`, `l`).
-    pub const fn select_yes(&mut self) {
-        self.choice = Choice::Yes;
+    /// Move to the next button, wrapping.
+    pub fn select_next(&mut self) {
+        self.choice = self.offset(1);
     }
 
-    /// Select No (`left`, `h`).
-    pub const fn select_no(&mut self) {
-        self.choice = Choice::No;
+    /// Move to the previous button, wrapping.
+    pub fn select_previous(&mut self) {
+        self.choice = self.offset(ORDER.len() - 1);
     }
 
-    /// Move the selection to the other button (`Tab`).
-    pub const fn toggle(&mut self) {
-        self.choice = match self.choice {
-            Choice::Yes => Choice::No,
-            Choice::No => Choice::Yes,
-        };
+    fn offset(&self, step: usize) -> Choice {
+        let index = ORDER
+            .iter()
+            .position(|choice| *choice == self.choice)
+            .unwrap_or(0);
+        ORDER[(index + step) % ORDER.len()]
     }
 
-    /// Resolve the modal on the current selection (`Enter`).
+    /// Resolve on the selection (`Enter`).
     #[must_use]
     pub fn confirm(&self) -> Outcome {
-        match self.choice {
-            Choice::Yes => Outcome::StartReview(self.prompt.clone()),
-            Choice::No => Outcome::Dismiss,
-        }
+        self.answer(self.choice)
     }
 
-    /// Resolve as an explicit Yes, whatever is selected (the `y` key).
+    /// Resolve as `choice` whatever is selected (`p`, `c`, `n`).
     #[must_use]
-    pub fn accept(&self) -> Outcome {
-        Outcome::StartReview(self.prompt.clone())
+    pub fn answer(&self, choice: Choice) -> Outcome {
+        match choice {
+            Choice::Prepare => Outcome::Inject(self.prepare.clone()),
+            Choice::Critique => Outcome::Inject(self.critique.clone()),
+            Choice::NotNow => Outcome::Dismiss,
+        }
     }
 }
 
@@ -105,66 +98,67 @@ pub const fn title() -> &'static str {
     "No diff review found"
 }
 
-/// The modal's body paragraphs, in display order.
-///
-/// States what is missing, what is already usable without it, and what a Yes
-/// would do, so declining is an informed choice rather than a shot in the dark.
-/// The renderer wraps these to the modal width, so they are written as whole
-/// sentences rather than pre-wrapped lines.
+/// The modal's body paragraphs.
 #[must_use]
-pub fn body_lines() -> Vec<String> {
+pub fn body_lines(comparison: &str) -> Vec<String> {
     vec![
-        "No prepared diff guide or comments exist.".to_owned(),
+        format!("No prepared diff guide exists for {comparison}."),
         String::new(),
-        "Would you like to prepare them right now?".to_owned(),
+        "Prepare writes the guide, summary, and test plan. Critique reviews the diff and leaves findings.".to_owned(),
     ]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::inject::prompt::PromptTarget;
+    use crate::session::AgentKind;
 
     fn modal() -> StartReviewModal {
-        StartReviewModal::new("/diff-review develop".to_owned(), "@ develop".to_owned())
+        let target = PromptTarget {
+            agent: AgentKind::Claude,
+            comparison: "develop".to_owned(),
+        };
+        StartReviewModal::new(&target, "@ develop".to_owned())
     }
 
     #[test]
-    fn confirming_the_opening_selection_starts_the_review() {
-        // Also pins the opening selection: a modal that opened on No would
-        // dismiss here instead.
+    fn it_opens_on_prepare_and_confirming_prepares() {
+        assert_eq!(modal().choice(), Choice::Prepare);
         assert_eq!(
             modal().confirm(),
-            Outcome::StartReview("/diff-review develop".to_owned())
+            Outcome::Inject("/review-prep develop".to_owned())
         );
     }
 
     #[test]
-    fn confirming_no_dismisses_without_a_prompt() {
+    fn critique_injects_the_critique_and_not_now_injects_nothing() {
         let mut start_review_modal = modal();
-        start_review_modal.select_no();
-
-        assert_eq!(start_review_modal.confirm(), Outcome::Dismiss);
-    }
-
-    #[test]
-    fn toggle_moves_between_the_two_buttons() {
-        let mut start_review_modal = modal();
-
-        start_review_modal.toggle();
-        assert_eq!(start_review_modal.choice(), Choice::No);
-        start_review_modal.toggle();
-        assert_eq!(start_review_modal.choice(), Choice::Yes);
-    }
-
-    #[test]
-    fn accept_starts_the_review_even_when_no_is_selected() {
-        let mut start_review_modal = modal();
-        start_review_modal.select_no();
-
-        // `y` is an explicit answer, not a cursor move.
+        start_review_modal.select_next();
         assert_eq!(
-            start_review_modal.accept(),
-            Outcome::StartReview("/diff-review develop".to_owned())
+            start_review_modal.confirm(),
+            Outcome::Inject("/review-critique develop".to_owned())
         );
+        start_review_modal.select_next();
+        assert_eq!(start_review_modal.choice(), Choice::NotNow);
+        assert_eq!(start_review_modal.confirm(), Outcome::Dismiss);
+        start_review_modal.select_next();
+        assert_eq!(
+            start_review_modal.choice(),
+            Choice::Prepare,
+            "the selection wraps"
+        );
+        start_review_modal.select_previous();
+        assert_eq!(start_review_modal.choice(), Choice::NotNow);
+    }
+
+    #[test]
+    fn direct_answers_ignore_the_selection() {
+        let start_review_modal = modal();
+        assert_eq!(
+            start_review_modal.answer(Choice::Critique),
+            Outcome::Inject("/review-critique develop".to_owned())
+        );
+        assert_eq!(start_review_modal.answer(Choice::NotNow), Outcome::Dismiss);
     }
 }

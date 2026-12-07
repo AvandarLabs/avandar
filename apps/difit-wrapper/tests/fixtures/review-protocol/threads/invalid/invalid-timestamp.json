@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-bad-ts",
+      "anchor": {
+        "kind": "diff",
+        "file": null,
+        "side": "RIGHT"
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "m1",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "hi",
+          "createdAt": "2026-12-06 12:00:00",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    }
+  ]
+}

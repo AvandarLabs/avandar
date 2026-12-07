@@ -5,7 +5,7 @@
 
 use std::time::Instant;
 
-use super::modal::Outcome;
+use super::modal::{Choice, Outcome};
 use crate::tui::app::App;
 use crate::tui::keymap::send_prompt_to_pty;
 use crate::tui::startup::fresh_llm_command_with_prompt;
@@ -17,24 +17,17 @@ impl App {
         self.start_review.is_some()
     }
 
-    /// Move the start-review modal's selection to the other button.
-    pub const fn toggle_start_review_choice(&mut self) {
+    /// Select the previous review action.
+    pub fn select_start_review_previous(&mut self) {
         if let Some(modal) = self.start_review.as_mut() {
-            modal.toggle();
+            modal.select_previous();
         }
     }
 
-    /// Select Yes in the start-review modal without answering yet.
-    pub const fn select_start_review_yes(&mut self) {
+    /// Select the next review action.
+    pub fn select_start_review_next(&mut self) {
         if let Some(modal) = self.start_review.as_mut() {
-            modal.select_yes();
-        }
-    }
-
-    /// Select No in the start-review modal without answering yet.
-    pub const fn select_start_review_no(&mut self) {
-        if let Some(modal) = self.start_review.as_mut() {
-            modal.select_no();
+            modal.select_next();
         }
     }
 
@@ -46,12 +39,12 @@ impl App {
         self.resolve_start_review(modal.confirm());
     }
 
-    /// Answer the start-review modal Yes outright (the `y` key).
-    pub fn accept_start_review(&mut self) {
+    /// Choose a review action directly.
+    pub fn answer_start_review(&mut self, choice: Choice) {
         let Some(modal) = self.start_review.as_ref() else {
             return;
         };
-        self.resolve_start_review(modal.accept());
+        self.resolve_start_review(modal.answer(choice));
     }
 
     /// Dismiss the start-review modal, doing nothing else (`n`, `Esc`).
@@ -59,15 +52,10 @@ impl App {
         self.start_review = None;
     }
 
-    /// Close the modal and carry out its outcome.
-    ///
-    /// A Yes types `/diff-review [comparison]` into the LLM pane, which is the
-    /// one and only way this tool ever starts generating a review. If the pane
-    /// has since died, it is respawned on a fresh session seeded with that same
-    /// command, so the answer is honored either way.
+    /// Close the modal and deliver the requested prompt.
     fn resolve_start_review(&mut self, outcome: Outcome) {
         self.start_review = None;
-        let Outcome::StartReview(prompt) = outcome else {
+        let Outcome::Inject(prompt) = outcome else {
             return;
         };
         if let Some(llm) = self.llm.as_ref().filter(|pane| pane.is_alive()) {
@@ -84,7 +72,7 @@ impl App {
     /// The pane guard comes first on purpose: minting the command persists a new
     /// session id, so building it before knowing there is a pane to respawn
     /// would overwrite the saved id with one no process ever uses, and silently
-    /// drop the reviewer's Yes. With no pane at all there is nothing to do but
+    /// drop the selected action. With no pane at all there is nothing to do but
     /// say so in the difit log, which is the only surface left.
     fn respawn_llm_with_prompt(&mut self, prompt: &str) {
         if self.llm.is_none() {
@@ -96,7 +84,7 @@ impl App {
         }
         let command = fresh_llm_command_with_prompt(
             &self.repo_root,
-            &self.session_id_path,
+            self.session_id_path.as_deref(),
             self.agent_kind,
             &self.llm_cmd,
             Some(prompt),
