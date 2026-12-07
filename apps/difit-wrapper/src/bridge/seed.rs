@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use super::difit_shape::thread_id;
+use super::difit_shape::{message_id, messages, thread_id};
 
 /// Detect a new comment session from a lower version or an empty reset.
 #[must_use]
@@ -16,20 +16,40 @@ pub const fn is_new_session(version: i64, is_empty: bool, last_version: Option<i
     }
 }
 
-/// What difit holds, plus every projected thread it does not hold yet. A
+/// What difit holds, plus any missing projected threads and replies. A
 /// comment typed before the seed lands is kept, and adopted on the next tick.
 #[must_use]
 pub fn seed_threads(current: &[Value], projection: &[Value]) -> Vec<Value> {
     let mut threads = current.to_vec();
     for projected in projection {
-        let held = threads
-            .iter()
-            .any(|thread| thread_id(thread) == thread_id(projected));
-        if !held {
+        if let Some(held) = threads
+            .iter_mut()
+            .find(|thread| thread_id(thread) == thread_id(projected))
+        {
+            merge_seed_messages(held, projected);
+        } else {
             threads.push(projected.clone());
         }
     }
     threads
+}
+
+fn merge_seed_messages(held: &mut Value, projected: &Value) {
+    let Some(held_messages) = held["messages"].as_array_mut() else {
+        return;
+    };
+    let mut insertion = 0;
+    for message in messages(projected) {
+        if let Some(existing) = held_messages
+            .iter()
+            .position(|held| message_id(held) == message_id(message))
+        {
+            insertion = existing + 1;
+        } else {
+            held_messages.insert(insertion, message.clone());
+            insertion += 1;
+        }
+    }
 }
 
 #[cfg(test)]

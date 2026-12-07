@@ -55,10 +55,53 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
     }
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
-    std::fs::create_dir(&repo).unwrap();
-    git(&repo, &["init", "-q", "-b", "feat/x"]);
+    init_repo(&repo);
+    let env = StateEnv {
+        xdg_state_home: Some(tmp.path().join("state").display().to_string()),
+        home: tmp.path().join("home"),
+    };
+    let storage =
+        ReviewStorage::prepare(resolve_review_paths_from_git(&repo, "develop", &env).unwrap());
+    assert!(storage.is_ready());
+
+    write_viewer_files(&storage);
+
+    adopt_browser_comment(&storage);
+
+    let shell_port = support::free_port();
+    let config = support::shell_config(
+        support::free_port(),
+        shell_port,
+        storage.paths.clone(),
+        repo.clone(),
+    );
+    let shell = WebShell::start(config, support::channels(SharedRegistry::in_memory())).unwrap();
+    drop(shell);
+
+    assert!(
+        !repo.join(".difit").exists(),
+        "nothing is written under .difit/"
+    );
+    assert_review_state(&storage);
+}
+
+#[test]
+fn the_config_command_is_the_only_dot_difit_writer() {
+    let tmp = tempfile::tempdir().unwrap();
+    dif::config::set(tmp.path(), "claude_cmd", "claude --model opus").unwrap();
+    let entries: Vec<_> = std::fs::read_dir(tmp.path().join(".difit"))
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(entries, ["dif.config.json"]);
+}
+
+fn init_repo(repo: &Path) {
+    std::fs::create_dir(repo).unwrap();
+    git(repo, &["init", "-q", "-b", "feat/x"]);
     git(
-        &repo,
+        repo,
         &[
             "-c",
             "user.email=t@t",
@@ -71,14 +114,9 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
             "init",
         ],
     );
-    let env = StateEnv {
-        xdg_state_home: Some(tmp.path().join("state").display().to_string()),
-        home: tmp.path().join("home"),
-    };
-    let storage =
-        ReviewStorage::prepare(resolve_review_paths_from_git(&repo, "develop", &env).unwrap());
-    assert!(storage.is_ready());
+}
 
+fn write_viewer_files(storage: &ReviewStorage) {
     let viewer = &storage.viewer;
     runtime::write(
         &viewer.session,
@@ -95,7 +133,9 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
     SharedRegistry::load(viewer.github.clone()).mark_pending(&["pr-1".to_owned()]);
     HeldComments::load(storage.when_ready(&viewer.held)).save(&["m2".to_owned()]);
     write_session_id(&viewer.claude_session, "session-id").unwrap();
+}
 
+fn adopt_browser_comment(storage: &ReviewStorage) {
     let mut bridge = BridgeSync::new(
         BridgeConfig {
             threads_path: storage.when_ready(&storage.paths.threads_json()),
@@ -117,21 +157,10 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
     };
     bridge.seed(&DifitSnapshot::default(), &PrContent::default());
     bridge.tick(&browser, &|_: &str| false, &PrContent::default());
+}
 
-    let shell_port = support::free_port();
-    let config = support::shell_config(
-        support::free_port(),
-        shell_port,
-        storage.paths.clone(),
-        repo.clone(),
-    );
-    let shell = WebShell::start(config, support::channels(SharedRegistry::in_memory())).unwrap();
-    drop(shell);
-
-    assert!(
-        !repo.join(".difit").exists(),
-        "nothing is written under .difit/"
-    );
+fn assert_review_state(storage: &ReviewStorage) {
+    let viewer = &storage.viewer;
     for dir in [&storage.paths.review_dir, &viewer.dir] {
         assert_eq!(mode(dir), 0o700, "{}", dir.display());
     }
@@ -146,16 +175,4 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
     }
     let threads = std::fs::read_to_string(storage.paths.threads_json()).unwrap();
     assert!(threads.contains("\"b1\"") && !threads.contains("pr-1"));
-}
-
-#[test]
-fn the_config_command_is_the_only_dot_difit_writer() {
-    let tmp = tempfile::tempdir().unwrap();
-    dif::config::set(tmp.path(), "claude_cmd", "claude --model opus").unwrap();
-    let entries: Vec<_> = std::fs::read_dir(tmp.path().join(".difit"))
-        .unwrap()
-        .flatten()
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(entries, ["dif.config.json"]);
 }

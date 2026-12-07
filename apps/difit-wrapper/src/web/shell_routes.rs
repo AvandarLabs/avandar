@@ -33,20 +33,7 @@ pub fn handle(route: Route, request: Request, ctx: &Ctx) -> std::io::Result<()> 
             let body = groups_body(ctx).to_string().into_bytes();
             send_bytes_nostore(request, 200, "application/json", body)
         }
-        Route::ThreadsMeta => {
-            let body = ctx.live.read(|live| {
-                live.canonical.as_ref().map_or_else(
-                    || serde_json::json!({}),
-                    |doc| threads_meta::threads_meta_json(doc, &live.unplaced),
-                )
-            });
-            send_bytes_nostore(
-                request,
-                200,
-                "application/json",
-                body.to_string().into_bytes(),
-            )
-        }
+        Route::ThreadsMeta => serve_threads_meta(request, ctx),
         Route::Walkthrough => walkthrough::serve(request, ctx),
         Route::DiffSummary => send_markdown_file(request, &ctx.review.summary_md()),
         Route::TestPlan => send_markdown_file(request, &ctx.review.test_plan_md()),
@@ -70,6 +57,21 @@ pub fn handle(route: Route, request: Request, ctx: &Ctx) -> std::io::Result<()> 
         }
         _ => send_status(request, 404),
     }
+}
+
+fn serve_threads_meta(request: Request, ctx: &Ctx) -> std::io::Result<()> {
+    let body = ctx.live.read(|live| {
+        live.canonical.as_ref().map_or_else(
+            || serde_json::json!({}),
+            |doc| threads_meta::threads_meta_json(doc, &live.unplaced),
+        )
+    });
+    send_bytes_nostore(
+        request,
+        200,
+        "application/json",
+        body.to_string().into_bytes(),
+    )
 }
 
 /// The shell page, with the build tag appended to its asset URLs so the

@@ -202,20 +202,24 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         | Route::GithubSubmit
         | Route::GithubConflicts
         | Route::GithubConnection) => github_routes::handle(&route, request, ctx),
-        Route::DifitDoc => match proxy::get(ctx.difit_port, "/") {
-            Ok(up) => send_bytes_nostore(
-                request,
-                up.status,
-                "text/html; charset=utf-8",
-                inject::inject_script(&up.body),
-            ),
-            Err(_) => send_status(request, 502),
-        },
+        Route::DifitDoc => serve_injected_document(request, ctx),
         Route::ApiDiff {
             filter,
             commented_only,
         } => serve_api_diff(request, ctx, query, &filter, commented_only),
         Route::Proxy => proxy_to_difit(request, ctx, &method, path, query),
+    }
+}
+
+fn serve_injected_document(request: Request, ctx: &Ctx) -> std::io::Result<()> {
+    match proxy::get(ctx.difit_port, "/") {
+        Ok(up) => send_bytes_nostore(
+            request,
+            up.status,
+            "text/html; charset=utf-8",
+            inject::inject_script(&up.body),
+        ),
+        Err(_) => send_status(request, 502),
     }
 }
 

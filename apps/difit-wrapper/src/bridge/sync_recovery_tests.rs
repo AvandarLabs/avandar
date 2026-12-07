@@ -180,3 +180,41 @@ fn an_external_anchor_edit_moves_the_existing_projection() {
     assert_eq!(held[0]["position"]["line"], 24);
     assert_eq!(held[0]["messages"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn a_failed_reseed_retries_before_reconciling_browser_deletions() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    rig.difit.restart();
+    rig.difit.0.lock().unwrap().fail_saves = true;
+    rig.step();
+    rig.difit.0.lock().unwrap().fail_saves = false;
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].state, ThreadState::Open);
+    assert_eq!(rig.difit.threads()[0]["id"], "thr-1");
+}
+
+#[test]
+fn a_seed_restores_missing_private_replies_inside_a_held_thread() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.difit.browser_save(|threads| {
+        threads[0]["messages"][0]["body"] = json!("early edit");
+    });
+    let private_reply = browser_message("pr-3", "private", "2026-12-07T01:00:00Z");
+    let content = PrContent {
+        local_replies: vec![crate::github::content::LocalReply {
+            local_thread_id: "thr-1".into(),
+            message: private_reply.clone(),
+        }],
+        ..PrContent::default()
+    };
+    rig.sync.seed(&rig.difit.fetch().unwrap(), &content);
+    let held = rig.difit.threads();
+    assert_eq!(held[0]["messages"][0]["body"], "early edit");
+    assert_eq!(held[0]["messages"][2], private_reply);
+    assert!(!rig.canonical().contains_message("pr-3"));
+}

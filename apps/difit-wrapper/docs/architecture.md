@@ -198,7 +198,7 @@ Other viewers and review skills <--> threads.lock + threads.json
                                       Private GitHub record <--> GitHub
 ```
 
-The poller seeds a new difit session before it interprets browser edits.
+The poller seeds a new difit session before it interprets browser edits. It retries failed seeds, keeps early browser edits, and restores missing projected replies inside existing threads.
 During ordinary polls it syncs the linked PR, refreshes its private record,
 and runs the three-way reconciliation. External changes appear in the
 browser through difit's normal event stream. The shell reads guide and

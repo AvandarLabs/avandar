@@ -168,7 +168,7 @@
 
   // ---- live viewed mirror (from difit's localStorage) ----
   function readLiveViewed() {
-    var set = {};
+    var set = Object.create(null);
     try {
       for (var i = 0; i < window.localStorage.length; i++) {
         var key = window.localStorage.key(i);

@@ -4,6 +4,7 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 use dif::protocol::lock::LockOptions;
 use dif::protocol::store::{ReadOutcome, read_doc, update_doc};
@@ -32,9 +33,15 @@ fn lock_writer_child() {
         return;
     };
     let path = Path::new(&dir).join("threads.json");
+    // This test checks durable writes across processes. One busy writer can
+    // acquire several consecutive turns while the others are in backoff.
+    let contention = LockOptions {
+        timeout: Duration::from_secs(30),
+        ..LockOptions::default()
+    };
     for index in 0..APPENDS_PER_WRITER {
         let thread = serde_json::from_value(thread_json(&format!("w{writer}-{index}"))).unwrap();
-        update_doc::<ThreadsDoc, ()>(&path, &LockOptions::default(), |doc| {
+        update_doc::<ThreadsDoc, ()>(&path, &contention, |doc| {
             doc.threads.push(thread);
         })
         .expect("locked append");
@@ -45,7 +52,7 @@ fn lock_writer_child() {
 fn concurrent_writers_lose_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let exe = std::env::current_exe().unwrap();
-    let children: Vec<_> = (0..WRITERS)
+    let mut children: Vec<_> = (0..WRITERS)
         .map(|writer| {
             Command::new(&exe)
                 .args(["lock_writer_child", "--exact", "--test-threads=1"])
@@ -55,9 +62,14 @@ fn concurrent_writers_lose_nothing() {
                 .unwrap()
         })
         .collect();
-    for mut child in children {
-        assert!(child.wait().unwrap().success());
-    }
+    let statuses: Vec<_> = children
+        .iter_mut()
+        .map(|child| child.wait().unwrap())
+        .collect();
+    assert!(
+        statuses.iter().all(std::process::ExitStatus::success),
+        "{statuses:?}"
+    );
     let ReadOutcome::Valid { doc, .. } = read_doc::<ThreadsDoc>(&dir.path().join("threads.json"))
     else {
         panic!("threads.json unreadable after concurrent writes");

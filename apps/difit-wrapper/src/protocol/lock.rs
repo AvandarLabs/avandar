@@ -183,7 +183,7 @@ fn remove_matching_lock(path: &Path, expected: &Metadata) -> bool {
         }
         Err(error) => return error.kind() == io::ErrorKind::NotFound,
     }
-    // The M1 protocol uses pathname unlink. Recheck immediately before it
+    // The review protocol uses pathname unlink. Recheck immediately before it
     // to avoid removing an observed replacement or a refreshed lock.
     fs_secure::remove_if_exists(path).is_ok()
 }

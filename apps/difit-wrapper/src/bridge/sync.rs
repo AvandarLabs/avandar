@@ -113,10 +113,10 @@ impl BridgeSync {
         let placements = self.placements_for(&doc);
         let projection = project_all(&doc, &placements.by_thread, &self.config.reviewer, content);
         let threads = seed_threads(&snapshot.threads, &projection);
-        let saved = threads.len() == snapshot.threads.len()
-            || self.difit.save(&threads, snapshot.version).is_ok();
+        let saved =
+            threads == snapshot.threads || self.difit.save(&threads, snapshot.version).is_ok();
+        self.seeded = saved;
         if saved {
-            self.seeded = true;
             self.base.clear();
         }
         self.publish(&placements);

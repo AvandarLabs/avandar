@@ -2,7 +2,7 @@
 //! GitHub knowledge: addressing, the lock and atomic-write contract, the
 //! closed v1 models, and their validation.
 
-// Python string and regular expression whitespace includes these controls.
+/// Match Python whitespace when validating and normalizing protocol strings.
 pub(crate) const fn is_python_whitespace(character: char) -> bool {
     character.is_whitespace() || matches!(character, '\u{1c}'..='\u{1f}')
 }

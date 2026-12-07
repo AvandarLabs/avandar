@@ -52,6 +52,8 @@ const INITIAL_ROWS: u16 = 24;
 const INITIAL_COLS: u16 = 80;
 
 struct LaunchSurface {
+    comment_channels: web::CommentChannels,
+    git_watcher: GitWatcher,
     difit: PtyPane,
     poller: Poller,
     web_shell: Option<web::WebShell>,
@@ -77,9 +79,9 @@ pub fn launch(cli: &Cli) -> Result<App> {
     let target = resolve_launch_target(cli)?;
     let git_watcher = GitWatcher::start(target.repo_root.clone(), Duration::from_secs(1));
     let channels = comment_channels(&target);
-    let surface = start_launch_surface(&target, &channels, git_watcher.signature_source())?;
+    let surface = start_launch_surface(&target, channels, git_watcher)?;
     let panes = prepare_panes(&target);
-    let app = create_app(target, surface, channels, git_watcher, panes);
+    let app = create_app(target, surface, panes);
     app.log_launch_notices();
     app.dismiss_changed_viewed();
     app.write_runtime_meta();
@@ -174,17 +176,11 @@ fn prepare_panes(target: &LaunchTarget) -> LaunchPanes {
 }
 
 /// Assemble the running panes and initialize the app's event state.
-fn create_app(
-    target: LaunchTarget,
-    surface: LaunchSurface,
-    comment_channels: web::CommentChannels,
-    git_watcher: GitWatcher,
-    panes: LaunchPanes,
-) -> App {
+fn create_app(target: LaunchTarget, surface: LaunchSurface, panes: LaunchPanes) -> App {
     App {
         llm: panes.llm,
-        served_sig: git_watcher.current(),
-        git_watcher,
+        served_sig: surface.git_watcher.current(),
+        git_watcher: surface.git_watcher,
         guide_ready: panes.start_review.is_none(),
         difit: surface.difit,
         agent_kind: target.agent_kind,
@@ -199,7 +195,7 @@ fn create_app(
         storage: target.storage,
         dispatcher: Dispatcher::restoring(panes.held.ids().to_vec(), panes.prompts.clone()),
         held_comments: panes.held,
-        comment_channels,
+        comment_channels: surface.comment_channels,
         reply_watcher: ReplyWatcher::new(),
         poller: Some(surface.poller),
         pending_change: None,

@@ -9,8 +9,13 @@
   var postingViewed = false;
 
   window.difRecordViewedProjection = function (path, viewed) {
-    if (viewed) pushedViewed[path] = true;
-    else delete pushedViewed[path];
+    if (viewed) {
+      pushedViewed[path] = true;
+      liveViewed[path] = true;
+    } else {
+      delete pushedViewed[path];
+      delete liveViewed[path];
+    }
   };
   function initViewedSync() { pushedViewed = Object.assign(Object.create(null), liveViewed); }
   function applyCanonicalViewed(state) {

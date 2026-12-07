@@ -66,7 +66,11 @@ fn append(doc: &mut ThreadsDoc, thread_id: &str, message: &Message) -> bool {
     if doc.contains_message(&message.id) {
         return false;
     }
-    let Some(thread) = doc.threads.iter_mut().find(|thread| thread.id == thread_id) else {
+    let Some(thread) = doc
+        .threads
+        .iter_mut()
+        .find(|thread| thread.id == thread_id && thread.is_open())
+    else {
         return false;
     };
     thread.messages.push(message.clone());
@@ -119,7 +123,10 @@ fn remove_reply(doc: &mut ThreadsDoc, message_id: &str) -> bool {
             .iter()
             .position(|message| message.id == message_id)
         {
-            if index == 0 {
+            if index == 0
+                || !thread.is_open()
+                || thread.messages[index].author_role != AuthorRole::Human
+            {
                 return false;
             }
             thread.messages.remove(index);
@@ -202,6 +209,23 @@ mod tests {
             "never removes a root"
         );
         assert_eq!(current, doc());
+    }
+
+    #[test]
+    fn a_locked_read_protects_resolved_threads_and_agent_messages() {
+        let mut fresh = doc();
+        fresh.threads[0].messages[1].author_role = AuthorRole::Agent;
+        let remove = CanonicalChange::RemoveMessage {
+            message_id: "m2".into(),
+        };
+        assert!(!apply_change(&mut fresh, &remove));
+        fresh.threads[0].state = ThreadState::Resolved;
+        let append = CanonicalChange::AppendMessage {
+            thread_id: "t1".into(),
+            message: message("m3", "late"),
+        };
+        assert!(!apply_change(&mut fresh, &append));
+        assert_eq!(fresh.threads[0].messages.len(), 2);
     }
 
     #[test]

@@ -85,6 +85,8 @@ impl CanonicalCache {
 
     /// Enter read-only mode (a write found the file corrupt or newer).
     pub fn note_read_only(&mut self, reason: String) {
+        self.read_once = false;
+        self.own_bytes = None;
         self.state = CanonicalState::ReadOnly(reason);
     }
 
@@ -168,5 +170,17 @@ mod tests {
         std::fs::write(&path, own_bytes).unwrap();
         cache.refresh();
         assert_eq!(cache.writable(), Some(&own));
+    }
+    #[test]
+    fn restoring_prior_bytes_after_a_locked_read_error_recovers() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("threads.json");
+        let written = update_doc::<ThreadsDoc, ()>(&path, &LockOptions::default(), |_| {}).unwrap();
+        let mut cache = CanonicalCache::new(Some(path));
+        cache.note_written(ThreadsDoc::empty(), written.bytes);
+        cache.refresh();
+        cache.note_read_only("concurrent invalid document".into());
+        cache.refresh();
+        assert_eq!(cache.writable(), Some(&ThreadsDoc::empty()));
     }
 }

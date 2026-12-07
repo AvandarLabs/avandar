@@ -285,7 +285,10 @@ fn viewed_files_sync_both_ways_only_against_the_prs_base() {
         "one call per file, none for no-ops"
     );
     assert!(synced.registry.snapshot().queued_viewed.is_empty());
+}
 
+#[test]
+fn viewed_sync_explains_an_incompatible_comparison() {
     let mut other = rig(FakeGithub::default(), ".");
     other.sync.tick(&snapshot_from_json(EMPTY));
     let (active, reason) = other

@@ -7,6 +7,8 @@ use std::time::Duration;
 use dif::github::registry::SharedRegistry;
 use dif::web::{CommentChannels, ShellConfig, WebShell};
 
+#[path = "support/shell_assets.rs"]
+mod shell_assets;
 mod support;
 use support::free_port;
 
@@ -60,7 +62,6 @@ fn meta_json_counts_difit_restarts_so_an_open_tab_reloads_itself() {
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn serves_shell_assets_and_fails_soft_without_difit() {
     let shell_port = free_port();
     // Nothing is listening on this port, so proxied routes must 502, not hang.
@@ -71,201 +72,13 @@ fn serves_shell_assets_and_fails_soft_without_difit() {
     std::thread::sleep(Duration::from_millis(50));
     let base = format!("http://127.0.0.1:{shell_port}");
 
-    // Shell page.
-    let html = ureq::get(&format!("{base}/"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_to_string()
-        .unwrap();
-    assert!(
-        html.contains("id=\"brandTitle\""),
-        "serves the shell document"
-    );
-    assert_eq!(
-        html.matches(" title=\"").count(),
-        1,
-        "only the iframe keeps a native title (its accessible name); every other hint uses the shell's styled tooltip"
-    );
+    assert_header(&base);
 
-    // meta.json carries the branch + worktree pill decision.
-    let meta: serde_json::Value = ureq::get(&format!("{base}/__wrap/meta.json"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_json()
-        .unwrap();
-    assert_eq!(meta["branch"], "develop", "branch titles the header");
-    assert_eq!(meta["worktree"], "avandar");
-    assert_eq!(
-        meta["showWorktree"], true,
-        "pill shows when worktree differs from branch"
-    );
+    shell_assets::assert_assets(&base);
 
-    // Embedded assets.
-    let css = ureq::get(&format!("{base}/__wrap/shell.css"))
-        .call()
-        .unwrap();
-    assert_eq!(mime(&css), "text/css");
-    let css_text = css.into_body().read_to_string().unwrap();
-    assert!(
-        css_text.contains("font-size: 13.5px;"),
-        "diff summary font size should be 1px larger"
-    );
-    assert!(
-        css_text.contains(".diff-summary ul"),
-        "diff summary bullets should have compact list styling"
-    );
-    assert!(
-        css_text.contains(".grp-orient {\n  font-size: 13.5px;"),
-        "group summary font size should be 1.5px larger"
-    );
-    assert!(
-        css_text.contains(".nav-item.active:hover {\n  background:"),
-        "active full diff nav item should show a distinct hover background"
-    );
-    assert!(
-        css_text.contains(".grp-block.active .grp-head:hover {\n  background:"),
-        "active group headings should still show a distinct hover background"
-    );
-    assert!(
-        css_text
-            .contains(".files {\n  max-height: 45vh;\n  overflow-y: auto;\n  overflow-x: hidden;"),
-        "expanded group file lists should scroll independently"
-    );
-    assert!(
-        css_text.contains(".tb-left {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  min-width: 0;\n  width: 100%;"),
-        "the header's left column must fill only its grid track, so it never runs under the centered view title"
-    );
-    assert!(
-        css_text.contains(
-            ".gh-bar {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: 1 1 auto;"
-        ),
-        "the GitHub bar takes the header's free space and keeps its buttons whole"
-    );
-    assert!(
-        css_text.contains("  flex: 1 1 0;\n  width: 0;\n  max-width: 340px;"),
-        "a long GitHub notice only fills leftover space and ellipsizes, never squeezing the branch title"
-    );
-    assert!(
-        css_text.contains(".tip {\n  position: fixed;")
-            && css_text.contains("  white-space: pre-line;"),
-        "the shell tooltip keeps line breaks for multi-line tips"
-    );
-    assert!(
-        css_text.contains(".grp-body {\n  display: grid;\n  grid-template-rows: 1fr;"),
-        "the expanded accordion should size to its content, not a fixed max-height"
-    );
-    assert!(
-        css_text.contains(".grp-body-inner {\n  overflow: hidden;\n  min-height: 0;"),
-        "the accordion's inner wrapper should clip only while it collapses"
-    );
-    assert!(
-        css_text.contains(".test-plan-panel {\n  padding: 8px 6px 16px;\n  color: var(--ink-2);\n  font-size: 13.5px;"),
-        "test plan base font size should be 1px larger"
-    );
-    assert!(
-        css_text.contains("font-size: 12.5px;"),
-        "test plan code blocks should be 1px larger"
-    );
-    let js_resp = ureq::get(&format!("{base}/__wrap/shell.js"))
-        .call()
-        .unwrap();
-    // Our own frontend must never be cached, else a browser keeps running a stale
-    // copy after `dif` relaunches with a rebuilt frontend.
-    assert!(
-        js_resp
-            .headers()
-            .get("Cache-Control")
-            .and_then(|c| c.to_str().ok())
-            .is_some_and(|c| c.contains("no-store")),
-        "shell.js must be served no-store"
-    );
-    let js = js_resp.into_body().read_to_string().unwrap();
-    assert!(js.contains("selectView"), "serves shell.js");
-    assert!(
-        js.contains("renderSummaryMarkdown"),
-        "summary markdown renderer supports bullets"
-    );
-    assert!(
-        js.contains("<ul>"),
-        "summary bullet renderer emits unordered lists"
-    );
-    assert!(
-        js.contains("data-group-block"),
-        "group block should carry a click target"
-    );
-    assert!(
-        js.contains("closest(\"[data-group-block]\")"),
-        "clicking inside a group block should select the group"
-    );
+    assert_optional_documents(&base);
 
-    // inject.js.
-    let inject = ureq::get(&format!("{base}/__wrap/inject.js"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_to_string()
-        .unwrap();
-    assert!(
-        inject.contains("difit-viewed-index-v1/"),
-        "serves inject.js"
-    );
-
-    // groups.json fail-open: missing guide → empty roster.
-    let groups = ureq::get(&format!("{base}/__wrap/groups.json"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_to_string()
-        .unwrap();
-    let groups: serde_json::Value = serde_json::from_str(&groups).unwrap();
-    assert_eq!(groups["status"], "missing");
-    assert_eq!(groups["groups"], serde_json::json!([]));
-
-    let summary = ureq::get(&format!("{base}/__wrap/diff-summary.md"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_to_string()
-        .unwrap();
-    assert_eq!(summary, "", "missing summary fails soft");
-    let test_plan = ureq::get(&format!("{base}/__wrap/test-plan.md"))
-        .call()
-        .unwrap()
-        .into_body()
-        .read_to_string()
-        .unwrap();
-    assert_eq!(test_plan, "", "missing test plan fails soft");
-
-    // Regenerate bridge: POST flags the request; the TUI's poll takes it once.
-    assert!(
-        !shell.take_regen_request(),
-        "no request pending before the POST"
-    );
-    let regen = ureq::post(&format!("{base}/__wrap/regenerate"))
-        .send(b"")
-        .unwrap();
-    assert_eq!(regen.status(), 202, "regenerate is accepted");
-    assert!(shell.take_regen_request(), "the POST set the flag");
-    assert!(
-        !shell.take_regen_request(),
-        "the flag is cleared after one take"
-    );
-
-    // Unknown shell asset → 404.
-    match ureq::get(&format!("{base}/__wrap/nope.css")).call() {
-        Err(ureq::Error::StatusCode(404)) => {}
-        other => panic!("expected 404 for unknown asset, got {other:?}"),
-    }
-
-    // Proxied routes with difit down → 502 (never hang).
-    for path in ["/api/diff", "/__wrap/difit", "/assets/x.js"] {
-        match ureq::get(&format!("{base}{path}")).call() {
-            Err(ureq::Error::StatusCode(502)) => {}
-            other => panic!("expected 502 for {path} with difit down, got {other:?}"),
-        }
-    }
+    assert_shell_actions(&base, &shell);
 
     shell.shutdown();
 }
@@ -386,4 +199,108 @@ fn browser_connection_reports_reach_the_github_session() {
             .github
             .read(|state| state.session.connection.is_online())
     );
+}
+
+fn assert_header(base: &str) {
+    // Shell page.
+    let html = ureq::get(&format!("{base}/"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_string()
+        .unwrap();
+    assert!(
+        html.contains("id=\"brandTitle\""),
+        "serves the shell document"
+    );
+    assert_eq!(
+        html.matches(" title=\"").count(),
+        1,
+        "only the iframe keeps a native title (its accessible name); every other hint uses the shell's styled tooltip"
+    );
+
+    // meta.json carries the branch + worktree pill decision.
+    let meta: serde_json::Value = ureq::get(&format!("{base}/__wrap/meta.json"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_json()
+        .unwrap();
+    assert_eq!(meta["branch"], "develop", "branch titles the header");
+    assert_eq!(meta["worktree"], "avandar");
+    assert_eq!(
+        meta["showWorktree"], true,
+        "pill shows when worktree differs from branch"
+    );
+}
+
+fn assert_optional_documents(base: &str) {
+    // inject.js.
+    let inject = ureq::get(&format!("{base}/__wrap/inject.js"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_string()
+        .unwrap();
+    assert!(
+        inject.contains("difit-viewed-index-v1/"),
+        "serves inject.js"
+    );
+
+    // groups.json fail-open: missing guide → empty roster.
+    let groups = ureq::get(&format!("{base}/__wrap/groups.json"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_string()
+        .unwrap();
+    let groups: serde_json::Value = serde_json::from_str(&groups).unwrap();
+    assert_eq!(groups["status"], "missing");
+    assert_eq!(groups["groups"], serde_json::json!([]));
+
+    let summary = ureq::get(&format!("{base}/__wrap/diff-summary.md"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_string()
+        .unwrap();
+    assert_eq!(summary, "", "missing summary fails soft");
+    let test_plan = ureq::get(&format!("{base}/__wrap/test-plan.md"))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_to_string()
+        .unwrap();
+    assert_eq!(test_plan, "", "missing test plan fails soft");
+}
+
+fn assert_shell_actions(base: &str, shell: &WebShell) {
+    // Regenerate bridge: POST flags the request; the TUI's poll takes it once.
+    assert!(
+        !shell.take_regen_request(),
+        "no request pending before the POST"
+    );
+    let regen = ureq::post(&format!("{base}/__wrap/regenerate"))
+        .send(b"")
+        .unwrap();
+    assert_eq!(regen.status(), 202, "regenerate is accepted");
+    assert!(shell.take_regen_request(), "the POST set the flag");
+    assert!(
+        !shell.take_regen_request(),
+        "the flag is cleared after one take"
+    );
+
+    // Unknown shell asset → 404.
+    match ureq::get(&format!("{base}/__wrap/nope.css")).call() {
+        Err(ureq::Error::StatusCode(404)) => {}
+        other => panic!("expected 404 for unknown asset, got {other:?}"),
+    }
+
+    // Proxied routes with difit down → 502 (never hang).
+    for path in ["/api/diff", "/__wrap/difit", "/assets/x.js"] {
+        match ureq::get(&format!("{base}{path}")).call() {
+            Err(ureq::Error::StatusCode(502)) => {}
+            other => panic!("expected 502 for {path} with difit down, got {other:?}"),
+        }
+    }
 }

@@ -82,10 +82,8 @@ impl App {
     /// `/new` would merely land in the LLM's input queue and, if it were
     /// mid-thought, could sit unsent for minutes (and the follow-up seed prompt
     /// with it). So instead we kill the running child and respawn the
-    /// pane on a fresh session that auto-submits the review prompt on startup,
-    /// exactly as the pane's first launch does (see [`fresh_llm_command`]).
-    /// Respawning reuses the pane, so its size and scrollback log carry over. A
-    /// no-op when the LLM pane never spawned.
+    /// pane with the orientation prompt from [`fresh_llm_command`]. The pane
+    /// keeps its size and scrollback. Initial launch and resume start idle.
     pub fn new_llm_session(&mut self) {
         let Some(llm) = self.llm.as_mut() else {
             return;

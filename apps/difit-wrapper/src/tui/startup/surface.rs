@@ -9,7 +9,7 @@ use crate::comparison::ComparisonKey;
 use crate::difit::editor::DifitHttp;
 use crate::difit::poller::{Poller, PollerParts};
 use crate::difit::server;
-use crate::git_watcher::SignatureSource;
+use crate::git_watcher::{GitWatcher, SignatureSource};
 use crate::github::checkout::GitCheckout;
 use crate::github::client::GhCli;
 use crate::github::sync::{GithubSync, SyncPorts};
@@ -22,8 +22,8 @@ use super::{INITIAL_COLS, INITIAL_ROWS, LaunchSurface, LaunchTarget};
 /// Start difit, the poller, and the browser shell, and open the review.
 pub(super) fn start_launch_surface(
     target: &LaunchTarget,
-    channels: &web::CommentChannels,
-    signature: SignatureSource,
+    channels: web::CommentChannels,
+    git_watcher: GitWatcher,
 ) -> Result<LaunchSurface> {
     let difit = server::spawn(
         &target.repo_root,
@@ -42,7 +42,9 @@ pub(super) fn start_launch_surface(
     open_target::open_url(&open_url);
     Ok(LaunchSurface {
         difit,
-        poller: start_poller(target, channels, signature),
+        poller: start_poller(target, &channels, git_watcher.signature_source()),
+        git_watcher,
+        comment_channels: channels,
         web_shell,
         open_url,
     })

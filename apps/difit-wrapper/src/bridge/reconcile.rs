@@ -180,6 +180,7 @@ fn plan_canonical_only(input: &ReconcileInput<'_>, id: &str, plan: &mut Plan) {
     }
 }
 
+/// Look up the original difit payload when adopting or re-projecting a thread.
 pub(super) fn raw_thread<'a>(input: &ReconcileInput<'a>, id: &str) -> Option<&'a Value> {
     input
         .difit_threads

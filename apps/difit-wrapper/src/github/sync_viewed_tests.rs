@@ -54,35 +54,7 @@ fn the_pull_writes_each_github_state() {
         ("absent.rs".to_owned(), ViewedState::Unviewed),
         ("dismissed.rs".to_owned(), ViewedState::Dismissed),
     ];
-    let current = doc(&[
-        (
-            "same.rs",
-            entry(
-                ViewedStatus::Viewed,
-                disk("same.rs").as_deref(),
-                ViewedSource::Github,
-                T0,
-            ),
-        ),
-        (
-            "unviewed.rs",
-            entry(
-                ViewedStatus::Viewed,
-                Some("sha256:x"),
-                ViewedSource::Local,
-                T0,
-            ),
-        ),
-        (
-            "dismissed.rs",
-            entry(
-                ViewedStatus::Viewed,
-                Some("sha256:prior"),
-                ViewedSource::Local,
-                T0,
-            ),
-        ),
-    ]);
+    let current = prior_pull_state();
     let writes = plan_pull(&remote, &current, &BTreeMap::new(), &disk);
     assert_eq!(
         writes,
@@ -127,44 +99,7 @@ fn promote_queues_local_views_github_lacks_at_their_disk_hash() {
         ("stale.rs".to_owned(), ViewedState::Unviewed),
         ("theirs.rs".to_owned(), ViewedState::Unviewed),
     ];
-    let current = doc(&[
-        (
-            "a.rs",
-            entry(
-                ViewedStatus::Viewed,
-                disk("a.rs").as_deref(),
-                ViewedSource::Local,
-                T0,
-            ),
-        ),
-        (
-            "b.rs",
-            entry(
-                ViewedStatus::Viewed,
-                disk("b.rs").as_deref(),
-                ViewedSource::Local,
-                T0,
-            ),
-        ),
-        (
-            "stale.rs",
-            entry(
-                ViewedStatus::Viewed,
-                Some("sha256:old"),
-                ViewedSource::Local,
-                T0,
-            ),
-        ),
-        (
-            "theirs.rs",
-            entry(
-                ViewedStatus::Viewed,
-                disk("theirs.rs").as_deref(),
-                ViewedSource::Github,
-                T0,
-            ),
-        ),
-    ]);
+    let current = local_promotion_candidates();
     assert_eq!(
         promote(&current, &remote, &disk),
         vec![("a.rs".to_owned(), true)]
@@ -224,4 +159,77 @@ fn a_missing_hash_cannot_be_promoted() {
         entry(ViewedStatus::Viewed, None, ViewedSource::Local, T0),
     )]);
     assert!(promote(&current, &remote, &|_| None).is_empty());
+}
+
+fn prior_pull_state() -> ViewedDoc {
+    doc(&[
+        (
+            "same.rs",
+            entry(
+                ViewedStatus::Viewed,
+                disk("same.rs").as_deref(),
+                ViewedSource::Github,
+                T0,
+            ),
+        ),
+        (
+            "unviewed.rs",
+            entry(
+                ViewedStatus::Viewed,
+                Some("sha256:x"),
+                ViewedSource::Local,
+                T0,
+            ),
+        ),
+        (
+            "dismissed.rs",
+            entry(
+                ViewedStatus::Viewed,
+                Some("sha256:prior"),
+                ViewedSource::Local,
+                T0,
+            ),
+        ),
+    ])
+}
+
+fn local_promotion_candidates() -> ViewedDoc {
+    doc(&[
+        (
+            "a.rs",
+            entry(
+                ViewedStatus::Viewed,
+                disk("a.rs").as_deref(),
+                ViewedSource::Local,
+                T0,
+            ),
+        ),
+        (
+            "b.rs",
+            entry(
+                ViewedStatus::Viewed,
+                disk("b.rs").as_deref(),
+                ViewedSource::Local,
+                T0,
+            ),
+        ),
+        (
+            "stale.rs",
+            entry(
+                ViewedStatus::Viewed,
+                Some("sha256:old"),
+                ViewedSource::Local,
+                T0,
+            ),
+        ),
+        (
+            "theirs.rs",
+            entry(
+                ViewedStatus::Viewed,
+                disk("theirs.rs").as_deref(),
+                ViewedSource::Github,
+                T0,
+            ),
+        ),
+    ])
 }

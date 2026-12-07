@@ -215,14 +215,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn refresh_dismisses_only_viewed_entries_whose_disk_hash_changed() {
-        let tmp = tempfile::tempdir().unwrap();
-        let repo = tmp.path().join("repo");
-        std::fs::create_dir(&repo).unwrap();
-        for (name, text) in [("same.txt", "same"), ("changed.txt", "after")] {
-            std::fs::write(repo.join(name), text).unwrap();
-        }
+    fn prior_review_marks() -> ViewedFiles {
         let mut files = ViewedFiles::default();
         files.insert(
             "same.txt".into(),
@@ -238,6 +231,17 @@ mod tests {
         );
         files.insert("unhashed.txt".into(), entry(ViewedStatus::Viewed, None));
         files.insert("unviewed.txt".into(), entry(ViewedStatus::Unviewed, None));
+        files
+    }
+    #[test]
+    fn refresh_dismisses_only_viewed_entries_whose_disk_hash_changed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        for (name, text) in [("same.txt", "same"), ("changed.txt", "after")] {
+            std::fs::write(repo.join(name), text).unwrap();
+        }
+        let files = prior_review_marks();
         let path = tmp.path().join("viewed.json");
         update_doc::<ViewedDoc, ()>(&path, &quick(), |doc| doc.files = files).unwrap();
         let dismissed = refresh_dismissals(&path, &repo, &quick()).unwrap();

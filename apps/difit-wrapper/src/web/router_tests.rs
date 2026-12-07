@@ -97,52 +97,27 @@ fn difit_doc_ignores_the_query() {
 
 #[test]
 fn api_diff_takes_filter_from_referer() {
-    assert_eq!(
-        route(
-            "GET",
-            "/api/diff",
-            "",
-            Some("http://localhost:4790/__wrap/difit?group=3")
+    let referers = [
+        (
+            Some("http://localhost:4790/__wrap/difit?group=3"),
+            DiffFilter::Group(3),
         ),
-        Route::ApiDiff {
-            filter: DiffFilter::Group(3),
-            commented_only: false,
-        }
-    );
-    // "new files not in guide" view
-    assert_eq!(
-        route(
-            "GET",
-            "/api/diff",
-            "",
-            Some("http://localhost:4790/__wrap/difit?view=new")
+        (
+            Some("http://localhost:4790/__wrap/difit?view=new"),
+            DiffFilter::Ungrouped,
         ),
-        Route::ApiDiff {
-            filter: DiffFilter::Ungrouped,
-            commented_only: false,
-        }
-    );
-    // full-view iframe: referer has no group/view
-    assert_eq!(
-        route(
-            "GET",
-            "/api/diff",
-            "",
-            Some("http://localhost:4790/__wrap/difit")
-        ),
-        Route::ApiDiff {
-            filter: DiffFilter::None,
-            commented_only: false,
-        }
-    );
-    // no referer at all
-    assert_eq!(
-        route("GET", "/api/diff", "", None),
-        Route::ApiDiff {
-            filter: DiffFilter::None,
-            commented_only: false,
-        }
-    );
+        (Some("http://localhost:4790/__wrap/difit"), DiffFilter::None),
+        (None, DiffFilter::None),
+    ];
+    for (referer, filter) in referers {
+        assert_eq!(
+            route("GET", "/api/diff", "", referer),
+            Route::ApiDiff {
+                filter,
+                commented_only: false
+            }
+        );
+    }
 }
 
 #[test]

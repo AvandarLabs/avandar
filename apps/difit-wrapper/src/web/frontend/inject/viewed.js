@@ -34,7 +34,7 @@
     return nativeFetch(input, init);
   };
 
-  // Tell the same-origin shell before changing difit's storage. The shell's
+  // Update the same-origin shell before its storage event fires. The shell's
   // storage event handler can then publish user toggles only.
   function noteProjection(path, viewed) {
     try { window.parent.difRecordViewedProjection(path, viewed); }
@@ -45,7 +45,7 @@
     try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (err) { return null; }
   }
   function writeJson(key, value) {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* quota */ }
+    window.localStorage.setItem(key, JSON.stringify(value));
   }
   function keysWithPrefix(prefix) {
     return Object.keys(window.localStorage).filter(function (key) {
@@ -92,8 +92,8 @@
       if (present) return false;
       index.entries.push({ filePath: file.path, diffContentHash: hash, hashVersion: 1, viewedAt: new Date().toISOString() });
       index.lastModifiedAt = new Date().toISOString();
-      noteProjection(file.path, true);
       writeJson(key, index);
+      noteProjection(file.path, true);
       return true;
     });
   }
@@ -106,8 +106,8 @@
       var kept = index.entries.filter(function (entry) { return entry.filePath !== path; });
       if (kept.length === index.entries.length) return;
       index.entries = kept;
-      noteProjection(path, false);
       writeJson(key, index);
+      noteProjection(path, false);
       changed = true;
     });
     keysWithPrefix(CONTEXT_PREFIX + repositoryId + "/").forEach(function (key) {
