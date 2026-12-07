@@ -5,7 +5,9 @@ Copies the canonical review store helper (review_store.py and every *.py file
 under review_store_lib/) from agent-skills/public-skills/review-protocol/tools/
 into each skill's scripts/ folder, preserving file modes and deleting vendored
 helper files that no longer exist upstream. Also copies review-prep's
-contracts/prose.md, the shared prose rules, into the other two skills.
+contracts/prose.md, the shared prose rules, into the other two skills, and
+review-prep's scripts/pdf_profile.py into the legacy diff-review skill while
+that skill still exists.
 
 Usage:
   python3 agent-skills/tests/review-skills/sync_review_skills.py [--check]
@@ -38,6 +40,9 @@ SKILLS_DIR = REPO_ROOT / "agent-skills" / "public-skills" / "skills"
 SKILL_NAMES = ("review-prep", "review-critique", "review-respond")
 PROSE_SOURCE_SKILL = "review-prep"
 PROSE_RELATIVE_PATH = Path("contracts") / "prose.md"
+PROFILE_MODULE_SOURCE_SKILL = "review-prep"
+PROFILE_MODULE_COPY_SKILL = "diff-review"
+PROFILE_MODULE_RELATIVE_PATH = Path("scripts") / "pdf_profile.py"
 SYNC_COMMAND = "python3 agent-skills/tests/review-skills/sync_review_skills.py"
 PROGRAM_NAME = "sync_review_skills.py"
 
@@ -106,12 +111,42 @@ def compare_prose_copies(skills_dir: Path) -> list[str]:
     return problems
 
 
+def compare_profile_module_copy(skills_dir: Path) -> list[str]:
+    """Describe how the legacy skill's pdf_profile.py differs from review-prep's."""
+    source = skills_dir / PROFILE_MODULE_SOURCE_SKILL / PROFILE_MODULE_RELATIVE_PATH
+    copy_skill = skills_dir / PROFILE_MODULE_COPY_SKILL
+    copy = copy_skill / PROFILE_MODULE_RELATIVE_PATH
+    if not source.is_file():
+        return [f"extra {copy}"] if copy.exists() or copy.is_symlink() else []
+    if not copy_skill.is_dir():
+        return []
+    if copy.is_symlink() or not copy.is_file():
+        return [f"missing {copy}"]
+    return [] if copy.read_bytes() == source.read_bytes() else [f"changed {copy}"]
+
+
+def sync_profile_module(skills_dir: Path) -> list[str]:
+    """Copy review-prep's pdf_profile.py into the legacy skill, or delete an orphan copy."""
+    if not compare_profile_module_copy(skills_dir):
+        return []
+    source = skills_dir / PROFILE_MODULE_SOURCE_SKILL / PROFILE_MODULE_RELATIVE_PATH
+    copy = skills_dir / PROFILE_MODULE_COPY_SKILL / PROFILE_MODULE_RELATIVE_PATH
+    if copy.is_symlink() or not source.is_file():
+        copy.unlink()
+    if not source.is_file():
+        return [f"deleted {copy}"]
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, copy)
+    shutil.copymode(source, copy)
+    return [f"copied {copy}"]
+
+
 def find_drift(canonical_dir: Path, skills_dir: Path) -> list[str]:
     """Return every helper and prose difference across the three skills."""
     problems = []
     for name in SKILL_NAMES:
         problems += compare_helper_trees(canonical_dir, skills_dir / name / "scripts")
-    return problems + compare_prose_copies(skills_dir)
+    return problems + compare_prose_copies(skills_dir) + compare_profile_module_copy(skills_dir)
 
 
 def sync_helper(canonical_dir: Path, vendored_dir: Path) -> list[str]:
@@ -217,6 +252,7 @@ def main(
     err.write("⏳ Syncing the vendored helper and shared prose copies...\n")
     actions = [action for name in SKILL_NAMES for action in sync_helper(canonical_dir, skills_dir / name / "scripts")]
     actions += sync_prose(skills_dir)
+    actions += sync_profile_module(skills_dir)
     for action in actions:
         err.write(f"  {action}\n")
     err.write(_paint(err, "1;32", f"✅ Synced with {len(actions)} change(s).") + "\n")
