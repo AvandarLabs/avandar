@@ -259,3 +259,17 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  # Review skills: canonical protocol helper tests, per-skill script tests,
+  # vendored-helper drift, shared-prose drift, zero coupling, and link closure.
+  # Not gated on check-skip: markdown-only skill edits must still run the
+  # coupling and link checks.
+  review-skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: bash agent-skills/tests/review-skills/run-tests.sh
