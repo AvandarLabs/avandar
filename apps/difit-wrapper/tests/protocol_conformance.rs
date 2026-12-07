@@ -1,0 +1,84 @@
+//! Review protocol v1 conformance against the app-local fixture copies:
+//! addressing vectors here, schema documents in later sections.
+
+use std::path::{Path, PathBuf};
+
+use dif::protocol::addressing::{
+    AddressInputs, create_review_paths_from_inputs, parse_origin_owner_repo, slugify,
+};
+use serde_json::Value;
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/review-protocol")
+}
+
+fn read_json(relative: &str) -> Value {
+    let text = std::fs::read_to_string(fixtures().join(relative)).expect("fixture readable");
+    serde_json::from_str(&text).expect("fixture is JSON")
+}
+
+fn text<'a>(case: &'a Value, key: &str) -> &'a str {
+    case[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("{key} missing in {case}"))
+}
+
+#[test]
+fn slugify_matches_every_vector() {
+    for case in read_json("paths.json")["slugifyCases"].as_array().unwrap() {
+        let max_len = usize::try_from(case["maxLen"].as_u64().unwrap()).unwrap();
+        let actual = slugify(text(case, "input"), max_len, text(case, "fallback"));
+        assert_eq!(actual, text(case, "expected"), "{case}");
+    }
+}
+
+#[test]
+fn origin_parsing_matches_every_vector() {
+    for case in read_json("paths.json")["originUrlCases"]
+        .as_array()
+        .unwrap()
+    {
+        let expected = case["expected"].as_array().map(|pair| {
+            (
+                pair[0].as_str().unwrap().to_owned(),
+                pair[1].as_str().unwrap().to_owned(),
+            )
+        });
+        assert_eq!(
+            parse_origin_owner_repo(text(case, "url")),
+            expected,
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn review_paths_match_every_vector() {
+    for case in read_json("paths.json")["reviewPathCases"]
+        .as_array()
+        .unwrap()
+    {
+        let home = PathBuf::from(text(case, "home"));
+        let common_git_dir = PathBuf::from(text(case, "commonGitDir"));
+        let paths = create_review_paths_from_inputs(&AddressInputs {
+            xdg_state_home: case["xdgStateHome"].as_str(),
+            home: &home,
+            origin_url: case["originUrl"].as_str(),
+            common_git_dir: &common_git_dir,
+            branch: text(case, "branch"),
+            comparison: text(case, "comparison"),
+        })
+        .expect("valid inputs");
+        let name = text(case, "name");
+        assert_eq!(paths.repo_key, text(case, "expectedRepoKey"), "{name}");
+        assert_eq!(paths.branch_key, text(case, "expectedBranchKey"), "{name}");
+        assert_eq!(paths.scope_key, text(case, "expectedScopeKey"), "{name}");
+        assert_eq!(paths.scope_slug, text(case, "expectedScopeSlug"), "{name}");
+        assert_eq!(paths.pdf_name, text(case, "expectedPdfName"), "{name}");
+        assert_eq!(
+            paths.review_dir,
+            PathBuf::from(text(case, "expectedReviewDir")),
+            "{name}"
+        );
+    }
+}

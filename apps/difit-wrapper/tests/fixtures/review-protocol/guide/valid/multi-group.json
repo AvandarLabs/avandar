@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "comparison": "develop",
+  "generatedAt": "2026-12-06T12:00:00Z",
+  "groups": [
+    {
+      "n": 1,
+      "kind": "feature",
+      "ticket": "AVA-412",
+      "name": "review protocol core",
+      "orient": "Adds canonical schemas and path helpers.",
+      "files": [
+        {
+          "path": "src/a.ts",
+          "tag": "schema validator"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "kind": "generated",
+      "ticket": null,
+      "name": "Generated: review not required",
+      "orient": "",
+      "files": [
+        {
+          "path": "pnpm-lock.yaml",
+          "tag": "lockfile"
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 //!     args, transcript scope slug, per-comment commit policy).
 //!   - [`slug`]: branch slug + deterministic port derivation.
 //!   - [`session`]: pure builders for the LLM child command.
+//!   - [`protocol`]: review protocol v1 addressing, storage, and validation.
 //!   - [`pty_pane`]: a PTY-backed pane parsed through `vt100`.
 //!
 //! The TUI, difit lifecycle, comment poller, and injection layers are added
@@ -21,6 +22,7 @@ pub mod git_watcher;
 pub mod github;
 pub mod inject;
 pub mod paths;
+pub mod protocol;
 pub mod pty_pane;
 pub mod session;
 pub mod slug;
