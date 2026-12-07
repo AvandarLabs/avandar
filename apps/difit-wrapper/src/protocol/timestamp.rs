@@ -60,6 +60,56 @@ pub fn is_rfc3339_with_tz(value: &str) -> bool {
     shape_ok && date_time_in_range(bytes) && zone_ok(&bytes[19..])
 }
 
+/// A validated timestamp sorted by instant, preserving arbitrary fraction precision.
+#[must_use]
+pub fn chronological_key(value: &str) -> Option<(i64, &str)> {
+    if !is_rfc3339_with_tz(value) {
+        return None;
+    }
+    let bytes = value.as_bytes();
+    let date = day_number(bytes);
+    let hour = i64::from(number(bytes, 11, 2));
+    let minute = i64::from(number(bytes, 14, 2));
+    let second = i64::from(number(bytes, 17, 2));
+    let rest = &value[19..];
+    let zone_start = rest.find(['Z', '+', '-'])?;
+    let fraction = rest[..zone_start]
+        .trim_start_matches('.')
+        .trim_end_matches('0');
+    let offset = timezone_offset(&bytes[19 + zone_start..]);
+    Some((
+        date * 86_400 + hour * 3600 + minute * 60 + second - offset,
+        fraction,
+    ))
+}
+
+fn day_number(bytes: &[u8]) -> i64 {
+    let year = i64::from(number(bytes, 0, 4));
+    let month = number(bytes, 5, 2) as usize;
+    let day = i64::from(number(bytes, 8, 2));
+    let previous_year = year - 1;
+    let days_before_month = [0_i64, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    previous_year * 365 + previous_year / 4 - previous_year / 100
+        + previous_year / 400
+        + days_before_month[month - 1]
+        + i64::from(leap && month > 2)
+        + day
+        - 1
+}
+
+fn timezone_offset(zone: &[u8]) -> i64 {
+    if zone == b"Z" {
+        return 0;
+    }
+    let minutes = i64::from(number(zone, 1, 2)) * 60 + i64::from(number(zone, 4, 2));
+    if zone[0] == b'-' {
+        -minutes * 60
+    } else {
+        minutes * 60
+    }
+}
+
 fn number(bytes: &[u8], at: usize, len: usize) -> u32 {
     bytes[at..at + len]
         .iter()

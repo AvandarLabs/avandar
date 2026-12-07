@@ -26,3 +26,15 @@ pub fn message_id(message: &Value) -> Option<&str> {
 pub fn root_message_id(thread: &Value) -> Option<&str> {
     messages(thread).first().and_then(message_id)
 }
+
+use serde::Deserialize;
+
+/// One `GET /api/comments-json` response with threads kept as raw JSON.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct DifitSnapshot {
+    /// The comment session's version (0 for a new session).
+    pub version: i64,
+    /// Threads in difit's server shape.
+    #[serde(default)]
+    pub threads: Vec<Value>,
+}
