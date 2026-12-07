@@ -47,8 +47,8 @@ looks.
 
 The loop:
 
-1. Copy any referenced walkthrough assets into a `walkthrough-assets/`
-   directory beside the scratch draft. Render a preview PDF in scratch:
+1. Confirm the referenced images exist in `walkthrough-assets/` next to
+   the scratch draft. Render a preview PDF in scratch:
 
    ```sh
    markdown-to-pdf <draft-path> --out <scratch-preview-path> --compact

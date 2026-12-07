@@ -52,7 +52,9 @@ is written to:
    [Choosing the form](../walkthrough/planning.md#choosing-the-form)), and the
    strand list they lead to. Keep it in a scratch file outside the
    repository; it is an input to the draft, never cited by it.
-5. Capture the changed states of user-visible changes, per
+5. Prepare a scratch directory for the draft and its `walkthrough-assets/`.
+   When regenerating, copy any reused images into the scratch directory.
+   Capture the changed states of user-visible changes, per
    [Screenshots](../walkthrough/figures.md#screenshots). Keep the app running:
    step 8 and the review passes may send you back for more captures.
 6. Where a decision's rationale is not recoverable from the code, say so
@@ -130,7 +132,14 @@ is written to:
     reports under check 11 as missing from the draft is one too: write it in,
     checking it against the code, then run the style check again. A coverage gap or
     a judgment call it reports goes into the step 13 report instead. Once the
-    style check settles, publish the final marked draft through
+    style check settles, publish its images before publishing the draft.
+    If the draft links local captures, run
+    `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> --assets-dir`
+    and copy the referenced images into the returned directory. Reuse a
+    published image only when its bytes match. Give each new or changed
+    image a fresh filename, update its relative link in the draft, and
+    verify each link has a complete image at its destination. Then publish
+    the final marked draft through
     `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`.
     After that succeeds, run
     `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>` to
@@ -194,7 +203,7 @@ Dispatch each pass to a fresh subagent, one at a time, and give it:
 - the branch and comparison the walkthrough describes, so it can read the diff
   itself rather than trusting the prose,
 - for the style check, the absolute path of the plan, which its last closing
-  check reads, and the review's asset directory to use in the scratch preview,
+  check reads,
 - the absolute path of its pass file under `walkthrough/`, told to read that
   file and every file it lists under **Read first**, in full, before doing
   anything else.

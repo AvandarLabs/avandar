@@ -176,10 +176,11 @@ A state that takes setup to reach, such as a warning, an error, or a badge
 that needs particular data, is not blocked: create that data the way Manual
 testing would, and capture it.
 
-Save captures in the `<reviewDir>/walkthrough-assets/` directory that
-`python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> --assets-dir`
-creates and prints, and reference them as `walkthrough-assets/<name>.png`, so
-the links resolve from the markdown file itself.
+Stage captures in a `walkthrough-assets/` directory beside the scratch draft
+and reference them as `walkthrough-assets/<name>.png`. Retakes replace the
+scratch copies. Publish captures after the review passes, following
+[Walkthrough](../modes/walkthrough.md), so regenerating the draft cannot change
+an image already linked from the published walkthrough.
 
 Captures are taken twice. The changed states are captured while exploring,
 before the draft exists. The draft then names interface the exploration never
