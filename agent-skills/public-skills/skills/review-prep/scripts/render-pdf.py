@@ -3,7 +3,8 @@
 
 The caller never chooses the PDF location: review_store.py resolve-dir names
 the review directory and the PDF file name, and this script always writes
-<reviewDir>/pdfs/<pdfName> with markdown-to-pdf --compact. It renders into a
+<reviewDir>/pdfs/<pdfName> with markdown-to-pdf --compact, plus the options from the repository's PDF
+profile (.ava-review/pdf-profile.json) when one exists and applies. It renders into a
 staging directory inside pdfs/ and replaces the PDF atomically with mode 0600,
 so a failed render leaves the previous PDF intact.
 
@@ -25,10 +26,12 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
+from datetime import date
 from pathlib import Path
 from typing import NoReturn, TextIO
 
 from artifact_io import check_artifact_path, fsync_directory, state_root_for
+import pdf_profile
 
 PROGRAM_NAME = "render-pdf.py"
 HELPER_PATH = Path(__file__).with_name("review_store.py")
@@ -78,12 +81,12 @@ def resolve_review(repo: str | None, comparison: str | None, env: Mapping[str, s
     return json.loads(completed.stdout)
 
 
-def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str, str]) -> None:
+def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str, str], extra_args: Sequence[str] = ()) -> None:
     """Render into a staging directory inside pdfs/ and atomically replace target."""
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".tmp-pdf-") as staging_dir:
         staged = Path(staging_dir) / target.name
         completed = subprocess.run(
-            [converter, str(markdown), "--out", str(staged), "--compact"],
+            [converter, str(markdown), "--out", str(staged), "--compact", *extra_args],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -100,6 +103,18 @@ def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str
     fsync_directory(target.parent)
 
 
+def resolve_profile_args(repo: str | None, converter: str, env: Mapping[str, str], stderr: TextIO) -> list[str]:
+    """Return the converter arguments from the repository's PDF profile, when one applies."""
+    directory = Path(repo) if repo else Path.cwd()
+    try:
+        args, note = pdf_profile.resolve_profile_args(directory, converter, env, date.today().year)
+    except pdf_profile.ProfileError as exc:
+        raise RenderError(str(exc), exc.remedy) from exc
+    if note:
+        stderr.write(f"{note}\n")
+    return args
+
+
 def render(repo: str | None, comparison: str | None, env: Mapping[str, str], stderr: TextIO) -> Path:
     """Render the walkthrough PDF and return its absolute path."""
     converter = shutil.which("markdown-to-pdf", path=env.get("PATH"))
@@ -114,6 +129,7 @@ def render(repo: str | None, comparison: str | None, env: Mapping[str, str], std
     check_artifact_path(markdown, state_root)
     if not markdown.is_file():
         raise RenderError(f"No walkthrough.md in {paths['reviewDir']}.", "Save the walkthrough with save-artifact.py walkthrough.md first, then retry.")
+    profile_args = resolve_profile_args(repo, converter, env, stderr)
     pdfs_dir = markdown.parent / "pdfs"
     target = pdfs_dir / paths["pdfName"]
     check_artifact_path(target, state_root)
@@ -122,7 +138,7 @@ def render(repo: str | None, comparison: str | None, env: Mapping[str, str], std
     os.chmod(pdfs_dir, 0o700)
     stderr.write(f"⏳ Rendering {markdown} -> {target} (--compact)...\n")
     try:
-        run_converter(converter, markdown, target, env)
+        run_converter(converter, markdown, target, env, profile_args)
     except RenderError:
         if was_created and not any(pdfs_dir.iterdir()):
             pdfs_dir.rmdir()
@@ -135,7 +151,7 @@ def build_parser() -> _Parser:
     parser = _Parser(
         prog=PROGRAM_NAME,
         allow_abbrev=False,
-        description="Render <reviewDir>/walkthrough.md to <reviewDir>/pdfs/<pdfName> with markdown-to-pdf --compact.",
+        description="Render <reviewDir>/walkthrough.md to <reviewDir>/pdfs/<pdfName> with markdown-to-pdf --compact, plus the repository's PDF profile when one applies.",
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
