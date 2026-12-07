@@ -30,7 +30,10 @@ type Options = {
 type Fit = { report: TextFitReport; slots: readonly TextSlot[] };
 type CacheEntry = { key: string; fit: Fit };
 
-const LAST_RENDER = new WeakMap<VideoThemeSource, CacheEntry>();
+const LAST_RENDER = new WeakMap<
+  VideoThemeSource,
+  Partial<Record<TextFitFrameCoverage, CacheEntry>>
+>();
 
 /** Builds a cache key that distinguishes sampled and all-frame checks. */
 export function buildRenderedFitCacheKey(
@@ -49,7 +52,9 @@ function _getRenderedFit({
   frameCoverage,
 }: Readonly<Options>): Fit {
   const key = buildRenderedFitCacheKey({ request, frameCoverage });
-  const cached = LAST_RENDER.get(outerSource);
+  const coverage = frameCoverage ?? "sampled";
+  const entries = LAST_RENDER.get(outerSource) ?? {};
+  const cached = entries[coverage];
   if (cached?.key === key) {
     return { ...cached.fit, report: { ...cached.fit.report, revision } };
   }
@@ -71,7 +76,8 @@ function _getRenderedFit({
     },
   });
   const fit = { report, slots: [...fontSlots.values()] };
-  LAST_RENDER.set(outerSource, { key, fit });
+  entries[coverage] = { key, fit };
+  LAST_RENDER.set(outerSource, entries);
   return fit;
 }
 

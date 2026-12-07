@@ -29,7 +29,7 @@ export const DEFAULT_TEXT_FIT_FRAMES: readonly number[] = [
  */
 export type TextFitFrameCoverage = "sampled" | "all";
 
-/** The frames a check renders for a coverage and a loop length. */
+/** Sampled uses the fixed 180-frame schedule. All uses the loop length. */
 export function getTextFitFramesFromCoverage(
   options: Readonly<{
     frameCoverage: TextFitFrameCoverage;

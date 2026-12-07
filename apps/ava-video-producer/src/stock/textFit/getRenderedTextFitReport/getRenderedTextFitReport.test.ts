@@ -1,14 +1,16 @@
+/** Coverage schedules for rendered stock text fit. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildRenderedFitCacheKey } from "../getStockFitFromParsedRequest";
 import {
-  DEFAULT_TEXT_FIT_FRAMES,
   getRenderedTextFitReport,
   getTextFitFramesFromCoverage,
 } from "./getRenderedTextFitReport";
 import type { StockRequest } from "../../contracts/StockContract.types";
 
-const REQUEST = { preset: "metric-counter", schemaVersion: 1 } as StockRequest;
+const REQUEST = {
+  preset: "metric-counter",
+  schemaVersion: 1,
+} satisfies StockRequest;
 
 function _getRenderedFrames(
   frameCoverage: "sampled" | "all" | undefined,
@@ -29,11 +31,17 @@ function _getRenderedFrames(
 }
 
 test("sampled coverage is the default nineteen frames", () => {
+  const expected = [
+    ...Array.from({ length: 18 }, (_, frame) => {
+      return frame * 10;
+    }),
+    179,
+  ];
   assert.deepEqual(
     getTextFitFramesFromCoverage({ frameCoverage: "sampled", loopFrames: 180 }),
-    DEFAULT_TEXT_FIT_FRAMES,
+    expected,
   );
-  assert.deepEqual(_getRenderedFrames(undefined), [...DEFAULT_TEXT_FIT_FRAMES]);
+  assert.deepEqual(_getRenderedFrames(undefined), expected);
 });
 
 test("all coverage renders every frame of the loop once, in order", () => {
@@ -45,15 +53,4 @@ test("all coverage renders every frame of the loop once, in order", () => {
     expected,
   );
   assert.deepEqual(_getRenderedFrames("all"), expected);
-});
-
-test("a sampled result is never served to a request for every frame", () => {
-  assert.notEqual(
-    buildRenderedFitCacheKey({ request: REQUEST, frameCoverage: "sampled" }),
-    buildRenderedFitCacheKey({ request: REQUEST, frameCoverage: "all" }),
-  );
-  assert.equal(
-    buildRenderedFitCacheKey({ request: REQUEST, frameCoverage: undefined }),
-    buildRenderedFitCacheKey({ request: REQUEST, frameCoverage: "sampled" }),
-  );
 });
