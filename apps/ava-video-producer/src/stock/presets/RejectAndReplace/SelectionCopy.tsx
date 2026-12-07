@@ -79,7 +79,11 @@ export function SelectionCopy({
     <g>
       {labels.map(({ opacity, ...label }) => {
         return (
-          <g key={label.y} opacity={opacity} aria-label={label.text}>
+          <g
+            key={label.fieldPath.join(".")}
+            opacity={opacity}
+            aria-label={label.text}
+          >
             <SelectionOptionLabel {...label} container={container} />
           </g>
         );

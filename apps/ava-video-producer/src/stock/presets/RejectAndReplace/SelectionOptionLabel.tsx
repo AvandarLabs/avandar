@@ -18,7 +18,10 @@ type Props = {
   container: TextFitContainer;
 };
 
-/** Measures at the option's canvas anchor and paints in the option group. */
+/**
+ * Measures each SelectionCopy label at the option's canvas anchor and paints
+ * it inside the option group.
+ */
 export function SelectionOptionLabel({
   color,
   fieldPath,
