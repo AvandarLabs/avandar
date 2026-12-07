@@ -10,6 +10,7 @@ import {
 import { DECISION_FORK_DEFAULT_INPUT } from "../../presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../registry/stockContracts";
 import { STOCK_CATALOG, STOCK_IDS } from "../../stockEntry";
+import { createStockTextLayoutContract } from "../stockTextLayout/createStockTextLayoutContract";
 import { parseStockInput } from "./parseStockInput";
 import type { StockJsonValue } from "../StockContract.types";
 
@@ -358,17 +359,18 @@ test("reuses the declared-slot report for the same theme and input", () => {
     snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
     overrideIds: [preset],
   });
-  const capability = stockContracts[preset].textLayout!;
-  const original = capability.getSlots;
+  const contract = stockContracts[preset];
   let calls = 0;
-  Object.assign(capability, {
-    getSlots: (options: Parameters<typeof original>[0]) => {
+  const textLayout = createStockTextLayoutContract({
+    structuralSchema: contract.inputSchema,
+    getSlots: () => {
       calls += 1;
-      return original(options);
+      return [];
     },
   });
+  Object.assign(stockContracts, { [preset]: { ...contract, textLayout } });
   try {
-    const input = structuredClone(stockContracts[preset].defaultInput);
+    const input = structuredClone(contract.defaultInput);
     parseStockInput({ preset, rawInput: input, theme });
     parseStockInput({ preset, rawInput: input, theme });
     assert.equal(calls, 1);
@@ -383,6 +385,6 @@ test("reuses the declared-slot report for the same theme and input", () => {
     });
     assert.equal(calls, 3);
   } finally {
-    Object.assign(capability, { getSlots: original });
+    Object.assign(stockContracts, { [preset]: contract });
   }
 });

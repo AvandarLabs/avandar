@@ -14,6 +14,7 @@ export const REJECTED_FIXTURES: Partial<
   "community-coordination-table": [],
   "event-bus": [],
   "readiness-latch": [],
+  "document-region-drift-check": [],
   "bar-race": [],
   "code-focus": [],
   "terminal-type": [],
