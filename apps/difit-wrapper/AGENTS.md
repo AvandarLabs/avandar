@@ -3,7 +3,7 @@
 You are an AI agent working in `apps/difit-wrapper/`.
 This file is the single entry point for anything an agent needs to know about
 the app. **Read it before changing code.** (Other agent tools - Codex,
-opencode, Cursor - also resolve `AGENTS.md`; `CLAUDE.md` is a symlink to this
+Cursor, Antigravity, Muse Code - also resolve `AGENTS.md`; `CLAUDE.md` is a symlink to this
 file so Claude Code picks it up too.)
 
 ## What this project is

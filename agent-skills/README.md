@@ -31,13 +31,15 @@ as internal, repo-only skills.
 ## Every skill here must be symlinked
 
 Agents discover skills from their own directories, not from `agent-skills/`. So
-every skill under `agent-skills/` must be symlinked into each supported agent's
-skills directory:
+every skill under `agent-skills/` must be symlinked into each supported agent
+frontend's project skills directory:
 
-- `.claude/skills/` — Claude Code
-- `.agents/skills/` — Codex
-- `.cursor/skills/` — Cursor
-- `.opencode/skills/` — OpenCode
+- `.claude/skills/`: Claude Code
+- `.agents/skills/`: Codex, Cursor, Antigravity, and Muse Code, which all read
+  it natively
+
+The frontend list lives in `scripts/agent-frontends/agent-frontends.json`; see
+[`docs/agent-frontends.md`](../docs/agent-frontends.md).
 
 Do not create these symlinks by hand. Run the script:
 
@@ -46,6 +48,6 @@ Do not create these symlinks by hand. Run the script:
 ```
 
 It finds every directory under `agent-skills/` that contains a `SKILL.md` and
-creates (or refreshes) a relative symlink to it in each of the four agent
-directories. Run it whenever you **add, remove, or rename** a skill under
-`agent-skills/`.
+creates (or refreshes) a relative symlink to it in each frontend skills
+directory. Run it whenever you **add, remove, or rename** a skill under
+`agent-skills/`. `pnpm skills:update` runs it too.
