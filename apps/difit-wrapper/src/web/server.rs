@@ -19,6 +19,10 @@ use crate::inject::mode::DispatchControl;
 
 /// Per-request context shared across handler threads.
 pub struct Ctx {
+    /// Revision of the canonical viewed document.
+    pub viewed: std::sync::Mutex<super::viewed_routes::ViewedRevision>,
+    /// Identifies this shell across browser requests.
+    pub viewed_session: String,
     /// Canonical paths for this review.
     pub review: crate::protocol::addressing::ReviewPaths,
     /// Git repository containing the files under review.
@@ -175,6 +179,10 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         .map(|h| h.value.as_str().to_owned());
 
     match router::route(&method, path, query, referer.as_deref()) {
+        route @ (Route::ViewedState | Route::SetViewed) => {
+            super::viewed_routes::handle(&route, request, ctx)
+        }
+
         route @ (Route::ShellPage
         | Route::InjectJs
         | Route::ShellAsset(_)
@@ -190,7 +198,6 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         route @ (Route::GithubState
         | Route::GithubPull
         | Route::GithubSubmit
-        | Route::GithubViewed
         | Route::GithubConflicts
         | Route::GithubConnection) => github_routes::handle(&route, request, ctx),
         Route::DifitDoc => match proxy::get(ctx.difit_port, "/") {

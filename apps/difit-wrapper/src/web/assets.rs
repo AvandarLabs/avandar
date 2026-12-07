@@ -47,6 +47,8 @@ pub const SHELL_JS: &str = concat!(
     "\n",
     include_str!("frontend/shell/dispatch.js"),
     "\n",
+    include_str!("frontend/shell/viewed.js"),
+    "\n",
     include_str!("frontend/shell/github.js"),
     "\n",
     include_str!("frontend/shell/conflicts.js"),

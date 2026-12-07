@@ -115,6 +115,7 @@
     var changed = paths.length !== diffPaths.length || paths.some(function (p, i) { return p !== diffPaths[i]; });
     diffPaths = paths;
     autoViewed = auto;
+    pushViewedChanges();
     diffLoaded = true;
 
     // Content-based "Show new changes": keep baselining to what difit is showing

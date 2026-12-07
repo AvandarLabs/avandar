@@ -13,7 +13,7 @@ use super::checkout::{Unstash, branch_step, fast_forward_keeping_changes};
 use super::conflicts::conflicts_notice;
 use super::graphql::RemoteState;
 use super::plan::message_ids;
-use super::pull::{reconcile, viewed_changes};
+use super::pull::reconcile;
 use super::session::PullRequest;
 use super::sync::GithubSync;
 
@@ -152,25 +152,14 @@ impl GithubSync {
         self.ports.editor.apply(&plan.edits)
     }
 
-    /// Record GitHub's viewed state and the changes difit must apply. A path
-    /// with a local change still queued keeps the local change: it reaches
-    /// GitHub on the next pass. While sync is blocked the queue is kept, and
-    /// sent once sync can run.
+    /// Record GitHub's viewed state and whether sync can run. While blocked,
+    /// the queue is kept and the next active pull promotes again.
     fn pull_viewed(&self, remote: &RemoteState, block: Option<String>) {
         self.registry.update_state(|state| {
-            let queued = &mut state.registry.queued_viewed;
             let viewed = &mut state.session.viewed;
             viewed.active = block.is_none();
             viewed.reason = block;
-            if viewed.active {
-                let changes = viewed_changes(&remote.files, &viewed.remote, viewed.initialized);
-                viewed.push_events(
-                    changes
-                        .into_iter()
-                        .filter(|(path, _)| !queued.contains_key(path)),
-                );
-                viewed.initialized = true;
-            } else {
+            if !viewed.active {
                 viewed.initialized = false;
             }
             viewed.remote = remote.files.iter().cloned().collect();

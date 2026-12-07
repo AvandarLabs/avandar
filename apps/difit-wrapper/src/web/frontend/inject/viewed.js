@@ -1,32 +1,29 @@
-// dif web shell: GitHub viewed files -> difit. Concatenated after inject.js into
-// the one injected script; it has its own scope.
+// dif web shell: canonical viewed.json -> difit. Concatenated after inject.js
+// into the one injected script; it has its own scope.
 (function () {
   "use strict";
-  // ===== Applying GitHub's viewed state to difit =====
-  // The poller pulls the reviewer's per-file viewed state from the PR and the
-  // shell serves the changes as numbered events in `/__wrap/github.json`
-  // (`viewed.events`). This applies the ones not yet applied, by writing
-  // difit's own storage the way difit does, then reloads this frame once no
-  // comment draft is open so difit re-reads it. The opposite direction (difit
-  // -> GitHub) lives in the shell, which sees difit's writes as storage events.
+  // ===== Applying viewed.json to difit =====
+  // The shell serves canonical viewed state at `/__wrap/viewed.json` with a
+  // revision that grows on every change dif sees. On a new revision this marks
+  // VIEWED files viewed in difit's own storage (by difit's diff hash) and
+  // unmarks every other file, then reloads this frame once no comment draft is
+  // open. The shell posts difit-side changes only when they differ from
+  // viewed.json, so the writes made here are never posted back.
   //
-  // difit's storage (all per origin, and each review has its own origin):
+  // difit's storage (per origin; each review has its own origin):
   //   - `difit-viewed-index-v1/<repositoryId>`: { version: 1, entries: [{
-  //     filePath, diffContentHash, hashVersion: 1, viewedAt }] }. On load,
-  //     difit marks a file viewed when an entry matches its current diff hash.
+  //     filePath, diffContentHash, hashVersion: 1, viewedAt }] }.
   //   - `difit-storage-v1/<repositoryId>/<comparison>`: per-comparison data
   //     whose `viewedFiles` list also marks files viewed.
-  // The hash is SHA-256 over the file's path, status, and hunks, exactly as
-  // difit builds it, from the same `/api/diff` query difit itself made (the
-  // whitespace option changes the hunks).
+  // The hash is SHA-256 over the file's path, status, and hunks, from the same
+  // `/api/diff` query difit itself made.
   var INDEX_PREFIX = "difit-viewed-index-v1/";
   var CONTEXT_PREFIX = "difit-storage-v1/";
-  var SEQ_KEY = "dif-gh-viewed-seq";
+  var APPLIED_KEY = "dif-viewed-applied";
   var lastDiffQuery = "ignoreWhitespace=true";
   var applying = false;
   var reloadPending = false;
 
-  // Remember the query of difit's own /api/diff requests.
   var nativeFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
@@ -36,6 +33,13 @@
     } catch (err) { /* not a URL we care about */ }
     return nativeFetch(input, init);
   };
+
+  // Tell the same-origin shell before changing difit's storage. The shell's
+  // storage event handler can then publish user toggles only.
+  function noteProjection(path, viewed) {
+    try { window.parent.difRecordViewedProjection(path, viewed); }
+    catch (err) { /* no parent shell */ }
+  }
 
   function readJson(key) {
     try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (err) { return null; }
@@ -88,6 +92,7 @@
       if (present) return false;
       index.entries.push({ filePath: file.path, diffContentHash: hash, hashVersion: 1, viewedAt: new Date().toISOString() });
       index.lastModifiedAt = new Date().toISOString();
+      noteProjection(file.path, true);
       writeJson(key, index);
       return true;
     });
@@ -101,6 +106,7 @@
       var kept = index.entries.filter(function (entry) { return entry.filePath !== path; });
       if (kept.length === index.entries.length) return;
       index.entries = kept;
+      noteProjection(path, false);
       writeJson(key, index);
       changed = true;
     });
@@ -114,18 +120,6 @@
       changed = true;
     });
     return changed;
-  }
-
-  function appliedSeq(sessionId) {
-    var saved = readJson(SEQ_KEY);
-    return saved && saved.session === sessionId ? saved.seq : 0;
-  }
-
-  // The newest event per path, after `from`.
-  function latestChanges(events, from) {
-    var byPath = {};
-    events.forEach(function (event) { if (event.seq > from) byPath[event.path] = event; });
-    return Object.keys(byPath).map(function (path) { return byPath[path]; });
   }
 
   // A comment being typed would be lost by a reload, so wait for it.
@@ -143,26 +137,28 @@
     })();
   }
 
+  function alreadyApplied(state) {
+    var applied = readJson(APPLIED_KEY);
+    return !!applied && applied.session === state.sessionId && applied.revision === state.revision && applied.query === lastDiffQuery;
+  }
+
   function apply(state) {
-    var viewed = state && state.viewed;
-    if (applying || !viewed || !viewed.active || !Array.isArray(viewed.events)) return;
-    var from = appliedSeq(state.sessionId);
-    var changes = latestChanges(viewed.events, from);
-    if (!changes.length) return;
-    var newest = viewed.events[viewed.events.length - 1].seq;
+    if (applying || !state || (state.status !== "ok" && state.status !== "missing")) return;
+    if (alreadyApplied(state)) return;
+    var files = state.files || {};
+    var query = lastDiffQuery;
     applying = true;
     fetchFullDiff().then(function (diff) {
-      var files = {};
-      (diff.files || []).forEach(function (file) { files[file.path] = file; });
       var repositoryId = diff.repositoryId;
-      var steps = changes.map(function (change) {
-        if (!files[change.path] || !repositoryId) return Promise.resolve(false);
-        return change.viewed
-          ? markViewed(repositoryId, files[change.path])
-          : Promise.resolve(unmarkViewed(repositoryId, change.path));
+      if (!repositoryId || query !== lastDiffQuery) return null;
+      var steps = (diff.files || []).map(function (file) {
+        var entry = Object.hasOwn(files, file.path) ? files[file.path] : null;
+        return entry && entry.state === "VIEWED"
+          ? markViewed(repositoryId, file)
+          : Promise.resolve(unmarkViewed(repositoryId, file.path));
       });
       return Promise.all(steps).then(function (results) {
-        writeJson(SEQ_KEY, { session: state.sessionId, seq: newest });
+        writeJson(APPLIED_KEY, { session: state.sessionId, revision: state.revision, query: query });
         if (results.some(Boolean)) reloadWhenSafe();
       });
     }).catch(function () { /* retry on the next poll */ })
@@ -170,7 +166,7 @@
   }
 
   function poll() {
-    nativeFetch("/__wrap/github.json", { cache: "no-store" })
+    nativeFetch("/__wrap/viewed.json", { cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(apply)
       .catch(function () { /* the next poll retries */ });

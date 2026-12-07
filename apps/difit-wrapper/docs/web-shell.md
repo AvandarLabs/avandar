@@ -414,7 +414,7 @@ The left section, after the branch identity, holds the GitHub controls
 submit panel (a fixed-position dialog under it; Escape or an outside click
 closes it), and a notice line (ellipsized when it doesn't fit; hovering a cut-off notice
 shows the full text in the shell's tooltip). It polls `/__wrap/github.json` every 2s and posts
-to `/__wrap/github/pull`, `/__wrap/github/submit`, `/__wrap/github/viewed`, and
+to `/__wrap/github/pull`, `/__wrap/github/submit`, and
 `/__wrap/github/connection` (the browser's `online` / `offline` events, and once
 at boot). While GitHub is unreachable the notice says so and lists what is
 queued (`connection` and `queued` in `/__wrap/github.json`), the Sync icon stops
@@ -423,14 +423,23 @@ Each tab reports a submit's outcome once (keyed in `sessionStorage` by session
 id and outcome), including one that finished before the page loaded, such as a
 review queued offline and sent after a relaunch.
 See [integrations.md](integrations.md#offline).
-It also sends difit's viewed changes to GitHub, diffing difit's viewed index on
-every `storage` event; and after a sync fast-forwards the branch it reloads
-difit in place through the same path as **Show new changes**.
+After a sync fast-forwards the branch the shell reloads difit in place,
+using the same path as **Show new changes**.
+
+### Canonical viewed state
+
+`GET /__wrap/viewed.json` returns `sessionId`, `revision`, `status`,
+`message`, and `files`. The injected script projects this state into
+difit's viewed index. The shell sends user toggles to `POST /__wrap/viewed`
+with `{path, viewed}`. A successful request returns the updated document.
+Status 400 indicates an invalid path or payload, 409 an unreadable protocol
+version or invalid document, and 503 disabled storage or a temporary failure
+such as a lock timeout.
 
 Inside difit, the injected script is three concatenated parts, each its own
 IIFE (`assets::INJECT_JS`): `inject.js` (the core), `inject/destinations.js`
 (the TUI / PR toggle on comment boxes and the PR comment restyling), and
-`inject/viewed.js` (applying GitHub's viewed changes to difit's storage). Their
+`inject/viewed.js` (applying canonical viewed state to difit's storage). Their
 styles are injected as a `<style>` element because difit's document has no
 shell stylesheet. See [integrations.md](integrations.md#github-pr-sync) for the
 contracts.

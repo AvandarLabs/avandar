@@ -26,6 +26,7 @@ pub mod review_routes;
 pub mod router;
 pub mod server;
 pub mod shell_routes;
+pub mod viewed_routes;
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -121,6 +122,8 @@ impl WebShell {
             dispatch: channels.dispatch,
             github: channels.github,
             live: channels.live,
+            viewed: std::sync::Mutex::default(),
+            viewed_session: uuid::Uuid::new_v4().to_string(),
         });
         let srv = Arc::clone(&server);
         let handle = std::thread::spawn(move || server::serve(&srv, &ctx));

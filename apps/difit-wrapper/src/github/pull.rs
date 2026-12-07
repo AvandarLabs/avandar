@@ -9,7 +9,7 @@
 //! sends it). Comments deleted on GitHub, and threads resolved there, are
 //! removed from difit.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
 
@@ -19,7 +19,6 @@ use crate::difit::imports::Snapshot;
 use super::anchor::Side;
 use super::graphql::{RemoteComment, RemoteState, RemoteThread};
 use super::registry::{Registry, SyncStatus, SyncedComment};
-use super::session::ViewedState;
 
 /// difit's default author, the only one whose comments difit lets you edit.
 const EDITABLE_AUTHOR: &str = "User";
@@ -279,27 +278,6 @@ fn make_thread_json_from_remote(id: &str, thread: &RemoteThread, message: &Value
         "position": { "side": side, "line": line },
         "messages": [message],
     })
-}
-
-/// The viewed changes the browser must apply to difit: every file on the first
-/// pull (GitHub wins at startup), then only files whose state changed.
-#[must_use]
-pub fn viewed_changes(
-    files: &[(String, ViewedState)],
-    previous: &BTreeMap<String, ViewedState>,
-    initialized: bool,
-) -> Vec<(String, bool)> {
-    let viewed = |state: ViewedState| state == ViewedState::Viewed;
-    files
-        .iter()
-        .filter(|(path, state)| {
-            !initialized
-                || previous
-                    .get(path)
-                    .is_none_or(|before| viewed(*before) != viewed(*state))
-        })
-        .map(|(path, state)| (path.clone(), viewed(*state)))
-        .collect()
 }
 
 #[cfg(test)]

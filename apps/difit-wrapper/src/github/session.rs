@@ -105,17 +105,6 @@ impl ViewedState {
     }
 }
 
-/// One GitHub-side viewed change the browser must apply to difit.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ViewedEvent {
-    pub seq: u64,
-    pub path: String,
-    pub viewed: bool,
-}
-
-/// The most viewed events kept for the browser to catch up on.
-const MAX_VIEWED_EVENTS: usize = 2000;
-
 /// Viewed-file sync between difit and GitHub.
 #[derive(Debug, Default)]
 pub struct ViewedSync {
@@ -126,27 +115,8 @@ pub struct ViewedSync {
     pub reason: Option<String>,
     /// GitHub's state per path as of the last pull or push.
     pub remote: BTreeMap<String, ViewedState>,
-    /// Changes for the browser to apply to difit, oldest first.
-    pub events: Vec<ViewedEvent>,
-    pub seq: u64,
-    /// Whether the first pull (where GitHub wins outright) has happened.
+    /// Whether the first active reconciliation has promoted local views.
     pub initialized: bool,
-}
-
-impl ViewedSync {
-    /// Record GitHub-side changes for the browser to apply.
-    pub fn push_events(&mut self, changes: impl IntoIterator<Item = (String, bool)>) {
-        for (path, viewed) in changes {
-            self.seq += 1;
-            self.events.push(ViewedEvent {
-                seq: self.seq,
-                path,
-                viewed,
-            });
-        }
-        let overflow = self.events.len().saturating_sub(MAX_VIEWED_EVENTS);
-        self.events.drain(..overflow);
-    }
 }
 
 /// The outcome of the last review submit.
@@ -310,7 +280,6 @@ impl Session {
             "viewed": {
                 "active": self.viewed.active,
                 "reason": self.viewed.reason,
-                "events": self.viewed.events,
             },
             "connection": self.connection.state_json(),
             "queued": {

@@ -279,30 +279,13 @@ beside `pull_requested`)
 
 ### Viewed files
 
-Viewed state syncs both ways, immediately, but only while difit shows the PR's
-own diff: the comparison is the PR's base branch and `HEAD` is the PR head.
-Otherwise the shell's PR pill explains why sync is paused.
-
-- **GitHub → difit.** The first pull of a session makes GitHub win outright;
-  later pulls send only files whose state changed. `VIEWED` marks a file viewed;
-  `UNVIEWED` and `DISMISSED` (changed since viewed) unmark it. The changes are
-  numbered events in `/__wrap/github.json`. `inject/viewed.js` applies new ones
-  by writing difit's own storage (the `difit-viewed-index-v1/<repositoryId>`
-  hash index, and the `viewedFiles` lists under `difit-storage-v1/<repositoryId>/`),
-  hashing each file exactly as difit does (SHA-256 of its path, status, and
-  hunks, from difit's own `/api/diff` query), then reloads difit's frame once no
-  comment draft is open.
-- **difit → GitHub.** difit's writes reach the shell as `storage` events; the
-  shell sends each changed path to `POST /__wrap/github/viewed`, which adds it
-  to the persisted `queuedViewed` (latest change per path). The shell sends
-  unless the server already knows sync is blocked, so changes made before the
-  first pull (say, launched offline) are queued too. A pull that finds sync
-  blocked keeps the queue for when sync can run, and the first pull never
-  overwrites a path that is still queued. A change leaves the queue once GitHub has it. GitHub has no
-  bulk mutation, so marking a directory in difit becomes one
-  `markFileAsViewed` / `unmarkFileAsViewed` call per file. A change GitHub
-  already matches is skipped, which also stops the GitHub → difit writes from
-  echoing back.
+The canonical viewed document records `VIEWED`, `UNVIEWED`, or `DISMISSED`.
+Viewed files carry a SHA-256 of their current worktree bytes. Deletions
+have the hash value `deleted`. A changed hash dismisses a viewed mark.
+The browser shell sends toggles under `viewed.lock`; its injected applier
+refreshes difit from canonical changes and avoids echoing them back.
+Local changes are queued privately when the branch is linked to a PR or
+PR discovery is pending.
 
 ### Restyling
 

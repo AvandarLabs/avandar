@@ -234,8 +234,6 @@ fn viewed_files_sync_both_ways_only_against_the_prs_base() {
     ];
     let mut synced = rig(github, "develop");
     synced.sync.tick(&snapshot_from_json(EMPTY));
-    let events = synced.registry.read(|s| s.session.viewed.events.clone());
-    assert_eq!(events.len(), 2, "GitHub wins on the first pull");
 
     synced.registry.update(|registry| {
         registry.queued_viewed.extend([

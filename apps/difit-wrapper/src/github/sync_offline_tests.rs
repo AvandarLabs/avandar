@@ -160,11 +160,6 @@ fn the_first_pull_does_not_undo_viewed_changes_still_queued() {
         registry.queued_viewed.insert("a.rs".to_owned(), true);
     });
     harness.sync.tick(&snapshot_from_json(EMPTY));
-    let events = harness.registry.read(|s| s.session.viewed.events.clone());
-    assert!(
-        events.iter().all(|event| event.path != "a.rs"),
-        "{events:?}"
-    );
 
     harness.sync.tick(&snapshot_from_json(EMPTY));
     assert!(

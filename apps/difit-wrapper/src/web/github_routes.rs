@@ -49,19 +49,6 @@ pub fn handle(route: &Route, mut request: Request, ctx: &Ctx) -> std::io::Result
                 Err(_) => send_status(request, 400),
             }
         }
-        Route::GithubViewed => {
-            let changes = parse_viewed(&body);
-            ctx.github
-                .update(|registry| registry.queued_viewed.extend(changes));
-            send_status(request, 202)
-        }
-        Route::GithubConnection => match parse_connection(&body) {
-            Some(online) => {
-                ctx.github.session(|s| s.report_connection(online));
-                send_status(request, 202)
-            }
-            None => send_status(request, 400),
-        },
         Route::GithubConflicts => match parse_conflict_answer(&body) {
             Some(resolution) => {
                 ctx.github.session(|s| s.answer_conflicts(resolution));
@@ -105,26 +92,6 @@ pub fn parse_submit(body: &[u8], own_pr: bool) -> Result<SubmitRequest, &'static
     })
 }
 
-/// Read `{"changes": [{"path": "...", "viewed": true}, ...]}`, skipping any
-/// malformed change.
-#[must_use]
-pub fn parse_viewed(body: &[u8]) -> Vec<(String, bool)> {
-    let Ok(value) = serde_json::from_slice::<Value>(body) else {
-        return Vec::new();
-    };
-    value["changes"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|change| {
-            Some((
-                change["path"].as_str()?.to_owned(),
-                change["viewed"].as_bool()?,
-            ))
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,17 +132,5 @@ mod tests {
         assert_eq!(parse_connection(br#"{"online":false}"#), Some(false));
         assert_eq!(parse_connection(br#"{"online":"yes"}"#), None);
         assert_eq!(parse_connection(b"nope"), None);
-    }
-
-    #[test]
-    fn viewed_changes_skip_malformed_entries() {
-        let changes = parse_viewed(
-            br#"{"changes":[{"path":"a.rs","viewed":true},{"path":"b.rs"},{"viewed":false},
-                {"path":"c.rs","viewed":false}]}"#,
-        );
-        assert_eq!(
-            changes,
-            vec![("a.rs".to_owned(), true), ("c.rs".to_owned(), false)]
-        );
     }
 }
