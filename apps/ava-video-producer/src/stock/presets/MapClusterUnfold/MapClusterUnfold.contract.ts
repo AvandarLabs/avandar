@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getMapClusterUnfoldTextSlots } from "./getMapClusterUnfoldTextSlots";
 import { controls } from "./MapClusterUnfold.controls";
 import { DEFAULT_INPUT, fixtures } from "./MapClusterUnfold.fixtures";
 import {
@@ -15,17 +13,14 @@ import {
 } from "./MapClusterUnfold.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
-export const mapClusterUnfoldContract = {
+export const mapClusterUnfoldContract: StockContract<Input> = {
   id: "map-cluster-unfold",
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getMapClusterUnfoldTextSlots,
-  }),
+  renderTextFit: true,
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
@@ -34,4 +29,4 @@ export const mapClusterUnfoldContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
-} satisfies StockContract<Input>;
+};

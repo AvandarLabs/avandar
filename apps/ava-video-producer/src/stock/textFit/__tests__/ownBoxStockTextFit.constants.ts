@@ -18,6 +18,7 @@ export const REJECTED_FIXTURES: Partial<
   "schema-column-evolution": ["minimum"],
   "work-decomposition": [],
   "reject-and-replace": ["dense"],
+  "map-cluster-unfold": [],
   "bar-race": [],
   "code-focus": [],
   "terminal-type": [],

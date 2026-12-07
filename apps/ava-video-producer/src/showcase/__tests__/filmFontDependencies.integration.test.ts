@@ -6,6 +6,7 @@ import test from "node:test";
  */
 import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../../stock/registry/stockContracts";
+import { getRenderedTextFitReport } from "../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { collectFontDependenciesFromSlots } from "../fontDependencies/filmFontDependencyHelpers";
 import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
@@ -87,33 +88,42 @@ test("hidden classic-validation legend slots never contribute bindings or assets
   );
 });
 
-test("composite raw slots in map-cluster-unfold read actual slot role without overwriting tokenPath", () => {
+test("swapping Map Cluster Unfold font bindings preserves the face signature and changes the theme hash", () => {
+  const preset = "map-cluster-unfold";
+  const theme = _makeClusterTheme({ body: "figtreeStudio", data: "inter" });
+  const swappedTheme = _makeClusterTheme({
+    body: "inter",
+    data: "figtreeStudio",
+  });
   const deps = getFontDependenciesFromFilm(
-    makeIntegrationStockFilm({
-      preset: "map-cluster-unfold",
-      theme: _makeClusterTheme({ body: "figtreeStudio", data: "inter" }),
-    }),
+    makeIntegrationStockFilm({ preset, theme }),
   );
   const swapped = getFontDependenciesFromFilm(
-    makeIntegrationStockFilm({
-      preset: "map-cluster-unfold",
-      theme: _makeClusterTheme({ body: "inter", data: "figtreeStudio" }),
-    }),
+    makeIntegrationStockFilm({ preset, theme: swappedTheme }),
   );
-  const idBinding = deps.bindings.find(propEq("slotId", "points.0.id"));
-  const badgeBinding = deps.bindings.find(
-    propEq("slotId", "locations.source.0"),
+  const { layouts } = getRenderedTextFitReport({
+    request: { preset },
+    theme,
+    frames: [40],
+  });
+  const idSlot = layouts["points.0.id"]?.slot;
+  const badgeSlot = layouts["locations.source.0"]?.slot;
+  assert.deepEqual(
+    [idSlot?.tokenPath, idSlot?.role.fontId, idSlot?.role.fontWeight],
+    ["text.graphic.data", "inter", 700],
   );
   assert.deepEqual(
-    [idBinding?.rolePath, idBinding?.fontId, idBinding?.instanceId],
-    ["text.graphic.data", "inter", "700"],
-  );
-  assert.deepEqual(
-    [badgeBinding?.rolePath, badgeBinding?.fontId, badgeBinding?.instanceId],
-    ["text.graphic.data", "figtreeStudio", "700"],
+    [badgeSlot?.tokenPath, badgeSlot?.role.fontId, badgeSlot?.role.fontWeight],
+    ["text.graphic.data", "figtreeStudio", 700],
   );
   assert.deepEqual(deps.assets, swapped.assets);
-  assert.notEqual(deps.filmFontSignature, swapped.filmFontSignature);
+  assert.equal(deps.filmFontSignature, swapped.filmFontSignature);
+  const overrideIds = [preset];
+  assert.notEqual(
+    VideoThemeSnapshots.toResolvedTheme({ snapshot: theme, overrideIds }).hash,
+    VideoThemeSnapshots.toResolvedTheme({ snapshot: swappedTheme, overrideIds })
+      .hash,
+  );
 });
 
 test("continuity shots traverse nested stock beats and composite diagram stock overrides", () => {
