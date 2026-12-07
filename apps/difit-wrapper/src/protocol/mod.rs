@@ -3,6 +3,7 @@
 //! closed v1 models, and their validation.
 
 pub mod addressing;
+pub mod git_inputs;
 pub mod origin;
 
 // Python string and regular expression whitespace includes these controls.

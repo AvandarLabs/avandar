@@ -147,7 +147,7 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
     let config = DifConfig::load(&repo_root);
     let (agent_kind, llm_cmd) = selected_agent(cli, config);
     let branch = git::current_branch()?;
-    let comparison = git::resolve_comparison_key(cli.comparison_key.as_deref(), &Git);
+    let comparison = git::resolve_comparison_key(cli.comparison_key.as_deref(), &Git(&repo_root));
 
     let branch_slug = slug::branch_slug(&branch);
     let scope_slug = comparison.scope_slug();
