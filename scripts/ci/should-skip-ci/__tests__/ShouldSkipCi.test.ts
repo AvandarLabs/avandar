@@ -18,7 +18,6 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
       ".agents/skills/brainstorming/SKILL.md",
       ".claude/skills/react-doctor/SKILL.md",
       ".cursor/skills/impeccable/reference/layout.md",
-      ".opencode/skills/my-skill/SKILL.md",
     ];
 
     allowedPaths.forEach((filePath) => {
@@ -69,6 +68,16 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
         newMode: "000000",
         status: "D",
       }),
+    ];
+
+    entries.forEach((entry) => {
+      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(true);
+    });
+  });
+
+  it("rejects skill files and symlinks under unsupported agent dirs", () => {
+    const entries: FileChangeEntry[] = [
+      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/my-skill/SKILL.md"),
       ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/diff-review", {
         oldMode: "000000",
         newMode: "120000",
@@ -77,7 +86,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
     ];
 
     entries.forEach((entry) => {
-      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(true);
+      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(false);
     });
   });
 

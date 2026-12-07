@@ -19,10 +19,8 @@ const SAFE_MARKDOWN_PREFIXES = [
   ".agents/",
   ".claude/skills/",
   ".cursor/skills/",
-  ".opencode/skills/",
 ] as const;
-const SKILL_SYMLINK_PATTERN =
-  /^\.(?:agents|claude|cursor|opencode)\/skills\/[^/]+$/;
+const SKILL_SYMLINK_PATTERN = /^\.(?:agents|claude|cursor)\/skills\/[^/]+$/;
 
 /** One changed path reported by `git diff-tree --raw -r --no-renames -z`. */
 export type FileChangeEntry = {
