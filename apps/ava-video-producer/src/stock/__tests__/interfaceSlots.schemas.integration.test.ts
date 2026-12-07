@@ -52,7 +52,9 @@ function _createTextMutatedInput(
   return input;
 }
 
-INTERFACE_PRESETS.forEach((preset) => {
+type InterfacePreset = (typeof INTERFACE_PRESETS)[number];
+
+function _registerDefaultsTest(preset: InterfacePreset) {
   test(`${preset} preserves independent defaults and strict supplied structure`, () => {
     const theme = makeResolvedVideoThemeFromSource(getInterfaceSource());
     const capability = stockContracts[preset].textLayout!;
@@ -79,7 +81,9 @@ INTERFACE_PRESETS.forEach((preset) => {
       },
     );
   });
+}
 
+function _registerUnsupportedScriptTest(preset: InterfacePreset) {
   test(`${preset} generic unsupported script and narrow lineheight fail honestly`, () => {
     const input = _createTextMutatedInput(preset, "مرحبا");
     assert.equal(
@@ -102,7 +106,9 @@ INTERFACE_PRESETS.forEach((preset) => {
       false,
     );
   });
+}
 
+function _registerMissingGlyphTest(preset: InterfacePreset) {
   test(`${preset} active missing glyph retains a structured Node fit diagnostic`, () => {
     const input = _createTextMutatedInput(preset, "Ĕ");
     const capability = stockContracts[preset].textLayout!;
@@ -132,6 +138,12 @@ INTERFACE_PRESETS.forEach((preset) => {
       return parseStockInput({ preset, rawInput: input, theme });
     }, /missing-glyph/);
   });
+}
+
+INTERFACE_PRESETS.forEach((preset) => {
+  _registerDefaultsTest(preset);
+  _registerUnsupportedScriptTest(preset);
+  _registerMissingGlyphTest(preset);
 });
 
 [0, 101].forEach((total) => {

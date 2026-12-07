@@ -1,7 +1,7 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ForkLabel } from "../ForkLabel/ForkLabel";
-import { OUTCOME_CARD, OutcomeCard } from "./OutcomeCard";
+import { OutcomeCard } from "./OutcomeCard";
+import { OutcomeLabel } from "./OutcomeLabel";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
 
@@ -56,36 +56,5 @@ export function DecisionOutcome({
       <OutcomeCard x={x} fill="none" stroke={accent} strokeOpacity={selected} />
       <OutcomeLabel {...{ branch, x, index }} />
     </g>
-  );
-}
-
-function OutcomeLabel({
-  branch,
-  x,
-  index,
-}: Readonly<Pick<Props, "branch" | "x" | "index">>): ReactNode {
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "DecisionFork",
-    props: {},
-  });
-  const inset = scales.stroke(style.outcomeStrokeWidth) / 2;
-  return (
-    <ForkLabel
-      text={branch.outcome}
-      x={x}
-      y={449}
-      width={184}
-      fit={{
-        slotId: `branches.${index}.outcome`,
-        fieldPath: ["branches", index, "outcome"],
-        bounds: {
-          x: x - OUTCOME_CARD.width / 2 + inset,
-          y: OUTCOME_CARD.y + inset,
-          width: OUTCOME_CARD.width - 2 * inset,
-          height: OUTCOME_CARD.height - 2 * inset,
-        },
-      }}
-    />
   );
 }

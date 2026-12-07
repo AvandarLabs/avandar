@@ -11,7 +11,10 @@ import type { ReactNode } from "react";
 
 type Props = ForkLabelProps & { fontSize: number; lineGap: number };
 
-/** Wraps curated fork text without losing literal spaces or moving its baseline. */
+/**
+ * Wraps curated fork text without losing literal spaces or moving its
+ * baseline.
+ */
 export function MeasuredForkLabel(props: Readonly<Props>): ReactNode {
   const { role = "choice", fit } = props;
   const collector = useTextFitCollector();

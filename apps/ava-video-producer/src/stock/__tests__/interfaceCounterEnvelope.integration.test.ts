@@ -13,107 +13,148 @@ import {
   renderInterface,
 } from "./interfaceSlots.fixtures";
 
-["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
-  test(`${font} numeric witnesses cover exhaustive signed states and anchored ink`, () => {
-    [-0.2, 0, 0.1].forEach((tracking) => {
-      const source = getScopedVideoThemeSource({
-        outer: getInterfaceSource(font),
-        inner: {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    motion: {
-                      reveal: { easing: [0.3, -1, 0.6, 2] },
-                      travel: { easing: [0.3, -1, 0.6, 2] },
+type ResolvedTheme = ReturnType<typeof makeResolvedVideoThemeFromSource>;
+type CounterPreset = "dot-matrix" | "status-cycle";
+type CounterAnchor = "start" | "middle" | "end";
+
+function _createTrackingTheme(font: string, tracking: number) {
+  const source = getScopedVideoThemeSource({
+    outer: getInterfaceSource(font),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                motion: {
+                  reveal: { easing: [0.3, -1, 0.6, 2] },
+                  travel: { easing: [0.3, -1, 0.6, 2] },
+                },
+                text: {
+                  graphic: {
+                    figure: {
+                      letterSpacing: tracking,
+                      figures: "tabular-nums",
                     },
-                    text: {
-                      graphic: {
-                        figure: {
-                          letterSpacing: tracking,
-                          figures: "tabular-nums",
-                        },
-                        footnote: {
-                          letterSpacing: tracking,
-                          figures: "tabular-nums",
-                        },
-                      },
+                    footnote: {
+                      letterSpacing: tracking,
+                      figures: "tabular-nums",
                     },
                   },
                 },
               },
             },
-          ],
+          },
         },
-      });
-      const theme = makeResolvedVideoThemeFromSource(source);
+      ],
+    },
+  });
+  return makeResolvedVideoThemeFromSource(source);
+}
+
+function _getCounterSlot(preset: CounterPreset, theme: ResolvedTheme) {
+  const slotId = preset === "dot-matrix" ? "selectedCount" : "progress";
+  const registered = stockContracts[preset].textLayout!.getSlots({
+    input: stockContracts[preset].defaultInput,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
+  const original = registered.find((slot) => {
+    return slot.slotId === slotId;
+  });
+  assert.ok(original && original.policy === "single-line");
+  return original;
+}
+
+function _createAnchoredCounterSlot(
+  original: ReturnType<typeof _getCounterSlot>,
+  anchor: CounterAnchor,
+) {
+  return {
+    ...original,
+    anchor,
+    width: 10000,
+    availableBounds: {
+      x: -10000,
+      y: -1000,
+      width: 20000,
+      height: 2000,
+    },
+  };
+}
+
+function _getExhaustiveCounterLayouts(
+  slot: ReturnType<typeof _createAnchoredCounterSlot>,
+  maximum: number,
+  unit: string,
+) {
+  return Array.from({ length: maximum * 3 + 1 }, (_, index) => {
+    const measured = getStockTextLayoutFromSlot({
+      ...slot,
+      text: `${index - maximum}${unit}`,
+      envelopeTexts: undefined,
+    });
+    if (!measured.ok || measured.value.profile !== "generic") {
+      throw new Error("Expected generic counter layout");
+    }
+    return measured.value;
+  });
+}
+
+function _assertAnchoredCounterEnvelope(
+  original: ReturnType<typeof _getCounterSlot>,
+  preset: CounterPreset,
+  theme: ResolvedTheme,
+  anchor: CounterAnchor,
+) {
+  const slot = _createAnchoredCounterSlot(original, anchor);
+  const maximum = preset === "dot-matrix" ? 64 : 100;
+  const unit = preset === "dot-matrix" ? "" : "%";
+  const envelopeTexts = getInterfaceCounterEnvelope({
+    slot,
+    theme,
+    maximum,
+    kind: preset === "dot-matrix" ? "reveal" : "travel",
+    unit,
+  });
+  assert.ok(envelopeTexts && envelopeTexts.length <= 64);
+  const result = getStockTextLayoutFromSlot({ ...slot, envelopeTexts });
+  assert.ok(result.ok && result.value.profile === "generic");
+  const exhaustive = _getExhaustiveCounterLayouts(slot, maximum, unit);
+  assert.deepEqual(
+    result.value.envelope?.bounds,
+    getUnionFromBounds(
+      exhaustive.map((layout) => {
+        return layout.layout.bounds;
+      }),
+    ),
+  );
+  assert.deepEqual(
+    result.value.envelope?.inkBounds,
+    getUnionFromBounds(
+      exhaustive.flatMap((layout) => {
+        return layout.layout.inkBounds ? [layout.layout.inkBounds] : [];
+      }),
+    ) ?? undefined,
+  );
+}
+
+function _assertCounterPresetEnvelopes(
+  theme: ResolvedTheme,
+  preset: CounterPreset,
+) {
+  const original = _getCounterSlot(preset, theme);
+  (["start", "middle", "end"] as const).forEach((anchor) => {
+    _assertAnchoredCounterEnvelope(original, preset, theme, anchor);
+  });
+}
+
+["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+  test(`${font} numeric witnesses cover exhaustive signed states and anchored ink`, () => {
+    [-0.2, 0, 0.1].forEach((tracking) => {
+      const theme = _createTrackingTheme(font, tracking);
       (["dot-matrix", "status-cycle"] as const).forEach((preset) => {
-        const slotId = preset === "dot-matrix" ? "selectedCount" : "progress";
-        const registered = stockContracts[preset].textLayout!.getSlots({
-          input: stockContracts[preset].defaultInput,
-          theme,
-          canvas: { width: 960, height: 600 },
-        });
-        const original = registered.find((slot) => {
-          return slot.slotId === slotId;
-        });
-        assert.ok(original && original.policy === "single-line");
-        (["start", "middle", "end"] as const).forEach((anchor) => {
-          const slot = {
-            ...original,
-            anchor,
-            width: 10000,
-            availableBounds: {
-              x: -10000,
-              y: -1000,
-              width: 20000,
-              height: 2000,
-            },
-          };
-          const maximum = preset === "dot-matrix" ? 64 : 100;
-          const unit = preset === "dot-matrix" ? "" : "%";
-          const envelopeTexts = getInterfaceCounterEnvelope({
-            slot,
-            theme,
-            maximum,
-            kind: preset === "dot-matrix" ? "reveal" : "travel",
-            unit,
-          });
-          assert.ok(envelopeTexts && envelopeTexts.length <= 64);
-          const result = getStockTextLayoutFromSlot({ ...slot, envelopeTexts });
-          assert.ok(result.ok && result.value.profile === "generic");
-          const exhaustive = Array.from(
-            { length: maximum * 3 + 1 },
-            (_, index) => {
-              const measured = getStockTextLayoutFromSlot({
-                ...slot,
-                text: `${index - maximum}${unit}`,
-                envelopeTexts: undefined,
-              });
-              if (!measured.ok || measured.value.profile !== "generic") {
-                throw new Error("Expected generic counter layout");
-              }
-              return measured.value;
-            },
-          );
-          assert.deepEqual(
-            result.value.envelope?.bounds,
-            getUnionFromBounds(
-              exhaustive.map((layout) => {
-                return layout.layout.bounds;
-              }),
-            ),
-          );
-          assert.deepEqual(
-            result.value.envelope?.inkBounds,
-            getUnionFromBounds(
-              exhaustive.flatMap((layout) => {
-                return layout.layout.inkBounds ? [layout.layout.inkBounds] : [];
-              }),
-            ) ?? undefined,
-          );
-        });
+        _assertCounterPresetEnvelopes(theme, preset);
       });
     });
   });
