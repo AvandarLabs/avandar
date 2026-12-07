@@ -79,7 +79,7 @@ Proposed public operations, with names finalized under repository naming rules d
 | `getTextBoundsFromRun` | Run and anchor/baseline -> advance and painted bounding rectangles. Stroke/shadow expansion remains an explicit consumer input. |
 | `getTextLayoutFromText` | Text, style, width, optional height, maxLines, whitespace and long-word policies -> lines with ranges, baselines, widths, block bounds, or structured issues. |
 | `getFittedTextLayoutFromText` | Same inputs plus allowed sizes -> largest fitting allowed size and layout. Stock FitText passes exactly its authored size; stage can pass its existing size ladder. |
-| `getTextFitReportFromContent` | Parsed item/film, resolved scoped theme, content revision -> deterministic layout results and issues for every declared text slot. |
+| `getRenderedTextFitReport`    | Stock request, resolved scoped theme, content revision, frame coverage -> layout results and issues for every text run the graphic paints on the rendered frames.   |
 | `getTextEnvelopeFromStyles` | Explicit supported styles and content -> maximum required bounds and per-style failures. Advisory portability check only. |
 
 Issues name item, field/slot, token path, font instance, code point or offending word, available and required width/height/line count, and reason. Reasons include missing glyph, unsupported instance/feature, word overflow, line overflow, height overflow, and missing asset. No API silently returns guessed geometry for an unsupported generic run. Empty strings return zero bounds; callers retain semantic rules about whether empty content is legal. Reject nonfinite sizes, tracking, widths and heights; widths/sizes must be positive and maxLines a positive bounded integer.

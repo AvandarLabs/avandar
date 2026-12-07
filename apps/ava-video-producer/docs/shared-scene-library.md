@@ -202,7 +202,7 @@ They live under `src/stock/primitives/<Name>/<Name>.tsx`, with co-located tests.
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FitText` / `wrapTextToLines`                                                       | Fixed sizes 12, 14, 16, 18, 20, 24, 28, 32 and one to eight lines. Classic roles retain conservative whole-grapheme floors, exact errors and SVG markup. Curated roles use the actual resolved data role, tracking and line height, apply the shared role transform, then paint measured source spans at the authored first baseline and whole-line anchor. Opt-in `breakLongWords` splits only oversized tokens at grapheme boundaries. `normalizeWhitespace` treats plain-label hard breaks and tabs as spaces while aria retains the authored copy. Direct wrapping without a role stays classic. Optional `slotContext` carries producer identity into diagnostics.                                                                                                                                                                                                                      |
 | [Raw stock Text](../src/stock/graphics-common/Text.tsx)                             | Classic preserves its exact SVG attributes and children. Generic roles resolve role size, scale step or fitted size, and mono substitutes only the code family while retaining the role weight. Scalar children and nested scalar arrays form one measured NFC display sequence with original aria copy. Rich children fail explicitly. Shared uppercase/lowercase/capitalize policies run before measurement and paint, retaining original UTF-16 ranges. Uppercase expansions stay indivisible during wrapping. `getEffectiveStockTextStyle` is the pure role/family/size boundary for Node consumers. Optional single-line `slotContext` validates current copy/style through the shared slot layout before drawing its measured run. Generic annotated slots emit their stable `data-text-slot` id; classic attributes stay unchanged.                                                   |
-| [Stock text slots](../src/stock/contracts/stockTextLayout/stockTextLayout.types.ts) | Renderer-free `getTextFitReportFromContent({item,revision,slots})` measures explicitly declared slots using their effective resolved roles. Wrapping slots share FitText geometry. `policy: "single-line"` accepts any positive authored size, preserves literal copy, rejects paragraph breaks and never wraps or shrinks. Its explicit `displayPolicy: "literal-data"` instead maps source whitespace to visible markers before measuring one line, while retaining the raw source and role identity. Classic single lines use conservative widths for the actual role, unless an explicit `classicReference: {fontId, fontSize, width?}` retains a frozen legacy schema budget. Its optional positive width preserves label-only admission when the painted run has different geometry. Classic diagnostics use that frozen width. Generic geometry ignores that reference and measures the actual effective role. Malformed references fail with structured input issues. Generic slots retain measured runs, ink, original UTF-16 ranges and positioned source spans. Layout dimensions use the unscaled authored viewBox. Empty slots explicitly represent text-free content. Catalog producers must declare their own slots. |
+| [Stock text slots](../src/stock/contracts/stockTextLayout/stockTextLayout.types.ts) | The layout engine behind every text primitive. `getStockTextLayoutFromSlot` measures one slot under its resolved role: wrapping, single-line and literal-data policies, Classic reference widths, and curated ink bounds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Original interface slots | DotMatrix, StaggerCards, WordReveal and StatusCycle declare every repeated, fixed and conditional text field through pure registered producers. Drawing uses those same positions and actual scoped roles. Adjacent generic text uses measured transformed ink and full counter witnesses, including half-stroke outsets, inside actual shape or canvas boundaries. A generic target depending on uncertified legacy neighbor ink reports `unsupported-geometry` with field `legacy-neighbor` and related slot identities. Classic targets keep their frozen admission. WordReveal keeps its three positional masks and fixed sizes. StatusCycle reserves every state label, detail and timeline label. Cohort count clearance starts beyond the divider’s actual scaled visible stroke. A visible rough divider reports unsupported-geometry at sketch.shape, while a fully transparent stroke reserves no outline. Cohort counts and progress percentages reserve the full themed easing hull, including negative and above-target formatted states, while the primary run paints the current frame. Disabled generic legends produce no slots. Disabled classic legends retain label-only admission as `purpose: "classic-validation"`; these nonpainted entries are exposed through `layout.slot` for paint and font-dependency audits. Historically unbudgeted raw text declares unbounded classic admission while generic still checks its geometry. |
 | `LiteralDataText` | Exact single-line data at the data role size (12px in classic), with `value`, `x`, `y`, optional `color` and checked `slotContext`. Classic markup, whole graphemes and native decoration are unchanged. Generic explicitly preserves source case despite role casing, normalizes display graphemes to NFC, and paints measured source spans with role figures/tracking. Raw aria/data remain exact. ECMAScript whitespace paints `·`, `⇥`, `↵`, `␍`, or `␣`; CRLF maps two marker glyphs to one original UTF16 range. Unsupported extended sequences fail whole. Explicit post-table underline rectangles use each marker’s actual source. Pure `getLiteralDataTextSlot({theme,...geometry})` declares `displayPolicy: "literal-data"` for stock preflight and optional drawing context. Producers supply actual width and local bounds; generic validates all paint. Historically unbudgeted classic data gets no new fit gate. |
 | `PersonGlyph`                                                                       | Local standing, seated or walking geometry. Participant, facilitator or worker presentation. Size 8..160. No demographic inputs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -216,10 +216,7 @@ They live under `src/stock/primitives/<Name>/<Name>.tsx`, with co-located tests.
 
 `geography/projectGlobePoint/projectGlobePoint.ts` takes longitude, latitude,
 center longitude/latitude in degrees and radius. Its depth test clips rear
-markers. `geography/projectGlobeGeometry/projectGlobeGeometry.ts` exports
-`projectGlobeGeometry({geometry, centerLongitude, centerLatitude, radius})` and
-`getGlobeLandPath(view)`. They return an origin-centered SVG path or `undefined`
-when fully clipped. D3 orthographic streaming clips crossing polygons and routes
+markers. D3 orthographic streaming clips crossing polygons and routes
 at the hemisphere. Vendored Natural Earth physical land is public domain with
 source hashes, winding and reproduction details in `geography/PROVENANCE.md`.
 
@@ -237,11 +234,10 @@ algorithms.
 
 | Entry                                                                                                                           | API and boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [StockContract](../src/stock/contracts/StockContract.types.ts)                                                                  | Renderer-free schemaVersion 1 contracts, metadata descriptors, bounds, semantic rules, defaults/fixtures/bindings, controls, defaultTextPaths, optional displayCopy and optional paired textLayout capability. `StockRequest` preserves the selected preset/input type relationship                                                                                                                                                                                                                                                                                                                          |
-| [parseStockInput](../src/stock/contracts/parseStockInput/parseStockInput.ts)                                                    | `parseStockInput({preset, rawInput?, theme?, canvas?})` returns a validated complete document. With an effective resolved theme, migrated contracts use their paired structural schema and declared text layout. Omitted themes and unmigrated contracts retain standalone classic validation. Only undefined resolves the full default; supplied content remains exact                                                                                                                                                                                                                                      |
+| [StockContract](../src/stock/contracts/StockContract.types.ts)                                                                  | Renderer-free schemaVersion 1 contracts, metadata descriptors, bounds, semantic rules, defaults/fixtures/bindings, controls, defaultTextPaths, optional displayCopy. `StockRequest` preserves the selected preset/input type relationship                                                                                                                                                                                                                                                                                                                                                                    |
+| [parseStockInput](../src/stock/contracts/parseStockInput/parseStockInput.ts)                                                    | `parseStockInput({preset, rawInput?})` returns a structurally validated complete document. Only undefined resolves the full default; supplied content remains exact. Text fit is checked by the rendered preflight, not by the parser.                                                                                                                                                                                                                                                                                                                                                                       |
 | [stockRequestSchema](../src/stock/contracts/stockRequestSchema/stockRequestSchema.ts)                                           | Strict shared version/preset/content/palette transport for React, storyboard and export boundaries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | [LabelSlots](../src/stock/primitives/LabelSlots/LabelSlots.tsx)                                                                 | `LabelSlots({labels,slotContexts?})` accepts readonly `[text,x,y,width,fontSize,maxLines]` tuples and optional corresponding stable identities. FitText normalization and whole-grapheme token wrapping retain fixed sizes and reject overflow. Its local tuple type is not an exported API.                                                                                                                                                                                                                                                                                                                 |
-| [StockTextSlotsContext](../src/stock/primitives/StockTextSlotsContext.ts) | `StockTextSlotsContext.Provider` shares pure intrinsic slots without a painted wrapper. [useStockWrappedTextSlot](../src/stock/primitives/useStockWrappedTextSlot.ts)`(id)` uses the existing checked lookup and rejects a raw slot where a wrapped label is required. Frame placement can move a complete checked context and its local bounds together; it does not reflow text. |
 | [planarPolygon](../src/stock/geography/planarPolygon/planarPolygon.ts)                                                          | `PlanarPolygon.isSimple({polygon})`; `PlanarPolygon.getPointClassification({point,polygon})` -> inside/outside/boundary; `PlanarPolygon.doInteriorsOverlap({firstPolygon,secondPolygon})`; `PlanarPolygon.getDiskClassification({center,radius,polygon})` -> inside/intersecting/outside. Open readonly coordinate pairs with no closing duplicate. Exact binary64/BigInt predicates use no epsilon. Callers validate finite simple rings and choose boundary policy. Boundary-only polygon contact is allowed; disk inside means strict full containment, and every touch or enclosing disk is intersecting |
 | [orthogonalGrid](../src/stock/geometry/orthogonalGrid/orthogonalGrid.ts)                                                        | `OrthogonalGridCell`, `OrthogonalGrid.areCellsConnected(cells)` (shared-side; empty false), `OrthogonalGrid.getOutlineFromCells({cells,origin,cellWidth,cellHeight})` (exposed SVG edges, holes retained). Caller validates unique safe-integer coordinates, finite origin and positive finite dimensions                                                                                                                                                                                                                                                                                                    |
 | [makeStockControlsFromSchema](../src/stock/contracts/makeStockControlsFromSchema/makeStockControlsFromSchema.ts)                | `makeStockControlsFromSchema({schema,messageNamespace,referenceSelects?})`: strict required objects, bounded text/object collections, string enums and booleans. Full-path reference overrides preserve relative paths and descriptor identities. Unsupported shapes, bounds and overrides fail. Five Packet 23 consumers; numbers, tuples and nullable/unions require explicit controls or a reviewed extension                                                                                                                                                                                             |
@@ -282,31 +278,11 @@ requires shape-derived clearance before theme admission can claim them.
 Raw `Text` rejects a slot whose source copy, effective geometry style, size,
 anchor or baseline differs from its actual paint props before using its run.
 
-NetworkGraph declares every painted string through
-[`getNetworkGraphTextSlots`](../src/stock/presets/NetworkGraph/getNetworkGraphTextSlots.ts).
-Its `header.relationshipNetwork` uses the fixed display-copy path
-`["displayCopy","relationshipNetwork"]`; `header.nodeCount` uses source path
-`["nodes"]` and the descriptor's two-digit padded count. Their role paths are
-`text.graphic.eyebrow` and `text.graphic.pill`.
-[`getNetworkGraphHeaderLayout`](../src/stock/presets/NetworkGraph/getNetworkGraphHeaderLayout.ts)
-shares copy, origins, pill rectangle and text slots with NetworkHeading. Heading
-clearance stops at the pill's left painted outline, including its half-pixel
-stroke extent, without an invented gap.
-Each node slot keeps a stable `nodes.<index>.<field>` id, original field path, actual
-resolved role/size and first alphabetic baseline in the fixed 960 × 600 viewBox.
 [`getCircleNodeLabelPositions`](../src/stock/graphics-common/CircleNode/getCircleNodeLabelPositions.ts)
 shares node-radius and label-offset geometry between drawing and preflight.
 The label clearance is 150px; optional detail clearance is 170px. Its frozen
 classic references remain Arial18/12, including details painted in Courier12.
 That historical width estimate is not an actual Courier ink guarantee.
-
-The other legacy network presets also declare complete paint-order inventories:
-[`getNodeTraversalTextSlots`](../src/stock/presets/NodeTraversal/getNodeTraversalTextSlots.ts),
-[`getRadialNetworkTextSlots`](../src/stock/presets/RadialNetwork/getRadialNetworkTextSlots.ts),
-[`getPlexusFieldTextSlots`](../src/stock/presets/PlexusField/getPlexusFieldTextSlots.ts), and
-[`getOrbitalSystemTextSlots`](../src/stock/presets/OrbitalSystem/getOrbitalSystemTextSlots.ts).
-Each uses the paired structural schema capability. Standalone classic schemas
-keep their original checks. Generic reports measure actual resolved role values.
 
 | Preset        | Declared text slots                                                                                                                                           | Geometry and classic reference                                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -315,38 +291,13 @@ keep their original checks. Generic reports measure actual resolved role values.
 | PlexusField   | `header.ambientConnections`, `heading`, `footer.particleCount`, `footer.deterministicField`                                                                   | Heading baseline101 and width832, historical Arial22. Footer baseline560, themed margins, separate left/right half-canvas clearances. Particle count keeps its descriptor formatting. |
 | OrbitalSystem | `header.orbitalSystem`, `bodies.<index>.label`, `caption.independentMotionSharedGravity`                                                                      | Intrinsic body label at x0/y minus themed bodyLabelOffset, width100, historical Arial12. Paint uses the data role.                                                                    |
 
-[`getTraversalRouteSummaryLayout`](../src/stock/presets/NodeTraversal/getTraversalRouteSummaryLayout.ts)
-shares route copy, selected badge/card geometry and its slot with both preflight
-and drawing. Classic retains the historical mono badge estimate and frozen
+Classic retains the historical mono badge estimate and frozen
 Arial wrapping policy. Generic badge measurement uses its Pill face; Card text
 uses the actual data role at the authored12px size and four-line limit. Both
-paths preserve complete arrow-separated route copy. Generic fitted text exposes
-its stable slot id on the outer SVG text element. Disabled route labels have no
-slot. Eyebrow clearance stops before the selected summary's painted outline;
-rough Pill text and generic headings adjacent to either rough summary shape
-retain the existing unsupported-geometry guard.
+paths preserve complete arrow-separated route copy.
 
 [`getRadialNodes`](../src/stock/presets/RadialNetwork/getRadialNodes.ts)
 shares endpoint coordinates with drawing.
-[`getOrbitalBodyLabelSlot`](../src/stock/presets/OrbitalSystem/getOrbitalBodyLabelSlot.ts)
-keeps intrinsic orbital text independent of frames.
-[`getPosedOrbitalBodyLabelSlot`](../src/stock/presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot.ts)
-translates its baseline and optional available rectangle together at drawing
-time. Orbital rotation and translation, plus existing Arrive transforms, remain
-frame-driven after text layout. Preflight does not claim whole-loop canvas or
-collision clearance from one sampled world position.
-
-The legacy data flow presets also expose complete pure producers:
-[`getSourceMergeTextSlots`](../src/stock/presets/SourceMerge/getSourceMergeTextSlots.ts),
-[`getDataPipelineTextSlots`](../src/stock/presets/DataPipeline/getDataPipelineTextSlots.ts),
-[`getSchemaMappingTextSlots`](../src/stock/presets/SchemaMapping/getSchemaMappingTextSlots.ts),
-[`getPacketStreamTextSlots`](../src/stock/presets/PacketStream/getPacketStreamTextSlots.ts), and
-[`getEventBusTextSlots`](../src/stock/presets/EventBus/getEventBusTextSlots.ts).
-Their exported structural schemas keep character limits, strict objects,
-collection bounds and booleans. The public standalone schemas retain all seventeen
-historical Arial/Courier estimates. Theme-aware parsing enters the structural
-schema directly and measures actual roles, named size steps, source faces,
-transforms, tracking and numeric features.
 
 | Preset        | Declared text slots                                                                                                                                                              | Shared geometry and roles                                                                                                                                                                                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -366,12 +317,7 @@ Classic rough paint is unchanged. Curated integration fixtures explicitly use
 lineHeight1.5. JetBrains at the unchanged classic1.3 line height fails with
 `line-overlap` rather than silently changing the authored theme.
 
-The legacy code presets declare every painted string through
-[`getCodeFocusTextSlots`](../src/stock/presets/CodeFocus/getCodeFocusTextSlots.ts),
-[`getTerminalTypeTextSlots`](../src/stock/presets/TerminalType/getTerminalTypeTextSlots.ts), and
-[`getScanLinesTextSlots`](../src/stock/presets/ScanLines/getScanLinesTextSlots.ts).
-They retain all nine standalone classic budgets and use paired structural
-schemas for themed validation. Code lines retain the joined 54 UTF16 limit.
+Code lines retain the joined 54 UTF16 limit.
 
 | Preset       | Declared slots and shared drawing geometry                                                                                                                                                                                                                                         |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -383,13 +329,6 @@ Generic text adjacent to rough code-window or scan geometry fails explicitly
 until a verified clearance envelope exists. Generic type roles, tracking,
 case expansion, figures and fallback sources stay identical in report and SVG.
 Curated fixtures explicitly set lineHeight1.5. JetBrains with1.3 is rejected.
-
-The legacy chart presets expose pure checked inventories through
-`getBarRaceTextSlots`, `getLineTraceTextSlots`, and `getMetricCounterTextSlots`.
-Paired structural schemas retain strict objects, character and collection limits,
-rank uniqueness, aligned samples and the existing nonnegative numeric domains.
-Standalone classic schemas retain all seven historical budgets. Generic slots
-use actual scoped roles, sizes, tracking, numeric variants and source faces.
 
 | Preset        | Complete text inventory and shared geometry                                                                                                                                                                                                              |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -439,15 +378,7 @@ Callers
 using middle/end anchors must derive anchored witnesses separately; this chart
 witness builder explicitly rejects those anchors.
 
-CoordinateQualityTriage and MapClusterUnfold also expose checked pure
-`getCoordinateQualityTriageTextSlots` and `getMapClusterUnfoldTextSlots` producers.
-Their drawing consumers use the same fixed-size normalized label slots and
-actual local bounds. Triage declares every grid tick, source key, optional JSON
-coordinate literal, plotted reference, moving key, outcome caption and complete
-finite count range. Moving keys retain intrinsic layout and translate their
-available bounds with their pose. Map clusters declare both heading states,
-roster labels, optional exact LiteralDataText IDs, cluster captions/subtotals,
-total and endpoint count badges. Literal IDs preserve raw source, casing,
+Literal IDs preserve raw source, casing,
 whitespace markers and generated underline bounds.
 
 Map stationary conditional badge slots use stable source indices. Exact endpoint
@@ -504,14 +435,6 @@ counter envelopes are unchanged. Classic ignores both optional envelopes and
 this domain limit and retains its original fixed-size wrapping and raw SVG
 admission policy.
 
-CoordinateFrameRegistration declares all painted text through the pure
-[`getCoordinateFrameRegistrationTextSlots`](../src/stock/presets/CoordinateFrameRegistration/getCoordinateFrameRegistrationTextSlots.ts).
-Its inventory includes context/before/after copy, both frame names and units,
-source/target minimum/maximum/symbol axes, each landmark number/label/ID, and
-conditional full-precision source/target coordinate pairs. Label tuples and raw
-text consumers use the same declared origins, widths, fixed sizes and line
-limits. Animation moves only the landmarks, so text layout is frame independent.
-
 Wrapped slots may declare `availableBounds`, `unsupportedGeometry`, and
 `unsupportedNeighbors`, like single-line slots. Generic checking positions every
 line by its anchor and its baseline relative to the first line, unions actual
@@ -528,15 +451,6 @@ x and y extremes occur together. `getChartMotionProgressBounds(theme, kind)`
 exposes the existing reveal/travel hull policy without sampling or retiming.
 Nearby rough grid/reference geometry fails explicitly. Raw axis and
 landmark numbers retain their historically unbounded classic admission.
-
-[`createStockTextLayoutContract`](../src/stock/contracts/stockTextLayout/createStockTextLayoutContract.ts)
-keeps the typed producer paired with its structural schema. The public
-`getSlots({input,theme,canvas})` accepts unknown input and structurally validates
-it before invoking the producer, preserving type safety in heterogeneous
-registries. The parser validates before calling this checked capability to
-retain its field-specific error formatting. Supported stock structural schemas
-are idempotent and have no transforms. A producer with a non-idempotent transform
-must instead return parsed input and slots from one checked parse.
 
 The [usage reference](stock-motion-library.md) documents transport
 and configured examples. [Implementation evidence](motion-atlas/implementation-validation.md)
