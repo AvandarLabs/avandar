@@ -75,6 +75,7 @@
     "desktop:sqlite:check-migrations": "bun apps/desktop/scripts/check-sqlite-migrations/main.ts",
     "db:create-user": "pnpm vite-script scripts/createUserScript.ts",
     "db:delete-user": "./scripts/db/delete-user/delete-user.sh",
+    "db:refresh-disposable-domains": "pnpm vite-script scripts/db/disposable-email-domains/disposable-email-domains.main.ts",
     "db:gen-types": "supabase gen types typescript --local > shared/types/database.types.ts",
     "db:new-migration": "./scripts/supabase/require-local-supabase/require-local-supabase.sh && ./scripts/db/new-migration/new-migration.sh",
     "db:down-migration": "./scripts/supabase/require-local-supabase/require-local-supabase.sh && ./scripts/downMigration.sh",
