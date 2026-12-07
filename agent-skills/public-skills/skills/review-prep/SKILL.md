@@ -66,8 +66,8 @@ read that file, not before.
 SKILL.md        mode selection, prerequisites, when a walkthrough is written
 modes/          one procedure per mode
 contracts/      the review directory and its files, the guide and viewed
-                state, explainer threads, chat reports, and the prose rules
-                every artifact follows
+                state, explainer threads, chat reports, the optional PDF
+                profile, and the prose rules every artifact follows
 walkthrough/    the walkthrough's contract, one file per part, and one file
                 per review pass for the subagent that runs it
 references/     a worked pipeline explanation and worked screenshot examples

@@ -66,6 +66,14 @@ npx skills add https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/
 **Prerequisites:** Python 3.10 or later and Git. Walkthrough PDFs also need
 `markdown-to-pdf` on `PATH`. POSIX only (macOS and Linux).
 
+**PDF profile:** to give your walkthrough PDFs your own header image,
+watermark, footer, margins, or rights notice, commit
+`.ava-review/pdf-profile.json` at the repository root. The renderer applies
+it with no extra tokens, and a `when.gitEmailDomain` condition can limit it
+to your own team so outside contributors get the plain PDF. The contract is
+in the skill's `contracts/pdf-profile.md`. Profile options need
+`markdown-to-pdf` 0.16.0 or later.
+
 ### review-critique
 
 Critiques a pull request or a local diff as the reviewer, against the

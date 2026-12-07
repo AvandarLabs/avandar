@@ -1,0 +1,60 @@
+# PDF profile
+
+A repository can give its walkthrough PDFs its own formatting by committing a
+profile. The renderer finds and applies it on its own. No mode passes
+formatting options, and the agent has nothing to do.
+
+## Location
+
+`<repository root>/.ava-review/pdf-profile.json`. Image paths in the profile
+are relative to the `.ava-review/` directory. The renderer reads the file in
+the working tree.
+
+## Shape
+
+```json
+{
+  "version": 1,
+  "when": { "gitEmailDomain": "example.com" },
+  "header": { "image": "assets/header.png", "x": 235.5, "y": 730, "width": 141, "opacity": 1 },
+  "watermark": { "image": "assets/watermark.png", "x": 72, "y": 72, "width": 318.75, "opacity": 1 },
+  "footer": { "template": "Example Inc | Copyright © ${year}", "x": 77.25, "y": 20, "width": 440, "opacity": 1 },
+  "margins": { "left": 66, "right": 66, "top": 72, "bottom": 54 },
+  "callout": "**Copyright © ${year} Example Inc.** All rights reserved."
+}
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `version` | Yes | Must be `1`. |
+| `when` | No | Conditions that must all pass for the profile to apply. Absent means it always applies. |
+| `when.gitEmailDomain` | No | A domain, or a list of domains. Passes when the part of `git config user.email` after the last `@` equals one of them, ignoring case. An unset email fails. |
+| `header`, `watermark` | No | A raster image repeated on every page. `image` is required. `x`, `y`, `width`, and `opacity` are optional. |
+| `footer` | No | `template` is required and goes to `markdown-to-pdf` unchanged, so its footer variables work. `x`, `y`, `width`, and `opacity` are optional. |
+| `margins` | No | Any of `left`, `right`, `top`, `bottom`, in PDF points. |
+| `callout` | No | Inline Markdown shown once in a shaded box before the content. `${year}` becomes the current year. |
+
+Coordinates, widths, and margins are PDF points measured from the bottom left
+of the page. Opacity runs from 0 to 1.
+
+## Rules
+
+- Unknown keys are rejected at every level.
+- An `image` must be a relative path that stays inside `.ava-review/` after
+  symlinks are resolved, and must name a `.png`, `.jpg`, or `.jpeg` file.
+- A profile is data. It cannot name a command, pass a raw converter option,
+  or read a file outside `.ava-review/`.
+- The `when` condition picks a default format. It is not access control.
+
+## Outcomes
+
+| Situation | Result |
+| --- | --- |
+| No profile | The plain compact PDF. |
+| The file is not valid JSON, or `version` or `when` is invalid | The render fails with exit 1. No PDF is written or replaced. |
+| A `when` condition fails | The plain compact PDF, with one stderr line saying why. The rest of the profile is not checked. |
+| The profile applies | The formatted PDF, with one stderr line naming the profile. |
+| The profile applies but another key is invalid, or `markdown-to-pdf` is older than 0.16.0 | The render fails with exit 1. No PDF is written or replaced. |
+
+A profile that applies never falls back to a plain PDF, so a rights notice is
+not dropped silently.

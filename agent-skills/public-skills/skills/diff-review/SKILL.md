@@ -135,7 +135,9 @@ The skill writes these artifacts, except `-github.json` and `-held.json`. Every
 `<repo>/.difit/pdfs/<branch-slug>-difit-<scope-slug>-walkthrough.pdf`, rendered
 automatically with `--compact` by
 `python3 <skill-dir>/scripts/render-pdf.py <walkthrough-md-path>` so PDFs live
-in `.difit/pdfs/` rather than the top-level `.difit/` directory. The TUI reads
+in `.difit/pdfs/` rather than the top-level `.difit/` directory. The renderer
+applies the repository's optional [PDF profile](contracts/pdf-profile.md) on
+its own; no mode passes formatting options. The TUI reads
 the JSON and markdown artifacts and owns live session metadata, transcript
 mirroring, and the GitHub sync record.
 
