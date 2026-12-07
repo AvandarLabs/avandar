@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { FitText } from "../primitives/FitText/FitText";
 import {
   getFittedStockTextLayout,
@@ -17,6 +16,7 @@ import { LabelSlots } from "../primitives/LabelSlots/LabelSlots";
 import {
   createStockTextLayoutSource,
   createWrappedLayoutSlot,
+  getReportFromSlots,
   getGraphemeRangesFromLayout,
   renderFittedSlot,
 } from "./stockTextLayout.fixtures";
@@ -47,7 +47,7 @@ test("Figtree fits narrow authored copy at its measured fixed size", () => {
 
 test("the same slot passes Figtree and reports JetBrains word width with its identity", () => {
   const slot = createWrappedLayoutSlot();
-  const narrow = getTextFitReportFromContent({
+  const narrow = getReportFromSlots({
     item: slot.item,
     revision: "edit-7",
     slots: [slot],
@@ -55,7 +55,7 @@ test("the same slot passes Figtree and reports JetBrains word width with its ide
   const monoRole = makeResolvedVideoThemeFromSource(
     createStockTextLayoutSource("jetbrainsMono"),
   ).semantic.text.graphic.data;
-  const wide = getTextFitReportFromContent({
+  const wide = getReportFromSlots({
     item: slot.item,
     revision: "edit-7",
     slots: [{ ...slot, role: { ...monoRole, lineHeight: 1.5 } }],
@@ -84,7 +84,7 @@ test("report and fitted adapter retain identical wrapped lines and original NFC 
     normalizeWhitespace: true,
     breakLongWords: true,
   });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 4,
     slots: [slot],
@@ -123,7 +123,7 @@ test("generic SVG spans use measured anchor offsets and authored first baselines
     maxLines: 3,
     anchor: "middle",
   });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 2,
     slots: [slot],
@@ -203,7 +203,7 @@ test("generic label slots preserve complete authored aria copy after normalizati
 
 test("generic coverage issues preserve authored codepoint and source ranges", () => {
   const slot = createWrappedLayoutSlot({ text: "A界" });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 3,
     slots: [slot],
@@ -219,7 +219,7 @@ test("generic coverage issues preserve authored codepoint and source ranges", ()
 
 test("empty declared slots explicitly produce a successful text-free revision", () => {
   assert.deepEqual(
-    getTextFitReportFromContent({ item: "text-free", revision: 7, slots: [] }),
+    getReportFromSlots({ item: "text-free", revision: 7, slots: [] }),
     { item: "text-free", revision: 7, ok: true, layouts: {}, issues: [] },
   );
 });
@@ -246,7 +246,7 @@ test("normal and tabular SVG spans preserve primary and fallback source weights"
     const role =
       makeResolvedVideoThemeFromSource(source).semantic.text.graphic.data;
     const slot = createWrappedLayoutSlot({ role, text: "1→✓", width: 100 });
-    const report = getTextFitReportFromContent({
+    const report = getReportFromSlots({
       item: slot.item,
       revision: 8,
       slots: [slot],

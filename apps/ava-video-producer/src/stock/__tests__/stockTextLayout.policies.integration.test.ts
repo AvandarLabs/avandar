@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { wrapTextToLines } from "../primitives/FitText/wrapTextToLines";
 import {
   createSingleLineLayoutSlot,
   createWrappedLayoutSlot,
+  getReportFromSlots,
 } from "./stockTextLayout.fixtures";
 
 test("generic fitted slots retain classic size and line-limit validation messages", () => {
@@ -54,7 +54,7 @@ test("classic overflow reports retain conservative required widths and exact err
   const role = makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE)
     .semantic.text.graphic.data;
   const slot = createWrappedLayoutSlot({ role, text: "WW", width: 20 });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 9,
     slots: [slot],
@@ -73,7 +73,7 @@ test("classic line overflow reports preserve the measured line requirement", () 
   const role = makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE)
     .semantic.text.graphic.data;
   const slot = createWrappedLayoutSlot({ role, text: "one two", width: 32 });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 10,
     slots: [slot],
@@ -86,7 +86,7 @@ test("classic line overflow reports preserve the measured line requirement", () 
 
 test("nonfinite authored baselines fail before geometry can reach SVG", () => {
   const slot = createWrappedLayoutSlot({ y: NaN });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: slot.item,
     revision: 11,
     slots: [slot],
@@ -106,12 +106,12 @@ test("single-line classic slots accept authored sizes outside fitted steps", () 
   ];
   widths.forEach(([fontSize, requiredWidth]) => {
     const slot = createSingleLineLayoutSlot(fontSize, role);
-    const passing = getTextFitReportFromContent({
+    const passing = getReportFromSlots({
       item: slot.item,
       revision: 12,
       slots: [{ ...slot, width: requiredWidth }],
     });
-    const failing = getTextFitReportFromContent({
+    const failing = getReportFromSlots({
       item: slot.item,
       revision: 12,
       slots: [{ ...slot, width: requiredWidth - 1 }],
@@ -136,7 +136,7 @@ test("single-line classic Courier budgets use the actual role instead of a mono 
     fontId: "systemMono",
     fontFamily: "monospace",
   });
-  const report = getTextFitReportFromContent({
+  const report = getReportFromSlots({
     item: courier.item,
     revision: 13,
     slots: [{ ...courier, width: 41 }],
@@ -144,7 +144,7 @@ test("single-line classic Courier budgets use the actual role instead of a mono 
   assert.equal(report.ok, false);
   assert.equal(report.issues[0].requiredWidth, 42);
   assert.equal(
-    getTextFitReportFromContent({
+    getReportFromSlots({
       item: system.item,
       revision: 13,
       slots: [{ ...system, width: 35 }],
@@ -159,7 +159,7 @@ test("generic single-line slots retain full measured runs without wrapping or sh
       fontSize,
       createWrappedLayoutSlot().role,
     );
-    const passing = getTextFitReportFromContent({
+    const passing = getReportFromSlots({
       item: slot.item,
       revision: 14,
       slots: [slot],
@@ -172,7 +172,7 @@ test("generic single-line slots retain full measured runs without wrapping or sh
     }
     assert.equal(measured.layout.fontSize, fontSize);
     assert.equal(measured.layout.lines.length, 1);
-    const failing = getTextFitReportFromContent({
+    const failing = getReportFromSlots({
       item: slot.item,
       revision: 14,
       slots: [{ ...slot, width: measured.layout.width - 1 }],
@@ -188,7 +188,7 @@ test("single-line slots reject authored paragraph breaks in both profiles", () =
     .semantic.text.graphic.data;
   [classic, createWrappedLayoutSlot().role].forEach((role) => {
     const slot = createSingleLineLayoutSlot(22, role);
-    const report = getTextFitReportFromContent({
+    const report = getReportFromSlots({
       item: slot.item,
       revision: 15,
       slots: [{ ...slot, text: "W\ni" }],
@@ -204,7 +204,7 @@ test("empty single-line slots reserve zero dimensions in both profiles", () => {
     .semantic.text.graphic.data;
   [classic, createWrappedLayoutSlot().role].forEach((role) => {
     const slot = { ...createSingleLineLayoutSlot(22, role), text: "" };
-    const report = getTextFitReportFromContent({
+    const report = getReportFromSlots({
       item: slot.item,
       revision: 16,
       slots: [slot],

@@ -5,9 +5,11 @@ import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibra
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { FitText } from "../primitives/FitText/FitText";
+import { createTextFitCollector } from "../textFit/createTextFitCollector/createTextFitCollector";
 import type { TextLayout } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
+  TextFitReport,
   SingleLineTextSlot,
   TextSlot,
   WrappedTextSlot,
@@ -124,4 +126,19 @@ export function getGraphemeRangesFromLayout(
         return [start, end];
       });
   });
+}
+
+/** Measures explicit slots with the drawing collector. */
+export function getReportFromSlots(
+  options: Readonly<{
+    item: string;
+    revision: string | number;
+    slots: readonly TextSlot[];
+  }>,
+): TextFitReport {
+  const collector = createTextFitCollector(options.item);
+  options.slots.forEach((slot) => {
+    collector.report(slot);
+  });
+  return collector.toReport(options.revision);
 }
