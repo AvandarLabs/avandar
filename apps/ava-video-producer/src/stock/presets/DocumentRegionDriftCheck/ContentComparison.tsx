@@ -10,6 +10,7 @@ import {
 } from "./DocumentRegionDriftCheck.controls";
 import { DocumentRegionFitBounds } from "./DocumentRegionFitBounds";
 import { ReviewLatch } from "./ReviewLatch/ReviewLatch";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
 
@@ -42,6 +43,11 @@ export function ContentComparison({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const savedPageFit: TextFitHint = {
+    ...PAGE_FIT,
+    unsupportedGeometry: sketch.box.roughness > 0 ? "rough-box" : undefined,
+  };
   const headerMatch = input.saved.header === input.current.header,
     fingerprintMatch = input.saved.fingerprint === input.current.fingerprint;
   const matched = headerMatch && fingerprintMatch;
@@ -61,7 +67,7 @@ export function ContentComparison({
         matched={matched}
       />
       <LabelSlots
-        fits={[PAGE_FIT]}
+        fits={[savedPageFit]}
         labels={[
           [`${pageMessage.message}: ${input.saved.page}`, 52, 360, 280, 12, 1],
         ]}
