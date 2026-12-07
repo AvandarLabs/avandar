@@ -6,7 +6,6 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
@@ -34,7 +33,7 @@ impl RefProbe for Git<'_> {
 /// `origin/develop`, `main`, `origin/main` that exists, else `main`.
 #[must_use]
 pub fn resolve_comparison_key(arg: Option<&str>, probe: &impl RefProbe) -> ComparisonKey {
-    arg.map(str::trim)
+    arg.map(|value| value.trim_matches(crate::protocol::is_python_whitespace))
         .filter(|value| !value.is_empty())
         .map_or_else(
             || {
@@ -48,7 +47,7 @@ pub fn resolve_comparison_key(arg: Option<&str>, probe: &impl RefProbe) -> Compa
 
 /// The enclosing git repo root (`git rev-parse --show-toplevel`).
 pub fn repo_root() -> Result<PathBuf> {
-    let out = Command::new("git")
+    let out = git_inputs::git_command(Path::new("."))
         .args(["rev-parse", "--show-toplevel"])
         .output()
         .context("running git rev-parse --show-toplevel")?;
@@ -60,31 +59,6 @@ pub fn repo_root() -> Result<PathBuf> {
         .trim()
         .to_owned();
     Ok(PathBuf::from(path))
-}
-
-/// The current branch name, or a `detached-<short-sha>` placeholder when the
-/// head is detached.
-pub fn current_branch() -> Result<String> {
-    let out = Command::new("git")
-        .args(["branch", "--show-current"])
-        .output()
-        .context("running git branch --show-current")?;
-    let name = String::from_utf8(out.stdout)
-        .context("git printed non-utf8 branch")?
-        .trim()
-        .to_owned();
-    if !name.is_empty() {
-        return Ok(name);
-    }
-    let sha = Command::new("git")
-        .args(["rev-parse", "--short", "HEAD"])
-        .output()
-        .context("running git rev-parse --short HEAD")?;
-    let sha = String::from_utf8(sha.stdout)
-        .unwrap_or_default()
-        .trim()
-        .to_owned();
-    Ok(format!("detached-{sha}"))
 }
 
 /// A signature of the repo's diff state, used to notice when claude (or anyone)
@@ -114,8 +88,7 @@ pub fn diff_signature(repo_root: &Path) -> Option<String> {
 
 /// Run `git <args>` in `repo_root`, returning its stdout on success.
 fn git_capture(repo_root: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git")
-        .current_dir(repo_root)
+    let out = git_inputs::git_command(repo_root)
         .args(args)
         .output()
         .ok()?;
@@ -127,6 +100,7 @@ fn git_capture(repo_root: &Path, args: &[&str]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
 
     /// A probe that says yes only to a fixed set of branch names.
     struct FakeProbe(Vec<&'static str>);

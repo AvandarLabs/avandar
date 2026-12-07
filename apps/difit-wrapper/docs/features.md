@@ -3,7 +3,7 @@
 ## Launch
 
 ```
-dif                  # vs develop if it exists, else main
+dif                  # first available: develop, origin/develop, main, origin/main (else main)
 dif <branch>         # vs <branch>
 dif <branch> --host 127.0.0.1  # choose difit's local bind address
 dif .                # uncommitted worktree changes

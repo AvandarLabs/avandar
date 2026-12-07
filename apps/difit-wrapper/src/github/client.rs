@@ -64,7 +64,11 @@ impl GhCli {
     }
 
     fn run(&self, args: &[&str], input: Option<&Value>) -> Result<String> {
-        let mut child = Command::new("gh")
+        let mut command = Command::new("gh");
+        for name in crate::protocol::git_inputs::CLEARED_GIT_ENV {
+            command.env_remove(name);
+        }
+        let mut child = command
             .args(args)
             .current_dir(&self.repo_root)
             .stdin(if input.is_some() {

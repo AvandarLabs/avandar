@@ -16,7 +16,7 @@ reply back to the live difit server, which pushes it to the browser over SSE.
 **No "address the comments" handoff, and no restarting `dif`.**
 
 ```sh
-dif                  # vs develop if it exists, else main
+dif                  # first available: develop, origin/develop, main, origin/main (else main)
 dif <branch>         # vs <branch>
 dif .                # uncommitted worktree changes
 dif staged|working   # staged / working tree

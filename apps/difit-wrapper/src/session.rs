@@ -169,7 +169,8 @@ mod tests {
             &Plan::Fresh("uuid-1".to_owned()),
             None,
         );
-        assert!(cmd.starts_with("cd '/Users/x/repo' && claude"));
+        assert!(cmd.starts_with("cd '/Users/x/repo' && claude "));
+        assert!(cmd.contains(" && claude --session-id"));
         assert!(cmd.contains("--session-id 'uuid-1'"));
         assert!(!cmd.contains("--resume"));
     }

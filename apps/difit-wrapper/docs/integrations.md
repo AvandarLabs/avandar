@@ -20,7 +20,7 @@ reply posted by the agent shows up in the open browser immediately.
 ## difit lifecycle
 
 `dif` runs difit inside a read-only `PtyPane` (the left pane is difit's server
-log) only after the matching review artifacts exist. The command is:
+log) only after the matching review artifacts exist. Git repository overrides `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_SHALLOW_FILE`, and `GIT_PREFIX` are cleared for addressing and root probes, diff watching, checkout, and `gh`. Both difit and LLM PTY children also start their interactive shells without these overrides, on launch and respawn. The command is:
 
 ```
 cd <repo> && exec <difit> <args…> --port <P> --host <H> --keep-alive --include-untracked [--comment <json>]

@@ -117,7 +117,7 @@ defer the doc update.
 
 ```sh
 # rebuild + run via the zsh wrapper (auto-rebuilds when src/ changes)
-dif                 # vs develop if it exists, else main
+dif                 # first available: develop, origin/develop, main, origin/main (else main)
 dif .               # uncommitted worktree changes
 dif <branch>        # vs <branch>
 

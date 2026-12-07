@@ -71,6 +71,9 @@ impl PtyPane {
         let mut cmd = CommandBuilder::new(&shell);
         cmd.args(["-ic", command]);
         cmd.cwd(cwd);
+        for name in crate::protocol::git_inputs::CLEARED_GIT_ENV {
+            cmd.env_remove(name);
+        }
         // LLM TUIs spawned underneath look at TERM to pick
         // capabilities; xterm-256color is a safe lowest common denominator
         // that vt100 emulates well.
@@ -216,6 +219,9 @@ impl PtyPane {
         let mut cmd = CommandBuilder::new(&shell);
         cmd.args(["-ic", command]);
         cmd.cwd(cwd);
+        for name in crate::protocol::git_inputs::CLEARED_GIT_ENV {
+            cmd.env_remove(name);
+        }
         cmd.env("TERM", "xterm-256color");
         for (k, v) in env {
             cmd.env(k, v);

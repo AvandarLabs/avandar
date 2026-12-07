@@ -171,7 +171,8 @@ mod tests {
             None,
             true,
         );
-        assert!(cmd.starts_with("cd '/r' && exec difit"));
+        assert!(cmd.starts_with("cd '/r' && exec "));
+        assert!(cmd.contains("&& exec difit "));
         assert!(cmd.contains(" '@' 'develop' "));
         assert!(cmd.contains("--port 4711"));
         assert!(cmd.contains("--keep-alive"));

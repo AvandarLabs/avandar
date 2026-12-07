@@ -51,10 +51,15 @@ fn is_host_port(text: &str) -> bool {
 }
 
 fn is_decimal_port(port: &str) -> bool {
+    // Pin compatibility to Unicode 17 decimal digits. The regex tables cover
+    // Unicode 16; update the supplement when that dependency advances.
     static DECIMAL_PORT: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    DECIMAL_PORT
-        .get_or_init(|| regex::Regex::new(r"^\d+$").expect("valid decimal regex"))
-        .is_match(port)
+    let decimal =
+        DECIMAL_PORT.get_or_init(|| regex::Regex::new(r"^\d$").expect("valid decimal regex"));
+    port.chars().all(|character| {
+        ('\u{11de0}'..='\u{11de9}').contains(&character)
+            || decimal.is_match(character.encode_utf8(&mut [0; 4]))
+    })
 }
 
 fn owner_repo_from_path(raw_path: &str) -> Option<(String, String)> {
@@ -94,6 +99,14 @@ mod tests {
         assert_eq!(parse_origin_owner_repo("ssh://ho\u{1c}st/owner/repo"), None);
         assert_eq!(
             parse_origin_owner_repo("\u{1c}https://host/owner/repo\u{1c}"),
+            Some(("owner".into(), "repo".into()))
+        );
+    }
+
+    #[test]
+    fn accepts_unicode_17_decimal_port() {
+        assert_eq!(
+            parse_origin_owner_repo("ssh://host:\u{11de0}/owner/repo"),
             Some(("owner".into(), "repo".into()))
         );
     }

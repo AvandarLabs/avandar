@@ -7,6 +7,6 @@ pub mod git_inputs;
 pub mod origin;
 
 // Python string and regular expression whitespace includes these controls.
-const fn is_python_whitespace(character: char) -> bool {
+pub(crate) const fn is_python_whitespace(character: char) -> bool {
     character.is_whitespace() || matches!(character, '\u{1c}'..='\u{1f}')
 }

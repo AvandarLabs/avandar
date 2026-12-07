@@ -57,7 +57,7 @@ to a command is its position in the table.
 
 Everything else is derived at runtime:
 
-- the comparison key from the CLI argument (or the `develop`/`main` default),
+- the comparison key from the CLI argument (or the first available of `develop`, `origin/develop`, `main`, and `origin/main`, or `main` if none exist),
 - the port, transcript path, session-id path, guide path, and reviewed-state
   path from the branch + scope (see [data-model.md](data-model.md)),
 - the commit policy from the comparison key (see

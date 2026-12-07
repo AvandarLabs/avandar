@@ -5,6 +5,10 @@ suite with `cargo test` (it finishes in a couple of seconds).
 
 ## What's tested
 
+`protocol_conformance` checks addressing against the copied v1 fixtures in
+`tests/fixtures/review-protocol/`. Unit tests cover additional edge cases. The
+runtime cutover to these primitives is still pending.
+
 **Unit (inline `#[cfg(test)]`):**
 
 - `comparison`: alias/branch parsing, difit args, scope slug (matches the
@@ -16,8 +20,9 @@ suite with `cargo test` (it finishes in a couple of seconds).
 - `paths`: transcript + session-id + guide + reviewed-state filenames (each
   matching the skill's `<branch>-difit-<scope>` stem).
 - `config`: `.difit/dif.config.json` location, defaults, and persistence.
-- `git`: explicit-arg parsing and the develop→main default (faked
-  `BranchProbe`); `diff_signature` moves on an edit and on a new untracked file
+- `git`: explicit-arg parsing and the develop, origin/develop, main,
+  origin/main default order (faked `RefProbe`), plus Git-backed addressing,
+  repository override isolation, and comparison whitespace coverage; `diff_signature` moves on an edit and on a new untracked file
   (real temp repo, skipped if `git` is absent).
 - `cli`: argument capture, `--codex` / `-cx`, and `config set` parsing.
 - `difit::imports`: server→import conversion, field omission, id fallback,

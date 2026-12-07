@@ -78,12 +78,33 @@ pub fn is_safe_repo_path(path: &str) -> bool {
 /// `<home>/.local/state/ava-review`.
 #[must_use]
 pub fn resolve_xdg_state_root(xdg_state_home: Option<&str>, home: &Path) -> PathBuf {
-    match xdg_state_home {
+    let root = match xdg_state_home {
         Some(value) if !value.is_empty() && Path::new(value).is_absolute() => {
             Path::new(value).join(APP_NAMESPACE)
         }
         _ => home.join(".local").join("state").join(APP_NAMESPACE),
+    };
+    normalize_path_spelling(&root)
+}
+
+fn normalize_path_spelling(path: &Path) -> PathBuf {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    let preserve_double_slash = bytes.starts_with(b"//") && !bytes.starts_with(b"///");
+    let mut normalized = if preserve_double_slash {
+        PathBuf::from("//")
+    } else {
+        PathBuf::new()
+    };
+    for component in path.components() {
+        if component == std::path::Component::CurDir {
+            continue;
+        }
+        if preserve_double_slash && component == std::path::Component::RootDir {
+            continue;
+        }
+        normalized.push(component.as_os_str());
     }
+    normalized
 }
 
 /// `<owner>/<repo>` from `origin`, else `_local/<slug>-<hash>` of the
@@ -325,5 +346,23 @@ mod tests {
             resolve_xdg_state_root(Some("/x"), Path::new("/h")),
             PathBuf::from("/x/ava-review")
         );
+    }
+
+    #[test]
+    fn state_root_normalizes_spelling_without_resolving_parents() {
+        let root = resolve_xdg_state_root(Some("/tmp/state//./review/../other"), Path::new("/h"));
+        assert_eq!(root.as_os_str(), "/tmp/state/review/../other/ava-review");
+    }
+
+    #[test]
+    fn relative_home_fallback_omits_leading_dot() {
+        for (home, expected) in [
+            ("./home", "home/.local/state/ava-review"),
+            (".", ".local/state/ava-review"),
+            ("./../home", "../home/.local/state/ava-review"),
+        ] {
+            let root = resolve_xdg_state_root(Some("relative"), Path::new(home));
+            assert_eq!(root.as_os_str(), expected);
+        }
     }
 }

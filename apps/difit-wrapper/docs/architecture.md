@@ -10,11 +10,12 @@ pipes new difit comments into the LLM automatically. Claude is the default;
 src/
 ├── main.rs            entry: parse CLI, call tui::run
 ├── lib.rs             module declarations
+├── protocol/          review protocol v1 addressing primitives and Git-backed inputs
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy
 ├── slug.rs            slugify, branch_slug, deterministic port_for
-├── git.rs             repo_root, current_branch, default-comparison, diff_signature
+├── git.rs             repo_root, default comparison resolution, diff_signature
 ├── git_watcher.rs     background thread publishing the repo's diff signature
 ├── paths.rs           .difit transcript + session-id + guide + summary + test-plan + reviewed-state + github-sync paths
 ├── session.rs         pure LLM command builder (resume/fresh + prompt)
