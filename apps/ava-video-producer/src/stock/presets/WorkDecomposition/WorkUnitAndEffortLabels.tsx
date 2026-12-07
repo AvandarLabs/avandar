@@ -10,7 +10,7 @@ type ParentProps = GraphicProps & {
 type Props = {
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
-  total: number;
+  totalEffort: number;
 };
 
 /** Renders the work unit and effort labels in authored paint order. */
@@ -31,7 +31,7 @@ export function WorkUnitAndEffortLabels(options: Readonly<Props>): ReactNode {
       />
       {options.input.showEffortValues ? (
         <FitText
-          text={String(options.total)}
+          text={String(options.totalEffort)}
           fit={{ slotId: "totalEffort", fieldPath: ["workItems"] }}
           x={100}
           y={564}

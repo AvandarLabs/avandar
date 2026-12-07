@@ -2,6 +2,7 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { WorkCutLines } from "./WorkCutLines";
+import { WORK_SLAB_BRACKET_TOP_Y } from "./WorkSlabGeometry.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
 import type { Input } from "./WorkDecomposition.schema";
@@ -20,7 +21,6 @@ type Props = {
 };
 
 const SETTLED_PARENT_Y = 120;
-const TOP_BRACKET_EDGE = 205.5;
 
 /** Renders the work cut lines and parent label in authored paint order. */
 export function WorkCutLinesAndParentLabel(
@@ -36,7 +36,8 @@ export function WorkCutLinesAndParentLabel(
   const parentBounds = {
     ...STOCK_TEXT_CANVAS,
     y: parentY - SETTLED_PARENT_Y,
-    height: TOP_BRACKET_EDGE,
+    // The bracket uses the default one-unit stroke.
+    height: WORK_SLAB_BRACKET_TOP_Y - 0.5,
   };
   return (
     <>
