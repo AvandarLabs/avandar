@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -10,7 +11,13 @@ import unittest
 import coupling_rules
 import sync_review_skills
 
-AGENT_SKILL_DIRS = (".agents/skills", ".claude/skills", ".cursor/skills", ".opencode/skills")
+FRONTENDS_CONFIG = coupling_rules.REPO_ROOT / "scripts" / "agent-frontends" / "agent-frontends.json"
+AGENT_SKILL_DIRS = tuple(
+    dict.fromkeys(
+        frontend["skills"]["projectDir"]
+        for frontend in json.loads(FRONTENDS_CONFIG.read_text(encoding="utf-8"))["frontends"]
+    )
+)
 PUBLIC_README = coupling_rules.REPO_ROOT / "agent-skills" / "public-skills" / "README.md"
 INSTALL_URL = "https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/public-skills/skills/{name}"
 

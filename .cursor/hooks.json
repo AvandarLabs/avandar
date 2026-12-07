@@ -6,6 +6,10 @@
         "command": "[ ! -f \".cursor/skills/impeccable/scripts/impeccable\" ] || \".cursor/skills/impeccable/scripts/impeccable\" hook",
         "matcher": "^Write$",
         "timeout": 5
+      },
+      {
+        "command": "node \"$CURSOR_PROJECT_DIR/scripts/agent-frontends/hooks/react-doctor.mjs\" # avandar-agent-hooks:react-doctor",
+        "matcher": "Write"
       }
     ]
   }
