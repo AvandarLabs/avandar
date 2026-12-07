@@ -360,6 +360,7 @@ test("reuses the declared-slot report for the same theme and input", () => {
     overrideIds: [preset],
   });
   const contract = stockContracts[preset];
+  const { renderTextFit: _renderTextFit, ...declaredContract } = contract;
   let calls = 0;
   const textLayout = createStockTextLayoutContract({
     structuralSchema: contract.inputSchema,
@@ -368,7 +369,9 @@ test("reuses the declared-slot report for the same theme and input", () => {
       return [];
     },
   });
-  Object.assign(stockContracts, { [preset]: { ...contract, textLayout } });
+  Object.assign(stockContracts, {
+    [preset]: { ...declaredContract, textLayout },
+  });
   try {
     const input = structuredClone(contract.defaultInput);
     parseStockInput({ preset, rawInput: input, theme });
