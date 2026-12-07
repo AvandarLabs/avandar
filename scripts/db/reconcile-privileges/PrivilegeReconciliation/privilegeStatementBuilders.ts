@@ -28,19 +28,27 @@ function _getDefaultAclParts(object: string): {
   return { schema, objectClass };
 }
 
-/** `revoke all privileges ... from every Data API grantee` for one object. */
+/**
+ * `revoke all privileges ... from every Data API grantee` for one object,
+ * plus any extra grantee whose privileges on it are also managed.
+ */
 function _getAbsoluteRevoke(
-  key: Readonly<PrivilegeObjectKey>,
+  options: Readonly<{
+    key: Readonly<PrivilegeObjectKey>;
+    extraRevokeGrantees: readonly string[];
+  }>,
 ): string | undefined {
+  const { key, extraRevokeGrantees } = options;
+  const from = [ALL_GRANTEES, ...extraRevokeGrantees].join(", ");
   switch (key.kind) {
     case "relation":
-      return `revoke all privileges on table ${key.object} from ${ALL_GRANTEES};`;
+      return `revoke all privileges on table ${key.object} from ${from};`;
     case "column":
-      return `revoke all privileges (${key.column}) on table ${key.object} from ${ALL_GRANTEES};`;
+      return `revoke all privileges (${key.column}) on table ${key.object} from ${from};`;
     case "function":
-      return `revoke all privileges on function ${key.object} from ${ALL_GRANTEES};`;
+      return `revoke all privileges on function ${key.object} from ${from};`;
     case "schema":
-      return `revoke all privileges on schema ${key.object} from ${ALL_GRANTEES};`;
+      return `revoke all privileges on schema ${key.object} from ${from};`;
     case "default": {
       const { schema, objectClass } = _getDefaultAclParts(key.object);
       if (schema === "" || objectClass === "") {
@@ -48,7 +56,7 @@ function _getAbsoluteRevoke(
       }
       return (
         `alter default privileges for role postgres in schema ${schema} ` +
-        `revoke all privileges on ${objectClass} from ${ALL_GRANTEES};`
+        `revoke all privileges on ${objectClass} from ${from};`
       );
     }
     default:
@@ -95,15 +103,23 @@ function _getGrant(
   }
 }
 
-/** Builds revoke-all and per-grantee grant SQL statements for one object. */
+/**
+ * Builds revoke-all and per-grantee grant SQL statements for one object.
+ *
+ * `extraRevokeGrantees` names roles outside the Data API grantees whose
+ * privileges on this object are managed too, so the revoke stays absolute for
+ * them. `reconcile` passes `supabase_auth_admin` for a function whose schema
+ * file names that role, and nothing for every other object.
+ */
 export function getStatementsForObject(
   options: Readonly<{
     key: Readonly<PrivilegeObjectKey>;
     declaredForObject: ReadonlyArray<Readonly<AclEntry>>;
+    extraRevokeGrantees: readonly string[];
   }>,
 ): string[] {
-  const { key, declaredForObject } = options;
-  const revoke = _getAbsoluteRevoke(key);
+  const { key, declaredForObject, extraRevokeGrantees } = options;
+  const revoke = _getAbsoluteRevoke({ key, extraRevokeGrantees });
   if (revoke === undefined) {
     return [];
   }

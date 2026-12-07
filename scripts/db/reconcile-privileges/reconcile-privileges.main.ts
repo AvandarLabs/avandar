@@ -41,7 +41,9 @@
  * service_role` names every grantee we manage), so replaying them lands on the
  * declared state from any starting point. Relations, columns, and schemas
  * declare only positive grants, so they have to start from empty for the replay
- * to mean anything.
+ * to mean anything. The one function exception is `supabase_auth_admin` on the
+ * functions that declare it: their revoke does not name that role, so step 1
+ * strips it from them too.
  *
  * WHAT MAKES THE "EMPTY" ASSUMPTION SAFE
  *
@@ -58,6 +60,10 @@
  *   `public` schema's own ACL is Supabase's, not ours, so it is left alone.
  * - Managed for default privileges: only schemas named by an
  *   `alter default privileges` declaration.
+ * - Managed for `supabase_auth_admin`, the role Supabase Auth calls a hook
+ *   as: only functions whose schema file names that role in a `grant` or
+ *   `revoke`. Its privileges everywhere else belong to Supabase, so they are
+ *   never read, revoked, or re-granted.
  *
  * Anything undeclared is unmanaged, which is why the run also FAILS on a
  * function that no schema file revokes. A function is the one object class
@@ -127,6 +133,7 @@ function _getScopeFromDeclarations(
     relationSchemas: ["public", ...declarations.createdSchemas],
     schemaAclSchemas: declarations.createdSchemas,
     defaultAclSchemas: declarations.defaultAclSchemas,
+    authAdminFunctionSignatures: declarations.authAdminFunctionSignatures,
   };
 }
 
