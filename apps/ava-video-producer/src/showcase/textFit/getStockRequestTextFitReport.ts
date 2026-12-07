@@ -62,6 +62,7 @@ export function getStockRequestTextFitReport(
     revision,
     scopePath: `stock:${request.preset}`,
     fieldPrefix: ["input"],
+    frameCoverage: options.frameCoverage,
   });
   const filmFontSignature = _getFilmFontSignature({
     outerSource,

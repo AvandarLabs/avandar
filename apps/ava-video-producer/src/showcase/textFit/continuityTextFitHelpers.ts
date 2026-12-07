@@ -9,11 +9,13 @@ import {
   type StockFitEvaluation,
 } from "./evaluateStockRequestTextFit";
 import type { ContinuityBeat } from "../../continuity/continuitySchema/continuitySchema";
+import type { TextFitFrameCoverage } from "../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { FilmTextFitIssue } from "./filmTextFit.types";
 
 type EvaluateContinuityShotOptions = {
+  frameCoverage?: TextFitFrameCoverage;
   planWidth: number;
   shot: Extract<Storyboard["shots"][number], { scene: "continuity" }>;
   shotIndex: number;
@@ -25,6 +27,7 @@ type EvaluateContinuityShotOptions = {
 };
 
 type ContinuityBeatEvaluationOptions = {
+  frameCoverage?: TextFitFrameCoverage;
   beat: ContinuityBeat;
   beatIndex: number;
   shotIndex: number;
@@ -73,6 +76,7 @@ function _evaluateContinuityBeat(
         revision,
         scopePath: `${beatScope}:stock:${request.preset}`,
         fieldPrefix: [...prefix, "request", "input"],
+        frameCoverage: options.frameCoverage,
       }),
     ];
   }
@@ -87,6 +91,7 @@ function _evaluateContinuityBeat(
       revision,
       scopePath: `${beatScope}:diagram:${diagramIndex}:stock:${diagram.request.preset}`,
       fieldPrefix: [...prefix, "diagrams", diagramIndex, "request", "input"],
+      frameCoverage: options.frameCoverage,
     });
   });
 }
@@ -148,6 +153,7 @@ export function evaluateContinuityShotTextFit(
       item,
       revision,
       scopePath: options.scopePath,
+      frameCoverage: options.frameCoverage,
     });
   });
   return mergeStockFitEvaluations([

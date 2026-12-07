@@ -22,12 +22,37 @@ export const DEFAULT_TEXT_FIT_FRAMES: readonly number[] = [
   179,
 ];
 
+/**
+ * Which frames a rendered text fit check renders. `sampled` is every tenth
+ * frame and the last one, for interactive editing. `all` is every frame of
+ * the loop, for validation and export.
+ */
+export type TextFitFrameCoverage = "sampled" | "all";
+
+/** The frames a check renders for a coverage and a loop length. */
+export function getTextFitFramesFromCoverage(
+  options: Readonly<{
+    frameCoverage: TextFitFrameCoverage;
+    loopFrames: number;
+  }>,
+): readonly number[] {
+  const { frameCoverage, loopFrames } = options;
+  if (frameCoverage === "sampled") {
+    return DEFAULT_TEXT_FIT_FRAMES;
+  }
+  return Array.from({ length: loopFrames }, (_, frame) => {
+    return frame;
+  });
+}
+
 type Options = {
   request: StockRequest;
   outerSource?: VideoThemeSource;
   onSlot?: (slot: TextSlot) => void;
   theme?: Parameters<typeof VideoThemeSnapshots.toSource>[0]["snapshot"];
   frames?: readonly number[];
+  /** Defaults to sampled. An explicit frames list wins. */
+  frameCoverage?: TextFitFrameCoverage;
   revision?: string | number;
   /** Receives the collector so a caller can read per-frame diagnostics. */
   onCollector?: (collector: TextFitCollector) => void;
@@ -150,7 +175,7 @@ function _getRenderSource({
 }
 
 /**
- * Measures a stock graphic by rendering its sampled frames to static markup.
+ * Measures a stock graphic by rendering its selected frames to static markup.
  * A drawing exception adds an invalid-input issue if collection found no
  * fit issues.
  */
@@ -184,7 +209,12 @@ export function getRenderedTextFitReport(
   const failures = _renderFrames({
     request,
     input: parsed.data,
-    frames: options.frames ?? DEFAULT_TEXT_FIT_FRAMES,
+    frames:
+      options.frames ??
+      getTextFitFramesFromCoverage({
+        frameCoverage: options.frameCoverage ?? "sampled",
+        loopFrames: contract.loopFrames,
+      }),
     source: _getRenderSource(options),
     collector,
   });

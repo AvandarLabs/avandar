@@ -15,6 +15,7 @@ import type {
   TextSlotIssue,
   TextSlot,
 } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitFrameCoverage } from "../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import type {
   ResolvedVideoTheme,
   VideoThemeSource,
@@ -31,6 +32,7 @@ export type StockFitEvaluation = {
 };
 
 type EvaluateStockRequestOptions = {
+  frameCoverage?: TextFitFrameCoverage;
   outerSource: VideoThemeSource;
   request: StockRequest;
   item: string;
@@ -46,6 +48,7 @@ type IssueContext = {
 };
 
 type ParsedStockSlotsOptions = IssueContext & {
+  frameCoverage?: TextFitFrameCoverage;
   contract: StockContract<StockInputByPreset[StockPresetId]>;
   outerSource: VideoThemeSource;
   theme: ResolvedVideoTheme;
@@ -155,6 +158,7 @@ function _evaluateParsedStockSlots(
     scopePath,
     fieldPrefix,
     normalizedRequest,
+    frameCoverage,
   } = options;
   const { report, slots } = getStockFitFromParsedRequest({
     contract,
@@ -162,6 +166,7 @@ function _evaluateParsedStockSlots(
     outerSource,
     theme,
     revision,
+    frameCoverage,
   });
   const layouts = Object.fromEntries(
     Object.entries(report.layouts).map(([slotId, layout]) => {
@@ -217,5 +222,6 @@ export function evaluateStockRequestTextFit(
     scopePath,
     fieldPrefix,
     normalizedRequest,
+    frameCoverage: options.frameCoverage,
   });
 }

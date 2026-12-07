@@ -22,6 +22,7 @@ import type {
 } from "./filmTextFit.types";
 
 type ShotEvaluationOptions = {
+  frameCoverage?: StoryboardTextFitOptions["frameCoverage"];
   plan: Storyboard;
   shot: Storyboard["shots"][number];
   shotIndex: number;
@@ -39,6 +40,7 @@ type ThemedPlanContextOptions = {
 };
 
 type EvaluatePlanShotsOptions = {
+  frameCoverage?: StoryboardTextFitOptions["frameCoverage"];
   plan: Storyboard;
   planSource: VideoThemeSource;
   sceneHeight: number;
@@ -79,6 +81,7 @@ function _evaluateShot(
     revision,
     scopePath: `${scopePath}:stock:${shot.props.preset}`,
     fieldPrefix: ["shots", shotIndex, "props", "input"],
+    frameCoverage: options.frameCoverage,
   });
   return mergeStockFitEvaluations([
     { layouts: {}, issues: stageIssues },
@@ -156,6 +159,7 @@ export function getStoryboardTextFitReport(
     plan: themedPlan,
     planSource,
     sceneHeight: captionEvaluation.sceneHeight,
+    frameCoverage: options.frameCoverage,
     item,
     revision,
   });
