@@ -15,23 +15,50 @@
   //     filePath, diffContentHash, hashVersion: 1, viewedAt }] }.
   //   - `difit-storage-v1/<repositoryId>/<comparison>`: per-comparison data
   //     whose `viewedFiles` list also marks files viewed.
-  // The hash is SHA-256 over the file's path, status, and hunks, from the same
-  // `/api/diff` query difit itself made.
+  // Each frame keeps the hashes sent alongside its own ordinary diff response.
   var INDEX_PREFIX = "difit-viewed-index-v1/";
   var CONTEXT_PREFIX = "difit-storage-v1/";
   var APPLIED_KEY = "dif-viewed-applied";
-  var lastDiffQuery = "ignoreWhitespace=true";
-  var applying = false;
+  var requestedDiff = 0;
+  var projection = null;
+  var applied = null;
 
   var nativeFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
-    var url = typeof input === "string" ? input : (input && input.url) || "";
-    try {
-      var parsed = new URL(url, window.location.href);
-      if (parsed.pathname === "/api/diff") lastDiffQuery = parsed.search.replace(/^\?/, "");
-    } catch (err) { /* not a URL we care about */ }
-    return nativeFetch(input, init);
+    var url = typeof input === "string" ? input : (input && (input.url || input.href)) || "";
+    var parsed;
+    try { parsed = new URL(url, window.location.href); }
+    catch (err) { return nativeFetch(input, init); }
+    if (parsed.origin !== window.location.origin || parsed.pathname !== "/api/diff") {
+      return nativeFetch(input, init);
+    }
+    var sequence = ++requestedDiff;
+    var headers = new Headers((init && init.headers) || (input && input.headers));
+    headers.set("X-Dif-Viewed-Frame", "1");
+    return nativeFetch(input, Object.assign({}, init, { headers: headers })).then(function (response) {
+      if (response.ok) observeDiffJson(response, sequence);
+      return response;
+    });
   };
+
+  function observeDiffJson(response, sequence) {
+    var json = response.json.bind(response);
+    response.json = function () {
+      return json().then(function (diff) {
+        // difit ignores a diff response superseded by a newer request.
+        if (sequence !== requestedDiff) return diff;
+        if (!diff.repositoryId || !Array.isArray(diff.difViewedProjection)) {
+          projection = null;
+          return diff;
+        }
+        var signature = JSON.stringify([diff.repositoryId, diff.difViewedProjection]);
+        if (!projection || projection.signature !== signature) {
+          projection = { repositoryId: diff.repositoryId, files: diff.difViewedProjection, signature: signature };
+        }
+        return diff;
+      });
+    };
+  }
 
   // Update the same-origin shell before its storage event fires. The shell's
   // storage event handler can then publish user toggles only.
@@ -52,52 +79,19 @@
     });
   }
 
-  // difit's per-file diff text, hashed with SHA-256 (hex).
-  function diffText(file) {
-    var chunks = (file.chunks || []).map(function (chunk) {
-      var lines = (chunk.lines || [])
-        .filter(function (line) { return line.type !== "hunk" && line.type !== "header"; })
-        .map(function (line) { return line.type + ":" + line.content; })
-        .join("\n");
-      return chunk.header + "\n" + lines;
-    }).join("\n\n");
-    return file.path + "\n" + file.status + "\n" + chunks;
-  }
-  function sha256(text) {
-    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (digestBuffer) {
-      return Array.from(new Uint8Array(digestBuffer))
-        .map(function (byteValue) { return byteValue.toString(16).padStart(2, "0"); })
-        .join("");
+  function markViewed(repositoryId, path, hash) {
+    var key = INDEX_PREFIX + repositoryId;
+    var index = readJson(key) || { version: 1, entries: [] };
+    if (!Array.isArray(index.entries)) index.entries = [];
+    var present = index.entries.some(function (entry) {
+      return entry.filePath === path && entry.diffContentHash === hash;
     });
-  }
-
-  // The full, unfiltered diff (no referrer, so the shell does not narrow it to
-  // this frame's group).
-  function fetchFullDiff() {
-    return nativeFetch("/api/diff?" + lastDiffQuery, { cache: "no-store", referrerPolicy: "no-referrer" })
-      .then(function (response) {
-        return response.ok ? response.json() : Promise.reject(new Error("diff " + response.status));
-      });
-  }
-
-  function markViewed(repositoryId, file, state) {
-    return sha256(diffText(file)).then(function (hash) {
-      if (alreadyApplied(state)) {
-        return false;
-      }
-      var key = INDEX_PREFIX + repositoryId;
-      var index = readJson(key) || { version: 1, entries: [] };
-      if (!Array.isArray(index.entries)) index.entries = [];
-      var present = index.entries.some(function (entry) {
-        return entry.filePath === file.path && entry.diffContentHash === hash;
-      });
-      if (present) return false;
-      index.entries.push({ filePath: file.path, diffContentHash: hash, hashVersion: 1, viewedAt: new Date().toISOString() });
-      index.lastModifiedAt = new Date().toISOString();
-      writeJson(key, index);
-      noteProjection(file.path, true);
-      return true;
-    });
+    if (present) return false;
+    index.entries.push({ filePath: path, diffContentHash: hash, hashVersion: 1, viewedAt: new Date().toISOString() });
+    index.lastModifiedAt = new Date().toISOString();
+    writeJson(key, index);
+    noteProjection(path, true);
+    return true;
   }
 
   function unmarkViewed(repositoryId, path) {
@@ -124,43 +118,49 @@
     return changed;
   }
 
-  function alreadyApplied(state) {
-    var applied = readJson(APPLIED_KEY);
-    return !!applied && applied.session === state.sessionId && (applied.revision > state.revision || (applied.revision === state.revision && applied.query === lastDiffQuery));
+  function isApplied(state, diff) {
+    if (!applied || applied.diff !== diff || applied.session !== state.sessionId) return false;
+    return applied.revision >= state.revision;
   }
 
-  function apply(state) {
-    if (applying || !state || (state.status !== "ok" && state.status !== "missing")) return;
-    if (alreadyApplied(state)) return;
-    var files = state.files || {};
-    var query = lastDiffQuery;
-    applying = true;
-    fetchFullDiff().then(function (diff) {
-      var repositoryId = diff.repositoryId;
-      if (!repositoryId || query !== lastDiffQuery || alreadyApplied(state)) {
-        return null;
+  // Serialize the storage changes and the watermark across same-origin tabs.
+  function apply(state, diff, startedSession) {
+    if (!state || (state.status !== "ok" && state.status !== "missing")) return;
+    var commit = function () {
+      if (diff !== projection || isApplied(state, diff)) return;
+      var latest = readJson(APPLIED_KEY);
+      if (latest && latest.session !== startedSession && latest.session !== state.sessionId) return;
+      if (latest && latest.session === state.sessionId && latest.revision > state.revision) return;
+      var files = state.files || {};
+      var changed = false;
+      diff.files.forEach(function (file) {
+        var path = file[0];
+        var entry = Object.hasOwn(files, path) ? files[path] : null;
+        var updated = entry && entry.state === "VIEWED"
+          ? markViewed(diff.repositoryId, path, file[1])
+          : unmarkViewed(diff.repositoryId, path);
+        changed = changed || updated;
+      });
+      applied = { diff: diff, session: state.sessionId, revision: state.revision };
+      if (!latest || latest.session !== state.sessionId || latest.revision !== state.revision) {
+        writeJson(APPLIED_KEY, { session: state.sessionId, revision: state.revision });
       }
-      var steps = (diff.files || []).map(function (file) {
-        var entry = Object.hasOwn(files, file.path) ? files[file.path] : null;
-        return entry && entry.state === "VIEWED"
-          ? markViewed(repositoryId, file, state)
-          : Promise.resolve(unmarkViewed(repositoryId, file.path));
-      });
-      return Promise.all(steps).then(function (results) {
-        if (alreadyApplied(state)) {
-          return;
-        }
-        writeJson(APPLIED_KEY, { session: state.sessionId, revision: state.revision, query: query });
-        if (results.some(Boolean)) window.difReloadWhenCommentsSafe();
-      });
-    }).catch(function () { /* retry on the next poll */ })
-      .then(function () { applying = false; });
+      if (changed) window.difReloadWhenCommentsSafe();
+    };
+    var locks = window.navigator && window.navigator.locks;
+    return locks ? locks.request(APPLIED_KEY, commit) : commit();
   }
 
   function poll() {
+    var diff = projection;
+    if (!diff) return;
+    // An in-flight response cannot claim the watermark after another
+    // wrapper has advanced it to a different session.
+    var latest = readJson(APPLIED_KEY);
+    var startedSession = latest && latest.session;
     nativeFetch("/__wrap/viewed.json", { cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
-      .then(apply)
+      .then(function (state) { return apply(state, diff, startedSession); })
       .catch(function () { /* the next poll retries */ });
   }
   poll();

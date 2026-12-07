@@ -301,3 +301,40 @@ fn publishing_an_old_comparison_does_not_resume_dispatch() {
     rig.sync.publish(&Placements::default(), old_revision, true);
     assert!(rig.live.read_dispatch_document(|_| ()).is_none());
 }
+
+#[test]
+fn restarting_before_the_first_post_seed_poll_cannot_resolve_the_review() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    assert_eq!(rig.difit.fetch().unwrap().version, 1);
+
+    rig.difit.restart();
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].state, ThreadState::Open);
+    assert_eq!(rig.difit.threads()[0]["id"], "thr-1");
+}
+
+#[test]
+fn fixing_only_a_rejected_reply_timestamp_retries_the_append() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    rig.difit.browser_save(|threads| {
+        threads[0]["messages"].as_array_mut().unwrap().push(json!({
+            "id": "new-reply",
+            "author": "User",
+            "body": "reply",
+            "createdAt": "broken timestamp",
+            "updatedAt": "2026-12-07T04:00:00Z"
+        }));
+    });
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].messages.len(), 2);
+    rig.difit.browser_save(|threads| {
+        threads[0]["messages"][2]["createdAt"] = json!("2026-12-07T04:00:00Z");
+    });
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].messages[2].id, "new-reply");
+}

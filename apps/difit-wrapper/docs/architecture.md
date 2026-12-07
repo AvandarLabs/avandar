@@ -108,8 +108,10 @@ comparison (see [integrations.md](integrations.md)).
 
 The browser shell runs a listener and serves requests on its own threads.
 `groups_json.rs` derives live guide badges, `threads_meta.rs` serves thread
-labels, `viewed_routes.rs` reads and updates the viewed document, and
-`walkthrough.rs` serves the available walkthrough artifact. The browser's
+labels, and `viewed_routes.rs` reads and updates the viewed document. For
+frame diff requests, `viewed_projection.rs` attaches full-diff Viewed hashes
+before the proxy filters files. `walkthrough.rs` serves the available walkthrough
+artifact. The browser's
 `comment-save.js` manages optimistic save confirmation. The embedded
 `destinations.js` and `destinations-runtime.js` fragments share a closure for
 the destination picker, HTTP hooks, and PR comment badges.

@@ -230,10 +230,18 @@ impl GithubSync {
                 .any(|edit| matches!(edit, DifitEdit::Remove { .. }))
         {
             self.registry
-                .journal_pull_removal(|registry| {
-                    super::pull_recovery::capture_removal_content(registry, fresh, &plan.removed);
-                    reserve(registry);
-                })
+                .write_private_state(
+                    |registry, _| {
+                        super::pull_recovery::capture_removal_content(
+                            registry,
+                            fresh,
+                            &plan.removed,
+                        );
+                        reserve(registry);
+                        Ok(())
+                    },
+                    |_| {},
+                )
                 .context("saving the private GitHub removal recovery record")?;
         } else {
             self.registry.update(reserve);

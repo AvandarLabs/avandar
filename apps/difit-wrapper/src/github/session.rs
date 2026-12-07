@@ -163,6 +163,7 @@ pub struct Session {
     pub tombstones: HashSet<String>,
     /// Changes when a pull is about to write to difit.
     pub(super) pull_write_revision: u64,
+    pub(super) draft_save_revision: u64,
     pub connection: Connection,
 }
 
@@ -189,6 +190,7 @@ impl Session {
             viewed: ViewedSync::default(),
             tombstones: HashSet::new(),
             pull_write_revision: 0,
+            draft_save_revision: 0,
             connection: Connection::default(),
         }
     }

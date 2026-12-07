@@ -93,8 +93,8 @@ content. `content.threads` contains PR-only threads in difit's server shape.
 }
 ```
 
-- `pending`: marked for the PR in dif, not on GitHub yet. The web shell adds it
-  when the browser saves a PR comment, before difit holds it.
+- `pending`: marked for the PR in dif, not on GitHub yet. The shell saves the
+  ID and private draft body before forwarding the browser request to difit.
 - `draft`: in the reviewer's pending GitHub review, visible only to them.
 - `published`: on the PR. Submitting the review turns every draft published.
 - `failed`: GitHub rejected it; editing the comment retries. A call that could

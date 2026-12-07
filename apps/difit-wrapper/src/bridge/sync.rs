@@ -141,6 +141,7 @@ impl BridgeSync {
         let confirmed = self.seed_acknowledgment(snapshot, &projection, content);
         self.seeded = confirmed.is_some();
         if let Some(confirmed) = confirmed {
+            self.last_version = Some(confirmed.snapshot.version);
             self.base.clear();
             self.selection_revision = snapshot.selection_revision;
             self.note_seed_restored(confirmed, &projection, content);
@@ -370,12 +371,19 @@ fn rejection_key(change: &CanonicalChange) -> (String, String) {
             thread.id.clone(),
             serde_json::to_string(thread).unwrap_or_default(),
         ),
-        CanonicalChange::AppendMessage { message, .. } => {
-            (message.id.clone(), message.body.clone())
-        }
+        CanonicalChange::AppendMessage { message, .. } => (
+            message.id.clone(),
+            serde_json::to_string(message).unwrap_or_default(),
+        ),
         CanonicalChange::SetBody {
-            message_id, body, ..
-        } => (message_id.clone(), body.clone()),
+            message_id,
+            body,
+            updated_at,
+            ..
+        } => (
+            message_id.clone(),
+            serde_json::to_string(&(body, updated_at)).unwrap_or_default(),
+        ),
         CanonicalChange::Resolve { thread_id } => (thread_id.clone(), "resolve".to_owned()),
         CanonicalChange::RemoveMessage { message_id } => (message_id.clone(), "remove".to_owned()),
     }

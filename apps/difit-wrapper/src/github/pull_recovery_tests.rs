@@ -38,3 +38,32 @@ fn pr_threads(body: &str, updated_at: &str) -> Vec<Value> {
         ]}),
     ]
 }
+
+#[test]
+fn journaling_a_remote_sibling_keeps_a_pending_reply_absent_from_the_snapshot() {
+    let mut registry = Registry::default();
+    for id in ["root", "remote-sibling", "pending-reply"] {
+        registry
+            .comments
+            .insert(id.into(), SyncedComment::pending());
+    }
+    for id in ["root", "remote-sibling"] {
+        registry.comments.get_mut(id).unwrap().status =
+            super::super::registry::SyncStatus::Published;
+    }
+    let fresh = json!({"id": "root", "messages": [
+        {"id": "root", "body": "published root"},
+        {"id": "remote-sibling", "body": "deleted on GitHub"}
+    ]});
+    let mut stored = fresh.clone();
+    stored["messages"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "pending-reply", "body": "saved before forwarding"}));
+    registry.content.threads.push(stored);
+    capture_removal_content(&mut registry, &[fresh], &["remote-sibling".into()]);
+    assert_eq!(
+        registry.content.threads[0]["messages"][2]["body"],
+        "saved before forwarding"
+    );
+}

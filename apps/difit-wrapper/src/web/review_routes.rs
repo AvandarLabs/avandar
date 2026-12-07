@@ -17,6 +17,8 @@ use std::collections::HashSet;
 use serde_json::Value;
 use tiny_http::Request;
 
+use crate::github::content::StaleDraft;
+
 use super::proxy;
 use super::router::Route;
 use super::server::{
@@ -123,14 +125,28 @@ fn mark_pr_save(
     let ids = requested_pr_ids(request, body).ok_or(400_u16)?;
     let current = comment_preflight(ctx, query).ok_or(502_u16)?;
     let new_ids = new_message_ids(&current, body).ok_or(502_u16)?;
-    let (new, held): (Vec<_>, Vec<_>) = ids.into_iter().partition(|id| new_ids.contains(id));
-    if held.iter().any(|id| !ctx.github.is_pr_comment(id)) {
+    let (new, held): (Vec<_>, Vec<_>) = ids.iter().partition(|id| new_ids.contains(id));
+    if held.into_iter().any(|id| !ctx.github.is_pr_comment(id)) {
         return Err(409);
     }
     if new.is_empty() {
         return acknowledge_current_pr_snapshot(&current).map(Some);
     }
-    ctx.github.mark_pending(&new);
+    let posted: Value = serde_json::from_slice(body).map_err(|_| 400_u16)?;
+    let held: Value = serde_json::from_slice(&current).map_err(|_| 502_u16)?;
+    let posted_threads = posted["threads"].as_array().ok_or(400_u16)?;
+    let held_threads = held["threads"].as_array().ok_or(502_u16)?;
+    ctx.github
+        .save_pending_drafts(&ids, posted_threads, held_threads)
+        .map_err(|error| {
+            if error.is::<StaleDraft>() {
+                return 409;
+            }
+            ctx.live.log(format!(
+                "[dif] Could not save the private PR draft: {error}"
+            ));
+            503_u16
+        })?;
     Ok(None)
 }
 
@@ -176,9 +192,18 @@ fn new_message_ids(current: &[u8], posted: &[u8]) -> Option<Vec<String>> {
 
 fn thread_message_ids(payload: &Value) -> Option<Vec<&str>> {
     let mut ids = Vec::new();
+    let mut message_ids = HashSet::new();
+    let mut thread_ids = HashSet::new();
     for thread in payload.get("threads")?.as_array()? {
+        let parent = crate::bridge::difit_shape::thread_id(thread).filter(|id| !id.is_empty())?;
+        if !thread_ids.insert(parent) {
+            return None;
+        }
         for message in thread.get("messages")?.as_array()? {
             let id = message.get("id")?.as_str().filter(|id| !id.is_empty())?;
+            if !message_ids.insert(id) {
+                return None;
+            }
             ids.push(id);
         }
     }

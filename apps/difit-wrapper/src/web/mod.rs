@@ -28,6 +28,7 @@ pub mod router;
 pub mod server;
 pub mod shell_routes;
 pub mod threads_meta;
+mod viewed_projection;
 pub mod viewed_routes;
 pub mod walkthrough;
 

@@ -16,7 +16,7 @@ use crate::github::content::{PrContent, private_message_ids};
 use crate::protocol::threads::ThreadsDoc;
 
 pub(super) struct SeedAcknowledgment {
-    snapshot: DifitSnapshot,
+    pub(super) snapshot: DifitSnapshot,
     prior_threads: Vec<serde_json::Value>,
 }
 

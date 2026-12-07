@@ -85,7 +85,11 @@ before difit's save. Browser cache entries retain file-view metadata. On
 reload, comments are seeded from the server instead of browser storage.
 Opening the wrapper also clears old cached comments for inactive comparisons.
 An automatic viewed-state reload waits for open drafts and unconfirmed saves.
-A tagged save stays pending until difit acknowledges its PR message IDs.
+The shell saves new tagged PR drafts in the private record before forwarding
+the save to difit. A storage failure rejects the request and appears in the
+viewer log. A retry that disagrees with a saved private draft returns a
+conflict and leaves the stored draft intact. A tagged save stays pending until
+difit acknowledges its PR message IDs.
 When the original version is unavailable, confirmation checks each thread's
 file and line position as well as its message bodies. Later browser saves wait
 behind the tagged retry. The wrapper disables difit's comment unload beacon so it cannot

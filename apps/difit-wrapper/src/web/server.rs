@@ -232,6 +232,10 @@ fn serve_api_diff(
     filter: &DiffFilter,
     commented_only: bool,
 ) -> std::io::Result<()> {
+    let include_viewed_projection = request
+        .headers()
+        .iter()
+        .any(|header| header.field.equiv("X-Dif-Viewed-Frame") && header.value.as_str() == "1");
     let Ok(upstream) = load_selected_diff(ctx, query) else {
         return send_status(request, 502);
     };
@@ -240,6 +244,11 @@ fn serve_api_diff(
         content_type,
         body,
     } = upstream;
+    let body = if include_viewed_projection && (200..300).contains(&status) {
+        super::viewed_projection::include_file_hashes(body)
+    } else {
+        body
+    };
     let body = match filter {
         DiffFilter::None => body,
         DiffFilter::Group(n) => {

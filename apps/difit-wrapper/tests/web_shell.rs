@@ -127,13 +127,22 @@ fn delivery_mode_round_trips_and_send_all_reaches_the_tui() {
 /// A stand-in difit that holds one comment and accepts saves, recording the
 /// body of each `POST /api/comments` it receives.
 fn fake_difit(port: u16) -> std::sync::mpsc::Receiver<String> {
+    fake_difit_with_comments(
+        port,
+        r#"{"version":1,"threads":[{"id":"t1","messages":[{"id":"m1","body":"held"}]}]}"#,
+    )
+}
+
+fn fake_difit_with_comments(
+    port: u16,
+    comments: &'static str,
+) -> std::sync::mpsc::Receiver<String> {
     let server = tiny_http::Server::http(("127.0.0.1", port)).unwrap();
     let (saved, received) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         for mut request in server.incoming_requests() {
             let body = if request.url().starts_with("/api/comments-json") {
-                r#"{"version":1,"threads":[{"id":"t1","messages":[{"id":"m1","body":"held"}]}]}"#
-                    .to_owned()
+                comments.to_owned()
             } else {
                 let mut posted = String::new();
                 request.as_reader().read_to_string(&mut posted).unwrap();
@@ -366,3 +375,6 @@ fn a_retried_pr_save_acknowledges_held_private_ids_without_reposting_a_stale_sna
     );
     assert!(saves.try_recv().is_err());
 }
+
+#[path = "support/pr_drafts.rs"]
+mod pr_drafts;

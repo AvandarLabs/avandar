@@ -12,7 +12,10 @@ comparison and answer local threads.
 The proxy injects the wrapper script into difit's document and filters
 `/api/diff` by file path. Canonical viewed state is projected into difit's
 browser storage through its per-file diff hash. Full and filtered views
-share the same comparison identity.
+share the same comparison identity. Viewed projection refreshes when either
+the canonical Viewed revision or the served diff for that query changes.
+Each frame gets hashes for the full diff in its own response before the proxy
+filters the files. Viewed polls use those hashes and do not request another diff.
 
 Buffered difit requests have a 30-second deadline. A diff restart stops the
 old difit process before waiting for in-flight requests to release the

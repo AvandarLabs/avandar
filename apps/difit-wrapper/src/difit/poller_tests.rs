@@ -13,6 +13,10 @@ use crate::git_watcher::SignatureSource;
 use crate::github::registry::SharedRegistry;
 use crate::protocol::lock::LockOptions;
 
+fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot> {
+    tick_at_draft_revision(parts, raw, revision, parts.registry.draft_save_revision())
+}
+
 struct CountingPass(Arc<AtomicUsize>);
 
 impl GithubPass for CountingPass {
@@ -173,12 +177,22 @@ fn a_restored_projection_keeps_a_newer_private_reply_it_omitted() {
         ]
     }))
     .unwrap();
-    refresh_pr_content(&parts, &current, &HashSet::new());
+    refresh_pr_content(
+        &parts,
+        &current,
+        &HashSet::new(),
+        parts.registry.draft_save_revision(),
+    );
     let stale: DifitSnapshot = serde_json::from_value(json!({
         "version": 3, "threads": [{"id": "local", "messages": [{"id": "root", "body": "local"}]}]
     }))
     .unwrap();
-    refresh_pr_content(&parts, &stale, &["local".to_owned()].into());
+    refresh_pr_content(
+        &parts,
+        &stale,
+        &["local".to_owned()].into(),
+        parts.registry.draft_save_revision(),
+    );
     assert_eq!(
         registry.snapshot().content.local_replies[0].message["id"],
         "fresh-pr"
@@ -196,7 +210,12 @@ fn a_fresh_private_edit_on_a_stale_projection_survives_withdrawal() {
         {"id": "pr-reply", "body": "before", "updatedAt": "2026-12-07T00:00:00Z"}
     ]}]});
     let difit = serde_json::from_value(original.clone()).unwrap();
-    refresh_pr_content(&parts, &difit, &HashSet::new());
+    refresh_pr_content(
+        &parts,
+        &difit,
+        &HashSet::new(),
+        parts.registry.draft_save_revision(),
+    );
     let mut edit = original;
     edit["threads"][0]["messages"][1]["body"] = json!("fresh private edit");
     edit["threads"][0]["messages"][1]["updatedAt"] = json!("2026-12-07T00:00:00.123Z");
@@ -207,7 +226,12 @@ fn a_fresh_private_edit_on_a_stale_projection_survives_withdrawal() {
         observed.threads[0]["messages"][1]["body"],
         "fresh private edit"
     );
-    refresh_pr_content(&parts, &difit, &withdrawn);
+    refresh_pr_content(
+        &parts,
+        &difit,
+        &withdrawn,
+        parts.registry.draft_save_revision(),
+    );
     assert_eq!(
         registry.snapshot().content.local_replies[0].message["body"],
         "fresh private edit"

@@ -25,6 +25,17 @@ impl Registry {
             .count()
     }
 
+    pub(super) fn mark_pr_ids_pending(&mut self, ids: &[String]) {
+        for id in ids
+            .iter()
+            .filter(|id| !self.pull_reservations.contains_key(*id))
+        {
+            self.comments
+                .entry(id.clone())
+                .or_insert_with(SyncedComment::pending);
+        }
+    }
+
     pub(super) fn reserve_pull(&mut self, plan: &PullPlan, observed: &Snapshot) {
         let messages: HashMap<&str, &ServerMessage> = observed
             .threads
@@ -130,17 +141,28 @@ impl SharedRegistry {
 
     /// Mark `ids` as bound for the PR. Already-tracked ids are left alone.
     pub fn mark_pending(&self, ids: &[String]) {
-        self.update(|registry| {
-            for id in ids
-                .iter()
-                .filter(|id| !registry.pull_reservations.contains_key(*id))
-            {
-                registry
-                    .comments
-                    .entry(id.clone())
-                    .or_insert_with(SyncedComment::pending);
-            }
-        });
+        self.update(|registry| registry.mark_pr_ids_pending(ids));
+    }
+
+    /// Every message id that must never reach the LLM pane: PR comments in any
+    /// state, plus comments removed because GitHub deleted or resolved them.
+    #[must_use]
+    pub fn github_ids(&self) -> HashSet<String> {
+        self.read(|state| {
+            state
+                .registry
+                .comments
+                .keys()
+                .chain(state.registry.pull_reservations.keys())
+                .chain(state.session.tombstones.iter())
+                .cloned()
+                .collect()
+        })
+    }
+
+    /// Counts private draft saves committed by the browser.
+    pub(crate) fn draft_save_revision(&self) -> u64 {
+        self.read(|state| state.session.draft_save_revision)
     }
 
     /// The PR thread groups still awaiting difit's removal acknowledgment.

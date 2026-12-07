@@ -274,3 +274,58 @@ fn assert_remote_retry_wins(
     );
     assert!(!github.calls().iter().any(|call| call.starts_with("update")));
 }
+
+#[test]
+fn a_pre_save_poll_cannot_erase_an_acknowledged_private_draft() {
+    let dir = tempfile::tempdir().unwrap();
+    let record = dir.path().join("github.json");
+    let registry = SharedRegistry::load(record.clone());
+    let mut parts = parts(&Arc::new(AtomicUsize::new(0)), registry.clone());
+    let before = json!({"version": 2, "threads": []});
+    tick(&mut parts, &before, 0);
+    let draft_revision = registry.draft_save_revision();
+    let draft = json!({"id": "draft", "filePath": "a.rs", "position": {"side":"new","line":1},
+        "messages": [{"id": "draft", "body": "wait for GitHub"}]});
+    registry
+        .save_pending_drafts(&["draft".into()], &[draft], &[])
+        .unwrap();
+
+    tick_at_draft_revision(&mut parts, &before, 0, draft_revision);
+    let first = SharedRegistry::load(record.clone()).snapshot();
+    assert_eq!(
+        first.content.threads[0]["messages"][0]["body"],
+        "wait for GitHub"
+    );
+
+    tick(&mut parts, &json!({"version": 3, "threads": []}), 0);
+    let persisted = SharedRegistry::load(record).snapshot();
+    assert_eq!(
+        persisted.content.threads[0]["messages"][0]["body"],
+        "wait for GitHub"
+    );
+}
+
+#[test]
+fn a_new_private_reply_survives_when_its_published_thread_is_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let record = dir.path().join("github.json");
+    let registry = SharedRegistry::load(record.clone());
+    registry.update(|stored| {
+        stored.comments.insert(
+            "gh:C9".into(),
+            synced_comment_on_github(SyncStatus::Published, "C9", true, "root"),
+        );
+    });
+    let mut parts = parts(&Arc::new(AtomicUsize::new(0)), registry.clone());
+    tick(&mut parts, &json!({"version": 1, "threads": []}), 0);
+    let posted = pr_thread("private draft reply", "2026-12-07T12:00:00Z");
+    registry
+        .save_pending_drafts(&["private".into()], &[posted], &[])
+        .unwrap();
+    tick(&mut parts, &json!({"version": 2, "threads": []}), 0);
+
+    let persisted = SharedRegistry::load(record).snapshot();
+    let replies = persisted.content.threads[0]["messages"].as_array().unwrap();
+    assert_eq!(replies[0]["id"], "gh:C9");
+    assert_eq!(replies[1]["body"], "private draft reply");
+}

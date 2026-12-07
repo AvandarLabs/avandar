@@ -5,11 +5,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{Value, json};
 
-use super::content::{PrContent, content_from_snapshot, prefers_stored_message};
+use super::content::{
+    PrContent, content_from_snapshot, merge_private_reply, prefers_stored_message,
+};
 use super::graphql::{RemoteComment, RemoteState};
 use super::plan::message_ids;
 use super::pull::{PullPlan, record_projected_body};
-use super::registry::Registry;
+use super::registry::{Registry, SyncStatus};
 use crate::bridge::difit_shape::{message_id, messages, root_message_id, thread_id};
 use crate::difit::editor::DifitEdit;
 use crate::difit::imports::{ServerMessage, Snapshot};
@@ -266,12 +268,19 @@ pub(super) fn capture_removal_content(
     let fresh = content_from_snapshot(threads, |id| registry.holds_pr_id(id));
     let removed: HashSet<&str> = removed.iter().map(String::as_str).collect();
     let affected = |message: &Value| message_id(message).is_some_and(|id| removed.contains(id));
+    let staged = |message: &Value| {
+        message_id(message)
+            .and_then(|id| registry.comments.get(id))
+            .is_some_and(|entry| matches!(entry.status, SyncStatus::Pending | SyncStatus::Failed))
+    };
     for thread in fresh
         .threads
         .into_iter()
         .filter(|thread| messages(thread).iter().any(affected))
     {
-        journal_pr_thread(&mut registry.content, thread, affected);
+        journal_pr_thread(&mut registry.content, thread, |message| {
+            affected(message) || staged(message)
+        });
     }
     for reply in fresh
         .local_replies
@@ -293,7 +302,7 @@ pub(super) fn capture_removal_content(
     }
 }
 
-fn journal_pr_thread(content: &mut PrContent, mut fresh: Value, affected: impl Fn(&Value) -> bool) {
+fn journal_pr_thread(content: &mut PrContent, mut fresh: Value, preserve: impl Fn(&Value) -> bool) {
     let Some(stored) = content
         .threads
         .iter_mut()
@@ -303,17 +312,8 @@ fn journal_pr_thread(content: &mut PrContent, mut fresh: Value, affected: impl F
         return;
     };
     if let Some(fresh_messages) = fresh["messages"].as_array_mut() {
-        for cached in messages(stored).iter().filter(|message| affected(message)) {
-            let current = fresh_messages
-                .iter_mut()
-                .find(|message| message_id(message) == message_id(cached));
-            if let Some(current) = current {
-                if prefers_stored_message(current, cached) {
-                    *current = cached.clone();
-                }
-            } else {
-                fresh_messages.push(cached.clone());
-            }
+        for cached in messages(stored).iter().filter(|message| preserve(message)) {
+            merge_private_reply(fresh_messages, cached, true);
         }
     }
     *stored = fresh;

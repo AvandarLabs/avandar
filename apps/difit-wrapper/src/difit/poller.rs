@@ -17,8 +17,10 @@ use serde_json::Value;
 use super::imports::Snapshot;
 use crate::bridge::difit_shape::{DifitSnapshot, message_id, messages, root_message_id, thread_id};
 use crate::bridge::sync::BridgeSync;
-use crate::github::content::{PrContent, content_from_snapshot, prefers_stored_message};
-use crate::github::registry::{Registry, SharedRegistry};
+use crate::github::content::{
+    PrContent, content_from_snapshot, merge_private_reply, prefers_stored_message,
+};
+use crate::github::registry::{Registry, SharedRegistry, SyncStatus};
 use crate::github::sync::GithubSync;
 
 /// The GitHub sync pass, behind a trait so the seed-tick rule is testable.
@@ -113,8 +115,10 @@ fn run(
 ) {
     let url = format!("http://localhost:{port}/api/comments-json");
     while !stop.load(Ordering::Relaxed) {
-        if let Some(snapshot) = fetch_for_selection(&url, &parts.bridge)
-            .and_then(|(raw, revision)| tick(parts, &raw, revision))
+        if let Some(snapshot) =
+            fetch_for_selection(&url, parts).and_then(|(raw, revision, draft_revision)| {
+                tick_at_draft_revision(parts, &raw, revision, draft_revision)
+            })
             && let Ok(mut slot) = latest.lock()
         {
             *slot = Some(snapshot);
@@ -123,15 +127,21 @@ fn run(
     }
 }
 
-fn fetch_for_selection(url: &str, bridge: &BridgeSync) -> Option<(Value, u64)> {
-    let live = bridge.live();
+fn fetch_for_selection(url: &str, parts: &PollerParts) -> Option<(Value, u64, u64)> {
+    let live = parts.bridge.live();
     let _comment_save = live.lock_comment_save();
     let revision = live.read(|live| live.selection_revision);
-    Some((fetch(url, live.comment_query()?)?, revision))
+    let raw = fetch(url, live.comment_query()?)?;
+    Some((raw, revision, parts.registry.draft_save_revision()))
 }
 
 /// One tick against difit's raw `/api/comments-json` answer.
-fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot> {
+fn tick_at_draft_revision(
+    parts: &mut PollerParts,
+    raw: &Value,
+    revision: u64,
+    draft_revision: u64,
+) -> Option<Snapshot> {
     if !parts.bridge.selection_matches(revision) {
         return None;
     }
@@ -141,14 +151,7 @@ fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot>
     snapshot.selection_revision = revision;
     parts.bridge.live().pause_dispatch();
     if parts.bridge.needs_seed(&difit) {
-        if let Some(github) = parts.github.as_mut() {
-            github.reset_snapshot();
-        }
-        let stored = parts.registry.snapshot();
-        let pending_removals = parts.registry.pending_pull_removals();
-        parts
-            .bridge
-            .seed(&difit, &pr_seed_content(&stored, &pending_removals));
+        seed_review(parts, &difit);
         return Some(snapshot);
     }
     let withdrawn = parts.bridge.protected_projections(&difit);
@@ -162,7 +165,7 @@ fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot>
     } else if parts.registry.pull_write_revision() != pull_write_revision {
         return None;
     }
-    refresh_pr_content(parts, &difit, &withdrawn);
+    refresh_pr_content(parts, &difit, &withdrawn, draft_revision);
     let hidden = parts.registry.github_ids();
     let stored = parts.registry.snapshot();
     let content = pr_seed_content(&stored, &parts.registry.pending_pull_removals());
@@ -170,6 +173,17 @@ fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot>
         .bridge
         .tick(&difit, &|id: &str| hidden.contains(id), &content);
     Some(snapshot)
+}
+
+fn seed_review(parts: &mut PollerParts, difit: &DifitSnapshot) {
+    if let Some(github) = parts.github.as_mut() {
+        github.reset_snapshot();
+    }
+    let stored = parts.registry.snapshot();
+    let pending_removals = parts.registry.pending_pull_removals();
+    parts
+        .bridge
+        .seed(difit, &pr_seed_content(&stored, &pending_removals));
 }
 
 fn synchronize_pr(
@@ -231,26 +245,18 @@ fn protected_pr_snapshot(
     reconciled
 }
 
-fn merge_private_reply(messages: &mut Vec<Value>, stored: &Value, include_missing: bool) {
-    if let Some(current) = messages
-        .iter_mut()
-        .find(|message| message_id(message) == message_id(stored))
-    {
-        if prefers_stored_message(current, stored) {
-            *current = stored.clone();
-        }
-    } else if include_missing {
-        messages.push(stored.clone());
-    }
-}
-
 fn pr_seed_content(stored: &Registry, excluded: &HashSet<String>) -> PrContent {
     let mut content = stored.content.clone();
     retain_active_pr_comments(&mut content, stored, excluded);
     content
 }
 
-fn refresh_pr_content(parts: &PollerParts, difit: &DifitSnapshot, withdrawn: &HashSet<String>) {
+fn refresh_pr_content(
+    parts: &PollerParts,
+    difit: &DifitSnapshot,
+    withdrawn: &HashSet<String>,
+    draft_revision: u64,
+) {
     let stored = parts.registry.snapshot();
     let restored;
     let threads = if withdrawn.is_empty() {
@@ -261,17 +267,29 @@ fn refresh_pr_content(parts: &PollerParts, difit: &DifitSnapshot, withdrawn: &Ha
     };
     let mut content = content_from_snapshot(threads, |id| stored.holds_pr_id(id));
     let held = thread_ids(difit);
-    let awaiting_removal = parts.registry.pending_pull_removals();
-    preserve_uncertain_pr_threads(&mut content, &stored.content, &awaiting_removal);
-    preserve_cached_local_replies(&mut content, &stored.content, &held, &awaiting_removal);
+    let mut protected = parts.registry.pending_pull_removals();
+    // A newly journaled draft can be absent from a different comparison.
+    protected.extend(
+        stored
+            .comments
+            .iter()
+            .filter(|(_, comment)| {
+                comment.status == SyncStatus::Pending && comment.removal.is_none()
+            })
+            .map(|(id, _)| id.clone()),
+    );
+    preserve_protected_pr_threads(&mut content, &stored.content, &protected);
+    preserve_cached_local_replies(&mut content, &stored.content, &held, &protected);
     retain_active_pr_comments(&mut content, &stored, &HashSet::new());
-    parts.registry.set_content(content);
+    parts
+        .registry
+        .set_content_if_current(content, draft_revision);
 }
 
-fn preserve_uncertain_pr_threads(
+fn preserve_protected_pr_threads(
     content: &mut PrContent,
     stored: &PrContent,
-    awaiting_removal: &HashSet<String>,
+    protected: &HashSet<String>,
 ) {
     for cached in &stored.threads {
         if let Some(current) = content
@@ -280,13 +298,17 @@ fn preserve_uncertain_pr_threads(
             .find(|thread| thread_id(thread) == thread_id(cached))
         {
             if let Some(current_messages) = current["messages"].as_array_mut() {
-                for message in messages(cached).iter().filter(|message| {
-                    message_id(message).is_some_and(|id| awaiting_removal.contains(id))
-                }) {
+                for message in messages(cached)
+                    .iter()
+                    .filter(|message| message_id(message).is_some_and(|id| protected.contains(id)))
+                {
                     merge_private_reply(current_messages, message, true);
                 }
             }
-        } else if root_message_id(cached).is_some_and(|id| awaiting_removal.contains(id)) {
+        } else if messages(cached)
+            .iter()
+            .any(|message| message_id(message).is_some_and(|id| protected.contains(id)))
+        {
             content.threads.push(cached.clone());
         }
     }
@@ -296,11 +318,11 @@ fn preserve_cached_local_replies(
     content: &mut PrContent,
     stored: &PrContent,
     held_threads: &HashSet<&str>,
-    awaiting_removal: &HashSet<String>,
+    protected: &HashSet<String>,
 ) {
     for cached in &stored.local_replies {
         let id = message_id(&cached.message);
-        let uncertain = id.is_some_and(|id| awaiting_removal.contains(id));
+        let uncertain = id.is_some_and(|id| protected.contains(id));
         let live = content
             .local_replies
             .iter_mut()

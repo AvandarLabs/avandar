@@ -23,6 +23,10 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_with_difit(support::free_port())
+}
+
+fn rig_with_difit(difit_port: u16) -> Rig {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
     std::fs::create_dir_all(repo.join("src")).unwrap();
@@ -32,8 +36,9 @@ fn rig() -> Rig {
     let viewed = review.viewed_json();
     let registry = SharedRegistry::in_memory();
     let shell_port = support::free_port();
-    let config = support::shell_config(support::free_port(), shell_port, review, repo);
-    let shell = WebShell::start(config, support::channels(registry.clone())).unwrap();
+    let config = support::shell_config(difit_port, shell_port, review, repo);
+    let channels = support::channels(registry.clone());
+    let shell = WebShell::start(config, channels).unwrap();
     Rig {
         _tmp: tmp,
         base: format!("http://127.0.0.1:{shell_port}"),
@@ -177,4 +182,42 @@ fn a_toggle_after_relaunch_respects_the_last_definitive_no_pr_lookup() {
         200
     );
     assert!(rig.registry.snapshot().queued_viewed.is_empty());
+}
+
+#[test]
+fn a_filtered_frame_receives_viewed_hashes_for_the_full_diff() {
+    let upstream = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let rig = rig_with_difit(upstream.server_addr().to_ip().unwrap().port());
+    let worker = std::thread::spawn(move || {
+        let request = upstream
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap()
+            .unwrap();
+        let diff = json!({"baseCommitish": "main", "targetCommitish": ".", "repositoryId": "repo",
+        "files": [{"path": "a.rs", "status": "modified", "chunks": [{
+            "header": "@@ -1 +1 @@",
+            "lines": [{"type": "hunk", "content": "ignored"},
+                      {"type": "delete", "content": "before"},
+                      {"type": "add", "content": "after"}]
+        }]}]});
+        request
+            .respond(tiny_http::Response::from_string(diff.to_string()))
+            .unwrap();
+    });
+    let diff: Value = agent()
+        .get(&format!("{}/api/diff", rig.base))
+        .header("X-Dif-Viewed-Frame", "1")
+        .header("Referer", format!("{}/__wrap/difit?group=1", rig.base))
+        .call()
+        .unwrap()
+        .into_body()
+        .read_json()
+        .unwrap();
+    let hash = sha256_hash(b"a.rs\nmodified\n@@ -1 +1 @@\ndelete:before\nadd:after");
+    assert_eq!(diff["files"], json!([]));
+    assert_eq!(
+        diff["difViewedProjection"],
+        json!([["a.rs", hash.trim_start_matches("sha256:")]])
+    );
+    worker.join().unwrap();
 }

@@ -4,7 +4,7 @@
 //! The shell and poller share the registry and live GitHub state. The shell
 //! marks PR destinations before saving comments. Every saved mutation is atomic.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -242,8 +242,14 @@ impl SharedRegistry {
 
     /// Replace the PR content, saving only when it changed.
     pub fn set_content(&self, content: PrContent) {
+        self.set_content_if_current(content, self.draft_save_revision());
+    }
+
+    pub(crate) fn set_content_if_current(&self, content: PrContent, observed_draft_revision: u64) {
         let mut state = self.lock();
-        if state.registry.content != content {
+        if state.session.draft_save_revision == observed_draft_revision
+            && state.registry.content != content
+        {
             state.registry.content = content;
             self.save(&state.registry);
         }
@@ -264,21 +270,6 @@ impl SharedRegistry {
     /// Read the state under the lock.
     pub fn read<T>(&self, read: impl FnOnce(&State) -> T) -> T {
         read(&self.lock())
-    }
-
-    /// Every message id that must never reach the LLM pane: PR comments in any
-    /// state, plus comments removed because GitHub deleted or resolved them.
-    #[must_use]
-    pub fn github_ids(&self) -> HashSet<String> {
-        let state = self.lock();
-        state
-            .registry
-            .comments
-            .keys()
-            .chain(state.registry.pull_reservations.keys())
-            .chain(state.session.tombstones.iter())
-            .cloned()
-            .collect()
     }
 
     /// Apply `change` to the registry and save it while still holding the lock.
@@ -309,19 +300,18 @@ impl SharedRegistry {
         Ok(fs_secure::write_atomic(&self.path, &bytes)?)
     }
 
-    pub(super) fn journal_pull_removal(
+    pub(super) fn write_private_state(
         &self,
-        change: impl FnOnce(&mut Registry),
+        change: impl FnOnce(&mut Registry, &Session) -> anyhow::Result<()>,
+        after_save: impl FnOnce(&mut Session),
     ) -> anyhow::Result<()> {
-        anyhow::ensure!(
-            self.persist,
-            "private GitHub storage is unavailable for removal recovery"
-        );
+        anyhow::ensure!(self.persist, "private GitHub storage is unavailable");
         let mut state = self.lock();
         let mut journal = state.registry.clone();
-        change(&mut journal);
+        change(&mut journal, &state.session)?;
         self.write_registry(&journal)?;
         state.registry = journal;
+        after_save(&mut state.session);
         drop(state);
         Ok(())
     }
