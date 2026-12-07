@@ -19,6 +19,10 @@ stay up to date.
   our other skills, or our repo-local review checklists). They are **not**
   meant to be installed into other repositories and have **no** `npx skills`
   install command; installing one elsewhere would do nothing useful.
+- [`tests/review-skills/`](./tests/review-skills): **internal** cross-skill
+  tests for the public review skills (vendored helper drift, shared prose
+  drift, zero coupling, self-containment, and wiring) plus the sync tool. It
+  holds no `SKILL.md` and is never installed.
 
 Treat `agent-skills/` itself as internal. Treat `agent-skills/public-skills/`
 as a public, independently-licensed package, and `agent-skills/private-skills/`
