@@ -1,6 +1,6 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useDrillDetailHeaderBounds } from "../useDrillDetailHeaderBounds";
 import { SelectedSubgroupWindow } from "./SelectedSubgroupWindow";
 import type { Input } from "../NestedDrilldownWindow.schema";
 import type { ReactNode } from "react";
@@ -23,12 +23,12 @@ export function DrillSecondSelection({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const dimensionSlot = useStockWrappedTextSlot("dimensions.1");
+  const bounds = useDrillDetailHeaderBounds(input.selectionStyle);
   const x = 44 + groups.indexOf(input.selectionPath[1]) * 292;
   return (
     <g data-second-selection={input.selectionPath[1]}>
       <FitText
-        slotContext={dimensionSlot}
+        fit={{ slotId: "dimensions.1", fieldPath: ["dimensions", 1], bounds }}
         text={input.dimensions[1]}
         x={500}
         y={270}

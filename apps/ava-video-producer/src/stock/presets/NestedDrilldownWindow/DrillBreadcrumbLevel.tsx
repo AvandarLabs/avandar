@@ -1,21 +1,23 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DrillLiteralLabel } from "./DrillLiteralLabel";
 import type { ReactNode } from "react";
 
 type Props = {
   value: string;
   index: number;
+  hasNextLevel: boolean;
 };
 
-/** Renders one checked breadcrumb chevron and literal selection level. */
+/** Renders a breadcrumb chevron and its literal selection level. */
 export function DrillBreadcrumbLevel({
   value,
   index,
+  hasNextLevel,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = useStockRawTextSlot(`selectionPath.${index}`);
+  const x = 408 + index * 266;
   return (
     <g data-breadcrumb-level={index + 1}>
       <SketchedShape
@@ -24,11 +26,13 @@ export function DrillBreadcrumbLevel({
         fill="none"
         stroke={tokens.color.inactive}
       />
-      <LiteralDataText
-        slotContext={slot}
+      <DrillLiteralLabel
+        slotId={`selectionPath.${index}`}
+        fieldPath={["selectionPath", index]}
         value={value}
-        x={408 + index * 266}
+        x={x}
         y={116}
+        width={hasNextLevel ? 250 : STOCK_TEXT_CANVAS.width - x}
       />
     </g>
   );

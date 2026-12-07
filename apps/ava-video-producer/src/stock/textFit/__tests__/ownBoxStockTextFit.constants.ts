@@ -17,6 +17,7 @@ export const REJECTED_FIXTURES: Partial<
   "document-region-drift-check": [],
   "schema-column-evolution": ["minimum"],
   "work-decomposition": [],
+  "nested-drilldown-window": ["dense"],
   "reject-and-replace": ["dense"],
   "map-cluster-unfold": [],
   "bar-race": [],

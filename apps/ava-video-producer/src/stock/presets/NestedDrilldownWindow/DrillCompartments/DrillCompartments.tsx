@@ -8,16 +8,13 @@ import type { Input } from "../NestedDrilldownWindow.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input; accent: string };
-
 /** Parent group frames recede into a labeled context strip as details open. */
 export function DrillCompartments(props: Readonly<Props>): ReactNode {
   const presentation = useDrillCompartmentsPresentation(props);
+
   return (
     <g>
-      <DrillContextHeading
-        frame={presentation.frame}
-        input={presentation.input}
-      />
+      <DrillContextHeading {...presentation} />
       {presentation.groups.map((group, index) => {
         return (
           <DrillParentCompartment
@@ -34,6 +31,7 @@ export function DrillCompartments(props: Readonly<Props>): ReactNode {
       {props.frame >= DrillTiming.PARENT_CUE ? (
         <DrillDetailHeading
           text={props.input.labels.detail}
+          selectionStyle={props.input.selectionStyle}
           opacity={presentation.progress}
         />
       ) : undefined}

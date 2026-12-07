@@ -1,6 +1,4 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
-import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getNestedDrilldownTextSlots } from "./getNestedDrilldownTextSlots/getNestedDrilldownTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./NestedDrilldownWindow.fixtures";
 import {
   METADATA,
@@ -15,12 +13,9 @@ import {
 } from "./NestedDrilldownWindow.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
-export const nestedDrilldownWindowContract = {
+export const nestedDrilldownWindowContract: StockContract<Input> = {
   id: "nested-drilldown-window",
-  textLayout: createStockTextLayoutContract({
-    structuralSchema: inputSchema,
-    getSlots: getNestedDrilldownTextSlots,
-  }),
+  renderTextFit: true,
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
@@ -34,4 +29,4 @@ export const nestedDrilldownWindowContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-} satisfies StockContract<Input>;
+};

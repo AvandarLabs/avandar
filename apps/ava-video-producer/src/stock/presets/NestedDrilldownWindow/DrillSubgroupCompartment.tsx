@@ -1,7 +1,6 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DrillLiteralLabel } from "./DrillLiteralLabel";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,29 +9,39 @@ type Props = {
   opacity: number;
 };
 
-/** Renders one checked temporary subgroup compartment frame and label. */
+/** Renders a temporary subgroup compartment frame and its label. */
 export function DrillSubgroupCompartment({
   group,
   index,
   opacity,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slot = useStockRawTextSlot(`subgroups.${index}.label`);
+  const container = {
+    left: 44 + index * 292,
+    top: 294,
+    width: 284,
+    height: 266,
+    radius: 0,
+    stroke: 0.5,
+  };
   return (
     <g opacity={opacity}>
       <StockRect
-        x={44 + index * 292}
-        y={294}
-        width={284}
-        height={266}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
         fill="none"
         stroke={tokens.color.line}
       />
-      <LiteralDataText
-        slotContext={slot}
+      <DrillLiteralLabel
         value={group}
-        x={56 + index * 292}
+        x={container.left + 12}
         y={310}
+        width={container.width - 12}
+        slotId={`subgroups.${index}.label`}
+        fieldPath={["records"]}
+        container={container}
       />
     </g>
   );

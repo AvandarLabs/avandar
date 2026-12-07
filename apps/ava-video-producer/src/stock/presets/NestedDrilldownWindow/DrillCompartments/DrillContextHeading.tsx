@@ -1,7 +1,13 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
+import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import {
+  getStockLabelSlot,
+  STOCK_TEXT_CANVAS,
+} from "../../../primitives/stockTextSlots";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DrillTiming } from "../DrillTiming";
-import { withDrillHeadingText } from "../NestedDrilldownTextGeometry";
 import type { useDrillCompartmentsPresentation } from "./useDrillCompartmentsPresentation";
 import type { ReactNode } from "react";
 
@@ -9,26 +15,42 @@ type Props = Pick<
   ReturnType<typeof useDrillCompartmentsPresentation>,
   "frame" | "input"
 >;
-
 /** Render the drill context heading. */
 export function DrillContextHeading({
   frame,
   input,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot("contextHeading");
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const color = theme.semantic.text.graphic.data.color;
   const text =
     frame < DrillTiming.CHILD_CUE ? input.dimensions[0] : input.labels.context;
-  return (
-    <FitText
-      slotContext={withDrillHeadingText(slot, text)}
-      text={text}
-      x={44}
-      y={154}
-      width={872}
-      fontSize={14}
-      maxLines={1}
-      breakLongWords
-      normalizeWhitespace
-    />
+  const label = getStockLabelSlot(
+    theme,
+    "nested-drilldown-window",
+    ["labels", "context"],
+    text,
+    44,
+    154,
+    872,
+    14,
+    1,
+  );
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: {
+      ...label,
+      slotId: "contextHeading",
+      envelopeTexts: [input.dimensions[0], input.labels.context],
+      availableBounds: { ...STOCK_TEXT_CANVAS, height: 173.5 },
+    },
+  });
+  if (!fitted) {
+    return null;
+  }
+  return fitted.profile === "classic" ? (
+    <ClassicFitText fitted={fitted} color={color} />
+  ) : (
+    <GenericFitText fitted={fitted} color={color} slotId={fitted.slot.slotId} />
   );
 }
