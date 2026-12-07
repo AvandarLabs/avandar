@@ -15,3 +15,4 @@ pub mod tri;
 pub(crate) const fn is_python_whitespace(character: char) -> bool {
     character.is_whitespace() || matches!(character, '\u{1c}'..='\u{1f}')
 }
+pub mod validate;

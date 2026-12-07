@@ -18,7 +18,8 @@ src/
 │   ├── lock.rs        exclusive holder records, timed retry, and stale eviction
 │   ├── origin.rs      origin URL parsing
 │   ├── timestamp.rs   RFC 3339 UTC formatting and validation
-│   └── tri.rs         absent, null, and present JSON fields
+│   ├── tri.rs         absent, null, and present JSON fields
+│   └── validate/      closed v1 schema and cross-field validation
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy

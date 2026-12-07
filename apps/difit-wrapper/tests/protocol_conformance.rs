@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use dif::protocol::addressing::{
     AddressInputs, create_review_paths_from_inputs, parse_origin_owner_repo, slugify,
 };
+use dif::protocol::validate::{Verdict, validate_guide, validate_threads, validate_viewed};
 use serde_json::Value;
 
 fn fixtures() -> PathBuf {
@@ -80,5 +81,70 @@ fn review_paths_match_every_vector() {
             PathBuf::from(text(case, "expectedReviewDir")),
             "{name}"
         );
+    }
+}
+
+const KINDS: [&str; 3] = ["threads", "viewed", "guide"];
+
+fn validator(kind: &str) -> fn(&Value) -> Verdict {
+    match kind {
+        "threads" => validate_threads,
+        "viewed" => validate_viewed,
+        "guide" => validate_guide,
+        other => panic!("unknown kind {other}"),
+    }
+}
+
+fn fixture_names(kind: &str, validity: &str) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(fixtures().join(kind).join(validity))
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| {
+            Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn every_valid_fixture_validates() {
+    for kind in KINDS {
+        for name in fixture_names(kind, "valid") {
+            let value = read_json(&format!("{kind}/valid/{name}"));
+            assert_eq!(
+                validator(kind)(&value),
+                Verdict::Valid,
+                "{kind}/valid/{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_invalid_fixture_fails_with_its_expected_substring() {
+    let expectations = read_json("invalid_expectations.json");
+    for kind in KINDS {
+        let expected = expectations[kind].as_object().unwrap();
+        let names = fixture_names(kind, "invalid");
+        assert_eq!(
+            names.len(),
+            expected.len(),
+            "{kind}: one expectation per fixture"
+        );
+        for name in names {
+            let verdict = validator(kind)(&read_json(&format!("{kind}/invalid/{name}")));
+            let substring = expected[&name].as_str().unwrap();
+            let described = verdict
+                .describe()
+                .unwrap_or_else(|| panic!("{kind}/invalid/{name} validated"));
+            assert!(
+                described.contains(substring),
+                "{kind}/invalid/{name}: {described:?} lacks {substring:?}"
+            );
+        }
     }
 }
