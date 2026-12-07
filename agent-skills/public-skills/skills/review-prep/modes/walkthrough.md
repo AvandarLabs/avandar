@@ -58,9 +58,9 @@ is written to:
 6. Where a decision's rationale is not recoverable from the code, say so
    rather than inventing one, and add it to Open questions (in the short form,
    to Questions for the reviewer).
-7. Write the draft in a scratch file outside the repository, then save it with
-   `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`.
-   Later steps and passes edit `<reviewDir>/walkthrough.md` in place. Write it in the form the plan chose, opening with the
+7. Write the draft in a scratch file outside the repository. Keep all
+   revisions and preview renders in scratch through the review passes.
+   Write the draft in the form the plan chose, opening with the
    [Blast radius](../walkthrough/structure.md#blast-radius) callout under the
    title, and including Purpose per [Purpose](../walkthrough/purpose.md) and
    Appendix A. Manual testing per [Manual testing](../walkthrough/manual-testing.md), each
@@ -130,10 +130,11 @@ is written to:
     reports under check 11 as missing from the draft is one too: write it in,
     checking it against the code, then run the style check again. A coverage gap or
     a judgment call it reports goes into the step 13 report instead. Once the
-    style check settles, run
-    `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>` so
-    `<reviewDir>/pdfs/<pdfName>` is guaranteed to exist and match the final
-    marked `walkthrough.md`.
+    style check settles, publish the final marked draft through
+    `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`.
+    After that succeeds, run
+    `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>` to
+    render the published walkthrough.
 13. Report the plan's path, the form it chose and why, and every answer it
     cut. Then report the walkthrough's size beside the diff's in one line,
     so a walkthrough out of proportion to its change is visible: its words
@@ -189,11 +190,11 @@ the only place a caveat was recorded.
 
 Dispatch each pass to a fresh subagent, one at a time, and give it:
 
-- the absolute path of `<reviewDir>/walkthrough.md`,
+- the absolute path of the scratch draft, outside the repository,
 - the branch and comparison the walkthrough describes, so it can read the diff
   itself rather than trusting the prose,
 - for the style check, the absolute path of the plan, which its last closing
-  check reads,
+  check reads, and the review's asset directory to use in the scratch preview,
 - the absolute path of its pass file under `walkthrough/`, told to read that
   file and every file it lists under **Read first**, in full, before doing
   anything else.

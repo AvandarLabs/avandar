@@ -17,7 +17,7 @@ highlight spec, and citation rules it checks; and
 [`manual-testing.md`](manual-testing.md) and [`glossary.md`](glossary.md),
 the contracts for the two appendices it checks.
 
-**Authority:** edit the walkthrough file, and run read-only verification:
+**Authority:** edit the scratch draft and run read-only verification:
 `git show` and `git diff` against the base, reads of the working tree and the
 test suites, and read-only queries against a LOCAL database that already has
 the change applied. Never a write, and never the production database.

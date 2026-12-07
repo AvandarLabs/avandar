@@ -10,7 +10,7 @@ after the walkthrough, because they cite its sections.
    (`python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads list`),
    `summary.md`, `test-plan.md`, and `walkthrough.md`.
 2. **Decide what is stale.**
-   - The guide is current when `guide.json` exists and
+   - The guide is current when `guide.json` and `guide.md` exist and
      `python3 <skill-dir>/scripts/review_store.py --comparison <comparison> guide check-coverage <reviewDir>/guide.json`
      passes. A current guide skips step 4, and step 5 then writes only files
      that are absent.
@@ -18,8 +18,9 @@ after the walkthrough, because they cite its sections.
      `python3 <skill-dir>/scripts/list-changed-units.py <comparison> --threads <reviewDir>/threads.json`
      lists any core unit, per
      [Coverage](../contracts/explainers.md#coverage).
-   - When the guide is current, `walkthrough.md` exists, and no core unit is
-     uncovered, the review is current. Rewrite nothing: if
+   - When the guide is current, `summary.md`, `test-plan.md`, and
+     `walkthrough.md` all exist, and no core unit is uncovered, the review is
+     current. Rewrite nothing: if
      `<reviewDir>/pdfs/<pdfName>` is missing, render it with
      `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>`,
      then send the navigation summary and stop.

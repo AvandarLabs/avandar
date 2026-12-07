@@ -15,9 +15,8 @@ against: [`structure.md`](structure.md), [`purpose.md`](purpose.md),
 [`figures.md`](figures.md), [`code-and-citations.md`](code-and-citations.md),
 [`writing.md`](writing.md), and [`contracts/prose.md`](../contracts/prose.md).
 
-**Authority:** edit the walkthrough file and render its companion PDF at
-`<reviewDir>/pdfs/<pdfName>` with `scripts/render-pdf.py`; change nothing
-else in the repository.
+**Authority:** edit the scratch draft and render preview PDFs in scratch.
+The parent publishes the walkthrough and its companion PDF after this pass.
 
 It runs the marking script after its last edit and before its last render, per
 closing check 10, and returns the list of changes it made and anything it
@@ -48,18 +47,15 @@ looks.
 
 The loop:
 
-1. Render the walkthrough to `<reviewDir>/pdfs/<pdfName>`:
+1. Copy any referenced walkthrough assets into a `walkthrough-assets/`
+   directory beside the scratch draft. Render a preview PDF in scratch:
 
    ```sh
-   python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>
+   markdown-to-pdf <draft-path> --out <scratch-preview-path> --compact
    ```
 
-   `<skill-dir>` is the directory above this `walkthrough/` folder. The script
-   resolves the review directory itself, creates its `pdfs/` folder if needed,
-   runs `markdown-to-pdf --compact`, atomically overwrites
-   `<reviewDir>/pdfs/<pdfName>` in place without creating `-v2` copies, and
-   prints the written PDF path on stdout. Never run `markdown-to-pdf` directly
-   against the review directory or invent custom PDF paths.
+   Use a new preview path for each render. The published artifacts remain
+   in the review directory for the parent to update after review.
 2. Find the pages that carry diagrams, for example by searching each
    caption's text with `pdftotext -f N -l N <pdf> -`, rasterize them with
    `pdftoppm -r 80 -png -f N -l N <pdf> <prefix>` into a scratch directory
@@ -220,16 +216,15 @@ own draft.
    explainer threads, or leaves something to them, comes out whole. There is
    no reading-order section.
 
-10. **Confirm the glossary markers and co-located PDF are current,** per
+10. **Confirm the glossary markers and scratch preview are current,** per
     [Marking glossary terms in the text](glossary.md#marking-glossary-terms-in-the-text).
     Run `mark-glossary-terms.py` after the last edit, then again with
     `--check`, which must pass. Act on every entry it reports as unused. Skim
     the markers on everyday words and confirm each marks the glossary's
     meaning; where one does not, qualify the entry's term or reword the
     sentence, then run the script again. Once `mark-glossary-terms.py --check`
-    passes, run `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>`
-    as the final action of this pass so `<reviewDir>/pdfs/<pdfName>` matches
-    the marked markdown, and return its page count to the parent.
+    passes, render one final scratch preview from the marked draft and
+    return its page count to the parent.
 
 11. **Check the draft against the plan,** when the parent gave you its path,
     per [Planning the walkthrough](planning.md). Every lifecycle it lists has
