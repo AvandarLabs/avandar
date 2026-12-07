@@ -75,9 +75,10 @@ def _validate_when(when: Any, path: Path) -> None:
 
 def load_profile(path: Path) -> dict[str, Any]:
     """Parse the profile and validate its envelope, leaving the body unchecked."""
+    # ValueError covers JSONDecodeError, invalid UTF-8, and integers over the digit limit.
     try:
         profile = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         raise _invalid(path, f"it cannot be read as JSON ({exc})") from exc
     if not isinstance(profile, dict):
         raise _invalid(path, "the top level must be a JSON object")
@@ -92,7 +93,7 @@ def read_git_email(repository_root: Path, env: Mapping[str, str]) -> str:
     """Return the repository's `git config user.email`, or "" when it is unset."""
     command = ["git", "-C", str(repository_root), "config", "user.email"]
     try:
-        completed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(env), check=False)
+        completed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=dict(env), check=False)
     except OSError:
         return ""
     return completed.stdout.strip() if completed.returncode == 0 else ""
@@ -221,7 +222,7 @@ def check_converter_version(converter: str, env: Mapping[str, str]) -> None:
     required = ".".join(str(part) for part in MINIMUM_CONVERTER_VERSION)
     remedy = "Update markdown-to-pdf, confirm `markdown-to-pdf --version`, and retry."
     try:
-        completed = subprocess.run([converter, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(env), check=False)
+        completed = subprocess.run([converter, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=dict(env), check=False)
     except OSError as exc:
         raise ProfileError(f"The PDF profile needs markdown-to-pdf {required} or later, and its version cannot be read ({exc}).", remedy) from exc
     match = re.search(r"(\d+)\.(\d+)\.(\d+)", completed.stdout + completed.stderr)
@@ -234,10 +235,10 @@ def resolve_repository_root(directory: Path, env: Mapping[str, str]) -> Path | N
     """Return the Git work tree root that contains directory, or None outside a repository."""
     command = ["git", "-C", str(directory), "rev-parse", "--show-toplevel"]
     try:
-        completed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(env), check=False)
+        completed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=dict(env), check=False)
     except OSError:
         return None
-    root = completed.stdout.strip()
+    root = completed.stdout.rstrip("\n")
     return Path(root) if completed.returncode == 0 and root else None
 
 

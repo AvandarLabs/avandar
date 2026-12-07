@@ -84,6 +84,17 @@ class LoadProfileTests(ProfileTestCase):
         self.assertIn(str(path), str(raised.exception))
         self.assertIn(str(path), raised.exception.remedy)
 
+    def test_a_huge_integer_is_a_profile_error_or_a_loaded_envelope(self) -> None:
+        # Recent Python releases cap integer digits, so json.loads may raise ValueError instead of returning.
+        path = self.write_profile('{"version": 1, "x": ' + "9" * 5000 + "}")
+        try:
+            loaded = pdf_profile.load_profile(path)
+        except pdf_profile.ProfileError as raised:
+            self.assertIn(str(path), str(raised))
+            self.assertIn(str(path), raised.remedy)
+        else:
+            self.assertEqual(loaded["version"], 1)
+
 
 class ApplicabilityTests(ProfileTestCase):
     def is_applicable(self, when: dict[str, object] | None) -> tuple[bool, str]:
@@ -115,6 +126,10 @@ class ApplicabilityTests(ProfileTestCase):
         is_applicable, reason = self.is_applicable({"gitEmailDomain": "example.com"})
         self.assertFalse(is_applicable)
         self.assertIn("not set", reason)
+
+    def test_a_git_email_that_is_not_utf8_is_read_without_raising(self) -> None:
+        subprocess.run(["git", "config", "user.email", b"dev@ex\xffample.com"], cwd=self.repo, env=self.env, check=True)
+        self.assertTrue(pdf_profile.read_git_email(self.repo, self.env).startswith("dev@ex"))
 
 
 class BuildConverterArgsTests(ProfileTestCase):
@@ -239,10 +254,22 @@ class ResolveProfileArgsTests(ProfileTestCase):
         with self.assertRaises(pdf_profile.ProfileError):
             pdf_profile.check_converter_version(str(self.bin_dir / "absent"), self.env)
 
+    def test_a_converter_printing_non_utf8_bytes_still_passes(self) -> None:
+        converter = self.bin_dir / "markdown-to-pdf"
+        converter.write_text("#!/bin/sh\nprintf 'markdown-to-pdf 0.21.0 \\377\\n'\n", encoding="utf-8")
+        converter.chmod(converter.stat().st_mode | stat.S_IXUSR)
+        pdf_profile.check_converter_version(str(converter), self.env)
+
     def test_the_repository_root_is_found_from_a_subdirectory(self) -> None:
         nested = self.repo / "docs" / "deep"
         nested.mkdir(parents=True)
         self.assertEqual(pdf_profile.resolve_repository_root(nested, self.env), self.repo)
+
+    def test_a_repository_name_ending_in_a_space_keeps_the_space(self) -> None:
+        spaced_repo = self.root / "spaced repo "
+        spaced_repo.mkdir()
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=spaced_repo, env=self.env, check=True)
+        self.assertEqual(pdf_profile.resolve_repository_root(spaced_repo, self.env), spaced_repo)
 
     def test_there_is_no_repository_root_outside_a_repository(self) -> None:
         self.assertIsNone(pdf_profile.resolve_repository_root(self.root, self.env))
