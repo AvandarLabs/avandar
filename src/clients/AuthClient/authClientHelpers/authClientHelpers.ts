@@ -42,10 +42,19 @@ export function platformSessionToSupabaseSession(
   };
 }
 
-/** Sends a password reset email via Supabase Auth. */
-export async function requestPasswordResetEmail(email: string): Promise<void> {
+/**
+ * Sends a password reset email via Supabase Auth. Pass the captcha token from
+ * the browser check. Once captcha is enabled on the project, the server
+ * rejects the request without a valid token.
+ */
+export async function requestPasswordResetEmail(params: {
+  email: string;
+  captchaToken?: string;
+}): Promise<void> {
+  const { email, captchaToken } = params;
   const { error } = await AvaSupabase.db().auth.resetPasswordForEmail(email, {
     redirectTo: `${import.meta.env.VITE_APP_URL}/update-password`,
+    captchaToken,
   });
   if (error) {
     throw error;
@@ -105,12 +114,15 @@ export async function getCurrentSession(): Promise<Session | undefined> {
   return data.session ?? undefined;
 }
 
-/** Signs in a user via desktop AuthProvider or Supabase Auth. */
+/**
+ * Signs in a user via desktop AuthProvider or Supabase Auth. The desktop shell
+ * ignores `captchaToken`: its sign-in does not run through the browser check.
+ */
 export async function signInWithPassword(
-  signInParams: { email: string; password: string },
+  signInParams: { email: string; password: string; captchaToken?: string },
   state: AuthClientState,
 ): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
-  const { email, password } = signInParams;
+  const { email, password, captchaToken } = signInParams;
   if (isDesktop()) {
     const platformSession =
       await PlatformRegistry.getImpls().authProvider.signIn({
@@ -126,6 +138,7 @@ export async function signInWithPassword(
   const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
     email,
     password,
+    options: { captchaToken },
   });
   if (error) {
     throw error;
@@ -134,15 +147,21 @@ export async function signInWithPassword(
   return data;
 }
 
-/** Registers a new user via Supabase Auth. */
+/**
+ * Registers a new user via Supabase Auth. Pass the captcha token from the
+ * browser check. Once captcha is enabled on the project, the server rejects
+ * the request without a valid token.
+ */
 export async function registerUser(registerParams: {
   email: string;
   password: string;
+  captchaToken?: string;
 }): Promise<{ user: User }> {
-  const { email, password } = registerParams;
+  const { email, password, captchaToken } = registerParams;
   const { error, data } = await AvaSupabase.db().auth.signUp({
     email,
     password,
+    options: { captchaToken },
   });
   if (error) {
     throw error;

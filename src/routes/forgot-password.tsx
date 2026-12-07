@@ -23,7 +23,7 @@ function useForgotPasswordForm(isOnline: boolean) {
   const { t } = useLingui();
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
     mutationFn: async (values: { email: string }) => {
-      await AuthClient.requestPasswordResetEmail(values.email);
+      await AuthClient.requestPasswordResetEmail({ email: values.email });
     },
     onSuccess: () => {
       notifications.show({

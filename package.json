@@ -145,6 +145,7 @@
     "@mantine/notifications": "catalog:",
     "@mantine/spotlight": "^9.2.0",
     "@mantine/tiptap": "^9.2.0",
+    "@marsidev/react-turnstile": "^1.6.4",
     "@mlc-ai/web-llm": "^0.2.84",
     "@puckeditor/core": "^0.21.1",
     "@react-email/components": "^0.5.7",
