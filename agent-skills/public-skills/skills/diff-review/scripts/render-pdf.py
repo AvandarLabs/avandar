@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Render a Markdown artifact to a co-located pdfs/ subdirectory with --compact."""
+"""Render a Markdown artifact to a co-located pdfs/ subdirectory with --compact.
+
+When the repository that holds the Markdown file has a PDF profile at
+.ava-review/pdf-profile.json and its conditions pass, the profile's options
+are added to the converter call.
+"""
 
 from __future__ import annotations
 
@@ -8,10 +13,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import TextIO
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import pdf_profile  # noqa: E402
 
 PROGRAM_NAME = "render-pdf.py"
 
@@ -77,6 +87,8 @@ def build_help_text(theme: Theme) -> str:
             "  Always runs `markdown-to-pdf --compact` and writes `<markdown-dir>/pdfs/<stem>.pdf`,",
             "  creating `pdfs/` when absent and atomically replacing any existing PDF without `-v2`",
             "  copies. Prints only the written PDF path on stdout; progress and errors go to stderr.",
+            "  When the repository's .ava-review/pdf-profile.json applies, its options are added to",
+            "  the converter call.",
             "",
             f"{theme.heading('Examples:')}",
             f"  python3 scripts/{PROGRAM_NAME} .difit/feat-share-difit-at-develop-walkthrough.md",
@@ -263,6 +275,7 @@ def run_converter(
     markdown_path: Path,
     target_pdf: Path,
     env: Mapping[str, str],
+    extra_args: Sequence[str] = (),
 ) -> tuple[bool, str]:
     """Stage `markdown-to-pdf --compact` in `pdfs/` and atomically replace `target_pdf`."""
     pdfs_dir = target_pdf.parent
@@ -272,7 +285,7 @@ def run_converter(
         with tempfile.TemporaryDirectory(dir=pdfs_dir, prefix=".tmp-pdf-") as staging_dir:
             staged_pdf = Path(staging_dir) / target_pdf.name
             completed = subprocess.run(
-                [converter_bin, str(markdown_path), "--out", str(staged_pdf), "--compact"],
+                [converter_bin, str(markdown_path), "--out", str(staged_pdf), "--compact", *extra_args],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
@@ -289,6 +302,50 @@ def run_converter(
     finally:
         if not target_pdf.exists():
             cleanup_empty_created_dir(pdfs_dir, was_existing)
+
+
+def resolve_profile_args(
+    markdown_path: Path,
+    converter_bin: str,
+    env: Mapping[str, str],
+    stderr: TextIO,
+    theme: Theme,
+) -> list[str] | None:
+    """Return the repository PDF profile's converter arguments, or None after reporting an invalid profile."""
+    try:
+        args, note = pdf_profile.resolve_profile_args(markdown_path.resolve().parent, converter_bin, env, date.today().year)
+    except pdf_profile.ProfileError as exc:
+        emit_error(stderr, theme, str(exc), exc.remedy)
+        return None
+    if note:
+        stderr.write(f"{theme.muted(note)}\n")
+        stderr.flush()
+    return args
+
+
+def report_render_result(
+    did_succeed: bool,
+    failure_details: str,
+    markdown_path: Path,
+    target_pdf: Path,
+    stdout: TextIO,
+    stderr: TextIO,
+    theme: Theme,
+) -> int:
+    """Report a finished render and return its exit code."""
+    if not did_succeed:
+        emit_error(
+            stderr,
+            theme,
+            f"Failed to render '{markdown_path}': {failure_details}",
+            f"Fix the Markdown or Mermaid syntax in '{markdown_path}' and re-run python3 scripts/{PROGRAM_NAME} {markdown_path}",
+        )
+        return 1
+    stderr.write(f"{theme.success(f'✅ Wrote {target_pdf}')}\n")
+    stderr.flush()
+    stdout.write(f"{target_pdf}\n")
+    stdout.flush()
+    return 0
 
 
 def execute_render(
@@ -312,24 +369,15 @@ def execute_render(
             "Install markdown-to-pdf and confirm `command -v markdown-to-pdf` succeeds, then retry.",
         )
         return 2
+    profile_args = resolve_profile_args(markdown_path, converter_bin, env, stderr, stderr_theme)
+    if profile_args is None:
+        return 1
     stderr.write(
         f"{stderr_theme.muted(f'⏳ Rendering {markdown_path} -> {target_pdf} (--compact)...')}\n"
     )
     stderr.flush()
-    did_succeed, failure_details = run_converter(converter_bin, markdown_path, target_pdf, env)
-    if not did_succeed:
-        emit_error(
-            stderr,
-            stderr_theme,
-            f"Failed to render '{markdown_path}': {failure_details}",
-            f"Fix the Markdown or Mermaid syntax in '{markdown_path}' and re-run python3 scripts/{PROGRAM_NAME} {markdown_path}",
-        )
-        return 1
-    stderr.write(f"{stderr_theme.success(f'✅ Wrote {target_pdf}')}\n")
-    stderr.flush()
-    stdout.write(f"{target_pdf}\n")
-    stdout.flush()
-    return 0
+    did_succeed, failure_details = run_converter(converter_bin, markdown_path, target_pdf, env, profile_args)
+    return report_render_result(did_succeed, failure_details, markdown_path, target_pdf, stdout, stderr, stderr_theme)
 
 
 def main(
