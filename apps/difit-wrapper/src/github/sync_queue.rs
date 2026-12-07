@@ -72,9 +72,19 @@ impl GithubSync {
         let (active, queue) = self
             .registry
             .read(|s| (s.session.viewed.active, s.registry.queued_viewed.clone()));
-        if !active {
+        if !active
+            || queue.is_empty()
+            || self.ports.checkout.head().as_deref() != Some(&pr.head_sha)
+        {
             return;
         }
+        let Some(queue) = self.viewed_queue_ready(queue) else {
+            return;
+        };
+        self.send_viewed_queue(pr, queue);
+    }
+
+    fn send_viewed_queue(&self, pr: &PullRequest, queue: std::collections::BTreeMap<String, bool>) {
         for (path, viewed) in queue {
             let state = if viewed {
                 ViewedState::Viewed

@@ -76,6 +76,18 @@ fn start_poller(
         target.comparison.clone(),
         github_io,
     );
+    let github = if let Some(path) = target
+        .storage
+        .when_ready(&target.storage.paths.viewed_json())
+    {
+        github.with_viewed(crate::github::ViewedTarget {
+            path,
+            repo_root: target.repo_root.clone(),
+            lock: LockOptions::default(),
+        })
+    } else {
+        github
+    };
     let bridge = BridgeSync::new(
         bridge_config(target, channels, signature),
         Box::new(crate::bridge::difit_api::DifitHttp { port: target.port }),

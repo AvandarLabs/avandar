@@ -52,6 +52,7 @@ pub struct GithubSync {
     pub(super) pull_every: Duration,
     pub(super) retry_every: Duration,
     looked_up_at: Option<Instant>,
+    pub(super) viewed: Option<super::sync_viewed::ViewedTarget>,
 }
 
 impl GithubSync {
@@ -66,6 +67,7 @@ impl GithubSync {
             pull_every: PULL_EVERY,
             retry_every: RETRY_EVERY,
             looked_up_at: None,
+            viewed: None,
         }
     }
 

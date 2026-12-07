@@ -10,7 +10,7 @@ use super::server::{Ctx, send_bytes_nostore, send_status};
 use crate::github::session::PrState;
 use crate::protocol::addressing::is_safe_repo_path;
 use crate::protocol::lock::LockOptions;
-use crate::protocol::store::{ReadOutcome, StoreError, read_doc, update_doc};
+use crate::protocol::store::{ReadOutcome, StoreError, read_doc, update_doc_after};
 use crate::protocol::timestamp;
 use crate::protocol::viewed::ViewedDoc;
 use crate::protocol::viewed_ops::toggle_entry;
@@ -89,15 +89,16 @@ fn set_viewed(mut request: Request, ctx: &Ctx) -> std::io::Result<()> {
     let Ok(entry) = toggle_entry(&ctx.repo_root, &path, viewed, &timestamp::utc_now()) else {
         return send_status(request, 400);
     };
-    let written =
-        update_doc::<ViewedDoc, ()>(&ctx.review.viewed_json(), &LockOptions::default(), |doc| {
+    let written = update_doc_after::<ViewedDoc, ()>(
+        &ctx.review.viewed_json(),
+        &LockOptions::default(),
+        |doc| {
             doc.files.insert(path.clone(), entry);
-        });
+        },
+        || enqueue_for_github(ctx, &path, viewed),
+    );
     match written {
-        Ok(_) => {
-            enqueue_for_github(ctx, &path, viewed);
-            send_state(request, ctx)
-        }
+        Ok(_) => send_state(request, ctx),
         Err(StoreError::Corrupt(_) | StoreError::Newer(_)) => send_status(request, 409),
         Err(_) => send_status(request, 503),
     }
@@ -106,14 +107,11 @@ fn set_viewed(mut request: Request, ctx: &Ctx) -> std::io::Result<()> {
 /// Queue `path` for GitHub unless a lookup found the branch has no PR. An
 /// unknown PR (offline, not looked up yet) still queues.
 fn enqueue_for_github(ctx: &Ctx, path: &str, viewed: bool) {
-    let has_no_pr = ctx
-        .github
-        .read(|state| matches!(state.session.pr, PrState::Unavailable(_)));
-    if !has_no_pr {
-        ctx.github.update(|registry| {
-            registry.queued_viewed.insert(path.to_owned(), viewed);
-        });
-    }
+    ctx.github.update_state(|state| {
+        if !matches!(state.session.pr, PrState::Unavailable(_)) {
+            state.registry.queued_viewed.insert(path.to_owned(), viewed);
+        }
+    });
 }
 
 #[cfg(test)]

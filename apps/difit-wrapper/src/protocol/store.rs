@@ -175,6 +175,16 @@ pub fn update_doc<D: ProtocolDoc, R>(
     options: &LockOptions,
     change: impl FnOnce(&mut D) -> R,
 ) -> Result<Written<R>, StoreError> {
+    update_doc_after(path, options, change, || {})
+}
+
+/// Update a document and record a companion action before releasing its lock.
+pub(crate) fn update_doc_after<D: ProtocolDoc, R>(
+    path: &Path,
+    options: &LockOptions,
+    change: impl FnOnce(&mut D) -> R,
+    committed: impl FnOnce(),
+) -> Result<Written<R>, StoreError> {
     let _guard = lock::acquire(&lock::lock_path_for(path), options).map_err(StoreError::Lock)?;
     let (before, before_bytes) = match read_doc::<D>(path) {
         ReadOutcome::Missing => (D::empty(), None),
@@ -186,6 +196,7 @@ pub fn update_doc<D: ProtocolDoc, R>(
     let result = change(&mut doc);
     if before_bytes.is_some() && doc == before {
         let bytes = before_bytes.unwrap_or_default();
+        committed();
         return Ok(Written {
             result,
             bytes,
@@ -194,6 +205,7 @@ pub fn update_doc<D: ProtocolDoc, R>(
     }
     let bytes = checked_bytes(&doc)?;
     fs_secure::write_atomic(path, &bytes).map_err(StoreError::Io)?;
+    committed();
     Ok(Written {
         result,
         bytes,

@@ -287,6 +287,15 @@ refreshes difit from canonical changes and avoids echoing them back.
 Local changes are queued privately when the branch is linked to a PR or
 PR discovery is pending.
 
+| Event | Reconciliation |
+| --- | --- |
+| Local toggle | Store the local entry and queue its GitHub mutation |
+| External local change | Queue viewed or unviewed intent seen since the last pull |
+| First active pull | Promote local viewed entries for PR paths when their hashes match disk |
+| Pull | Apply GitHub status and current hash for paths without a queued local mutation |
+| Queue flush | Send ready mutations when the comparison and checkout match the PR |
+| Dismissal | Keep the prior content hash. GitHub determines its own dismissed files |
+
 ### Restyling
 
 `inject/destinations.js` restyles PR comments from `/__wrap/github.json`. It

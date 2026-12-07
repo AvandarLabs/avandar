@@ -43,3 +43,7 @@ pub mod sync;
 mod sync_pull;
 mod sync_queue;
 mod sync_submit;
+
+mod sync_viewed;
+
+pub use sync_viewed::ViewedTarget;

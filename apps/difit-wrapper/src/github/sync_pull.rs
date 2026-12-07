@@ -155,6 +155,7 @@ impl GithubSync {
     /// Record GitHub's viewed state and whether sync can run. While blocked,
     /// the queue is kept and the next active pull promotes again.
     fn pull_viewed(&self, remote: &RemoteState, block: Option<String>) {
+        let can_sync = block.is_none();
         self.registry.update_state(|state| {
             let viewed = &mut state.session.viewed;
             viewed.active = block.is_none();
@@ -164,5 +165,8 @@ impl GithubSync {
             }
             viewed.remote = remote.files.iter().cloned().collect();
         });
+        if can_sync {
+            self.reconcile_viewed(&remote.files);
+        }
     }
 }

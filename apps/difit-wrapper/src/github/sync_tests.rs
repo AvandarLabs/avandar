@@ -1,18 +1,23 @@
 //! Tests for [`super`] (the sync pass), driven through fakes of GitHub, the
 //! checkout, and difit.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::*;
 use crate::difit::editor::DifitEdit;
+use crate::github::ViewedTarget;
 use crate::github::checkout::Relation;
 use crate::github::fakes::{FakeCheckout, FakeEditor, FakeGithub, snapshot_from_json};
 use crate::github::graphql::{RemoteComment, RemoteState, RemoteThread};
 use crate::github::session::{ReviewEvent, SubmitRequest, ViewedState};
+use crate::protocol::store::{ReadOutcome, read_doc};
+use crate::protocol::viewed::{ViewedDoc, ViewedSource, ViewedStatus};
 
 struct Rig {
     _dir: tempfile::TempDir,
+    viewed_path: PathBuf,
     github: FakeGithub,
     checkout: FakeCheckout,
     editor: FakeEditor,
@@ -46,9 +51,22 @@ fn rig_with(
         checkout: Box::new(checkout.clone()),
         editor: Box::new(editor.clone()),
     };
-    let sync = GithubSync::new(registry.clone(), ComparisonKey::parse(comparison), ports);
+    let repo = dir.path().join("repo");
+    std::fs::create_dir(&repo).unwrap();
+    for name in ["a.rs", "b.rs", "c.rs"] {
+        std::fs::write(repo.join(name), name).unwrap();
+    }
+    let viewed_path = dir.path().join("viewed.json");
+    let sync = GithubSync::new(registry.clone(), ComparisonKey::parse(comparison), ports)
+        .with_viewed(ViewedTarget {
+            path: viewed_path.clone(),
+            repo_root: repo,
+            lock: crate::protocol::lock::LockOptions::default(),
+        });
+
     Rig {
         _dir: dir,
+        viewed_path,
         github,
         checkout,
         editor,
@@ -234,6 +252,18 @@ fn viewed_files_sync_both_ways_only_against_the_prs_base() {
     ];
     let mut synced = rig(github, "develop");
     synced.sync.tick(&snapshot_from_json(EMPTY));
+    let ReadOutcome::Valid { doc, .. } = read_doc::<ViewedDoc>(&synced.viewed_path) else {
+        panic!("viewed.json written")
+    };
+    let a = doc.files.get("a.rs").unwrap();
+    assert_eq!(
+        (a.state, a.source),
+        (ViewedStatus::Viewed, ViewedSource::Github)
+    );
+    assert!(
+        doc.files.get("b.rs").is_none(),
+        "an unviewed file without an entry stays absent"
+    );
 
     synced.registry.update(|registry| {
         registry.queued_viewed.extend([
