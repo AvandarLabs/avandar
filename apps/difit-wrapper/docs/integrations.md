@@ -156,37 +156,16 @@ inside it as pasted text, whereas a discrete delayed `Enter` submits it. Codex
 receives a delayed `Tab`, which queues the prompt behind any active work instead
 of steering or interrupting the current turn.
 
-## Injection: baseline, then once-each, held or eager
+## Comment dispatch
 
-- On the first successful poll, every existing reviewer comment id is recorded
-  as a **baseline** and *not* dispatched - `dif` only acts on comments added
-  after launch. (Pre-existing open comments are intentionally left for you to
-  trigger manually in the LLM pane if you want them addressed.) Comments held
-  for **Send all** when `dif` last quit are the exception: their ids are saved
-  to `-held.json` (see [data-model.md](data-model.md#the-held-comments)) and
-  left out of the baseline, so they are held again.
-- After that, any **reviewer** comment with no later `claude` reply in its
-  thread is typed into the LLM pane exactly once (tracked by message id). A
-  reviewer comment is any authored message whose author is **not** `claude`:
-  difit's browser stamps hand-typed comments as `"User"`, and the
-  `diff-review` skill posts as `"reviewer"`; both (and any other non-claude
-  author) count. Matching `reviewer` alone would miss every comment you type in the
-  browser, since difit hardcodes that author as `"User"`.
-- **Delivery.** In **bulk** mode (the default) open comments are held and only
-  counted; the count is served to the browser at `/__wrap/dispatch.json`. When
-  the reviewer presses **Send all** (`POST /__wrap/send-all`), the event loop
-  types every held comment as one numbered prompt and marks them dispatched. In
-  **eager** mode (`POST /__wrap/dispatch {"mode":"eager"}`) each open comment
-  is typed as its own prompt the tick it appears. A held comment is not marked
-  dispatched, so its final text is what gets sent.
-- **Send one now.** In bulk mode, `Cmd+Alt+Enter` in a TUI comment box makes
-  `inject/destinations.js` tag that save with `X-Dif-Send: now`. The shell diffs
-  it against difit's comments (as for a PR save) and records the new message ids
-  in `DispatchControl`; the event loop hands them to the `Dispatcher`, which
-  types each one alone as soon as difit holds it and keeps holding the rest.
-- **PR-bound comments are skipped.** Any message id in the `github.json`
-  registry is never held, counted, or typed. See
-  [GitHub PR sync](#github-pr-sync).
+Dispatch reads the latest canonical document. Each open thread whose last
+message is human contributes one candidate keyed by that message ID. The
+first readable document establishes the launch baseline, with an exception
+for IDs restored from the private held queue. Bulk mode holds candidates
+until Send all, Eager sends as each arrives, and Send now bypasses the bulk
+queue for an individual message. A held comment uses its latest body.
+Dispatch pauses when storage is unavailable. PR comments remain in the
+private GitHub record.
 
 ## GitHub PR sync
 

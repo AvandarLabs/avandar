@@ -147,23 +147,24 @@ impl App {
     /// Type newly-open reviewer comments into the LLM pane: each one at once in
     /// eager mode, or all held ones together when the browser asks to "Send
     /// all" in bulk mode (a comment marked "send now" goes at once even then).
-    /// PR-bound comments are never typed. Checks the pane is
-    /// alive *before* consuming snapshots (or a send-all request) so a dispatch
+    /// Dispatch pauses when canonical storage is unavailable. Checks the pane
+    /// is alive before consuming a send-all request so a dispatch
     /// is never lost to a dead pane.
     pub fn inject_pending(&mut self) {
         let Some(llm) = self.llm.as_ref().filter(|p| p.is_alive()) else {
             return;
         };
-        let Some(snapshot) = self.poller.as_ref().and_then(Poller::latest) else {
+        let Some(doc) = self
+            .comment_channels
+            .live
+            .read(|live| live.canonical.clone())
+        else {
             return;
         };
         let delivery = self.comment_channels.dispatch.take_delivery();
         self.dispatcher
             .send_now(self.comment_channels.dispatch.take_send_now());
-        let excluded = self.comment_channels.github.github_ids();
-        let outcome = self
-            .dispatcher
-            .next_dispatch(&snapshot, &excluded, delivery);
+        let outcome = self.dispatcher.next_dispatch(&doc, delivery);
         self.comment_channels
             .dispatch
             .set_queued(outcome.held.len());

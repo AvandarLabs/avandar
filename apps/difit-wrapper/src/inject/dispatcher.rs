@@ -1,4 +1,4 @@
-//! Stateful injection driver: turns successive difit snapshots into the
+//! Stateful injection driver: turns successive canonical documents into the
 //! prompts to type into the LLM pane, exactly once per reviewer comment.
 //!
 //! Kept free of any PTY so the baseline-then-dispatch-once behavior is unit
@@ -16,11 +16,10 @@
 //! the LLM.
 
 use std::collections::HashSet;
-use std::hash::BuildHasher;
 
-use crate::difit::imports::Snapshot;
+use crate::protocol::threads::ThreadsDoc;
 
-use super::dispatch::{PendingComment, pending_dispatches, reviewer_message_ids};
+use super::dispatch::{PendingComment, human_message_ids, pending_dispatches};
 use super::prompt::{build_batch_prompt, build_prompt};
 
 /// What to do with open comments on this tick.
@@ -48,7 +47,7 @@ pub struct DispatchOutcome {
 pub struct Dispatcher {
     dispatched: HashSet<String>,
     baseline_seeded: bool,
-    /// Comments to send even while delivery holds, once they reach difit.
+    /// Comments to send even while delivery holds, once they reach canonical storage.
     send_now: HashSet<String>,
     /// Comments held when `dif` last quit, kept out of the launch baseline.
     restored: HashSet<String>,
@@ -78,37 +77,18 @@ impl Dispatcher {
         self.send_now.extend(message_ids);
     }
 
-    /// Dispatch `snapshot`'s open reviewer comments per `delivery`, skipping
-    /// every message id in `excluded` (comments bound for the GitHub PR).
-    ///
-    /// The first call establishes the baseline: only comments restored as held
-    /// can come out of it.
-    pub fn next_dispatch<S: BuildHasher>(
-        &mut self,
-        snapshot: &Snapshot,
-        excluded: &HashSet<String, S>,
-        delivery: Delivery,
-    ) -> DispatchOutcome {
+    /// Dispatch `doc`'s open reviewer comments per `delivery`. The first call
+    /// establishes the baseline: only comments restored as held can come out of it.
+    pub fn next_dispatch(&mut self, doc: &ThreadsDoc, delivery: Delivery) -> DispatchOutcome {
         if !self.baseline_seeded {
-            self.dispatched = reviewer_message_ids(snapshot)
+            self.dispatched = human_message_ids(doc)
                 .into_iter()
                 .filter(|id| !self.restored.contains(id))
                 .collect();
             self.baseline_seeded = true;
         }
-        let open: Vec<PendingComment> = pending_dispatches(snapshot, &self.dispatched)
-            .into_iter()
-            .filter(|comment| !excluded.contains(&comment.message_id))
-            .collect();
-        let (open, held) = if delivery == Delivery::Hold {
-            let (now, held): (Vec<_>, Vec<_>) = open
-                .into_iter()
-                .partition(|comment| self.send_now.contains(&comment.message_id));
-            let held = held.into_iter().map(|comment| comment.message_id).collect();
-            (now, held)
-        } else {
-            (open, Vec::new())
-        };
+        let open = pending_dispatches(doc, &self.dispatched);
+        let (open, held) = self.split_held(open, delivery);
         for comment in &open {
             self.send_now.remove(&comment.message_id);
             self.dispatched.insert(comment.message_id.clone());
@@ -119,76 +99,145 @@ impl Dispatcher {
         };
         DispatchOutcome { prompts, held }
     }
+
+    fn split_held(
+        &self,
+        open: Vec<PendingComment>,
+        delivery: Delivery,
+    ) -> (Vec<PendingComment>, Vec<String>) {
+        if delivery != Delivery::Hold {
+            return (open, Vec::new());
+        }
+        let (now, held): (Vec<_>, Vec<_>) = open
+            .into_iter()
+            .partition(|comment| self.send_now.contains(&comment.message_id));
+        (
+            now,
+            held.into_iter().map(|comment| comment.message_id).collect(),
+        )
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
     use super::*;
+    use crate::protocol::threads::{
+        Anchor, AnchorKind, AuthorRole, Category, Message, Side, Thread, ThreadState, ThreadsDoc,
+    };
 
-    fn snap(json: &str) -> Snapshot {
-        serde_json::from_str(json).expect("valid snapshot")
+    fn human(id: &str) -> Message {
+        Message {
+            id: id.into(),
+            author: "reviewer".into(),
+            author_role: AuthorRole::Human,
+            body: format!("body {id}"),
+            created_at: "2026-12-07T00:00:00Z".into(),
+            updated_at: "2026-12-07T00:00:00Z".into(),
+        }
     }
 
-    fn eager(d: &mut Dispatcher, json: &str) -> Vec<String> {
-        d.next_dispatch(&snap(json), &HashSet::new(), Delivery::Eager)
-            .prompts
+    fn agent(id: &str) -> Message {
+        Message {
+            author: "codex".into(),
+            author_role: AuthorRole::Agent,
+            ..human(id)
+        }
     }
 
-    const ONE_OPEN: &str = r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-        "position":{"side":"new","line":1},
-        "messages":[{"id":"m1","body":"fix","author":"reviewer"}]}]}"#;
+    fn thread(id: &str, messages: Vec<Message>) -> Thread {
+        Thread {
+            id: id.into(),
+            anchor: Anchor {
+                kind: AnchorKind::Line,
+                file: Some(Some("a.rs".into())),
+                side: Side::Right,
+                start: Some(Some(1)),
+                end: Some(Some(1)),
+                commit: None,
+                snapshot: None,
+            },
+            state: ThreadState::Open,
+            outdated: false,
+            category: Category::Comment,
+            severity: None,
+            messages,
+        }
+    }
+
+    fn doc_with(threads: Vec<Thread>) -> ThreadsDoc {
+        ThreadsDoc {
+            version: 1,
+            threads,
+        }
+    }
+
+    fn one_open() -> ThreadsDoc {
+        doc_with(vec![thread(
+            "t1",
+            vec![Message {
+                body: "fix".into(),
+                ..human("m1")
+            }],
+        )])
+    }
+
+    fn two_open() -> ThreadsDoc {
+        let mut doc = one_open();
+        doc.threads.push(thread(
+            "t2",
+            vec![Message {
+                body: "rename".into(),
+                ..human("m2")
+            }],
+        ));
+        doc
+    }
+
+    fn eager(d: &mut Dispatcher, doc: &ThreadsDoc) -> Vec<String> {
+        d.next_dispatch(doc, Delivery::Eager).prompts
+    }
 
     #[test]
     fn first_snapshot_seeds_baseline_and_dispatches_nothing() {
         let mut d = Dispatcher::new();
-        assert!(eager(&mut d, ONE_OPEN).is_empty());
+        assert!(eager(&mut d, &one_open()).is_empty());
     }
 
     #[test]
     fn comment_added_after_baseline_is_dispatched_once() {
         let mut d = Dispatcher::new();
         // Baseline: empty review.
-        assert!(eager(&mut d, EMPTY).is_empty());
+        assert!(eager(&mut d, &ThreadsDoc::empty()).is_empty());
         // New comment appears.
-        let first = eager(&mut d, ONE_OPEN);
+        let first = eager(&mut d, &one_open());
         assert_eq!(first.len(), 1);
         assert!(first[0].contains("fix"));
         // Same snapshot again: already dispatched, nothing new.
-        assert!(eager(&mut d, ONE_OPEN).is_empty());
+        assert!(eager(&mut d, &one_open()).is_empty());
     }
-
-    const TWO_OPEN: &str = r#"{"version":2,"threads":[
-        {"id":"t1","filePath":"a.rs","position":{"side":"new","line":1},
-         "messages":[{"id":"m1","body":"fix","author":"User"}]},
-        {"id":"t2","filePath":"b.rs","position":{"side":"new","line":9},
-         "messages":[{"id":"m2","body":"rename","author":"User"}]}]}"#;
-
-    const EMPTY: &str = r#"{"version":0,"threads":[]}"#;
 
     fn seeded() -> Dispatcher {
         let mut d = Dispatcher::new();
-        d.next_dispatch(&snap(EMPTY), &HashSet::new(), Delivery::Eager);
+        d.next_dispatch(&ThreadsDoc::empty(), Delivery::Eager);
         d
     }
 
     #[test]
     fn bulk_holds_comments_and_reports_the_queue() {
         let mut d = seeded();
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let out = d.next_dispatch(&two_open(), Delivery::Hold);
         assert!(out.prompts.is_empty());
         assert_eq!(out.held.len(), 2);
         // Still held on the next tick: nothing was marked dispatched.
-        let again = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let again = d.next_dispatch(&two_open(), Delivery::Hold);
         assert_eq!(again.held.len(), 2);
     }
 
     #[test]
     fn send_all_flushes_held_comments_as_one_prompt() {
         let mut d = seeded();
-        d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::SendAll);
+        d.next_dispatch(&two_open(), Delivery::Hold);
+        let out = d.next_dispatch(&two_open(), Delivery::SendAll);
         assert_eq!(
             out.prompts.len(),
             1,
@@ -197,7 +246,7 @@ mod tests {
         );
         assert!(out.prompts[0].contains("fix") && out.prompts[0].contains("rename"));
         assert_eq!(out.held.len(), 0);
-        let after = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let after = d.next_dispatch(&two_open(), Delivery::Hold);
         assert!(after.prompts.is_empty());
         assert_eq!(after.held.len(), 0, "flushed comments are never re-queued");
     }
@@ -206,11 +255,11 @@ mod tests {
     fn a_send_now_comment_skips_the_bulk_queue_alone() {
         let mut d = seeded();
         d.send_now(["m2".to_owned()]);
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let out = d.next_dispatch(&two_open(), Delivery::Hold);
         assert_eq!(out.prompts.len(), 1, "{:?}", out.prompts);
         assert!(out.prompts[0].contains("rename"), "{}", out.prompts[0]);
         assert_eq!(out.held.len(), 1, "the other comment stays held");
-        let again = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let again = d.next_dispatch(&two_open(), Delivery::Hold);
         assert!(again.prompts.is_empty(), "sent once");
         assert_eq!(again.held.len(), 1);
     }
@@ -219,9 +268,9 @@ mod tests {
     fn a_send_now_id_waits_for_its_comment_to_reach_difit() {
         let mut d = seeded();
         d.send_now(["m2".to_owned()]);
-        let early = d.next_dispatch(&snap(ONE_OPEN), &HashSet::new(), Delivery::Hold);
+        let early = d.next_dispatch(&one_open(), Delivery::Hold);
         assert!(early.prompts.is_empty());
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let out = d.next_dispatch(&two_open(), Delivery::Hold);
         assert_eq!(out.prompts.len(), 1);
         assert!(out.prompts[0].contains("rename"), "{}", out.prompts[0]);
     }
@@ -229,29 +278,18 @@ mod tests {
     #[test]
     fn eager_sends_one_prompt_per_comment() {
         let mut d = seeded();
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Eager);
+        let out = d.next_dispatch(&two_open(), Delivery::Eager);
         assert_eq!(out.prompts.len(), 2);
         assert_eq!(out.held.len(), 0);
     }
 
     #[test]
-    fn github_comments_are_never_queued_or_sent() {
-        let mut d = seeded();
-        let github = HashSet::from(["m2".to_owned()]);
-        let held = d.next_dispatch(&snap(TWO_OPEN), &github, Delivery::Hold);
-        assert_eq!(held.held.len(), 1);
-        let out = d.next_dispatch(&snap(TWO_OPEN), &github, Delivery::SendAll);
-        assert_eq!(out.prompts.len(), 1);
-        assert!(!out.prompts[0].contains("rename"), "{}", out.prompts[0]);
-    }
-
-    #[test]
     fn comments_held_when_dif_last_quit_are_held_again() {
         let mut d = Dispatcher::restoring(["m1".to_owned()]);
-        let launch = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::Hold);
+        let launch = d.next_dispatch(&two_open(), Delivery::Hold);
         assert!(launch.prompts.is_empty());
         assert_eq!(launch.held, vec!["m1"], "m2 is baseline, m1 is still held");
-        let out = d.next_dispatch(&snap(TWO_OPEN), &HashSet::new(), Delivery::SendAll);
+        let out = d.next_dispatch(&two_open(), Delivery::SendAll);
         assert_eq!(out.prompts.len(), 1);
         assert!(out.prompts[0].contains("fix"), "{}", out.prompts[0]);
         assert!(!out.prompts[0].contains("rename"), "{}", out.prompts[0]);
@@ -261,7 +299,17 @@ mod tests {
     fn comments_present_at_launch_are_not_dispatched() {
         let mut d = Dispatcher::new();
         // Baseline already contains the open comment → never dispatched.
-        assert!(eager(&mut d, ONE_OPEN).is_empty());
-        assert!(eager(&mut d, ONE_OPEN).is_empty());
+        assert!(eager(&mut d, &one_open()).is_empty());
+        assert!(eager(&mut d, &one_open()).is_empty());
+    }
+    #[test]
+    fn a_human_reply_after_an_agent_answer_is_dispatched_again() {
+        let mut d = Dispatcher::new();
+        let mut doc = doc_with(vec![thread("t1", vec![human("m1"), agent("m2")])]);
+        assert!(d.next_dispatch(&doc, Delivery::Eager).prompts.is_empty());
+        doc.threads[0].messages.push(human("m3"));
+        let prompts = d.next_dispatch(&doc, Delivery::Eager).prompts;
+        assert_eq!(prompts.len(), 1);
+        assert!(prompts[0].contains("body m3"));
     }
 }

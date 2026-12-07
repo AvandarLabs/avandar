@@ -57,6 +57,7 @@ mod tests {
 
     fn comment() -> PendingComment {
         PendingComment {
+            thread_id: "t1".to_owned(),
             message_id: "m1".to_owned(),
             file_path: Some("src/a.rs".to_owned()),
             line_label: "L42".to_owned(),
@@ -92,6 +93,7 @@ mod tests {
     #[test]
     fn batch_prompt_numbers_every_comment_with_one_handoff() {
         let second = PendingComment {
+            thread_id: "t2".to_owned(),
             message_id: "m2".to_owned(),
             file_path: Some("src/b.rs".to_owned()),
             line_label: "L7-9".to_owned(),
