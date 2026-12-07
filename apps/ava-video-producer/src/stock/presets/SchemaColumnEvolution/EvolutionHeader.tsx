@@ -1,77 +1,87 @@
-import { useContext } from "react";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
-import { getStockTextSlot } from "../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { translateSchemaEvolutionSlot } from "./SchemaEvolutionTextGeometry";
-import type {
-  CheckedWrappedTextSlotContext,
-  TextSlot,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { EVOLUTION_TABLE } from "./EvolutionTableGeometry.constants";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./SchemaColumnEvolution.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; x: number; expansion: number; accent: string };
 
-function _getHeaderSlot(
-  slots: readonly TextSlot[] | undefined,
-  slotId: string,
-  x: number,
-): CheckedWrappedTextSlotContext {
-  if (!slots) {
-    throw new Error("Missing stock text slots provider");
-  }
-  const slot = getStockTextSlot(slots, slotId);
-  if (slot.policy === "single-line") {
-    throw new Error(`Expected wrapped stock slot ${slotId}`);
-  }
-  return translateSchemaEvolutionSlot({ ...slot, checked: true }, x, 162);
-}
-
-function _getHeaderSlots(slots: readonly TextSlot[] | undefined, x: number) {
+function _createHeaderFits(x: number, radius: number) {
+  const { boxHalfStroke, headerTop, headerHeight, originalWidth, addedWidth } =
+    EVOLUTION_TABLE;
+  const openingSpace =
+    STOCK_TEXT_CANVAS.width - EVOLUTION_TABLE.initialX - originalWidth;
   return {
-    existing: _getHeaderSlot(slots, "fields.existingLabel", x + 310),
-    added: _getHeaderSlot(slots, "fields.addedLabel", x + 535),
-  };
+    existing: {
+      slotId: "fields.existingLabel",
+      fieldPath: ["fields", "existingLabel"],
+      container: {
+        left: x,
+        top: headerTop,
+        width: originalWidth,
+        height: headerHeight,
+        radius,
+        stroke: boxHalfStroke,
+      },
+    },
+    // The text uses the settled box while the header opens from the seam.
+    // The width also keeps the text inside the canvas at the opening pose.
+    added: {
+      slotId: "fields.addedLabel",
+      fieldPath: ["fields", "addedLabel"],
+      bounds: {
+        x: x + originalWidth + boxHalfStroke,
+        y: headerTop + boxHalfStroke,
+        width:
+          Math.min(addedWidth - boxHalfStroke, openingSpace) - boxHalfStroke,
+        height: headerHeight - 2 * boxHalfStroke,
+      },
+    },
+  } satisfies Record<"existing" | "added", TextFitHint>;
 }
 
 /** The additional header opens from the retained field's seam. */
 export function EvolutionHeader(props: Readonly<Props>): ReactNode {
   const { input, x, expansion, accent } = props;
+  const { headerTop, headerHeight, originalWidth, addedWidth } =
+    EVOLUTION_TABLE;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const headerSlots = _getHeaderSlots(useContext(StockTextSlotsContext), x);
+  const radius = scales.corner(tokens.corner.cell);
+  const fits = _createHeaderFits(x, radius);
   return (
     <g>
       <StockRect
         data-original-header=""
         x={x}
-        y={145}
-        width={520}
-        height={65}
-        rx={scales.corner(tokens.corner.cell)}
+        y={headerTop}
+        width={originalWidth}
+        height={headerHeight}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
       <StockRect
         data-added-header=""
-        x={x + 520}
-        y={145}
-        width={260 * expansion}
-        height={65}
+        x={x + originalWidth}
+        y={headerTop}
+        width={addedWidth * expansion}
+        height={headerHeight}
         fill={accent}
         fillOpacity={scales.wash(tokens.alpha.wash)}
         stroke={accent}
       />
       <LabelSlots
         labels={[[input.fields.existingLabel, x + 310, 162, 195, 12, 3]]}
-        slotContexts={[headerSlots.existing]}
+        fits={[fits.existing]}
       />
       <g opacity={expansion}>
         <LabelSlots
           labels={[[input.fields.addedLabel, x + 535, 162, 230, 12, 3]]}
-          slotContexts={[headerSlots.added]}
+          fits={[fits.added]}
         />
       </g>
     </g>

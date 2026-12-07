@@ -1,5 +1,6 @@
 import { EvolutionHeader } from "./EvolutionHeader";
 import { EvolutionRow } from "./EvolutionRow";
+import { EVOLUTION_TABLE } from "./EvolutionTableGeometry.constants";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./SchemaColumnEvolution.schema";
@@ -34,9 +35,9 @@ export function EvolvingColumns(options: Readonly<Props>): ReactNode {
           <EvolutionRow
             key={record.id}
             record={record}
-            slotPrefix={`earlierRecords.${index}`}
+            recordPath={["earlierRecords", index]}
             x={options.x}
-            y={220 + index * 65}
+            y={EVOLUTION_TABLE.firstRowTop + index * EVOLUTION_TABLE.rowPitch}
             accent={options.accent}
             expansion={options.expansion}
             missingLabel={options.input.fields.missingLabel}

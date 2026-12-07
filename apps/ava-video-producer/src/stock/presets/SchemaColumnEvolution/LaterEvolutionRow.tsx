@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EvolutionRow } from "./EvolutionRow";
+import { EVOLUTION_TABLE } from "./EvolutionTableGeometry.constants";
 import type { Input } from "./SchemaColumnEvolution.schema";
 import type { ReactNode } from "react";
 
@@ -25,20 +26,22 @@ export function LaterEvolutionRow({
       opacity={motion.ramp(frame, 93, motion.scale(20))}
       transform={`translate(0 ${Motion.mix({
         t: motion.ramp(frame, 93, motion.scale(39), motion.travel.easing),
-        from: 38,
+        from: EVOLUTION_TABLE.laterRowEntryOffset,
         to: 0,
       })})`}
     >
       <EvolutionRow
         record={input.laterRecord}
-        slotPrefix="laterRecord"
+        recordPath={["laterRecord"]}
         x={x}
-        y={220 + input.earlierRecords.length * 65}
+        y={
+          EVOLUTION_TABLE.firstRowTop +
+          input.earlierRecords.length * EVOLUTION_TABLE.rowPitch
+        }
         accent={accent}
         expansion={expansion}
         missingLabel={input.fields.missingLabel}
         missingOpacity={1}
-        isLater
       />
     </g>
   ) : null;

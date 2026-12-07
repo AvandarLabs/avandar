@@ -15,6 +15,7 @@ export const REJECTED_FIXTURES: Partial<
   "event-bus": [],
   "readiness-latch": [],
   "document-region-drift-check": [],
+  "schema-column-evolution": ["minimum"],
   "bar-race": [],
   "code-focus": [],
   "terminal-type": [],
