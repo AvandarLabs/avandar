@@ -336,8 +336,9 @@ restart counter instead of opening the browser: the open tab sees it in
 ## Dependencies
 
 Matches the sibling crates (ratatui, tui-term, vt100, portable-pty, crossterm,
-anyhow, clap, serde/serde_json, chrono, uuid) plus two additions:
+anyhow, clap, serde/serde_json, chrono, uuid) plus these additions:
 
+- `regex` provides Unicode decimal digit matching for review protocol origin ports.
 - `ureq` — a small blocking HTTP client for the poller's GET and the readiness
   probe. Blocking fits the dedicated poller thread; no async runtime is pulled
   in.

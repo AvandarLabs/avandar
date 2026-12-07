@@ -136,7 +136,7 @@ pub struct ScopeParts {
 /// The scope parts for `comparison`, or `None` when it trims to empty.
 #[must_use]
 pub fn build_scope_parts(comparison: &str) -> Option<ScopeParts> {
-    let canonical = comparison.trim();
+    let canonical = comparison.trim_matches(super::is_python_whitespace);
     let (scope_slug, scope_key) = match canonical {
         "" => return None,
         "." => ("dot".to_owned(), "dot".to_owned()),
@@ -305,6 +305,14 @@ mod tests {
         ] {
             assert!(!is_safe_repo_path(unsafe_path), "{unsafe_path:?}");
         }
+    }
+
+    #[test]
+    fn scope_trims_python_whitespace_controls() {
+        assert_eq!(
+            build_scope_parts("\u{1c}working\u{1f}").unwrap().scope_key,
+            "working"
+        );
     }
 
     #[test]

@@ -8,7 +8,7 @@ const URL_SCHEMES: [&str; 4] = ["ssh://", "https://", "http://", "git://"];
 /// it does not name exactly two safe path segments.
 #[must_use]
 pub fn parse_origin_owner_repo(origin_url: &str) -> Option<(String, String)> {
-    let trimmed = origin_url.trim();
+    let trimmed = origin_url.trim_matches(super::is_python_whitespace);
     if trimmed.is_empty() {
         return None;
     }
@@ -29,27 +29,32 @@ fn scp_form_path(url: &str) -> Option<&str> {
     let (user_host, path) = url.split_once(':')?;
     let host_ok = after_user(user_host).is_some_and(is_host) || is_host(user_host);
     let first = path.chars().next()?;
-    let path_ok = first != '/' && !first.is_whitespace() && !path.contains('\n');
+    let path_ok = first != '/' && !super::is_python_whitespace(first) && !path.contains('\n');
     (host_ok && path_ok).then_some(path)
 }
 
 /// The text after a non-empty, whitespace-free `user@` prefix.
 fn after_user(text: &str) -> Option<&str> {
     let (user, host) = text.split_once('@')?;
-    (!user.is_empty() && !user.chars().any(char::is_whitespace)).then_some(host)
+    (!user.is_empty() && !user.chars().any(super::is_python_whitespace)).then_some(host)
 }
 
 fn is_host(host: &str) -> bool {
-    !host.is_empty() && !host.contains('/') && !host.chars().any(char::is_whitespace)
+    !host.is_empty() && !host.contains('/') && !host.chars().any(super::is_python_whitespace)
 }
 
 fn is_host_port(text: &str) -> bool {
     match text.split_once(':') {
         None => is_host(text),
-        Some((host, port)) => {
-            is_host(host) && !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit())
-        }
+        Some((host, port)) => is_host(host) && !port.is_empty() && is_decimal_port(port),
     }
+}
+
+fn is_decimal_port(port: &str) -> bool {
+    static DECIMAL_PORT: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    DECIMAL_PORT
+        .get_or_init(|| regex::Regex::new(r"^\d+$").expect("valid decimal regex"))
+        .is_match(port)
 }
 
 fn owner_repo_from_path(raw_path: &str) -> Option<(String, String)> {
@@ -79,6 +84,19 @@ fn is_valid_segment(segment: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matches_python_unicode_port_and_whitespace_rules() {
+        assert_eq!(
+            parse_origin_owner_repo("ssh://git@host:２２/Owner/Repo.git"),
+            Some(("owner".into(), "repo".into()))
+        );
+        assert_eq!(parse_origin_owner_repo("ssh://ho\u{1c}st/owner/repo"), None);
+        assert_eq!(
+            parse_origin_owner_repo("\u{1c}https://host/owner/repo\u{1c}"),
+            Some(("owner".into(), "repo".into()))
+        );
+    }
 
     #[test]
     fn rejects_a_third_segment_and_backslashes() {
