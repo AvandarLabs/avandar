@@ -10,14 +10,22 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import type { DuckDBConnection } from "@duckdb/node-api";
 
+/** Dataset a available to build concept view SQL tests. */
 export const DATASET_A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+/** Dataset b available to build concept view SQL tests. */
 export const DATASET_B = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+/** Dataset c available to build concept view SQL tests. */
 export const DATASET_C = "dddddddd-4444-4444-8444-dddddddddddd";
+/** Concept view available to build concept view SQL tests. */
 export const CONCEPT_VIEW = "concept_cccccccc-3333-4333-8333-cccccccccccc";
+/** Spine available to build concept view SQL tests. */
 export const SPINE = `${CONCEPT_VIEW}__individuals`;
 
+/** Dataset typed available to build concept view SQL tests. */
 export const DATASET_TYPED = "ffffffff-6666-4666-8666-ffffffffffff";
+/** Typed view available to build concept view SQL tests. */
 export const TYPED_VIEW = "concept_eeeeeeee-5555-4555-8555-eeeeeeeeeeee";
+/** Typed spine available to build concept view SQL tests. */
 export const TYPED_SPINE = `${TYPED_VIEW}__individuals`;
 
 /** The fixture a view is built over: how to seed it and what to call it. */
@@ -119,18 +127,27 @@ export async function seedTypedConceptWorld(
   `);
 }
 
+/** Default world available to build concept view SQL tests. */
 export const DEFAULT_WORLD: ViewWorld = {
+  /** Seed used by the build concept view SQL test assertions. */
   seed: seedDefaultConceptWorld,
+  /** View name used by the build concept view SQL test assertions. */
   viewName: CONCEPT_VIEW,
+  /** Spine table name used by the build concept view SQL test assertions. */
   spineTableName: SPINE,
 };
 
+/** Typed world available to build concept view SQL tests. */
 export const TYPED_WORLD: ViewWorld = {
+  /** Seed used by the build concept view SQL test assertions. */
   seed: seedTypedConceptWorld,
+  /** View name used by the build concept view SQL test assertions. */
   viewName: TYPED_VIEW,
+  /** Spine table name used by the build concept view SQL test assertions. */
   spineTableName: TYPED_SPINE,
 };
 
+/** Age available to build concept view SQL tests. */
 export const AGE: ConceptAttributeColumn = {
   kind: "dataset_column",
   attributeId: "attr-age" as ConceptAttribute.Id,
@@ -143,6 +160,7 @@ export const AGE: ConceptAttributeColumn = {
   valueShape: "single",
 };
 
+/** Region available to build concept view SQL tests. */
 export const REGION: ConceptAttributeColumn = {
   kind: "dataset_column",
   attributeId: "attr-region" as ConceptAttribute.Id,
@@ -155,6 +173,7 @@ export const REGION: ConceptAttributeColumn = {
   valueShape: "single",
 };
 
+/** Tags available to build concept view SQL tests. */
 export const TAGS: ConceptAttributeColumn = {
   kind: "dataset_column",
   attributeId: "attr-tags" as ConceptAttribute.Id,
@@ -166,6 +185,7 @@ export const TAGS: ConceptAttributeColumn = {
   valueShape: "list",
 };
 
+/** Note available to build concept view SQL tests. */
 export const NOTE: ConceptAttributeColumn = {
   kind: "unmapped",
   attributeId: "attr-note" as ConceptAttribute.Id,
@@ -174,6 +194,7 @@ export const NOTE: ConceptAttributeColumn = {
   valueShape: "single",
 };
 
+/** Notes available to build concept view SQL tests. */
 export const NOTES: ConceptAttributeColumn = {
   kind: "unmapped",
   attributeId: "attr-notes" as ConceptAttribute.Id,
@@ -182,6 +203,7 @@ export const NOTES: ConceptAttributeColumn = {
   valueShape: "list",
 };
 
+/** Nickname available to build concept view SQL tests. */
 export const NICKNAME = {
   kind: "dataset_column",
   attributeId: "attr-nickname" as ConceptAttribute.Id,

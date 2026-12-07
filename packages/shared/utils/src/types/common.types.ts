@@ -1,13 +1,17 @@
 import type { EmptyObject } from "type-fest";
 
+/** Public type for UUID. */
 export type UUID<B extends string = never> = [B] extends [never]
   ? Brand<string, "UUID">
   : Brand<string, `${B}UUID`>;
 
+/** Public type for readonly record. */
 export type ReadonlyRecord<K extends PropertyKey, V> = Readonly<Record<K, V>>;
 
+/** Public type for unknown object. */
 export type UnknownObject = Record<PropertyKey, unknown>;
 
+/** Public type for unknown array. */
 export type UnknownArray = readonly unknown[];
 
 // re-export type-fest's EmptyObject as it is
@@ -42,6 +46,7 @@ export type RawDataRow = Record<string, RawCellValue>;
  */
 export type RawDataArrayRow = RawCellValue[];
 
+/** Public type for JSON literal. */
 export type JSONLiteral = string | number | boolean | null;
 
 /** A dataframe with unknown data in row format. */

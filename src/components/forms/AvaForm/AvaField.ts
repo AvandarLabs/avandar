@@ -5,7 +5,9 @@ import type {
 } from "@/components/forms/AvaForm/AvaForm.types";
 import type { SelectData } from "@avandar/ui";
 
+/** Shared ava field configuration. */
 export const AvaField = {
+  /** Text exposed by `AvaField`. */
   text: <
     FieldKey extends string,
     FormValues extends AnyFormValues & Record<FieldKey, string>,
@@ -18,6 +20,7 @@ export const AvaField = {
     };
   },
 
+  /** Email exposed by `AvaField`. */
   email: <
     FieldKey extends string,
     FormValues extends AnyFormValues & Record<FieldKey, string>,
@@ -32,6 +35,7 @@ export const AvaField = {
     };
   },
 
+  /** Select exposed by `AvaField`. */
   select: <FieldKey extends string, Data extends SelectData<string>>(
     options: Omit<SelectFieldSchema<FieldKey, Data>, "type">,
   ): SelectFieldSchema<FieldKey, Data> => {

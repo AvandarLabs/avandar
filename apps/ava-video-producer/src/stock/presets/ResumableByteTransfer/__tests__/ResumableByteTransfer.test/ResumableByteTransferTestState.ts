@@ -11,7 +11,6 @@ import { inputSchema, type Input } from "../../ResumableByteTransfer.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertFullRetryCaptionIdentifiesLinkOptions = {
   link: string;
   x: { x: number; fontSize: number; right: number }["x"];
@@ -22,6 +21,7 @@ export type AssertFullRetryCaptionIdentifiesLinkOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert full retry caption identifies frame. */
 export type AssertFullRetryCaptionIdentifiesFrameOptions = {
   frame: number;
   input: Readonly<Input>;
@@ -31,6 +31,7 @@ export type AssertFullRetryCaptionIdentifiesFrameOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert full retry caption identifies labels. */
 export type AssertFullRetryCaptionIdentifiesLabelsOptions = {
   labels:
     | (typeof DEFAULT_INPUT)["labels"]
@@ -71,4 +72,8 @@ const options = {
   textFrames: [52, 105, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const ResumableByteTransferTestState = { render: _render, options };
+export const ResumableByteTransferTestState = {
+  /** Render used by the resumable byte transfer test assertions. */
+  render: _render,
+  /** Options used by the resumable byte transfer test assertions. */
+  options };

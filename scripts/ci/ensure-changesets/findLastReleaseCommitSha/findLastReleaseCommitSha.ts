@@ -5,6 +5,7 @@
  */
 const RELEASE_COMMIT_SUBJECT_PREFIX = "Release: @avandar packages";
 
+/** Public type for commit summary. */
 export type CommitSummary = {
   sha: string;
   subject: string;

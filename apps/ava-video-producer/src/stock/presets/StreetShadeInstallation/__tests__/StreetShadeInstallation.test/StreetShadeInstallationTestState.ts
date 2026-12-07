@@ -12,7 +12,6 @@ import { inputSchema, type Input } from "../../StreetShadeInstallation.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertConcentratedInstallationsTileTheirLeftOptions = {
   left: number;
   right: number;
@@ -23,6 +22,7 @@ export type AssertConcentratedInstallationsTileTheirLeftOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert concentrated installations tile their zone. */
 export type AssertConcentratedInstallationsTileTheirZoneOptions = {
   zone: Readonly<Input["zones"][number]>;
   index: number;
@@ -104,4 +104,8 @@ const options = {
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const StreetShadeInstallationTestState = { render: _render, options };
+export const StreetShadeInstallationTestState = {
+  /** Render used by the street shade installation test assertions. */
+  render: _render,
+  /** Options used by the street shade installation test assertions. */
+  options };

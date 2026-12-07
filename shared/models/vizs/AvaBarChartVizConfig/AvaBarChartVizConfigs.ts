@@ -95,6 +95,7 @@ const descriptors: VizSettingDescriptors<AvaBarChartVizConfig, AvaBarSeries> = {
   ],
 };
 
+/** Ava bar chart viz configs available to ava bar chart viz config callers. */
 export const AvaBarChartVizConfigs = {
   vizType: "bar",
   displayName: "Bar Chart",

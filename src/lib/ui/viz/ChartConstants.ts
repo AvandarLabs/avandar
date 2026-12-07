@@ -2,7 +2,11 @@
  * Padding (in px) added to each end of the X axis so the first and last
  * tick labels are not clipped by the chart container edge.
  */
-export const X_AXIS_PADDING = { left: 30, right: 30 } as const;
+export const X_AXIS_PADDING = {
+  /** Left exposed by `X_AXIS_PADDING`. */
+  left: 30,
+  /** Right exposed by `X_AXIS_PADDING`. */
+  right: 30 } as const;
 
 /**
  * Bubble size range [minArea, maxArea] in pixels² passed to Recharts ZAxis.

@@ -22,6 +22,7 @@ const SourceDatasetClientRegistry = {
   xlsx_file: XlsxFileDatasetClient,
 } satisfies Registry<DatasetSource.SourceType>;
 
+/** Source dataset client available to datasets callers. */
 export const SourceDatasetClient = withQueryHooks(
   createServiceClient("SourceDatasetClient").mixin(() => {
     return {

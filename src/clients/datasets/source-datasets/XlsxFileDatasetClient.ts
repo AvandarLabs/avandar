@@ -2,6 +2,7 @@ import { XlsxFileDatasetParsers } from "$/models/datasets/XlsxFileDataset/XlsxFi
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates xlsx file dataset client data at the model boundary. */
 export const XlsxFileDatasetClient = createUsableServiceClient(
   createRdbCrudClient({
     dbTablePrimaryKey: "id",

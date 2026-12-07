@@ -65,6 +65,7 @@ export enum FeatureFlag {
   EnableGisIsochrone = "enable-gis-isochrone",
 }
 
+/** Feature flag config available to config callers. */
 export const FeatureFlagConfig = {
   [FeatureFlag.DisableSelfRegistration]: undefined,
   [FeatureFlag.DisableManualData]: undefined,
@@ -75,6 +76,7 @@ export const FeatureFlagConfig = {
   [FeatureFlag.EnableGisIsochrone]: undefined,
 } as const satisfies Registry<FeatureFlag>;
 
+/** Checks whether flag enabled applies. */
 export function isFlagEnabled(featureFlag: FeatureFlag): boolean {
   const envFlagsStr = import.meta.env.VITE_FEATURE_FLAGS;
   if (envFlagsStr && typeof envFlagsStr === "string") {

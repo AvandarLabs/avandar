@@ -10,7 +10,7 @@ type Params = {
 /**
  * Picks the SQL string the data-explorer should execute.
  *
- * When `rawSql` is set we run it verbatim — direct SQL edits and
+ * When `rawSql` is set we run it verbatim: direct SQL edits and
  * LLM-generated SQL are sacrosanct and must not be tampered with by
  * structured-form-derived rewrites (including the large-dataset auto LIMIT).
  *

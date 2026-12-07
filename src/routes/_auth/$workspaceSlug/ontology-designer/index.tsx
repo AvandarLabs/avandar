@@ -15,6 +15,10 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
 import type { ReactNode } from "react";
 
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer` route and its page
+ * component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/ontology-designer/",
 )({

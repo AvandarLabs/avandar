@@ -7,12 +7,18 @@ const _noop = () => {
   return undefined;
 };
 /** Pan interaction mode for the map reenactment. */
-export const PAN = { type: "pan" } as const;
+export const PAN = {
+  /** Type exposed by `PAN`. */
+  type: "pan" } as const;
 // Resolve the product's own Avandar style through its unchanged BasemapStyle.
 // Real basemap geography supplies context; the overlaid records remain
 // fictional.
 /** The product basemap selection used by the map reenactment. */
-export const BASEMAP = { type: "builtIn", style: "avandar" } as const;
+export const BASEMAP = {
+  /** Type exposed by `BASEMAP`. */
+  type: "builtIn",
+  /** Style exposed by `BASEMAP`. */
+  style: "avandar" } as const;
 /** Provider attribution displayed with the reenactment basemap. */
 export const BASEMAP_ATTRIBUTION =
   "OpenFreeMap · © OpenMapTiles · Data from OpenStreetMap";

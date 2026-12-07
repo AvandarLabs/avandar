@@ -6,13 +6,19 @@ import {
 } from "$/utils/chat/clarificationAnswerFormat";
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
+/**
+ * Max clarifications per question available to generated SQL assumptions
+ * callers.
+ */
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
+/** Public type for thread message. */
 export type ThreadMessage = {
   role: string;
   content: string;
 };
 
+/** Public type for generated SQL assumption review. */
 export type GeneratedSqlAssumptionReview = {
   assumptionCapReached: boolean;
   needsApproval: boolean;

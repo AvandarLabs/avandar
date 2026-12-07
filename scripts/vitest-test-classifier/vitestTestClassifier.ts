@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 /** Vitest project bucket for routing frontend test files. */
+/** Public type for vitest project bucket. */
 export type VitestProjectBucket =
   | "node-shared"
   | "node-isolated"

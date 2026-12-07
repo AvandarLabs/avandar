@@ -43,15 +43,33 @@ export type UnknownTargetDates = {
 
 /** Primary test dev target without a last-accessed timestamp. */
 export const TARGET_A: NgrokDevUrlTarget = {
+  /** URL used by the ngrok-url/__tests__/ngrok-url.fixtures test assertions. */
   url: "https://a.example",
+  /**
+   * Date added used by the ngrok-url/__tests__/ngrok-url.fixtures test
+   * assertions.
+   */
   dateAdded: "2026-01-01T00:00:00.000Z",
+  /**
+   * Last accessed date used by the ngrok-url/__tests__/ngrok-url.fixtures test
+   * assertions.
+   */
   lastAccessedDate: null,
 };
 
 /** Secondary test dev target with a base path and last-accessed timestamp. */
 export const TARGET_B: NgrokDevUrlTarget = {
+  /** URL used by the ngrok-url/__tests__/ngrok-url.fixtures test assertions. */
   url: "https://b.example/base",
+  /**
+   * Date added used by the ngrok-url/__tests__/ngrok-url.fixtures test
+   * assertions.
+   */
   dateAdded: "2026-01-02T00:00:00.000Z",
+  /**
+   * Last accessed date used by the ngrok-url/__tests__/ngrok-url.fixtures test
+   * assertions.
+   */
   lastAccessedDate: "2026-01-03T00:00:00.000Z",
 };
 

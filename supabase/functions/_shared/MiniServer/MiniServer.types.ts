@@ -15,7 +15,9 @@ import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { User } from "npm:@supabase/supabase-js@2";
 import type { z } from "npm:zod@4";
 
+/** Public type for valid body schema. */
 export type ValidBodySchema = AnyZodType | Record<string, AnyZodType>;
+/** Public type for infer body. */
 export type InferBody<T extends ValidBodySchema> = T extends AnyZodType
   ? z.infer<T>
   : MakeOptionalIfUndefined<{
@@ -30,16 +32,20 @@ export type ValidQueryParamValueSchema = z.ZodType<
   string | null | undefined
 >;
 
+/** Public type for make optional if undefined. */
 export type MakeOptionalIfUndefined<T> = {
   [K in keyof T as undefined extends T[K] ? K : never]?: T[K];
 } & {
   [K in keyof T as undefined extends T[K] ? never : K]: T[K];
 };
 
+/** Inputs accepted by valid query. */
 export type ValidQueryParams = UnknownRecord;
+/** Inputs accepted by URL path without. */
 export type URLPathWithoutParams<Path extends URLPathPattern> =
   Path extends `${string}:${string}` ? never : Path;
 
+/** Public type for valid query params schema shape. */
 export type ValidQueryParamsSchemaShape<
   QueryParams extends ValidQueryParams | undefined,
 > = QueryParams extends ValidQueryParams
@@ -48,6 +54,7 @@ export type ValidQueryParamsSchemaShape<
     }>
   : Record<string, ValidQueryParamValueSchema>;
 
+/** Public type for query params schema. */
 export type QueryParamsSchema<
   QueryParams extends ValidQueryParams | undefined,
 > = QueryParams extends ValidQueryParams
@@ -114,6 +121,7 @@ export type HTTPMethodActionFnOptions<
   user: IsJWTVerificationDisabled extends true ? undefined : User;
 };
 
+/** Public type for HTTP method action fn. */
 export type HTTPMethodActionFn<
   PathParams extends AnyValidPathParamsRecord | undefined,
   QueryParams extends ValidQueryParams | undefined,
@@ -129,6 +137,7 @@ export type HTTPMethodActionFn<
   >,
 ) => Promise<ReturnType> | ReturnType;
 
+/** Public type for server route handler. */
 export type ServerRouteHandler<
   Method extends HTTPMethod,
   Path extends URLPathPattern,
@@ -275,6 +284,7 @@ export type ServerRouteHandler<
   >;
 };
 
+/** Public type for mini server routes def. */
 export type MiniServerRoutesDef<RoutesAPI extends GenericRouteAPIRecord> = {
   [RouteName in keyof RoutesAPI]: RouteName extends `/${string}`
     ? {
@@ -303,6 +313,7 @@ export type MiniServerRoutesDef<RoutesAPI extends GenericRouteAPIRecord> = {
     : never;
 };
 
+/** Public type for mini server API def. */
 export type MiniServerAPIDef<API extends GenericAPITypeDef> = {
   [FnName in keyof API]: MiniServerRoutesDef<API[FnName]>;
 };

@@ -3,18 +3,25 @@ import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/c
 import { renderHook } from "@/test-utils";
 import type { ReactNode } from "react";
 
+/** Counter state used when testing create app state manager. */
 export type CounterState = {
   count: number;
   label: string;
 };
 
+/** Counter initial state available to create app state manager tests. */
 export const counterInitialState: CounterState = {
+  /** Count used by the create app state manager test assertions. */
   count: 0,
+  /** Label used by the create app state manager test assertions. */
   label: "initial",
 };
 
+/** Counter default state available to create app state manager tests. */
 export const counterDefaultState: CounterState = {
+  /** Count used by the create app state manager test assertions. */
   count: -1,
+  /** Label used by the create app state manager test assertions. */
   label: "default-outside-provider",
 };
 

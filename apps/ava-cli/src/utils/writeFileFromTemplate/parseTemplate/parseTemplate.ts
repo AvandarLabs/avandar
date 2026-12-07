@@ -1,5 +1,6 @@
 import { template } from "@avandar/utils";
 
+/** Inputs accepted by template. */
 export type TemplateParams = Readonly<Record<string, string>>;
 
 type ParseTemplateOptions = Readonly<{
@@ -7,6 +8,7 @@ type ParseTemplateOptions = Readonly<{
   params: TemplateParams;
 }>;
 
+/** Parses template. */
 export function parseTemplate(options: ParseTemplateOptions): string {
   return template(options.template).parse(
     _normalizeTemplateParams(options.params),

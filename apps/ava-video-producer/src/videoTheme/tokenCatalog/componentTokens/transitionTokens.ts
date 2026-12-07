@@ -2,6 +2,7 @@ import { TokenDefinitions } from "../TokenDefinitions";
 import { ComponentTokenDefinitions } from "./ComponentTokenDefinitions";
 /** Tokens of the morph and aperture transitions. */
 export const TRANSITION_TOKENS = {
+  /** Theme value for morph. */
   Morph: {
     startRadius: ComponentTokenDefinitions.makeLengthToken({
       label: "Morph start radius",
@@ -10,6 +11,7 @@ export const TRANSITION_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for aperture. */
   Aperture: {
     overscan: TokenDefinitions.token({
       kind: "number",

@@ -13,9 +13,12 @@ import type {
   PluginManifest,
 } from "@avandar/plugin-manifest/runtime";
 
+/** Workspace ID available to make data slot API for invocation tests. */
 export const WORKSPACE_ID = "workspace_1" as Workspace.Id;
+/** Concept ID available to make data slot API for invocation tests. */
 export const CONCEPT_ID = "concept_cases" as Concept.Id;
 
+/** Cases slot available to make data slot API for invocation tests. */
 export const CASES_SLOT: PluginDataSlot = {
   title: "%slot.cases.title%",
   required: false,
@@ -33,41 +36,67 @@ export const CASES_SLOT: PluginDataSlot = {
   },
 };
 
-export const DATA_SLOTS: PluginManifest["dataSlots"] = { cases: CASES_SLOT };
+/** Data slots available to make data slot API for invocation tests. */
+export const DATA_SLOTS: PluginManifest["dataSlots"] = {
+  /** Cases used by the make data slot API for invocation test assertions. */
+  cases: CASES_SLOT };
 
+/** Installation available to make data slot API for invocation tests. */
 export const INSTALLATION = {
   id: "installation_1",
   workspaceId: WORKSPACE_ID,
 } as PluginInstallation.T;
 
+/** Manifest module available to make data slot API for invocation tests. */
 export const MANIFEST_MODULE = {
   manifest: { dataSlots: DATA_SLOTS, permissions: ["data:slots"] },
 } as PluginManifestModule;
 
+/** Installed row available to make data slot API for invocation tests. */
 export const INSTALLED_ROW = {
   isEnabled: true,
   grantedPermissions: ["data:slots"],
 } as PluginInstallation.T;
 
+/** Plugin available to make data slot API for invocation tests. */
 export const PLUGIN = {
   installation: INSTALLATION,
   manifestModule: MANIFEST_MODULE,
 } as ActivePlugin;
 
+/** Onset field available to make data slot API for invocation tests. */
 export const ONSET_FIELD = {
+  /** ID used by the make data slot API for invocation test assertions. */
   id: "attr_onset",
+  /**
+   * Column name used by the make data slot API for invocation test assertions.
+   */
   columnName: "Onset date",
+  /** Label used by the make data slot API for invocation test assertions. */
   label: "Onset date",
+  /**
+   * Data type used by the make data slot API for invocation test assertions.
+   */
   dataType: "timestamp",
 } as const;
 
+/** District field available to make data slot API for invocation tests. */
 export const DISTRICT_FIELD = {
+  /** ID used by the make data slot API for invocation test assertions. */
   id: "attr_district",
+  /**
+   * Column name used by the make data slot API for invocation test assertions.
+   */
   columnName: "District name",
+  /** Label used by the make data slot API for invocation test assertions. */
   label: "District name",
+  /**
+   * Data type used by the make data slot API for invocation test assertions.
+   */
   dataType: "varchar",
 } as const;
 
+/** Source available to make data slot API for invocation tests. */
 export const SOURCE: DataSlotSource = {
   kind: "concept",
   conceptId: CONCEPT_ID,

@@ -1,8 +1,3 @@
-/**
- * CLI orchestration for the LLM translation script: parse args, resolve the
- * target locales, and translate each one in turn.
- */
-
 import { promises as fs } from "node:fs";
 import process from "node:process";
 import { prop } from "@avandar/utils";
@@ -73,6 +68,9 @@ async function _resolveTargetLocales(
 /**
  * Entry point for the LLM translation script: parses CLI flags, resolves the
  * target locales, and translates missing strings in each selected catalog.
+ *
+ * CLI orchestration for the LLM translation script: parse args, resolve the
+ * target locales, and translate each one in turn.
  */
 export async function main(): Promise<void> {
   const options = _parseValidatedCliOptions(process.argv.slice(2));

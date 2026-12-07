@@ -7,6 +7,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "DatabaseConnection";
+/** Public type for database connection ID. */
 export type DatabaseConnectionId = UUID<ModelType>;
 
 /**
@@ -16,6 +17,7 @@ export type DatabaseConnectionId = UUID<ModelType>;
  */
 export type DatabaseConnectionType = Enums<"connections__connection_type">;
 
+/** Public type for database connection read. */
 export type DatabaseConnectionRead = Model.Base<
   ModelType,
   {

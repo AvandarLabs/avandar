@@ -1,5 +1,6 @@
 import { registry } from "@avandar/utils";
 
+/** Public type for duck db data type. */
 export type DuckDbDataType =
   | "BOOLEAN"
   | "TINYINT"
@@ -32,6 +33,7 @@ export type DuckDbDataType =
   | "JSON"
   | "GEOMETRY";
 
+/** Duck db data types available to dataset column callers. */
 export const DuckDbDataTypes = registry<DuckDbDataType>().keys(
   "BOOLEAN",
   "TINYINT",

@@ -48,6 +48,7 @@ import type { AvaDexieSchemas } from "./dexieVersions.types";
 
 const db = new Dexie("AvandarDB");
 
+/** Ava dexie version manager available to dexie versions callers. */
 export const AvaDexieVersionManager =
   DexieDBVersionManager.make<AvaDexieSchemas>();
 

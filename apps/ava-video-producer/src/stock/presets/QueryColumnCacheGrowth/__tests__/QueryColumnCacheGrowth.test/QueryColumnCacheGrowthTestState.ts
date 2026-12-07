@@ -12,7 +12,6 @@ import { inputSchema, type Input } from "../../QueryColumnCacheGrowth.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertLiteralCellsWrapWholeAttributesOptions = {
   attributes: RegExpExecArray[][number][1];
   body: RegExpExecArray[][number][2];
@@ -87,4 +86,8 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const QueryColumnCacheGrowthTestState = { render, options };
+export const QueryColumnCacheGrowthTestState = {
+  /** Render used by the query column cache growth test assertions. */
+  render,
+  /** Options used by the query column cache growth test assertions. */
+  options };

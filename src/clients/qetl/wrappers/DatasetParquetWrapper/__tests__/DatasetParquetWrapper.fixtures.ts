@@ -7,26 +7,35 @@ import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ILogger } from "@avandar/logger";
 
+/** Dataset ID available to dataset parquet wrapper tests. */
 export const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
+/** Workspace ID available to dataset parquet wrapper tests. */
 export const WORKSPACE_ID =
   "99999999-9999-4999-8999-999999999999" as Workspace.Id;
+/** Catalog entry ID available to dataset parquet wrapper tests. */
 export const CATALOG_ENTRY_ID = "55555555-5555-4555-8555-555555555555";
 
+/** Dataset ref available to dataset parquet wrapper tests. */
 export const DATASET_REF = {
   kind: "dataset",
   id: DATASET_ID,
 } as const satisfies RelationRef.T;
 
+/** Concept ref available to dataset parquet wrapper tests. */
 export const CONCEPT_REF = {
   kind: "concept",
   id: "22222222-2222-4222-8222-222222222222" as Concept.Id,
 } as const satisfies RelationRef.T;
 
+/** Context available to dataset parquet wrapper tests. */
 export const CONTEXT = {
+  /** Workspace ID used by the dataset parquet wrapper test assertions. */
   workspaceId: WORKSPACE_ID,
+  /** Logger used by the dataset parquet wrapper test assertions. */
   logger: console as unknown as ILogger,
 };
 
+/** Catalog entry get one mock available to dataset parquet wrapper tests. */
 const {
   catalogEntryGetOneMock,
   csvSourceGetAllMock,

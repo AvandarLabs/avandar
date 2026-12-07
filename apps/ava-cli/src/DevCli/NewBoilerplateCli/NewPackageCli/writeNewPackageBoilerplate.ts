@@ -10,6 +10,7 @@ import {
 import { writeFileFromTemplate } from "@ava-cli/utils/writeFileFromTemplate/writeFileFromTemplate";
 import { Acclimate } from "@avandar/acclimate";
 
+/** Public type for package type. */
 export type PackageType = "shared" | "web" | "node";
 
 const PROJECT_ROOT = process.cwd();

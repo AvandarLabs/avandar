@@ -87,12 +87,17 @@ export const PRODUCT_DRAWER_ROOT_SELECTOR = `.${PRODUCT_DRAWER_ROOT_CLASSNAME}`;
 
 /** Default props for `<Modal>` and `@mantine/modals` ModalsProvider. */
 export const DEFAULT_MODAL_PROPS = {
+  /** Theme value for z index. */
   zIndex: MODAL_ROOT_Z_INDEX,
+  /** Theme value for centered. */
   centered: true,
+  /** Theme value for radius. */
   radius: OverlayTheme.panel.radius,
+  /** Theme value for class names. */
   classNames: {
     root: PRODUCT_MODAL_ROOT_CLASSNAME,
   },
+  /** Theme value for overlay props. */
   overlayProps: {
     backgroundOpacity: 0,
     color: "transparent",
@@ -102,6 +107,7 @@ export const DEFAULT_MODAL_PROPS = {
       backdropFilter: "var(--ava-overlay-backdrop-filter)",
     },
   },
+  /** Theme value for transition props. */
   transitionProps: AnimationTheme.mantine.modal,
 } as const;
 

@@ -1,3 +1,4 @@
+/** Public type for package dir entry. */
 export type PackageDirEntry = {
   /** Repo-relative directory, e.g. `packages/web/ui`. */
   packageDir: string;

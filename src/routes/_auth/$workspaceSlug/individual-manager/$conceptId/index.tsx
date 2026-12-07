@@ -17,6 +17,10 @@ const conceptRoute = getRouteApi(
   "/_auth/$workspaceSlug/individual-manager/$conceptId",
 );
 
+/**
+ * Registers the `_auth/$workspaceSlug/individual-manager/$conceptId` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/individual-manager/$conceptId/",
 )({

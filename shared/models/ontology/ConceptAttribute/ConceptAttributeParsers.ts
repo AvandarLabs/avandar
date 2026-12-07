@@ -37,6 +37,7 @@ const DBReadSchema = z.object({
   updated_at: z.string(),
 });
 
+/** Validates concept attribute data at the model boundary. */
 export const ConceptAttributeParsers =
   makeParserRegistry<ConceptAttributeModel>().build({
     modelName: "ConceptAttribute",

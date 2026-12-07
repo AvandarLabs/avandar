@@ -84,7 +84,9 @@ export const REMOTE_MANIFEST: SupabaseBackupManifest = {
 
 /** `.env.development` as a remote switch leaves it. */
 export const REMOTE_ENV_FILE = {
+  /** File path used by the supabase status test assertions. */
   filePath: "/repo/.env.development",
+  /** Contents used by the supabase status test assertions. */
   contents: [
     "VITE_SUPABASE_API_URL=https://abcdefghijklmnopqrst.supabase.co",
     "SUPABASE_SERVICE_ROLE_KEY=sb_secret_remote_0123456789",
@@ -95,6 +97,8 @@ export const REMOTE_ENV_FILE = {
 
 /** `.env.development` as a switch to `analytics-p2-temp` leaves it. */
 export const SWITCHED_ENV_FILE = {
+  /** File path used by the supabase status test assertions. */
   filePath: "/repo/.env.development",
+  /** Contents used by the supabase status test assertions. */
   contents: "SUPABASE_PROJECT_ID=analytics-p2-temp\nSUPABASE_API_PORT=55321\n",
 };

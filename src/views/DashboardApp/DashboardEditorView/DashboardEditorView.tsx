@@ -127,6 +127,7 @@ function useSaveDashboard(
   );
 }
 
+/** Public type for dashboard editor view state. */
 export type DashboardEditorViewState = {
   dashboardTitle: string;
   editorData: AvaPageData | undefined;

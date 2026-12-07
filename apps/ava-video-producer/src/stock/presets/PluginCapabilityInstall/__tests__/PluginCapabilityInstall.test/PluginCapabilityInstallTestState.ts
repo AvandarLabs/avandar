@@ -55,7 +55,12 @@ function _getVisibleTexts({
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "categoryId", "choice"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PluginCapabilityInstallTestState = {
+  /** Render used by the plugin capability install test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the plugin capability install test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

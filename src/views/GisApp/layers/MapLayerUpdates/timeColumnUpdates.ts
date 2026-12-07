@@ -26,4 +26,6 @@ function _withTimeColumn(
 }
 
 /** Time-column bindings for the layer inspector. */
-export const timeColumnUpdates = { withTimeColumn: _withTimeColumn };
+export const timeColumnUpdates = {
+  /** With time column exposed by `timeColumnUpdates`. */
+  withTimeColumn: _withTimeColumn };

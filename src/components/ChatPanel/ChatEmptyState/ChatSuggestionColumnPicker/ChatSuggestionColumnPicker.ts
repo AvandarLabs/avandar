@@ -245,12 +245,18 @@ function _pickDateColumn(columns: readonly ColumnMeta[]): string | undefined {
 
 /** Selects columns suitable for generated chat suggestions. */
 export const ChatSuggestionColumnPicker = {
+  /** Picks date column. */
   pickDateColumn: _pickDateColumn,
+  /** Picks measure column. */
   pickMeasureColumn: _pickMeasureColumn,
+  /** Checks whether identifier column name applies. */
   isIdentifierColumnName: _isIdentifierColumnName,
+  /** Checks whether non averageable column name applies. */
   isNonAverageableColumnName: _isNonAverageableColumnName,
+  /** Checks whether non groupable column name applies. */
   isNonGroupableColumnName: _isNonGroupableColumnName,
   /** Picks the first numeric column for "average …" suggestions. */
   pickAverageColumn: _pickAverageColumn,
+  /** Picks group by column. */
   pickGroupByColumn: _pickGroupByColumn,
 };

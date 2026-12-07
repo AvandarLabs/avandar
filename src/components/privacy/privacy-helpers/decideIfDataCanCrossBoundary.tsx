@@ -15,6 +15,7 @@ import type {
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
+/** Public type for cross boundary context. */
 export type CrossBoundaryContext =
   | "discovery_clarification"
   | "generated_sql_assumptions"
@@ -22,6 +23,7 @@ export type CrossBoundaryContext =
   | "clarification_answer"
   | "dictionary_suggestions";
 
+/** Public type for cross boundary request. */
 export type CrossBoundaryRequest = {
   /**
    * For value-shaped requests, the actual values being sent. Required
@@ -52,6 +54,7 @@ export type CrossBoundaryRequest = {
   explicitConsentRequired?: boolean;
 };
 
+/** Public type for approved payload. */
 export type ApprovedPayload = {
   ackToken: string;
   /** Final values after any user edits. */
@@ -63,6 +66,7 @@ export type ApprovedPayload = {
   acknowledgedAt: number;
 };
 
+/** Result returned by cross boundary. */
 export type CrossBoundaryResult =
   | { approved: true; payload: ApprovedPayload }
   | { approved: false; reason: "cancelled" | "edited_to_empty" };

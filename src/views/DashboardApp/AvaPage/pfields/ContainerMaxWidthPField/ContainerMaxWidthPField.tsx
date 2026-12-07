@@ -6,8 +6,10 @@ import { FieldLabel } from "@puckeditor/core";
 import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
 
+/** Public type for container max width unit. */
 export type ContainerMaxWidthUnit = "%" | "px";
 
+/** Public type for container max width value. */
 export type ContainerMaxWidthValue = {
   unit: ContainerMaxWidthUnit;
   value: number;

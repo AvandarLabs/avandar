@@ -26,6 +26,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates manual entry mapping data at the model boundary. */
 export const ManualEntryMappingParsers =
   makeParserRegistry<ManualEntryMappingModel>().build({
     modelName: "ManualEntryMapping",

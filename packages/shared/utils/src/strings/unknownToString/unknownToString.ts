@@ -9,6 +9,7 @@ import { objectToPrettyString } from "@utils/objects/objectToPrettyString/object
 import type { UnknownObject } from "@utils/types/common.types.ts";
 import type { LiteralUnion } from "type-fest";
 
+/** Inputs accepted by unknown to string. */
 export type UnknownToStringOptions = {
   /**
    * The string to display for null values.

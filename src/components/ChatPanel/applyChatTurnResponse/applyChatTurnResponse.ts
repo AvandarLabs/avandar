@@ -4,6 +4,7 @@ import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatCla
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
+/** Inputs accepted by apply chat turn response. */
 export type ApplyChatTurnResponseOptions = {
   response: ChatResponse.T;
   /**

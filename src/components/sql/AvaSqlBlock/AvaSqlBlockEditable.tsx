@@ -63,6 +63,7 @@ function useEditablePillController(
   };
 }
 
+/** Renders ava SQL block editable. */
 export function AvaSqlBlockEditable(props: Readonly<Props>): ReactNode {
   const { value, catalog, onChange, minRows, className, dataTestId } = props;
   const controller = useEditablePillController(value, catalog);

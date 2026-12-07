@@ -9,6 +9,7 @@ import { isDate } from "@utils/guards/isDate/isDate.ts";
 import type { FormatToken as Token } from "@utils/dates/date-utils/formatPatternConstants.ts";
 import type { LiteralUnion } from "type-fest";
 
+/** Public type for formattable timezone. */
 export type FormattableTimezone = LiteralUnion<"local" | "UTC", string>;
 
 /**

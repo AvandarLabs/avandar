@@ -5,9 +5,13 @@ import type { CombinedTable } from "../combineRegions";
 
 /** Shared document metadata fixture for combineRegions tests. */
 export const DOC = {
+  /** Title used by the combine regions test assertions. */
   title: "Sudan Cholera Operational Update",
+  /** Organisation used by the combine regions test assertions. */
   organisation: "OCHA",
+  /** Report number used by the combine regions test assertions. */
   reportNumber: null,
+  /** Published at used by the combine regions test assertions. */
   publishedAt: "2025-07-03",
 };
 

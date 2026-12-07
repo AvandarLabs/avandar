@@ -13,9 +13,13 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { ConceptRelationMetadata } from "@/clients/qetl/QueryMediator/conceptRelation/makeConceptAttributeColumnsFromMetadata";
 import type { DuckDBConnection } from "@duckdb/node-api";
 
+/** Dataset a available to concept relation tests. */
 export const DATASET_A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
+/** Dataset b available to concept relation tests. */
 export const DATASET_B = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
+/** Concept view available to concept relation tests. */
 export const CONCEPT_VIEW = "concept_cccccccc-3333-4333-8333-cccccccccccc";
+/** Spine available to concept relation tests. */
 export const SPINE = `${CONCEPT_VIEW}__individuals`;
 
 /** Builds one concept attribute with ids derived from its name. */
@@ -143,65 +147,80 @@ export function buildTypedColumn(
   } as DatasetColumn.T;
 }
 
+/** Person ID available to concept relation tests. */
 export const PERSON_ID = buildAttribute({
   name: "person_id",
   isIdentifier: true,
 });
+/** Household ID available to concept relation tests. */
 export const HOUSEHOLD_ID = buildAttribute({
   name: "hh_id",
   isIdentifier: true,
 });
+/** Age available to concept relation tests. */
 export const AGE = buildAttribute({ name: "age", dataType: "bigint" });
+/** Region available to concept relation tests. */
 export const REGION = buildAttribute({ name: "region" });
+/** Tags available to concept relation tests. */
 export const TAGS = buildAttribute({ name: "tags", isArray: true });
+/** Note available to concept relation tests. */
 export const NOTE = buildAttribute({
   name: "note",
   mappingType: "manual_entry",
 });
 
+/** Person ID mapping available to concept relation tests. */
 export const PERSON_ID_MAPPING = buildMapping({
   attributeName: "person_id",
   datasetId: DATASET_A,
   columnName: "person_id",
 });
+/** Household ID mapping available to concept relation tests. */
 export const HOUSEHOLD_ID_MAPPING = buildMapping({
   attributeName: "hh_id",
   datasetId: DATASET_B,
   columnName: "hh_id",
 });
+/** Age mapping available to concept relation tests. */
 export const AGE_MAPPING = buildMapping({
   attributeName: "age",
   datasetId: DATASET_A,
   columnName: "age_years",
 });
+/** Region mapping available to concept relation tests. */
 export const REGION_MAPPING = buildMapping({
   attributeName: "region",
   datasetId: DATASET_B,
   columnName: "region_name",
   ruleType: "most_frequent",
 });
+/** Tags mapping available to concept relation tests. */
 export const TAGS_MAPPING = buildMapping({
   attributeName: "tags",
   datasetId: DATASET_A,
   columnName: "tag",
 });
 
+/** Age per month available to concept relation tests. */
 export const AGE_PER_MONTH = buildAttribute({
   name: "age per month",
   dataType: "bigint",
   isArray: true,
   bucketGrain: "month",
 });
+/** Seen on available to concept relation tests. */
 export const SEEN_ON = buildTypedColumn({
   datasetId: DATASET_A,
   columnName: "seen_on",
   dataType: "date",
 });
+/** Tag column available to concept relation tests. */
 export const TAG_COLUMN = buildTypedColumn({
   datasetId: DATASET_A,
   columnName: "tag",
   dataType: "varchar",
 });
+/** Other dataset date available to concept relation tests. */
 export const OTHER_DATASET_DATE = buildTypedColumn({
   datasetId: DATASET_B,
   columnName: "seen_on",
@@ -224,6 +243,7 @@ export function buildAgePerMonthMapping(
   };
 }
 
+/** Full concept available to concept relation tests. */
 export const FULL_CONCEPT = buildMetadata({
   attributes: [PERSON_ID, HOUSEHOLD_ID, AGE, REGION, TAGS, NOTE],
   mappings: [

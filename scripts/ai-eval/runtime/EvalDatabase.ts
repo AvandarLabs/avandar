@@ -206,4 +206,6 @@ function _createEvalDatabase(instance: DuckDBInstance): EvalDatabase {
 }
 
 /** Opens the DuckDB copy of the eval workspace. */
-export const EvalDatabase = { open: _open };
+export const EvalDatabase = {
+  /** Open exposed by `EvalDatabase`. */
+  open: _open };

@@ -14,6 +14,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "DictionaryBinding";
+/** Public type for dictionary binding ID. */
 export type DictionaryBindingId = UUID<ModelType>;
 
 /**

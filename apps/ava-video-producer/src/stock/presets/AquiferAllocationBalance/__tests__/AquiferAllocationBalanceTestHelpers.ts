@@ -29,6 +29,7 @@ type RenderArguments = { frame: number; input?: Input };
 /** Inputs for getVisibleTexts. */
 type GetVisibleTextsArguments = { input: Input };
 
+/** Render available to aquifer allocation balance tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -47,6 +48,7 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
 }: Readonly<GetVisibleTextsArguments>): string[] {
@@ -63,6 +65,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Assertions available to aquifer allocation balance tests. */
 const assertions = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -85,8 +88,10 @@ const assertions = {
   getVisibleTexts: _getVisibleTexts,
 } satisfies PresetAssertions<Input>;
 
+/** Bounds used when testing aquifer allocation balance. */
 type Bounds = { left: number; right: number; top: number; bottom: number };
 
+/** Asserts separate. */
 function _assertSeparate({
   first,
   second,
@@ -103,6 +108,7 @@ function _assertSeparate({
   );
 }
 
+/** Returns circle bounds. */
 function _getCircleBounds(circle: string): Bounds {
   const radius =
     SvgAttributes.getNumberFromMarkup({ attributes: circle, name: "r" }) +
@@ -124,6 +130,7 @@ function _getCircleBounds(circle: string): Bounds {
   };
 }
 
+/** Returns text bounds. */
 function _getTextBounds(markup: string): Bounds[] {
   return Array.from(markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)).flatMap(
     ([, attributes, contents]) => {
@@ -157,6 +164,7 @@ function _getTextBounds(markup: string): Bounds[] {
   );
 }
 
+/** Returns ownership group. */
 function _getOwnershipGroup({
   markup,
   marker,
@@ -181,6 +189,7 @@ type AssertOwnerOptions = {
   quantity: number;
 };
 
+/** Asserts owner. */
 function _assertOwner({
   markup,
   owner,
@@ -214,6 +223,7 @@ function _assertOwner({
   });
 }
 
+/** Asserts route ownership. */
 function _assertRouteOwnership({
   markup,
   owner,
@@ -257,6 +267,7 @@ function _assertRouteOwnership({
   assert.doesNotMatch(guide[0], /opacity="0"/);
 }
 
+/** Asserts ownership clearance. */
 function _assertOwnershipClearance(markup: string): void {
   const texts = _getTextBounds(markup);
   texts.forEach((text, index) => {

@@ -61,4 +61,8 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const OrderedLockAcquisitionTestState = { render: _render, options };
+export const OrderedLockAcquisitionTestState = {
+  /** Render used by the ordered lock acquisition test assertions. */
+  render: _render,
+  /** Options used by the ordered lock acquisition test assertions. */
+  options };

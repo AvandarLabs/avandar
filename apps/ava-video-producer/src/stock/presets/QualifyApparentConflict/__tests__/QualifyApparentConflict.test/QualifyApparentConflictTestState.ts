@@ -22,4 +22,6 @@ function _render({
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const QualifyApparentConflictTestState = { render: _render };
+export const QualifyApparentConflictTestState = {
+  /** Render used by the qualify apparent conflict test assertions. */
+  render: _render };

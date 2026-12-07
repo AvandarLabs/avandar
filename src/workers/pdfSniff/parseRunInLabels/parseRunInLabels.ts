@@ -1,5 +1,6 @@
 import type { TextLine } from "../pdfSniff.types";
 
+/** Public type for run in block. */
 export type RunInBlock = {
   /** The leading number, or null for an unnumbered section heading. */
   number: number | null;

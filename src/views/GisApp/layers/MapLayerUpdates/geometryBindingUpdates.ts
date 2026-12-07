@@ -232,12 +232,20 @@ function withGeometrySourceCrs(
 
 /** Direct geometry and lat/lng binding updates for a map layer. */
 export const geometryBindingUpdates = {
+  /** With geo binding axis exposed by `geometryBindingUpdates`. */
   withGeoBindingAxis,
+  /** Swap lat lng columns exposed by `geometryBindingUpdates`. */
   swapLatLngColumns,
+  /** With geometry binding type exposed by `geometryBindingUpdates`. */
   withGeometryBindingType,
+  /** With geometry column exposed by `geometryBindingUpdates`. */
   withGeometryColumn,
+  /** With geometry encoding exposed by `geometryBindingUpdates`. */
   withGeometryEncoding,
+  /** With geometry family exposed by `geometryBindingUpdates`. */
   withGeometryFamily,
+  /** With geometry simplification exposed by `geometryBindingUpdates`. */
   withGeometrySimplification,
+  /** With geometry source crs exposed by `geometryBindingUpdates`. */
   withGeometrySourceCrs,
 };

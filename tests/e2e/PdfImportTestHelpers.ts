@@ -27,7 +27,15 @@ export const NO_REGION_MESSAGE =
  * drag back into, and these are the same four numbers the merge gate uses for
  * `OCHA_MAP`, so this spec extracts exactly what the gate asserts on.
  */
-export const OCHA_MAP_BBOX = { x0: 305, y0: 450, x1: 570, y1: 615 } as const;
+export const OCHA_MAP_BBOX = {
+  /** X0 used by the E2E test assertions. */
+  x0: 305,
+  /** Y0 used by the E2E test assertions. */
+  y0: 450,
+  /** X1 used by the E2E test assertions. */
+  x1: 570,
+  /** Y1 used by the E2E test assertions. */
+  y1: 615 } as const;
 
 /**
  * Copy from `PdfRegionCard`'s shape options, and what the "Read as" control

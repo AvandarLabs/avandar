@@ -32,6 +32,7 @@ function createNumericColumn(name: string): DatasetColumn.T {
   });
 }
 
+/** Creates text column. */
 export function createTextColumn(name: string): DatasetColumn.T {
   const now = new Date().toISOString();
   return Model.make("DatasetColumn", {
@@ -50,10 +51,12 @@ export function createTextColumn(name: string): DatasetColumn.T {
   });
 }
 
+/** Query column available to style section tests. */
 export const queryColumn = QueryColumn.makeFromDatasetColumn(
   createNumericColumn("Population"),
 );
 
+/** Returns circle symbology. */
 export function getCircleSymbology(
   layer: MapLayer.T,
 ): Extract<MapLayer.Symbology, { type: "circle" }> {
@@ -115,6 +118,7 @@ vi.mock(
   },
 );
 
+/** Applys latest update. */
 export function applyLatestUpdate(
   options: Readonly<{
     onLayerChange: ReturnType<typeof vi.fn>;

@@ -9,6 +9,7 @@ export type OfflineChatSchemaDataset = {
   name: string;
 };
 
+/** Public type for offline chat schema column. */
 export type OfflineChatSchemaColumn = {
   dataset_id: string;
   name: string;
@@ -17,11 +18,13 @@ export type OfflineChatSchemaColumn = {
   codes?: ColumnCodes.Context;
 };
 
+/** Public type for offline chat schema concept. */
 export type OfflineChatSchemaConcept = {
   id: string;
   name: string;
 };
 
+/** Public type for offline chat schema concept attribute. */
 export type OfflineChatSchemaConceptAttribute = {
   /** The field's id. Absent in an older cache, which lists the bare name. */
   id?: string;
@@ -35,12 +38,14 @@ export type OfflineChatSchemaConceptAttribute = {
   data_type?: string;
 };
 
+/** Public type for offline chat schema concept status. */
 export type OfflineChatSchemaConceptStatus = {
   concept_id: string;
   name: string;
   position: number;
 };
 
+/** Public type for offline chat schema. */
 export type OfflineChatSchema = {
   datasets: readonly OfflineChatSchemaDataset[];
   columns: readonly OfflineChatSchemaColumn[];
@@ -49,11 +54,13 @@ export type OfflineChatSchema = {
   conceptStatuses?: readonly OfflineChatSchemaConceptStatus[];
 };
 
+/** Public type for offline chat message. */
 export type OfflineChatMessage = {
   role: "system" | "user" | "assistant";
   content: string;
 };
 
+/** Public type for offline chat completion request. */
 export type OfflineChatCompletionRequest = {
   messages: readonly OfflineChatMessage[];
   maxTokens: number;
@@ -79,6 +86,7 @@ export type OfflineChatEngine = {
   unload: () => Promise<void>;
 };
 
+/** Result returned by offline analyze. */
 export type OfflineAnalyzeResult = {
   summary: string;
   proceed: boolean;
@@ -91,6 +99,7 @@ export type OfflineAnalyzeResult = {
   clarifyOptions?: string[];
 };
 
+/** Public type for offline chat pipeline args. */
 export type OfflineChatPipelineArgs = {
   engine: OfflineChatEngine;
   schema: OfflineChatSchema;
@@ -106,6 +115,7 @@ export type OfflineChatPipelineArgs = {
   onPhase?: (label: string) => void;
 };
 
+/** Result returned by offline chat pipeline. */
 export type OfflineChatPipelineResult = {
   assistantText: string;
   generatedSql?: ChatResponse.GeneratedSql;
@@ -113,6 +123,7 @@ export type OfflineChatPipelineResult = {
   phaseLabels: readonly string[];
 };
 
+/** Result returned by offline chat turn. */
 export type OfflineChatTurnResult = {
   assistantText: string;
   generatedSql?: ChatResponse.GeneratedSql;

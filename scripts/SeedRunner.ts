@@ -5,10 +5,12 @@ import type { User } from "$/models/User/User";
 import type { Database } from "$/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Public type for seed helpers. */
 export type SeedHelpers = {
   getUserByEmail: (email: string) => User.T;
 };
 
+/** Public type for generic seed data. */
 export type GenericSeedData = {
   [key: string]: unknown;
   users: ReadonlyArray<{ email: string; password: string }>;
@@ -20,11 +22,13 @@ type SeedJobFn<Data extends GenericSeedData> = (context: {
   helpers: SeedHelpers;
 }) => Promise<void> | void;
 
+/** Public type for generic seed job. */
 export type GenericSeedJob<Data extends GenericSeedData> = {
   name: string;
   jobFn: SeedJobFn<Data>;
 };
 
+/** Public type for seed runner config. */
 export type SeedRunnerConfig<Data extends GenericSeedData> = {
   data: Data;
   jobs: ReadonlyArray<GenericSeedJob<Data>>;

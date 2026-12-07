@@ -8,6 +8,7 @@ import { GADGET_REGISTRY } from "@/components/RichText/Gadget/gadgetRegistry/gad
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by chat context picker page option. */
 export type ChatContextPickerPageOptionProps = {
   gadgetRef: Gadget.Ref;
   isAttached: boolean;

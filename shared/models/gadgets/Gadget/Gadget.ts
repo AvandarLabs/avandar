@@ -61,6 +61,8 @@ export function isGadgetRef(value: unknown): value is GadgetRef {
  * dataset, a map, a case type, or a case. See `docs/measles-demo/gadgets.md`.
  */
 export namespace Gadget {
+  /** Public type for type. */
   export type Type = GadgetType;
+  /** Public type for ref. */
   export type Ref = GadgetRef;
 }

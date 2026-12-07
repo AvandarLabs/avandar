@@ -315,5 +315,6 @@ async function _readRestorePreparation(
 
 /** Validates a backup manifest and assembles a restore plan. */
 export const SupabaseRestorePreparation = {
+  /** Reads restore preparation. */
   readRestorePreparation: _readRestorePreparation,
 };

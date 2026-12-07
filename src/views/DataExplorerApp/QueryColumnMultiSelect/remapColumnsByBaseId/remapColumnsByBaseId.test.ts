@@ -133,7 +133,7 @@ describe("remapColumnsByBaseId", () => {
         availableColumns: [],
       });
 
-      // Must be [] not undefined — caller must clear the selection.
+      // Must be [] not undefined: caller must clear the selection.
       expect(result).toEqual([]);
     });
   });

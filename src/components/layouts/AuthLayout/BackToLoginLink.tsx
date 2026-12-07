@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { Box, Center } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 
+/** Renders back to login link. */
 export function BackToLoginLink(): JSX.Element {
   return (
     <Link c="dimmed" to="/signin" size="sm">

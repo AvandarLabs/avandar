@@ -8,7 +8,11 @@ type Props = { children: ReactNode };
  * the film canvas. Its dashed edge is the frame edge, so a whip visibly
  * leaves the picture.
  */
-export const DEMO_CANVAS = { width: 640, height: 400 } as const;
+export const DEMO_CANVAS = {
+  /** Width exposed by `DEMO_CANVAS`. */
+  width: 640,
+  /** Height exposed by `DEMO_CANVAS`. */
+  height: 400 } as const;
 
 /** The mini film frame, centred on the preview stage. */
 export function DemoCanvas({ children }: Readonly<Props>): ReactNode {

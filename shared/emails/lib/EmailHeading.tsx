@@ -7,6 +7,7 @@ type Props = {
   style?: CSSProperties;
 };
 
+/** Renders email heading. */
 export function EmailHeading({
   children,
   order = 2,

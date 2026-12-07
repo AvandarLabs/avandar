@@ -31,19 +31,29 @@ export const MAP_SALT = "8f14e45f-ceea-467a-9575-1a1c0c1e7f3b";
 export const OTHER_MAP_SALT = "0c5d1f2a-7b3e-4c69-9d8a-2f6e4b1a3c57";
 
 /** Standard jitter sensitivity policy used across snapshot tests. */
-export const JITTER = { mode: "jitter", radiusMeters: 500 } as const;
+export const JITTER = {
+  /** Mode used by the compile map snapshot test assertions. */
+  mode: "jitter",
+  /** Radius meters used by the compile map snapshot test assertions. */
+  radiusMeters: 500 } as const;
 
 /** Standard aggregate-only sensitivity policy used across snapshot tests. */
 export const AGGREGATE_ONLY = {
+  /** Mode used by the compile map snapshot test assertions. */
   mode: "aggregateOnly",
+  /** Min cell count used by the compile map snapshot test assertions. */
   minCellCount: 5,
+  /** Min geo level used by the compile map snapshot test assertions. */
   minGeoLevel: "admin2",
 } as const;
 
 /** Sample lat/lng school row fixture. */
 export const SCHOOL_ROW = {
+  /** Lat used by the compile map snapshot test assertions. */
   lat: SCHOOL_POSITION[1],
+  /** Lon used by the compile map snapshot test assertions. */
   lon: SCHOOL_POSITION[0],
+  /** School name used by the compile map snapshot test assertions. */
   school_name: "PS 11",
 };
 

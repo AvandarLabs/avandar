@@ -12,7 +12,9 @@ import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/Ne
  * Mantine hides a popover's dropdown when its target has no size, which is
  * always the case in jsdom, so its contents are found with `hidden: true`.
  */
-export const IN_POPOVER = { hidden: true } as const;
+export const IN_POPOVER = {
+  /** Hidden used by the describe columns step test assertions. */
+  hidden: true } as const;
 
 const DATASET_ID = uuid<Dataset.Id>();
 
@@ -55,6 +57,7 @@ export const BASE_DESCRIBE_PROPOSAL = DictionaryProposal.fromColumnProfiles([
   makeTextColumn("visit_summary"),
 ]);
 
+/** Gender key available to describe columns step tests. */
 export const [GENDER_KEY = "", NOTES_KEY = "", SUMMARY_KEY = ""] =
   BASE_DESCRIBE_PROPOSAL.entries.map((entry) => {
     return entry.key;

@@ -93,8 +93,11 @@ function _sketch({
  * `useVideoTokens` and CSS modules through `--video-*` variables.
  */
 export const SEMANTIC_TOKENS = {
+  /** Theme value for color. */
   color: COLOR_TOKENS,
+  /** Theme value for text. */
   text: TEXT_TOKENS,
+  /** Theme value for stroke. */
   stroke: {
     guide: _stroke({
       label: "Guide stroke",
@@ -137,6 +140,7 @@ export const SEMANTIC_TOKENS = {
       range: { min: 0.25, max: 3, step: 0.05 },
     }),
   },
+  /** Theme value for corner. */
   corner: {
     panel: _corner({
       label: "Panel corner",
@@ -183,6 +187,7 @@ export const SEMANTIC_TOKENS = {
       range: { min: 0, max: 3, step: 0.05 },
     }),
   },
+  /** Theme value for alpha. */
   alpha: {
     wash: _alpha({
       label: "Wash",
@@ -215,6 +220,7 @@ export const SEMANTIC_TOKENS = {
       range: { min: 0, max: 2, step: 0.05 },
     }),
   },
+  /** Theme value for dash. */
   dash: {
     guide: TokenDefinitions.token({
       kind: "dash",
@@ -240,6 +246,7 @@ export const SEMANTIC_TOKENS = {
         "The dash of an outline for something planned but not there yet: an empty visit slot or a planned shade footprint.",
     }),
   },
+  /** Theme value for elevation. */
   elevation: {
     flat: TokenDefinitions.token({
       kind: "elevation",
@@ -266,6 +273,7 @@ export const SEMANTIC_TOKENS = {
       range: { min: 0, max: 2, step: 0.05 },
     }),
   },
+  /** Theme value for effect. */
   effect: {
     halo: TokenDefinitions.token({
       kind: "glow",
@@ -273,6 +281,7 @@ export const SEMANTIC_TOKENS = {
       description: "The soft glow around packets and highlighted points.",
     }),
   },
+  /** Theme value for sketch. */
   sketch: {
     profile: {
       smooth: _sketch({
@@ -306,9 +315,13 @@ export const SEMANTIC_TOKENS = {
       description: "The sketch profile nodes, edges, and guides use.",
     }),
   },
+  /** Theme value for layout. */
   layout: LAYOUT_TOKENS,
+  /** Theme value for motion. */
   motion: MOTION_TOKENS,
+  /** Theme value for camera. */
   camera: CAMERA_TOKENS,
+  /** Theme value for motion blur. */
   motionBlur: {
     shutter: TokenDefinitions.token({
       kind: "number",

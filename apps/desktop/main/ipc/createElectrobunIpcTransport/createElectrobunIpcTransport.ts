@@ -1,23 +1,3 @@
-/*
- * Bridge between Electrobun's BrowserView RPC (single-stream, schema-typed)
- * and the channel-keyed `IpcTransport` shape `createIpcServer` consumes.
- *
- * Each cross-process message is wrapped in an envelope:
- *
- *     { channel: "duckdb.runRawQuery", body: { ...payload } }
- *
- * The bun side uses Electrobun's wildcard message handler to receive any
- * message name without pre-declaring it in a schema, and uses
- * `webview.rpc.send.<name>(payload)` to broadcast. The webview side
- * (preload) bridges these messages via DOM `CustomEvent`s into the page
- * main world, where `globalThis.electrobun.{send, once}` lives.
- *
- * NOTE: This module touches Electrobun runtime internals
- * (`webview.rpc.send` / `addMessageListener("*", ...)`) and is not
- * unit-tested. Manual verification with `pnpm dev:desktop` is required
- * after wiring it up in `apps/desktop/main/index.ts`.
- */
-
 import type { IpcTransport } from "../createIpcServer/createIpcServer";
 import type { BrowserView } from "electrobun";
 
@@ -43,6 +23,25 @@ type ElectrobunRpcLike = {
  * webview-side wildcard handler picks it up), and `on(channel, callback)`
  * registers a listener in an in-process channel→handlers table that the
  * wildcard message listener dispatches into.
+ *
+ *
+ * Bridge between Electrobun's BrowserView RPC (single-stream, schema-typed)
+ * and the channel-keyed `IpcTransport` shape `createIpcServer` consumes.
+ *
+ * Each cross-process message is wrapped in an envelope:
+ *
+ *     { channel: "duckdb.runRawQuery", body: { ...payload } }
+ *
+ * The bun side uses Electrobun's wildcard message handler to receive any
+ * message name without pre-declaring it in a schema, and uses
+ * `webview.rpc.send.<name>(payload)` to broadcast. The webview side
+ * (preload) bridges these messages via DOM `CustomEvent`s into the page
+ * main world, where `globalThis.electrobun.{send, once}` lives.
+ *
+ * NOTE: This module touches Electrobun runtime internals
+ * (`webview.rpc.send` / `addMessageListener("*", ...)`) and is not
+ * unit-tested. Manual verification with `pnpm dev:desktop` is required
+ * after wiring it up in `apps/desktop/main/index.ts`.
  *
  * @param view - The Electrobun `BrowserView` whose RPC stream should
  *   carry our IPC envelopes.

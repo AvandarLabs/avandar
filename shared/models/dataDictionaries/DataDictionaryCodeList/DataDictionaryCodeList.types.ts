@@ -6,6 +6,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "DataDictionaryCodeList";
+/** Public type for data dictionary code list ID. */
 export type DataDictionaryCodeListId = UUID<ModelType>;
 
 /**

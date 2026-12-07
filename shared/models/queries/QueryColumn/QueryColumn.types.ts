@@ -7,8 +7,10 @@ import type { UUID } from "@avandar/utils";
 
 type ModelType = "QueryColumn";
 
+/** Public type for query column ID. */
 export type QueryColumnId = UUID<ModelType>;
 
+/** Public type for query column read. */
 export type QueryColumnRead = Model.Base<
   ModelType,
   {

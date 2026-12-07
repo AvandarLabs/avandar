@@ -10,6 +10,7 @@ import type { AssembledLabel, TextItem } from "../pdfSniff.types";
  */
 const DEFAULT_AMBIGUITY_THRESHOLD = 0.8;
 
+/** Public type for proximity pair. */
 export type ProximityPair = {
   value: string;
   label: string;
@@ -22,6 +23,7 @@ export type ProximityPair = {
   labelCentroid: { cx: number; cy: number };
 };
 
+/** Result returned by proximity. */
 export type ProximityResult = {
   pairs: readonly ProximityPair[];
   /** Labels that no value was assigned to, in input order. */

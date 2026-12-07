@@ -8,8 +8,10 @@ import type {
 } from "../../dataAgentConversation.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
+/** Fake conversation used when testing data agent turn helpers. */
 export type FakeConversation = DataAgentConversation & { asked: string[] };
 
+/** Page block available to data agent turn helpers tests. */
 export const PAGE_BLOCK = "<current_page>\nPage: Map\n</current_page>";
 
 /** Stub mention namer returning an empty string. */

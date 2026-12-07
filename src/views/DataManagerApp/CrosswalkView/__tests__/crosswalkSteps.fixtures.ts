@@ -35,8 +35,10 @@ export function toDatasetRecord(dataset: CrosswalkLayout.Dataset): Dataset.T {
   });
 }
 
+/** Bronx layout ID available to crosswalk view tests. */
 export const BRONX_LAYOUT_ID =
   "10000000-0000-4000-8000-000000000001" as CrosswalkLayout.Id;
+/** Kings layout ID available to crosswalk view tests. */
 export const KINGS_LAYOUT_ID =
   "10000000-0000-4000-8000-000000000002" as CrosswalkLayout.Id;
 
@@ -93,8 +95,11 @@ function _column(
   };
 }
 
+/** Case column available to crosswalk view tests. */
 export const CASE_COLUMN = _column(0, "case_id", "varchar");
+/** Sex column available to crosswalk view tests. */
 export const SEX_COLUMN = _column(1, "sex", "varchar", SEX_ENTRY_ID);
+/** County column available to crosswalk view tests. */
 export const COUNTY_COLUMN = _column(2, "county", "varchar");
 /** A column the user added: Bronx has no onset date. */
 export const ONSET_COLUMN = _column(3, "rash_onset_date", "date");

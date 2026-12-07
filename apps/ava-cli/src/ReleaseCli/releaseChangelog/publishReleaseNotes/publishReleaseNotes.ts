@@ -16,6 +16,7 @@ import type { ReleaseChangelogCommitInput } from "../collectReleaseChangelogComm
 import type { ReleaseCredit } from "../makeReleaseCreditsFromCommits/makeReleaseCreditsFromCommits";
 import type { ReleaseCommands } from "@ava-cli/ReleaseCli/createReleaseCommands";
 
+/** Public type for publish release notes outcome. */
 export type PublishReleaseNotesOutcome =
   | { kind: "published"; url: string }
   | { kind: "previewed"; notes: string }

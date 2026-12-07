@@ -8,6 +8,7 @@ const repoRootDir: string = resolve(
   "../../..",
 );
 
+/** Configures the package's Vitest environment and test discovery. */
 export default defineConfig({
   test: {
     environment: "node",

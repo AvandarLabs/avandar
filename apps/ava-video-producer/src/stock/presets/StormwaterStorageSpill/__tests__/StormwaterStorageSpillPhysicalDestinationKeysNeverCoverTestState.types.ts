@@ -1,5 +1,6 @@
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by destination segment. */
 export type DestinationSegmentOptions = {
   x: number;
   topY: number;

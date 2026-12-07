@@ -5,7 +5,12 @@ import type {
   DataAgentTurnOptions,
 } from "../../dataAgentConversation.types";
 
-export const HOST_REQUEST = { sql: "SELECT 1", summary: "s" };
+/** Host request available to create conversation agent host tests. */
+export const HOST_REQUEST = {
+  /** SQL used by the create conversation agent host test assertions. */
+  sql: "SELECT 1",
+  /** Summary used by the create conversation agent host test assertions. */
+  summary: "s" };
 
 /** Builds a minimal `DataAgentTurnOptions` fixture for host tests. */
 export function makeAgentTurn(

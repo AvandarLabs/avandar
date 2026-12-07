@@ -23,6 +23,7 @@ function _joinMarkedShapes(markup: string): string {
   );
 }
 
+/** Render available to stormwater storage spill tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -43,6 +44,7 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -77,6 +79,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Options available to stormwater storage spill tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,

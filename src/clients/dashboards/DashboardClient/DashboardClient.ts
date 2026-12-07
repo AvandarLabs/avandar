@@ -108,6 +108,7 @@ const DashboardClientWithRawDelete = createUsableServiceClient(
   },
 );
 
+/** Dashboard client available to dashboard client callers. */
 export const DashboardClient = omit(DashboardClientWithRawDelete, [
   "bulkDelete",
   "delete",

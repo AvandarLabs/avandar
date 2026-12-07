@@ -7,6 +7,10 @@ import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPer
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { ReactNode } from "react";
 
+/**
+ * Registers the `_auth/$workspaceSlug/individual-manager` route and its page
+ * component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/individual-manager/",
 )({

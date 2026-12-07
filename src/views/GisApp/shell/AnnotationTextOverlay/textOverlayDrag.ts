@@ -4,6 +4,7 @@ import {
 } from "@/views/GisApp/tools/MapToolGesture.constants";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
+/** Public type for text overlay drag. */
 export type TextOverlayDrag =
   | { type: "idle" }
   | {

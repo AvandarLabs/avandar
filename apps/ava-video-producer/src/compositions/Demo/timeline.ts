@@ -79,13 +79,49 @@ export const POINTER = [
 /** Canvas width of the generic demo composition. */
 export const W = 1600;
 /** Bounds of the demo prompt field in canvas pixels. */
-export const FIELD = { x: 48, y: BODY_Y + 50, w: 1504, h: 72 };
+export const FIELD = {
+  /** Left edge in canvas pixels. */
+  x: 48,
+  /** Top edge in canvas pixels. */
+  y: BODY_Y + 50,
+  /** Width in canvas pixels. */
+  w: 1504,
+  /** Height in canvas pixels. */
+  h: 72
+};
 /** Bounds of the demo results panel in canvas pixels. */
-export const RESULTS = { x: 48, y: 262, w: 980, h: 596 };
+export const RESULTS = {
+  /** Left edge in canvas pixels. */
+  x: 48,
+  /** Top edge in canvas pixels. */
+  y: 262,
+  /** Width in canvas pixels. */
+  w: 980,
+  /** Height in canvas pixels. */
+  h: 596
+};
 /** Bounds of the demo side panel in canvas pixels. */
-export const SIDE = { x: 1060, y: 262, w: 492, h: 596 };
+export const SIDE = {
+  /** Left edge in canvas pixels. */
+  x: 1060,
+  /** Top edge in canvas pixels. */
+  y: 262,
+  /** Width in canvas pixels. */
+  w: 492,
+  /** Height in canvas pixels. */
+  h: 596
+};
 /** Bounds of the demo publish button in canvas pixels. */
-export const PUBLISH = { x: 1060, y: 884, w: 492, h: 68 };
+export const PUBLISH = {
+  /** Left edge in canvas pixels. */
+  x: 1060,
+  /** Top edge in canvas pixels. */
+  y: 884,
+  /** Width in canvas pixels. */
+  w: 492,
+  /** Height in canvas pixels. */
+  h: 68
+};
 
 /* Bars are proportional to the figures beside them: 0.92 is the widest, and
  * every other bar is n/1204 of it. A chart whose bars disagree with its own

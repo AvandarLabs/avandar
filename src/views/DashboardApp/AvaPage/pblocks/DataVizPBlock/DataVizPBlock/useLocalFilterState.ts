@@ -9,8 +9,10 @@ export type {
   GlobalFilterSubscriptionMode,
   LocalFilter,
 } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
+/** Public type for local filter value. */
 export type LocalFilterValue = string | readonly string[] | undefined;
 
+/** Public type for local filter state API. */
 export type LocalFilterStateApi = {
   valuesById: Record<string, LocalFilterValue>;
   setValue: (

@@ -372,11 +372,18 @@ function _runCli(options: CheckSkipEnv): SkipDecision {
  * `ShouldSkipCi.test.ts`.
  */
 export const ShouldSkipCi = {
+  /** Checks whether safe file change applies. */
   isSafeFileChange: _isSafeFileChange,
+  /** Parses diff tree raw. */
   parseDiffTreeRaw: _parseDiffTreeRaw,
+  /** Parses commit log. */
   parseCommitLog: _parseCommitLog,
+  /** Checks whether commit skippable applies. */
   isCommitSkippable: _isCommitSkippable,
+  /** Checks whether skip commits applies. */
   shouldSkipCommits: _shouldSkipCommits,
+  /** Evaluate git range exposed by `ShouldSkipCi`. */
   evaluateGitRange: _evaluateGitRange,
+  /** Runs CLI. */
   runCli: _runCli,
 };

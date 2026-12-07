@@ -16,6 +16,7 @@ import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
 // TODO(jpsyx): move this to some shared utility file.
+/** Loads the sign-in form and its route checks. */
 export const Route = createFileRoute("/signin")({
   component: SignInPage,
   validateSearch: z.object({

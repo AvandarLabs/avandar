@@ -75,9 +75,11 @@ export const COVID_DATASETS: readonly CovidDataset[] = [
  * database (`WorkspaceChatSchema`). The workspace has no concepts.
  */
 export const COVID_WORKSPACE_SCHEMA = {
+  /** Datasets exposed by `COVID_WORKSPACE_SCHEMA`. */
   datasets: COVID_DATASETS.map((dataset) => {
     return { id: dataset.id, name: dataset.name, description: null };
   }),
+  /** Columns exposed by `COVID_WORKSPACE_SCHEMA`. */
   columns: COVID_DATASETS.flatMap((dataset) => {
     return dataset.columns.map((column) => {
       return {
@@ -87,7 +89,10 @@ export const COVID_WORKSPACE_SCHEMA = {
       };
     });
   }),
+  /** Concepts exposed by `COVID_WORKSPACE_SCHEMA`. */
   concepts: [],
+  /** Concept attributes exposed by `COVID_WORKSPACE_SCHEMA`. */
   conceptAttributes: [],
+  /** Concept statuses exposed by `COVID_WORKSPACE_SCHEMA`. */
   conceptStatuses: [],
 };

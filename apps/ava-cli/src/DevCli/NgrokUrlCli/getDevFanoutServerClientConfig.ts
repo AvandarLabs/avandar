@@ -1,5 +1,6 @@
 import { AvaEnv } from "@ava-cli/AvaEnv/AvaEnv";
 
+/** Public type for dev fanout client config. */
 export type DevFanoutClientConfig = Readonly<{
   baseURL: string;
   adminToken: string;

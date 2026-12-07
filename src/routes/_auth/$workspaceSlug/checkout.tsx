@@ -17,6 +17,9 @@ const searchSchema = z.object({
   checkout_id: z.uuid().optional(),
 });
 
+/**
+ * Registers the `_auth/$workspaceSlug/checkout` route and its page component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/checkout")({
   validateSearch: searchSchema,
   beforeLoad: ({ search }) => {

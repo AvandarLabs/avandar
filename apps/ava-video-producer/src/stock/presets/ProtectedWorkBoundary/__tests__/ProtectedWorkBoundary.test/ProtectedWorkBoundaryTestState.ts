@@ -59,4 +59,8 @@ const options = {
   | "getVisibleTexts"
 >;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const ProtectedWorkBoundaryTestState = { render: _render, options };
+export const ProtectedWorkBoundaryTestState = {
+  /** Render used by the protected work boundary test assertions. */
+  render: _render,
+  /** Options used by the protected work boundary test assertions. */
+  options };

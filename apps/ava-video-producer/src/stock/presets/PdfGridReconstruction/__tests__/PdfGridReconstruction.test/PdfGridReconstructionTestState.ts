@@ -23,6 +23,7 @@ export type MakeCompleteMovingColumnsRemainMarkupFromMarkupResult = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert complete moving columns remain source headers. */
 export type AssertCompleteMovingColumnsRemainSourceHeadersOptions = {
   sourceHeaders: Readonly<string[]>;
   sourceCells: Readonly<string[]>;
@@ -36,6 +37,7 @@ export type AssertCompleteMovingColumnsRemainSourceHeadersOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert complete moving columns remain result headers. */
 export type AssertCompleteMovingColumnsRemainResultHeadersOptions = {
   resultHeaders: Readonly<string[]>;
   resultCells: Readonly<string[]>;
@@ -47,6 +49,7 @@ export type AssertCompleteMovingColumnsRemainResultHeadersOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert complete moving columns remain header. */
 export type AssertCompleteMovingColumnsRemainHeaderOptions = {
   header: string[][number];
   columnIndex: number;
@@ -119,7 +122,10 @@ function _assertGridTextFitsCell({
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PdfGridReconstructionTestState = {
+  /** Render used by the PDF grid reconstruction test assertions. */
   render: _render,
+  /** Options used by the PDF grid reconstruction test assertions. */
   options,
+  /** Asserts grid text fits cell. */
   assertGridTextFitsCell: _assertGridTextFitsCell,
 };

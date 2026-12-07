@@ -17,6 +17,7 @@
 
 import type { UnknownObject } from "@avandar/utils";
 
+/** Augmentation point for client type registrations. */
 /* oxlint-disable-next-line typescript/no-empty-object-type,
    avandar/object-type-style --
    Empty interface consumers augment by declaration merging */

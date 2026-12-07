@@ -21,4 +21,8 @@ function _items(markup: string) {
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const QueueReliefTestState = { render, items: _items };
+export const QueueReliefTestState = {
+  /** Render used by the queue relief test assertions. */
+  render,
+  /** Items used by the queue relief test assertions. */
+  items: _items };

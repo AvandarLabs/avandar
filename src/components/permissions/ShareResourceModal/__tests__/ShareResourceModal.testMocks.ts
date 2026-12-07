@@ -62,9 +62,13 @@ const spies = {
   notifyError: vi.fn(),
 };
 
+/** Share resource modal test mocks available to share resource modal tests. */
 export const ShareResourceModalTestMocks = {
+  /** Members used by the share resource modal test assertions. */
   MEMBERS,
+  /** State used by the share resource modal test assertions. */
   state,
+  /** Spies used by the share resource modal test assertions. */
   spies,
 
   /** Restores the default "loaded, unrestricted, owner-only" world. */
@@ -84,10 +88,12 @@ export const ShareResourceModalTestMocks = {
     spies.upsertShare.mockClear();
   },
 
+  /** Makes notify module. */
   makeNotifyModule: () => {
     return { notifyError: spies.notifyError, notifySuccess: vi.fn() };
   },
 
+  /** Makes current workspace module. */
   makeCurrentWorkspaceModule: () => {
     return {
       useCurrentWorkspace: () => {
@@ -101,6 +107,7 @@ export const ShareResourceModalTestMocks = {
     };
   },
 
+  /** Makes resource share client module. */
   makeResourceShareClientModule: () => {
     return {
       ResourceShareClient: {
@@ -136,6 +143,7 @@ export const ShareResourceModalTestMocks = {
     };
   },
 
+  /** Makes workspace client module. */
   makeWorkspaceClientModule: () => {
     return {
       WorkspaceClient: {
@@ -146,6 +154,7 @@ export const ShareResourceModalTestMocks = {
     };
   },
 
+  /** Makes current user module. */
   makeCurrentUserModule: () => {
     return {
       useCurrentUser: () => {
@@ -154,6 +163,7 @@ export const ShareResourceModalTestMocks = {
     };
   },
 
+  /** Makes permissions client module. */
   makePermissionsClientModule: () => {
     return {
       PermissionsClient: {

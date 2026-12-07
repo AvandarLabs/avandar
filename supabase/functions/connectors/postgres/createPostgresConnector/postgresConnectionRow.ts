@@ -5,6 +5,7 @@ import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type { PostgresConnectionConfig } from "@sbfn/connectors/postgres/PostgresConnectionConfig.ts";
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
+/** Public type for db connections postgres row. */
 export type DbConnectionsPostgresRow = {
   connection_id: string;
   workspace_id: string;

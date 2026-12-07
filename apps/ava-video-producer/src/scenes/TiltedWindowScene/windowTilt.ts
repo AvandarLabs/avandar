@@ -15,7 +15,15 @@
  * and about 10% taller than this box, so the box is set to land the window
  * as drawn on `x 35.1%, y 16.7%, w 60.5%, h 68.2%` of the frame.
  */
-export const WINDOW_BOX = { x: 0.321, y: 0.203, width: 0.606, height: 0.62 };
+export const WINDOW_BOX = {
+  /** X exposed by `WINDOW_BOX`. */
+  x: 0.321,
+  /** Y exposed by `WINDOW_BOX`. */
+  y: 0.203,
+  /** Width exposed by `WINDOW_BOX`. */
+  width: 0.606,
+  /** Height exposed by `WINDOW_BOX`. */
+  height: 0.62 };
 
 /**
  * A taller single window that reaches close to the top and bottom edges,
@@ -24,15 +32,21 @@ export const WINDOW_BOX = { x: 0.321, y: 0.203, width: 0.606, height: 0.62 };
  * lands on about `x 35.8%, y 8.9%, w 58%, h 82.8%` of the frame.
  */
 export const WINDOW_BOX_TALL = {
+  /** X exposed by `WINDOW_BOX_TALL`. */
   x: 0.331,
+  /** Y exposed by `WINDOW_BOX_TALL`. */
   y: 0.126,
+  /** Width exposed by `WINDOW_BOX_TALL`. */
   width: 0.581,
+  /** Height exposed by `WINDOW_BOX_TALL`. */
   height: 0.757,
 };
 
 /** The single window's boxes by name, as a plan's `windowBox` picks them. */
 export const WINDOW_BOXES = {
+  /** Default exposed by `WINDOW_BOXES`. */
   default: WINDOW_BOX,
+  /** Tall exposed by `WINDOW_BOXES`. */
   tall: WINDOW_BOX_TALL,
 } as const;
 
@@ -46,4 +60,10 @@ export const PAIR_BOXES = [
 ] as const;
 
 /** The headline column, as fractions of the canvas. */
-export const HEADLINE_BOX = { x: 0.062, y: 0.115, width: 0.27 };
+export const HEADLINE_BOX = {
+  /** X exposed by `HEADLINE_BOX`. */
+  x: 0.062,
+  /** Y exposed by `HEADLINE_BOX`. */
+  y: 0.115,
+  /** Width exposed by `HEADLINE_BOX`. */
+  width: 0.27 };

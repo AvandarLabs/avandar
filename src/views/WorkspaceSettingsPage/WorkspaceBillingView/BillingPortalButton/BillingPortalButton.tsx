@@ -9,6 +9,7 @@ type Props = {
   children: ReactNode;
 };
 
+/** Renders billing portal button. */
 export function BillingPortalButton({ children }: Props): JSX.Element {
   const [isLoadingCustomerPortalURL, setIsLoadingCustomerPortalURL] =
     useState(false);

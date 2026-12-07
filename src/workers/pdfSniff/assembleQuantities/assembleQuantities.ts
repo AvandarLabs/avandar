@@ -65,6 +65,7 @@ export type AssembledQuantity = {
   bbox: BBox;
 };
 
+/** Public type for quantity split. */
 export type QuantitySplit = {
   quantities: readonly AssembledQuantity[];
   /** Everything that is not part of a figure, in the region's own order. */

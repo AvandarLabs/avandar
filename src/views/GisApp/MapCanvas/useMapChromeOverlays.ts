@@ -8,12 +8,19 @@ import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
 /** MapLibre source and layer ids reserved for canvas chrome, never MapSpec. */
 export const MapChromeOverlayIds = {
+  /** Aoi source exposed by `MapChromeOverlayIds`. */
   aoiSource: "ava-map-aoi-outline",
+  /** Aoi line layer exposed by `MapChromeOverlayIds`. */
   aoiLineLayer: "ava-map-aoi-outline-line",
+  /** Measure source exposed by `MapChromeOverlayIds`. */
   measureSource: "ava-map-measure",
+  /** Measure line layer exposed by `MapChromeOverlayIds`. */
   measureLineLayer: "ava-map-measure-line",
+  /** Measure fill layer exposed by `MapChromeOverlayIds`. */
   measureFillLayer: "ava-map-measure-fill",
+  /** Annotation preview source exposed by `MapChromeOverlayIds`. */
   annotationPreviewSource: "ava-map-annotation-preview",
+  /** Annotation preview line layer exposed by `MapChromeOverlayIds`. */
   annotationPreviewLineLayer: "ava-map-annotation-preview-line",
 } as const;
 

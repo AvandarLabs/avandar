@@ -9,7 +9,9 @@ export type ExportRequest = {
 };
 /** Complete fictional DecisionFork content and selected export options. */
 export const configuredExportRequest = {
+  /** ID used by the film downloads test assertions. */
   id: "decision-fork",
+  /** Options used by the film downloads test assertions. */
   options: {
     schemaVersion: 1,
     input: {

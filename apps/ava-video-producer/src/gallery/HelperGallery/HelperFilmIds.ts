@@ -6,7 +6,11 @@ import type { HelperCatalog, HelperEntry } from "./helperCatalog.types";
 export const HELPER_CATALOG: HelperCatalog = parseHelperCatalog(catalog);
 
 /** The canvas every helper preview renders at, live and as a thumbnail. */
-export const HELPER_CANVAS = { width: 960, height: 600 } as const;
+export const HELPER_CANVAS = {
+  /** Width exposed by `HELPER_CANVAS`. */
+  width: 960,
+  /** Height exposed by `HELPER_CANVAS`. */
+  height: 600 } as const;
 
 /** Live player film id prefix for a helper preview. */
 export const HELPER_FILM_PREFIX = "helper-";

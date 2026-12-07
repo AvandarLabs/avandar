@@ -2,8 +2,10 @@ import type { AvaDataTypeT } from "$/models/datasets/AvaDataType/AvaDataType.typ
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import type { UnknownObject, UUID } from "@avandar/utils";
 
+/** Public type for query result ID. */
 export type QueryResultId = UUID<"QueryResult">;
 
+/** Public type for query result column. */
 export type QueryResultColumn = {
   name: string;
   dataType: AvaDataTypeT;
@@ -22,6 +24,7 @@ export type QueryResultColumn = {
   bucketGrain?: ConceptAttribute.BucketGrain;
 };
 
+/** Result returned by query. */
 export type QueryResult<T extends UnknownObject = UnknownObject> = {
   id: QueryResultId;
   columns: QueryResultColumn[];
@@ -31,6 +34,7 @@ export type QueryResult<T extends UnknownObject = UnknownObject> = {
   numRows: number;
 };
 
+/** Public type for query result page. */
 export type QueryResultPage<T extends UnknownObject = UnknownObject> =
   QueryResult<T> & {
     /**

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+/** Checks whether not equal to applies. */
 export function isNotEqualTo<FormValue, TestValue extends FormValue>(
   testValue: TestValue,
   errorMessage: ReactNode,

@@ -29,7 +29,7 @@ Config.setPublicLicenseKey(publicKey);
  * rule 1 in the skill for why that is not negotiable. */
 Config.setConcurrency(2);
 /* Remotion downloads its own Chrome Headless Shell on first render, and on
- * almost every machine that is what you want — it is isolated, versioned
+ * almost every machine that is what you want: it is isolated, versioned
  * with the project, and unaffected by whatever your desktop browser is
  * doing. Leave this alone unless a render will not start at all.
  *
@@ -43,7 +43,7 @@ Config.setConcurrency(2);
  * browser that is already running hands off to the existing process and
  * exits without opening a debugging port, and the render dies on
  * "Timed out after 25000 ms while trying to connect to the browser" with
- * an empty Chrome log — which looks like anything except the real cause.
+ * an empty Chrome log: which looks like anything except the real cause.
  */
 if (process.env.CHROME_PATH) {
   Config.setChromeMode("chrome-for-testing");

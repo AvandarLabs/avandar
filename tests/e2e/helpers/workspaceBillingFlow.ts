@@ -115,6 +115,7 @@ export function beginPolarCheckoutWait(page: Page): {
   return { checkoutResponsePromise, navigationPromise };
 }
 
+/** Inputs accepted by checkout URL. */
 export type CheckoutUrlParams = {
   productId: string;
   userId: string;

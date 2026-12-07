@@ -204,8 +204,12 @@ export const SupabaseBackupStore = {
       .exhaustive();
   },
 
+  /** Creates backup. */
   createBackup: _createBackup,
+  /** Reads manifest. */
   readManifest: _readManifest,
+  /** Restore files exposed by `SupabaseBackupStore`. */
   restoreFiles: _restoreFiles,
+  /** Writes manifest. */
   writeManifest: _writeManifest,
 };

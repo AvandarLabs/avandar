@@ -10,6 +10,9 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
+/**
+ * Bucket filters by operator available to bucket filters by operator callers.
+ */
 export function bucketFiltersByOperator<T extends UnknownObject>(
   filtersByColumn: FiltersByColumn<T> | undefined,
 ): FiltersByOperator<T> {

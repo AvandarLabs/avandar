@@ -20,6 +20,7 @@ export type PublicFetchFailure = {
   reason: "private-address" | "unreachable" | "not-public" | "too-large";
 };
 
+/** Public type for public fetch. */
 export type PublicFetch = PublicBytes | PublicFetchFailure;
 
 /**

@@ -1,3 +1,4 @@
+/** Public type for pii category. */
 export type PiiCategory =
   | "direct_identifier"
   | "government_id"
@@ -7,8 +8,10 @@ export type PiiCategory =
   | "precise_location"
   | "free_text_risky";
 
+/** Public type for pii severity. */
 export type PiiSeverity = "clean" | "warning" | "critical";
 
+/** Public type for pii pattern hit. */
 export type PiiPatternHit = {
   /** Where the hit came from: column-name layer or content layer. */
   layer: "column_name" | "content";
@@ -19,6 +22,7 @@ export type PiiPatternHit = {
   sampleValue?: string;
 };
 
+/** Result returned by pii detection. */
 export type PiiDetectionResult = {
   severity: PiiSeverity;
   hits: PiiPatternHit[];

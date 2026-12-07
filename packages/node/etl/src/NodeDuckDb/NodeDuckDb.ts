@@ -116,6 +116,7 @@ function _applyParams(
   }, queryString);
 }
 
+/** Public type for node duck db read CSV column. */
 export type NodeDuckDbReadCsvColumn = Readonly<{
   name: string;
   /** DuckDB type for `read_csv` `columns={...}` casts. */
@@ -130,6 +131,7 @@ export type NodeDuckDbSniffCsvColumn = Readonly<{
   type: DuckDbSniffableDataType;
 }>;
 
+/** Inputs accepted by node duck db read CSV into view. */
 export type NodeDuckDbReadCsvIntoViewOptions = Readonly<{
   /** Absolute or relative path to the CSV file on disk. */
   csvPath: string;

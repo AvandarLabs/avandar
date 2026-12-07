@@ -78,6 +78,7 @@ function _scaffoldAvaModel(options: NewAvaModelOptions): void {
   Acclimate.log("|green|✅ Model scaffold finished.");
 }
 
+/** Validates new ava model CLI data at the model boundary. */
 export const NewAvaModelCli = Acclimate.createCli("model")
   .addPositionalArg({
     name: "modelName",

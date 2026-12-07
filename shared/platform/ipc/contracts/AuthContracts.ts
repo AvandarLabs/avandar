@@ -8,6 +8,7 @@ import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts
  * `apps/desktop/main/services/Keychain.ts`.
  */
 export const AuthContracts = {
+  /** Sign in exposed by `AuthContracts`. */
   signIn: defineIpcContract<
     { email: string; password: string },
     {
@@ -17,9 +18,11 @@ export const AuthContracts = {
       accessTokenExpiresAt: number;
     }
   >("auth.signIn"),
+  /** Sign out exposed by `AuthContracts`. */
   signOut: defineIpcContract<Record<string, never>, { ok: true }>(
     "auth.signOut",
   ),
+  /** Get session exposed by `AuthContracts`. */
   getSession: defineIpcContract<
     Record<string, never>,
     {
@@ -34,6 +37,7 @@ export const AuthContracts = {
       } | null;
     }
   >("auth.getSession"),
+  /** Refresh if needed exposed by `AuthContracts`. */
   refreshIfNeeded: defineIpcContract<
     Record<string, never>,
     { refreshed: boolean }

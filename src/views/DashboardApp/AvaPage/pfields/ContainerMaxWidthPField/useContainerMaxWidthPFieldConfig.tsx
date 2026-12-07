@@ -11,6 +11,7 @@ import type { CustomField } from "@puckeditor/core";
  */
 // TODO(jpsyx): this should not be of type `unknown` and should be something
 // more specific
+/** Provides container max width p field config to calling components. */
 // oxlint-disable-next-line eslint-js/max-len -- Typed hook API
 export function useContainerMaxWidthPFieldConfig(): CustomField<ContainerMaxWidthValue> {
   const { t } = useLingui();

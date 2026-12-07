@@ -12,6 +12,7 @@ import type {
   StructuredQueryRead,
 } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 
+/** Shared structured query module configuration. */
 export const StructuredQueryModule = {
   /** An empty filter tree, for a query that filters nothing. */
   EMPTY_FILTER: EMPTY_QUERY_FILTER,
@@ -22,6 +23,7 @@ export const StructuredQueryModule = {
   /** A fresh id for one filter tree node. See `makeQueryFilterNodeId`. */
   makeFilterNodeId: makeQueryFilterNodeId,
 
+  /** Makes empty. */
   makeEmpty: (): PartialStructuredQuery => {
     return Model.make("StructuredQuery", {
       id: uuid<StructuredQueryId>(),
@@ -39,6 +41,7 @@ export const StructuredQueryModule = {
     } as const);
   },
 
+  /** Converts the input to raw duck db query. */
   toRawDuckDbQuery: (query: StructuredQueryRead): string => {
     return toRawDuckDbQuery(query);
   },

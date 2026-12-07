@@ -10,7 +10,11 @@ export const DIAGRAM_NODES = [
 ] as const;
 
 /** The size of one preview diagram node. */
-export const DIAGRAM_NODE_SIZE = { width: 150, height: 64 };
+export const DIAGRAM_NODE_SIZE = {
+  /** Width exposed by `DIAGRAM_NODE_SIZE`. */
+  width: 150,
+  /** Height exposed by `DIAGRAM_NODE_SIZE`. */
+  height: 64 };
 
 /** The preview diagram node with the given id. */
 export function findDiagramNode(id: string): (typeof DIAGRAM_NODES)[number] {

@@ -136,5 +136,6 @@ function _makeCleanupError(
 
 /** Removes the Docker resources a temporary Supabase project owns. */
 export const SupabaseDockerCleanup = {
+  /** Cleanup temporary project exposed by `SupabaseDockerCleanup`. */
   cleanupTemporaryProject: _cleanupTemporaryProject,
 };

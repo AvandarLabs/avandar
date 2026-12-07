@@ -9,6 +9,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "CrosswalkLayout";
+/** Public type for crosswalk layout ID. */
 export type CrosswalkLayoutId = UUID<ModelType>;
 
 /**

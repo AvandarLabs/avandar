@@ -5,15 +5,22 @@ import type { Rollup } from "vite";
 /** Module path constants shared across plugin bundle checks. */
 export const AI_TOOL_HANDLER_MODULE =
   "/repo/src/lib/plugins/invokePluginAiToolHandler/invokePluginAiToolHandler.ts";
+/** Ai tool runner module available to check plugin bundle tests. */
 export const AI_TOOL_RUNNER_MODULE =
   "/repo/src/lib/plugins/runPluginAiTool/runPluginAiTool.ts";
+/** Plugins directory available to check plugin bundle tests. */
 export const PLUGINS_DIRECTORY = "/repo/plugins";
+/** Plugin code module available to check plugin bundle tests. */
 export const PLUGIN_CODE_MODULE = "/repo/plugins/epidemiology/src/index.tsx";
+/** Plugin host module available to check plugin bundle tests. */
 export const PLUGIN_HOST_MODULE =
   "/repo/src/lib/plugins/PluginHost/PluginHost.tsx";
+/** Runner module available to check plugin bundle tests. */
 export const RUNNER_MODULE =
   "/repo/src/lib/plugins/runPluginCommand/runPluginCommand.ts";
+/** SDK module available to check plugin bundle tests. */
 export const SDK_MODULE = "/repo/packages/web/plugin-sdk/definePlugin.ts";
+/** Viz runtime module available to check plugin bundle tests. */
 export const VIZ_RUNTIME_MODULE =
   "/repo/src/lib/plugins/vizs/PluginVizRuntime/PluginVizRuntime.tsx";
 

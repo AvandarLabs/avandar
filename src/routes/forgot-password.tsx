@@ -9,6 +9,7 @@ import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 
+/** Handles requests for a password reset link. */
 export const Route = createFileRoute("/forgot-password")({
   component: ForgotPasswordPage,
   beforeLoad: async () => {

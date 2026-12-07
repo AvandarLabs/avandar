@@ -1,3 +1,4 @@
+/** Public type for ava route paths. */
 export type AvaRoutePaths =
   | "/"
   | "/forgot-password"

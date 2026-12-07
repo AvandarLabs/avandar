@@ -6,6 +6,10 @@ import { APIClient } from "@/clients/APIClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 
+/**
+ * Registers the `_auth/(no-workspace)/invites/$inviteId` route and its page
+ * component.
+ */
 export const Route = createFileRoute("/_auth/(no-workspace)/invites/$inviteId")(
   {
     validateSearch: z.object({

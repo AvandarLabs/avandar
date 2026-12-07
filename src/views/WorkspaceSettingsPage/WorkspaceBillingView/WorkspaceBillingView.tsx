@@ -9,6 +9,7 @@ type Props = {
   workspace?: Workspace.WithSubscription;
 };
 
+/** Renders workspace billing view. */
 export function WorkspaceBillingView(props: Props): JSX.Element {
   if (props.workspace) {
     return (

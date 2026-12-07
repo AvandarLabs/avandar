@@ -56,6 +56,7 @@ export function asDatasetBlobKey(key: string): DatasetBlobKey {
  * the web and desktop backends so they stay schema-compatible.
  */
 export const DatasetBlobKeys = {
+  /** Source exposed by `DatasetBlobKeys`. */
   source: (
     workspaceId: string,
     datasetId: string,
@@ -65,11 +66,13 @@ export const DatasetBlobKeys = {
       `workspaces/${workspaceId}/datasets/${datasetId}/source.${ext}`,
     );
   },
+  /** Parquet exposed by `DatasetBlobKeys`. */
   parquet: (workspaceId: string, datasetId: string): DatasetBlobKey => {
     return asDatasetBlobKey(
       `workspaces/${workspaceId}/datasets/${datasetId}/data.parquet`,
     );
   },
+  /** Meta exposed by `DatasetBlobKeys`. */
   meta: (workspaceId: string, datasetId: string): DatasetBlobKey => {
     return asDatasetBlobKey(
       `workspaces/${workspaceId}/datasets/${datasetId}/meta.json`,

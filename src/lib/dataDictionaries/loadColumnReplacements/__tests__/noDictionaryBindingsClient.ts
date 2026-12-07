@@ -5,6 +5,10 @@
  * `vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", ...)`.
  */
 export const NO_DICTIONARY_BINDINGS_CLIENT_MODULE = {
+  /**
+   * Dictionary binding client used by the load column replacements test
+   * assertions.
+   */
   DictionaryBindingClient: {
     QueryKeys: {
       getAll: (): string[] => {

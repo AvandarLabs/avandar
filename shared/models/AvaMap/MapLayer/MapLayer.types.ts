@@ -30,6 +30,7 @@ import type { UUID } from "@avandar/utils";
 type ModelType = "MapLayer";
 type CurrentMapLayerVersion = 1;
 
+/** Public type for map layer ID. */
 export type MapLayerId = UUID<ModelType>;
 
 /**
@@ -109,6 +110,7 @@ export type StandardMapLayerRead = Model.Versioned<
     >
 >;
 
+/** Public type for aggregate only map layer read. */
 export type AggregateOnlyMapLayerRead = Model.Versioned<
   ModelType,
   CurrentMapLayerVersion,
