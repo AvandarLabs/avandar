@@ -5,12 +5,18 @@
 pub const SHELL_HTML: &str = include_str!("frontend/shell.html");
 /// The shell page's stylesheet.
 pub const SHELL_CSS: &str = include_str!("frontend/shell.css");
-/// The script injected into difit's document: the core (`inject.js`), then the
-/// PR destinations, the viewed applier, and canonical thread badges. Each part is its own IIFE.
+/// The script injected into difit's document.
+///
+/// Includes the core, PR save gate and destinations, viewed applier, and
+/// thread badges. The destination fragments share one IIFE in this order.
 pub const INJECT_JS: &str = concat!(
     include_str!("frontend/inject.js"),
     "\n",
+    include_str!("frontend/inject/comment-save.js"),
+    "\n",
     include_str!("frontend/inject/destinations.js"),
+    "\n",
+    include_str!("frontend/inject/destinations-runtime.js"),
     "\n",
     include_str!("frontend/inject/viewed.js"),
     "\n",

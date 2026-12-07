@@ -56,6 +56,8 @@ pub fn synced_comment_on_github(
 pub struct FakeGithub {
     pub log: Log,
     pub no_pr: bool,
+    pub pr_lookup_error: Option<String>,
+    pub on_resolve: Option<Arc<dyn Fn() + Send + Sync>>,
     pub author: Option<String>,
     pub fail_thread: bool,
     /// While set, every call fails the way `gh` does with no network.
@@ -110,6 +112,12 @@ impl FakeGithub {
 impl GithubApi for FakeGithub {
     fn resolve_pr(&self) -> Result<PullRequest> {
         self.reach()?;
+        if let Some(hook) = &self.on_resolve {
+            hook();
+        }
+        if let Some(reason) = &self.pr_lookup_error {
+            bail!("{reason}");
+        }
         if self.no_pr {
             bail!("no pull requests found for branch \"feat/x\"");
         }

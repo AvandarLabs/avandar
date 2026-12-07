@@ -22,7 +22,6 @@
   var APPLIED_KEY = "dif-viewed-applied";
   var lastDiffQuery = "ignoreWhitespace=true";
   var applying = false;
-  var reloadPending = false;
 
   var nativeFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
@@ -122,21 +121,6 @@
     return changed;
   }
 
-  // A comment being typed would be lost by a reload, so wait for it.
-  function hasDraft() {
-    return Array.from(document.querySelectorAll("form textarea")).some(function (textarea) {
-      return textarea.value.trim() !== "";
-    });
-  }
-  function reloadWhenSafe() {
-    if (reloadPending) return;
-    reloadPending = true;
-    (function attempt() {
-      if (hasDraft()) { window.setTimeout(attempt, 2000); return; }
-      window.location.reload();
-    })();
-  }
-
   function alreadyApplied(state) {
     var applied = readJson(APPLIED_KEY);
     return !!applied && applied.session === state.sessionId && applied.revision === state.revision && applied.query === lastDiffQuery;
@@ -159,7 +143,7 @@
       });
       return Promise.all(steps).then(function (results) {
         writeJson(APPLIED_KEY, { session: state.sessionId, revision: state.revision, query: query });
-        if (results.some(Boolean)) reloadWhenSafe();
+        if (results.some(Boolean)) window.difReloadWhenCommentsSafe();
       });
     }).catch(function () { /* retry on the next poll */ })
       .then(function () { applying = false; });

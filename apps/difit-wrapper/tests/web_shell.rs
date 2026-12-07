@@ -156,7 +156,7 @@ fn a_pr_bound_save_marks_only_the_new_comment_and_still_reaches_difit() {
     let mut shell = start_develop_shell(difit_port, shell_port, channels.clone());
     std::thread::sleep(Duration::from_millis(50));
     let url = format!("http://127.0.0.1:{shell_port}/api/comments");
-    let body = r#"{"threads":[{"id":"t1","messages":[{"id":"m1","body":"held"},{"id":"m2","body":"to the PR"}]}],"baseVersion":1}"#;
+    let body = r#"{"threads":[{"id":"t1","messages":[{"id":"m1","body":"held"},{"id":"m2","body":"to the PR"},{"id":"local-replay","body":"older local message"},{"id":"m3","body":"also to the PR"}]}],"baseVersion":1}"#;
 
     // An untagged save (a TUI-bound comment) marks nothing.
     ureq::post(&url).send(body).unwrap();
@@ -164,11 +164,12 @@ fn a_pr_bound_save_marks_only_the_new_comment_and_still_reaches_difit() {
 
     ureq::post(&url)
         .header("X-Dif-Destination", "github")
+        .header("X-Dif-Pr-Messages", "m2,m3")
         .send(body)
         .unwrap();
     let ids = channels.github.github_ids();
-    assert_eq!(ids.len(), 1);
-    assert!(ids.contains("m2"), "{ids:?}");
+    assert_eq!(ids.len(), 2);
+    assert!(ids.contains("m2") && ids.contains("m3"), "{ids:?}");
     assert_eq!(saves.recv_timeout(Duration::from_secs(1)).unwrap(), body);
     assert_eq!(saves.recv_timeout(Duration::from_secs(1)).unwrap(), body);
     assert!(
@@ -181,7 +182,10 @@ fn a_pr_bound_save_marks_only_the_new_comment_and_still_reaches_difit() {
         .header("X-Dif-Send", "now")
         .send(body)
         .unwrap();
-    assert_eq!(channels.dispatch.take_send_now(), vec!["m2"]);
+    assert_eq!(
+        channels.dispatch.take_send_now(),
+        vec!["m2", "local-replay", "m3"]
+    );
     assert_eq!(saves.recv_timeout(Duration::from_secs(1)).unwrap(), body);
     shell.shutdown();
 }
@@ -303,4 +307,62 @@ fn assert_shell_actions(base: &str, shell: &WebShell) {
             other => panic!("expected 502 for {path} with difit down, got {other:?}"),
         }
     }
+}
+
+#[test]
+fn review_a_pr_save_with_an_unavailable_preflight_does_not_reach_difit() {
+    let difit_port = free_port();
+    let upstream = tiny_http::Server::http(("127.0.0.1", difit_port)).unwrap();
+    let (saved, received) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        while let Some(request) = upstream.recv_timeout(Duration::from_secs(1)).unwrap() {
+            if request.method() == &tiny_http::Method::Get {
+                request.respond(tiny_http::Response::empty(503)).unwrap();
+            } else {
+                saved.send(()).unwrap();
+                request.respond(tiny_http::Response::empty(200)).unwrap();
+            }
+        }
+    });
+    let channels = channels();
+    let shell = start_develop_shell(difit_port, free_port(), channels.clone());
+    let response = ureq::post(&format!("{}api/comments", shell.url()))
+        .config()
+        .http_status_as_error(false)
+        .build()
+        .header("X-Dif-Destination", "github")
+        .header("X-Dif-Pr-Messages", "pr-message")
+        .send(r#"{"threads":[{"id":"pr","messages":[{"id":"pr-message"}]}]}"#)
+        .unwrap();
+    assert_eq!(response.status(), 502);
+    assert!(received.try_recv().is_err());
+    assert!(channels.github.github_ids().is_empty());
+}
+
+#[test]
+fn a_retried_pr_save_acknowledges_held_private_ids_without_reposting_a_stale_snapshot() {
+    let difit_port = free_port();
+    let saves = fake_difit(difit_port);
+    let channels = channels();
+    channels.github.mark_pending(&["m1".to_owned()]);
+    let shell = start_develop_shell(difit_port, free_port(), channels);
+    let response = ureq::post(&format!("{}api/comments", shell.url()))
+        .config()
+        .http_status_as_error(false)
+        .build()
+        .header("X-Dif-Destination", "github")
+        .header("X-Dif-Pr-Messages", "m1")
+        .send(r#"{"threads":[{"id":"t1","messages":[{"id":"m1"},{"id":"unrelated"}]}]}"#)
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let acknowledged: serde_json::Value = response.into_body().read_json().unwrap();
+    assert_eq!(acknowledged["success"], true);
+    assert_eq!(
+        acknowledged["threads"][0]["messages"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(saves.try_recv().is_err());
 }

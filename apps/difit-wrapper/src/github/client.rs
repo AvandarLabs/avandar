@@ -86,10 +86,10 @@ impl GhCli {
         let output = wait_with_timeout(child, GH_TIMEOUT)?;
         let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
         if !output.status.success() {
-            if let Err(e) = graphql::parse_data_from_answer(&stdout) {
-                bail!("{e}");
-            }
-            bail!("{}", String::from_utf8_lossy(&output.stderr).trim());
+            return Err(command_error(
+                &stdout,
+                &String::from_utf8_lossy(&output.stderr),
+            ));
         }
         Ok(stdout)
     }
@@ -230,12 +230,32 @@ pub fn thread_variables(review: &str, comment: &NewComment) -> Value {
     variables
 }
 
+fn command_error(stdout: &str, stderr: &str) -> anyhow::Error {
+    if stdout.trim().is_empty() && !stderr.trim().is_empty() {
+        return anyhow!("{}", stderr.trim());
+    }
+    if let Err(error) = graphql::parse_data_from_answer(stdout) {
+        return anyhow!("{error}");
+    }
+    anyhow!("{}", stderr.trim())
+}
+
+const PR_NOT_OPEN: &str = "This branch's PR is not open.";
+
+/// Whether PR lookup proved there is no open review, rather than failing.
+pub(super) fn no_open_pr(error: &anyhow::Error) -> bool {
+    let reason = error.to_string();
+    reason == PR_NOT_OPEN || reason.starts_with("no pull requests found for branch ")
+}
+
 /// Read `gh pr view --json number,url,id,headRefOid,state,baseRefName,author`.
 /// Only an open PR can take review comments.
 pub fn parse_pr(stdout: &str) -> Result<PullRequest> {
     let value: Value = serde_json::from_str(stdout).context("reading gh pr view output")?;
-    if value.get("state").and_then(Value::as_str) != Some("OPEN") {
-        bail!("This branch's PR is not open.");
+    match value.get("state").and_then(Value::as_str) {
+        Some("OPEN") => {}
+        Some("CLOSED" | "MERGED") => bail!("{PR_NOT_OPEN}"),
+        _ => bail!("gh pr view did not report a recognized PR state"),
     }
     let text = |pointer: &str| {
         value

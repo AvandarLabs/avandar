@@ -1,6 +1,3 @@
-//! Tests for [`super`]: one per reconcile row, plus the conflict rule, agent
-//! reverts, stale saves, and PR comment isolation.
-
 use std::collections::{BTreeMap, HashSet};
 
 use serde_json::{Value, json};
@@ -9,7 +6,7 @@ use super::*;
 use crate::bridge::adopt::AdoptContext;
 use crate::bridge::projection::projection_map;
 use crate::bridge::view::{canonical_view, difit_view};
-use crate::difit::editor::DifitEdit;
+use crate::difit::editor::{DifitEdit, refresh_thread_times};
 use crate::github::content::PrContent;
 use crate::protocol::threads::{
     Anchor, AnchorKind, AuthorRole, Category, Message, Side, Thread, ThreadState, ThreadsDoc,
@@ -111,7 +108,9 @@ impl Case {
         let hidden = |id: &str| self.hidden.contains(id);
         let none: HashSet<String> = HashSet::new();
         let base = canonical_view(&self.base, &none);
-        let difit = difit_view(&self.difit, &hidden, &none);
+        let mut held = self.difit.clone();
+        held.iter_mut().for_each(refresh_thread_times);
+        let difit = difit_view(&held, &hidden, &none);
         let canonical = canonical_view(&self.canonical, &none);
         let projection = projection_map(
             &self.canonical,
@@ -125,7 +124,7 @@ impl Case {
                 difit: &difit,
                 canonical: &canonical,
                 doc: &self.canonical,
-                difit_threads: &self.difit,
+                difit_threads: &held,
                 projection: &projection,
                 tombstones: &self.tombstones,
                 hidden: &hidden,
@@ -287,8 +286,9 @@ fn an_external_delete_removes_from_difit_and_tombstones() {
     let plan = reply_gone.plan();
     assert_eq!(
         plan.difit,
-        vec![DifitEdit::Remove {
-            message_id: "m2".into()
+        vec![DifitEdit::RemoveMessage {
+            message_id: "m2".into(),
+            canonical_root: Some("m1".into()),
         }]
     );
     assert_eq!(plan.tombstones, vec!["m2".to_owned()]);
@@ -333,8 +333,9 @@ fn a_stale_save_never_reopens_a_thread_or_resurrects_a_message() {
     assert!(plan.canonical.is_empty(), "never re-adopted");
     assert_eq!(
         plan.difit,
-        vec![DifitEdit::Remove {
-            message_id: "m2".into()
+        vec![DifitEdit::RemoveMessage {
+            message_id: "m2".into(),
+            canonical_root: Some("m1".into()),
         }]
     );
 }

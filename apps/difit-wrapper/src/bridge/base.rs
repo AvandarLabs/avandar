@@ -5,9 +5,32 @@
 //! confirmed (a removal merged away by a stale save) keeps its old base entry,
 //! so the next tick plans it again.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use super::view::{View, ViewMessage, ViewThread, find};
+use crate::protocol::threads::ThreadsDoc;
+
+/// Remember message deletions observed in the fresh, post-write document
+/// before the agreement base can drop them.
+pub(super) fn record_base_deletions(
+    base: &View,
+    doc: &ThreadsDoc,
+    tombstones: &mut HashSet<String>,
+) {
+    for (id, thread) in base {
+        let current = doc
+            .thread(id)
+            .map_or(&[][..], |thread| thread.messages.as_slice());
+        for message in thread {
+            if current.iter().all(|stored| stored.id != message.id)
+                && !tombstones.contains(&message.id)
+                && !doc.contains_message(&message.id)
+            {
+                tombstones.insert(message.id.clone());
+            }
+        }
+    }
+}
 
 /// The base after a tick that saw `difit` and wrote `canonical`.
 #[must_use]

@@ -95,3 +95,9 @@ fn a_missing_node_counts_as_gone() {
     )));
     assert!(!is_gone(&anyhow!("Validation Failed")));
 }
+
+#[test]
+fn empty_failed_gh_stdout_preserves_definitive_no_pr_stderr() {
+    let error = command_error("", "no pull requests found for branch \"test\"");
+    assert!(no_open_pr(&error));
+}

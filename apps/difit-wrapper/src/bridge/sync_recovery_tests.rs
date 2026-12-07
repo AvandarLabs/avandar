@@ -218,3 +218,179 @@ fn a_seed_restores_missing_private_replies_inside_a_held_thread() {
     assert_eq!(held[0]["messages"][2], private_reply);
     assert!(!rig.canonical().contains_message("pr-3"));
 }
+
+#[test]
+fn review_external_root_deletion_preserves_the_surviving_thread() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    rig.write(|doc| {
+        doc.threads[0].messages.remove(0);
+    });
+    rig.step();
+    assert_eq!(rig.difit.threads()[0]["messages"][0]["id"], "msg-2");
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].state, ThreadState::Open);
+}
+
+#[test]
+fn review_stale_browser_save_cannot_reinstate_a_thread_deleted_on_both_sides() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    let old = rig.difit.fetch().unwrap();
+    rig.write(|doc| doc.threads.clear());
+    rig.difit.browser_save(Vec::clear);
+    rig.step();
+    rig.difit.save(&old.threads, old.version).unwrap();
+    rig.step();
+    assert!(rig.canonical().threads.is_empty());
+    assert!(rig.difit.threads().is_empty());
+}
+
+#[test]
+fn review_stale_browser_save_cannot_reinstate_a_reply_deleted_on_both_sides() {
+    let mut rig = rig();
+    rig.write(|doc| {
+        let mut thread = asked_and_answered();
+        thread
+            .messages
+            .push(message("msg-3", AuthorRole::Human, "reply"));
+        doc.threads.push(thread);
+    });
+    rig.step();
+    rig.step();
+    let old = rig.difit.fetch().unwrap();
+    rig.write(|doc| {
+        doc.threads[0].messages.pop();
+    });
+    rig.difit.browser_save(|threads| {
+        threads[0]["messages"].as_array_mut().unwrap().pop();
+    });
+    rig.step();
+    rig.difit.save(&old.threads, old.version).unwrap();
+    rig.step();
+    assert!(!rig.canonical().contains_message("msg-3"));
+    assert_eq!(messages(&rig.difit.threads()[0]).len(), 2);
+}
+
+#[test]
+fn review_repair_with_an_intentional_removal_preserves_it() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    std::fs::write(&rig.path, "broken").unwrap();
+    rig.step();
+    assert!(rig.live.read(|live| live.threads_notice.is_some()));
+    std::fs::remove_file(&rig.path).unwrap();
+    rig.write(|_| {});
+    rig.step();
+    assert!(rig.canonical().threads.is_empty());
+    assert!(rig.difit.threads().is_empty());
+}
+
+#[test]
+fn review_a_fresh_read_error_cancels_the_prepared_browser_push() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    rig.write(|doc| doc.threads.clear());
+    rig.difit.browser_save(|threads| {
+        let mut fresh = threads[0].clone();
+        fresh["id"] = json!("new-thread");
+        fresh["messages"] = json!([browser_message(
+            "new-message",
+            "new",
+            "2026-12-07T00:00:00Z"
+        )]);
+        threads.push(fresh);
+    });
+    let path = rig.path.clone();
+    rig.sync.config.commit = Box::new(move || {
+        std::fs::write(&path, "broken").unwrap();
+        None
+    });
+    let before = rig.difit.threads();
+    rig.step();
+    assert!(rig.live.read(|live| live.threads_notice.is_some()));
+    assert_eq!(rig.difit.threads(), before);
+}
+
+#[test]
+fn review_followup_a_surviving_local_root_precedes_interleaved_pr_replies() {
+    let mut rig = rig();
+    rig.write(|doc| doc.threads.push(asked_and_answered()));
+    rig.step();
+    rig.step();
+    rig.difit.browser_save(|threads| {
+        threads[0]["messages"].as_array_mut().unwrap().insert(
+            1,
+            browser_message("pr-reply", "private", "2026-12-07T00:00:00Z"),
+        );
+    });
+    let hidden = HashSet::from(["pr-reply".to_owned()]);
+    rig.write(|doc| {
+        doc.threads[0].messages.remove(0);
+    });
+    rig.step_hiding(&hidden);
+    let held = rig.difit.threads();
+    assert_eq!(held[0]["messages"][0]["id"], "msg-2");
+    assert_eq!(held[0]["messages"][1]["id"], "pr-reply");
+    rig.step_hiding(&hidden);
+    assert_eq!(rig.canonical().threads[0].state, ThreadState::Open);
+}
+
+#[test]
+fn review_followup_root_deletion_updates_projected_thread_timestamps() {
+    let mut rig = rig();
+    rig.write(|doc| {
+        let mut thread = asked_and_answered();
+        thread.messages[0].updated_at = "2026-12-07T02:00:00Z".into();
+        thread.messages[1].created_at = "2026-12-07T01:00:00Z".into();
+        thread.messages[1].updated_at = "2026-12-07T01:00:00Z".into();
+        doc.threads.push(thread);
+    });
+    rig.step();
+    rig.step();
+    rig.write(|doc| {
+        doc.threads[0].messages.remove(0);
+    });
+    rig.step();
+    let held = rig.difit.threads();
+    assert_eq!(held[0]["createdAt"], "2026-12-07T01:00:00Z");
+    assert_eq!(held[0]["updatedAt"], "2026-12-07T01:00:00Z");
+}
+
+#[test]
+fn review_followup_browser_resolve_does_not_forget_an_external_reply_deletion() {
+    let mut rig = rig();
+    rig.write(|doc| {
+        let mut thread = asked_and_answered();
+        thread
+            .messages
+            .push(message("msg-3", AuthorRole::Human, "reply"));
+        doc.threads.push(thread);
+    });
+    rig.step();
+    rig.step();
+    let old = rig.difit.fetch().unwrap();
+    rig.write(|doc| {
+        doc.threads[0].messages.pop();
+    });
+    rig.difit.browser_save(Vec::clear);
+    rig.step();
+    assert_eq!(rig.canonical().threads[0].state, ThreadState::Resolved);
+    rig.write(|doc| doc.threads[0].state = ThreadState::Open);
+    rig.step();
+    rig.step();
+    rig.difit.save(&old.threads, old.version).unwrap();
+    rig.step();
+    assert!(!rig.canonical().contains_message("msg-3"));
+}
+
+#[path = "sync_review_races_tests.rs"]
+mod review_races;

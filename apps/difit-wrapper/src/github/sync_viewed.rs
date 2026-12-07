@@ -3,9 +3,10 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use super::session::ViewedState;
+use super::registry::Registry;
+use super::session::{PrState, ViewedState};
 use super::sync::GithubSync;
-use crate::protocol::lock::LockOptions;
+use crate::protocol::lock::{LockOptions, acquire, lock_path_for};
 use crate::protocol::store::{ReadOutcome, read_doc, update_doc};
 use crate::protocol::timestamp;
 use crate::protocol::viewed::{ViewedDoc, ViewedEntry, ViewedSource, ViewedStatus};
@@ -207,10 +208,69 @@ impl GithubSync {
         Some(queue)
     }
 
+    /// Persist external local intent even while GitHub is unreachable.
+    /// The first active pull establishes the baseline for a linked review.
+    pub(super) fn observe_viewed_changes(&self) {
+        let Some(target) = self.viewed.as_ref() else {
+            return;
+        };
+        let changed = |doc: &ViewedDoc| {
+            self.registry.read(|state| {
+                state
+                    .registry
+                    .viewed_baseline
+                    .as_ref()
+                    .map_or(state.registry.viewed_unlinked, |before| before != doc)
+            })
+        };
+        if !matches!(read_doc::<ViewedDoc>(&target.path), ReadOutcome::Valid { doc, .. } if changed(&doc))
+        {
+            return;
+        }
+        let Ok(_guard) = acquire(&lock_path_for(&target.path), &target.lock) else {
+            return;
+        };
+        if let ReadOutcome::Valid { doc, .. } = read_doc::<ViewedDoc>(&target.path)
+            && changed(&doc)
+        {
+            self.registry.update_state(|state| {
+                let can_queue = !state.registry.viewed_unlinked
+                    && !matches!(state.session.pr, PrState::Unavailable(_));
+                record_external(&mut state.registry, &doc, can_queue);
+                state.registry.viewed_baseline = Some(doc);
+            });
+        }
+    }
+
+    /// Capture the unlinked baseline and publish the link under viewed.lock.
+    /// Edits made during PR discovery are still part of the unlinked review.
+    pub(super) fn link_viewed_state(&self, link: impl FnOnce()) -> bool {
+        if let Some(target) = self.viewed.as_ref() {
+            let Ok(_guard) = acquire(&lock_path_for(&target.path), &target.lock) else {
+                return false;
+            };
+            let baseline = match read_doc::<ViewedDoc>(&target.path) {
+                ReadOutcome::Valid { doc, .. } => Some(doc),
+                ReadOutcome::Missing => Some(ViewedDoc::empty()),
+                ReadOutcome::Corrupt(_) | ReadOutcome::Newer(_) => None,
+            };
+            self.registry.update(|registry| {
+                if let Some(doc) = &baseline {
+                    record_external(registry, doc, false);
+                }
+                registry.viewed_baseline = baseline;
+            });
+            link();
+        } else {
+            link();
+        }
+        true
+    }
+
     fn finish_viewed_pull(&self, doc: ViewedDoc) {
-        self.registry.session(|session| {
-            session.viewed.last_seen = Some(doc);
-            session.viewed.initialized = true;
+        self.registry.update_state(|state| {
+            state.registry.viewed_baseline = Some(doc);
+            state.session.viewed.initialized = true;
         });
     }
 
@@ -220,38 +280,48 @@ impl GithubSync {
         remote: &[(String, ViewedState)],
         hash: &dyn Fn(&str) -> Option<String>,
     ) -> BTreeMap<String, bool> {
-        let (initialized, last_seen) = self.registry.read(|state| {
-            (
-                state.session.viewed.initialized,
-                state.session.viewed.last_seen.clone(),
-            )
-        });
-        let external = last_seen
-            .as_ref()
-            .map_or_else(Vec::new, |before| external_changes(before, doc));
-        let promoted = if initialized {
-            Vec::new()
-        } else {
-            promote(doc, remote, hash)
-        };
         self.registry.update_state(|state| {
+            record_external(&mut state.registry, doc, true);
             let queued = &mut state.registry.queued_viewed;
-            queued.extend(external);
-            for (path, viewed) in promoted {
-                queued.entry(path).or_insert(viewed);
-            }
-            for (path, entry) in doc.files.iter() {
-                if entry.state == ViewedStatus::Dismissed
-                    && entry.source == ViewedSource::Local
-                    && last_seen
-                        .as_ref()
-                        .is_none_or(|before| before.files.get(path) != Some(entry))
-                {
-                    queued.remove(path);
+            if !state.session.viewed.initialized {
+                for (path, viewed) in promote(doc, remote, hash) {
+                    queued.entry(path).or_insert(viewed);
                 }
             }
             queued.clone()
         })
+    }
+}
+
+fn record_external(registry: &mut Registry, doc: &ViewedDoc, can_queue: bool) {
+    let before = registry.viewed_baseline.as_ref();
+    let queued = &mut registry.queued_viewed;
+    if let Some(before) = before {
+        let external = external_changes(before, doc);
+        if can_queue {
+            queued.extend(external);
+        } else {
+            for (path, _) in external {
+                queued.remove(&path);
+            }
+        }
+    }
+    if !can_queue && before.is_none() {
+        queued.retain(|path, viewed| {
+            doc.files.get(path).is_none_or(|entry| {
+                entry.source != ViewedSource::Local
+                    || (entry.state != ViewedStatus::Dismissed
+                        && (entry.state == ViewedStatus::Viewed) == *viewed)
+            })
+        });
+    }
+    for (path, entry) in doc.files.iter() {
+        if entry.state == ViewedStatus::Dismissed
+            && entry.source == ViewedSource::Local
+            && before.is_none_or(|before| before.files.get(path) != Some(entry))
+        {
+            queued.remove(path);
+        }
     }
 }
 

@@ -37,13 +37,29 @@ and their last agreed projection. Browser edits are applied to a fresh
 canonical read under `threads.lock`. External edits project into the open
 browser without restarting difit. When a human body changes on both sides,
 the newer timestamp wins and a tie follows canonical. Removed messages retain
-session tombstones so stale browser saves cannot resurrect them. Browser
-Resolve updates the thread state, and canonical reopen restores the thread.
+session tombstones so stale browser saves cannot resurrect them, even when
+both sides already removed them. Removing the first canonical message leaves
+any surviving messages in the same thread. Browser Resolve updates the thread
+state, and canonical reopen restores the thread. A same-session storage repair
+resumes comparison against the last agreed projection.
 
 A save with a matching `baseVersion` replaces the difit snapshot. A stale
 save merges by ID, so deletions or other unconfirmed changes can be retried
 on the next poll. PR content lives in the private `github.json`. Shared
-threads and viewed files carry only their protocol fields.
+threads and viewed files carry only their protocol fields. If the shell cannot
+classify a PR-bound save from difit's current comments, it rejects that
+request. The browser identifies the individual new PR message on submission
+before difit's save. Browser cache entries retain file-view metadata. On
+reload, comments are seeded from the server instead of browser storage.
+Opening the wrapper also clears old cached comments for inactive comparisons.
+An automatic viewed-state reload waits for open drafts and unconfirmed saves.
+Later browser saves wait behind the
+tagged retry. The wrapper disables difit's comment unload beacon so it cannot
+replay an older snapshot outside the save path. The browser
+retries the original only if its contents are still present. A changed
+rejected draft requires reloading the review and resubmitting the intended
+text. Only the identified messages can enter the PR queue, including when difit
+combines multiple submissions in one save.
 
 The wrapper uses the comparison resolved at launch and has no retargeting HTTP endpoint.
 
@@ -153,12 +169,15 @@ to a pending review or mark files viewed) and runs on the poller thread
    relabels the box's submit button for the chosen destination and the
    shell's Bulk / Eager mode (read from `/__wrap/dispatch.json`). The label is
    a `data-dif-submit-label` attribute drawn by CSS `::after`, so React keeps
-   owning the button's text. When a PR box submits, it tags difit's next `POST /api/comments` with
-   `X-Dif-Destination: github`.
+   owning the button's text. When a PR box submits, it tags difit's next
+   `POST /api/comments` with `X-Dif-Destination: github` and supplies the
+   selected new IDs in `X-Dif-Pr-Messages`.
 2. **The web shell** (`web/review_routes.rs`) intercepts that save. Before
-   proxying it, it reads difit's `/api/comments-json` and marks the posted
-   message ids difit does not hold yet as `pending` in the registry, so the
-   poller and the LLM dispatcher never see the comment unmarked.
+   proxying it, it verifies that difit's `/api/comments-json` does not hold
+   the selected IDs and marks those IDs as `pending` in the private registry.
+   Only the selected messages enter the PR queue. A retry whose selected IDs
+   are already held and registered as PR comments returns the current snapshot
+   without sending the old body to difit again.
 3. **The poller** plans against the registry (`github::plan`) and writes into
    the reviewer's **pending review**, GitHub's "Start a review". Drafts are
    visible only to the reviewer until the review is submitted.
@@ -292,7 +311,7 @@ PR discovery is pending.
 | Event | Reconciliation |
 | --- | --- |
 | Local toggle | Store the local entry and queue its GitHub mutation |
-| External local change | Queue viewed or unviewed intent seen since the last pull |
+| External local change | Queue viewed or unviewed intent even while offline unless lookup found no open PR, in which case a new change clears any older outstanding mutation for that path. The private record retains the last observed viewed state across relaunches |
 | First active pull | Promote local viewed entries for PR paths when their hashes match disk |
 | Pull | Apply GitHub status and current hash for paths without a queued local mutation |
 | Queue flush | Send ready mutations when the comparison and checkout match the PR |

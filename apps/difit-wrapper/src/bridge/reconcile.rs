@@ -13,7 +13,7 @@ use super::adopt::{AdoptContext, adopt_thread};
 use super::difit_shape::{root_message_id, thread_id};
 use super::reconcile_messages::plan_messages;
 use super::view::{View, ViewMessage};
-use crate::difit::editor::DifitEdit;
+use crate::difit::editor::{DifitEdit, has_stale_thread_times};
 use crate::protocol::threads::{Message, Thread, ThreadState, ThreadsDoc};
 
 /// One planned change to `threads.json`.
@@ -97,6 +97,7 @@ pub fn plan(input: &ReconcileInput<'_>, ctx: &AdoptContext) -> Plan {
             (Some(_), Some(_)) => {
                 plan_anchor(input, id, &mut plan);
                 plan_messages(input, ctx, id, &mut plan);
+                plan_timestamps(input, id, &mut plan);
             }
             (Some(difit_thread), None) => plan_difit_only(input, ctx, id, difit_thread, &mut plan),
             (None, Some(_)) => plan_canonical_only(input, id, &mut plan),
@@ -122,6 +123,14 @@ fn plan_anchor(input: &ReconcileInput<'_>, thread_id: &str, plan: &mut Plan) {
             file: projected["filePath"].clone(),
             position: projected["position"].clone(),
             snapshot: projected.get("codeSnapshot").cloned(),
+        });
+    }
+}
+
+fn plan_timestamps(input: &ReconcileInput<'_>, thread_id: &str, plan: &mut Plan) {
+    if raw_thread(input, thread_id).is_some_and(has_stale_thread_times) {
+        plan.difit.push(DifitEdit::RefreshThreadTimes {
+            thread_id: thread_id.to_owned(),
         });
     }
 }

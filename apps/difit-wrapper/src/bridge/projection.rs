@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::anchors::Placement;
+use crate::difit::editor::refresh_thread_times;
 use crate::github::content::{PrContent, replies_for};
 use crate::protocol::threads::{AnchorKind, AuthorRole, Message, Side, Thread, ThreadsDoc};
 use crate::protocol::timestamp::chronological_key;
@@ -52,25 +53,16 @@ pub fn project_thread(
         .map(|message| project_message(message, reviewer))
         .collect();
     insert_replies(&mut messages, pr_replies);
-    let created_at = messages
-        .first()
-        .map_or(Value::Null, |first| first["createdAt"].clone());
-    let updated_at = messages
-        .iter()
-        .filter_map(|message| message["updatedAt"].as_str())
-        .max_by_key(|value| chronological_key(value))
-        .map_or(Value::Null, |latest| json!(latest));
     let mut projected = json!({
         "id": thread.id,
         "filePath": file_path,
-        "createdAt": created_at,
-        "updatedAt": updated_at,
         "position": position,
         "messages": messages,
     });
     if let Some(Some(snapshot)) = &thread.anchor.snapshot {
         projected["codeSnapshot"] = json!({ "content": snapshot });
     }
+    refresh_thread_times(&mut projected);
     Some(projected)
 }
 

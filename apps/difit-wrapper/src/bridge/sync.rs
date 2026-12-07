@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use super::adopt::{AdoptContext, agent_names};
 use super::apply::find_invalid_changes;
-use super::base::advance_base;
+use super::base::{advance_base, record_base_deletions};
 use super::canonical::{CanonicalCache, CanonicalState};
 use super::difit_api::DifitComments;
 use super::difit_shape::DifitSnapshot;
@@ -153,7 +153,11 @@ impl BridgeSync {
         };
         let planned = self.without_rejected(plan(&input, &ctx));
         let written = self.write(&doc, &planned.canonical);
+        if self.canonical.writable().is_none() {
+            return;
+        }
         self.tombstones.extend(planned.tombstones);
+        record_base_deletions(&self.base, &written, &mut self.tombstones);
         self.push(snapshot, &planned.difit);
         self.base = advance_base(
             &self.base,
@@ -170,7 +174,6 @@ impl BridgeSync {
         match self.canonical.state().clone() {
             CanonicalState::ReadOnly(reason) if !was_read_only => self.enter_read_only(&reason),
             CanonicalState::Writable(_) if was_read_only => {
-                self.base.clear();
                 self.config.live.update(|live| live.threads_notice = None);
                 self.config
                     .live

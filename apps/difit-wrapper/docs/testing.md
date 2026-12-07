@@ -178,3 +178,9 @@ storage, the header and review panel) depends on difit's rendered DOM and
 storage, so it is checked by hand in a headless browser against a real difit,
 driving the real `GithubSync` with a scripted stand-in `GithubApi`, so nothing
 reaches a real PR. Real `gh` calls are never made by the suite.
+
+The injected comment-save gate has a Node regression suite. Run
+`node --test tests/frontend/*.test.cjs` from the app directory.
+It checks how tagged retries, subsequent saves, and unload beacons interact
+after difit rejects a PR comment save. The browser tests join the destination
+fragments in their embedded order before evaluation.

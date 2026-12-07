@@ -349,3 +349,6 @@ fn first_pull_promotes_matching_local_views_only_for_pr_paths() {
             .contains(&"viewed b.rs true".to_owned())
     );
 }
+
+#[path = "sync_offline_viewed_tests.rs"]
+mod viewed_recovery;

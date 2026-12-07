@@ -108,8 +108,10 @@ fn set_viewed(mut request: Request, ctx: &Ctx) -> std::io::Result<()> {
 /// unknown PR (offline, not looked up yet) still queues.
 fn enqueue_for_github(ctx: &Ctx, path: &str, viewed: bool) {
     ctx.github.update_state(|state| {
-        if !matches!(state.session.pr, PrState::Unavailable(_)) {
+        if !state.registry.viewed_unlinked && !matches!(state.session.pr, PrState::Unavailable(_)) {
             state.registry.queued_viewed.insert(path.to_owned(), viewed);
+        } else {
+            state.registry.queued_viewed.remove(path);
         }
     });
 }

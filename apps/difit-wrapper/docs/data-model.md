@@ -74,6 +74,10 @@ content. `content.threads` contains PR-only threads in difit's server shape.
   },
   // viewed-file changes GitHub does not have yet, latest per path
   "queuedViewed": { "src/a.rs": true },
+  // last observed viewed document for detecting offline edits after relaunch
+  "viewedBaseline": { "version": 1, "files": {} },
+  // whether the last lookup found no open PR
+  "viewedUnlinked": false,
   // a review submit GitHub has not taken yet
   "queuedSubmit": { "event": "COMMENT" | "APPROVE" | "REQUEST_CHANGES", "body": "…" }
 }

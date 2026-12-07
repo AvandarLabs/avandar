@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use super::content::PrContent;
 use super::session::{Session, SubmitRequest};
 use crate::protocol::fs_secure;
+use crate::protocol::viewed::ViewedDoc;
 
 /// Where one PR comment is in its lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +110,12 @@ pub struct Registry {
     /// Viewed-file changes GitHub does not have yet: the latest per path.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub queued_viewed: BTreeMap<String, bool>,
+    /// Last observed canonical viewed state, retained across offline relaunches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewed_baseline: Option<ViewedDoc>,
+    /// The last PR lookup found no open PR, including before a relaunch.
+    #[serde(default)]
+    pub viewed_unlinked: bool,
     /// A review submit the browser asked for that GitHub has not taken yet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queued_submit: Option<SubmitRequest>,
@@ -123,6 +130,8 @@ impl Default for Registry {
             version: 1,
             comments: BTreeMap::new(),
             queued_viewed: BTreeMap::new(),
+            viewed_baseline: None,
+            viewed_unlinked: false,
             queued_submit: None,
             content: PrContent::default(),
         }

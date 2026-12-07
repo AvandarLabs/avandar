@@ -14,6 +14,8 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
+use crate::protocol::timestamp::chronological_key;
+
 /// One change to difit's comments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DifitEdit {
@@ -34,8 +36,15 @@ pub enum DifitEdit {
         body: String,
         updated_at: String,
     },
+    /// Derive timestamps from the messages remaining in a thread.
+    RefreshThreadTimes { thread_id: String },
     /// Remove a message. Removing a thread's first message removes the thread.
     Remove { message_id: String },
+    /// Remove a local message without removing its surviving thread.
+    RemoveMessage {
+        message_id: String,
+        canonical_root: Option<String>,
+    },
 }
 
 /// Applies [`DifitEdit`]s to the live difit server. The seam the GitHub sync
@@ -99,17 +108,7 @@ pub fn apply_edits(threads: &mut Vec<Value>, edits: &[DifitEdit]) {
                 position,
                 snapshot,
             } => {
-                if let Some(thread) =
-                    find_thread(threads, Some(thread_id)).and_then(Value::as_object_mut)
-                {
-                    thread.insert("filePath".to_owned(), file.clone());
-                    thread.insert("position".to_owned(), position.clone());
-                    if let Some(snapshot) = snapshot {
-                        thread.insert("codeSnapshot".to_owned(), snapshot.clone());
-                    } else {
-                        thread.remove("codeSnapshot");
-                    }
-                }
+                set_anchor(threads, thread_id, file, position, snapshot.as_ref());
             }
             DifitEdit::SetBody {
                 message_id,
@@ -121,8 +120,36 @@ pub fn apply_edits(threads: &mut Vec<Value>, edits: &[DifitEdit]) {
                     message["updatedAt"] = json!(updated_at);
                 }
             }
+            DifitEdit::RefreshThreadTimes { thread_id } => {
+                if let Some(thread) = find_thread(threads, Some(thread_id)) {
+                    refresh_thread_times(thread);
+                }
+            }
             DifitEdit::Remove { message_id } => remove_message(threads, message_id),
+            DifitEdit::RemoveMessage {
+                message_id,
+                canonical_root,
+            } => remove_local_message(threads, message_id, canonical_root.as_deref()),
         }
+    }
+}
+
+fn set_anchor(
+    threads: &mut [Value],
+    thread_id: &str,
+    file: &Value,
+    position: &Value,
+    snapshot: Option<&Value>,
+) {
+    let Some(thread) = find_thread(threads, Some(thread_id)).and_then(Value::as_object_mut) else {
+        return;
+    };
+    thread.insert("filePath".to_owned(), file.clone());
+    thread.insert("position".to_owned(), position.clone());
+    if let Some(snapshot) = snapshot {
+        thread.insert("codeSnapshot".to_owned(), snapshot.clone());
+    } else {
+        thread.remove("codeSnapshot");
     }
 }
 
@@ -149,12 +176,68 @@ fn find_message<'a>(threads: &'a mut [Value], id: &str) -> Option<&'a mut Value>
 }
 
 fn remove_message(threads: &mut Vec<Value>, id: &str) {
-    threads.retain(|t| t["messages"][0]["id"].as_str() != Some(id));
-    for thread in threads.iter_mut() {
+    threads.retain(|thread| thread["messages"][0]["id"].as_str() != Some(id));
+    for thread in threads {
         if let Some(messages) = thread["messages"].as_array_mut() {
-            messages.retain(|m| m["id"].as_str() != Some(id));
+            messages.retain(|message| message["id"].as_str() != Some(id));
         }
     }
+}
+
+fn remove_local_message(threads: &mut Vec<Value>, id: &str, canonical_root: Option<&str>) {
+    threads.retain_mut(|thread| {
+        let Some(messages) = thread["messages"].as_array_mut() else {
+            return true;
+        };
+        let Some(index) = messages
+            .iter()
+            .position(|message| message["id"].as_str() == Some(id))
+        else {
+            return true;
+        };
+        messages.remove(index);
+        if messages.is_empty() {
+            return false;
+        }
+        if index == 0
+            && let Some(root) = canonical_root
+            && let Some(root_index) = messages
+                .iter()
+                .position(|message| message["id"].as_str() == Some(root))
+        {
+            messages[..=root_index].rotate_right(1);
+        }
+        refresh_thread_times(thread);
+        true
+    });
+}
+
+/// Derive a difit thread's timestamps from its current ordered messages.
+pub(crate) fn refresh_thread_times(thread: &mut Value) {
+    if let Some((created_at, updated_at)) = thread_times(thread) {
+        thread["createdAt"] = created_at;
+        thread["updatedAt"] = updated_at;
+    }
+}
+
+/// Whether difit's stored timestamps differ from the surviving messages.
+pub(crate) fn has_stale_thread_times(thread: &Value) -> bool {
+    thread_times(thread).is_some_and(|(created_at, updated_at)| {
+        thread["createdAt"] != created_at || thread["updatedAt"] != updated_at
+    })
+}
+
+fn thread_times(thread: &Value) -> Option<(Value, Value)> {
+    let messages = thread["messages"].as_array()?;
+    let created_at = messages
+        .first()
+        .map_or(Value::Null, |first| first["createdAt"].clone());
+    let updated_at = messages
+        .iter()
+        .filter_map(|message| message["updatedAt"].as_str())
+        .max_by_key(|value| chronological_key(value))
+        .map_or(Value::Null, |latest| json!(latest));
+    Some((created_at, updated_at))
 }
 
 #[cfg(test)]

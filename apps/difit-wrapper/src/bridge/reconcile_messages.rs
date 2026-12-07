@@ -55,8 +55,13 @@ fn plan_difit_message(
     in_base: bool,
     plan: &mut Plan,
 ) {
-    let remove = DifitEdit::Remove {
+    let remove = DifitEdit::RemoveMessage {
         message_id: id.to_owned(),
+        canonical_root: input
+            .projection
+            .get(thread_id)
+            .and_then(super::difit_shape::root_message_id)
+            .map(str::to_owned),
     };
     if input.tombstones.contains(id) {
         plan.difit.push(remove);

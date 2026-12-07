@@ -7,9 +7,8 @@
 //! difit's browser saves by POSTing its whole thread list to `/api/comments`.
 //! When the comment box's destination toggle is set to GitHub, `inject.js` adds
 //! an `X-Dif-Destination: github` header to that save. Before forwarding it, we
-//! diff the posted threads against what difit holds; the new message ids are
-//! the comment just submitted, and they are marked PR-bound *before* difit (and
-//! so the poller and the LLM dispatcher) can ever see them. A TUI comment saved
+//! validate explicitly targeted IDs against what difit holds and mark only
+//! those messages PR-bound before difit, the poller, or the LLM can see them. A TUI comment saved
 //! with `Cmd+Alt+Enter` in bulk mode carries `X-Dif-Send: now` instead, and its
 //! new message ids are marked to skip the bulk queue the same way.
 
@@ -26,6 +25,9 @@ use super::server::{
 
 /// The header `inject.js` sets on a comment save bound for the GitHub PR.
 pub const DESTINATION_HEADER: &str = "X-Dif-Destination";
+
+/// Exact IDs identified by the injected PR submission handler.
+const PR_MESSAGES_HEADER: &str = "X-Dif-Pr-Messages";
 
 /// The header `inject.js` sets on a TUI comment save to send at once in bulk mode.
 pub const SEND_HEADER: &str = "X-Dif-Send";
@@ -67,15 +69,19 @@ fn save_comments(mut request: Request, ctx: &Ctx, query: &str) -> std::io::Resul
     let content_type = request_content_type(&request);
     let mut body = Vec::new();
     request.as_reader().read_to_end(&mut body)?;
-    if (is_github_bound || is_send_now)
-        && let Ok(current) = proxy::get(ctx.difit_port, &with_query("/api/comments-json", query))
-    {
-        let new_ids = new_message_ids(&current.body, &body);
-        if is_github_bound {
-            ctx.github.mark_pending(&new_ids);
-        } else {
-            ctx.dispatch.request_send_now(new_ids);
+    if is_github_bound {
+        match mark_pr_save(&request, ctx, query, &body) {
+            Ok(Some(current)) => {
+                return send_bytes_nostore(request, 200, "application/json", current);
+            }
+            Ok(None) => {}
+            Err(status) => return send_status(request, status),
         }
+    } else if is_send_now
+        && let Some(current) = comment_preflight(ctx, query)
+        && let Some(ids) = new_message_ids(&current, &body)
+    {
+        ctx.dispatch.request_send_now(ids);
     }
     match proxy::post(
         ctx.difit_port,
@@ -88,35 +94,82 @@ fn save_comments(mut request: Request, ctx: &Ctx, query: &str) -> std::io::Resul
     }
 }
 
-/// Message ids in a `POST /api/comments` body (`{"threads": [...]}`) that
-/// difit's current `/api/comments-json` does not hold yet, in posted order.
-///
-/// Fails closed: an unreadable current state or body yields no ids, so a
-/// comment is never mis-marked as PR-bound.
-#[must_use]
-pub fn new_message_ids(current: &[u8], posted: &[u8]) -> Vec<String> {
-    let (Ok(current), Ok(posted)) = (
-        serde_json::from_slice::<Value>(current),
-        serde_json::from_slice::<Value>(posted),
-    ) else {
-        return Vec::new();
-    };
-    let held: HashSet<&str> = thread_message_ids(&current).collect();
-    thread_message_ids(&posted)
-        .filter(|id| !held.contains(id))
-        .map(str::to_owned)
-        .collect()
+fn comment_preflight(ctx: &Ctx, query: &str) -> Option<Vec<u8>> {
+    proxy::get(ctx.difit_port, &with_query("/api/comments-json", query))
+        .ok()
+        .filter(|current| (200..300).contains(&current.status))
+        .map(|current| current.body)
 }
 
-fn thread_message_ids(payload: &Value) -> impl Iterator<Item = &str> {
-    payload
-        .get("threads")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|thread| thread.get("messages").and_then(Value::as_array))
-        .flatten()
-        .filter_map(|message| message.get("id").and_then(Value::as_str))
+fn mark_pr_save(
+    request: &Request,
+    ctx: &Ctx,
+    query: &str,
+    body: &[u8],
+) -> Result<Option<Vec<u8>>, u16> {
+    let ids = requested_pr_ids(request, body).ok_or(400_u16)?;
+    let current = comment_preflight(ctx, query).ok_or(502_u16)?;
+    let new_ids = new_message_ids(&current, body).ok_or(502_u16)?;
+    let (new, held): (Vec<_>, Vec<_>) = ids.into_iter().partition(|id| new_ids.contains(id));
+    if held.iter().any(|id| !ctx.github.is_pr_comment(id)) {
+        return Err(409);
+    }
+    if new.is_empty() {
+        return acknowledge_current_pr_snapshot(&current).map(Some);
+    }
+    ctx.github.mark_pending(&new);
+    Ok(None)
+}
+
+fn acknowledge_current_pr_snapshot(current: &[u8]) -> Result<Vec<u8>, u16> {
+    let mut snapshot = serde_json::from_slice::<Value>(current).map_err(|_| 502_u16)?;
+    snapshot["success"] = Value::Bool(true);
+    snapshot["merged"] = Value::Bool(true);
+    serde_json::to_vec(&snapshot).map_err(|_| 502_u16)
+}
+
+fn requested_pr_ids(request: &Request, body: &[u8]) -> Option<Vec<String>> {
+    let header = request
+        .headers()
+        .iter()
+        .find(|header| header.field.equiv(PR_MESSAGES_HEADER))?;
+    let posted = serde_json::from_slice::<Value>(body).ok()?;
+    let posted_ids = thread_message_ids(&posted)?;
+    let ids: Vec<&str> = header.value.as_str().split(',').collect();
+    let mut unique = HashSet::new();
+    if ids
+        .iter()
+        .any(|id| !unique.insert(id) || posted_ids.iter().filter(|other| *other == id).count() != 1)
+    {
+        return None;
+    }
+    Some(ids.into_iter().map(str::to_owned).collect())
+}
+
+/// Message IDs added by a save. Missing or malformed thread data prevents
+/// classification, so a PR-bound request must wait until it can be classified.
+fn new_message_ids(current: &[u8], posted: &[u8]) -> Option<Vec<String>> {
+    let current = serde_json::from_slice::<Value>(current).ok()?;
+    let posted = serde_json::from_slice::<Value>(posted).ok()?;
+    let held: HashSet<&str> = thread_message_ids(&current)?.into_iter().collect();
+    Some(
+        thread_message_ids(&posted)?
+            .into_iter()
+            .filter(|id| !held.contains(id))
+            .map(str::to_owned)
+            .collect(),
+    )
+}
+
+fn thread_message_ids(payload: &Value) -> Option<Vec<&str>> {
+    let mut ids = Vec::new();
+    for thread in payload.get("threads")?.as_array()? {
+        for message in thread.get("messages")?.as_array()? {
+            let id = message.get("id")?.as_str().filter(|id| !id.is_empty())?;
+            ids.push(id);
+        }
+    }
+    Some(ids)
 }
 
 #[cfg(test)]
@@ -130,19 +183,26 @@ mod tests {
         let posted = br#"{"threads":[
             {"id":"t1","messages":[{"id":"m1"},{"id":"m2"}]},
             {"id":"t2","messages":[{"id":"m3"}]}],"baseVersion":2}"#;
-        assert_eq!(new_message_ids(HELD, posted), vec!["m2", "m3"]);
+        assert_eq!(
+            new_message_ids(HELD, posted),
+            Some(vec!["m2".to_owned(), "m3".to_owned()])
+        );
     }
 
     #[test]
     fn an_edit_or_delete_adds_nothing() {
         let posted = br#"{"threads":[{"id":"t1","messages":[{"id":"m1","body":"edited"}]}]}"#;
-        assert!(new_message_ids(HELD, posted).is_empty());
-        assert!(new_message_ids(HELD, br#"{"threads":[]}"#).is_empty());
+        assert_eq!(new_message_ids(HELD, posted), Some(Vec::new()));
+        assert_eq!(
+            new_message_ids(HELD, br#"{"threads":[]}"#),
+            Some(Vec::new())
+        );
     }
 
     #[test]
     fn unreadable_payloads_mark_nothing() {
-        assert!(new_message_ids(b"<html>", br#"{"threads":[]}"#).is_empty());
-        assert!(new_message_ids(HELD, b"nope").is_empty());
+        assert!(new_message_ids(b"<html>", br#"{"threads":[]}"#).is_none());
+        assert!(new_message_ids(HELD, b"nope").is_none());
+        assert!(new_message_ids(br#"{"threads":[{"messages":[{}]}]}"#, HELD).is_none());
     }
 }

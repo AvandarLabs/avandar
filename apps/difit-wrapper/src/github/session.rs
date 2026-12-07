@@ -117,8 +117,6 @@ pub struct ViewedSync {
     pub remote: BTreeMap<String, ViewedState>,
     /// Whether the first active reconciliation has promoted local views.
     pub initialized: bool,
-    /// Canonical viewed data last observed during reconciliation.
-    pub last_seen: Option<crate::protocol::viewed::ViewedDoc>,
 }
 
 /// The outcome of the last review submit.

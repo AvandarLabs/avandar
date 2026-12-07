@@ -164,3 +164,17 @@ fn the_revision_grows_on_external_writes() {
     assert_eq!(next["files"]["src/a.rs"]["state"], "DISMISSED");
     assert_eq!(next["sessionId"], first["sessionId"]);
 }
+
+#[test]
+fn a_toggle_after_relaunch_respects_the_last_definitive_no_pr_lookup() {
+    let rig = rig();
+    rig.registry.update(|registry| {
+        registry.viewed_unlinked = true;
+        registry.queued_viewed.insert("src/a.rs".into(), true);
+    });
+    assert_eq!(
+        toggle(&rig, &json!({"path": "src/a.rs", "viewed": false})),
+        200
+    );
+    assert!(rig.registry.snapshot().queued_viewed.is_empty());
+}

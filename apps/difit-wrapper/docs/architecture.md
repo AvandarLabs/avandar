@@ -80,7 +80,7 @@ src/
     │   ├── modal.rs    pure state + wording (Choice, Outcome, StartReviewModal)
     │   ├── control.rs  the `impl App` surface that answers it
     │   ├── keys.rs     its key map (pure key -> intent) + handler
-    │   └── draw.rs     its renderer (Yes / No buttons)
+    │   └── draw.rs     its renderer (Prepare, Critique, and Not now)
     ├── modal_layout.rs  shared centred-rect geometry for every modal overlay
     ├── palette.rs     command registry (PALETTE_COMMANDS) + PaletteState
     ├── main_diff_view.rs  the MainDiffView cycle (log view ↔ test plan ↔ diff guide)
@@ -101,14 +101,18 @@ one `MainDiffView` at a time: the **log view** (difit's `vt100` screen, or a
 waiting status before difit starts), the **test plan view**, or the **diff guide
 view** (`guide.rs` markdown rendered by `markdown/`). `dif` starts focused on
 this pane (in the log view). The LLM pane starts **idle**: nothing is typed into
-it at launch. When no prepared review exists, the start-review modal asks whether
-to generate one, and only an explicit Yes injects `/diff-review [comparison]`
-(see [integrations.md](integrations.md)).
+it at launch. When no prepared review exists, the start-review modal offers
+Prepare, Critique, and Not now. Prepare and Critique send the selected agent
+the native `review-prep` or `review-critique` skill with the explicit
+comparison (see [integrations.md](integrations.md)).
 
 The browser shell runs a listener and serves requests on its own threads.
 `groups_json.rs` derives live guide badges, `threads_meta.rs` serves thread
 labels, `viewed_routes.rs` reads and updates the viewed document, and
-`walkthrough.rs` serves the available walkthrough artifact.
+`walkthrough.rs` serves the available walkthrough artifact. The browser's
+`comment-save.js` manages optimistic save confirmation. The embedded
+`destinations.js` and `destinations-runtime.js` fragments share a closure for
+the destination picker, HTTP hooks, and PR comment badges.
 
 ## Markdown navigation
 

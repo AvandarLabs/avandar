@@ -73,6 +73,7 @@ impl GithubSync {
 
     /// Run one pass against `snapshot`.
     pub fn tick(&mut self, snapshot: &Snapshot) {
+        self.observe_viewed_changes();
         self.retry_connection_if_due();
         if self.may_call() && self.lookup_due() {
             self.look_up();
@@ -117,7 +118,13 @@ impl GithubSync {
         let state = match api.resolve_pr() {
             Ok(pr) => PrState::Available(pr),
             Err(e) if self.lost(&e) => return,
-            Err(e) => PrState::Unavailable(e.to_string()),
+            Err(e) if super::client::no_open_pr(&e) => PrState::Unavailable(e.to_string()),
+            Err(e) => {
+                self.registry.session(|session| {
+                    session.notice = Some(format!("Could not look up the GitHub PR: {e}"));
+                });
+                return;
+            }
         };
         let viewer = match api.viewer() {
             Err(e) if self.lost(&e) => return,
@@ -130,12 +137,31 @@ impl GithubSync {
             },
             _ => None,
         };
-        self.registry.session(|s| {
-            s.pull_requested = matches!(state, PrState::Available(_));
-            s.pr = state;
-            s.viewer = viewer;
-            s.review_id = review;
-        });
+        self.publish_lookup(state, viewer, review);
+    }
+
+    fn publish_lookup(&mut self, state: PrState, viewer: Option<String>, review: Option<String>) {
+        let linking = matches!(state, PrState::Available(_))
+            && self.registry.read(|state| {
+                state.registry.viewed_unlinked
+                    || matches!(state.session.pr, PrState::Unavailable(_))
+            });
+        let apply = || {
+            self.registry.update_state(|stored| {
+                stored.registry.viewed_unlinked = matches!(state, PrState::Unavailable(_));
+                stored.session.pull_requested = matches!(state, PrState::Available(_));
+                stored.session.pr = state;
+                stored.session.viewer = viewer;
+                stored.session.review_id = review;
+            });
+        };
+        if linking {
+            if !self.link_viewed_state(apply) {
+                self.looked_up_at = None;
+            }
+        } else {
+            apply();
+        }
     }
 
     fn push(&self, snapshot: &Snapshot, pr: Option<&PullRequest>) {
