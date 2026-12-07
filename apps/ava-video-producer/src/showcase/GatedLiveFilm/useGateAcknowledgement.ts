@@ -24,7 +24,7 @@ function _buildGateAcknowledgement(
   const { filmId, themeHash, requestKey, filmFontSignature, fitOk } = options;
   if (!fitOk) {
     return {
-      key: `fit-error:${requestKey ?? ""}:${filmFontSignature}`,
+      key: `fit-error:${requestKey ?? ""}:${themeHash ?? ""}:${filmFontSignature}`,
       message: FilmThemeMessages.makeFitErrorFromIssues({
         id: filmId,
         filmFontSignature,
@@ -35,7 +35,7 @@ function _buildGateAcknowledgement(
   }
   if (options.fontStatus === "error") {
     return {
-      key: `font-error:${requestKey ?? ""}:${filmFontSignature}`,
+      key: `font-error:${requestKey ?? ""}:${themeHash ?? ""}:${filmFontSignature}`,
       message: FilmThemeMessages.makeFontLoadErrorFromMessage({
         id: filmId,
         filmFontSignature,
