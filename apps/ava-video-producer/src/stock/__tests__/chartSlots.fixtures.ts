@@ -1,5 +1,11 @@
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import { getEffectiveStockTextStyle } from "../graphics-common/getEffectiveStockTextStyle";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { GraphicTextRole } from "../graphics-common/graphicCommon.types";
 
 const CHART_ROLES = [
   "eyebrow",
@@ -50,4 +56,32 @@ export function getChartSource(
     },
     overrideIds: [],
   });
+}
+
+/** Creates a chart text slot fixture with the selected theme typography. */
+export function createChartTextSlotFixture({
+  theme,
+  roleName,
+  size,
+  ...slot
+}: Readonly<{
+  theme: ResolvedVideoTheme;
+  roleName: GraphicTextRole;
+  size?: string;
+}> &
+  Omit<
+    SingleLineTextSlot,
+    "role" | "fontSize" | "policy" | "tokenPath"
+  >): SingleLineTextSlot {
+  return {
+    ...slot,
+    policy: "single-line",
+    tokenPath: `text.graphic.${roleName}`,
+    ...getEffectiveStockTextStyle({
+      role: theme.semantic.text.graphic[roleName],
+      codeRole: theme.semantic.text.graphic.code,
+      fontSizes: theme.mantine.fontSizes,
+      size,
+    }),
+  };
 }

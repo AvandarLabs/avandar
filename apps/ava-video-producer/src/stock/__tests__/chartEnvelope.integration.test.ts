@@ -3,12 +3,14 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
-import { getChartSource } from "./chartSlots.fixtures";
+import {
+  createChartTextSlotFixture,
+  getChartSource,
+} from "./chartSlots.fixtures";
 
 test("counter witnesses fail under the canonical slot while primary text fits", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const primary = getChartTextSlot({
+  const primary = createChartTextSlotFixture({
     item: "metric-counter",
     slotId: "value",
     fieldPath: ["value", "unit"],
@@ -32,7 +34,7 @@ test("counter witnesses fail under the canonical slot while primary text fits", 
 
 test("generic counters ignore classic admission policies for current text and witnesses", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const slot = getChartTextSlot({
+  const slot = createChartTextSlotFixture({
     item: "metric-counter",
     slotId: "value",
     fieldPath: ["value"],
@@ -78,7 +80,7 @@ import {
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
 
-type CounterSlot = ReturnType<typeof getChartTextSlot>;
+type CounterSlot = ReturnType<typeof createChartTextSlotFixture>;
 type CounterTextStyle = Parameters<typeof getTextRunFromText>[0]["style"];
 
 /** The union of the run bounds of each text, measured in one style. */
@@ -168,7 +170,7 @@ function _assertTrackingWitnesses(
 ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
   test(`${font} bounded witnesses equal exhaustive legal run envelopes with signed tracking and units`, () => {
     const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
-    const original = getChartTextSlot({
+    const original = createChartTextSlotFixture({
       item: "counter",
       slotId: "value",
       fieldPath: ["value"],
@@ -187,7 +189,7 @@ function _assertTrackingWitnesses(
 
 test("proportional intermediate integers overflow when both endpoint strings fit", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const original = getChartTextSlot({
+  const original = createChartTextSlotFixture({
     item: "counter",
     slotId: "value",
     fieldPath: ["value"],
@@ -247,7 +249,7 @@ test("proportional intermediate integers overflow when both endpoint strings fit
 
 test("canonical layouts keep primary run while reporting a bounded union and reject invalid collections", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
-  const slot = getChartTextSlot({
+  const slot = createChartTextSlotFixture({
     item: "counter",
     slotId: "value",
     fieldPath: ["value"],

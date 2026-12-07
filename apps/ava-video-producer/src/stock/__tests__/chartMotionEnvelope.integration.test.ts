@@ -6,13 +6,15 @@ import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleF
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getChartCounterRange } from "../presets/legacy/getChartCounterRange";
-import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
 import {
   getCounterEnvelopeTexts,
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
 import { stockContracts } from "../registry/stockContracts";
-import { getChartSource } from "./chartSlots.fixtures";
+import {
+  createChartTextSlotFixture,
+  getChartSource,
+} from "./chartSlots.fixtures";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 function _overshoot() {
@@ -59,7 +61,7 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
   const input = {
     unit: " ß↦",
   };
-  const original = getChartTextSlot({
+  const original = createChartTextSlotFixture({
     item: "counter",
     slotId: "value",
     fieldPath: ["value"],

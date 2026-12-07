@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
-import { getChartSource } from "./chartSlots.fixtures";
+import {
+  createChartTextSlotFixture,
+  getChartSource,
+} from "./chartSlots.fixtures";
 
 function _getSlot(font = "arial") {
-  return getChartTextSlot({
+  return createChartTextSlotFixture({
     item: "dot-matrix",
     slotId: "groups.0.legend",
     fieldPath: ["groups", 0, "label"],
