@@ -152,3 +152,147 @@ def find_skill_violations(skill_dir: Path, skill_name: str) -> list[Violation]:
         if path.suffix == ".py":
             violations += find_network_violations(path, text)
     return violations
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+HEADING_RE = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+LINK_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+CODE_SPAN_RE = re.compile(r"(`+)(?:(?!\1).)+?\1")
+URL_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
+SCRIPT_TOKEN_RE = re.compile(r"(?<![\w./-])(?:<skill-dir>/)?(scripts/[^\s`'\")\]>,;|]*)")
+FENCE_INFO_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})\s*([^\s`]*)")
+EXAMPLE_FENCE_LANGUAGES = frozenset({"markdown", "md"})
+
+
+def strip_fenced_blocks(text: str) -> list[str]:
+    """Return text's lines with every fenced code block blanked out."""
+    lines: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if fence is not None:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence):
+                fence = None
+            lines.append("")
+        elif match:
+            fence = match.group(1)
+            lines.append("")
+        else:
+            lines.append(line)
+    return lines
+
+
+def slugify_heading(heading: str) -> str:
+    """Return the GitHub anchor slug for a markdown heading's text."""
+    text = re.sub(r"<[^>]+>", "", heading).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def heading_anchors(markdown_path: Path) -> set[str]:
+    """Return every heading anchor in a markdown file, with GitHub's duplicate suffixes."""
+    anchors: set[str] = set()
+    seen: dict[str, int] = {}
+    for line in strip_fenced_blocks(markdown_path.read_text(encoding="utf-8")):
+        match = HEADING_RE.match(line)
+        if not match:
+            continue
+        base = slugify_heading(match.group(2))
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        anchors.add(base if count == 0 else f"{base}-{count}")
+    return anchors
+
+
+def _is_inside(root: Path, path: Path) -> bool:
+    return path == root or root in path.parents
+
+
+def _link_problem(root: Path, markdown_path: Path, target: str) -> str | None:
+    if URL_SCHEME_RE.match(target):
+        return None
+    path_text, _, anchor = target.partition("#")
+    resolved = (markdown_path.parent / path_text).resolve() if path_text else markdown_path
+    if not _is_inside(root, resolved):
+        return "leaves the skill folder"
+    if not resolved.exists():
+        return "target does not exist"
+    if anchor and resolved.suffix == ".md" and anchor not in heading_anchors(resolved):
+        return "anchor matches no heading"
+    return None
+
+
+def find_link_violations(skill_dir: Path) -> list[Violation]:
+    """Return every relative markdown link or anchor that does not resolve inside skill_dir."""
+    root = skill_dir.resolve()
+    violations = []
+    for markdown_path in sorted(root.rglob("*.md")):
+        lines = strip_fenced_blocks(markdown_path.read_text(encoding="utf-8"))
+        for number, line in enumerate(lines, 1):
+            for target in LINK_RE.findall(CODE_SPAN_RE.sub("", line)):
+                problem = _link_problem(root, markdown_path, target)
+                if problem:
+                    violations.append(Violation(markdown_path, number, "link closure", f"{target}: {problem}"))
+    return violations
+
+
+def script_path_candidates(line: str) -> list[str]:
+    """Return the scripts/... paths a markdown line names, skipping placeholders and globs."""
+    candidates = []
+    for match in SCRIPT_TOKEN_RE.finditer(line):
+        candidate = match.group(1).rstrip(".:")
+        if not any(marker in candidate for marker in ("*", "<", "{", "...")):
+            candidates.append(candidate)
+    return candidates
+
+
+def lines_outside_example_fences(text: str) -> list[tuple[int, str]]:
+    """Return numbered lines, skipping fenced blocks labeled markdown, which quote example documents."""
+    kept: list[tuple[int, str]] = []
+    fence: str | None = None
+    is_example = False
+    for number, line in enumerate(text.splitlines(), 1):
+        match = FENCE_INFO_RE.match(line)
+        if fence is not None:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2):
+                fence = None
+            elif not is_example:
+                kept.append((number, line))
+            continue
+        if match:
+            fence, is_example = match.group(1), match.group(2).lower() in EXAMPLE_FENCE_LANGUAGES
+            continue
+        kept.append((number, line))
+    return kept
+
+
+def find_script_path_violations(skill_dir: Path) -> list[Violation]:
+    """Return every scripts/... path in markdown that is missing or leaves skill_dir.
+
+    Commands in code spans and in bash, sh, text, or unlabeled fences are
+    checked. A fence labeled markdown quotes an example document, such as a
+    walkthrough excerpt from another repository, so its paths are skipped.
+    """
+    root = skill_dir.resolve()
+    violations = []
+    for markdown_path in sorted(root.rglob("*.md")):
+        for number, line in lines_outside_example_fences(markdown_path.read_text(encoding="utf-8")):
+            for candidate in script_path_candidates(line):
+                resolved = (root / candidate).resolve()
+                if not _is_inside(root, resolved):
+                    violations.append(Violation(markdown_path, number, "script path", f"{candidate}: leaves the skill folder"))
+                elif not resolved.exists():
+                    violations.append(Violation(markdown_path, number, "script path", f"{candidate}: does not exist"))
+    return violations
+
+
+def read_frontmatter(skill_md: Path) -> dict[str, str]:
+    """Parse the flat `key: value` frontmatter block at the top of a SKILL.md."""
+    lines = skill_md.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    fields: dict[str, str] = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return fields
+        key, separator, value = line.partition(":")
+        if separator and not line.startswith((" ", "\t")):
+            fields[key.strip()] = value.strip()
+    return {}
