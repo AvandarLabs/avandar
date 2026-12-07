@@ -112,3 +112,86 @@ def is_profile_applicable(profile: Mapping[str, Any], repository_root: Path, env
     if domain in domains:
         return True, f"the Git email domain is {domain}"
     return False, f"the Git email domain {domain} is not listed in when.gitEmailDomain"
+
+
+def _section(value: Any, name: str, allowed: Collection[str], path: Path) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise _invalid(path, f'"{name}" must be a JSON object')
+    _reject_unknown_keys(value, allowed, f'"{name}"', path)
+    return value
+
+
+def _number(value: Any, label: str, path: Path, maximum: int = MAXIMUM_POINTS) -> str:
+    """Return a validated number as converter text. NaN and infinities fail the range check."""
+    is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if not is_number or not 0 <= value <= maximum:
+        raise _invalid(path, f"{label} must be a number between 0 and {maximum}")
+    return str(int(value)) if float(value).is_integer() else str(value)
+
+
+def _placement_args(option: str, section: Mapping[str, Any], path: Path) -> list[str]:
+    args: list[str] = []
+    for key in PLACEMENT_KEYS:
+        if key in section:
+            maximum = 1 if key == "opacity" else MAXIMUM_POINTS
+            args += [f"--{option}-{key}", _number(section[key], f'"{option}.{key}"', path, maximum)]
+    return args
+
+
+def _resolve_image(value: Any, name: str, profile_dir: Path) -> Path:
+    """Return the image's real path, which must be an image file inside the profile directory."""
+    path = profile_dir / PROFILE_FILE_NAME
+    if not isinstance(value, str) or not value or Path(value).is_absolute():
+        raise _invalid(path, f'"{name}.image" must be a relative path inside {PROFILE_DIR_NAME}/')
+    image = (profile_dir / value).resolve()
+    is_inside = image.is_relative_to(profile_dir.resolve())
+    if not is_inside or image.suffix.lower() not in IMAGE_SUFFIXES or not image.is_file():
+        raise _invalid(path, f'"{name}.image" must name a .png, .jpg, or .jpeg file inside {PROFILE_DIR_NAME}/')
+    return image
+
+
+def _image_args(name: str, value: Any, profile_dir: Path) -> list[str]:
+    path = profile_dir / PROFILE_FILE_NAME
+    section = _section(value, name, ("image", *PLACEMENT_KEYS), path)
+    image = _resolve_image(section.get("image"), name, profile_dir)
+    return [f"--{name}={image}", *_placement_args(name, section, path)]
+
+
+def _footer_args(value: Any, path: Path) -> list[str]:
+    section = _section(value, "footer", ("template", *PLACEMENT_KEYS), path)
+    template = section.get("template")
+    if not isinstance(template, str) or not template.strip():
+        raise _invalid(path, '"footer.template" must be non-empty text')
+    return [f"--footer={template}", *_placement_args("footer", section, path)]
+
+
+def _margin_args(value: Any, path: Path) -> list[str]:
+    section = _section(value, "margins", MARGIN_KEYS, path)
+    args: list[str] = []
+    for key in MARGIN_KEYS:
+        if key in section:
+            args += [f"--margin-{key}", _number(section[key], f'"margins.{key}"', path)]
+    return args
+
+
+def _callout_arg(value: Any, year: int, path: Path) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise _invalid(path, '"callout" must be non-empty text')
+    return "--copyright-callout=" + value.replace(YEAR_TOKEN, str(year))
+
+
+def build_converter_args(profile: Mapping[str, Any], profile_dir: Path, year: int) -> list[str]:
+    """Validate the profile body and return its extra markdown-to-pdf arguments."""
+    path = profile_dir / PROFILE_FILE_NAME
+    _reject_unknown_keys(profile, PROFILE_KEYS, "the profile", path)
+    args: list[str] = []
+    for name in ("header", "watermark"):
+        if name in profile:
+            args += _image_args(name, profile[name], profile_dir)
+    if "footer" in profile:
+        args += _footer_args(profile["footer"], path)
+    if "margins" in profile:
+        args += _margin_args(profile["margins"], path)
+    if "callout" in profile:
+        args.append(_callout_arg(profile["callout"], year, path))
+    return args

@@ -117,5 +117,85 @@ class ApplicabilityTests(ProfileTestCase):
         self.assertIn("not set", reason)
 
 
+class BuildConverterArgsTests(ProfileTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.assets = self.profile_dir / "assets"
+        self.assets.mkdir(parents=True)
+        for name in ("header.png", "watermark.jpg"):
+            (self.assets / name).write_bytes(b"image")
+
+    def build(self, body: dict[str, object] | str, year: int = 2031) -> list[str]:
+        """Load a profile from a body (or raw JSON text) and build its arguments."""
+        profile = body if isinstance(body, str) else {"version": 1, **body}
+        loaded = pdf_profile.load_profile(self.write_profile(profile))
+        return pdf_profile.build_converter_args(loaded, self.profile_dir, year)
+
+    def test_every_key_maps_to_its_converter_option_in_order(self) -> None:
+        args = self.build(
+            {
+                "header": {"image": "assets/header.png", "x": 235.5, "y": 730, "width": 141, "opacity": 1},
+                "watermark": {"image": "assets/watermark.jpg", "x": 72, "y": 72, "width": 318.75, "opacity": 0.5},
+                "footer": {"template": "Example Inc | ${year}", "x": 77.25, "y": 20, "width": 440, "opacity": 1},
+                "margins": {"left": 66, "right": 66, "top": 72, "bottom": 54},
+                "callout": "**Copyright ${year} Example Inc.**",
+            }
+        )
+        self.assertEqual(
+            args,
+            [
+                f"--header={self.assets / 'header.png'}",
+                "--header-x", "235.5", "--header-y", "730", "--header-width", "141", "--header-opacity", "1",
+                f"--watermark={self.assets / 'watermark.jpg'}",
+                "--watermark-x", "72", "--watermark-y", "72", "--watermark-width", "318.75", "--watermark-opacity", "0.5",
+                "--footer=Example Inc | ${year}",
+                "--footer-x", "77.25", "--footer-y", "20", "--footer-width", "440", "--footer-opacity", "1",
+                "--margin-left", "66", "--margin-right", "66", "--margin-top", "72", "--margin-bottom", "54",
+                "--copyright-callout=**Copyright 2031 Example Inc.**",
+            ],
+        )
+
+    def test_optional_placement_keys_are_omitted(self) -> None:
+        self.assertEqual(self.build({"header": {"image": "assets/header.png"}}), [f"--header={self.assets / 'header.png'}"])
+
+    def test_a_whole_float_prints_without_a_fraction(self) -> None:
+        self.assertEqual(self.build({"margins": {"left": 66.0}}), ["--margin-left", "66"])
+
+    def test_an_empty_body_builds_no_arguments(self) -> None:
+        self.assertEqual(self.build({}), [])
+
+    def test_each_invalid_body_is_rejected(self) -> None:
+        outside = self.repo / "outside.png"
+        outside.write_bytes(b"image")
+        (self.assets / "link.png").symlink_to(outside)
+        (self.assets / "vector.svg").write_text("<svg/>", encoding="utf-8")
+        bad_bodies: list[dict[str, object] | str] = [
+            {"surprise": True},
+            {"header": "assets/header.png"},
+            {"header": {"image": "assets/header.png", "rotate": 3}},
+            {"header": {"x": 1}},
+            {"header": {"image": str(self.assets / "header.png")}},
+            {"header": {"image": "../outside.png"}},
+            {"header": {"image": "assets/link.png"}},
+            {"header": {"image": "assets/vector.svg"}},
+            {"header": {"image": "assets/missing.png"}},
+            {"header": {"image": "assets/header.png", "x": -1}},
+            {"watermark": {"image": "assets/watermark.jpg", "opacity": 1.5}},
+            {"margins": {"left": True}},
+            {"margins": {"left": "66"}},
+            {"margins": {"middle": 1}},
+            '{"version": 1, "margins": {"left": NaN}}',
+            '{"version": 1, "margins": {"left": Infinity}}',
+            {"footer": {"x": 1}},
+            {"footer": {"template": "  "}},
+            {"callout": ""},
+            {"callout": 3},
+        ]
+        for body in bad_bodies:
+            with self.subTest(body=body):
+                with self.assertRaises(pdf_profile.ProfileError):
+                    self.build(body)
+
+
 if __name__ == "__main__":
     unittest.main()
