@@ -35,6 +35,7 @@ export function createDefaultExportFixtures(): GuidedFixture[] {
     "tests/e2e/setup/globalTeardown.ts",
     "shared/emails/FixtureEmail.tsx",
     "plugins/fixture/src/index.tsx",
+    "apps/ava-video-producer/avandar-adapter/shims/knex.ts",
   ].map((path) => {
     return { path: path, source: DEFAULT_EXPORT_SOURCE, codes: [] };
   });

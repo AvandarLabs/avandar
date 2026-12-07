@@ -384,7 +384,8 @@
         "tests/e2e/setup/globalSetup.ts",
         "tests/e2e/setup/globalTeardown.ts",
         "shared/emails/*.tsx",
-        "plugins/*/src/index.tsx"
+        "plugins/*/src/index.tsx",
+        "apps/ava-video-producer/avandar-adapter/shims/knex.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
