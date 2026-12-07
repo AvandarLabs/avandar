@@ -63,35 +63,48 @@ fn has_header(request: &Request, name: &'static str, value: &str) -> bool {
         .any(|h| h.field.equiv(name) && h.value.as_str() == value)
 }
 
+enum CommentSave {
+    Current(Vec<u8>),
+    Forwarded(proxy::Upstream),
+}
+
 fn save_comments(mut request: Request, ctx: &Ctx, query: &str) -> std::io::Result<()> {
-    let is_github_bound = has_header(&request, DESTINATION_HEADER, "github");
-    let is_send_now = has_header(&request, SEND_HEADER, "now");
-    let content_type = request_content_type(&request);
     let mut body = Vec::new();
     request.as_reader().read_to_end(&mut body)?;
-    if is_github_bound {
-        match mark_pr_save(&request, ctx, query, &body) {
-            Ok(Some(current)) => {
-                return send_bytes_nostore(request, 200, "application/json", current);
-            }
-            Ok(None) => {}
-            Err(status) => return send_status(request, status),
+    match forward_comment_save(&request, ctx, query, &body) {
+        Ok(CommentSave::Current(current)) => {
+            send_bytes_nostore(request, 200, "application/json", current)
         }
-    } else if is_send_now
+        Ok(CommentSave::Forwarded(up)) => send_bytes(request, up.status, &up.content_type, up.body),
+        Err(status) => send_status(request, status),
+    }
+}
+
+fn forward_comment_save(
+    request: &Request,
+    ctx: &Ctx,
+    query: &str,
+    body: &[u8],
+) -> Result<CommentSave, u16> {
+    let _comment_save = ctx.live.lock_comment_save();
+    if has_header(request, DESTINATION_HEADER, "github") {
+        if let Some(current) = mark_pr_save(request, ctx, query, body)? {
+            return Ok(CommentSave::Current(current));
+        }
+    } else if has_header(request, SEND_HEADER, "now")
         && let Some(current) = comment_preflight(ctx, query)
-        && let Some(ids) = new_message_ids(&current, &body)
+        && let Some(ids) = new_message_ids(&current, body)
     {
         ctx.dispatch.request_send_now(ids);
     }
-    match proxy::post(
+    proxy::post(
         ctx.difit_port,
         &with_query("/api/comments", query),
-        &content_type,
-        &body,
-    ) {
-        Ok(up) => send_bytes(request, up.status, &up.content_type, up.body),
-        Err(_) => send_status(request, 502),
-    }
+        &request_content_type(request),
+        body,
+    )
+    .map(CommentSave::Forwarded)
+    .map_err(|_| 502)
 }
 
 fn comment_preflight(ctx: &Ctx, query: &str) -> Option<Vec<u8>> {
@@ -206,3 +219,7 @@ mod tests {
         assert!(new_message_ids(br#"{"threads":[{"messages":[{}]}]}"#, HELD).is_none());
     }
 }
+
+#[cfg(test)]
+#[path = "review_routes_gate_tests.rs"]
+mod gate_tests;

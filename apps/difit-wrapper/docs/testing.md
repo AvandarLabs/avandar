@@ -28,8 +28,11 @@ checks that all appends survive.
   persistence, and the repository configuration commands.
 - `bridge`: projection, adoption, concurrent edits, stable IDs, and session
   seeding. The fake difit applies matching-version replacement and stale
-  merges; lock and external-write tests exercise the shared files.
+  merges. Lock and external-write tests exercise the shared files, including
+  reprojection after placement, author, and timestamp changes.
 - `protocol::viewed_ops`: SHA-256, deletion, dismissal, and stale updates.
+- `tui::app::diff_settlement`: dismissal after returning to the served
+  signature, and retry when dismissal fails.
 - `inject::dispatcher`: open human thread selection, the launch baseline,
   bulk and eager modes, and restoration of held comments.
 - `inject::mode`: bulk is the default, send-all and send-now ids are taken once,

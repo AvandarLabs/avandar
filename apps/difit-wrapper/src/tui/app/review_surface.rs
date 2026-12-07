@@ -126,7 +126,12 @@ impl App {
         );
         self.difit
             .write_to_screen("\r\n\x1b[33m[dif] Refreshing diff: stopping difit…\x1b[0m\r\n");
+        // Stop the old upstream before waiting for any request it handles.
+        // The gate prevents its unfinished writes from reaching the new one.
         self.difit.kill_child();
+        let live = self.comment_channels.live.clone();
+        let comment_save = live.lock_comment_save();
+        live.invalidate_selection();
         // Wait for difit to release the port so the relaunch binds the same one
         // (keeping the poller valid) instead of difit silently reassigning.
         let _ = server::wait_until_port_free(self.port, 50);
@@ -140,12 +145,12 @@ impl App {
                 "\x1b[31m[dif] Failed to refresh the diff: {e}\x1b[0m\r\n"
             ));
         }
+        drop(comment_save);
         // The relaunched difit now shows the current diff: re-baseline so the
         // restart warning clears and re-arms for any further changes. If git is
         // momentarily unavailable, `warn_if_code_changed` re-establishes the
         // baseline from the next signature.
         self.served_sig = self.git_watcher.current();
-        self.pending_change = None;
         self.warned_sig = None;
         // The shell keeps serving on the same port, so the open tab reloads
         // itself once it sees the restart. Opening the URL again would only

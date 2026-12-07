@@ -161,6 +161,8 @@ pub struct Session {
     /// Message ids removed from difit because GitHub deleted or resolved them.
     /// A stale browser save can bring one back; it must never reach the LLM.
     pub tombstones: HashSet<String>,
+    /// Changes when a pull is about to write to difit.
+    pub(super) pull_write_revision: u64,
     pub connection: Connection,
 }
 
@@ -186,6 +188,7 @@ impl Session {
             last_submit: None,
             viewed: ViewedSync::default(),
             tombstones: HashSet::new(),
+            pull_write_revision: 0,
             connection: Connection::default(),
         }
     }

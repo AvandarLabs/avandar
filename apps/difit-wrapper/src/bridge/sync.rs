@@ -15,12 +15,11 @@ use super::difit_api::DifitComments;
 use super::difit_shape::DifitSnapshot;
 use super::live::BridgeLive;
 use super::placement::{PlacementCache, Placements};
-use super::projection::{project_all, projection_map};
-use super::reconcile::{CanonicalChange, Plan, ReconcileInput, plan};
-use super::seed::{is_new_session, seed_threads};
+use super::projection::project_all;
+use super::reconcile::{CanonicalChange, Plan};
+use super::seed::is_new_session;
 use super::view::{View, canonical_view, difit_view};
 use super::write::apply_under_lock;
-use crate::difit::editor::{DifitEdit, apply_edits};
 use crate::git_watcher::SignatureSource;
 use crate::github::content::PrContent;
 use crate::protocol::guide::GuideDoc;
@@ -31,6 +30,9 @@ use crate::protocol::timestamp;
 
 /// Consecutive lock timeouts before one log line names the lock and holder.
 const LOCK_TIMEOUT_REPORT_AFTER: u32 = 5;
+
+#[path = "sync_projection.rs"]
+mod sync_projection;
 
 /// What the driver needs besides difit.
 pub struct BridgeConfig {
@@ -60,8 +62,13 @@ pub struct BridgeSync {
     guide_paths: Vec<String>,
     base: View,
     tombstones: HashSet<String>,
+    withdrawn_projections: HashSet<String>,
+    withdrawn_baselines: View,
+    uncertain_withdrawals: HashSet<String>,
+    restored_projections: Vec<serde_json::Value>,
     seeded: bool,
     last_version: Option<i64>,
+    selection_revision: u64,
     lock_timeouts: u32,
     rejected: HashMap<String, String>,
 }
@@ -80,8 +87,13 @@ impl BridgeSync {
             guide_paths: Vec::new(),
             base: View::new(),
             tombstones: HashSet::new(),
+            withdrawn_projections: HashSet::new(),
+            withdrawn_baselines: View::new(),
+            uncertain_withdrawals: HashSet::new(),
+            restored_projections: Vec::new(),
             seeded: false,
             last_version: None,
+            selection_revision: 0,
             lock_timeouts: 0,
             rejected: HashMap::new(),
         }
@@ -92,6 +104,7 @@ impl BridgeSync {
     #[must_use]
     pub const fn needs_seed(&self, snapshot: &DifitSnapshot) -> bool {
         !self.seeded
+            || self.selection_revision != snapshot.selection_revision
             || is_new_session(
                 snapshot.version,
                 snapshot.threads.is_empty(),
@@ -103,6 +116,8 @@ impl BridgeSync {
     /// read-only or disabled `threads.json` seeds PR content only. The base
     /// resets and re-forms as difit confirms the seed.
     pub fn seed(&mut self, snapshot: &DifitSnapshot, content: &PrContent) {
+        self.uncertain_withdrawals.clear();
+        self.restored_projections.clear();
         self.last_version = Some(snapshot.version);
         self.refresh();
         let doc = self
@@ -110,16 +125,27 @@ impl BridgeSync {
             .writable()
             .cloned()
             .unwrap_or_else(ThreadsDoc::empty);
-        let placements = self.placements_for(&doc);
-        let projection = project_all(&doc, &placements.by_thread, &self.config.reviewer, content);
-        let threads = seed_threads(&snapshot.threads, &projection);
-        let saved =
-            threads == snapshot.threads || self.difit.save(&threads, snapshot.version).is_ok();
-        self.seeded = saved;
-        if saved {
-            self.base.clear();
+        if self.canonical.writable().is_some() {
+            record_base_deletions(&self.base, &doc, &mut self.tombstones);
+            self.record_withdrawn_deletions(&doc);
         }
-        self.publish(&placements);
+        let Some(placements) = self.placements_for(&doc, snapshot.selection_revision) else {
+            return;
+        };
+        let projection = project_all(&doc, &placements.by_thread, &self.config.reviewer, content);
+        let live = self.config.live.clone();
+        let _comment_save = live.lock_comment_save();
+        if !self.selection_matches(snapshot.selection_revision) {
+            return;
+        }
+        let confirmed = self.seed_acknowledgment(snapshot, &projection, content);
+        self.seeded = confirmed.is_some();
+        if let Some(confirmed) = confirmed {
+            self.base.clear();
+            self.selection_revision = snapshot.selection_revision;
+            self.note_seed_restored(confirmed, &projection, content);
+        }
+        self.publish(&placements, snapshot.selection_revision, self.seeded);
     }
 
     /// One reconcile pass. Does nothing while `threads.json` is read-only or
@@ -130,41 +156,43 @@ impl BridgeSync {
         hidden: &dyn Fn(&str) -> bool,
         content: &PrContent,
     ) {
+        self.accept_withdrawals(snapshot);
         self.last_version = Some(snapshot.version);
         self.refresh();
         let Some(doc) = self.canonical.writable().cloned() else {
             return;
         };
-        let placements = self.placements_for(&doc);
-        let difit = difit_view(&snapshot.threads, hidden, &placements.unplaced);
-        let canonical = canonical_view(&doc, &placements.unplaced);
-        let projection =
-            projection_map(&doc, &placements.by_thread, &self.config.reviewer, content);
-        let ctx = self.adopt_context(&doc, &difit);
-        let input = ReconcileInput {
-            base: &self.base,
-            difit: &difit,
-            canonical: &canonical,
-            doc: &doc,
-            difit_threads: &snapshot.threads,
-            projection: &projection,
-            tombstones: &self.tombstones,
-            hidden,
+        self.record_withdrawn_deletions(&doc);
+        let Some(placements) = self.placements_for(&doc, snapshot.selection_revision) else {
+            return;
         };
-        let planned = self.without_rejected(plan(&input, &ctx));
-        let written = self.write(&doc, &planned.canonical);
+        let difit = difit_view(&snapshot.threads, hidden, &HashSet::<String>::new());
+        let (planned, excluded) =
+            self.plan_tick(snapshot, &doc, &difit, &placements, hidden, content);
+        let planned_count = planned.canonical.len();
+        let planned = self.without_rejected(planned);
+        let (written, wrote) = self.write(&doc, &planned.canonical);
         if self.canonical.writable().is_none() {
             return;
         }
+        let placements = if written == doc {
+            placements
+        } else {
+            self.placements_for(&written, snapshot.selection_revision)
+                .unwrap_or_default()
+        };
         self.tombstones.extend(planned.tombstones);
         record_base_deletions(&self.base, &written, &mut self.tombstones);
-        self.push(snapshot, &planned.difit);
-        self.base = advance_base(
-            &self.base,
-            &difit,
-            &canonical_view(&written, &placements.unplaced),
+        self.base = advance_base(&self.base, &difit, &canonical_view(&written, &excluded));
+        let allow_withdrawals = wrote && planned.canonical.len() == planned_count;
+        self.push(
+            snapshot,
+            &planned.difit,
+            &placements,
+            hidden,
+            allow_withdrawals,
         );
-        self.publish(&placements);
+        self.publish(&placements, snapshot.selection_revision, wrote);
     }
 
     fn refresh(&mut self) {
@@ -212,19 +240,25 @@ impl BridgeSync {
         };
     }
 
-    fn placements_for(&mut self, doc: &ThreadsDoc) -> Placements {
+    fn placements_for(&mut self, doc: &ThreadsDoc, revision: u64) -> Option<Placements> {
+        let live = self.config.live.clone();
+        let _comment_save = live.lock_comment_save();
+        if !self.selection_matches(revision) {
+            return None;
+        }
         let query = self.config.live.read(|live| live.diff_query.clone());
         let key = format!(
-            "{}?{query}",
+            "{revision}/{}?{query}",
             self.config.signature.current().unwrap_or_default()
         );
         let difit = &self.difit;
-        self.placements.placements(
+        let placements = self.placements.placements(
             doc,
             &key,
             || self.guide_paths.clone(),
             || difit.diff(&query),
-        )
+        );
+        self.selection_matches(revision).then_some(placements)
     }
 
     fn adopt_context(&self, doc: &ThreadsDoc, difit: &View) -> AdoptContext {
@@ -249,24 +283,24 @@ impl BridgeSync {
         planned
     }
 
-    fn write(&mut self, doc: &ThreadsDoc, changes: &[CanonicalChange]) -> ThreadsDoc {
+    fn write(&mut self, doc: &ThreadsDoc, changes: &[CanonicalChange]) -> (ThreadsDoc, bool) {
         let Some(path) = self
             .config
             .threads_path
             .clone()
             .filter(|_| !changes.is_empty())
         else {
-            return doc.clone();
+            return (doc.clone(), true);
         };
         match apply_under_lock(&path, &self.config.lock, changes) {
             Ok((after, bytes)) => {
                 self.lock_timeouts = 0;
                 self.canonical.note_written(after.clone(), bytes);
-                after
+                (after, true)
             }
             Err(error) => {
                 self.note_write_error(&path, doc, changes, error);
-                doc.clone()
+                (doc.clone(), false)
             }
         }
     }
@@ -311,21 +345,15 @@ impl BridgeSync {
         }
     }
 
-    fn push(&self, snapshot: &DifitSnapshot, edits: &[DifitEdit]) {
-        if edits.is_empty() {
-            return;
-        }
-        let mut threads = snapshot.threads.clone();
-        apply_edits(&mut threads, edits);
-        // A failed or merged push leaves the base where it was; the next tick plans again.
-        let _ = self.difit.save(&threads, snapshot.version);
-    }
-
-    fn publish(&self, placements: &Placements) {
+    fn publish(&self, placements: &Placements, revision: u64, can_dispatch: bool) {
         let canonical = self.canonical.writable().cloned();
         let read_only = matches!(self.canonical.state(), CanonicalState::ReadOnly(_));
         self.config.live.update(|live| {
+            if live.selection_revision != revision {
+                return;
+            }
             live.canonical = canonical;
+            live.dispatch_paused = !can_dispatch;
             live.unplaced.clone_from(&placements.unplaced);
             if !read_only {
                 live.threads_notice = None;

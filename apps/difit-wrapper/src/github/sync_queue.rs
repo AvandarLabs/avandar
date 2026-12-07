@@ -91,13 +91,9 @@ impl GithubSync {
             } else {
                 ViewedState::Unviewed
             };
-            let is_already_synced = self.registry.read(|s| {
-                s.session
-                    .viewed
-                    .remote
-                    .get(&path)
-                    .is_some_and(|current| (*current == ViewedState::Viewed) == viewed)
-            });
+            let is_already_synced = self
+                .registry
+                .read(|s| s.session.viewed.remote.get(&path) == Some(&state));
             let result = if is_already_synced {
                 Ok(())
             } else {

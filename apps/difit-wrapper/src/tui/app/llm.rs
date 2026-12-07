@@ -17,7 +17,7 @@ use crate::viewer_state::legacy::legacy_notice;
 use crate::viewer_state::runtime::{self, RuntimeMeta};
 use crate::viewer_state::storage::StorageStatus;
 
-use super::{App, CODE_CHANGE_SETTLE, LLM_ATTRIBUTION_WINDOW};
+use super::{App, LLM_ATTRIBUTION_WINDOW};
 
 impl App {
     /// Mirror activity into the difit pane log: a line per new agent reply,
@@ -99,22 +99,29 @@ impl App {
     /// Dismiss VIEWED files whose content changed since they were viewed, and
     /// say how many in the log. Paused while `viewed.json` is corrupt or newer
     /// (the shell shows that notice) or storage is disabled.
-    pub(crate) fn dismiss_changed_viewed(&self) {
+    pub(crate) fn dismiss_changed_viewed(&self) -> bool {
         let Some(path) = self.storage.when_ready(&self.storage.paths.viewed_json()) else {
-            return;
+            return true;
         };
-        let line = match refresh_dismissals(&path, &self.repo_root, &LockOptions::default()) {
-            Ok(dismissed) if dismissed.is_empty() => return,
-            Ok(dismissed) => format!(
-                "[dif] {} viewed file(s) changed since you viewed them: {}",
-                dismissed.len(),
-                dismissed.join(", ")
-            ),
-            Err(StoreError::Corrupt(_) | StoreError::Newer(_)) => return,
-            Err(error) => format!("[dif] Could not refresh viewed files: {error}"),
-        };
-        self.difit
-            .write_to_screen(&format!("\r\n\x1b[33m{line}\x1b[0m\r\n"));
+        match refresh_dismissals(&path, &self.repo_root, &LockOptions::default()) {
+            Ok(dismissed) => {
+                if !dismissed.is_empty() {
+                    self.difit.write_to_screen(&format!(
+                        "\r\n\x1b[33m[dif] {} viewed file(s) changed since you viewed them: {}\x1b[0m\r\n",
+                        dismissed.len(),
+                        dismissed.join(", ")
+                    ));
+                }
+                true
+            }
+            Err(StoreError::Corrupt(_) | StoreError::Newer(_)) => false,
+            Err(error) => {
+                self.difit.write_to_screen(&format!(
+                    "\r\n\x1b[33m[dif] Could not refresh viewed files: {error}\x1b[0m\r\n"
+                ));
+                false
+            }
+        }
     }
 
     /// Warn (in orange, in the log view) that difit must be restarted when the
@@ -126,32 +133,29 @@ impl App {
         let Some(current) = self.git_watcher.current() else {
             return;
         };
-        let Some(served) = self.served_sig.clone() else {
-            // Establish the served baseline on the first signature we see.
-            self.served_sig = Some(current);
-            return;
-        };
-        if current == served {
-            self.pending_change = None;
+        let now = Instant::now();
+        let served = self.served_sig.get_or_insert_with(|| current.clone());
+        if !self.diff_settlement.observe(&current, now) {
             return;
         }
-        match &self.pending_change {
-            Some((sig, since)) if *sig == current => {
-                let settled = since.elapsed() >= CODE_CHANGE_SETTLE;
-                let already_warned = self.warned_sig.as_deref() == Some(current.as_str());
-                if settled && !already_warned {
-                    self.dismiss_changed_viewed();
-                    let author = change_author(
-                        self.last_inject_at.map(|t| t.elapsed()),
-                        LLM_ATTRIBUTION_WINDOW,
-                    );
-                    self.difit
-                        .write_to_screen(&change_alert_for(author, self.agent_kind.label()));
-                    self.warned_sig = Some(current);
-                }
-            }
-            // Signature changed (or first divergence): start the settle timer.
-            _ => self.pending_change = Some((current, Instant::now())),
+        let matches_served = current == *served;
+        if self.diff_settlement.needs_dismissal(now) {
+            let succeeded = self.dismiss_changed_viewed();
+            self.diff_settlement
+                .record_dismissal(Instant::now(), succeeded);
+        }
+        if matches_served {
+            self.warned_sig = None;
+            return;
+        }
+        if self.warned_sig.as_deref() != Some(current.as_str()) {
+            let author = change_author(
+                self.last_inject_at.map(|t| t.elapsed()),
+                LLM_ATTRIBUTION_WINDOW,
+            );
+            self.difit
+                .write_to_screen(&change_alert_for(author, self.agent_kind.label()));
+            self.warned_sig = Some(current);
         }
     }
 
@@ -179,16 +183,19 @@ impl App {
         let Some(llm) = self.llm.as_ref().filter(|p| p.is_alive()) else {
             return;
         };
-        let Some(doc) = self
-            .comment_channels
-            .live
-            .read(|live| live.canonical.clone())
+        let dispatch = &self.comment_channels.dispatch;
+        let Some((doc, delivery, send_now)) =
+            self.comment_channels.live.read_dispatch_document(|doc| {
+                (
+                    doc.clone(),
+                    dispatch.take_delivery(),
+                    dispatch.take_send_now(),
+                )
+            })
         else {
             return;
         };
-        let delivery = self.comment_channels.dispatch.take_delivery();
-        self.dispatcher
-            .send_now(self.comment_channels.dispatch.take_send_now());
+        self.dispatcher.send_now(send_now);
         let outcome = self.dispatcher.next_dispatch(&doc, delivery);
         self.comment_channels
             .dispatch

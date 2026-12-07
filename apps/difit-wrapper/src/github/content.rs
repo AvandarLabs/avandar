@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::bridge::difit_shape::{message_id, messages, root_message_id, thread_id};
+use crate::protocol::timestamp::chronological_key;
 
 /// Everything PR-bound that difit holds.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +72,23 @@ pub fn replies_for<'a>(content: &'a PrContent, local_thread_id: &str) -> Vec<&'a
         .iter()
         .filter(|reply| reply.local_thread_id == local_thread_id)
         .map(|reply| &reply.message)
+        .collect()
+}
+
+/// Private content wins a tie. A newer browser edit remains eligible to sync.
+pub(crate) fn prefers_stored_message(browser: &Value, stored: &Value) -> bool {
+    let browser_time = browser["updatedAt"].as_str().and_then(chronological_key);
+    let stored_time = stored["updatedAt"].as_str().and_then(chronological_key);
+    browser_time <= stored_time
+}
+
+pub(crate) fn private_message_ids(content: &PrContent) -> std::collections::HashSet<&str> {
+    content
+        .threads
+        .iter()
+        .flat_map(messages)
+        .chain(content.local_replies.iter().map(|reply| &reply.message))
+        .filter_map(message_id)
         .collect()
 }
 

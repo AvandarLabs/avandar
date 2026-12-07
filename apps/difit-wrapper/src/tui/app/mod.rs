@@ -27,15 +27,16 @@ use super::selection::Selection;
 use super::start_review::StartReviewModal;
 use super::vim::VimState;
 
+mod diff_settlement;
 mod llm;
 mod review_surface;
 mod scroll;
 mod select;
 
-/// How long the git diff signature must hold steady after diverging from what
-/// difit is showing before `dif` declares the code change "settled" and warns
-/// that a restart is needed. Long enough that mid-edit churn doesn't warn
-/// prematurely; short enough to feel prompt once the LLM finishes.
+pub(crate) use diff_settlement::DiffSettlement;
+
+/// How long the git diff signature must hold steady before viewed dismissal
+/// and any warning that the browser is showing an older diff.
 const CODE_CHANGE_SETTLE: Duration = Duration::from_secs(3);
 
 /// How recently `dif` must have injected a prompt into the LLM for a settled
@@ -100,9 +101,8 @@ pub struct App {
     /// The diff signature difit is currently showing. A divergence means the
     /// code changed since launch (or the last restart).
     pub served_sig: Option<String>,
-    /// A diverged signature and when it was first observed at that value, used
-    /// to wait for changes to settle before warning.
-    pub pending_change: Option<(String, Instant)>,
+    /// Settled worktree changes awaiting viewed dismissal.
+    pub(crate) diff_settlement: DiffSettlement,
     /// The diff signature we last warned about, if any. A *new* distinct
     /// settled signature re-arms the warning (so a manual edit after a prior
     /// warning still alerts); cleared on restart.

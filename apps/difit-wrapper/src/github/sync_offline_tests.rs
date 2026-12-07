@@ -106,7 +106,9 @@ fn a_draft_deleted_offline_is_deleted_on_github_once_back() {
     assert_eq!(harness.registry.read(|s| s.registry.draft_count()), 0);
 
     come_back_online(&harness);
-    harness.sync.tick(&snapshot_from_json(EMPTY));
+    harness
+        .sync
+        .tick(&one_comment_snapshot("stale private draft"));
     assert!(harness.github.calls().contains(&"delete C1".to_owned()));
     assert!(harness.registry.snapshot().comments.is_empty());
 }

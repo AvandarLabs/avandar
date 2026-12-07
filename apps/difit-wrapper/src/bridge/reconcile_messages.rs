@@ -34,7 +34,10 @@ pub(super) fn plan_messages(
     for id in ids {
         let in_base = find(base, id);
         match (find(difit, id), find(canonical, id)) {
-            (Some(held), Some(stored)) => plan_body(input, id, in_base, held, stored, plan),
+            (Some(held), Some(stored)) => {
+                let adopted_body = plan_body(input, id, in_base, held, stored, plan);
+                plan_metadata(input, thread_id, id, adopted_body, plan);
+            }
             (Some(_), None) => {
                 plan_difit_message(input, ctx, thread_id, id, in_base.is_some(), plan);
             }
@@ -116,10 +119,11 @@ fn plan_body(
     held: &ViewMessage,
     stored: &ViewMessage,
     plan: &mut Plan,
-) {
+) -> bool {
     if held.body == stored.body {
-        return;
+        return false;
     }
+    let base = base.filter(|before| before.agreed_body);
     let difit_changed = base.is_none_or(|before| before.body != held.body);
     let canonical_changed = base.is_none_or(|before| before.body != stored.body);
     let difit_wins = match (difit_changed, canonical_changed) {
@@ -134,11 +138,42 @@ fn plan_body(
             body: held.body.clone(),
             updated_at: held.updated_at.clone(),
         });
+        true
     } else {
         plan.difit.push(DifitEdit::SetBody {
             message_id: id.to_owned(),
             body: stored.body.clone(),
             updated_at: stored.updated_at.clone(),
+        });
+        false
+    }
+}
+
+fn plan_metadata(
+    input: &ReconcileInput<'_>,
+    thread_id: &str,
+    id: &str,
+    adopted_body: bool,
+    plan: &mut Plan,
+) {
+    let (Some(held), Some(projected)) = (
+        raw_message(input, thread_id, id),
+        projected_message(input, thread_id, id),
+    ) else {
+        return;
+    };
+    let fields: serde_json::Map<_, _> = ["author", "createdAt", "updatedAt"]
+        .into_iter()
+        .filter(|field| *field != "updatedAt" || !adopted_body && held["body"] == projected["body"])
+        .filter_map(|field| {
+            let value = projected.get(field)?;
+            (held.get(field) != Some(value)).then(|| (field.to_owned(), value.clone()))
+        })
+        .collect();
+    if !fields.is_empty() {
+        plan.difit.push(DifitEdit::SetMessageMetadata {
+            message_id: id.to_owned(),
+            fields,
         });
     }
 }

@@ -60,6 +60,7 @@ pub struct FakeGithub {
     pub on_resolve: Option<Arc<dyn Fn() + Send + Sync>>,
     pub author: Option<String>,
     pub fail_thread: bool,
+    pub fail_update: bool,
     /// While set, every call fails the way `gh` does with no network.
     pub offline: Arc<AtomicBool>,
     pub review: Arc<Mutex<Option<String>>>,
@@ -186,6 +187,9 @@ impl GithubApi for FakeGithub {
     fn update(&self, node_id: &str, body: &str) -> Result<()> {
         self.reach()?;
         self.note(format!("update {node_id} {body}"));
+        if self.fail_update {
+            bail!("GitHub refused the edit");
+        }
         self.each_comment(|comment| {
             if comment.node_id == node_id {
                 body.clone_into(&mut comment.body);
@@ -295,8 +299,14 @@ impl Checkout for FakeCheckout {
 pub struct FakeEditor(pub Arc<Mutex<Vec<DifitEdit>>>);
 
 impl DifitEditor for FakeEditor {
-    fn apply(&self, edits: &[DifitEdit]) -> Result<()> {
+    fn apply(
+        &self,
+        edits: &[DifitEdit],
+        _observed: &Snapshot,
+        register: crate::difit::editor::PreparePull<'_>,
+    ) -> Result<Option<crate::bridge::difit_shape::DifitSnapshot>> {
+        register(&[])?;
         self.0.lock().unwrap().extend_from_slice(edits);
-        Ok(())
+        Ok(None)
     }
 }

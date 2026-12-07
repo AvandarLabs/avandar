@@ -14,6 +14,8 @@ pub struct Placements {
     pub by_thread: BTreeMap<String, Placement>,
     /// Open file or diff threads the current diff cannot show.
     pub unplaced: HashSet<String>,
+    /// Whether difit successfully supplied the diff used for placement.
+    pub diff_available: bool,
 }
 
 /// The cached diff index and the key it was built for.
@@ -50,7 +52,10 @@ impl PlacementCache {
             self.key = self.index.is_some().then(|| key.to_owned());
         }
         let guide_paths = guide_paths();
-        let mut placements = Placements::default();
+        let mut placements = Placements {
+            diff_available: self.index.is_some(),
+            ..Placements::default()
+        };
         for thread in wanted {
             match self
                 .index

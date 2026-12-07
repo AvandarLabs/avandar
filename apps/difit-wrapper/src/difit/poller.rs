@@ -15,21 +15,36 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::imports::Snapshot;
-use crate::bridge::difit_shape::DifitSnapshot;
+use crate::bridge::difit_shape::{DifitSnapshot, message_id, messages, root_message_id, thread_id};
 use crate::bridge::sync::BridgeSync;
-use crate::github::content::content_from_snapshot;
-use crate::github::registry::SharedRegistry;
+use crate::github::content::{PrContent, content_from_snapshot, prefers_stored_message};
+use crate::github::registry::{Registry, SharedRegistry};
 use crate::github::sync::GithubSync;
 
 /// The GitHub sync pass, behind a trait so the seed-tick rule is testable.
 pub trait GithubPass: Send {
+    /// A new difit session has no previous browser snapshot.
+    fn reset_snapshot(&mut self) {}
+
+    /// Record projections acknowledged since the previous fetch.
+    fn note_restorations(&mut self, _snapshot: &Snapshot) {}
+
     /// Run one pass against `snapshot`.
-    fn tick(&mut self, snapshot: &Snapshot);
+    fn tick(&mut self, snapshot: &Snapshot, unplaced: &HashSet<String>) -> Option<DifitSnapshot>;
 }
 
 impl GithubPass for GithubSync {
-    fn tick(&mut self, snapshot: &Snapshot) {
-        Self::tick(self, snapshot);
+    fn reset_snapshot(&mut self) {
+        self.reset_previous_snapshot();
+    }
+
+    fn note_restorations(&mut self, snapshot: &Snapshot) {
+        self.note_restored_snapshot(snapshot);
+    }
+
+    fn tick(&mut self, snapshot: &Snapshot, unplaced: &HashSet<String>) -> Option<DifitSnapshot> {
+        self.exclude_unplaced(unplaced);
+        Self::tick(self, snapshot)
     }
 }
 
@@ -98,7 +113,8 @@ fn run(
 ) {
     let url = format!("http://localhost:{port}/api/comments-json");
     while !stop.load(Ordering::Relaxed) {
-        if let Some(snapshot) = fetch(&url).and_then(|raw| tick(parts, &raw))
+        if let Some(snapshot) = fetch_for_selection(&url, &parts.bridge)
+            .and_then(|(raw, revision)| tick(parts, &raw, revision))
             && let Ok(mut slot) = latest.lock()
         {
             *slot = Some(snapshot);
@@ -107,36 +123,229 @@ fn run(
     }
 }
 
+fn fetch_for_selection(url: &str, bridge: &BridgeSync) -> Option<(Value, u64)> {
+    let live = bridge.live();
+    let _comment_save = live.lock_comment_save();
+    let revision = live.read(|live| live.selection_revision);
+    Some((fetch(url, live.comment_query()?)?, revision))
+}
+
 /// One tick against difit's raw `/api/comments-json` answer.
-fn tick(parts: &mut PollerParts, raw: &Value) -> Option<Snapshot> {
-    let difit: DifitSnapshot = serde_json::from_value(raw.clone()).ok()?;
-    let snapshot: Snapshot = serde_json::from_value(raw.clone()).ok()?;
+fn tick(parts: &mut PollerParts, raw: &Value, revision: u64) -> Option<Snapshot> {
+    if !parts.bridge.selection_matches(revision) {
+        return None;
+    }
+    let mut difit: DifitSnapshot = serde_json::from_value(raw.clone()).ok()?;
+    difit.selection_revision = revision;
+    let mut snapshot: Snapshot = serde_json::from_value(raw.clone()).ok()?;
+    snapshot.selection_revision = revision;
+    parts.bridge.live().pause_dispatch();
     if parts.bridge.needs_seed(&difit) {
-        let content = parts.registry.snapshot().content;
-        parts.bridge.seed(&difit, &content);
+        if let Some(github) = parts.github.as_mut() {
+            github.reset_snapshot();
+        }
+        let stored = parts.registry.snapshot();
+        let pending_removals = parts.registry.pending_pull_removals();
+        parts
+            .bridge
+            .seed(&difit, &pr_seed_content(&stored, &pending_removals));
         return Some(snapshot);
     }
-    if let Some(github) = parts.github.as_mut() {
-        github.tick(&snapshot);
+    let withdrawn = parts.bridge.protected_projections(&difit);
+    let pull_write_revision = parts.registry.pull_write_revision();
+    if let Some(mut acknowledged) = synchronize_pr(parts, &difit, &snapshot, &withdrawn) {
+        acknowledged.selection_revision = revision;
+        snapshot.threads =
+            serde_json::from_value(Value::Array(acknowledged.threads.clone())).ok()?;
+        snapshot.version = acknowledged.version;
+        difit = acknowledged;
+    } else if parts.registry.pull_write_revision() != pull_write_revision {
+        return None;
     }
-    let pr_ids: HashSet<String> = parts
-        .registry
-        .read(|state| state.registry.comments.keys().cloned().collect());
-    parts
-        .registry
-        .set_content(content_from_snapshot(&difit.threads, |id| {
-            pr_ids.contains(id)
-        }));
+    refresh_pr_content(parts, &difit, &withdrawn);
     let hidden = parts.registry.github_ids();
-    let content = parts.registry.snapshot().content;
+    let stored = parts.registry.snapshot();
+    let content = pr_seed_content(&stored, &parts.registry.pending_pull_removals());
     parts
         .bridge
         .tick(&difit, &|id: &str| hidden.contains(id), &content);
     Some(snapshot)
 }
 
-fn fetch(url: &str) -> Option<Value> {
+fn synchronize_pr(
+    parts: &mut PollerParts,
+    difit: &DifitSnapshot,
+    snapshot: &Snapshot,
+    withdrawn: &HashSet<String>,
+) -> Option<DifitSnapshot> {
+    let restored = parts.bridge.take_restored_projections();
+    if let Some(github) = parts.github.as_mut() {
+        if !restored.is_empty()
+            && let Ok(threads) = serde_json::from_value(Value::Array(restored))
+        {
+            github.note_restorations(&Snapshot {
+                threads,
+                ..snapshot.clone()
+            });
+        }
+        if withdrawn.is_empty() {
+            github.tick(snapshot, withdrawn)
+        } else {
+            let observed =
+                protected_pr_snapshot(difit, &parts.registry.snapshot(), withdrawn, false);
+            let threads = serde_json::from_value(Value::Array(observed.threads))
+                .unwrap_or_else(|_| snapshot.threads.clone());
+            github.tick(
+                &Snapshot {
+                    threads,
+                    ..snapshot.clone()
+                },
+                withdrawn,
+            )
+        }
+    } else {
+        None
+    }
+}
+
+fn protected_pr_snapshot(
+    difit: &DifitSnapshot,
+    stored: &Registry,
+    withdrawn: &HashSet<String>,
+    include_missing: bool,
+) -> DifitSnapshot {
+    let mut reconciled = difit.clone();
+    for reply in &stored.content.local_replies {
+        if !withdrawn.contains(&reply.local_thread_id) {
+            continue;
+        }
+        if let Some(thread) = reconciled
+            .threads
+            .iter_mut()
+            .find(|thread| thread_id(thread) == Some(reply.local_thread_id.as_str()))
+            && let Some(messages) = thread["messages"].as_array_mut()
+        {
+            merge_private_reply(messages, &reply.message, include_missing);
+        }
+    }
+    reconciled
+}
+
+fn merge_private_reply(messages: &mut Vec<Value>, stored: &Value, include_missing: bool) {
+    if let Some(current) = messages
+        .iter_mut()
+        .find(|message| message_id(message) == message_id(stored))
+    {
+        if prefers_stored_message(current, stored) {
+            *current = stored.clone();
+        }
+    } else if include_missing {
+        messages.push(stored.clone());
+    }
+}
+
+fn pr_seed_content(stored: &Registry, excluded: &HashSet<String>) -> PrContent {
+    let mut content = stored.content.clone();
+    retain_active_pr_comments(&mut content, stored, excluded);
+    content
+}
+
+fn refresh_pr_content(parts: &PollerParts, difit: &DifitSnapshot, withdrawn: &HashSet<String>) {
+    let stored = parts.registry.snapshot();
+    let restored;
+    let threads = if withdrawn.is_empty() {
+        &difit.threads
+    } else {
+        restored = protected_pr_snapshot(difit, &stored, withdrawn, true);
+        &restored.threads
+    };
+    let mut content = content_from_snapshot(threads, |id| stored.holds_pr_id(id));
+    let held = thread_ids(difit);
+    let awaiting_removal = parts.registry.pending_pull_removals();
+    preserve_uncertain_pr_threads(&mut content, &stored.content, &awaiting_removal);
+    preserve_cached_local_replies(&mut content, &stored.content, &held, &awaiting_removal);
+    retain_active_pr_comments(&mut content, &stored, &HashSet::new());
+    parts.registry.set_content(content);
+}
+
+fn preserve_uncertain_pr_threads(
+    content: &mut PrContent,
+    stored: &PrContent,
+    awaiting_removal: &HashSet<String>,
+) {
+    for cached in &stored.threads {
+        if let Some(current) = content
+            .threads
+            .iter_mut()
+            .find(|thread| thread_id(thread) == thread_id(cached))
+        {
+            if let Some(current_messages) = current["messages"].as_array_mut() {
+                for message in messages(cached).iter().filter(|message| {
+                    message_id(message).is_some_and(|id| awaiting_removal.contains(id))
+                }) {
+                    merge_private_reply(current_messages, message, true);
+                }
+            }
+        } else if root_message_id(cached).is_some_and(|id| awaiting_removal.contains(id)) {
+            content.threads.push(cached.clone());
+        }
+    }
+}
+
+fn preserve_cached_local_replies(
+    content: &mut PrContent,
+    stored: &PrContent,
+    held_threads: &HashSet<&str>,
+    awaiting_removal: &HashSet<String>,
+) {
+    for cached in &stored.local_replies {
+        let id = message_id(&cached.message);
+        let uncertain = id.is_some_and(|id| awaiting_removal.contains(id));
+        let live = content
+            .local_replies
+            .iter_mut()
+            .find(|current| message_id(&current.message) == id);
+        if let Some(live) = live {
+            if uncertain && prefers_stored_message(&live.message, &cached.message) {
+                live.message = cached.message.clone();
+            }
+        } else if uncertain || !held_threads.contains(cached.local_thread_id.as_str()) {
+            content.local_replies.push(cached.clone());
+        }
+    }
+}
+
+fn retain_active_pr_comments(
+    content: &mut PrContent,
+    stored: &Registry,
+    excluded: &HashSet<String>,
+) {
+    let retained = |id: &str| {
+        !excluded.contains(id)
+            && stored
+                .projected_entry(id)
+                .is_some_and(|entry| entry.removal.is_none())
+    };
+    content
+        .threads
+        .retain(|thread| root_message_id(thread).is_some_and(retained));
+    for thread in &mut content.threads {
+        if let Some(messages) = thread["messages"].as_array_mut() {
+            messages.retain(|message| message_id(message).is_some_and(retained));
+        }
+    }
+    content
+        .local_replies
+        .retain(|reply| message_id(&reply.message).is_some_and(retained));
+}
+
+fn thread_ids(difit: &DifitSnapshot) -> HashSet<&str> {
+    difit.threads.iter().filter_map(thread_id).collect()
+}
+
+fn fetch(url: &str, query: Vec<(&str, String)>) -> Option<Value> {
     ureq::get(url)
+        .query_pairs(query)
         .config()
         .timeout_global(Some(Duration::from_millis(800)))
         .build()
@@ -158,90 +367,5 @@ fn sleep_interruptible(interval: Duration, stop: &Arc<AtomicBool>) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use serde_json::json;
-
-    use super::*;
-    use crate::bridge::difit_api::DifitComments;
-    use crate::bridge::difit_shape::DifitSnapshot;
-    use crate::bridge::live::BridgeLive;
-    use crate::bridge::sync::{BridgeConfig, BridgeSync};
-    use crate::git_watcher::SignatureSource;
-    use crate::github::registry::SharedRegistry;
-    use crate::protocol::lock::LockOptions;
-
-    struct CountingPass(Arc<AtomicUsize>);
-
-    impl GithubPass for CountingPass {
-        fn tick(&mut self, _snapshot: &Snapshot) {
-            self.0.fetch_add(1, Ordering::SeqCst);
-        }
-    }
-
-    struct NullDifit;
-
-    impl DifitComments for NullDifit {
-        fn fetch(&self) -> Option<DifitSnapshot> {
-            None
-        }
-        fn save(&self, _threads: &[serde_json::Value], _base_version: i64) -> anyhow::Result<()> {
-            Ok(())
-        }
-        fn diff(&self, _query: &str) -> Option<Vec<u8>> {
-            None
-        }
-    }
-
-    fn parts(passes: &Arc<AtomicUsize>, registry: SharedRegistry) -> PollerParts {
-        let config = BridgeConfig {
-            threads_path: None,
-            guide_path: "/no/guide.json".into(),
-            reviewer: "jp".into(),
-            lock: LockOptions::default(),
-            commit: Box::new(|| None),
-            signature: SignatureSource::default(),
-            live: BridgeLive::default(),
-        };
-        PollerParts {
-            github: Some(Box::new(CountingPass(Arc::clone(passes)))),
-            registry,
-            bridge: BridgeSync::new(config, Box::new(NullDifit)),
-        }
-    }
-
-    #[test]
-    fn a_seed_tick_skips_the_github_pass() {
-        let passes = Arc::new(AtomicUsize::new(0));
-        let mut parts = parts(&passes, SharedRegistry::in_memory());
-        let empty = json!({"version": 0, "threads": []});
-        tick(&mut parts, &empty);
-        assert_eq!(passes.load(Ordering::SeqCst), 0, "the first fetch seeds");
-        tick(&mut parts, &empty);
-        assert_eq!(passes.load(Ordering::SeqCst), 1);
-        tick(&mut parts, &json!({"version": 4, "threads": []}));
-        assert_eq!(passes.load(Ordering::SeqCst), 2);
-        tick(&mut parts, &empty);
-        assert_eq!(
-            passes.load(Ordering::SeqCst),
-            2,
-            "a restarted session seeds again"
-        );
-    }
-
-    #[test]
-    fn a_normal_tick_keeps_pr_content_privately() {
-        let passes = Arc::new(AtomicUsize::new(0));
-        let registry = SharedRegistry::in_memory();
-        registry.mark_pending(&["gh-1".to_owned()]);
-        let mut parts = parts(&passes, registry.clone());
-        let snapshot = json!({"version": 2, "threads": [
-            {"id": "gh-1", "filePath": "a.rs", "position": {"side": "new", "line": 1},
-             "messages": [{"id": "gh-1", "body": "pr", "author": "User"}]}]});
-        tick(&mut parts, &snapshot);
-        tick(&mut parts, &snapshot);
-        assert_eq!(registry.snapshot().content.threads.len(), 1);
-    }
-}
+#[path = "poller_tests.rs"]
+mod tests;

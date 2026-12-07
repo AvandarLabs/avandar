@@ -232,11 +232,7 @@ fn serve_api_diff(
     filter: &DiffFilter,
     commented_only: bool,
 ) -> std::io::Result<()> {
-    if !query.is_empty() {
-        ctx.live
-            .update(|live| query.clone_into(&mut live.diff_query));
-    }
-    let Ok(upstream) = proxy::get(ctx.difit_port, &with_query("/api/diff", query)) else {
+    let Ok(upstream) = load_selected_diff(ctx, query) else {
         return send_status(request, 502);
     };
     let proxy::Upstream {
@@ -261,6 +257,20 @@ fn serve_api_diff(
         body
     };
     send_bytes_nostore(request, status, &content_type, body)
+}
+
+fn load_selected_diff(ctx: &Ctx, query: &str) -> anyhow::Result<proxy::Upstream> {
+    let _comment_save = ctx.live.lock_comment_save();
+    let upstream = proxy::get_with_query(
+        ctx.difit_port,
+        &with_query("/api/diff", query),
+        &ctx.live.requested_diff_fields(query),
+    )
+    .inspect_err(|_| ctx.live.selection_request_failed())?;
+    if (200..300).contains(&upstream.status) {
+        ctx.live.record_diff_selection(query, &upstream.body);
+    }
+    Ok(upstream)
 }
 
 /// Keep only the files difit holds comments on. Fails open: if the comments

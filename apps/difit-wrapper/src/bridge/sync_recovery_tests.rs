@@ -134,6 +134,7 @@ fn an_invalid_browser_edit_is_logged_once_and_retried_only_when_changed() {
     rig.step();
     rig.step();
     assert_eq!(rig.live.take_logs().len(), 1);
+    assert!(rig.live.read_dispatch_document(|_| ()).is_some());
     assert_eq!(rig.canonical().threads[0].messages[0].body, "why?");
     edit(&rig, "ok", "2026-12-07T04:00:00Z");
     rig.step();

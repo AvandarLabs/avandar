@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 
 use super::content::PrContent;
+use super::pull_state::PullReservation;
 use super::session::{Session, SubmitRequest};
 use crate::protocol::fs_secure;
 use crate::protocol::viewed::ViewedDoc;
@@ -107,6 +108,12 @@ pub struct Registry {
     /// PR comment lifecycle records keyed by difit message ID.
     #[serde(default)]
     pub comments: BTreeMap<String, SyncedComment>,
+    /// Private IDs and bodies reserved before a GitHub pull is acknowledged.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) pull_reservations: BTreeMap<String, PullReservation>,
+    /// GitHub-origin removals awaiting acknowledgment, with affected message IDs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) pending_pull_removals: BTreeMap<String, Vec<String>>,
     /// Viewed-file changes GitHub does not have yet: the latest per path.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub queued_viewed: BTreeMap<String, bool>,
@@ -129,6 +136,8 @@ impl Default for Registry {
         Self {
             version: 1,
             comments: BTreeMap::new(),
+            pull_reservations: BTreeMap::new(),
+            pending_pull_removals: BTreeMap::new(),
             queued_viewed: BTreeMap::new(),
             viewed_baseline: None,
             viewed_unlinked: false,
@@ -139,6 +148,10 @@ impl Default for Registry {
 }
 
 impl Registry {
+    pub(crate) fn holds_pr_id(&self, id: &str) -> bool {
+        self.comments.contains_key(id) || self.pull_reservations.contains_key(id)
+    }
+
     /// The difit message id mapped to GitHub comment `node_id`, if any.
     #[must_use]
     pub fn message_for_node(&self, node_id: &str) -> Option<&str> {
@@ -169,12 +182,6 @@ impl Registry {
         self.count_matching(|c| c.status == SyncStatus::Pending)
     }
 
-    /// How many removals wait for GitHub to be reachable.
-    #[must_use]
-    pub fn queued_removal_count(&self) -> usize {
-        self.count_matching(|c| c.removal.is_some())
-    }
-
     fn count_matching(&self, matches: impl Fn(&SyncedComment) -> bool) -> usize {
         self.comments.values().filter(|c| matches(c)).count()
     }
@@ -203,8 +210,8 @@ impl SharedRegistry {
     /// and leaves a notice for the log.
     #[must_use]
     pub fn load(path: PathBuf) -> Self {
-        let (registry, notice) = read_registry(&path);
-        Self::with(registry, path, true, notice)
+        let (registry, persist, notice) = read_registry(&path);
+        Self::with(registry, path, persist, notice)
     }
 
     /// A record kept in memory only (storage disabled).
@@ -242,12 +249,6 @@ impl SharedRegistry {
         }
     }
 
-    /// Whether `id` is a PR comment the registry tracks.
-    #[must_use]
-    pub fn is_pr_comment(&self, id: &str) -> bool {
-        self.read(|state| state.registry.comments.contains_key(id))
-    }
-
     /// Where the registry is persisted.
     #[must_use]
     pub fn path(&self) -> &Path {
@@ -274,21 +275,10 @@ impl SharedRegistry {
             .registry
             .comments
             .keys()
+            .chain(state.registry.pull_reservations.keys())
             .chain(state.session.tombstones.iter())
             .cloned()
             .collect()
-    }
-
-    /// Mark `ids` as bound for the PR. Already-tracked ids are left alone.
-    pub fn mark_pending(&self, ids: &[String]) {
-        self.update(|registry| {
-            for id in ids {
-                registry
-                    .comments
-                    .entry(id.clone())
-                    .or_insert_with(SyncedComment::pending);
-            }
-        });
     }
 
     /// Apply `change` to the registry and save it while still holding the lock.
@@ -309,11 +299,31 @@ impl SharedRegistry {
     }
 
     fn save(&self, registry: &Registry) {
-        if self.persist
-            && let Ok(bytes) = crate::protocol::json_format::to_pretty_bytes(registry)
-        {
-            let _ = fs_secure::write_atomic(&self.path, &bytes);
+        if self.persist {
+            let _ = self.write_registry(registry);
         }
+    }
+
+    fn write_registry(&self, registry: &Registry) -> anyhow::Result<()> {
+        let bytes = crate::protocol::json_format::to_pretty_bytes(registry)?;
+        Ok(fs_secure::write_atomic(&self.path, &bytes)?)
+    }
+
+    pub(super) fn journal_pull_removal(
+        &self,
+        change: impl FnOnce(&mut Registry),
+    ) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            self.persist,
+            "private GitHub storage is unavailable for removal recovery"
+        );
+        let mut state = self.lock();
+        let mut journal = state.registry.clone();
+        change(&mut journal);
+        self.write_registry(&journal)?;
+        state.registry = journal;
+        drop(state);
+        Ok(())
     }
 
     /// Apply `change` to the session only (nothing to save).
@@ -328,40 +338,53 @@ impl SharedRegistry {
     }
 }
 
-fn read_registry(path: &Path) -> (Registry, Option<String>) {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
+fn read_registry(path: &Path) -> (Registry, bool, Option<String>) {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return (Registry::default(), None);
+            return (Registry::default(), true, None);
         }
         Err(error) => {
             return (
                 Registry::default(),
+                false,
                 Some(format!(
-                    "[dif] Could not read the private GitHub record {}: {error}. Starting empty.",
+                    "[dif] Could not read the private GitHub record {}: {error}. Keeping this session in memory.",
                     path.display()
                 )),
             );
         }
     };
-    match serde_json::from_str::<Registry>(&text) {
-        Ok(registry) if registry.version == 1 => (registry, None),
-        _ => (Registry::default(), Some(move_aside(path))),
+    let decoded = std::str::from_utf8(&bytes)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Registry>(text).ok());
+    match decoded {
+        Some(registry) if registry.version == 1 => (registry, true, None),
+        _ => {
+            let (backed_up, notice) = move_aside(path);
+            (Registry::default(), backed_up, Some(notice))
+        }
     }
 }
 
-fn move_aside(path: &Path) -> String {
+fn move_aside(path: &Path) -> (bool, String) {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".corrupt");
     let aside = path.with_file_name(name);
     match fs::rename(path, &aside) {
-        Ok(()) => format!(
-            "[dif] The private GitHub record was unreadable. Moved it to {} and started empty.",
-            aside.display()
+        Ok(()) => (
+            true,
+            format!(
+                "[dif] The private GitHub record was unreadable. Moved it to {} and started empty.",
+                aside.display()
+            ),
         ),
-        Err(error) => format!(
-            "[dif] The private GitHub record {} was unreadable and could not be moved aside ({error}). Starting empty.",
-            path.display()
+        Err(error) => (
+            false,
+            format!(
+                "[dif] The private GitHub record {} was unreadable and could not be moved aside ({error}). Keeping this session in memory.",
+                path.display()
+            ),
         ),
     }
 }

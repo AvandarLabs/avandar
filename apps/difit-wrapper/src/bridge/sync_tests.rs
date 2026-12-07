@@ -9,6 +9,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::*;
+use crate::bridge::difit_api::SaveAcknowledgment;
 use crate::bridge::difit_shape::messages;
 use crate::git_watcher::SignatureSource;
 use crate::protocol::lock::{self, LockOptions};
@@ -25,6 +26,9 @@ struct FakeState {
     version: i64,
     threads: Vec<Value>,
     fail_saves: bool,
+    merge_next_save: bool,
+    lose_next_save_response: bool,
+    clear_before_next_save: bool,
     saves: usize,
     diff: Option<Vec<u8>>,
 }
@@ -36,16 +40,22 @@ impl DifitComments for FakeDifit {
     fn fetch(&self) -> Option<DifitSnapshot> {
         let state = self.0.lock().unwrap();
         Some(DifitSnapshot {
+            selection_revision: 0,
             version: state.version,
             threads: state.threads.clone(),
         })
     }
 
-    fn save(&self, threads: &[Value], base_version: i64) -> anyhow::Result<()> {
+    fn save(&self, threads: &[Value], base_version: i64) -> anyhow::Result<SaveAcknowledgment> {
         let mut state = self.0.lock().unwrap();
         anyhow::ensure!(!state.fail_saves, "difit is down");
         state.saves += 1;
-        let next = if base_version == state.version {
+        if std::mem::take(&mut state.clear_before_next_save) {
+            state.threads.clear();
+            state.version += 1;
+        }
+        let matching = base_version == state.version && !std::mem::take(&mut state.merge_next_save);
+        let next = if matching {
             threads.to_vec()
         } else {
             merge_like_difit(&state.threads, threads)
@@ -54,8 +64,18 @@ impl DifitComments for FakeDifit {
             state.threads = next;
             state.version += 1;
         }
-        drop(state);
-        Ok(())
+        anyhow::ensure!(
+            !std::mem::take(&mut state.lose_next_save_response),
+            "response lost after commit"
+        );
+        Ok(SaveAcknowledgment {
+            snapshot: DifitSnapshot {
+                selection_revision: 0,
+                threads: state.threads.clone(),
+                version: state.version,
+            },
+            merged: !matching,
+        })
     }
 
     fn diff(&self, _query: &str) -> Option<Vec<u8>> {

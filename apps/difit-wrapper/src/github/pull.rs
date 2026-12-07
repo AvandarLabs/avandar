@@ -9,12 +9,12 @@
 //! sends it). Comments deleted on GitHub, and threads resolved there, are
 //! removed from difit.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{Value, json};
 
 use crate::difit::editor::DifitEdit;
-use crate::difit::imports::Snapshot;
+use crate::difit::imports::{ServerMessage, Snapshot};
 
 use super::anchor::Side;
 use super::graphql::{RemoteComment, RemoteState, RemoteThread};
@@ -35,11 +35,20 @@ pub struct PullPlan {
     /// Message ids removed from difit (so a stale browser save that brings one
     /// back is still kept from the LLM).
     pub removed: Vec<String>,
+    /// The IDs each explicit remote-origin removal affects.
+    pub(super) removal_groups: BTreeMap<String, Vec<String>>,
+    pub(super) reopened_removals: HashSet<String>,
+    /// Bodies and timestamps the planned save can write.
+    pub(super) projected_bodies: BTreeMap<String, (String, String)>,
+    /// Agreed values recovered for comments temporarily absent from difit.
+    pub(super) recovered_baselines: BTreeMap<String, (String, Option<String>)>,
+    /// Reservations settled by this pull if difit acknowledges the plan.
+    pub(super) confirmed_bodies: HashSet<String>,
 }
 
 /// Where each difit message is: its thread, its index, and its body.
 struct Local<'a> {
-    messages: HashMap<&'a str, (&'a str, usize, &'a str)>,
+    messages: HashMap<&'a str, (&'a str, usize, &'a ServerMessage)>,
     threads: HashMap<&'a str, Vec<&'a str>>,
 }
 
@@ -56,7 +65,7 @@ impl<'a> Local<'a> {
                     .enumerate()
                     .filter_map(move |(idx, message)| {
                         let id = message.id.as_deref()?;
-                        Some((id, (thread_id, idx, message.body.as_str())))
+                        Some((id, (thread_id, idx, message)))
                     })
             })
             .collect();
@@ -84,7 +93,13 @@ pub fn reconcile(remote: &RemoteState, registry: &Registry, snapshot: &Snapshot)
     for thread in &remote.threads {
         if thread.resolved {
             for comment in &thread.comments {
-                if let Some(id) = registry.message_for_node(&comment.node_id) {
+                let reserved = format!("gh:{}", comment.node_id);
+                if let Some(id) = registry.message_for_node(&comment.node_id).or_else(|| {
+                    registry
+                        .pull_reservations
+                        .contains_key(&reserved)
+                        .then_some(reserved.as_str())
+                }) {
                     remove(&local, registry, id, &mut plan);
                 }
             }
@@ -104,14 +119,15 @@ fn reconcile_thread(
 ) {
     let mut local_thread: Option<String> = None;
     for (index, comment) in thread.comments.iter().enumerate() {
-        if let Some(id) = registry.message_for_node(&comment.node_id) {
+        let reserved_id = format!("gh:{}", comment.node_id);
+        if let Some((id, entry)) = projected_comment(comment, &reserved_id, local, registry) {
             if index == 0 {
                 local_thread = local.messages.get(id).map(|(t, _, _)| (*t).to_owned());
             }
-            reconcile_known(id, comment, &registry.comments[id], local, plan);
+            reconcile_known(id, comment, entry, local, registry, plan);
             continue;
         }
-        let id = format!("gh:{}", comment.node_id);
+        let id = reserved_id;
         let message = make_message_json_from_remote(&id, comment);
         if index == 0 {
             if !local.messages.contains_key(id.as_str()) {
@@ -129,11 +145,36 @@ fn reconcile_thread(
         } else {
             continue;
         }
+        record_projected_body(plan, &id, comment);
         plan.upserts.push((
             id,
             make_synced_comment_from_remote(comment, thread, index == 0),
         ));
     }
+}
+
+fn projected_comment<'a>(
+    comment: &RemoteComment,
+    reserved_id: &'a str,
+    local: &Local,
+    registry: &'a Registry,
+) -> Option<(&'a str, &'a SyncedComment)> {
+    if let Some(id) = registry.message_for_node(&comment.node_id) {
+        return Some((id, &registry.comments[id]));
+    }
+    local.messages.get(reserved_id)?;
+    registry
+        .pull_reservations
+        .get(reserved_id)
+        .map(|reservation| (reserved_id, &reservation.entry))
+}
+
+pub(super) fn record_projected_body(plan: &mut PullPlan, id: &str, comment: &RemoteComment) {
+    plan.confirmed_bodies.insert(id.to_owned());
+    plan.projected_bodies.insert(
+        id.to_owned(),
+        (comment.body.clone(), comment.updated_at.clone()),
+    );
 }
 
 /// A comment both sides know: take GitHub's body unless the reviewer has an
@@ -143,23 +184,36 @@ fn reconcile_known(
     comment: &RemoteComment,
     entry: &SyncedComment,
     local: &Local,
+    registry: &Registry,
     plan: &mut PullPlan,
 ) {
     let mut updated_entry = entry.clone();
     if entry.is_on_github() {
         updated_entry.status = make_sync_status_from_remote(comment);
     }
-    let local_body = local.messages.get(id).map(|(_, _, body)| *body);
-    let remote_edited = entry.body.as_deref() != Some(comment.body.as_str());
-    if remote_edited && local_body.is_some() && local_body == entry.body.as_deref() {
-        plan.edits.push(DifitEdit::SetBody {
-            message_id: id.to_owned(),
-            body: comment.body.clone(),
-            updated_at: comment.updated_at.clone(),
-        });
+    let message = local.messages.get(id).map(|(_, _, message)| *message);
+    let local_body = message.map(|message| message.body.as_str());
+    let accepts_remote = message.is_some_and(|message| {
+        registry.is_agreed_body(id, entry, message) || registry.is_pull_body(id, message)
+    });
+    if accepts_remote {
+        if local_body != Some(comment.body.as_str()) {
+            record_projected_body(plan, id, comment);
+            plan.edits.push(DifitEdit::SetBody {
+                message_id: id.to_owned(),
+                body: comment.body.clone(),
+                updated_at: comment.updated_at.clone(),
+            });
+        }
         updated_entry.body = Some(comment.body.clone());
     }
-    if updated_entry != *entry {
+    let has_reservation = registry.pull_reservations.contains_key(id);
+    if has_reservation && accepts_remote {
+        plan.confirmed_bodies.insert(id.to_owned());
+    }
+    if updated_entry != *entry
+        || (has_reservation && (accepts_remote || !registry.comments.contains_key(id)))
+    {
         plan.upserts.push((id.to_owned(), updated_entry));
     }
 }
@@ -180,7 +234,7 @@ fn remove_deleted(remote: &RemoteState, registry: &Registry, local: &Local, plan
         .filter(|t| !t.complete)
         .map(|t| t.node_id.as_str())
         .collect();
-    for (id, entry) in &registry.comments {
+    for (id, entry) in registry.pull_entries() {
         let (Some(node), true) = (entry.node_id.as_deref(), entry.is_on_github()) else {
             continue;
         };
@@ -210,12 +264,44 @@ fn remove(local: &Local, registry: &Registry, id: &str, plan: &mut PullPlan) {
             message_id: id.to_owned(),
         });
     }
-    for gone_id in gone {
-        if registry.comments.contains_key(&gone_id) && !plan.forgets.contains(&gone_id) {
-            plan.forgets.push(gone_id.clone());
+    for gone_id in &gone {
+        plan.note_removal(gone_id, registry);
+    }
+    plan.removal_groups.insert(id.to_owned(), gone);
+}
+
+impl PullPlan {
+    pub(super) fn include_pending_removals(
+        &mut self,
+        pending: &BTreeMap<String, Vec<String>>,
+        live: &HashSet<String>,
+        registry: &Registry,
+    ) {
+        for (id, members) in pending {
+            if let Some(group) = self.removal_groups.get_mut(id) {
+                for member in members {
+                    if !group.contains(member) {
+                        group.push(member.clone());
+                    }
+                }
+                for member in members {
+                    if live.contains(member) && !self.removed.contains(member) {
+                        self.edits.push(DifitEdit::Remove {
+                            message_id: member.clone(),
+                        });
+                    }
+                    self.note_removal(member, registry);
+                }
+            }
         }
-        if !plan.removed.contains(&gone_id) {
-            plan.removed.push(gone_id);
+    }
+
+    fn note_removal(&mut self, id: &str, registry: &Registry) {
+        if registry.holds_pr_id(id) && !self.forgets.iter().any(|gone| gone == id) {
+            self.forgets.push(id.to_owned());
+        }
+        if !self.removed.iter().any(|gone| gone == id) {
+            self.removed.push(id.to_owned());
         }
     }
 }

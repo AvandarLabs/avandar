@@ -17,6 +17,8 @@ pub struct ViewMessage {
     pub id: String,
     /// Body.
     pub body: String,
+    /// Whether both copies had the same body when this baseline was recorded.
+    pub agreed_body: bool,
     /// `updatedAt`, compared as a string the way difit's own merge does.
     pub updated_at: String,
 }
@@ -40,6 +42,7 @@ pub fn canonical_view<S: BuildHasher>(doc: &ThreadsDoc, excluded: &HashSet<Strin
                 .map(|message| ViewMessage {
                     id: message.id.clone(),
                     body: message.body.clone(),
+                    agreed_body: true,
                     updated_at: message.updated_at.clone(),
                 })
                 .collect();
@@ -69,6 +72,7 @@ pub fn difit_view<S: BuildHasher>(
                     Some(ViewMessage {
                         id: message_id.to_owned(),
                         body: message["body"].as_str().unwrap_or_default().to_owned(),
+                        agreed_body: true,
                         updated_at: message["updatedAt"].as_str().unwrap_or_default().to_owned(),
                     })
                 })
@@ -109,6 +113,7 @@ mod tests {
             vec![ViewMessage {
                 id: "m1".into(),
                 body: "a".into(),
+                agreed_body: true,
                 updated_at: "t".into()
             }]
         );

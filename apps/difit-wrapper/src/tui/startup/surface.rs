@@ -71,7 +71,10 @@ fn start_poller(
     let github_io = SyncPorts {
         api: Box::new(GhCli::new(target.repo_root.clone())),
         checkout: Box::new(GitCheckout::new(target.repo_root.clone())),
-        editor: Box::new(DifitHttp { port: target.port }),
+        editor: Box::new(DifitHttp {
+            port: target.port,
+            live: channels.live.clone(),
+        }),
     };
     let github = GithubSync::new(
         channels.github.clone(),
@@ -92,7 +95,10 @@ fn start_poller(
     };
     let bridge = BridgeSync::new(
         bridge_config(target, channels, signature),
-        Box::new(crate::bridge::difit_api::DifitHttp { port: target.port }),
+        Box::new(crate::bridge::difit_api::DifitHttp {
+            port: target.port,
+            live: channels.live.clone(),
+        }),
     );
     let parts = PollerParts {
         github: Some(Box::new(github)),

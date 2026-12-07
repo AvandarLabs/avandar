@@ -72,6 +72,16 @@ content. `content.threads` contains PR-only threads in difit's server shape.
       "removal": "delete" | "resolve" // removed in difit while GitHub was unreachable
     }
   },
+  // GitHub pull writes awaiting confirmation from difit
+  "pullReservations": {
+    "<difit message id>": {
+      "entry": { "status": "published", "nodeId": "PRRC_…" },
+      "bodies": [["projected body", "2026-12-07T12:00:00Z"]],
+      "baseline": ["previous agreed body", "2026-12-07T11:00:00Z"]
+    }
+  },
+  // tentative removal IDs and the messages they affected
+  "pendingPullRemovals": { "<difit message id>": ["<root id>", "<reply id>"] },
   // viewed-file changes GitHub does not have yet, latest per path
   "queuedViewed": { "src/a.rs": true },
   // last observed viewed document for detecting offline edits after relaunch
@@ -89,6 +99,15 @@ content. `content.threads` contains PR-only threads in difit's server shape.
 - `published`: on the PR. Submitting the review turns every draft published.
 - `failed`: GitHub rejected it; editing the comment retries. A call that could
   not reach GitHub never sets it: the comment stays `pending`.
+
+The optional `pullReservations` map keeps incoming IDs private across a
+relaunch while difit may still be applying a pull. It records attempted body
+and timestamp pairs and the previous agreed browser value, when present.
+A confirmed body projection or removal clears its reservation. A status
+change alone leaves the reservation in place while a browser edit is pending.
+`pendingPullRemovals` keeps tentative GitHub removals out of reseeding across
+relaunch. Cached private content remains available until a later pull confirms
+the removal or finds the thread open again.
 
 `removal`, `queuedViewed`, and `queuedSubmit` are the offline queue: they are
 sent once GitHub is reachable (viewed changes once viewed sync can run), and

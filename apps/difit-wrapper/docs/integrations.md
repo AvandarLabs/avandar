@@ -42,6 +42,38 @@ both sides already removed them. Removing the first canonical message leaves
 any surviving messages in the same thread. Browser Resolve updates the thread
 state, and canonical reopen restores the thread. A same-session storage repair
 resumes comparison against the last agreed projection.
+Changes to the canonical author and timestamps also refresh the projected
+message. If a previously shown thread can no longer be placed in a known
+diff, the bridge removes its browser projection. The open canonical thread
+and its private PR replies remain available when placement returns.
+Withdrawal and metadata refresh check the current browser snapshot again
+before saving. Browser comparison changes and comment writes share the same
+save gate, so an older comparison cannot replace the current one. If a
+withdrawal response is lost, the bridge reads difit again. When both requests
+fail, the next observed absence preserves the canonical thread and its private
+PR replies. A stale tab that restores only part of a withdrawn thread cannot
+delete its other replies. The bridge restores the full thread when it can be
+placed again.
+Reseeding confirms thread presence before the next browser save. Cached
+local edits still reconcile by timestamp, and older cached PR replies keep
+their last private body. GitHub pull confirmations update the private cache
+from the acknowledged browser snapshot. The private record reserves incoming
+GitHub IDs and bodies before saving to difit. After a failed or merged save,
+the next pull can retry a missing comment or remove one that GitHub has
+deleted or resolved. An observed import can still be resolved in difit while
+its acknowledgment is outstanding. The push pass identifies a pending
+GitHub projection by its message ID, body, and edit timestamp so a retry
+cannot send an earlier remote edit back or suppress a fresh browser edit.
+Before removing a GitHub discussion from difit, the pull saves its affected
+private messages and IDs to the recovery record. If that write fails, the pull
+leaves the discussion in place. A remote-origin removal with a lost
+acknowledgment is kept out of browser removal planning while the pull is
+unsettled. Private replies stay cached
+during that interval, including after relaunch. If GitHub reopens the thread,
+the pull restores its cached replies. After acknowledgment, the bridge reconciles the returned
+version and threads. If the acknowledgment is lost, that poll waits for the
+next snapshot before reconciling or dispatching local comments. The TUI
+keeps queued Send all and send-now requests until reconciliation resumes.
 
 A save with a matching `baseVersion` replaces the difit snapshot. A stale
 save merges by ID, so deletions or other unconfirmed changes can be retried
@@ -305,6 +337,8 @@ beside `pull_requested`)
 The canonical viewed document records `VIEWED`, `UNVIEWED`, or `DISMISSED`.
 Viewed files carry a SHA-256 of their current worktree bytes. Deletions
 have the hash value `deleted`. A changed hash dismisses a viewed mark.
+Each settled worktree change triggers a dismissal check, even if it returns
+to the diff difit is already showing. Failed checks retry after a short delay.
 The browser shell sends toggles under `viewed.lock`; its injected applier
 refreshes difit from canonical changes and avoids echoing them back.
 Local changes are queued privately when the branch is linked to a PR or

@@ -33,10 +33,12 @@ pub mod conflicts;
 pub mod connection;
 pub mod content;
 #[cfg(test)]
-mod fakes;
+pub(crate) mod fakes;
 pub mod graphql;
 pub mod plan;
 pub mod pull;
+mod pull_recovery;
+mod pull_state;
 pub mod registry;
 pub mod session;
 pub mod sync;

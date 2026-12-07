@@ -31,7 +31,7 @@ use crate::viewer_state::held::HeldComments;
 use crate::viewer_state::storage::ReviewStorage;
 use crate::web;
 
-use super::app::{App, Panel};
+use super::app::{App, DiffSettlement, Panel};
 use super::guide::Guide;
 use super::main_diff_view::MainDiffView;
 use super::mouse::PaneAreas;
@@ -198,7 +198,7 @@ fn create_app(target: LaunchTarget, surface: LaunchSurface, panes: LaunchPanes) 
         comment_channels: surface.comment_channels,
         reply_watcher: ReplyWatcher::new(),
         poller: Some(surface.poller),
-        pending_change: None,
+        diff_settlement: DiffSettlement::default(),
         warned_sig: None,
         last_inject_at: None,
         active_diff_view: MainDiffView::Log,

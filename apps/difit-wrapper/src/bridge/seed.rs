@@ -6,6 +6,7 @@
 use serde_json::Value;
 
 use super::difit_shape::{message_id, messages, thread_id};
+use crate::github::content::prefers_stored_message;
 
 /// Detect a new comment session from a lower version or an empty reset.
 #[must_use]
@@ -19,14 +20,18 @@ pub const fn is_new_session(version: i64, is_empty: bool, last_version: Option<i
 /// What difit holds, plus any missing projected threads and replies. A
 /// comment typed before the seed lands is kept, and adopted on the next tick.
 #[must_use]
-pub fn seed_threads(current: &[Value], projection: &[Value]) -> Vec<Value> {
+pub fn seed_threads(
+    current: &[Value],
+    projection: &[Value],
+    is_private: &dyn Fn(&str) -> bool,
+) -> Vec<Value> {
     let mut threads = current.to_vec();
     for projected in projection {
         if let Some(held) = threads
             .iter_mut()
             .find(|thread| thread_id(thread) == thread_id(projected))
         {
-            merge_seed_messages(held, projected);
+            merge_seed_messages(held, projected, is_private);
         } else {
             threads.push(projected.clone());
         }
@@ -34,7 +39,7 @@ pub fn seed_threads(current: &[Value], projection: &[Value]) -> Vec<Value> {
     threads
 }
 
-fn merge_seed_messages(held: &mut Value, projected: &Value) {
+fn merge_seed_messages(held: &mut Value, projected: &Value, is_private: &dyn Fn(&str) -> bool) {
     let Some(held_messages) = held["messages"].as_array_mut() else {
         return;
     };
@@ -44,6 +49,11 @@ fn merge_seed_messages(held: &mut Value, projected: &Value) {
             .iter()
             .position(|held| message_id(held) == message_id(message))
         {
+            if message_id(message).is_some_and(is_private)
+                && prefers_stored_message(&held_messages[existing], message)
+            {
+                held_messages[existing] = message.clone();
+            }
             insertion = existing + 1;
         } else {
             held_messages.insert(insertion, message.clone());
@@ -83,7 +93,7 @@ mod tests {
             json!({"id": "thr-1", "v": "canonical"}),
             json!({"id": "thr-2", "v": "canonical"}),
         ];
-        let seeded = seed_threads(&current, &projection);
+        let seeded = seed_threads(&current, &projection, &|_| false);
         let ids: Vec<_> = seeded
             .iter()
             .map(|thread| thread["id"].as_str().unwrap())

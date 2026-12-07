@@ -6,6 +6,9 @@ use serde_json::Value;
 /// The full `/api/comments-json` payload.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Snapshot {
+    /// The wrapper's observed selection revision at fetch time.
+    #[serde(skip)]
+    pub selection_revision: u64,
     /// Monotonic version, bumped by difit on every comment change.
     pub version: i64,
     /// Comment threads, newest difit state.

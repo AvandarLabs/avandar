@@ -32,6 +32,9 @@ use serde::Deserialize;
 /// One `GET /api/comments-json` response with threads kept as raw JSON.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct DifitSnapshot {
+    /// The wrapper's observed selection revision at fetch time.
+    #[serde(skip)]
+    pub selection_revision: u64,
     /// The comment session's version (0 for a new session).
     pub version: i64,
     /// Threads in difit's server shape.

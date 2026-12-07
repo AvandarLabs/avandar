@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::comparison::ComparisonKey;
 use crate::difit::editor::DifitEdit;
@@ -14,40 +14,66 @@ use super::conflicts::conflicts_notice;
 use super::graphql::RemoteState;
 use super::plan::message_ids;
 use super::pull::reconcile;
+use super::pull_recovery::{append_held_repairs, recover_held_values, restore_reopened_comments};
 use super::session::PullRequest;
 use super::sync::GithubSync;
 
 impl GithubSync {
+    pub(super) fn pull_due(&self) -> bool {
+        self.registry.read(|s| {
+            s.session.pull_requested
+                || s.session
+                    .last_pull
+                    .is_none_or(|at| at.elapsed() >= self.pull_every)
+        })
+    }
+
     /// Pull everything from GitHub, recording the outcome for the browser.
     ///
     /// The requests are taken up front, so a Sync clicked while this pull runs
     /// queues another pull instead of being cleared by this one. A pull that
     /// could not reach GitHub is asked for again, keeping a Sync's permission to
     /// stash, and is not reported as finished.
-    pub(super) fn pull(&self, snapshot: &Snapshot, pr: &PullRequest) {
+    pub(super) fn pull(
+        &self,
+        snapshot: &Snapshot,
+        pr: &PullRequest,
+    ) -> Option<crate::bridge::difit_shape::DifitSnapshot> {
         let reviewer_asked = self.registry.session(|s| {
             s.pulling = true;
             s.pull_requested = false;
             std::mem::take(&mut s.reviewer_pull)
         });
         let result = self.pull_inner(snapshot, pr, reviewer_asked);
-        let is_lost = result.as_ref().is_err_and(|e| self.lost(e));
+        let stale_snapshot = result
+            .as_ref()
+            .is_err_and(anyhow::Error::is::<crate::difit::editor::CommentSnapshotChanged>);
+        let should_retry = stale_snapshot || result.as_ref().is_err_and(|error| self.lost(error));
         self.registry.session(|s| {
             s.pulling = false;
-            if is_lost {
+            if stale_snapshot {
+                s.pull_write_revision += 1;
+            }
+            if should_retry {
                 s.pull_requested = true;
                 s.reviewer_pull |= reviewer_asked;
                 return;
             }
             s.last_pull = Some(Instant::now());
-            s.pull_error = result.err().map(|e| e.to_string());
+            s.pull_error = result.as_ref().err().map(ToString::to_string);
             if reviewer_asked {
                 s.reviewer_pulls += 1;
             }
         });
+        result.ok().flatten()
     }
 
-    fn pull_inner(&self, snapshot: &Snapshot, pr: &PullRequest, may_stash: bool) -> Result<()> {
+    fn pull_inner(
+        &self,
+        snapshot: &Snapshot,
+        pr: &PullRequest,
+        may_stash: bool,
+    ) -> Result<Option<crate::bridge::difit_shape::DifitSnapshot>> {
         let remote = self.ports.api.fetch(pr)?;
         let review = if remote.has_pending_review {
             self.ports.api.pending_review(pr).ok().flatten()
@@ -63,9 +89,9 @@ impl GithubSync {
                 current.head_sha.clone_from(&remote.head_sha);
             }
         });
-        self.pull_comments(snapshot, &remote)?;
+        let acknowledged = self.pull_comments(snapshot, &remote)?;
         self.pull_viewed(&remote, viewed_block);
-        Ok(())
+        Ok(acknowledged)
     }
 
     /// Fast-forward to the PR head when safe, stashing local changes around
@@ -123,11 +149,25 @@ impl GithubSync {
             .then(|| "Viewed files sync only when your checkout is at the PR head.".to_owned())
     }
 
-    fn pull_comments(&self, snapshot: &Snapshot, remote: &RemoteState) -> Result<()> {
+    fn pull_comments(
+        &self,
+        snapshot: &Snapshot,
+        remote: &RemoteState,
+    ) -> Result<Option<crate::bridge::difit_shape::DifitSnapshot>> {
         let registry = self.registry.snapshot();
-        let mut plan = reconcile(remote, &registry, snapshot);
+        let (reconciled, repairs) = recover_held_values(snapshot, &registry, remote);
+        let mut plan = reconcile(remote, &registry, &reconciled);
         let live = message_ids(snapshot);
         let resurrected: Vec<String> = self.registry.read(|s| {
+            plan.include_pending_removals(&registry.pending_pull_removals, &live, &registry);
+            append_held_repairs(&mut plan, repairs);
+            restore_reopened_comments(
+                &mut plan,
+                &registry.pending_pull_removals,
+                &registry,
+                remote,
+                snapshot,
+            );
             s.session
                 .tombstones
                 .iter()
@@ -140,16 +180,69 @@ impl GithubSync {
                 .into_iter()
                 .map(|message_id| DifitEdit::Remove { message_id }),
         );
-        // Record first: once difit holds an added comment the LLM dispatcher may
-        // see it, and it must already be known as a PR comment by then.
+        self.apply_pull_plan(&reconciled, plan)
+    }
+
+    fn apply_pull_plan(
+        &self,
+        snapshot: &Snapshot,
+        plan: super::pull::PullPlan,
+    ) -> Result<Option<crate::bridge::difit_shape::DifitSnapshot>> {
+        let register = |fresh: &[serde_json::Value]| self.prepare_pull(snapshot, &plan, fresh);
+        let acknowledged = self
+            .ports
+            .editor
+            .apply(&plan.edits, snapshot, Box::new(register))?;
         self.registry.update_state(|state| {
             state.registry.comments.extend(plan.upserts);
+            state
+                .registry
+                .pull_reservations
+                .retain(|id, _| !plan.confirmed_bodies.contains(id));
             for id in &plan.forgets {
                 state.registry.comments.remove(id);
+                state.registry.pull_reservations.remove(id);
             }
             state.session.tombstones.extend(plan.removed);
+            state.registry.pending_pull_removals.retain(|id, _| {
+                !plan.removal_groups.contains_key(id) && !plan.reopened_removals.contains(id)
+            });
         });
-        self.ports.editor.apply(&plan.edits)
+        Ok(acknowledged)
+    }
+
+    fn prepare_pull(
+        &self,
+        snapshot: &Snapshot,
+        plan: &super::pull::PullPlan,
+        fresh: &[serde_json::Value],
+    ) -> Result<()> {
+        let reserve = |registry: &mut super::registry::Registry| {
+            registry
+                .pending_pull_removals
+                .extend(plan.removal_groups.clone());
+            registry.reserve_pull(plan, snapshot);
+        };
+        if !plan.removal_groups.is_empty()
+            && plan
+                .edits
+                .iter()
+                .any(|edit| matches!(edit, DifitEdit::Remove { .. }))
+        {
+            self.registry
+                .journal_pull_removal(|registry| {
+                    super::pull_recovery::capture_removal_content(registry, fresh, &plan.removed);
+                    reserve(registry);
+                })
+                .context("saving the private GitHub removal recovery record")?;
+        } else {
+            self.registry.update(reserve);
+        }
+        if !plan.edits.is_empty() {
+            self.registry
+                .session(|session| session.pull_write_revision += 1);
+        }
+        Ok(())
     }
 
     /// Record GitHub's viewed state and whether sync can run. While blocked,

@@ -189,3 +189,29 @@ fn an_in_memory_registry_never_touches_disk() {
     assert!(registry.github_ids().contains("m1"));
     assert_eq!(registry.take_load_notice(), None);
 }
+
+#[test]
+fn a_non_utf8_record_is_backed_up_before_new_private_state_is_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let bytes = [b'{', 0xff, b'}'];
+    fs::write(&path, bytes).unwrap();
+    let registry = SharedRegistry::load(path);
+    registry.mark_pending(&["new".to_owned()]);
+    assert_eq!(
+        fs::read(dir.path().join("github.json.corrupt")).unwrap(),
+        bytes
+    );
+}
+
+#[test]
+fn a_failed_corruption_backup_leaves_the_original_bytes_intact() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("github.json");
+    let bytes = [b'{', 0xff, b'}'];
+    fs::write(&path, bytes).unwrap();
+    fs::create_dir(dir.path().join("github.json.corrupt")).unwrap();
+    let registry = SharedRegistry::load(path.clone());
+    registry.mark_pending(&["new".to_owned()]);
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}

@@ -7,9 +7,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use dif::bridge::difit_api::DifitComments;
-use dif::bridge::difit_shape::DifitSnapshot;
 use dif::bridge::live::BridgeLive;
 use dif::bridge::sync::{BridgeConfig, BridgeSync};
+use dif::bridge::{difit_api::SaveAcknowledgment, difit_shape::DifitSnapshot};
 use dif::git_watcher::SignatureSource;
 use dif::github::content::PrContent;
 use dif::github::registry::SharedRegistry;
@@ -28,8 +28,15 @@ impl DifitComments for OneBrowserComment {
     fn fetch(&self) -> Option<DifitSnapshot> {
         None
     }
-    fn save(&self, _threads: &[Value], _base_version: i64) -> anyhow::Result<()> {
-        Ok(())
+    fn save(&self, threads: &[Value], base_version: i64) -> anyhow::Result<SaveAcknowledgment> {
+        Ok(SaveAcknowledgment {
+            snapshot: DifitSnapshot {
+                selection_revision: 0,
+                threads: threads.to_vec(),
+                version: base_version + 1,
+            },
+            merged: false,
+        })
     }
     fn diff(&self, _query: &str) -> Option<Vec<u8>> {
         None
@@ -149,6 +156,7 @@ fn adopt_browser_comment(storage: &ReviewStorage) {
         Box::new(OneBrowserComment),
     );
     let browser = DifitSnapshot {
+        selection_revision: 0,
         version: 1,
         threads: vec![json!({"id": "b1", "filePath": "a.rs",
         "position": {"side": "new", "line": 1},

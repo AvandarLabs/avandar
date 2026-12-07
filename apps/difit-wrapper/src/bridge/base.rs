@@ -93,6 +93,7 @@ mod tests {
                     .map(|(id, body)| ViewMessage {
                         id: (*id).into(),
                         body: (*body).into(),
+                        agreed_body: true,
                         updated_at: String::new(),
                     })
                     .collect();

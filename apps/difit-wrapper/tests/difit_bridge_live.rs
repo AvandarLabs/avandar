@@ -111,13 +111,19 @@ fn bridge(threads: &Path, port: u16) -> BridgeSync {
             signature: SignatureSource::fixed(Some("live".into())),
             live: BridgeLive::default(),
         },
-        Box::new(DifitHttp { port }),
+        Box::new(DifitHttp {
+            port,
+            live: BridgeLive::default(),
+        }),
     )
 }
 
 impl Live {
     fn http(&self) -> DifitHttp {
-        DifitHttp { port: self.port }
+        DifitHttp {
+            port: self.port,
+            live: BridgeLive::default(),
+        }
     }
 
     fn step(&mut self) {

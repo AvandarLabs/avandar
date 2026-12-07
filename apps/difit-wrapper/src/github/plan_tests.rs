@@ -107,6 +107,7 @@ fn edited_comment_is_updated_and_unchanged_needs_nothing() {
             message_id: "m1".to_owned(),
             node_id: "C1".to_owned(),
             body: "why?".to_owned(),
+            updated_at: None,
         }]
     );
     let same = registry_from_entries(&[(

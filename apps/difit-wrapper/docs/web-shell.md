@@ -14,6 +14,15 @@ The proxy injects the wrapper script into difit's document and filters
 browser storage through its per-file diff hash. Full and filtered views
 share the same comparison identity.
 
+Buffered difit requests have a 30-second deadline. A diff restart stops the
+old difit process before waiting for in-flight requests to release the
+comment save gate. Comment synchronization and placement refreshes use the
+last confirmed browser comparison, including after a diff request times out.
+A placement refresh also preserves the browser's whitespace option. When a
+browser diff request omits comparison refs, the shell reuses the browser's
+last requested refs so moving branches continue to refresh. The comment
+save gate is released before the shell writes its response to the browser.
+
 ## Architecture: reverse proxy + inject, one origin
 
 ```

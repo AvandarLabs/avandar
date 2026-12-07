@@ -379,3 +379,6 @@ fn pulls_happen_on_request_and_on_the_interval_only() {
 
 #[path = "sync_offline_tests.rs"]
 mod offline;
+
+#[path = "sync_review_tests.rs"]
+mod review;
