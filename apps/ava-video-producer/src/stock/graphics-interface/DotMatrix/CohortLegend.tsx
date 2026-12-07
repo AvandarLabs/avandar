@@ -12,10 +12,11 @@ export function CohortLegend(props: Readonly<Props>): ReactNode {
   return (
     <>
       {props.input.groups.map((group, index) => {
+        const x = 78 + index * 189;
         return (
           <CohortLegendEntry
-            key={index}
-            {...{ group, index }}
+            key={x}
+            {...{ group, index, x }}
             isVisible={props.input.showLegend}
             accent={props.accent}
             inactive={props.color.inactive}

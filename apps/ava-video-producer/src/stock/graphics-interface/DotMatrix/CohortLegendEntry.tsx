@@ -11,6 +11,8 @@ import type { ReactNode } from "react";
 type Props = {
   group: DotMatrixInput["groups"][number];
   index: number;
+  /** Left edge of the entry's swatch, which is also the entry's identity. */
+  x: number;
   isVisible: boolean;
   accent: string;
   inactive: string;
@@ -55,6 +57,7 @@ function _checkHiddenLabel({
 export function CohortLegendEntry({
   group,
   index,
+  x,
   isVisible,
   accent,
   inactive,
@@ -62,7 +65,6 @@ export function CohortLegendEntry({
 }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.caption;
   const collector = useTextFitCollector();
-  const x = 78 + index * 189;
   const hint = {
     slotId: `groups.${index}.legend`,
     fieldPath: ["groups", index, "label"],
