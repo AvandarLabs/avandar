@@ -6,7 +6,12 @@ use std::path::{Path, PathBuf};
 use dif::protocol::addressing::{
     AddressInputs, create_review_paths_from_inputs, parse_origin_owner_repo, slugify,
 };
+use dif::protocol::guide::GuideDoc;
+use dif::protocol::json_format::to_pretty_bytes;
+use dif::protocol::store::{ProtocolDoc, ReadOutcome, parse_doc};
+use dif::protocol::threads::ThreadsDoc;
 use dif::protocol::validate::{Verdict, validate_guide, validate_threads, validate_viewed};
+use dif::protocol::viewed::ViewedDoc;
 use serde_json::Value;
 
 fn fixtures() -> PathBuf {
@@ -146,5 +151,26 @@ fn every_invalid_fixture_fails_with_its_expected_substring() {
                 "{kind}/invalid/{name}: {described:?} lacks {substring:?}"
             );
         }
+    }
+}
+
+fn assert_round_trip<D: ProtocolDoc + std::fmt::Debug>(relative: &str) {
+    let bytes = std::fs::read(fixtures().join(relative)).unwrap();
+    let ReadOutcome::Valid { doc, .. } = parse_doc::<D>(bytes.clone()) else {
+        panic!("{relative} did not parse");
+    };
+    assert_eq!(to_pretty_bytes(&doc).unwrap(), bytes, "{relative}");
+}
+
+#[test]
+fn every_valid_fixture_round_trips_byte_for_byte() {
+    for name in fixture_names("threads", "valid") {
+        assert_round_trip::<ThreadsDoc>(&format!("threads/valid/{name}"));
+    }
+    for name in fixture_names("viewed", "valid") {
+        assert_round_trip::<ViewedDoc>(&format!("viewed/valid/{name}"));
+    }
+    for name in fixture_names("guide", "valid") {
+        assert_round_trip::<GuideDoc>(&format!("guide/valid/{name}"));
     }
 }

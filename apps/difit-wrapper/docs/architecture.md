@@ -14,12 +14,16 @@ src/
 │   ├── addressing.rs  review keys, slugs, and XDG state paths
 │   ├── fs_secure.rs   directory publication and synced exclusive and atomic writes
 │   ├── git_inputs.rs  Git-backed addressing inputs
+│   ├── guide.rs       guide document and group types
 │   ├── json_format.rs protocol JSON encoding
 │   ├── lock.rs        exclusive holder records, timed retry, and stale eviction
 │   ├── origin.rs      origin URL parsing
+│   ├── store.rs       validated, lock-protected document updates
+│   ├── threads.rs     local thread, anchor, and message types
 │   ├── timestamp.rs   RFC 3339 UTC formatting and validation
 │   ├── tri.rs         absent, null, and present JSON fields
-│   └── validate/      closed v1 schema and cross-field validation
+│   ├── validate/      closed v1 schema and cross-field validation
+│   └── viewed.rs      file viewed state and content hash types
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy
