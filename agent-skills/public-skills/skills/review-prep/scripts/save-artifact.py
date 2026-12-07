@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Save one review file into the review directory, validated and atomic.
+
+The review directory comes from review_store.py resolve-dir, never from the
+caller, so no artifact can land anywhere else. A guide.json is checked against
+the resolved comparison, stamped with generatedAt, validated by the review
+store helper, and checked for exact diff coverage before anything is written;
+guide.md is then rendered from it by render-guide.py. Markdown files are
+checked against their structural rules. Every file is written through a
+temporary sibling, fsynced, and renamed into place with mode 0600, and every
+directory this script creates gets mode 0700.
+
+Usage:
+  python3 save-artifact.py [--repo <path>] --comparison <c> <artifact> <source-path | ->
+  python3 save-artifact.py [--repo <path>] --comparison <c> --assets-dir
+
+Prints {"written": [<absolute paths>]} on stdout, or the assets directory.
+Exit 0 on success, 1 on a validation or runtime error, 2 on a usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+from collections.abc import Mapping, Sequence
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from types import ModuleType
+from typing import Any, NoReturn, TextIO
+
+PROGRAM_NAME = "save-artifact.py"
+HELPER_PATH = Path(__file__).with_name("review_store.py")
+RENDER_GUIDE_PATH = Path(__file__).with_name("render-guide.py")
+ARTIFACTS = ("guide.json", "summary.md", "test-plan.md", "walkthrough.md")
+NUMBERED_STEP_RE = re.compile(r"^\d+\. ", re.MULTILINE)
+EXAMPLES = """artifacts:
+  guide.json, summary.md, test-plan.md, or walkthrough.md. guide.md is refused:
+  it is only ever rendered from guide.json.
+
+examples:
+  python3 save-artifact.py --comparison develop guide.json /tmp/guide.json
+  python3 save-artifact.py --comparison . summary.md - < /tmp/summary.md
+  python3 save-artifact.py --comparison develop --assets-dir
+"""
+
+
+class UsageError(Exception):
+    """A command line the parser rejects."""
+
+
+class ArtifactError(Exception):
+    """A validation or runtime failure that writes nothing and exits 1."""
+
+    def __init__(self, message: str, remedy: str, details: str = "") -> None:
+        super().__init__(message)
+        self.remedy = remedy
+        self.details = details
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        raise UsageError(message)
+
+
+def _paint(stream: TextIO, code: str, text: str) -> str:
+    """Color text for a terminal stream unless NO_COLOR or TERM=dumb is set."""
+    is_tty = bool(getattr(stream, "isatty", lambda: False)())
+    is_plain = bool(os.environ.get("NO_COLOR")) or os.environ.get("TERM") == "dumb"
+    return f"\x1b[{code}m{text}\x1b[0m" if is_tty and not is_plain else text
+
+
+def emit_error(stream: TextIO, message: str, remedy: str) -> None:
+    """Write a red error line and a yellow indented recovery line."""
+    stream.write(_paint(stream, "1;31", f"❌ {PROGRAM_NAME}: {message}") + "\n")
+    stream.write(_paint(stream, "1;33", f"  ⚠️ {remedy}") + "\n")
+    stream.flush()
+
+
+def repo_args(repo: str | None) -> list[str]:
+    return ["--repo", repo] if repo else []
+
+
+def run_helper(args: Sequence[str], env: Mapping[str, str]) -> subprocess.CompletedProcess[str]:
+    """Run the vendored review store helper as a subprocess."""
+    return subprocess.run(
+        [sys.executable, str(HELPER_PATH), *args],
+        capture_output=True,
+        text=True,
+        env=dict(env),
+        check=False,
+    )
+
+
+def resolve_review(repo: str | None, comparison: str, env: Mapping[str, str]) -> dict[str, str]:
+    """Return resolve-dir's JSON for the repository and comparison."""
+    completed = run_helper([*repo_args(repo), "--comparison", comparison, "resolve-dir"], env)
+    if completed.returncode != 0:
+        raise ArtifactError(
+            "review_store.py resolve-dir failed.",
+            "Run inside a Git repository or pass --repo <path>.",
+            completed.stderr.strip(),
+        )
+    return json.loads(completed.stdout)
+
+
+def state_root_for(paths: Mapping[str, str]) -> Path:
+    """Return the XDG state root above <root>/<repoKey>/<branchKey>/<scopeKey>."""
+    root = Path(paths["reviewDir"])
+    for _ in range(len(PurePosixPath(paths["repoKey"]).parts) + 2):
+        root = root.parent
+    return root
+
+
+def ensure_private_dirs(target: Path, state_root: Path) -> None:
+    """Create every missing directory from state_root down to target with mode 0700."""
+    state_root.parent.mkdir(parents=True, exist_ok=True)
+    chain = [target, *target.parents]
+    missing = [directory for directory in chain[: chain.index(state_root) + 1] if not directory.exists()]
+    for directory in reversed(missing):
+        try:
+            directory.mkdir(mode=0o700)
+        except FileExistsError:
+            continue
+        os.chmod(directory, 0o700)
+
+
+def fsync_directory(directory: Path) -> None:
+    """fsync a directory so a rename into it is durable, best effort."""
+    try:
+        descriptor = os.open(directory, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
+
+
+def atomic_write(target: Path, payload: bytes) -> None:
+    """Write payload through a fsynced 0600 sibling and os.replace; leave no temp file."""
+    temp_path = target.with_name(f".{target.name}.{os.getpid()}.{secrets.token_hex(6)}.tmp")
+    descriptor = os.open(temp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temp_path, 0o600)
+        os.replace(temp_path, target)
+    except BaseException:
+        temp_path.unlink(missing_ok=True)
+        raise
+    fsync_directory(target.parent)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def check_helper_report(completed: subprocess.CompletedProcess[str], message: str) -> None:
+    if completed.returncode != 0:
+        raise ArtifactError(message, "Fix the guide from the report above and save again.", (completed.stdout + completed.stderr).strip())
+
+
+def prepare_guide(source_text: str, paths: Mapping[str, str], repo: str | None, env: Mapping[str, str]) -> dict[str, Any]:
+    """Parse, check, stamp, validate, and coverage-check a guide before any write."""
+    try:
+        guide = json.loads(source_text)
+    except json.JSONDecodeError as exc:
+        raise ArtifactError(f"guide.json is not valid JSON: {exc}", "Fix the JSON and save again.") from exc
+    if not isinstance(guide, dict):
+        raise ArtifactError("guide.json must be a JSON object.", "Write an object with version, comparison, generatedAt, and groups.")
+    if guide.get("comparison") != paths["comparison"]:
+        raise ArtifactError(
+            f"guide.json comparison {guide.get('comparison')!r} does not match the resolved comparison {paths['comparison']!r}.",
+            f"Set \"comparison\" to \"{paths['comparison']}\" and save again.",
+        )
+    guide["generatedAt"] = utc_now()
+    with tempfile.TemporaryDirectory(prefix="save-artifact-") as staging_dir:
+        staged = Path(staging_dir) / "guide.json"
+        staged.write_text(json.dumps(guide, indent=2) + "\n", encoding="utf-8")
+        check_helper_report(run_helper(["validate", "guide", str(staged)], env), "guide.json failed schema validation.")
+        coverage_args = [*repo_args(repo), "--comparison", paths["comparison"], "guide", "check-coverage", str(staged)]
+        check_helper_report(run_helper(coverage_args, env), "guide.json does not partition the diff exactly.")
+    return guide
+
+
+def check_markdown(artifact: str, text: str) -> None:
+    """Raise ArtifactError when a markdown artifact breaks its structural rule."""
+    lines = text.rstrip("\n").split("\n") if text.strip() else []
+    if artifact == "summary.md":
+        if not 1 <= len(lines) <= 3 or not all(line.startswith("- ") and line[2:].strip() for line in lines):
+            raise ArtifactError(
+                "summary.md must be one to three lines, each starting with '- ', and nothing else.",
+                "Rewrite it as one to three one-sentence bullets and save again.",
+            )
+    elif artifact == "test-plan.md":
+        if not NUMBERED_STEP_RE.search(text):
+            raise ArtifactError(
+                "test-plan.md has no numbered step (a line starting like '1. ').",
+                "Write the plan as a numbered list of concrete manual steps and save again.",
+            )
+    elif artifact == "walkthrough.md":
+        first_line = next((line for line in lines if line.strip()), "")
+        if not first_line.startswith("# "):
+            raise ArtifactError("walkthrough.md must open with its '# ' title line.", "Start the walkthrough with its H1 title and save again.")
+
+
+def load_render_guide() -> ModuleType:
+    """Load the sibling render-guide.py by file name."""
+    spec = importlib.util.spec_from_file_location("render_guide", RENDER_GUIDE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def read_source(source: str, stdin: TextIO) -> str:
+    if source == "-":
+        return stdin.read()
+    try:
+        return Path(source).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ArtifactError(f"Cannot read {source}: {exc.strerror}", "Pass an existing file, or - to read stdin.") from exc
+
+
+def build_outputs(artifact: str, text: str, paths: Mapping[str, str], repo: str | None, env: Mapping[str, str]) -> list[tuple[Path, bytes]]:
+    """Return every (target, bytes) pair to write, after all validation."""
+    review_dir = Path(paths["reviewDir"])
+    if artifact == "guide.json":
+        guide = prepare_guide(text, paths, repo, env)
+        guide_md = load_render_guide().render_guide_markdown(guide, paths["branch"])
+        return [
+            (review_dir / "guide.json", (json.dumps(guide, indent=2) + "\n").encode("utf-8")),
+            (review_dir / "guide.md", guide_md.encode("utf-8")),
+        ]
+    check_markdown(artifact, text)
+    return [(review_dir / artifact, (text.rstrip("\n") + "\n").encode("utf-8"))]
+
+
+def save(args: argparse.Namespace, stdin: TextIO, env: Mapping[str, str]) -> list[Path]:
+    """Resolve, validate, then write; return the written paths or the assets directory."""
+    paths = resolve_review(args.repo, args.comparison, env)
+    state_root = state_root_for(paths)
+    if args.assets_dir:
+        assets_dir = Path(paths["reviewDir"]) / "walkthrough-assets"
+        ensure_private_dirs(assets_dir, state_root)
+        return [assets_dir]
+    outputs = build_outputs(args.artifact, read_source(args.source, stdin), paths, args.repo, env)
+    ensure_private_dirs(Path(paths["reviewDir"]), state_root)
+    for target, payload in outputs:
+        atomic_write(target, payload)
+    return [target for target, _ in outputs]
+
+
+def build_parser() -> _Parser:
+    """Build the command line parser, the single source of the help text."""
+    parser = _Parser(
+        prog=PROGRAM_NAME,
+        allow_abbrev=False,
+        description="Save one review file into the review directory, validated and atomic.",
+        epilog=EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--repo", metavar="<path>", help="repository to resolve (default: current directory)")
+    parser.add_argument("--comparison", required=True, metavar="<c>", help="., working, staged, or a base ref")
+    parser.add_argument("--assets-dir", action="store_true", help="create <reviewDir>/walkthrough-assets/ and print its path")
+    parser.add_argument("artifact", nargs="?", metavar="<artifact>", help="the review file to save")
+    parser.add_argument("source", nargs="?", metavar="<source-path | ->", help="file holding the content, or - for stdin")
+    return parser
+
+
+def usage_problem(args: argparse.Namespace) -> str | None:
+    """Return a usage error message, or None when the arguments fit one form."""
+    if args.assets_dir:
+        return "--assets-dir takes no <artifact> or <source-path>." if args.artifact or args.source else None
+    if args.artifact == "guide.md":
+        return "guide.md is rendered from guide.json and cannot be saved directly; save guide.json instead."
+    if args.artifact not in ARTIFACTS:
+        return f"<artifact> must be one of {', '.join(ARTIFACTS)}."
+    return "Missing <source-path | ->." if args.source is None else None
+
+
+def main(
+    argv: Sequence[str],
+    *,
+    stdin: TextIO | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
+    env: Mapping[str, str] | None = None,
+) -> int:
+    """Save one review file; return 0, 1, or 2."""
+    out = sys.stdout if stdout is None else stdout
+    err = sys.stderr if stderr is None else stderr
+    parser = build_parser()
+    if any(arg in ("-h", "--help") for arg in argv[1:]):
+        out.write(parser.format_help())
+        return 0
+    try:
+        args = parser.parse_args(list(argv[1:]))
+        problem = usage_problem(args)
+        if problem:
+            raise UsageError(problem)
+    except UsageError as exc:
+        emit_error(err, str(exc), f"Run python3 {PROGRAM_NAME} --help for usage.")
+        err.write(parser.format_usage())
+        return 2
+    err.write(f"⏳ Saving {'walkthrough-assets/' if args.assets_dir else args.artifact} for comparison {args.comparison}...\n")
+    try:
+        written = save(args, sys.stdin if stdin is None else stdin, dict(os.environ if env is None else env))
+    except ArtifactError as exc:
+        if exc.details:
+            err.write(exc.details + "\n")
+        emit_error(err, str(exc), exc.remedy)
+        return 1
+    except OSError as exc:
+        emit_error(err, f"Write failed: {exc}", "Check permissions on the review directory and retry.")
+        return 1
+    out.write(f"{written[0]}\n" if args.assets_dir else json.dumps({"written": [str(path) for path in written]}) + "\n")
+    err.write(_paint(err, "1;32", f"✅ Saved {len(written)} path(s).") + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
