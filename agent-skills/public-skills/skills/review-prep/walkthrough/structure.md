@@ -13,13 +13,13 @@ it shaped this way".
 
 The walkthrough is always `<reviewDir>/walkthrough.md`, in the review directory
 beside every other review file (see
-[the review directory and its artifacts](../contracts/artifacts.md)), first
-written through
+[the review directory and its artifacts](../contracts/artifacts.md)). After
+the review passes finish in scratch, publish it through
 `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`,
 with its co-located PDF rendered automatically to `<reviewDir>/pdfs/<pdfName>`
 via `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>`
-(`--compact`). Never place PDFs anywhere else, never publish the walkthrough to
-a hosting service, and never substitute a hosted page for the file.
+(`--compact`). Keep preview PDFs in scratch. Keep the published walkthrough
+and its companion PDF as local files.
 
 Contents:
 
