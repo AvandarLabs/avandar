@@ -1,20 +1,20 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { program } from "commander";
 import { match } from "ts-pattern";
 import { CliTheme } from "../../../apps/ava-cli/src/utils/CliTheme/CliTheme";
 import { DisposableEmailDomains } from "./DisposableEmailDomains/DisposableEmailDomains";
-import { PlannedWrites } from "./PlannedWrites";
-import { RefreshFailure } from "./RefreshFailure";
-import { UpstreamDownload } from "./UpstreamDownload";
+import { PlannedWrites } from "./PlannedWrites/PlannedWrites";
+import { RefreshFailure } from "./RefreshFailure/RefreshFailure";
+import { UpstreamDownload } from "./UpstreamDownload/UpstreamDownload";
 import type {
   ListKey,
   RefreshBlock,
   RefreshPlan,
 } from "./DisposableEmailDomains/DisposableEmailDomains.types";
-import type { PlannedWrite } from "./PlannedWrites";
-import type { RefreshFailureMessage } from "./RefreshFailure";
+import type { PlannedWrite } from "./PlannedWrites/PlannedWrites";
+import type { RefreshFailureMessage } from "./RefreshFailure/RefreshFailure";
 
 /** The name in failure lines. It matches the pnpm script name. */
 const COMMAND_NAME = "db:refresh-disposable-domains";
@@ -30,6 +30,9 @@ const MIGRATIONS_DIRECTORY = join(
   "migrations",
 );
 const MIGRATIONS_DIRECTORY_LABEL = "supabase/migrations";
+
+/** What every sync migration's file name ends with, after its timestamp. */
+const SYNC_MIGRATION_SUFFIX = "_sync_disposable_email_domains.sql";
 
 /** The file name of each list, for both file paths and messages. */
 const LIST_FILE_NAME_FROM_KEY: Readonly<Record<ListKey, string>> = {
@@ -52,24 +55,46 @@ const EFFECTIVE_FILE = join(
 const HELP_EXAMPLES = `
 Examples:
   $ pnpm db:refresh-disposable-domains
-      Download the latest upstream list, then write a migration if the list changed.
+      Download the latest upstream list, then write a migration if the
+      list changed.
 
   $ pnpm db:refresh-disposable-domains --no-download
-      Rebuild effective.txt and any migration from the committed upstream list,
-      after editing extra-blocked.txt or exempt.txt.
+      Rebuild effective.txt and any migration from the committed upstream
+      list, after editing extra-blocked.txt or exempt.txt.
 
 A refresh stops, and writes nothing, when the upstream list is implausibly short
 or the change would remove a large share of the current list.
 Exit status is 0 when the refresh completes, and 1 when it stops or fails.
 `;
 
+type FindEarlyBlockOptions = Readonly<{
+  shouldDownload: boolean;
+  extraBlockedContents: string | undefined;
+  exemptContents: string | undefined;
+  previousEffectiveContents: string | undefined;
+  localUpstreamContents: string | undefined;
+  syncMigrationExists: boolean;
+}>;
+
+type MakePlannedWritesOptions = Readonly<{
+  plan: RefreshPlan;
+  downloadedUpstreamContents: string | undefined;
+  migrationFileName: string;
+}>;
+
 /** Turns a refresh block into the problem and fix a user needs to see. */
-function _describeBlock(block: RefreshBlock): RefreshFailureMessage {
+function _describeBlock(block: Readonly<RefreshBlock>): RefreshFailureMessage {
   return match(block)
     .with({ reason: "missingList", list: "upstream" }, () => {
       return {
         problem: `${LIST_FILE_NAME_FROM_KEY.upstream} is missing.`,
         fix: `Run pnpm ${COMMAND_NAME} without --no-download to fetch it.`,
+      };
+    })
+    .with({ reason: "missingList", list: "previousEffective" }, () => {
+      return {
+        problem: `${LIST_FILE_NAME_FROM_KEY.previousEffective} is missing, but a sync migration already exists in ${MIGRATIONS_DIRECTORY_LABEL}.`,
+        fix: `Nothing was written. Restore ${LIST_DIRECTORY_LABEL}/${LIST_FILE_NAME_FROM_KEY.previousEffective} from git (git restore -- ${LIST_DIRECTORY_LABEL}/${LIST_FILE_NAME_FROM_KEY.previousEffective}), then run the command again.`,
       };
     })
     .with({ reason: "missingList" }, ({ list }) => {
@@ -81,7 +106,7 @@ function _describeBlock(block: RefreshBlock): RefreshFailureMessage {
     })
     .with({ reason: "invalidListLine" }, ({ list, line }) => {
       return {
-        problem: `${LIST_FILE_NAME_FROM_KEY[list]} has a line that is not a plain domain: ${line}`,
+        problem: `${LIST_FILE_NAME_FROM_KEY[list]} has a line that is not a plain domain: ${RefreshFailure.makeEchoTextFromLine(line)}`,
         fix: "Nothing was written. Fix or remove that line, then run the command again.",
       };
     })
@@ -107,6 +132,13 @@ function _readFileIfPresent(filePath: string): string | undefined {
   return readFileSync(filePath, "utf8");
 }
 
+/** Whether a sync migration exists, which makes effective.txt required. */
+function _hasSyncMigration(): boolean {
+  return readdirSync(MIGRATIONS_DIRECTORY).some((fileName) => {
+    return fileName.endsWith(SYNC_MIGRATION_SUFFIX);
+  });
+}
+
 function _buildMigrationTimestamp(now: Date): string {
   return now.toISOString().replaceAll(/[-:T]/g, "").slice(0, 14);
 }
@@ -116,13 +148,7 @@ function _buildMigrationTimestamp(now: Date): string {
  * A downloaded upstream list is checked later, once it has been fetched.
  */
 function _findEarlyBlock(
-  options: Readonly<{
-    shouldDownload: boolean;
-    extraBlockedContents: string | undefined;
-    exemptContents: string | undefined;
-    previousEffectiveContents: string | undefined;
-    localUpstreamContents: string | undefined;
-  }>,
+  options: FindEarlyBlockOptions,
 ): RefreshBlock | undefined {
   return [
     DisposableEmailDomains.getListBlockFromContents({
@@ -136,6 +162,7 @@ function _findEarlyBlock(
     DisposableEmailDomains.getListBlockFromContents({
       list: "previousEffective",
       contents: options.previousEffectiveContents,
+      syncMigrationExists: options.syncMigrationExists,
     }),
     options.shouldDownload
       ? undefined
@@ -149,25 +176,19 @@ function _findEarlyBlock(
 }
 
 /**
- * The files to write, in the order the refresh needs them: the upstream list,
- * then the migration, then effective.txt. Each file is only planned when it
- * changes, so an unchanged list writes nothing.
+ * The candidate writes in the order the refresh needs them: the upstream list,
+ * then the migration, then effective.txt. PlannedWrites skips any that would
+ * not change a file. The migration names effective.txt as the write that must
+ * follow it, so a failure there tells the user what to delete.
  */
-function _makePlannedWrites(
-  options: Readonly<{
-    plan: RefreshPlan;
-    upstreamContentsToWrite: string | undefined;
-    previousEffectiveContents: string | undefined;
-    migrationFileName: string;
-  }>,
-): PlannedWrite[] {
+function _makePlannedWrites(options: MakePlannedWritesOptions): PlannedWrite[] {
   const upstreamWrites =
-    options.upstreamContentsToWrite === undefined
+    options.downloadedUpstreamContents === undefined
       ? []
       : [
           {
             targetPath: UPSTREAM_FILE,
-            fileContents: options.upstreamContentsToWrite,
+            fileContents: options.downloadedUpstreamContents,
           },
         ];
   const { migrationSql } = options.plan;
@@ -178,17 +199,15 @@ function _makePlannedWrites(
           {
             targetPath: join(MIGRATIONS_DIRECTORY, options.migrationFileName),
             fileContents: migrationSql,
+            fixIfLaterWriteFails: `Delete ${MIGRATIONS_DIRECTORY_LABEL}/${options.migrationFileName} before running the command again, because ${LIST_FILE_NAME_FROM_KEY.previousEffective} was not updated.`,
           },
         ];
-  const effectiveWrites =
-    options.previousEffectiveContents === options.plan.effectiveFileContents
-      ? []
-      : [
-          {
-            targetPath: EFFECTIVE_FILE,
-            fileContents: options.plan.effectiveFileContents,
-          },
-        ];
+  const effectiveWrites = [
+    {
+      targetPath: EFFECTIVE_FILE,
+      fileContents: options.plan.effectiveFileContents,
+    },
+  ];
   return [...upstreamWrites, ...migrationWrites, ...effectiveWrites];
 }
 
@@ -219,18 +238,22 @@ function _reportAppliedPlan(
 function _applyRefreshPlan(
   options: Readonly<{
     plan: RefreshPlan;
-    upstreamContentsToWrite: string | undefined;
-    previousEffectiveContents: string | undefined;
+    downloadedUpstreamContents: string | undefined;
   }>,
 ): void {
-  const migrationFileName = `${_buildMigrationTimestamp(new Date())}_sync_disposable_email_domains.sql`;
-  const writes = _makePlannedWrites({ ...options, migrationFileName });
-  if (writes.length > 0) {
+  const migrationFileName = `${_buildMigrationTimestamp(new Date())}${SYNC_MIGRATION_SUFFIX}`;
+  const changedWrites = PlannedWrites.keepChangedWrites({
+    writes: _makePlannedWrites({
+      plan: options.plan,
+      downloadedUpstreamContents: options.downloadedUpstreamContents,
+      migrationFileName,
+    }),
+  });
+  if (changedWrites.length > 0) {
     CliTheme.progress("Writing the list files.");
   }
   const updatedFileNames = PlannedWrites.applyInOrder({
-    writes,
-    stagingDirectory: LIST_DIRECTORY,
+    writes: changedWrites,
   });
   _reportAppliedPlan({
     plan: options.plan,
@@ -251,12 +274,14 @@ async function _refreshDomainList(
   const exemptContents = _readFileIfPresent(EXEMPT_FILE);
   const previousEffectiveContents = _readFileIfPresent(EFFECTIVE_FILE);
   const localUpstreamContents = _readFileIfPresent(UPSTREAM_FILE);
+  const syncMigrationExists = _hasSyncMigration();
   const earlyBlock = _findEarlyBlock({
     shouldDownload: options.shouldDownload,
     extraBlockedContents,
     exemptContents,
     previousEffectiveContents,
     localUpstreamContents,
+    syncMigrationExists,
   });
   if (earlyBlock !== undefined) {
     throw RefreshFailure.fromMessage(_describeBlock(earlyBlock));
@@ -270,19 +295,12 @@ async function _refreshDomainList(
     extraBlockedContents,
     exemptContents,
     previousEffectiveContents,
+    syncMigrationExists,
   });
   if (outcome.status === "blocked") {
     throw RefreshFailure.fromMessage(_describeBlock(outcome.block));
   }
-  // A download whose content matches the file on disk writes nothing.
-  _applyRefreshPlan({
-    plan: outcome.plan,
-    upstreamContentsToWrite:
-      downloadedUpstreamContents === localUpstreamContents
-        ? undefined
-        : downloadedUpstreamContents,
-    previousEffectiveContents,
-  });
+  _applyRefreshPlan({ plan: outcome.plan, downloadedUpstreamContents });
 }
 
 /** Runs the refresh. A stop prints its problem and fix, then exits with 1. */

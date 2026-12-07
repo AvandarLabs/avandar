@@ -16,14 +16,16 @@ export type ListKey =
 
 /**
  * The text of each list a refresh reads. `undefined` means the file does not
- * exist. Only the previous effective list may be absent, because it does not
- * exist before the first refresh.
+ * exist. The previous effective list may be absent only before the first sync
+ * migration exists. After that its absence would hide which domains to remove,
+ * so `syncMigrationExists` makes it a stop.
  */
 export type RefreshListContents = {
   upstreamContents: string | undefined;
   extraBlockedContents: string | undefined;
   exemptContents: string | undefined;
   previousEffectiveContents: string | undefined;
+  syncMigrationExists: boolean;
 };
 
 /**

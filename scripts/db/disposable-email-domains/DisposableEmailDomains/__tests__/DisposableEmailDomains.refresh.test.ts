@@ -3,7 +3,7 @@ import { DisposableEmailDomains } from "../DisposableEmailDomains";
 import {
   expectReadyPlan,
   makeDomains,
-  toListText,
+  makeListTextFromDomains,
 } from "./DisposableEmailDomains.fixtures";
 
 describe("DisposableEmailDomains.getRefreshBlockFromLists", () => {
@@ -83,6 +83,7 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
       extraBlockedContents: "",
       exemptContents: "",
       previousEffectiveContents: undefined,
+      syncMigrationExists: false,
     });
 
     expect(outcome).toEqual({
@@ -93,10 +94,13 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
 
   it("blocks the refresh when a list line is not a plain domain", () => {
     const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
-      upstreamContents: toListText(makeDomains({ prefix: "u", count: 1000 })),
+      upstreamContents: makeListTextFromDomains(
+        makeDomains({ prefix: "u", count: 1000 }),
+      ),
       extraBlockedContents: "bad line\n",
       exemptContents: "",
       previousEffectiveContents: undefined,
+      syncMigrationExists: false,
     });
 
     expect(outcome).toEqual({
@@ -111,10 +115,13 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
 
   it("blocks the refresh when the upstream list has fewer than 1000 domains", () => {
     const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
-      upstreamContents: toListText(makeDomains({ prefix: "u", count: 999 })),
+      upstreamContents: makeListTextFromDomains(
+        makeDomains({ prefix: "u", count: 999 }),
+      ),
       extraBlockedContents: "",
       exemptContents: "",
       previousEffectiveContents: undefined,
+      syncMigrationExists: false,
     });
 
     expect(outcome).toEqual({
@@ -130,13 +137,14 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
   it("blocks the refresh when the delta removes more than 20 percent of the previous list", () => {
     const upstreamDomains = makeDomains({ prefix: "u", count: 1000 });
     const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
-      upstreamContents: toListText(upstreamDomains),
+      upstreamContents: makeListTextFromDomains(upstreamDomains),
       extraBlockedContents: "",
       exemptContents: "",
-      previousEffectiveContents: toListText([
+      previousEffectiveContents: makeListTextFromDomains([
         ...upstreamDomains,
         ...makeDomains({ prefix: "old", count: 300 }),
       ]),
+      syncMigrationExists: true,
     });
 
     expect(outcome).toEqual({
@@ -150,13 +158,31 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
     });
   });
 
-  it("plans the delta between the previous effective list and the new one", () => {
+  it("blocks the refresh when effective.txt is missing and a sync migration exists", () => {
+    const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
+      upstreamContents: makeListTextFromDomains(
+        makeDomains({ prefix: "u", count: 1000 }),
+      ),
+      extraBlockedContents: "",
+      exemptContents: "",
+      previousEffectiveContents: undefined,
+      syncMigrationExists: true,
+    });
+
+    expect(outcome).toEqual({
+      status: "blocked",
+      block: { reason: "missingList", list: "previousEffective" },
+    });
+  });
+
+  it("reports a newly blocked domain as added and a newly exempt domain as removed", () => {
     const upstreamDomains = makeDomains({ prefix: "u", count: 1000 });
     const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
-      upstreamContents: toListText(upstreamDomains),
+      upstreamContents: makeListTextFromDomains(upstreamDomains),
       extraBlockedContents: "x.example\n",
       exemptContents: "u0.example\n",
-      previousEffectiveContents: toListText(upstreamDomains),
+      previousEffectiveContents: makeListTextFromDomains(upstreamDomains),
+      syncMigrationExists: true,
     });
 
     const plan = expectReadyPlan(outcome);
@@ -166,12 +192,15 @@ describe("DisposableEmailDomains.makeRefreshOutcomeFromListContents", () => {
     });
   });
 
-  it("treats a missing previous effective list as empty", () => {
+  it("treats a missing previous effective list as empty before the first migration", () => {
     const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
-      upstreamContents: toListText(makeDomains({ prefix: "u", count: 1000 })),
+      upstreamContents: makeListTextFromDomains(
+        makeDomains({ prefix: "u", count: 1000 }),
+      ),
       extraBlockedContents: "",
       exemptContents: "",
       previousEffectiveContents: undefined,
+      syncMigrationExists: false,
     });
 
     const plan = expectReadyPlan(outcome);

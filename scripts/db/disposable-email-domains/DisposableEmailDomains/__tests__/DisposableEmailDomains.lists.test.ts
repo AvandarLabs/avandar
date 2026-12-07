@@ -132,13 +132,26 @@ describe("DisposableEmailDomains.getListBlockFromContents", () => {
     expect(listBlock).toEqual({ reason: "missingList", list: "extraBlocked" });
   });
 
-  it("does not block a missing previous effective list", () => {
+  it("does not block a missing previous effective list before a migration exists", () => {
     const listBlock = DisposableEmailDomains.getListBlockFromContents({
       list: "previousEffective",
       contents: undefined,
     });
 
     expect(listBlock).toBeUndefined();
+  });
+
+  it("blocks a missing previous effective list once a sync migration exists", () => {
+    const listBlock = DisposableEmailDomains.getListBlockFromContents({
+      list: "previousEffective",
+      contents: undefined,
+      syncMigrationExists: true,
+    });
+
+    expect(listBlock).toEqual({
+      reason: "missingList",
+      list: "previousEffective",
+    });
   });
 
   it("blocks a list with a line that is not a plain domain", () => {

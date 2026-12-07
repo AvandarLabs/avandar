@@ -13,7 +13,7 @@ export function makeDomains(
 }
 
 /** Writes domains as the text of a list file, one per line. */
-export function toListText(domains: readonly string[]): string {
+export function makeListTextFromDomains(domains: readonly string[]): string {
   return `${domains.join("\n")}\n`;
 }
 
@@ -21,7 +21,9 @@ export function toListText(domains: readonly string[]): string {
  * The plan from an outcome that must be ready. Fails the test, and names the
  * block, when the refresh was stopped instead.
  */
-export function expectReadyPlan(outcome: RefreshOutcome): RefreshPlan {
+export function expectReadyPlan(
+  outcome: Readonly<RefreshOutcome>,
+): RefreshPlan {
   if (outcome.status === "blocked") {
     throw new Error(
       `Expected a ready plan, but the refresh was blocked: ${outcome.block.reason}`,

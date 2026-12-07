@@ -1,3 +1,4 @@
+import { RefreshFailure } from "../RefreshFailure/RefreshFailure";
 import type {
   DomainDelta,
   ListKey,
@@ -76,19 +77,27 @@ function _findInvalidDomainLine(fileContents: string): string | undefined {
 function _parseDomainList(fileContents: string): string[] {
   const invalidLine = _findInvalidDomainLine(fileContents);
   if (invalidLine !== undefined) {
-    throw new Error(`Not a plain domain, refusing to continue: ${invalidLine}`);
+    throw new Error(
+      `Not a plain domain, refusing to continue: ${RefreshFailure.makeEchoTextFromLine(invalidLine)}`,
+    );
   }
   return _sortedUnique(_readDomainLines(fileContents));
 }
 
 function _getListBlockFromContents(
-  options: Readonly<{ list: ListKey; contents: string | undefined }>,
+  options: Readonly<{
+    list: ListKey;
+    contents: string | undefined;
+    syncMigrationExists?: boolean;
+  }>,
 ): RefreshBlock | undefined {
   if (options.contents === undefined) {
-    if (options.list === "previousEffective") {
-      return undefined;
-    }
-    return { reason: "missingList", list: options.list };
+    const mayBeMissing =
+      options.list === "previousEffective" &&
+      options.syncMigrationExists !== true;
+    return mayBeMissing
+      ? undefined
+      : { reason: "missingList", list: options.list };
   }
   const invalidLine = _findInvalidDomainLine(options.contents);
   if (invalidLine === undefined) {
@@ -98,7 +107,11 @@ function _getListBlockFromContents(
 }
 
 function _readListDomains(
-  options: Readonly<{ list: ListKey; contents: string | undefined }>,
+  options: Readonly<{
+    list: ListKey;
+    contents: string | undefined;
+    syncMigrationExists?: boolean;
+  }>,
 ): string[] | RefreshBlock {
   const listBlock = _getListBlockFromContents(options);
   if (listBlock !== undefined) {
@@ -137,6 +150,7 @@ function _readAllListDomains(
   const previousDomains = _readListDomains({
     list: "previousEffective",
     contents: options.previousEffectiveContents,
+    syncMigrationExists: options.syncMigrationExists,
   });
   if (!Array.isArray(previousDomains)) {
     return previousDomains;
@@ -222,7 +236,7 @@ function _buildDeleteStatements(removedDomains: readonly string[]): string[] {
 }
 
 function _makeSyncMigrationSqlFromDomainDelta(
-  domainDelta: DomainDelta,
+  domainDelta: Readonly<DomainDelta>,
 ): string | undefined {
   const invalidDomain = [
     ...domainDelta.addedDomains,
@@ -249,7 +263,7 @@ function _getRefreshBlockFromLists(
   options: Readonly<{
     upstreamDomains: readonly string[];
     previousDomains: readonly string[];
-    domainDelta: DomainDelta;
+    domainDelta: Readonly<DomainDelta>;
   }>,
 ): RefreshBlock | undefined {
   if (options.upstreamDomains.length < MINIMUM_UPSTREAM_DOMAIN_COUNT) {
@@ -274,7 +288,9 @@ function _getRefreshBlockFromLists(
   return undefined;
 }
 
-function _makePlanFromListDomains(lists: ListDomains): RefreshOutcome {
+function _makePlanFromListDomains(
+  lists: Readonly<ListDomains>,
+): RefreshOutcome {
   const effectiveDomains = _makeEffectiveDomainsFromOverrides({
     upstreamDomains: lists.upstreamDomains,
     extraBlockedDomains: lists.extraBlockedDomains,
@@ -315,10 +331,14 @@ function _makeRefreshOutcomeFromListContents(
 /**
  * The disposable email domain list: reading list text, combining the upstream
  * list with this repository's overrides, deciding whether a refresh is safe,
- * and rendering the migration that moves the database to the new list. Its
- * only callers are `_refreshDomainList` in the refresh command and the
- * committed list files test. Nothing here touches the network, the filesystem,
- * or a database.
+ * and rendering the migration that moves the database to the new list.
+ * Nothing here touches the network, the filesystem, or a database. Its callers
+ * are `_findEarlyBlock` and `_refreshDomainList` in the refresh command,
+ * `_parseDownloadedDomains` in the upstream download, and the test files
+ * `DisposableEmailDomains.lists.test.ts`,
+ * `DisposableEmailDomains.migration.test.ts`,
+ * `DisposableEmailDomains.refresh.test.ts`, and
+ * `DisposableEmailDomains.committedFiles.test.ts`.
  */
 export const DisposableEmailDomains = {
   /**
@@ -341,7 +361,10 @@ export const DisposableEmailDomains = {
    */
   makeSyncMigrationSqlFromDomainDelta: _makeSyncMigrationSqlFromDomainDelta,
 
-  /** The reason one list cannot be used, or undefined when it can. */
+  /**
+   * The reason one list cannot be used, or undefined when it can. The previous
+   * effective list may be missing only while no sync migration exists.
+   */
   getListBlockFromContents: _getListBlockFromContents,
 
   /**
