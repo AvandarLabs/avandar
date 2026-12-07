@@ -171,6 +171,22 @@ async function _provePath({
     : _proveSeed({ path, cwd, localPath, invocation });
 }
 
+function _hasUsableOutput(
+  result: Readonly<EngineResult>,
+  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>,
+): boolean {
+  return (
+    !result.error &&
+    !result.stderr.trim() &&
+    (result.status === 0 || result.status === 1) &&
+    diagnostics !== undefined &&
+    (result.status === 1) ===
+      diagnostics.some((diagnostic) => {
+        return diagnostic.severity === "error";
+      })
+  );
+}
+
 function _createProofFromEngine({
   result,
   directory,
@@ -187,18 +203,14 @@ function _createProofFromEngine({
   suppressedRuleNames: string[];
 }>): Proof {
   const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
-  const operational =
-    !result.error &&
-    !result.stderr.trim() &&
-    (result.status === 0 || result.status === 1) &&
-    diagnostics !== undefined &&
-    (result.status === 1) ===
-      diagnostics.some((diagnostic) => {
-        return diagnostic.severity === "error";
-      });
+  const operational = _hasUsableOutput(result, diagnostics);
   return {
     ...witnesses,
     suppressedRuleNames,
+    hasProvenCommentWidthContext:
+      context.isSupported &&
+      context.hasKnownCommentWidthEngine &&
+      !context.hasUnsupportedCommentWidth,
     hasProvenPluginContext:
       context.isSupported && context.hasOfficialRegistration,
     diagnostics: diagnostics ?? [],
@@ -235,8 +247,11 @@ async function _runSeededMirror({
     segments: localPath.split(sep),
   });
   const source = readFileSync(path, "utf8");
-  const { seed, ...witnesses } = createNativeSeedFromSource({ path, source });
-  writeFileSync(join(directory, localPath), `${source}${seed}`);
+  const { seededSource, ...witnesses } = createNativeSeedFromSource({
+    path,
+    source,
+  });
+  writeFileSync(join(directory, localPath), seededSource);
   const result = await _runSeed({ directory, localPath, invocation });
   return _createProofFromEngine({
     result,

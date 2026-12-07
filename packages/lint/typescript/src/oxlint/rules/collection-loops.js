@@ -152,6 +152,7 @@ export const collectionLoops = {
       }),
     },
   },
+  /** Registers visitors for loops that traverse collections. */
   createOnce: (context) => {
     const exemptLoops = new Set();
     const reportUnlessExempt = (node) => {

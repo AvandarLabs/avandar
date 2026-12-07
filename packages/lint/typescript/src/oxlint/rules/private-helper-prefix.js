@@ -120,6 +120,7 @@ export const privateHelperPrefix = {
         "avlint-ts-008: Prefix a private top-level helper with an underscore.",
     },
   },
+  /** Checks names of eligible module-private helpers. */
   createOnce: (context) => {
     return {
       Program: (program) => {

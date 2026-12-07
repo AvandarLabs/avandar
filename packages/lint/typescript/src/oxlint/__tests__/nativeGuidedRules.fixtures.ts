@@ -15,7 +15,7 @@ export type GuidedFixture = Readonly<{
 
 /** A module whose only export is a default export. */
 export const DEFAULT_EXPORT_SOURCE =
-  "const value = 1;\n\nexport default value;\n";
+  "/** Value used as a default-export fixture. */\nconst value = 1;\n\nexport default value;\n";
 
 /**
  * Builds fixtures for the files the root configuration lets keep a default
@@ -373,6 +373,7 @@ export function createClassDeclarationFixtures(): GuidedFixture[] {
         "",
         "/** Renders its children. */",
         "export class Boundary extends Component<Props> {",
+        "  /** Returns the content provided by the parent. */",
         "  render(): React.ReactNode {",
         "    return this.props.children;",
         "  }",

@@ -130,6 +130,7 @@ export const componentPropsName = {
       rename: "avlint-ts-010: Name the component's private props alias Props.",
     },
   },
+  /** Checks the props type used by a component declaration. */
   createOnce: (context) => {
     let component;
     let hasOtherJsxOwner;

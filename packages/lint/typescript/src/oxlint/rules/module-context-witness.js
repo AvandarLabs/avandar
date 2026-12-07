@@ -16,6 +16,7 @@ export const moduleContextWitness = {
     schema: [],
     messages: { witness: "Module context: original module marker found." },
   },
+  /** Verifies original module syntax for the coverage probe. */
   createOnce: (context) => {
     return {
       VariableDeclaration: (node) => {
