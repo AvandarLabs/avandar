@@ -157,6 +157,9 @@ sign_in_sign_ups = 30
 token_verifications = 30
 
 
+# Captcha stays off in this committed config, so local development, seeding,
+# and end-to-end tests never depend on Cloudflare. To verify captcha locally,
+# follow "Verifying captcha locally" in docs/signup-protection.md.
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # [auth.captcha]
 # enabled = true
@@ -215,6 +218,14 @@ max_frequency = "5s"
 # timebox = "24h"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
+
+# Rejects a sign-up whose email domain is on the disposable list. The function
+# is defined in supabase/schemas/02.auth_hook__before_user_created.sql. A
+# hosted project needs the same hook enabled in its dashboard: see
+# docs/signup-protection.md.
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/auth_hook__before_user_created"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
 # [auth.hook.custom_access_token]
