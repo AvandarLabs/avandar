@@ -19,7 +19,11 @@ type Props = {
   container?: TextFitContainer;
 };
 
-/** Measures exact group and path labels and retains Classic literal paint. */
+/**
+ * Measures literal labels for `DrillBreadcrumbLevel`,
+ * `DrillParentCompartment`, and `DrillSubgroupCompartment`, with native
+ * Classic paint.
+ */
 export function DrillLiteralLabel({
   value,
   container,

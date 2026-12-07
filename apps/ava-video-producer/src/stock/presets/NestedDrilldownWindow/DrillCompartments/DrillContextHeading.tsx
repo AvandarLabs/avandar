@@ -7,6 +7,10 @@ import {
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  COMPARTMENT_HALF_STROKE,
+  PARENT_COMPARTMENT_TOP,
+} from "../DrillCompartmentGeometry.constants";
 import { DrillTiming } from "../DrillTiming";
 import type { useDrillCompartmentsPresentation } from "./useDrillCompartmentsPresentation";
 import type { ReactNode } from "react";
@@ -42,7 +46,10 @@ export function DrillContextHeading({
       ...label,
       slotId: "contextHeading",
       envelopeTexts: [input.dimensions[0], input.labels.context],
-      availableBounds: { ...STOCK_TEXT_CANVAS, height: 173.5 },
+      availableBounds: {
+        ...STOCK_TEXT_CANVAS,
+        height: PARENT_COMPARTMENT_TOP - COMPARTMENT_HALF_STROKE,
+      },
     },
   });
   if (!fitted) {

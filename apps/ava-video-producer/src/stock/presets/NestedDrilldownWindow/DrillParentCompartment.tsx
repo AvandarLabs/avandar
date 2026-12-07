@@ -1,6 +1,11 @@
 import { Motion } from "../../../motion";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  COMPARTMENT_HALF_STROKE,
+  PARENT_COMPARTMENT_SETTLED_HEIGHT,
+  PARENT_COMPARTMENT_TOP,
+} from "./DrillCompartmentGeometry.constants";
 import { DrillLiteralLabel } from "./DrillLiteralLabel";
 import type { ReactNode } from "react";
 
@@ -27,11 +32,11 @@ function useDrillParentCompartmentPresentation({
   // The group label stays in the settled strip as the backdrop shrinks.
   const container = {
     left: 44 + index * 292,
-    top: 174,
+    top: PARENT_COMPARTMENT_TOP,
     width: 284,
-    height: 62,
+    height: PARENT_COMPARTMENT_SETTLED_HEIGHT,
     radius: scales.corner(GROUP_CORNER),
-    stroke: 0.5,
+    stroke: COMPARTMENT_HALF_STROKE,
   };
   const opacity = isSelected
     ? 1
