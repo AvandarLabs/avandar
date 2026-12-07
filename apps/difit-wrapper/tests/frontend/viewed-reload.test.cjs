@@ -46,3 +46,39 @@ test("a second tab's viewed update waits for drafts and outstanding saves", () =
   timers.shift()();
   assert.strictEqual(reloads, 1);
 });
+
+test("a delayed viewed poll cannot replace a newer applied revision", async () => {
+  const key = "dif-viewed-applied";
+  const stored = new Map([
+    [
+      key,
+      JSON.stringify({
+        session: "review",
+        revision: 3,
+        query: "ignoreWhitespace=true",
+      }),
+    ],
+  ]);
+  const window = {
+    localStorage: {
+      getItem: (name) => stored.get(name),
+      setItem: (name, value) => stored.set(name, value),
+    },
+    fetch: async (url) =>
+      Response.json(
+        url.startsWith("/api/diff")
+          ? { repositoryId: "repo", files: [] }
+          : { sessionId: "review", revision: 2, status: "ok", files: {} },
+      ),
+    setInterval() {},
+  };
+  vm.runInNewContext(
+    fs.readFileSync(
+      path.join(__dirname, "../../src/web/frontend/inject/viewed.js"),
+      "utf8",
+    ),
+    { window },
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.strictEqual(JSON.parse(stored.get(key)).revision, 3);
+});

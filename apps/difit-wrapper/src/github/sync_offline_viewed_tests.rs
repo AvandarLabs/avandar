@@ -78,27 +78,7 @@ fn assert_unview_stays_local(observe_before_relink: bool) {
 #[test]
 fn review_an_unview_written_during_pr_discovery_stays_local() {
     let on_resolve_path = Arc::new(Mutex::new(None::<PathBuf>));
-    let hook_path = Arc::clone(&on_resolve_path);
-    let github = FakeGithub {
-        on_resolve: Some(Arc::new(move || {
-            let path = hook_path.lock().unwrap().take();
-            if let Some(path) = path {
-                update_doc::<ViewedDoc, ()>(&path, &LockOptions::default(), |doc| {
-                    doc.files.insert(
-                        "a.rs".into(),
-                        ViewedEntry {
-                            state: ViewedStatus::Unviewed,
-                            content_hash: None,
-                            source: ViewedSource::Local,
-                            updated_at: "2026-12-07T00:03:00Z".into(),
-                        },
-                    );
-                })
-                .unwrap();
-            }
-        })),
-        ..FakeGithub::default()
-    };
+    let github = github_unviewing_during_lookup(Arc::clone(&on_resolve_path));
     github.remote.lock().unwrap().head_sha = "head".to_owned();
     github.remote.lock().unwrap().files = vec![("a.rs".to_owned(), ViewedState::Viewed)];
     let mut harness = rig(github, "develop");
@@ -121,6 +101,29 @@ fn review_an_unview_written_during_pr_discovery_stays_local() {
             .calls()
             .contains(&"viewed a.rs false".to_owned())
     );
+}
+
+fn github_unviewing_during_lookup(hook_path: Arc<Mutex<Option<PathBuf>>>) -> FakeGithub {
+    FakeGithub {
+        on_resolve: Some(Arc::new(move || {
+            let path = hook_path.lock().unwrap().take();
+            if let Some(path) = path {
+                update_doc::<ViewedDoc, ()>(&path, &LockOptions::default(), |doc| {
+                    doc.files.insert(
+                        "a.rs".into(),
+                        ViewedEntry {
+                            state: ViewedStatus::Unviewed,
+                            content_hash: None,
+                            source: ViewedSource::Local,
+                            updated_at: "2026-12-07T00:03:00Z".into(),
+                        },
+                    );
+                })
+                .unwrap();
+            }
+        })),
+        ..FakeGithub::default()
+    }
 }
 
 #[test]

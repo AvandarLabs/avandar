@@ -371,18 +371,18 @@ using the same path as **Show new changes**.
 
 `GET /__wrap/viewed.json` returns `sessionId`, `revision`, `status`,
 `message`, and `files`. The injected script projects this state into
-difit's viewed index. The shell sends user toggles to `POST /__wrap/viewed`
+difit's viewed index. A delayed poll from the same session cannot roll the
+index back to an earlier applied revision. The shell sends user toggles to `POST /__wrap/viewed`
 with `{path, viewed}`. A successful request returns the updated document.
 Status 400 indicates an invalid path or payload, 409 an unreadable protocol
 version or invalid document, and 503 disabled storage or a temporary failure
 such as a lock timeout.
 
-Inside difit, the injected script is three concatenated parts, each its own
-IIFE (`assets::INJECT_JS`): `inject.js` (the core), `inject/destinations.js`
-(the TUI / PR toggle on comment boxes and the PR comment restyling), and
-`inject/viewed.js` (applying canonical viewed state to difit's storage). Their
-styles are injected as a `<style>` element because difit's document has no
-shell stylesheet. See [integrations.md](integrations.md#github-pr-sync) for the
+The proxy assembles the injected script in `assets::INJECT_JS`. It includes
+frame navigation, comment-save ordering, destination controls and PR badges,
+canonical viewed-state projection, and review-thread badges. The injected
+controls supply their own styles because difit's document has no shell
+stylesheet. See [integrations.md](integrations.md#github-pr-sync) for the
 contracts.
 
 ### Live guide and comment badges

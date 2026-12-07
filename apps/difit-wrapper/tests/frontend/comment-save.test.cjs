@@ -234,3 +234,27 @@ test("identical same-version acknowledgments retain explicit PR evidence", async
   await older;
   assert.strictEqual(gate.canReload(), true);
 });
+
+test("an acknowledgment missing a tagged message keeps its PR save pending", async () => {
+  const gate = createGate();
+  const response = await gate.pr(
+    () => Promise.resolve(acceptSnapshot('{"threads":[]}', true)),
+    original,
+    ["pr-id"],
+  );
+  assert.strictEqual(response.ok, false);
+  assert.strictEqual(gate.canReload(), false);
+});
+
+test("an unknown baseline requires acknowledgment at the submitted anchor", async () => {
+  const gate = createGate();
+  const expected = JSON.parse(original);
+  expected.threads[0].filePath = "new.rs";
+  const stale = JSON.parse(original);
+  stale.threads[0].filePath = "old.rs";
+  await gate.local(
+    () => Promise.resolve(acceptSnapshot(JSON.stringify(stale), true)),
+    JSON.stringify(expected),
+  );
+  assert.strictEqual(gate.canReload(), false);
+});

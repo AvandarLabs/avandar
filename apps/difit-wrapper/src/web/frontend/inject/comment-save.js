@@ -76,7 +76,7 @@
         job.attempted = true;
         var response = await job.send();
         if (!response.ok) return response;
-        var confirmed = await confirmedSnapshot(response);
+        var confirmed = await confirmedSnapshot(response, false, job.prIds);
         if (!confirmed) return new Response(null, { status: 502 });
         var isCurrent = rememberAck(confirmed, job.prIds, job.order);
         pending.shift();
@@ -137,11 +137,19 @@
 
   // A stale difit save can succeed while merging back messages that the
   // submitted snapshot deleted. Only the acknowledged server state counts.
-  async function confirmedSnapshot(response, reading) {
+  async function confirmedSnapshot(response, reading, prIds) {
     try {
       var payload = await response.clone().json();
       if ((!reading && !payload.success) || !Number.isSafeInteger(payload.version) || !Array.isArray(payload.threads)) {
         return null;
+      }
+      if (prIds && prIds.length) {
+        var held = new Set(payload.threads.flatMap(function (thread) {
+          return thread.messages.map(function (message) { return message.id; });
+        }));
+        if (!prIds.every(function (id) { return held.has(id); })) {
+          return null;
+        }
       }
       return { version: payload.version, body: JSON.stringify({ threads: payload.threads }), payload: payload };
     } catch (err) { return null; }
@@ -218,10 +226,17 @@
     } catch (err) { return false; }
   }
 
+  function anchorKey(thread) {
+    var position = thread.position || {};
+    var line = position.line;
+    var range = line && typeof line === "object" ? [line.start, line.end] : line;
+    return JSON.stringify([thread.filePath, position.side, range]);
+  }
+
   function snapshotEntries(body) {
     var entries = new Map();
     JSON.parse(body).threads.forEach(function (thread) {
-      entries.set(JSON.stringify([thread.id]), JSON.stringify([thread.filePath, thread.position]));
+      entries.set(JSON.stringify([thread.id]), anchorKey(thread));
       thread.messages.forEach(function (message) {
         entries.set(JSON.stringify([thread.id, message.id]), message.body || "");
       });
@@ -285,7 +300,10 @@
       var current = JSON.parse(currentBody).threads;
       return original.every(function (thread) {
         var held = current.find(function (candidate) { return candidate.id === thread.id; });
-        return held && thread.messages.every(function (message) {
+        if (!held || anchorKey(held) !== anchorKey(thread)) {
+          return false;
+        }
+        return thread.messages.every(function (message) {
           return held.messages.some(function (candidate) {
             return candidate.id === message.id && candidate.body === message.body;
           });

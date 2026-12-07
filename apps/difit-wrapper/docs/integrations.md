@@ -53,8 +53,10 @@ before difit's save. Browser cache entries retain file-view metadata. On
 reload, comments are seeded from the server instead of browser storage.
 Opening the wrapper also clears old cached comments for inactive comparisons.
 An automatic viewed-state reload waits for open drafts and unconfirmed saves.
-Later browser saves wait behind the
-tagged retry. The wrapper disables difit's comment unload beacon so it cannot
+A tagged save stays pending until difit acknowledges its PR message IDs.
+When the original version is unavailable, confirmation checks each thread's
+file and line position as well as its message bodies. Later browser saves wait
+behind the tagged retry. The wrapper disables difit's comment unload beacon so it cannot
 replay an older snapshot outside the save path. The browser
 retries the original only if its contents are still present. A changed
 rejected draft requires reloading the review and resubmitting the intended

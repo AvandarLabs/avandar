@@ -80,8 +80,11 @@
       });
   }
 
-  function markViewed(repositoryId, file) {
+  function markViewed(repositoryId, file, state) {
     return sha256(diffText(file)).then(function (hash) {
+      if (alreadyApplied(state)) {
+        return false;
+      }
       var key = INDEX_PREFIX + repositoryId;
       var index = readJson(key) || { version: 1, entries: [] };
       if (!Array.isArray(index.entries)) index.entries = [];
@@ -123,7 +126,7 @@
 
   function alreadyApplied(state) {
     var applied = readJson(APPLIED_KEY);
-    return !!applied && applied.session === state.sessionId && applied.revision === state.revision && applied.query === lastDiffQuery;
+    return !!applied && applied.session === state.sessionId && (applied.revision > state.revision || (applied.revision === state.revision && applied.query === lastDiffQuery));
   }
 
   function apply(state) {
@@ -134,14 +137,19 @@
     applying = true;
     fetchFullDiff().then(function (diff) {
       var repositoryId = diff.repositoryId;
-      if (!repositoryId || query !== lastDiffQuery) return null;
+      if (!repositoryId || query !== lastDiffQuery || alreadyApplied(state)) {
+        return null;
+      }
       var steps = (diff.files || []).map(function (file) {
         var entry = Object.hasOwn(files, file.path) ? files[file.path] : null;
         return entry && entry.state === "VIEWED"
-          ? markViewed(repositoryId, file)
+          ? markViewed(repositoryId, file, state)
           : Promise.resolve(unmarkViewed(repositoryId, file.path));
       });
       return Promise.all(steps).then(function (results) {
+        if (alreadyApplied(state)) {
+          return;
+        }
         writeJson(APPLIED_KEY, { session: state.sessionId, revision: state.revision, query: query });
         if (results.some(Boolean)) window.difReloadWhenCommentsSafe();
       });
