@@ -14,7 +14,7 @@ type Props = {
   x: number;
   y: number;
 };
-const TEXT: {
+const RIBBON_TEXT_PROPS: {
   fontSize: 12;
   breakLongWords: boolean;
   normalizeWhitespace: boolean;
@@ -29,7 +29,7 @@ export function ReadinessRibbonLabels(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
-        {...TEXT}
+        {...RIBBON_TEXT_PROPS}
         {...presentation.label}
         fit={{
           slotId: `${participantSlot}.label`,
@@ -38,7 +38,7 @@ export function ReadinessRibbonLabels(props: Readonly<Props>): ReactNode {
       />
       {props.input.showParticipantStates ? (
         <FitText
-          {...TEXT}
+          {...RIBBON_TEXT_PROPS}
           {...presentation.status}
           fit={{
             slotId: `${participantSlot}.${stateField}`,
@@ -54,7 +54,7 @@ export function ReadinessRibbonLabels(props: Readonly<Props>): ReactNode {
             value={presentation.value}
           />
           <FitText
-            {...TEXT}
+            {...RIBBON_TEXT_PROPS}
             {...presentation.unit}
             fit={{
               slotId: `${participantSlot}.unitLabel`,

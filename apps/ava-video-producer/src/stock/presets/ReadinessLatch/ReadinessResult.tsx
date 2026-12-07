@@ -2,6 +2,7 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./ReadinessLatch.schema";
 import type { ReactNode } from "react";
 
@@ -46,7 +47,7 @@ type CenterXResult = {
   };
 };
 
-const LABEL = {
+const RESULT_TEXT_PROPS = {
   width: 204,
   fontSize: 12 as const,
   maxLines: 3,
@@ -124,9 +125,11 @@ export function ReadinessResult({
     motion,
     scales,
   });
-  const fit = {
+  const hasRoughBox = tokens.sketch.box.roughness > 0;
+  const fit: TextFitHint = {
     slotId: "sharedAction",
     fieldPath: ["sharedAction"],
+    unsupportedGeometry: hasRoughBox ? "rough-box" : undefined,
     container: {
       left: panel.x,
       top: panel.y,
@@ -141,7 +144,7 @@ export function ReadinessResult({
       <StockRect data-result="single" {...panel} />
       <circle cx={centerX - 108} cy={centerY} r={8} fill={accent} />
       {input.showLabels ? (
-        <FitText {...LABEL} {...label} fit={fit} />
+        <FitText {...RESULT_TEXT_PROPS} {...label} fit={fit} />
       ) : undefined}
     </g>
   );

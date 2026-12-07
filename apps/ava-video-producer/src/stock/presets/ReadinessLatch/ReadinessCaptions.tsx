@@ -4,7 +4,7 @@ import type { Input } from "./ReadinessLatch.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; allReady: boolean };
-const TEXT = {
+const CAPTION_TEXT_PROPS = {
   x: 480,
   width: 850,
   maxLines: 2,
@@ -20,7 +20,7 @@ const TEXT = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
-/** Paints the current latch state and example caption in Readiness Latch. */
+/** Paints the current latch state and example caption for `ReadinessLatch`. */
 export function ReadinessCaptions({
   input,
   frame,
@@ -49,7 +49,7 @@ export function ReadinessCaptions({
         return (
           <FitText
             key={caption.y}
-            {...TEXT}
+            {...CAPTION_TEXT_PROPS}
             {...caption}
             fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
           />
