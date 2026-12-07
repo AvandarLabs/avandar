@@ -94,13 +94,36 @@ pub fn plan(input: &ReconcileInput<'_>, ctx: &AdoptContext) -> Plan {
         .collect();
     for id in ids {
         match (input.difit.get(id), input.canonical.get(id)) {
-            (Some(_), Some(_)) => plan_messages(input, ctx, id, &mut plan),
+            (Some(_), Some(_)) => {
+                plan_anchor(input, id, &mut plan);
+                plan_messages(input, ctx, id, &mut plan);
+            }
             (Some(difit_thread), None) => plan_difit_only(input, ctx, id, difit_thread, &mut plan),
             (None, Some(_)) => plan_canonical_only(input, id, &mut plan),
             (None, None) => {}
         }
     }
     plan
+}
+
+fn plan_anchor(input: &ReconcileInput<'_>, thread_id: &str, plan: &mut Plan) {
+    let (Some(held), Some(projected)) = (
+        raw_thread(input, thread_id),
+        input.projection.get(thread_id),
+    ) else {
+        return;
+    };
+    if ["filePath", "position", "codeSnapshot"]
+        .iter()
+        .any(|key| held.get(key) != projected.get(key))
+    {
+        plan.difit.push(DifitEdit::SetAnchor {
+            thread_id: thread_id.to_owned(),
+            file: projected["filePath"].clone(),
+            position: projected["position"].clone(),
+            snapshot: projected.get("codeSnapshot").cloned(),
+        });
+    }
 }
 
 /// difit holds a thread canonical does not show open.

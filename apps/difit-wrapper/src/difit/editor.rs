@@ -21,6 +21,13 @@ pub enum DifitEdit {
     AddThread(Value),
     /// Append a message to thread `thread_id`.
     AddMessage { thread_id: String, message: Value },
+    /// Move an existing thread to its canonical anchor.
+    SetAnchor {
+        thread_id: String,
+        file: Value,
+        position: Value,
+        snapshot: Option<Value>,
+    },
     /// Replace a message's body.
     SetBody {
         message_id: String,
@@ -84,6 +91,24 @@ pub fn apply_edits(threads: &mut Vec<Value>, edits: &[DifitEdit]) {
             DifitEdit::AddMessage { thread_id, message } => {
                 if let Some(thread) = find_thread(threads, Some(thread_id)) {
                     append_message(thread, message);
+                }
+            }
+            DifitEdit::SetAnchor {
+                thread_id,
+                file,
+                position,
+                snapshot,
+            } => {
+                if let Some(thread) =
+                    find_thread(threads, Some(thread_id)).and_then(Value::as_object_mut)
+                {
+                    thread.insert("filePath".to_owned(), file.clone());
+                    thread.insert("position".to_owned(), position.clone());
+                    if let Some(snapshot) = snapshot {
+                        thread.insert("codeSnapshot".to_owned(), snapshot.clone());
+                    } else {
+                        thread.remove("codeSnapshot");
+                    }
                 }
             }
             DifitEdit::SetBody {
