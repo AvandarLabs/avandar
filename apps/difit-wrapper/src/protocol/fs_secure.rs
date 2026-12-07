@@ -1,58 +1,287 @@
 //! Owner-only directories (`0700`) and files (`0600`), exclusive creation, and
 //! atomic replacement through a unique sibling temporary file.
 
-use std::fs::{self, DirBuilder, File, OpenOptions, Permissions};
+use std::ffi::OsStr;
+use std::fs::{self, File, OpenOptions, Permissions};
 use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Component, Path, PathBuf};
+
+use rustix::fs::{self as fs_at, AtFlags, CWD, FileType, Mode, OFlags, RenameFlags};
+use rustix::io::Errno;
 
 /// Mode for every directory created under the review state root.
 pub const DIR_MODE: u32 = 0o700;
 /// Mode for every file written under the review state root.
 pub const FILE_MODE: u32 = 0o600;
 
-/// Create `dir` and any missing ancestors up to and including `root` with
-/// [`DIR_MODE`], then set `dir` itself to [`DIR_MODE`]. Ancestors above
-/// `root` are created with the default mode.
+/// Create missing directories within the review root with owner-only access.
+///
+/// Existing ancestors retain their modes. New state parents above the review
+/// root keep their default mode with owner access added. Set the final directory
+/// to the review mode. The suffix must stay within the root and contain no symlinks.
 pub fn ensure_secure_dir(root: &Path, dir: &Path) -> io::Result<()> {
-    if let Some(parent) = root.parent() {
-        fs::create_dir_all(parent)?;
+    let suffix = dir
+        .strip_prefix(root)
+        .map_err(|_| invalid_directory_path())?;
+    let Some(root_name) = root.file_name() else {
+        return Err(invalid_directory_path());
+    };
+    if suffix
+        .components()
+        .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err(invalid_directory_path());
     }
-    DirBuilder::new()
-        .recursive(true)
-        .mode(DIR_MODE)
-        .create(dir)?;
-    fs::set_permissions(dir, Permissions::from_mode(DIR_MODE))
+
+    let mut current = ensure_state_parent(root.parent().unwrap_or_else(|| Path::new(".")))?;
+    let mut names = std::iter::once(root_name).chain(suffix.iter()).peekable();
+    while let Some(name) = names.next() {
+        ensure_review_entry(current.as_fd(), name)?;
+        if names.peek().is_none() {
+            set_directory_mode(current.as_fd(), name, Mode::RWXU)?;
+            break;
+        }
+        current = open_directory(&current, name, OFlags::NOFOLLOW)?;
+    }
+    Ok(())
 }
 
-/// Create `path` exclusively with [`FILE_MODE`], write `bytes`, and sync it.
+fn invalid_directory_path() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, "invalid review directory path")
+}
+
+fn ensure_state_parent(path: &Path) -> io::Result<OwnedFd> {
+    let path = if path.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        path
+    };
+    match open_directory(CWD, path, OFlags::empty()) {
+        Err(Errno::NOENT) => {}
+        result => return Ok(result?),
+    }
+
+    let (Some(parent), Some(component)) = (path.parent(), path.components().next_back()) else {
+        return Err(Errno::NOENT.into());
+    };
+    let parent = ensure_state_parent(parent)?;
+    let name = component.as_os_str();
+    if matches!(component, Component::Normal(_)) {
+        publish_directory(parent.as_fd(), name, DirectoryKind::StateParent)?;
+    }
+    Ok(open_directory(&parent, name, OFlags::empty())?)
+}
+
+fn ensure_review_entry(parent: BorrowedFd<'_>, name: &OsStr) -> io::Result<()> {
+    match directory_mode(parent, name) {
+        Err(Errno::NOENT) => {
+            publish_directory(parent, name, DirectoryKind::Review)?;
+            directory_mode(parent, name)?;
+        }
+        result => {
+            result?;
+        }
+    }
+    Ok(())
+}
+
+fn open_directory(
+    parent: impl AsFd,
+    path: impl rustix::path::Arg,
+    flags: OFlags,
+) -> rustix::io::Result<OwnedFd> {
+    #[cfg(target_os = "linux")]
+    let access = OFlags::PATH;
+    #[cfg(target_os = "macos")]
+    let access = OFlags::from_bits_retain(libc::O_SEARCH.cast_unsigned());
+
+    fs_at::openat(
+        parent,
+        path,
+        access | OFlags::DIRECTORY | OFlags::CLOEXEC | flags,
+        Mode::empty(),
+    )
+}
+
+fn directory_mode(parent: BorrowedFd<'_>, name: &OsStr) -> rustix::io::Result<Mode> {
+    let stat = fs_at::statat(parent, name, AtFlags::SYMLINK_NOFOLLOW)?;
+    if FileType::from_raw_mode(stat.st_mode) != FileType::Directory {
+        return Err(Errno::NOTDIR);
+    }
+    Ok(Mode::from_raw_mode(stat.st_mode))
+}
+
+fn set_directory_mode(parent: BorrowedFd<'_>, name: &OsStr, mode: Mode) -> rustix::io::Result<()> {
+    if directory_mode(parent, name)? == mode {
+        return Ok(());
+    }
+    change_directory_mode(parent, name, mode)
+}
+
+#[cfg(target_os = "linux")]
+fn change_directory_mode(
+    parent: BorrowedFd<'_>,
+    name: &OsStr,
+    mode: Mode,
+) -> rustix::io::Result<()> {
+    use std::os::fd::AsRawFd;
+
+    // O_PATH can open a mode-000 directory. The procfs link addresses that
+    // open inode even if its original pathname is replaced.
+    let directory = open_directory(parent, name, OFlags::NOFOLLOW)?;
+    fs_at::chmod(format!("/proc/self/fd/{}", directory.as_raw_fd()), mode)
+}
+
+#[cfg(target_os = "macos")]
+fn change_directory_mode(
+    parent: BorrowedFd<'_>,
+    name: &OsStr,
+    mode: Mode,
+) -> rustix::io::Result<()> {
+    match open_directory(parent, name, OFlags::NOFOLLOW) {
+        Ok(directory) => fs_at::fchmod(directory, mode),
+        // O_SEARCH needs search permission. chmodat can fix a mode-000
+        // directory by name without following a final symlink.
+        Err(Errno::ACCESS) => fs_at::chmodat(parent, name, mode, AtFlags::SYMLINK_NOFOLLOW),
+        Err(error) => Err(error),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum DirectoryKind {
+    StateParent,
+    Review,
+}
+
+fn publish_directory(parent: BorrowedFd<'_>, name: &OsStr, kind: DirectoryKind) -> io::Result<()> {
+    match StagedDirectory::prepare(parent, kind)?.publish(name) {
+        Err(Errno::EXIST) => Ok(()),
+        result => result.map_err(Into::into),
+    }
+}
+
+struct StagedDirectory<'parent> {
+    parent: BorrowedFd<'parent>,
+    name: String,
+    is_published: bool,
+}
+
+impl<'parent> StagedDirectory<'parent> {
+    fn prepare(parent: BorrowedFd<'parent>, kind: DirectoryKind) -> io::Result<Self> {
+        let name = format!(".dif-dir-{}", uuid::Uuid::new_v4().simple());
+        let creation_mode = match kind {
+            DirectoryKind::StateParent => Mode::RWXU | Mode::RWXG | Mode::RWXO,
+            DirectoryKind::Review => Mode::RWXU,
+        };
+        fs_at::mkdirat(parent, &name, creation_mode)?;
+        let staged = Self {
+            parent,
+            name,
+            is_published: false,
+        };
+        let name = OsStr::new(&staged.name);
+        let mode = match kind {
+            DirectoryKind::StateParent => directory_mode(parent, name)? | Mode::RWXU,
+            DirectoryKind::Review => Mode::RWXU,
+        };
+        set_directory_mode(parent, name, mode)?;
+        #[cfg(target_os = "macos")]
+        if matches!(kind, DirectoryKind::Review) {
+            strip_extended_acl(open_directory(parent, name, OFlags::NOFOLLOW)?)?;
+        }
+        Ok(staged)
+    }
+
+    fn publish(mut self, name: &OsStr) -> rustix::io::Result<()> {
+        fs_at::renameat_with(
+            self.parent,
+            &self.name,
+            self.parent,
+            name,
+            RenameFlags::NOREPLACE,
+        )?;
+        self.is_published = true;
+        Ok(())
+    }
+}
+
+impl Drop for StagedDirectory<'_> {
+    fn drop(&mut self) {
+        if !self.is_published {
+            let _ = fs_at::unlinkat(self.parent, &self.name, AtFlags::REMOVEDIR);
+        }
+    }
+}
+
+/// Exclusively create an owner-only file, write its bytes, and sync it.
+///
+/// After creation, a failed write may leave an empty or partial file. The
+/// shared path may already name a successor, so this function never unlinks
+/// it. A caller acquiring a protocol lock leaves recovery to stale eviction
+/// and must only install a release guard after success.
 pub fn write_new_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(FILE_MODE)
-        .open(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
+    write_synced(&mut create_new_file(path)?, bytes)
 }
 
-/// Replace `target` with `bytes` atomically: a unique `0600` sibling
-/// `.<name>.<pid>.<uuid>.tmp`, synced, renamed over `target`, then a
-/// best-effort sync of the parent directory.
+/// Sync a unique owner-only sibling temp file, rename it over the target,
+/// then attempt to sync the parent directory.
 pub fn write_atomic(target: &Path, bytes: &[u8]) -> io::Result<()> {
-    let tmp = temp_sibling(target);
-    let written = write_new_file(&tmp, bytes).and_then(|()| fs::rename(&tmp, target));
-    if written.is_err() {
-        let _ = fs::remove_file(&tmp);
+    write_atomic_from_temp(target, &temp_sibling(target), bytes)
+}
+
+fn write_atomic_from_temp(target: &Path, tmp: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = create_new_file(tmp)?;
+    let result = write_synced(&mut file, bytes).and_then(|()| fs::rename(tmp, target));
+    if result.is_err() {
+        // This exclusive create succeeded and no other writer reclaims the
+        // UUID temporary name.
+        let _ = remove_if_exists(tmp);
     }
-    written?;
+    result?;
     if let Some(parent) = target.parent() {
         sync_dir_best_effort(parent);
     }
     Ok(())
 }
 
-/// Remove `path`, treating "already gone" as success.
+fn create_new_file(path: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(FILE_MODE)
+        .open(path)
+}
+
+fn write_synced(file: &mut File, bytes: &[u8]) -> io::Result<()> {
+    file.set_permissions(Permissions::from_mode(FILE_MODE))?;
+    #[cfg(target_os = "macos")]
+    strip_extended_acl(file.as_fd().try_clone_to_owned()?)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+#[cfg(target_os = "macos")]
+fn strip_extended_acl(entry: OwnedFd) -> io::Result<()> {
+    // Darwin resolves /dev/fd/0 through the inherited descriptor. Even if
+    // a shared name is reclaimed, chmod still operates on the opened inode.
+    let output = std::process::Command::new("/bin/chmod")
+        .args(["-N", "/dev/fd/0"])
+        .stdin(entry)
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(format!(
+            "could not strip extended ACL ({}): {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    Ok(())
+}
+
+/// Remove `path`, treating "already gone" as success. This is an
+/// unconditional pathname removal.
 pub fn remove_if_exists(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -80,58 +309,9 @@ pub fn sync_dir_best_effort(dir: &Path) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::os::unix::fs::PermissionsExt;
+#[path = "fs_secure_tests.rs"]
+mod tests;
 
-    use super::*;
-
-    fn mode(path: &Path) -> u32 {
-        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
-    }
-
-    #[test]
-    fn creates_every_new_directory_owner_only() {
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().join("state/ava-review");
-        let dir = root.join("o/r/branch/scope");
-        ensure_secure_dir(&root, &dir).unwrap();
-        for created in [&root, &root.join("o"), &root.join("o/r"), &dir] {
-            assert_eq!(mode(created), 0o700, "{}", created.display());
-        }
-    }
-
-    #[test]
-    fn tightens_an_existing_final_directory() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join("review");
-        std::fs::create_dir(&dir).unwrap();
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
-        ensure_secure_dir(tmp.path(), &dir).unwrap();
-        assert_eq!(mode(&dir), 0o700);
-    }
-
-    #[test]
-    fn atomic_write_is_owner_only_and_leaves_no_temp_file() {
-        let tmp = tempfile::tempdir().unwrap();
-        let target = tmp.path().join("threads.json");
-        write_atomic(&target, b"one\n").unwrap();
-        write_atomic(&target, b"two\n").unwrap();
-        assert_eq!(std::fs::read(&target).unwrap(), b"two\n");
-        assert_eq!(mode(&target), 0o600);
-        let leftovers: Vec<_> = std::fs::read_dir(tmp.path())
-            .unwrap()
-            .flatten()
-            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
-            .collect();
-        assert!(leftovers.is_empty(), "{leftovers:?}");
-    }
-
-    #[test]
-    fn create_new_refuses_an_existing_file() {
-        let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join("x.lock");
-        write_new_file(&path, b"a").unwrap();
-        let error = write_new_file(&path, b"b").unwrap_err();
-        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
-    }
-}
+#[cfg(all(test, target_os = "macos"))]
+#[path = "fs_secure_macos_tests.rs"]
+mod macos_tests;

@@ -10,7 +10,14 @@ pipes new difit comments into the LLM automatically. Claude is the default;
 src/
 ├── main.rs            entry: parse CLI, call tui::run
 ├── lib.rs             module declarations
-├── protocol/          review protocol v1 addressing primitives and Git-backed inputs
+├── protocol/          viewer-independent review protocol v1 primitives
+│   ├── addressing.rs  review keys, slugs, and XDG state paths
+│   ├── fs_secure.rs   directory publication and synced exclusive and atomic writes
+│   ├── git_inputs.rs  Git-backed addressing inputs
+│   ├── json_format.rs protocol JSON encoding
+│   ├── origin.rs      origin URL parsing
+│   ├── timestamp.rs   RFC 3339 UTC formatting and validation
+│   └── tri.rs         absent, null, and present JSON fields
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy
@@ -340,6 +347,9 @@ Matches the sibling crates (ratatui, tui-term, vt100, portable-pty, crossterm,
 anyhow, clap, serde/serde_json, chrono, uuid) plus these additions:
 
 - `regex` provides Unicode decimal digit matching for review protocol origin ports.
+- `rustix` provides safe directory-relative filesystem calls and exclusive
+  rename on Linux and macOS. The macOS-only `libc` dependency supplies the
+  `O_SEARCH` flag so directory traversal also works with search-only parents.
 - `ureq` — a small blocking HTTP client for the poller's GET and the readiness
   probe. Blocking fits the dedicated poller thread; no async runtime is pulled
   in.
@@ -357,3 +367,48 @@ anyhow, clap, serde/serde_json, chrono, uuid) plus these additions:
 `tui-term` does.
 
 `#![forbid(unsafe_code)]`.
+
+## Secure review state writes
+
+The filesystem helper stages each new directory beside its destination,
+sets its permissions, and uses the OS's exclusive rename to publish it.
+Readers of the review path first see the directory at mode `0700`, even
+under a restrictive umask or beneath a setgid parent or Linux default ACL.
+Linux uses `/proc/self/fd` to set permissions on the opened inode, including
+a staged directory whose inherited mode blocks ordinary opens. On macOS,
+`/bin/chmod -N /dev/fd/0` removes inherited extended ACLs from the opened
+review directory before rename and from each opened file before writing
+its payload. An M1 lockfile becomes visible at exclusive create and can
+briefly carry inherited grants on an empty file. Atomic replacement
+publishes after permission setup, writing, and sync succeed. An
+interruption before rename can leave an empty staging directory beside
+the destination. A later invocation uses a fresh staging name and can
+retry immediately.
+
+New state parents above the protocol root keep their default permissions
+with owner read, write, and search added. Existing ancestors keep their
+permissions, including when access is denied. XDG parent paths follow normal
+filesystem resolution. The protocol root and review suffix are walked
+relative to open directories with symlinks rejected, and the final review
+directory is tightened to `0700`.
+
+### Exclusive write failures
+
+A failed lockfile write returns the error without a release guard. It can
+leave an empty or partial lockfile for M1's existing stale recovery, just as
+the Python writer does. The descriptor remains tied to the acquired inode,
+so any in-flight permission changes or writes affect that inode. There is no
+pathname removal on this failure path, even if another writer has already
+acquired the same name. Only atomic writes clean up after a failed write or
+rename. Those writes use exclusively created UUID temporary names that
+other writers never reclaim.
+
+M1 stale eviction and successful release operate separately from failed
+creation. Portable pathname unlink cannot atomically check the identity
+or mtime of the entry it removes. Implementing M1 as written preserves
+interoperability and assumes a holder finishes and releases before it can
+be mistaken for stale. Rechecking identity or age immediately before
+unlink reduces the race window between evictors. An absolute guarantee
+would require coordinated changes across M1 writers, such as holding an
+OS lock on a stable inode or recovering abandoned entries only while all
+writers are stopped. The latter gives up automatic eviction.

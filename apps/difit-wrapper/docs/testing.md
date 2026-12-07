@@ -9,7 +9,16 @@ suite with `cargo test` (it finishes in a couple of seconds).
 `tests/fixtures/review-protocol/`. Unit tests cover additional edge cases. The
 runtime cutover to these primitives is still pending.
 
-**Unit (inline `#[cfg(test)]`):**
+**Unit (`#[cfg(test)]`):**
+
+- `protocol::fs_secure`: subprocesses use `/bin/sh` to impose a restrictive
+  umask or a zero file-size limit. An interruption test checks permissions
+  before an exclusive rename makes the destination visible, kills that child
+  after publication, and retries in a fresh process. A forced write failure
+  verifies that only the UUID temporary file is cleaned up. The macOS ACL
+  tests apply real inheritable grants and inspect staged directory and
+  published file ACLs. The Linux default ACL test uses `setfacl` and skips
+  if the utility or filesystem ACL support is unavailable.
 
 - `comparison`: alias/branch parsing, difit args, scope slug (matches the
   skill's filenames), commit policy.
