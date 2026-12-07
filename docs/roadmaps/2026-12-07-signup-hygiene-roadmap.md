@@ -15,7 +15,7 @@
 
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Signup protection | - | None | M2, M4 | Pending |
+| M1 | Signup protection | - | None | M2, M4 | In progress |
 | M2 | Batch user removal tool | - | None | M1, M4 | Pending |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
@@ -48,7 +48,7 @@ arriving before existing ones are removed.
 
 | Topic | Decision |
 | --- | --- |
-| Captcha | Cloudflare Turnstile, which Supabase Auth supports natively. |
+| Captcha | Cloudflare Turnstile, which Supabase Auth supports natively, in its Invisible mode. No visitor is ever asked to click anything. |
 | Disposable emails | Rejected at registration, enforced on the server, not only in the form. |
 | Deletion window | An unverified account is deleted 30 days after it starts the sequence. |
 | Follow-up emails | Reminder on day 3, second reminder on day 14, final warning on day 27, deletion on day 30. |
@@ -63,10 +63,13 @@ arriving before existing ones are removed.
   account is created.
 - **Dependencies:** None.
 - **In scope:**
-  - A Turnstile challenge on the registration form, and on sign-in and
+  - An invisible Turnstile check on the registration form, and on sign-in and
     password reset, which Supabase Auth also gates once captcha is enabled.
-  - Local captcha configuration with Cloudflare's test keys, so development,
-    seed scripts, and end-to-end tests keep working.
+  - A local stack that leaves server-side captcha off, so development, seed
+    scripts, and end-to-end tests keep working without reaching Cloudflare.
+    End-to-end tests run the forms against a stubbed Turnstile script, and one
+    spec tagged as third-party proves rejection on a captcha-enabled stack
+    with Cloudflare's test keys.
   - A server-side block on disposable email domains at registration, backed by
     a domain list seeded from the open-source `disposable-email-domains`
     project, with a documented way to refresh it.
@@ -77,21 +80,25 @@ arriving before existing ones are removed.
     registration hook the mechanism needs.
 - **Out of scope:** Removing existing accounts (M2). Behavioral or
   reputation-based scoring of sign-ups. Changes to password rules or rate
-  limits.
+  limits. Captcha for the desktop app, which is tracked as a separate
+  follow-up.
 - **Acceptance criteria:**
-  - A sign-up without a valid captcha token is rejected.
+  - On a stack with captcha enabled, a sign-up without a valid captcha token
+    is rejected.
   - A sign-up with a listed disposable domain is rejected even when the
     request skips the form and calls the Auth API directly.
   - A sign-up with an ordinary address and a valid token succeeds.
   - Existing end-to-end tests for registration and sign-in pass.
 - **Readiness & verification:** A switched local Supabase stack. Unit tests
   for the domain check, and the registration and sign-in end-to-end tests run
-  one by one with Turnstile test keys.
+  one by one against the stubbed Turnstile script. The third-party spec runs
+  once on the switched stack with captcha enabled and Turnstile test keys.
 - **Deferred to milestone spec:** The enforcement mechanism for the domain
   block (the Supabase "before user created" auth hook is the candidate, to be
   confirmed against current Supabase docs). How the domain list is stored and
   refreshed. Whether production currently has email confirmation enabled,
-  since the repository holds only the local value.
+  since the repository holds only the local value. All three are settled in
+  [the M1 spec](../superpowers/specs/2026-12-07-signup-protection-design.md).
 
 ## M2: Batch User Removal Tool
 
