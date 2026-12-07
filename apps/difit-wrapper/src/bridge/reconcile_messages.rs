@@ -125,6 +125,7 @@ fn plan_body(
     if difit_wins && is_human(input, id) {
         plan.canonical.push(CanonicalChange::SetBody {
             message_id: id.to_owned(),
+            expected_body: stored.body.clone(),
             body: held.body.clone(),
             updated_at: held.updated_at.clone(),
         });

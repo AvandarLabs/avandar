@@ -32,6 +32,8 @@ pub enum CanonicalChange {
     SetBody {
         /// The message.
         message_id: String,
+        /// The stored body observed before the write.
+        expected_body: String,
         /// The new body.
         body: String,
         /// The edit's `updatedAt`.

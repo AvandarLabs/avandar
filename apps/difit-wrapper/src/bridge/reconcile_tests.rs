@@ -186,6 +186,7 @@ fn a_browser_edit_updates_canonical() {
         case.plan().canonical,
         vec![CanonicalChange::SetBody {
             message_id: "m1".into(),
+            expected_body: "why?".into(),
             body: "why not?".into(),
             updated_at: T2.into(),
         }]
