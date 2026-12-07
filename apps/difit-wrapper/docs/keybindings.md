@@ -18,7 +18,7 @@ Global (work from either pane):
 | `Ctrl+P` | open the **command palette** (works from either pane) |
 | `Ctrl+R` | refresh the diff by relaunching the difit server (the palette's "Refresh diff"). The open browser tab reloads itself; no new tab opens |
 | `Ctrl+S` | resync with GitHub now: pull new PR comments and commits, the same as the browser's **Sync** (the palette's "Resync with GitHub") |
-| `Ctrl+G` | regenerate the diff guide (the palette's "Regenerate diff guide") |
+| `Ctrl+G` | regenerate the diff guide with `review-prep guide <comparison>` |
 | `Ctrl+O` | open the difit server URL in the default browser (the palette's "Open diff in browser") |
 | `Ctrl+N` | start a fresh LLM session (interrupts: kills the running LLM and respawns it on a new session that auto-submits the review-orientation prompt; the palette's "New LLM session") |
 | `Ctrl+Q` | quit `dif` (tears down difit, the LLM, and the poller) |

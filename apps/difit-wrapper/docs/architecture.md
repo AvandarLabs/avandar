@@ -53,7 +53,8 @@ src/
 │   ├── checkout.rs    branch vs PR head, fast-forward only when safe, stashing around it on Sync (Checkout trait + git)
 │   ├── conflicts.rs   a Sync's merge conflicts: who resolves them, the notices, the LLM prompt (pure)
 │   ├── sync.rs        the per-snapshot pass: PR lookup, push, review submit
-│   ├── sync_pull.rs   the pull half: fetch, branch step, comments, viewed events
+│   ├── sync_pull.rs   fetch, branch step, comments, and viewed reconciliation
+│   ├── sync_viewed.rs pending local views, promotion, and pulls
 │   └── sync_queue.rs  holding interactions while GitHub is unreachable; sending the viewed queue
 ├── inject/
 │   ├── dispatch.rs    open-comment detection + line/location labels (pure)
@@ -104,6 +105,11 @@ it at launch. When no prepared review exists, the start-review modal asks whethe
 to generate one, and only an explicit Yes injects `/diff-review [comparison]`
 (see [integrations.md](integrations.md)).
 
+The browser shell runs a listener and serves requests on its own threads.
+`groups_json.rs` derives live guide badges, `threads_meta.rs` serves thread
+labels, `viewed_routes.rs` reads and updates the viewed document, and
+`walkthrough.rs` serves the available walkthrough artifact.
+
 ## Markdown navigation
 
 The test plan and diff guide views are basic vim pagers with a **visible
@@ -125,7 +131,7 @@ opens the result; only the final `open_target::open` (and the browser-open for
 target parsing are all pure and unit-tested.
 
 We render the cursor ourselves (rather than using a text-editor widget like
-`tui-textarea`) specifically because such widgets render plain, unstyled text —
+`tui-textarea`) specifically because such widgets render plain, unstyled text -
 keeping the colored markdown render matters more than offloading the small
 cursor/scroll overlay.
 

@@ -317,7 +317,8 @@ The shell shows the summary and test plan from their shared Markdown files.
 The terminal has separate Diff guide and Test plan views. The browser's
 Walkthrough link opens the PDF when available or the Markdown walkthrough.
 When a protocol file is invalid or uses a newer version, the shell reports
-the issue while the diff remains available.
+the issue while the diff remains available. The terminal log reports files
+that changed since they were viewed.
 
 ## Session continuity
 

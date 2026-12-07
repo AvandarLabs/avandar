@@ -45,6 +45,8 @@ save merges by ID, so deletions or other unconfirmed changes can be retried
 on the next poll. PR content lives in the private `github.json`. Shared
 threads and viewed files carry only their protocol fields.
 
+The wrapper uses the comparison resolved at launch and has no retargeting HTTP endpoint.
+
 ### Relaunching difit in place ("Refresh diff")
 
 "Refresh diff" - the command palette entry or its `Ctrl+R` shortcut (see
@@ -110,7 +112,7 @@ with that prompt. `Ctrl+N` opens a new session with review orientation.
 
 For Claude, the session id is remembered in
 `.difit-wrapper/claude-session`; a relaunch resumes it when its
-transcript still exists, else starts fresh. Codex can resume a saved id through
+conversation file still exists, else starts fresh. Codex can resume a saved id through
 `codex resume <id>`, but the current Codex CLI does not expose a flag for `dif`
 to choose the id of a fresh interactive session, so `dif` does not persist a
 new Codex id on fresh launch.

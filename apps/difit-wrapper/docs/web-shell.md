@@ -1,68 +1,18 @@
-# dif web shell — design + implementation notes
+# dif web shell - design + implementation notes
 
-Status: **implemented (v1)**. This doc is the design of record for the browser
-"web shell" mode and now matches the shipped code under `src/web/`. The
-"Implementation plan (Rust)" section below describes what was built. Remaining
-items are in [Open questions](#open-questions) (notably the multi-iframe
-upgrade). Durable architecture can later be folded into
-[architecture.md](architecture.md).
+Reference for the browser shell in `src/web/`.
 
-## What this is
+## Browser review surface
 
-Today `dif` is a **terminal** wrapper: a Ratatui TUI that runs difit + a claude
-session side by side, with the diff guide rendered in a TUI pane. The web shell
-adds a **browser** surface: a single-origin page that wraps difit's own web
-frontend and adds
+The shell uses one origin and one difit process. The sidebar shows guide
+groups, summary, and test plan, and the browser frame renders the full or
+filtered diff. Reviewers can use the terminal to prepare or critique the
+comparison and answer local threads.
 
-- a left sidebar with **Diff guide** and **Test plan** panels,
-- **per-group filtered views**, each a partial difit showing only that group's files,
-- all sharing **one difit process, one origin, one `localStorage`**, so
-  "viewed" state and comments stay in sync across every view with no extra
-  machinery.
-
-It does **not** fork or modify difit. difit is proxied verbatim; only its
-HTML document is augmented (one injected `<script>`), and its `/api/diff`
-response is *filtered* per group. Everything else passes through byte-for-byte,
-so difit upgrades flow straight through.
-
-The tool's purpose is unchanged and worth restating: **a live code-review
-session** between the reviewer and claude, **or** a **PR pre-review**
-(`/diff-review pr <n>`) where claude reviews a contributor's PR and leaves
-findings for the human to vet before their own pass.
-
-## Goals / non-goals
-
-**Goals**
-- One browser origin: guide + test plan + full diff + per-group partial diffs,
-  with navigation in the left sidebar.
-- A group view shows **only** that group's files (data-filtered, not DOM-hidden).
-- "Viewed" state and comments are shared across all views automatically.
-- Never fork difit; survive difit version bumps with minimal breakage surface.
-- Coexist with the TUI (the TUI still drives the LLM session + comment
-  injection); the web shell is the human's reading surface.
-
-**Non-goals**
-- Replacing the TUI.
-- Changing difit or relying on any difit feature it doesn't already expose.
-- Multiple difit processes.
-
-## Verified difit facts (v5.0.2) this design leans on
-
-- difit is a **React SPA served by Express**. Document is a trivial
-  `<div id="root">` + bundled JS. Data comes from a JSON API:
-  `/api/diff`, `/api/comments-json`, `/api/comment-imports`,
-  `/api/comments-output`, plus watch/heartbeat (SSE-style) endpoints.
-- **Viewed state = `localStorage`, per-origin.** Outer key
-  `difit-viewed-index-v1/<diffIdentity>`; inner entries per file
-  `{ filePath, viewedAt, diffContentHash }`.
-- **`diffContentHash` is per-file** (hash of that file's own diff content) →
-  stable whether or not sibling files are present.
-- **`diffIdentity` is derived from the comparison target** (travels with
-  `baseCommitish` / `targetCommitish`), **not** from the file list. So it is
-  identical across every group view of the same comparison.
-
-Consequence: filtering the `files[]` array does not change any viewed key, as
-long as we keep the non-`files` fields of `/api/diff` identical across responses.
+The proxy injects the wrapper script into difit's document and filters
+`/api/diff` by file path. Canonical viewed state is projected into difit's
+browser storage through its per-file diff hash. Full and filtered views
+share the same comparison identity.
 
 ## Architecture: reverse proxy + inject, one origin
 
@@ -90,7 +40,7 @@ long as we keep the non-`files` fields of `/api/diff` identical across responses
 ```
 
 - `dif` spawns difit on an **internal** localhost port (unchanged from today).
-- `dif` runs a **web-shell HTTP server** on the **public** port — this is the
+- `dif` runs a **web-shell HTTP server** on the **public** port - this is the
   origin the browser uses. It reverse-proxies everything difit needs, and adds
   the shell + the group filter.
 - **One origin** is the whole trick. Because the browser only ever talks to the
@@ -100,7 +50,7 @@ long as we keep the non-`files` fields of `/api/diff` identical across responses
 
 ### Group filtering = data-filter at the proxy
 
-- The group → files map comes from the skill's `…-guide.json` (a new
+- The group → files map comes from the canonical `guide.json` (a new
   structured companion to the guide; see [Companion skill
   change](#companion-skill-change)), served to the shell as
   `/__wrap/groups.json`.
@@ -111,10 +61,10 @@ long as we keep the non-`files` fields of `/api/diff` identical across responses
   header** (the iframe document URL carries `?group=N`; same-origin subresource
   requests send the full referrer path+query under the default referrer
   policy). It then returns difit's diff JSON with `files[]` **filtered** to that
-  group's set — and **every other field left identical**.
+  group's set - and **every other field left identical**.
 - **Full** tab loads `GET /__wrap/difit` (no group) → proxy returns the diff
   unfiltered.
-- Comments (`/api/comments*`) are **never filtered** — they're server-mediated
+- Comments (`/api/comments*`) are **never filtered** - they're server-mediated
   and shared, so a comment made in a group view is present everywhere.
 
 Referer-based inference keeps the filter **injection-light**: no need to
@@ -131,7 +81,7 @@ design; the filter does not depend on it. It handles polish + resilience:
 1. **Live viewed-sync across tabs.** Listen for `storage` events on the viewed
    key; when another view marks a file viewed, nudge this difit instance to
    re-reflect it (re-read the index / re-render the badges). Without this,
-   already-open iframes only pick up changes on reload — data is still
+   already-open iframes only pick up changes on reload - data is still
    consistent, just not live.
 2. **Header fallback** for group tagging (see above), only if Referer proves
    unreliable.
@@ -140,12 +90,12 @@ design; the filter does not depend on it. It handles polish + resilience:
    shared key holds. (Not needed for v5.0.2.)
 4. **Scroll-to-file.** On a `scroll-to-file` message from the shell, scroll
    difit to the file's `[data-file-path]` element. The shell fires this right
-   after `difit-ready`, which is posted the moment `inject.js` runs — *before*
-   difit's React has rendered the file rows — so the handler **retries** (~75ms
+   after `difit-ready`, which is posted the moment `inject.js` runs - *before*
+   difit's React has rendered the file rows - so the handler **retries** (~75ms
    ×40) until the row exists, then scrolls. Without the retry, clicking a file in
    the sidebar took two clicks (first re-filtered, second scrolled).
 
-## The shell UI — guide is a persistent, collapsible sidebar
+## The shell UI - guide is a persistent, collapsible sidebar
 
 See the design mockup (published separately) for the visual. Principles:
 
@@ -191,7 +141,7 @@ See the design mockup (published separately) for the visual. Principles:
     before the sidebar collapses.
 - The **main area hosts the difit iframes**, one per view (Full + each group),
   **lazy-mounted** on first open and then kept alive so switching is instant and
-  each view keeps its own scroll position — the "simultaneous partial difits"
+  each view keeps its own scroll position - the "simultaneous partial difits"
   goal. Only the active iframe is shown; the sidebar is the switcher.
 - Design language: **soft, minimalist, crisp**. No gradients. No purple bias.
   No "AI slop" ornament. Cool-biased neutrals (deliberately not cream), one
@@ -211,14 +161,14 @@ See the design mockup (published separately) for the visual. Principles:
   clutter on a dark surface where the shadow barely shows.
 
 Lighter alternative (open question): a **single** difit iframe that re-filters
-on view switch instead of one per group — one difit boot, re-renders on change.
+on view switch instead of one per group - one difit boot, re-renders on change.
 Cheaper on memory, but loses instant switching and per-view scroll position, and
 is less "simultaneous." Current plan honors the multiple-iframe model with lazy
 mount.
 
 ## Header chrome, command palette & hotkeys
 
-The shell's own chrome is deliberately **compact** — difit is where reviewing
+The shell's own chrome is deliberately **compact** - difit is where reviewing
 happens, so it spends as little vertical budget on itself as it can, leaving
 maximum height for the diff. There is a **single** 34px top bar and **no
 per-view sub-header**. The bar is a **three-section grid** (`1fr auto 1fr`):
@@ -226,7 +176,7 @@ per-view sub-header**. The bar is a **three-section grid** (`1fr auto 1fr`):
 - **left** (`.tb-left`): the sidebar toggle + the branch identity (`#brandTitle`,
   the worktree pill, the "Show new changes" button),
 - **center** (`#viewInfo`, `justify-self: center`): the current view's name +
-  file-count chip — truly centered in the bar regardless of the side widths,
+  file-count chip - truly centered in the bar regardless of the side widths,
 - **right** (`.tb-right`): the reviewed count + progress bar (`#viewProg`), then
   the palette button and Theme.
 
@@ -234,7 +184,7 @@ per-view sub-header**. The bar is a **three-section grid** (`1fr auto 1fr`):
 separate sub-header row into the top bar reclaims ~30px of height for the diff.
 All spacing is tuned toward difit's own density rather than a roomier app shell.
 
-### Header identity — branch title + worktree pill
+### Header identity - branch title + worktree pill
 
 - The top-bar title is the **branch under review** (e.g. `feat/web-shell`), not a
   static product name.
@@ -250,7 +200,7 @@ All spacing is tuned toward difit's own density rather than a roomier app shell.
   `worktree != branch && !worktree.is_empty()`.
 - **Matching rule.** `worktree_name(repo_root, branch)` returns the **branch
   verbatim** when the checkout directory path *ends with* the branch's path
-  segments — the common worktree layout `…/<repo>/<branch>` where the branch may
+  segments - the common worktree layout `…/<repo>/<branch>` where the branch may
   contain slashes (`…/avandar/feat/web-shell` on `feat/web-shell`). That makes
   `worktree == branch`, so the pill is hidden. Only when the directory does not
   correspond to the branch (e.g. a main checkout named `avandar` on `develop`)
@@ -260,12 +210,12 @@ All spacing is tuned toward difit's own density rather than a roomier app shell.
 ### Command palette (spotlight)
 
 A Mantine-Spotlight-style command palette, built dependency-free in vanilla
-JS/CSS (no React — the shell has no build step). Opened by the top-bar
+JS/CSS (no React - the shell has no build step). Opened by the top-bar
 **"Jump to…"** button or the palette hotkey. It flattens the guide into actions:
 
 - **Full diff** (a view action),
 - **Diff guide** and **Test plan** sidebar tabs,
-- one action per **group** (`Group NN — name`),
+- one action per **group** (`Group NN - name`),
 - one action per **file** (searchable by path; runs its group's view), and
 - **UI actions**: "Collapse / Expand diff guide" (label follows the current
   sidebar state; platform shortcut shown in the row) and, when applicable,
@@ -292,28 +242,20 @@ trust the static guide for totals. The shell treats **difit's real
   switch), and on a gentle 5s poll. The parent document's fetch carries no
   `?group=`/`?view=` referer, so the proxy returns the **full** diff.
 - The **Full diff** count, the header "all N files", and the progress fraction
-  all come from that authoritative list, not the guide union — so a 25→31 change
+  all come from that authoritative list, not the guide union - so a 25→31 change
   reflects immediately without a shell reload or flicker (React-free equivalent
   of a re-query: fetch + reconcile + re-render).
 - The guide (`groups.json`) still drives grouping, tags, threads, and per-file
   status; difit drives the counts and the file set.
 
-**Matching difit's "viewed" count exactly.** A file is counted reviewed when it
-is either (a) present in difit's `localStorage` viewed index (an explicit view),
-**or** (b) **auto-viewed by difit** — difit silently marks **generated files**
-(`isGenerated`) and **deletions** (`status: "deleted"`) as viewed since they need
-no review, and does *not* persist those to `localStorage`. The shell therefore
-reads `isGenerated`/`status` straight from `/api/diff` and applies the same rule
-(`autoViewed` + `isViewedPath` in `shell.js`). Without this, the shell
-under-counts by exactly the number of generated/deleted files (e.g. a lockfile
-change reads `8/35` in the shell but `10/35` in difit). difit also supports
-user-configured auto-view *patterns*; those aren't visible in `/api/diff`, so a
-custom pattern is the one case the mirror can't see.
+Review progress uses the current file list and the canonical viewed
+document. It excludes generated guide groups. Browser toggles are written
+to the document, and external changes project back into difit's storage.
 
 ### New files not in guide
 
 Files present in difit's real diff but in **no** guide group are surfaced as a
-red **"New files not in guide — N files"** bar directly under **Full diff** in
+red **"New files not in guide - N files"** bar directly under **Full diff** in
 the sidebar (and as a palette action). Clicking it opens a filtered view of just
 those files.
 
@@ -327,7 +269,7 @@ those files.
 ### Refresh diff guide (browser → TUI bridge)
 
 A **⟳ Refresh diff guide** button sits next to the "Diff guide" title. It is
-shown **only when the guide's file list differs from difit's real diff** — a file
+shown **only when the guide's file list differs from difit's real diff** - a file
 was added (present in the diff, absent from the guide) or removed (listed in the
 guide, no longer in the diff). Plain content edits to files the guide already
 lists do **not** show it: the guide still covers the same files, so it isn't
@@ -335,7 +277,7 @@ stale.
 
 - This is decided entirely in the browser (`guideFileListDiffers()` in
   `shell.js`) by comparing the guide's file set (`groups.json`) against difit's
-  authoritative `/api/diff` file list — both of which the shell already fetches.
+  authoritative `/api/diff` file list - both of which the shell already fetches.
   No server-side signature or `meta.json` flag is involved. `renderAll` re-checks
   it whenever the guide or the diff refreshes, so the button appears/disappears
   live as files are added or removed.
@@ -349,9 +291,8 @@ the shell server:
    regeneration.
 2. The TUI event loop polls `WebShell::take_regen_request()` each tick
    (`App::poll_web_shell_requests`) and, on a pending request, runs
-   `App::regenerate_guide()` — the same path as `Ctrl+G`: it types the
-   `/diff-review` regenerate prompt into the LLM pane.
-3. The skill rewrites `…-guide.json` / `…-guide.md`; the TUI guide view and the
+   `App::regenerate_guide()` - the same path as `Ctrl+G`. It invokes `review-prep` in guide mode.
+3. The skill rewrites `guide.json` and `guide.md`; the TUI guide view and the
    shell's `groups.json` poll both pick it up. When the shell's poll sees the new
    `groups.json` (`applyGroups`), it re-renders the sidebar in place (never
    touching the difit iframe, so an in-progress comment is safe) and clears
@@ -361,8 +302,8 @@ the shell server:
 
 **"Show new changes" is driven by an actual diff-content change, not difit's raw
 reload signal.** difit's file-watcher fires a `reload` event on *git-internal*
-churn too — `.git/HEAD` (labeled "New commits available"), `.git/index`
-("Staging changes detected") — none of which change the diff you're reviewing.
+churn too - `.git/HEAD` (labeled "New commits available"), `.git/index`
+("Staging changes detected") - none of which change the diff you're reviewing.
 Trusting that signal made the button show spuriously (e.g. on a fresh launch,
 because launch-time git activity touches `.git/HEAD`) and never clear. So instead
 the shell hashes difit's **live `/api/diff`** (which re-runs the diff per request)
@@ -372,12 +313,12 @@ the content genuinely differs**. difit's reload event is used only as a nudge to
 re-fetch and re-check promptly; a 3s poll is the backup.
 
 `inject.js` still detects difit's reload button
-(`button[title*="Click to refresh"]` — difit's stable literal title) and posts
+(`button[title*="Click to refresh"]` - difit's stable literal title) and posts
 `changes-available`, but the shell treats it as "re-check the diff", not "show
 the button". The **⟳ Show new changes** button sits by the branch title (and is a
 palette action).
 
-Clicking it (or the palette entry) is **instant** — it is not a process (no
+Clicking it (or the palette entry) is **instant** - it is not a process (no
 Claude, no server restart). It posts `reload-difit` back; `inject.js` clicks
 difit's own reload button so difit reloads the diff **in place** (no iframe
 reload, so an in-progress comment survives, and no `Ctrl+R` Refresh diff
@@ -529,7 +470,7 @@ centered view title.
 
 difit is briefly down right after a `Ctrl+R` Refresh diff (which reloads the open
 tab rather than opening a new one), so the iframe's first load can `502`. `shell.js` retries the load silently (up to `RETRY_MAX`, 500ms apart)
-before surfacing the manual "difit didn't load" box — so a refresh reopens the
+before surfacing the manual "difit didn't load" box - so a refresh reopens the
 shell and difit fills in on its own. `difit-ready` (from `inject.js`) cancels the
 retry loop.
 
@@ -566,149 +507,17 @@ comment box (handled by `inject/destinations.js`, not forwarded).
 > suppressed from a page. `Alt+Shift` avoids the common browser reservations
 > while keeping the same letter/digit choices.
 
-## Implementation plan (Rust)
+## Implementation
 
-### Decisions locked
+`src/web/router.rs` classifies routes. `server.rs` handles the shell request
+loop and `proxy.rs` preserves upstream streaming. `shell_routes.rs` serves
+shared review artifacts. The ordered JavaScript fragments in
+`frontend/shell/` assemble into one script, with `shell.js` opening the
+scope and `boot.js` starting polling. The difit injection has separate
+scripts for navigation, comment destinations, viewed projection, and badges.
 
-- **Filtering model: single difit iframe, reload-on-switch.** The main area
-  holds one `<iframe>`; selecting Full or a group sets its `src` to
-  `/__wrap/difit` or `/__wrap/difit?group=N`, and difit re-boots and fetches the
-  filtered `/api/diff`. One difit process, one SSE connection, one diff in
-  memory — robust against unforked difit's connection/heartbeat behavior, and a
-  near-trivial frontend. Shared viewed-state survives the reload (difit re-reads
-  the shared-origin `localStorage` on boot). Costs: scroll resets on switch
-  (fine — it's a different file set); an in-progress comment draft is lost if you
-  switch mid-typing (minor, rare). Upgrade path if that bites: N lazy-mounted
-  iframes toggled by visibility — truly simultaneous, no reload, at the price of
-  N SSE connections + more lifecycle. Not built for v1.
-- **Entry point: auto-open the shell, alongside the TUI, as the default.** Today
-  `dif` spawns difit with `open_browser=true` (`tui/startup/surface.rs`) and difit opens the
-  browser at its own URL. Flip that to `--no-open`; the shell server opens the
-  browser at the **shell** URL instead. No new flag — the wrapped frontend simply
-  replaces difit's default frontend as what auto-opens.
-
-### Style / deps
-
-Keep the crate **async-free** and `#![forbid(unsafe_code)]`. Add **one** dep,
-`tiny_http` (blocking, thread-per-connection) — it matches the crate's existing
-thread-based design (poller, PTY panes are all blocking threads), so no tokio /
-axum. Reuse `ureq` (already a dep) for upstream calls to difit.
-
-### New module tree `src/web/`
-
-- `mod.rs` — `WebShell` handle: `start(difit_port, shell_port, repo_root, paths)
-  -> WebShell`; spawns the server thread; exposes `url()` + shutdown. Thin glue.
-- `server.rs` — `tiny_http` accept loop on a dedicated thread; hands each
-  request to the router + handlers (thread-per-request so SSE can stream).
-- `router.rs` — **pure** `route(method, path, query, referer) -> Route`, where
-  `Route ∈ { ShellPage, ShellAsset(name), Groups, InjectJs, DifitDoc{group},
-  ApiDiff{group}, Proxy }`. `group` is parsed from the `Referer`'s `?group=N`.
-  Unit-tested, no socket.
-- `filter.rs` — **pure** `filter_diff(body: &[u8], allowed: &HashSet<String>) ->
-  Vec<u8>`: parse JSON; keep only `files[]` entries whose `path` (or `oldPath`
-  for renames) ∈ `allowed`; leave **every other top-level field byte-stable**;
-  on any shape surprise, return `body` unchanged (**fail-open** → degrades to
-  "no grouping", never breaks). The load-bearing function; unit-tested against a
-  captured `/api/diff` payload asserting non-`files` fields are identical.
-- `inject.rs` — **pure** `inject_script(html) -> Vec<u8>`: insert
-  `<script src="/__wrap/inject.js"></script>` before `</body>` (fallback: EOF),
-  exactly once. Unit-tested.
-- `groups.rs` — read `…-guide.json`; expose the group roster + per-group
-  allowed-set; serialize `/__wrap/groups.json`.
-- `proxy.rs` — forward a request to `127.0.0.1:<difit_port>` via `ureq` and
-  **stream the response through unbuffered** (crucial for SSE / `watch`); apply
-  `inject` on the difit document, `filter` on `/api/diff`.
-- `frontend/` — embedded via `include_str!` (no build step): `shell.html`,
-  `shell.css`, the shell script (main area = a real `<iframe>` whose `src` the
-  sidebar drives), and `inject.js` (the in-difit script: `storage`-event live
-  viewed-sync + the `X-Dif-Group` header fallback).
-  - **The shell script is split into ordered fragments under `frontend/shell/`**
-    rather than one large file. They share ONE IIFE + closure scope and are
-    concatenated at compile time — in order — into `assets::SHELL_JS`, served as
-    a single `/__wrap/shell.js`. `shell.js` (the entry) opens the IIFE and
-    declares all shared state + DOM refs; feature fragments (`tooltip`,
-    `helpers`, `iframe`, `render`, `data`, `spotlight`, `hotkeys`, `chrome`,
-    `tips`, `commented`, `dispatch`, `github`, `conflicts`) add
-    behavior; `boot.js` runs startup and closes the IIFE. Ordering is
-    load-bearing only in that `shell.js` is first and `boot.js` last (the middle
-    fragments are hoisted function/listener definitions). The fragments are not
-    individually parse-valid; lint/syntax-check the assembled `/__wrap/shell.js`.
-    A unit test (`assets::tests::shell_js_is_one_well_formed_iife`) guards the
-    assembled shape (single wrapper, entry to features to boot order, key symbols
-    present).
-
-Pure-first, mirroring how the crate already isolates logic (`inject/`,
-`comparison`, `slug`): `router`, `filter`, `inject` are pure and fully
-unit-tested; the only I/O is in `server.rs` / `proxy.rs`.
-
-### Wiring changes
-
-- **`difit/server.rs` + `tui/startup/surface.rs`**: spawn difit with
-  `open_browser=false`. After difit is ready, `web::WebShell::start(...)`, then
-  open the browser at the shell URL (shell out to `open` / `xdg-open`). Shut the
-  shell server down alongside difit on exit.
-- **Shell port**: `pick_port` off a dedicated hash (e.g. `port_for(branch,
-  scope)` xor a constant), with the same free-port fallback difit uses.
-- **`tui/session_meta.rs`**: keep `port` = difit's **internal** port so the
-  skill's live-POST flow is **unchanged**: a `POST /api/comment-imports`
-  straight to difit still reaches the proxied browser, because difit broadcasts
-  over SSE and the proxy streams that through. Add `shell_port: u16` +
-  `shell_url: String` (informational; the human's surface).
-
-### Companion skill change
-
-The sidebar renders per-group **orientation + per-file tags + thread counts +
-status**, a high-level summary, and a separate manual test plan. When the skill
-writes `…-guide.md` + `…-reviewed.json`, it also writes structured
-`…-guide.json`, `…-summary.md`, and `…-test-plan.md`:
-
-```jsonc
-[
-  { "n": 1, "kind": "bug", "ticket": "PP-39", "name": "…", "orient": "…",
-    "files": [ { "path": "src/…", "tag": "…", "threads": 1, "status": "—" } ] }
-]
-```
-
-The skill already computes the group data for the markdown; emitting the JSON
-twin lets the web shell's sidebar read exact data with **no markdown parsing**.
-The summary and test plan stay as markdown. The TUI renders `-guide.md` and
-`-test-plan.md`; only the web shell reads the JSON and summary. This companion
-contract lives in the SKILL's guide-writing step (Initial / Continue /
-Diff-guide modes).
-
-## Risks & mitigations
-
-| Risk | Mitigation |
-| --- | --- |
-| difit `/api/diff` shape changes across versions | Filter is schema-light: only touch `files[]` by path. Guard with a shape check; if unexpected, pass through **unfiltered** (degrade to "no grouping", never break). |
-| `diffIdentity` derivation changes (breaks shared key) | Keep non-`files` fields identical (already required); inject.js key-normalization fallback. |
-| Referer stripped by a future `referrerPolicy` | `X-Dif-Group` header via inject.js fallback. |
-| N iframes = N React boots + N SSE connections | Lazy-mount tabs; cap concurrent live iframes; single-iframe fallback design on file. |
-| SSE proxy buffering stalls live updates | Stream unbuffered; explicit flush; test with a live comment round. |
-| difit server-side diff cache | Proxy filter is stateless, applied per response after difit responds — cache is upstream and unaffected. |
-
-## Open questions
-
-1. ~~Iframe model~~ — **decided:** single difit iframe, reload-on-switch (see
-   Implementation plan). Multi-iframe is the documented upgrade path.
-2. ~~Nav placement~~ — **decided:** the guide is a persistent, collapsible left
-   sidebar that is itself the nav (collapses to a numbered rail); the main area
-   holds the difit iframe. No top tab bar.
-3. Does the web shell become the primary reading surface, leaving the TUI as
-   the claude co-pilot only? (Leaning yes; keep the TUI guide as fallback.)
-4. ~~Entry point~~ — **decided:** auto-open the shell alongside the TUI as the
-   default (difit gets `--no-open`; the shell opens the browser at its own URL).
-   No new flag.
-
-## Testing
-
-- **Pure filter**: given a captured `/api/diff` payload + a group's file set,
-  assert `files[]` is exactly the group's files and every other field is byte-
-  identical (this is what pins the viewed key).
-- **groups.json builder**: from a `…-reviewed.json`, assert the served map.
-- **Manual/e2e**: mark a file viewed in a group tab → it reads as viewed in the
-  Full tab (shared origin); post a comment in a group tab → visible everywhere;
-  difit live SSE updates still arrive inside an iframe.
+Live integration tests exercise filtered responses and injection against
+difit. Unit tests cover v1 guide rendering and route selection.
 
 ### Replies in PR threads
 

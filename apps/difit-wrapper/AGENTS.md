@@ -42,14 +42,15 @@ without upward path references into skill directories.
   save with `POST /api/comments`.
 - Review producers write `guide.json`, `guide.md`, `summary.md`,
   `test-plan.md`, and the walkthrough. The shared file-view state belongs in
-  `viewed.json`. Review authorship and generation rules belong to the skills.
+  `viewed.json`. Review authorship and generation rules belong to `review-prep`, `review-critique`, and
+  `review-respond`.
 - Viewer runtime metadata, session IDs, held message IDs, and GitHub state
   belong in `.difit-wrapper/` inside the review directory. Repository files
   under `.difit/` are legacy except for `dif.config.json`, which configures
   the wrapper.
 - The diff opens immediately. The poller seeds comments after difit starts
   and picks up external edits while it runs. The LLM pane opens idle and
-  starts work only when asked.
+  starts work only when asked. The start-review modal offers Prepare, Critique, and Not now.
 
 ## The docs/ contract
 
@@ -64,7 +65,7 @@ is the source-of-truth for *how*. They must agree on what.
 | --- | --- |
 | Module list, data flow, build pipeline, thread model | `docs/architecture.md` |
 | User-visible behavior (panes, startup, browser open, injection) | `docs/features.md` |
-| Review JSON, private session state, addressing, and port derivation | `docs/data-model.md` |
+| Protocol files, the private layout, addressing, and ports | `docs/data-model.md` |
 | Any keybinding | `docs/keybindings.md` and the in-code shortcut table |
 | difit lifecycle, the `/api/*` endpoints used, the LLM pane, live comment synchronization, commit policy | `docs/integrations.md` |
 | `config.json` schema or loader | `docs/config.md` |

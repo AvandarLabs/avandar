@@ -31,9 +31,16 @@ invalid documents stay untouched.
 | Resolved thread | Hidden from the browser and retained on disk |
 | GitHub PR thread or reply | Combined with local threads in the browser from the private GitHub record |
 
-A new browser thread becomes an open local comment. Browser edits and deletes
-apply to human messages. External edits preserve canonical anchor and thread
-metadata when the browser view is refreshed.
+| Browser action | Canonical update |
+| --- | --- |
+| New local thread | An open `comment` with its server IDs and a line or range anchor |
+| New `User` message | A human message attributed to the configured reviewer |
+| Edit or delete a human reply | Update its body or remove the reply |
+| Resolve | Keep the thread with state `resolved` |
+
+Canonical edits preserve authorship, message IDs, and anchor metadata.
+An adopted base-ref anchor records the current HEAD commit. Worktree
+comparisons leave the commit unset.
 
 ## Viewer-private files
 
