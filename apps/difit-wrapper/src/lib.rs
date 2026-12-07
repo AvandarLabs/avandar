@@ -27,4 +27,5 @@ pub mod pty_pane;
 pub mod session;
 pub mod slug;
 pub mod tui;
+pub mod viewer_state;
 pub mod web;

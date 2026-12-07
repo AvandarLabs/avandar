@@ -30,13 +30,13 @@ use crate::git::{self, Git};
 use crate::git_watcher::GitWatcher;
 use crate::github::registry::SharedRegistry;
 use crate::inject::dispatcher::Dispatcher;
-use crate::inject::held::HeldComments;
 use crate::inject::mode::DispatchControl;
 use crate::inject::reply_watcher::ReplyWatcher;
 use crate::paths;
 use crate::pty_pane::PtyPane;
 use crate::session::AgentKind;
 use crate::slug;
+use crate::viewer_state::held::HeldComments;
 use crate::web;
 
 use super::app::{App, Panel};
@@ -183,7 +183,7 @@ fn create_app(
     comment_channels: web::CommentChannels,
     start_review: Option<StartReviewModal>,
 ) -> App {
-    let held_comments = HeldComments::load(target.review_paths.held_comments.clone());
+    let held_comments = HeldComments::load(Some(target.review_paths.held_comments.clone()));
     App {
         llm: spawn_llm(
             &target.repo_root,

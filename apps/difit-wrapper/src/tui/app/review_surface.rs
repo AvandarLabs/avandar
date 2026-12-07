@@ -10,7 +10,6 @@ use crate::difit::{server, transcript};
 use crate::github::conflicts::{resolve_prompt, reviewer_resolves_notice};
 use crate::github::registry::SharedRegistry;
 use crate::github::session::Session;
-use crate::inject::held::HeldComments;
 use crate::paths;
 use crate::slug;
 use crate::tui::guide::Guide;
@@ -18,6 +17,7 @@ use crate::tui::keymap::send_prompt_to_pty;
 use crate::tui::open_target;
 use crate::tui::session_meta;
 use crate::tui::startup::{comparison_label, fresh_llm_command, start_poller};
+use crate::viewer_state::held::HeldComments;
 use crate::web;
 
 use super::{App, REGENERATE_GUIDE_PROMPT};
@@ -116,11 +116,11 @@ impl App {
             &branch_slug,
             &scope_slug,
         ));
-        self.held_comments = HeldComments::load(paths::held_comments_path(
+        self.held_comments = HeldComments::load(Some(paths::held_comments_path(
             &self.repo_root,
             &branch_slug,
             &scope_slug,
-        ));
+        )));
         self.session_id_path =
             paths::llm_session_id_path(&self.repo_root, self.agent_kind, &branch_slug, &scope_slug);
         self.session_meta = paths::session_meta_path(&self.repo_root, &branch_slug, &scope_slug);

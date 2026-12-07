@@ -11,10 +11,10 @@ use crate::comparison::ComparisonKey;
 use crate::difit::poller::Poller;
 use crate::git_watcher::GitWatcher;
 use crate::inject::dispatcher::Dispatcher;
-use crate::inject::held::HeldComments;
 use crate::inject::reply_watcher::ReplyWatcher;
 use crate::pty_pane::PtyPane;
 use crate::session::AgentKind;
+use crate::viewer_state::held::HeldComments;
 use crate::web;
 
 use super::control::ReviewControl;

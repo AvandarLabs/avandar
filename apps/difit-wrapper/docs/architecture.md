@@ -28,6 +28,7 @@ src/
 ├── config.rs          repo-local .difit/dif.config.json + `dif config`
 ├── comparison.rs      ComparisonKey + difit args + scope slug + CommitPolicy
 ├── slug.rs            slugify, branch_slug, deterministic port_for
+├── viewer_state/      private paths, runtime files, session IDs, and held messages
 ├── git.rs             repo_root, default comparison resolution, diff_signature
 ├── git_watcher.rs     background thread publishing the repo's diff signature
 ├── paths.rs           .difit transcript + session-id + guide + summary + test-plan + reviewed-state + github-sync paths
@@ -59,7 +60,6 @@ src/
 │   ├── prompt.rs      minimal per-comment prompt text (pure)
 │   ├── dispatcher.rs  stateful baseline-then-dispatch-once driver: eager, hold, or send-all (pure)
 │   ├── mode.rs        DispatchControl: bulk vs eager, the send-all request, the held count (atomics)
-│   ├── held.rs        HeldComments: the held message ids saved to -held.json across relaunches
 │   └── reply_watcher.rs  baseline-then-log-once detector for new agent replies (pure)
 └── tui/
     ├── mod.rs         terminal setup/teardown, run()
