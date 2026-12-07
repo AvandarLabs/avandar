@@ -143,10 +143,17 @@ def _resolve_image(value: Any, name: str, profile_dir: Path) -> Path:
     path = profile_dir / PROFILE_FILE_NAME
     if not isinstance(value, str) or not value or Path(value).is_absolute():
         raise _invalid(path, f'"{name}.image" must be a relative path inside {PROFILE_DIR_NAME}/')
-    image = (profile_dir / value).resolve()
-    is_inside = image.is_relative_to(profile_dir.resolve())
-    if not is_inside or image.suffix.lower() not in IMAGE_SUFFIXES or not image.is_file():
-        raise _invalid(path, f'"{name}.image" must name a .png, .jpg, or .jpeg file inside {PROFILE_DIR_NAME}/')
+    problem = f'"{name}.image" must name a .png, .jpg, or .jpeg file inside {PROFILE_DIR_NAME}/'
+    # A NUL byte, an unpaired surrogate, an overlong name, or a symlink loop makes the
+    # image unusable, so the filesystem error is reported as a bad image.
+    try:
+        image = (profile_dir / value).resolve()
+        is_inside = image.is_relative_to(profile_dir.resolve())
+        is_image_file = is_inside and image.suffix.lower() in IMAGE_SUFFIXES and image.is_file()
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise _invalid(path, problem) from exc
+    if not is_image_file:
+        raise _invalid(path, problem)
     return image
 
 
@@ -157,11 +164,22 @@ def _image_args(name: str, value: Any, profile_dir: Path) -> list[str]:
     return [f"--{name}={image}", *_placement_args(name, section, path)]
 
 
+def _validate_argument_text(text: str, label: str, path: Path) -> None:
+    """Reject text that cannot be a converter argument: a NUL character or text that is not valid UTF-8."""
+    if "\x00" in text:
+        raise _invalid(path, f"{label} must not contain a NUL character")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise _invalid(path, f"{label} must be valid UTF-8 text") from exc
+
+
 def _footer_args(value: Any, path: Path) -> list[str]:
     section = _section(value, "footer", ("template", *PLACEMENT_KEYS), path)
     template = section.get("template")
     if not isinstance(template, str) or not template.strip():
         raise _invalid(path, '"footer.template" must be non-empty text')
+    _validate_argument_text(template, '"footer.template"', path)
     return [f"--footer={template}", *_placement_args("footer", section, path)]
 
 
@@ -177,6 +195,7 @@ def _margin_args(value: Any, path: Path) -> list[str]:
 def _callout_arg(value: Any, year: int, path: Path) -> str:
     if not isinstance(value, str) or not value.strip():
         raise _invalid(path, '"callout" must be non-empty text')
+    _validate_argument_text(value, '"callout"', path)
     return "--copyright-callout=" + value.replace(YEAR_TOKEN, str(year))
 
 

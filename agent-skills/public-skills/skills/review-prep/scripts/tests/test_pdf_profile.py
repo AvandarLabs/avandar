@@ -169,6 +169,8 @@ class BuildConverterArgsTests(ProfileTestCase):
         outside.write_bytes(b"image")
         (self.assets / "link.png").symlink_to(outside)
         (self.assets / "vector.svg").write_text("<svg/>", encoding="utf-8")
+        (self.assets / "loop-a.png").symlink_to("loop-b.png")
+        (self.assets / "loop-b.png").symlink_to("loop-a.png")
         bad_bodies: list[dict[str, object] | str] = [
             {"surprise": True},
             {"header": "assets/header.png"},
@@ -179,6 +181,10 @@ class BuildConverterArgsTests(ProfileTestCase):
             {"header": {"image": "assets/link.png"}},
             {"header": {"image": "assets/vector.svg"}},
             {"header": {"image": "assets/missing.png"}},
+            {"header": {"image": "assets/header\u0000.png"}},
+            {"header": {"image": "\ud800.png"}},
+            {"header": {"image": "assets/" + "a" * 300 + ".png"}},
+            {"header": {"image": "assets/loop-a.png"}},
             {"header": {"image": "assets/header.png", "x": -1}},
             {"watermark": {"image": "assets/watermark.jpg", "opacity": 1.5}},
             {"margins": {"left": True}},
@@ -188,8 +194,12 @@ class BuildConverterArgsTests(ProfileTestCase):
             '{"version": 1, "margins": {"left": Infinity}}',
             {"footer": {"x": 1}},
             {"footer": {"template": "  "}},
+            {"footer": {"template": "Example Inc\u0000"}},
+            {"footer": {"template": "Example Inc \ud800"}},
             {"callout": ""},
             {"callout": 3},
+            {"callout": "**Copyright\u0000**"},
+            {"callout": "**Copyright \ud800**"},
         ]
         for body in bad_bodies:
             with self.subTest(body=body):
