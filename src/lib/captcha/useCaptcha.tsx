@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { isDesktop } from "$/platform/isDesktop";
+import { CaptchaScriptState } from "@/lib/captcha/CaptchaScriptState";
 import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
 import { CaptchaWidget } from "@/lib/captcha/CaptchaWidget";
 import { createCaptchaTokenBroker } from "@/lib/captcha/createCaptchaTokenBroker/createCaptchaTokenBroker";
@@ -19,8 +20,8 @@ const CAPTCHA_TOKEN_TIMEOUT_MS = 10_000;
 /**
  * Gives an auth form an invisible Cloudflare Turnstile check. For example, a
  * sign-up form renders `captchaWidget` and wraps its registration call in
- * `runWithCaptchaToken`. When the widget's script cannot load, submits fail at
- * once instead of waiting for the timeout.
+ * `runWithCaptchaToken`. Once the captcha script cannot load on the page,
+ * submits on every form fail at once instead of waiting for the timeout.
  *
  * Captcha is active only when `VITE_TURNSTILE_SITE_KEY` is set and the app is
  * not in the desktop shell. When it is inactive, `captchaWidget` is undefined,
@@ -32,7 +33,7 @@ export function useCaptcha(): CaptchaController {
     isDesktop: isDesktop(),
   });
   const turnstileRef = useRef<TurnstileInstance | null>(null);
-  const isWidgetUnavailableRef = useRef(false);
+  const isWidgetFailingRef = useRef(false);
   const [tokenBroker] = useState(() => {
     return createCaptchaTokenBroker(CAPTCHA_TOKEN_TIMEOUT_MS);
   });
@@ -42,13 +43,13 @@ export function useCaptcha(): CaptchaController {
       if (siteKey === undefined) {
         return run(undefined);
       }
-      // Once the script fails, the page never recovers. The broker forgets its
-      // failure after each submit, so this flag fails later submits at once.
-      if (isWidgetUnavailableRef.current) {
+      // Throws before the try, so the finally below never resets the widget.
+      if (CaptchaScriptState.isUnavailable() || isWidgetFailingRef.current) {
         throw new CaptchaUnavailableError();
       }
-      // The reset runs after the request settles, so the widget is ready to
-      // issue the next token, and a used token is never sent twice.
+      // The finally runs when run settles, and also when requestToken rejects
+      // because no token arrived. Either way it drops any held token and resets
+      // the widget, so the next submit waits for a fresh token.
       try {
         return await run(await tokenBroker.requestToken());
       } finally {
@@ -65,7 +66,7 @@ export function useCaptcha(): CaptchaController {
         siteKey={siteKey}
         tokenBroker={tokenBroker}
         turnstileRef={turnstileRef}
-        isWidgetUnavailableRef={isWidgetUnavailableRef}
+        isWidgetFailingRef={isWidgetFailingRef}
       />
     );
 

@@ -5,11 +5,13 @@ import type { ReactElement } from "react";
  * submit handler passes its registration call as `run`, so the call carries
  * the token from the browser check made for that submit.
  *
- * `run` receives the token, or undefined when captcha is inactive. The captcha
- * is reset after `run` settles, whatever the outcome, and also when no token
- * arrives, because a token can be verified only once. Rejects with
- * `CaptchaUnavailableError`, without calling `run`, when captcha is active but
- * no token could be obtained.
+ * `run` receives the token, or undefined when captcha is inactive. When captcha
+ * is active, the widget is reset once `run` settles, whatever the outcome, and
+ * also when no token arrives, because a token can be verified only once.
+ *
+ * Rejects with `CaptchaUnavailableError`, without calling `run`, when the
+ * widget is unavailable. That rejection resets nothing, because no token is
+ * requested. A missing token rejects the same way, after the reset above.
  */
 export type RunWithCaptchaToken = <Result>(
   run: (captchaToken: string | undefined) => Promise<Result>,
