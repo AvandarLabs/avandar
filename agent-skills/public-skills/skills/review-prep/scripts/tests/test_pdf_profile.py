@@ -95,6 +95,21 @@ class LoadProfileTests(ProfileTestCase):
         else:
             self.assertEqual(loaded["version"], 1)
 
+    def test_a_deeply_nested_profile_is_a_profile_error(self) -> None:
+        # json.loads raises RecursionError, not ValueError, once nesting passes the recursion limit.
+        nested_texts = [
+            "[" * 200_000,
+            '{"version": 1, "x": ' + "[" * 200_000 + "]" * 200_000 + "}",
+        ]
+        for text in nested_texts:
+            with self.subTest(prefix=text[:24]):
+                path = self.write_profile(text)
+                with self.assertRaises(pdf_profile.ProfileError) as raised:
+                    pdf_profile.load_profile(path)
+                self.assertIn("cannot be read as JSON", str(raised.exception))
+                self.assertIn(str(path), str(raised.exception))
+                self.assertIn(str(path), raised.exception.remedy)
+
 
 class ApplicabilityTests(ProfileTestCase):
     def is_applicable(self, when: dict[str, object] | None) -> tuple[bool, str]:

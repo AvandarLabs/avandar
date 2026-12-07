@@ -76,9 +76,10 @@ def _validate_when(when: Any, path: Path) -> None:
 def load_profile(path: Path) -> dict[str, Any]:
     """Parse the profile and validate its envelope, leaving the body unchecked."""
     # ValueError covers JSONDecodeError, invalid UTF-8, and integers over the digit limit.
+    # RecursionError covers JSON nested past the interpreter's recursion limit.
     try:
         profile = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+    except (OSError, RecursionError, ValueError) as exc:
         raise _invalid(path, f"it cannot be read as JSON ({exc})") from exc
     if not isinstance(profile, dict):
         raise _invalid(path, "the top level must be a JSON object")
