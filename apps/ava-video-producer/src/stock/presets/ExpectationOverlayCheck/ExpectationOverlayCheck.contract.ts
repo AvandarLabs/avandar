@@ -20,7 +20,7 @@ export const expectationOverlayCheckContract: StockContract<Input> = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  renderTextFit: true,
+
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

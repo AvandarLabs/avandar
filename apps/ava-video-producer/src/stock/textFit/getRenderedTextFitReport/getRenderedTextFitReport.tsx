@@ -184,20 +184,13 @@ export function getRenderedTextFitReport(
 ): TextFitReport {
   const { request, revision = "0", onSlot, onCollector } = options;
   const contract = stockContracts[request.preset];
-  const parsed = (
-    contract.textLayout?.structuralSchema ?? contract.inputSchema
-  ).safeParse(
+  const parsed = contract.inputSchema.safeParse(
     request.input === undefined ? contract.defaultInput : request.input,
   );
-  const collector = createTextFitCollector(
-    request.preset,
-    "renderTextFit" in contract && contract.renderTextFit
-      ? (slot) => {
-          onSlot?.(slot);
-          return getTextFitInsideOwnBounds(slot);
-        }
-      : undefined,
-  );
+  const collector = createTextFitCollector(request.preset, (slot) => {
+    onSlot?.(slot);
+    return getTextFitInsideOwnBounds(slot);
+  });
   onCollector?.(collector);
   if (!parsed.success) {
     return _getInvalidReport({

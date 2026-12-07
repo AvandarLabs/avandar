@@ -12,7 +12,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
 export const batchReleaseContract: StockContract<Input> = {
   id: "batch-release",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

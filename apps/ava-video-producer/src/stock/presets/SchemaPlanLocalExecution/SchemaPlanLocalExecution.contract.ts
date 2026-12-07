@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
 export const schemaPlanLocalExecutionContract: StockContract<Input> = {
   id: "schema-plan-local-execution",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

@@ -13,15 +13,12 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const metricCounterContract: StockContract<
   typeof METRIC_COUNTER_DEFAULT_INPUT
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "metric-counter",
-    inputSchema: metricCounterInputSchema,
-    defaultInput: METRIC_COUNTER_DEFAULT_INPUT,
-    fixtures: metricCounterFixtures,
-    metadata: metricCounterMetadata,
-    defaultTextPaths: METRIC_COUNTER_DEFAULT_TEXT_PATHS,
-    semanticRules: [],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "metric-counter",
+  inputSchema: metricCounterInputSchema,
+  defaultInput: METRIC_COUNTER_DEFAULT_INPUT,
+  fixtures: metricCounterFixtures,
+  metadata: metricCounterMetadata,
+  defaultTextPaths: METRIC_COUNTER_DEFAULT_TEXT_PATHS,
+  semanticRules: [],
+});

@@ -16,7 +16,7 @@ export const resumableByteTransferContract: StockContract<Input> = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  renderTextFit: true,
+
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

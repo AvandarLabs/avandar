@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
 export const schemaColumnEvolutionContract: StockContract<Input> = {
   id: "schema-column-evolution",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

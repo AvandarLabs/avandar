@@ -29,5 +29,4 @@ export const dotMatrixContract: StockContract<typeof DOT_MATRIX_DEFAULT_INPUT> =
         },
       ],
     }),
-    renderTextFit: true,
   };

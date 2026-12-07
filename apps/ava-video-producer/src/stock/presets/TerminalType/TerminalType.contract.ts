@@ -13,15 +13,12 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const terminalTypeContract: StockContract<
   typeof TERMINAL_TYPE_DEFAULT_INPUT
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "terminal-type",
-    inputSchema: terminalTypeInputSchema,
-    defaultInput: TERMINAL_TYPE_DEFAULT_INPUT,
-    fixtures: terminalTypeFixtures,
-    metadata: terminalTypeMetadata,
-    defaultTextPaths: TERMINAL_TYPE_DEFAULT_TEXT_PATHS,
-    semanticRules: [],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "terminal-type",
+  inputSchema: terminalTypeInputSchema,
+  defaultInput: TERMINAL_TYPE_DEFAULT_INPUT,
+  fixtures: terminalTypeFixtures,
+  metadata: terminalTypeMetadata,
+  defaultTextPaths: TERMINAL_TYPE_DEFAULT_TEXT_PATHS,
+  semanticRules: [],
+});

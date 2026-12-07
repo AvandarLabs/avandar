@@ -46,5 +46,4 @@ export const supportRequestResponseContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-  renderTextFit: true,
 };

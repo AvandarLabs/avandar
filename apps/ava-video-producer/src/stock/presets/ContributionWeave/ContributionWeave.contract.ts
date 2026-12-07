@@ -23,7 +23,7 @@ export const contributionWeaveContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["warp", 0, "label"],
     ["warp", 1, "label"],

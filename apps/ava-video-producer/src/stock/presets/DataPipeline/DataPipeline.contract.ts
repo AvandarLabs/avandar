@@ -13,15 +13,12 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const dataPipelineContract: StockContract<
   typeof DATA_PIPELINE_DEFAULT_INPUT
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "data-pipeline",
-    inputSchema: dataPipelineInputSchema,
-    defaultInput: DATA_PIPELINE_DEFAULT_INPUT,
-    fixtures: dataPipelineFixtures,
-    metadata: dataPipelineMetadata,
-    defaultTextPaths: DATA_PIPELINE_DEFAULT_TEXT_PATHS,
-    semanticRules: [],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "data-pipeline",
+  inputSchema: dataPipelineInputSchema,
+  defaultInput: DATA_PIPELINE_DEFAULT_INPUT,
+  fixtures: dataPipelineFixtures,
+  metadata: dataPipelineMetadata,
+  defaultTextPaths: DATA_PIPELINE_DEFAULT_TEXT_PATHS,
+  semanticRules: [],
+});

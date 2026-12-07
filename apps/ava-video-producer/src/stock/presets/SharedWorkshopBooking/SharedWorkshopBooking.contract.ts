@@ -25,7 +25,7 @@ export const sharedWorkshopBookingContract: StockContract<Input> = {
   defaultInput,
   fixtures,
   metadata: METADATA,
-  renderTextFit: true,
+
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

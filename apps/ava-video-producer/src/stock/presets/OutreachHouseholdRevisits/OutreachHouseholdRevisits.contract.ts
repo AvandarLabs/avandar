@@ -26,7 +26,7 @@ export const outreachHouseholdRevisitsContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls,
-  renderTextFit: true,
+
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 };

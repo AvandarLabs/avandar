@@ -8,8 +8,8 @@ import { codeFocusInputSchema } from "./CodeFocus.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
-export const codeFocusContract: StockContract<typeof codeFocusDefaultInput> = {
-  ...makeLegacyContractFromDefinition({
+export const codeFocusContract: StockContract<typeof codeFocusDefaultInput> =
+  makeLegacyContractFromDefinition({
     id: "code-focus",
     inputSchema: codeFocusInputSchema,
     defaultInput: codeFocusDefaultInput,
@@ -24,6 +24,4 @@ export const codeFocusContract: StockContract<typeof codeFocusDefaultInput> = {
           "Each joined code line has at most 54 UTF-16 code units and fits the code window in the active theme. Highlight references an authored line.",
       },
     ],
-  }),
-  renderTextFit: true,
-};
+  });

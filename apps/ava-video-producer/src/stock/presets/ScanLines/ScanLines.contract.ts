@@ -22,5 +22,4 @@ export const scanLinesContract: StockContract<typeof SCAN_LINES_DEFAULT_INPUT> =
       defaultTextPaths: SCAN_LINES_DEFAULT_TEXT_PATHS,
       semanticRules: [],
     }),
-    renderTextFit: true,
   };

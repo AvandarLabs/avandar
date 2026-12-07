@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
 export const pipelineStepSpliceContract: StockContract<Input> = {
   id: "pipeline-step-splice",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

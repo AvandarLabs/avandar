@@ -13,22 +13,19 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const wordRevealContract: StockContract<
   typeof WORD_REVEAL_DEFAULT_INPUT
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "word-reveal",
-    inputSchema: wordRevealInputSchema,
-    defaultInput: WORD_REVEAL_DEFAULT_INPUT,
-    fixtures: wordRevealFixtures,
-    metadata: wordRevealMetadata,
-    defaultTextPaths: WORD_REVEAL_DEFAULT_TEXT_PATHS,
-    semanticRules: [
-      {
-        id: "fixed-word-masks",
-        paths: ["words.*.word"],
-        description:
-          "Every authored word must fit its fixed positional mask in its effective scoped title role at the unchanged slot-specific type size.",
-      },
-    ],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "word-reveal",
+  inputSchema: wordRevealInputSchema,
+  defaultInput: WORD_REVEAL_DEFAULT_INPUT,
+  fixtures: wordRevealFixtures,
+  metadata: wordRevealMetadata,
+  defaultTextPaths: WORD_REVEAL_DEFAULT_TEXT_PATHS,
+  semanticRules: [
+    {
+      id: "fixed-word-masks",
+      paths: ["words.*.word"],
+      description:
+        "Every authored word must fit its fixed positional mask in its effective scoped title role at the unchanged slot-specific type size.",
+    },
+  ],
+});

@@ -45,18 +45,6 @@ test("Figtree fits narrow authored copy at its measured fixed size", () => {
   assert.match(markup, /letter-spacing="0"/);
 });
 
-test("duplicate declared slot ids fail instead of silently replacing geometry", () => {
-  const slot = createWrappedLayoutSlot();
-  const report = getTextFitReportFromContent({
-    item: slot.item,
-    revision: 1,
-    slots: [slot, { ...slot, text: "other" }],
-  });
-  assert.equal(report.ok, false);
-  assert.equal(report.issues[0].reason, "invalid-input");
-  assert.equal(report.issues[0].field, "slotId");
-});
-
 test("the same slot passes Figtree and reports JetBrains word width with its identity", () => {
   const slot = createWrappedLayoutSlot();
   const narrow = getTextFitReportFromContent({

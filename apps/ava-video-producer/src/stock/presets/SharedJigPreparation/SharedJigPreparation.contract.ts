@@ -25,7 +25,7 @@ export const sharedJigPreparationContract: StockContract<Input> = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.shared-jig-preparation",
   }),
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["makerLabel"],
     ["guide", "label"],

@@ -49,9 +49,7 @@ type IssueContext = {
 
 type ParsedStockSlotsOptions = IssueContext & {
   frameCoverage?: TextFitFrameCoverage;
-  contract: StockContract<StockInputByPreset[StockPresetId]>;
   outerSource: VideoThemeSource;
-  theme: ResolvedVideoTheme;
   revision: string;
   normalizedRequest: StockRequest;
 };
@@ -150,9 +148,7 @@ function _evaluateParsedStockSlots(
   options: Readonly<ParsedStockSlotsOptions>,
 ): StockFitEvaluation {
   const {
-    contract,
     outerSource,
-    theme,
     revision,
     item,
     scopePath,
@@ -161,10 +157,8 @@ function _evaluateParsedStockSlots(
     frameCoverage,
   } = options;
   const { report, slots } = getStockFitFromParsedRequest({
-    contract,
     request: normalizedRequest,
     outerSource,
-    theme,
     revision,
     frameCoverage,
   });
@@ -184,7 +178,7 @@ function _evaluateParsedStockSlots(
 }
 
 /**
- * Evaluates a stock request's declared text slots using the same normalized
+ * Evaluates a stock request's painted text using the same normalized
  * input, effective scoped theme (including explicit accent/background color
  * patches), and authored viewBox canvas as `StockGraphic` / `CanvasLayers`.
  */
@@ -201,7 +195,7 @@ export function evaluateStockRequestTextFit(
     request.input === undefined
       ? makeStockDataFromContract(contract).defaultInput
       : request.input;
-  const schema = contract.textLayout?.structuralSchema ?? contract.inputSchema;
+  const schema = contract.inputSchema;
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) {
     return _mapStructuralIssues({
@@ -214,9 +208,7 @@ export function evaluateStockRequestTextFit(
   }
   const normalizedRequest = { ...request, input: parsed.data } as StockRequest;
   return _evaluateParsedStockSlots({
-    contract,
     outerSource,
-    theme: scopedTheme,
     revision,
     item,
     scopePath,

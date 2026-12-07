@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
 export const releaseRepairObligationsContract: StockContract<Input> = {
   id: "release-repair-obligations",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

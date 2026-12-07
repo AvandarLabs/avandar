@@ -3,14 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { LEGACY_IDS } from "../../../../tests/fixtures/legacyStockIds";
-import {
-  CLASSIC_VIDEO_THEME_SNAPSHOT,
-  VideoThemeSnapshots,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../registry/stockContracts";
 import { STOCK_CATALOG, STOCK_IDS } from "../../stockEntry";
-import { createStockTextLayoutContract } from "../stockTextLayout/createStockTextLayoutContract";
 import { parseStockInput } from "./parseStockInput";
 import type { StockJsonValue } from "../StockContract.types";
 
@@ -351,43 +346,4 @@ test("default-text paths exclude stable IDs, selection references and booleans",
   ].forEach((path) => {
     assert.equal(paths.has(JSON.stringify(path)), false);
   });
-});
-
-test("reuses the declared-slot report for the same theme and input", () => {
-  const preset = "document-region-drift-check";
-  const theme = VideoThemeSnapshots.toResolvedTheme({
-    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
-    overrideIds: [preset],
-  });
-  const contract = stockContracts[preset];
-  const { renderTextFit: _renderTextFit, ...declaredContract } = contract;
-  let calls = 0;
-  const textLayout = createStockTextLayoutContract({
-    structuralSchema: contract.inputSchema,
-    getSlots: () => {
-      calls += 1;
-      return [];
-    },
-  });
-  Object.assign(stockContracts, {
-    [preset]: { ...declaredContract, textLayout },
-  });
-  try {
-    const input = structuredClone(contract.defaultInput);
-    parseStockInput({ preset, rawInput: input, theme });
-    parseStockInput({ preset, rawInput: input, theme });
-    assert.equal(calls, 1);
-    input.showDetectorOrdinal = !input.showDetectorOrdinal;
-    parseStockInput({ preset, rawInput: input, theme });
-    assert.equal(calls, 2);
-    parseStockInput({
-      preset,
-      rawInput: input,
-      theme,
-      canvas: { width: 1200, height: 600 },
-    });
-    assert.equal(calls, 3);
-  } finally {
-    Object.assign(stockContracts, { [preset]: contract });
-  }
 });

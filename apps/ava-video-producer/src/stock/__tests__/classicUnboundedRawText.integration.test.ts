@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
 import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -81,39 +80,6 @@ const REPRESENTATIVE_GENERIC_PRESETS = [
   "scan-lines",
 ] as const;
 
-test("all declared stock contracts accept large valid legacy role edits in Classic", () => {
-  const classicLarge = VideoThemeSnapshots.toResolvedTheme({
-    snapshot: _makeLargeRoleSnapshot(),
-    overrideIds: [],
-  });
-  const classicFailures: string[] = [];
-  Object.entries(stockContracts).forEach(([id, contract]) => {
-    if (!contract.textLayout) {
-      assert.ok("renderTextFit" in contract && contract.renderTextFit);
-      return;
-    }
-    const slots = contract.textLayout.getSlots({
-      input: contract.defaultInput,
-      theme: classicLarge,
-      canvas: { width: 960, height: 600 },
-    });
-    const report = getTextFitReportFromContent({
-      item: id,
-      revision: 1,
-      slots,
-    });
-    if (!report.ok) {
-      const details = report.issues
-        .map((issue) => {
-          return `${issue.slotId}:${issue.reason}`;
-        })
-        .join(", ");
-      classicFailures.push(`${id}: ${details}`);
-    }
-  });
-  assert.deepEqual(classicFailures, []);
-});
-
 test("generic mode rejects the same oversized role edits across representative presets", () => {
   const theme = _makeLargeRoleSnapshot("inter");
   REPRESENTATIVE_GENERIC_PRESETS.forEach((id) => {
@@ -125,33 +91,29 @@ test("generic mode rejects the same oversized role edits across representative p
   });
 });
 
-Object.entries(stockContracts)
-  .filter(([, contract]) => {
-    return "renderTextFit" in contract && contract.renderTextFit;
-  })
-  .forEach(([presetId]) => {
-    const request = { preset: presetId } as StockRequest;
-    const { preset } = request;
-    test(preset + " admits and paints large Classic role edits", () => {
-      const theme = _makeLargeRoleSnapshot();
-      const overrideIds = [preset];
-      const source = VideoThemeSnapshots.toSource({
-        snapshot: theme,
-        overrideIds,
-      });
-      const report = getStockRequestTextFitReport({
-        theme,
-        overrideIds,
-        request,
-      });
-      assert.equal(report.ok, true, JSON.stringify(report.issues));
-      const markup = renderToStaticMarkup(
-        createElement(VideoThemeProvider, {
-          source,
-          element: "none",
-          children: createElement(StockGraphic, { ...request, frame: 120 }),
-        }),
-      );
-      assert.match(markup, /<text/);
+Object.entries(stockContracts).forEach(([presetId]) => {
+  const request = { preset: presetId } as StockRequest;
+  const { preset } = request;
+  test(preset + " admits and paints large Classic role edits", () => {
+    const theme = _makeLargeRoleSnapshot();
+    const overrideIds = [preset];
+    const source = VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds,
     });
+    const report = getStockRequestTextFitReport({
+      theme,
+      overrideIds,
+      request,
+    });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const markup = renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 120 }),
+      }),
+    );
+    assert.match(markup, /<text/);
   });
+});

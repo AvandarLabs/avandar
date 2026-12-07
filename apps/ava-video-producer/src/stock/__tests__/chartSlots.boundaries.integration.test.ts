@@ -3,7 +3,6 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -13,7 +12,6 @@ import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
 import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
-import { getChartSource } from "./chartSlots.fixtures";
 
 (["from", "to"] as const).forEach((field) => {
   [
@@ -62,12 +60,10 @@ test("BarRace schema accepts complete two-bar rank permutations", () => {
 });
 
 test("structural chart schemas retain numeric range rank and reference semantics", () => {
-  const theme = makeResolvedVideoThemeFromSource(getChartSource());
   const bar = stockContracts["bar-race"].defaultInput;
   assert.throws(() => {
     return parseStockInput({
       preset: "bar-race",
-      theme,
       rawInput: {
         ...bar,
         bars: bar.bars.map((entry) => {
@@ -80,7 +76,6 @@ test("structural chart schemas retain numeric range rank and reference semantics
   assert.throws(() => {
     return parseStockInput({
       preset: "line-trace",
-      theme,
       rawInput: { ...line, reference: [0, 1] },
     });
   }, /sample periods/);

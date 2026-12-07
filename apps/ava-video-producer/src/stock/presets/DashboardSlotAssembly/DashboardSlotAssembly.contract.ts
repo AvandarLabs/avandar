@@ -23,7 +23,7 @@ export const dashboardSlotAssemblyContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["boardTitle"],
     ["widgets", 0, "title"],

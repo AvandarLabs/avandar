@@ -12,7 +12,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for this authored animation. */
 export const readinessLatchContract: StockContract<Input> = {
   id: "readiness-latch",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

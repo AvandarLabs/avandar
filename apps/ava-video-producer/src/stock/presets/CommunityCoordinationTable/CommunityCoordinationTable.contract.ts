@@ -28,6 +28,4 @@ export const communityCoordinationTableContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  renderTextFit: true,
-  textLayout: undefined,
 } satisfies StockContract<Input>;

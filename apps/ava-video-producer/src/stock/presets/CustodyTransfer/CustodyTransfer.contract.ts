@@ -23,7 +23,7 @@ export const custodyTransferContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["holders", "sender"],
     ["holders", "recipient"],

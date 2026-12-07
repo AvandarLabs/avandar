@@ -13,15 +13,12 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const sourceMergeContract: StockContract<
   typeof sourceMergeDefaultInput
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "source-merge",
-    inputSchema: sourceMergeInputSchema,
-    defaultInput: sourceMergeDefaultInput,
-    fixtures: sourceMergeFixtures,
-    metadata: sourceMergeMetadata,
-    defaultTextPaths: SOURCE_MERGE_DEFAULT_TEXT_PATHS,
-    semanticRules: [],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "source-merge",
+  inputSchema: sourceMergeInputSchema,
+  defaultInput: sourceMergeDefaultInput,
+  fixtures: sourceMergeFixtures,
+  metadata: sourceMergeMetadata,
+  defaultTextPaths: SOURCE_MERGE_DEFAULT_TEXT_PATHS,
+  semanticRules: [],
+});

@@ -28,7 +28,7 @@ export const boundedLocationDisplacementContract: StockContract<Input> = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
-  renderTextFit: true,
+
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

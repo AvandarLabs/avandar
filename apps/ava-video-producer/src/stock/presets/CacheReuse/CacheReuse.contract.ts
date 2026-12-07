@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored animation contract. */
 export const cacheReuseContract: StockContract<Input> = {
   id: "cache-reuse",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

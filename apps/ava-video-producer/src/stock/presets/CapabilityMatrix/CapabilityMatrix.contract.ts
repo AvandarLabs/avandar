@@ -13,7 +13,7 @@ import type { Input } from "./CapabilityMatrix.schema";
 /** Complete versioned content contract, independent from renderer imports. */
 export const capabilityMatrixContract: StockContract<Input> = {
   id: "capability-matrix",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

@@ -25,7 +25,7 @@ export const recurringLeakPreventionContract: StockContract<Input> = {
     schema: jsonSchema,
     messageNamespace: "motionAtlas.recurring-leak-prevention",
   }),
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["fixtureLabel"],
     ["workerLabel"],

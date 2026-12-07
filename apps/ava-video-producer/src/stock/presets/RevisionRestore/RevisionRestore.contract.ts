@@ -22,7 +22,7 @@ export const revisionRestoreContract: StockContract<Input> = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["revisions", 0, "label"],
     ["revisions", 0, "content", 0],

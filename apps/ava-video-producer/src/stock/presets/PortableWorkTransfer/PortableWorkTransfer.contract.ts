@@ -48,5 +48,4 @@ export const portableWorkTransferContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-  renderTextFit: true,
 };

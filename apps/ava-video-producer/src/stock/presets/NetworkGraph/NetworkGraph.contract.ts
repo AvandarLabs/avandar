@@ -13,21 +13,18 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Versioned content, editor controls and valid complete bindings. */
 export const networkGraphContract: StockContract<
   typeof NETWORK_GRAPH_DEFAULT_INPUT
-> = {
-  ...makeLegacyContractFromDefinition({
-    id: "network-graph",
-    inputSchema: networkGraphInputSchema,
-    defaultInput: NETWORK_GRAPH_DEFAULT_INPUT,
-    fixtures: networkGraphFixtures,
-    metadata: networkGraphMetadata,
-    defaultTextPaths: NETWORK_GRAPH_DEFAULT_TEXT_PATHS,
-    semanticRules: [
-      {
-        id: "valid-edge-references",
-        paths: ["nodes", "edges"],
-        description: "Edges reference distinct existing node indices.",
-      },
-    ],
-  }),
-  renderTextFit: true,
-};
+> = makeLegacyContractFromDefinition({
+  id: "network-graph",
+  inputSchema: networkGraphInputSchema,
+  defaultInput: NETWORK_GRAPH_DEFAULT_INPUT,
+  fixtures: networkGraphFixtures,
+  metadata: networkGraphMetadata,
+  defaultTextPaths: NETWORK_GRAPH_DEFAULT_TEXT_PATHS,
+  semanticRules: [
+    {
+      id: "valid-edge-references",
+      paths: ["nodes", "edges"],
+      description: "Edges reference distinct existing node indices.",
+    },
+  ],
+});

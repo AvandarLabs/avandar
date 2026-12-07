@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
 export const pdfGridReconstructionContract: StockContract<Input> = {
   id: "pdf-grid-reconstruction",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

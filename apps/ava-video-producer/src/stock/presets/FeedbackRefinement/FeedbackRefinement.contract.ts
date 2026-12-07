@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free content contract. */
 export const feedbackRefinementContract: StockContract<Input> = {
   id: "feedback-refinement",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

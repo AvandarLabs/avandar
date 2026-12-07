@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
 export const groupedValuePickerContract: StockContract<Input> = {
   id: "grouped-value-picker",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

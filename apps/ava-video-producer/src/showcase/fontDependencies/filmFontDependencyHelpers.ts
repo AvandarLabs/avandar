@@ -150,16 +150,13 @@ export function collectStockRequestFontDependencies(
     request.input === undefined
       ? makeStockDataFromContract(contract).defaultInput
       : request.input;
-  const schema = contract.textLayout?.structuralSchema ?? contract.inputSchema;
+  const schema = contract.inputSchema;
   const parsed = schema.safeParse(candidate);
   const normalizedInput = parsed.success ? parsed.data : candidate;
   const { slots } = getStockFitFromParsedRequest({
-    contract,
     request: { ...request, input: normalizedInput } as StockRequest,
     outerSource,
-    theme: makeResolvedVideoThemeFromSource(stockSource),
     revision: 0,
-    fontsOnly: true,
   });
   return collectFontDependenciesFromSlots({
     slots,

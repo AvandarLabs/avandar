@@ -12,7 +12,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free contract for this authored animation. */
 export const expiringLeaseContract: StockContract<Input> = {
   id: "expiring-lease",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

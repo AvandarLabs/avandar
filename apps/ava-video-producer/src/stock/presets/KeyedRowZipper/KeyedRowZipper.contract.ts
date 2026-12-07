@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
 export const keyedRowZipperContract: StockContract<Input> = {
   id: "keyed-row-zipper",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

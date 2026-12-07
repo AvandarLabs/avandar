@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
 export const queryColumnCacheGrowthContract: StockContract<Input> = {
   id: "query-column-cache-growth",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

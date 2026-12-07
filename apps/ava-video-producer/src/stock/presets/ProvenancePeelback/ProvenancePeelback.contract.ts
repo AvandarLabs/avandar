@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
 export const provenancePeelbackContract: StockContract<Input> = {
   id: "provenance-peelback",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

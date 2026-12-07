@@ -37,10 +37,7 @@ export const stockRequestEnvelopeSchema = z.strictObject({
     .optional(),
 }) satisfies z.ZodType;
 
-/**
- * Structural stock request parsing without theme-blind geometric fitting.
- * Themed storyboard callers follow this with `parseStockInput({ ..., theme })`.
- */
+/** Structural stock request parsing without theme-blind geometric fitting. */
 export const stockRequestStructureSchema = stockRequestEnvelopeSchema.transform(
   (request, context): ResolvedStockRequest => {
     const contract = stockContracts[request.preset];
@@ -48,8 +45,7 @@ export const stockRequestStructureSchema = stockRequestEnvelopeSchema.transform(
       request.input === undefined
         ? makeStockDataFromContract(contract).defaultInput
         : request.input;
-    const schema =
-      contract.textLayout?.structuralSchema ?? contract.inputSchema;
+    const schema = contract.inputSchema;
     const parsed = schema.safeParse(candidate);
     if (!parsed.success) {
       parsed.error.issues.forEach((issue) => {

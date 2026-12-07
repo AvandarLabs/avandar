@@ -28,5 +28,4 @@ export const interpretedCaseDialogueContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  renderTextFit: true,
 };

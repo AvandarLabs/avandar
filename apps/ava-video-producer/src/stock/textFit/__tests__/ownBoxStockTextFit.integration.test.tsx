@@ -34,8 +34,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
   const contract = stockContracts[preset as StockPresetId];
   THEME_IDS.forEach((themeId) => {
     test(`${preset} under ${themeId} measures own text boxes`, () => {
-      assert.equal(contract.textLayout, undefined);
-      assert.ok("renderTextFit" in contract && contract.renderTextFit === true);
       const theme = VideoThemeSnapshots.fromLibrary({ library, themeId });
       const scope = { snapshot: theme, overrideIds: [preset] };
       const source = VideoThemeSnapshots.toSource(scope);

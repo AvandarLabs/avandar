@@ -32,7 +32,7 @@ export const serviceablePanelSwapContract: StockContract<Input> = {
       },
     },
   }),
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["modules", 0, "label"],
     ["modules", 1, "label"],

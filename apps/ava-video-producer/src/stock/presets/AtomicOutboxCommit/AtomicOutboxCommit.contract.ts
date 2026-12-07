@@ -11,7 +11,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
 export const atomicOutboxCommitContract: StockContract<Input> = {
   id: "atomic-outbox-commit",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

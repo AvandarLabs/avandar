@@ -12,7 +12,7 @@ import type { Input } from "./QualifyApparentConflict.schema";
 /** Complete versioned content contract, independent of renderer imports. */
 export const qualifyApparentConflictContract: StockContract<Input> = {
   id: "qualify-apparent-conflict",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

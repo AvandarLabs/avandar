@@ -8,8 +8,8 @@ import { barRaceInputSchema } from "./BarRace.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
-export const barRaceContract: StockContract<typeof barRaceDefaultInput> = {
-  ...makeLegacyContractFromDefinition({
+export const barRaceContract: StockContract<typeof barRaceDefaultInput> =
+  makeLegacyContractFromDefinition({
     id: "bar-race",
     inputSchema: barRaceInputSchema,
     defaultInput: barRaceDefaultInput,
@@ -24,6 +24,4 @@ export const barRaceContract: StockContract<typeof barRaceDefaultInput> = {
           "Each period contains one distinct rank per authored bar, bounded by the collection length.",
       },
     ],
-  }),
-  renderTextFit: true,
-};
+  });

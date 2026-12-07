@@ -20,7 +20,7 @@ export const geometryDetailBudgetContract: StockContract<Input> = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
-  renderTextFit: true,
+
   jsonSchema: makeStockJsonSchemaFromZodSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

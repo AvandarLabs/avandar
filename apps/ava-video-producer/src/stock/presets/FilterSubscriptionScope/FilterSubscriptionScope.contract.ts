@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
 export const filterSubscriptionScopeContract: StockContract<Input> = {
   id: "filter-subscription-scope",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

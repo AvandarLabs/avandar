@@ -50,5 +50,4 @@ export const expertiseRoleExchangeContract: StockContract<Input> = {
       input: DEFAULT_INPUT,
     },
   ],
-  renderTextFit: true,
 };

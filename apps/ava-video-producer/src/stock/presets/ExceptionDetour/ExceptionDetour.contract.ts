@@ -23,7 +23,7 @@ export const exceptionDetourContract: StockContract<Input> = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 };

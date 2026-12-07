@@ -25,5 +25,4 @@ export const scopeApertureContract: StockContract<Input> = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  renderTextFit: true,
 };

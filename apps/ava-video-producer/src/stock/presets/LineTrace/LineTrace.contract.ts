@@ -29,5 +29,4 @@ export const lineTraceContract: StockContract<typeof LINE_TRACE_DEFAULT_INPUT> =
         },
       ],
     }),
-    renderTextFit: true,
   };

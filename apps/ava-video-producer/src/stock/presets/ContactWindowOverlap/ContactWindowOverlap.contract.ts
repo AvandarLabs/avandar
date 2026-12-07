@@ -28,5 +28,4 @@ export const contactWindowOverlapContract: StockContract<Input> = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  renderTextFit: true,
 };

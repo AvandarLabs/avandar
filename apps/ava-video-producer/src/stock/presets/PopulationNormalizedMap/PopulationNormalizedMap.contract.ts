@@ -28,5 +28,4 @@ export const populationNormalizedMapContract: StockContract<Input> = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
-  renderTextFit: true,
 };

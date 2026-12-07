@@ -8,8 +8,8 @@ import { eventBusInputSchema } from "./EventBus.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
-export const eventBusContract: StockContract<typeof EVENT_BUS_DEFAULT_INPUT> = {
-  ...makeLegacyContractFromDefinition({
+export const eventBusContract: StockContract<typeof EVENT_BUS_DEFAULT_INPUT> =
+  makeLegacyContractFromDefinition({
     id: "event-bus",
     inputSchema: eventBusInputSchema,
     defaultInput: EVENT_BUS_DEFAULT_INPUT,
@@ -17,6 +17,4 @@ export const eventBusContract: StockContract<typeof EVENT_BUS_DEFAULT_INPUT> = {
     metadata: eventBusMetadata,
     defaultTextPaths: EVENT_BUS_DEFAULT_TEXT_PATHS,
     semanticRules: [],
-  }),
-  renderTextFit: true,
-};
+  });

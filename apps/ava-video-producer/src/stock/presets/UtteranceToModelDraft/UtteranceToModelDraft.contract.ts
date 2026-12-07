@@ -15,7 +15,7 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
 export const utteranceToModelDraftContract: StockContract<Input> = {
   id: "utterance-to-model-draft",
-  renderTextFit: true,
+
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

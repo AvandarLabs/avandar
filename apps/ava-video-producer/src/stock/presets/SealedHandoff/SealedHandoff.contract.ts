@@ -23,7 +23,7 @@ export const sealedHandoffContract: StockContract<Input> = {
   fixtures,
   metadata,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 };

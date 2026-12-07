@@ -22,7 +22,7 @@ export const scheduleBufferContract: StockContract<Input> = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
-  renderTextFit: true,
+
   defaultTextPaths: [
     ["tasks", 0, "label"],
     ["tasks", 1, "label"],
