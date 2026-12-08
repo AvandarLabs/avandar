@@ -210,8 +210,10 @@ emitted control bounds rather than only the tighter curve extrema. CLI checks pr
 license/input dependencies and actual work retains the license guard.
 
 The independent browser gate is explicit too: `pnpm fonts:oracle` runs
-`tests/font-oracle/fontOracle.integration.test.ts`, outside ordinary producer
-Node test discovery. Ordinary tests require neither a browser download nor a
+`tests/font-oracle/fontOracleRepertoire.integration.test.ts`,
+`tests/font-oracle/fontOraclePlacement.integration.test.ts` and
+`tests/font-oracle/fontOracleVerticals.integration.test.ts`, outside ordinary
+producer Node test discovery. Ordinary tests require neither a browser download nor a
 macOS host. Final font-system admission must explicitly run `pnpm fonts:oracle`,
 `pnpm fonts:test` and `pnpm fonts:verify`; a passing ordinary suite does not
 certify native browser geometry.
