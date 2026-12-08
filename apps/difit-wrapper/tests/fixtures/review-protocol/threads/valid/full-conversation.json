@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-001",
+      "anchor": {
+        "kind": "range",
+        "file": "src/lib/parser.ts",
+        "side": "RIGHT",
+        "start": 10,
+        "end": 14,
+        "commit": "194f6de1e0a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6",
+        "snapshot": "export function parse(input: string) {\n  return input;\n}"
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "finding",
+      "severity": "high",
+      "messages": [
+        {
+          "id": "msg-001",
+          "author": "claude",
+          "authorRole": "agent",
+          "body": "Cap input size before parsing.",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        },
+        {
+          "id": "msg-002",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "Good catch, cap at 64 KiB.",
+          "createdAt": "2026-12-06T12:05:00Z",
+          "updatedAt": "2026-12-06T12:05:00Z"
+        }
+      ]
+    }
+  ]
+}

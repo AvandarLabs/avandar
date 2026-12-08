@@ -53,28 +53,6 @@ impl Plan {
     }
 }
 
-/// The message typed (and submitted) into a freshly-started LLM pane.
-///
-/// It orients the session on the review from the first turn: it states the
-/// conversation is about the current diff and hands off to the skill.
-pub const INITIAL_REVIEW_PROMPT: &str = "This conversation is about the current diff review in difit. \
-     Load the /diff-review skill and use it to drive this review; \
-     I'll leave comments in difit as we go.";
-
-/// The prompt to submit into the LLM pane on launch for `plan`.
-///
-/// A [`Plan::Fresh`] session gets the [`INITIAL_REVIEW_PROMPT`] so it starts
-/// already loading the skill; a [`Plan::Resume`] gets nothing, because that
-/// orientation is already in the resumed conversation's context (re-injecting
-/// it would just repeat work).
-#[must_use]
-pub const fn initial_prompt(plan: &Plan) -> Option<&'static str> {
-    match plan {
-        Plan::Fresh(_) => Some(INITIAL_REVIEW_PROMPT),
-        Plan::Resume(_) => None,
-    }
-}
-
 /// Single-quote a string for safe inclusion in a `sh -c` command line.
 #[must_use]
 pub fn shell_quote(s: &str) -> String {
@@ -169,7 +147,8 @@ mod tests {
             &Plan::Fresh("uuid-1".to_owned()),
             None,
         );
-        assert!(cmd.starts_with("cd '/Users/x/repo' && claude"));
+        assert!(cmd.starts_with("cd '/Users/x/repo' && claude "));
+        assert!(cmd.contains(" && claude --session-id"));
         assert!(cmd.contains("--session-id 'uuid-1'"));
         assert!(!cmd.contains("--resume"));
     }
@@ -237,25 +216,6 @@ mod tests {
             Some("don't break"),
         );
         assert!(cmd.contains(r"'don'\''t break'"));
-    }
-
-    #[test]
-    fn fresh_session_gets_the_initial_review_prompt() {
-        assert_eq!(
-            initial_prompt(&Plan::Fresh("id".to_owned())),
-            Some(INITIAL_REVIEW_PROMPT)
-        );
-    }
-
-    #[test]
-    fn resumed_session_gets_no_initial_prompt() {
-        assert_eq!(initial_prompt(&Plan::Resume("id".to_owned())), None);
-    }
-
-    #[test]
-    fn initial_review_prompt_loads_the_skill() {
-        assert!(INITIAL_REVIEW_PROMPT.contains("/diff-review"));
-        assert!(INITIAL_REVIEW_PROMPT.contains("diff review"));
     }
 
     #[test]

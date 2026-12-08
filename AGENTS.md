@@ -21,6 +21,21 @@
 - If Context7 MCP is configured, use it to reference the most up-to-date
   documentation of any library when you need it.
 
+## Agent frontends
+
+- This repo supports five agent frontends: Claude Code, Codex, Cursor,
+  Antigravity, and Muse Code. Each gets every skill, every `AGENTS.md`, and
+  the same hooks. How each one reads them: `docs/agent-frontends.md`.
+- `pnpm skills:update`: refresh third-party skills, then run the two syncs
+  below. Run it after changing `skills-lock.json` or the frontend list.
+- `pnpm agent-rules:sync`: link each `AGENTS.md` for frontends that read
+  another file name (`CLAUDE.md`). Run it after adding an `AGENTS.md`.
+- `pnpm agent-hooks:sync`: generate each frontend's hook config from
+  `scripts/agent-frontends/agent-hooks.json`. Run it after editing that file.
+- Both syncs take `--check`, which writes nothing and exits 1 on drift.
+- Run `./agent-skills/symlink-skills-dirs.sh` after adding, removing, or
+  renaming a skill under `agent-skills/`.
+
 ## Commit and PR titles
 
 - PR titles (and commit messages, where a PR is not squash-merged) must

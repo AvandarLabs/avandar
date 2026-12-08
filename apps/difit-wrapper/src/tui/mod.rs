@@ -3,7 +3,6 @@
 
 pub mod app;
 pub mod change_alert;
-pub mod control;
 pub mod draw;
 pub mod draw_help;
 pub mod draw_palette;
@@ -18,7 +17,6 @@ pub mod multi_click;
 pub mod open_target;
 pub mod palette;
 pub mod selection;
-pub mod session_meta;
 pub mod shortcuts;
 pub mod start_review;
 pub mod startup;
@@ -48,7 +46,9 @@ pub fn run(cli: &Cli) -> Result<()> {
     let mut terminal = setup_terminal()?;
     let result = run_event_loop(&mut terminal, &mut app);
     let restore = restore_terminal(&mut terminal);
-    session_meta::remove(&app.session_meta);
+    if let Some(path) = app.storage.when_ready(&app.storage.viewer.session) {
+        crate::viewer_state::runtime::remove(&path);
+    }
     result.and(restore)
 }
 

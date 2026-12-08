@@ -28,12 +28,16 @@
 
   function renderGuideTabPanel() {
     var total = totalFiles();
-    els.sideProg.textContent = total ? reviewedTotal() + "/" + total : "";
-    setTip(els.sideProg, total ? reviewedTotal() + " of " + total + " files in the diff are marked Viewed in difit" : "");
+    var reviewable = reviewableTotal();
+    els.sideProg.textContent = reviewable ? reviewedTotal() + "/" + reviewable : "";
+    setTip(els.sideProg, reviewable ? reviewedTotal() + " of " + reviewable + " reviewable files are viewed" : "");
 
+    var hiddenNotice = notShown ? '<div class="side-note">' + notShown + (notShown === 1 ? " thread is" : " threads are") + ' on files outside this diff.</div>' : "";
     if (!groups.length) {
-      els.sideScroll.innerHTML =
-        '<div class="side-empty">No diff guide yet.<br>Ask the LLM to prepare the review, then it appears here.</div>';
+      var reason = guideStatus === "invalid" || guideStatus === "newer"
+        ? "The diff guide could not be read: " + esc(guideMessage)
+        : "No diff guide yet.<br>Ask the LLM to prepare the review, then it appears here.";
+      els.sideScroll.innerHTML = hiddenNotice + '<div class="side-empty">' + reason + '</div>';
       return;
     }
 
@@ -54,6 +58,7 @@
     }
     h += '<div class="side-sep"></div>';
 
+    h += hiddenNotice;
     groups.forEach(function (g) {
       var gfiles = g.files || [];
       var rev = gfiles.filter(reviewedLive).length;
@@ -81,6 +86,8 @@
           + '<span class="fchk" data-tip="' + esc(fileStateTip(f)) + '">' + checkSvg(f) + '</span>'
           + '<span class="fmid">'
           + '<span class="fname" data-tip="' + esc(f.path) + '">' + esc(baseName(f.path)) + '</span>'
+          + (f.openThreads ? '<span class="fbadge" data-tip="' + esc(f.openThreads + " open review thread(s)") + '">' + f.openThreads + '</span>' : "")
+          + (f.prThreads ? '<span class="fbadge pr" data-tip="' + esc(f.prThreads + " PR thread(s)") + '">' + f.prThreads + '</span>' : "")
           + (f.tag ? '<span class="ftag" data-tip="' + esc(f.tag) + '" data-tip-trunc>' + esc(f.tag) + '</span>' : "")
           + '</span>'
           + '</button>';
@@ -171,7 +178,7 @@
       chip = chipHtml("", "◉ Filtered · " + count + " of " + total + " files",
         "Only this group's " + count + " files are shown. Full diff shows all " + total + hotkeyHint("F") + ".");
     } else {
-      count = total;
+      count = reviewableTotal();
       rev = reviewedTotal();
       title = '<span class="name">Full diff</span>';
       titleTip = "Every file in the diff";
@@ -184,7 +191,7 @@
     els.viewInfo.innerHTML = '<div class="mh-title" data-tip="' + esc(titleTip) + '">' + title + '</div>' + chip;
     els.viewProg.innerHTML = '<span class="txt">' + rev + '/' + count + ' reviewed</span>'
       + '<span class="bar"><i style="width:' + pct + '%"></i></span>';
-    setTip(els.viewProg, rev + " of " + count + " files in this view are marked Viewed in difit. Generated and deleted files count as viewed.");
+    setTip(els.viewProg, rev + " of " + count + " reviewable files in this view are marked Viewed.");
   }
 
   // Show "Refresh diff guide" only when the guide's file list differs from the

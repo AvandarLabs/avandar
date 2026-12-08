@@ -1,17 +1,31 @@
 // dif web shell — injected into difit's document by the proxy.
 //
-// difit runs behind a single origin, so its "viewed" localStorage index
-// (`difit-viewed-index-v1/<diffIdentity>`) is shared across the Full view and
-// every group view. difit reads that index on load but does not react to
-// cross-document writes. In the single-iframe model (v1) there is only one
-// difit document at a time, so switching views reloads it and it re-reads the
-// shared index for free — this listener stays dormant. It becomes load-bearing
-// in the multi-iframe upgrade, where a "viewed" toggle in one frame must show
-// in the others: on such a cross-frame write we reload this frame to reflect it.
+// The viewed index is shared by difit frames and tabs on the review origin.
+// When another document writes it, wait for local comments to settle before
+// reloading this frame to read the updated index.
 (function () {
   "use strict";
   var VIEWED_PREFIX = "difit-viewed-index-v1/";
   var reloadTimer = null;
+  var reloadPending = false;
+  function hasCommentDraft() {
+    if (document.querySelector('form[data-empty="false"]')) return true;
+    return Array.from(document.querySelectorAll("form textarea")).some(function (textarea) {
+      return textarea.value.trim() !== "";
+    });
+  }
+
+  window.difReloadWhenCommentsSafe = function () {
+    if (reloadPending) return;
+    reloadPending = true;
+    (function attempt() {
+      if (hasCommentDraft() || (window.difCommentWritesPending && window.difCommentWritesPending())) {
+        window.setTimeout(attempt, 2000);
+        return;
+      }
+      window.location.reload();
+    })();
+  };
   window.addEventListener("storage", function (event) {
     if (!event.key || event.key.lastIndexOf(VIEWED_PREFIX, 0) !== 0) {
       return;
@@ -19,7 +33,7 @@
     // Debounce a burst of writes (several files marked at once) into one reload.
     window.clearTimeout(reloadTimer);
     reloadTimer = window.setTimeout(function () {
-      window.location.reload();
+      window.difReloadWhenCommentsSafe();
     }, 400);
   });
 

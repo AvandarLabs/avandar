@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "comparison": "develop",
+  "generatedAt": "2026-12-06T12:00:00Z",
+  "groups": [
+    {
+      "n": 1,
+      "kind": "feature",
+      "name": "one",
+      "orient": "",
+      "files": [
+        {
+          "path": "a.ts",
+          "tag": "a"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "kind": "feature",
+      "name": "two",
+      "orient": "",
+      "files": [
+        {
+          "path": "a.ts",
+          "tag": "dup"
+        }
+      ]
+    }
+  ]
+}

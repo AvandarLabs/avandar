@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   // ===== Comment destinations: the TUI's LLM pane, or the GitHub PR =====
-  // Every difit comment box gets a TUI / PR toggle. A PR comment is saved in
-  // difit like any other (so it still shows here and in the transcript), but
+  // Replies in a PR thread always go to the PR. A PR comment is saved in
+  // difit like any other (so it still shows here), but
   // its save carries an `X-Dif-Destination: github` header: the shell marks it
   // as a PR comment before difit sees it, so it is never typed into the LLM
   // pane, and the poller adds it to the reviewer's pending GitHub review as a
@@ -18,6 +18,7 @@
   // shell hands that comment to the LLM at once, leaving the rest held.
   var DEST_HEADER = "X-Dif-Destination";
   var SEND_HEADER = "X-Dif-Send";
+  var PR_MESSAGES_HEADER = "X-Dif-Pr-Messages";
   var EDIT_PLACEHOLDER = "Edit your message...";
   var REPLY_PLACEHOLDER = "Write a reply...";
   var ARM_WINDOW_MS = 5000;
@@ -54,8 +55,11 @@
   // The shell's TUI delivery mode ("bulk" holds comments for Send all).
   var deliveryMode = "bulk";
   var threadsById = {};
-  var armedGithubAt = 0;
+  var prIntent = null;
+  var previewBodies = new WeakMap();
   var armedSendNowAt = 0;
+  var prMessageIds = new Set();
+  var prCaptureFailed = false;
 
   // The rules ship inside this script because it is the only asset the shell
   // injects into difit's document.
@@ -121,6 +125,14 @@
     var root = thread && thread.messages && thread.messages[0];
     return root ? github.comments[root.id] : null;
   }
+  var PR_ONLY_TITLE = "Replies in a PR thread go to the PR. To ask the LLM about it, start a new comment on the line.";
+  function isPrThreadForm(form) {
+    var textarea = form && form.querySelector("textarea");
+    var submit = form && form.querySelector('button[type="submit"]');
+    var isReply = textarea ? textarea.placeholder === REPLY_PLACEHOLDER
+      : submit && submit.textContent.trim() !== "Save" && form.getAttribute("data-empty") === "false";
+    return !!isReply && !!threadRootEntry(form);
+  }
   // What the submit button says for `dest`: where the comment goes, and for
   // the TUI whether it waits for Send all.
   function buildSubmitLabel(form, dest) {
@@ -138,14 +150,15 @@
     setAttr(submit, "data-dif-submit-label", label);
     setAttr(submit, "aria-label", label);
     var otherDest = oppositeDest(form);
-    var canSendOther = otherDest === "local" || canPostToPr();
+    var canSendOther = !isPrThreadForm(form) && (otherDest === "local" || canPostToPr());
     var hints = [];
     if (canSendOther) hints.push(SEND_OTHER_HINT + ": " + buildSubmitLabel(form, otherDest) + " instead");
     if (dest !== "github" && deliveryMode === "bulk") hints.push(SEND_NOW_HINT + ": Send to TUI now, skipping the queue");
     setAttr(submit, "title", hints.length ? hints.join("\n") : null);
   }
   function setDest(form, dest) {
-    if (dest === "github" && !canPostToPr()) dest = "local";
+    if (isPrThreadForm(form)) dest = "github";
+    else if (dest === "github" && !canPostToPr()) dest = "local";
     form.setAttribute("data-dif-dest", dest);
     // A roving tabindex: only the checked radio is in the tab order, and the
     // arrow keys move between them, as the ARIA radio group pattern expects.
@@ -201,7 +214,7 @@
     group.addEventListener("keydown", function (event) { onDestArrowKey(form, event); });
     cancel.parentNode.insertBefore(group, cancel);
     // A reply in a PR thread defaults to the PR; everything else to the TUI.
-    setDest(form, threadRootEntry(form) ? "github" : "local");
+    setDest(form, isPrThreadForm(form) ? "github" : "local");
   }
   function prButtonTitle() {
     if (github.available) {
@@ -223,18 +236,64 @@
       var githubButton = form.querySelector('.dif-dest button[data-dest="github"]');
       githubButton.disabled = !canPostToPr();
       githubButton.title = prButtonTitle();
-      if (!canPostToPr() && form.getAttribute("data-dif-dest") === "github") setDest(form, "local");
+      var prOnly = isPrThreadForm(form);
+      var localButton = form.querySelector('.dif-dest button[data-dest="local"]');
+      localButton.disabled = prOnly;
+      if (prOnly) localButton.title = PR_ONLY_TITLE;
+      if (prOnly && form.getAttribute("data-dif-dest") !== "github") setDest(form, "github");
+      else if (!prOnly && !canPostToPr() && form.getAttribute("data-dif-dest") === "github") setDest(form, "local");
       else labelSubmit(form);
     });
   }
 
   // Arm the next comment save when a PR box submits (button or Mod+Enter).
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    var button = target && target.closest && target.closest('button[type="button"]');
+    if (!button || button.textContent.trim() !== "Preview") return;
+    var form = button.closest("form");
+    var textarea = form && form.querySelector("textarea");
+    if (textarea) previewBodies.set(form, textarea.value.trim());
+  }, true);
+  function finishPrIntent() {
+    if (!prIntent) return;
+    if (prIntent.ids.size === 1) prIntent.ids.forEach(function (id) { prMessageIds.add(id); });
+    else prCaptureFailed = true;
+    prIntent = null;
+  }
+  function armGithub(form) {
+    var textarea = form && form.querySelector("textarea");
+    var body = textarea ? textarea.value.trim() : previewBodies.get(form);
+    if ((!textarea && (!form || form.getAttribute("data-empty") !== "false")) || (textarea && !body)) return;
+    finishPrIntent();
+    var intent = { body: body, ids: new Set() };
+    prIntent = intent;
+    // Capture listeners can be separated from React's handler by microtasks.
+    window.setTimeout(function () {
+      if (prIntent === intent) finishPrIntent();
+    }, 0);
+  }
   function armIfGithub(form) {
-    if (form && form.getAttribute && form.getAttribute("data-dif-dest") === "github") {
-      armedGithubAt = Date.now();
+    if (isPrThreadForm(form) || (form && form.getAttribute && form.getAttribute("data-dif-dest") === "github")) {
+      armGithub(form);
+    } else {
+      finishPrIntent();
     }
   }
-  document.addEventListener("submit", function (event) { armIfGithub(event.target); }, true);
+  function handlePrOnlySubmit(event, form) {
+    if (!isPrThreadForm(form)) return false;
+    if (canPostToPr()) {
+      armedSendNowAt = 0;
+      armIfGithub(form);
+    } else {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    return true;
+  }
+  document.addEventListener("submit", function (event) {
+    if (!handlePrOnlySubmit(event, event.target)) armIfGithub(event.target);
+  }, true);
   document.addEventListener("keydown", function (event) {
     if (!isToggleCombo(event)) return;
     var form = event.target && event.target.closest ? event.target.closest("form") : null;
@@ -255,10 +314,11 @@
     var target = event.target;
     if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || !target || target.tagName !== "TEXTAREA") return;
     var form = target.closest("form");
+    if (handlePrOnlySubmit(event, form)) return;
     // Bulk + TUI: Cmd+Alt+Enter sends this comment at once. difit still
     // submits (it saves on Mod+Enter); this only tags the save.
     if (isSendNowCombo(event) && form && form.getAttribute("data-dif-dest") !== "github" && deliveryMode === "bulk") {
-      armedGithubAt = 0;
+      finishPrIntent();
       armedSendNowAt = Date.now();
       return;
     }
@@ -267,7 +327,7 @@
       return;
     }
     if (oppositeDest(form) === "local") {
-      armedGithubAt = 0;
+      finishPrIntent();
       return;
     }
     if (!canPostToPr()) {
@@ -276,119 +336,5 @@
       event.stopPropagation();
       return;
     }
-    armedGithubAt = Date.now();
+    armGithub(form);
   }, true);
-
-  // difit saves comments with fetch; tag the armed save for the shell.
-  var nativeFetch = window.fetch.bind(window);
-  function isCommentSave(input, init) {
-    var url = typeof input === "string" ? input : (input && input.url) || "";
-    var method = (init && init.method) || (input && input.method) || "GET";
-    try {
-      return method.toUpperCase() === "POST" && new URL(url, window.location.href).pathname === "/api/comments";
-    } catch (err) { return false; }
-  }
-  function isArmed(armedAt) { return armedAt && Date.now() - armedAt < ARM_WINDOW_MS; }
-  function withHeader(init, name, value) {
-    var tagged = Object.assign({}, init);
-    var headers = new Headers((init && init.headers) || {});
-    headers.set(name, value);
-    tagged.headers = headers;
-    return tagged;
-  }
-  window.fetch = function (input, init) {
-    if (isArmed(armedGithubAt) && isCommentSave(input, init)) {
-      armedGithubAt = 0;
-      return nativeFetch(input, withHeader(init, DEST_HEADER, "github")).then(function (response) {
-        window.setTimeout(refreshDestinations, 300);
-        return response;
-      });
-    }
-    if (isArmed(armedSendNowAt) && isCommentSave(input, init)) {
-      armedSendNowAt = 0;
-      return nativeFetch(input, withHeader(init, SEND_HEADER, "now"));
-    }
-    return nativeFetch(input, init);
-  };
-
-  // ---- restyle PR comments ----
-  function setAttr(element, name, value) {
-    if (value == null) { if (element.hasAttribute(name)) element.removeAttribute(name); }
-    else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
-  }
-  function badgeLabel(entry) {
-    if (entry.status === "published") return "On PR";
-    if (entry.status === "draft") return "PR draft";
-    if (entry.status === "failed") return "PR sync failed";
-    if (isGithubOffline()) return "Queued for PR";
-    return "Saving to PR…";
-  }
-  function badgeTitle(entry, href) {
-    if (entry.error) return "GitHub: " + entry.error + " (edit the comment to retry)";
-    if (entry.status === "pending" && isGithubOffline()) {
-      return "GitHub is unreachable. This comment is saved and queued: it goes to your pending review once you're back online.";
-    }
-    return href;
-  }
-  // The badge is appended to a React-owned element, and React may re-insert its
-  // own children after it, so CSS `order` keeps it last in the row.
-  function decorateMessage(messageEl, entry) {
-    if (!messageEl) return;
-    var badge = messageEl.querySelector(":scope > .dif-gh-badge");
-    setAttr(messageEl, "data-dif-gh", entry ? entry.status : null);
-    if (!entry) { if (badge) badge.remove(); return; }
-    if (!badge) {
-      badge = document.createElement("a");
-      badge.className = "dif-gh-badge";
-      badge.target = "_blank";
-      badge.rel = "noopener noreferrer";
-      badge.addEventListener("click", function (event) { event.stopPropagation(); });
-      messageEl.appendChild(badge);
-    }
-    var label = badgeLabel(entry);
-    var html = GH_ICON + "<span>" + label + "</span>";
-    if (badge.getAttribute("data-label") !== label) {
-      badge.setAttribute("data-label", label);
-      badge.innerHTML = html;
-    }
-    var href = entry.url || (github.pr && github.pr.url) || "";
-    setAttr(badge, "href", href || null);
-    setAttr(badge, "title", badgeTitle(entry, href));
-  }
-  // A thread's body lists the root message, then one wrapper per reply, then
-  // (while open) the reply form.
-  function messageElements(threadEl) {
-    var body = threadEl.children[1];
-    if (!body) return [];
-    return Array.from(body.children)
-      .filter(function (child, idx) {
-        var textarea = child.querySelector("textarea");
-        return idx === 0 || !textarea || textarea.placeholder !== REPLY_PLACEHOLDER;
-      })
-      .map(function (child, idx) { return idx === 0 ? child : child.firstElementChild; });
-  }
-  function decorateThreads() {
-    document.querySelectorAll('[id^="comment-thread-"]').forEach(function (threadEl) {
-      var thread = threadsById[threadEl.id.slice("comment-thread-".length)];
-      if (!thread || !Array.isArray(thread.messages)) return;
-      var slots = messageElements(threadEl);
-      thread.messages.forEach(function (message, idx) {
-        decorateMessage(slots[idx], github.comments[message.id]);
-      });
-      var root = thread.messages[0] && github.comments[thread.messages[0].id];
-      setAttr(threadEl, "data-dif-gh-thread", root ? root.status : null);
-    });
-  }
-  function decorateAll() {
-    decorateForms();
-    decorateThreads();
-  }
-
-  var decorateTimer = null;
-  new MutationObserver(function () {
-    window.clearTimeout(decorateTimer);
-    decorateTimer = window.setTimeout(decorateAll, 60);
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  refreshDestinations();
-  window.setInterval(refreshDestinations, 2000);
-})();

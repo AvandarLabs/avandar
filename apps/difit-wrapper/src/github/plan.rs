@@ -14,7 +14,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::difit::imports::{ServerThread, Snapshot};
+use crate::difit::imports::{ServerMessage, ServerThread, Snapshot};
 
 use super::anchor::{NewComment, new_comment};
 use super::registry::{Registry, Removal, SyncStatus, SyncedComment};
@@ -38,6 +38,7 @@ pub enum SyncAction {
         message_id: String,
         node_id: String,
         body: String,
+        updated_at: Option<String>,
     },
     /// Delete a comment (a deleted message, or a draft whose thread was removed).
     Delete { message_id: String, node_id: String },
@@ -84,6 +85,24 @@ impl Previous {
     fn held(&self, id: &str) -> bool {
         self.thread_of.contains_key(id)
     }
+
+    /// Omitted local projections do not represent deletions on GitHub.
+    pub fn exclude_threads(&mut self, threads: &HashSet<String>) {
+        self.thread_of.retain(|_, thread| !threads.contains(thread));
+    }
+
+    /// Omit messages a GitHub pull may already have removed from difit.
+    pub(super) fn exclude_messages<'a>(&mut self, messages: impl Iterator<Item = &'a String>) {
+        for id in messages {
+            self.thread_of.remove(id);
+        }
+    }
+
+    /// Record restored threads before observing later browser deletions.
+    pub fn note_restorations(&mut self, snapshot: &Snapshot) {
+        self.thread_of
+            .extend(Self::from_snapshot(snapshot).thread_of);
+    }
 }
 
 /// The actions that bring the PR in line with `snapshot`.
@@ -96,10 +115,9 @@ pub fn plan(snapshot: &Snapshot, previous: &Previous, registry: &Registry) -> Ve
         .filter_map(|t| t.id.as_deref())
         .collect();
     let removals = registry
-        .comments
-        .iter()
+        .pull_entries()
         .filter(|(id, entry)| {
-            !live_messages.contains(*id) && (previous.held(id) || entry.removal.is_some())
+            entry.removal.is_some() || (!live_messages.contains(*id) && previous.held(id))
         })
         .map(|(id, entry)| {
             if let Some(queued) = entry.removal {
@@ -117,6 +135,27 @@ pub fn plan(snapshot: &Snapshot, previous: &Previous, registry: &Registry) -> Ve
         .flat_map(|thread| plan_thread(thread, registry))
         .chain(removals)
         .collect()
+}
+
+/// Hold changes to messages whose GitHub-origin removal is still uncertain.
+pub(super) fn plan_with_pending_removals(
+    snapshot: &Snapshot,
+    previous: &Previous,
+    registry: &Registry,
+) -> Vec<SyncAction> {
+    let pending = registry.pending_pull_removals.values().flatten();
+    let mut previous = previous.clone();
+    previous.exclude_messages(pending.clone());
+    let pending: HashSet<_> = pending.collect();
+    let mut actions = plan(snapshot, &previous, registry);
+    actions.retain(|action| match action {
+        SyncAction::AddThread { message_id, .. }
+        | SyncAction::AddReply { message_id, .. }
+        | SyncAction::Update { message_id, .. }
+        | SyncAction::Reject { message_id, .. } => !pending.contains(message_id),
+        _ => true,
+    });
+    actions
 }
 
 /// What to do on GitHub for a comment that is gone from difit.
@@ -172,16 +211,19 @@ fn plan_thread(thread: &ServerThread, registry: &Registry) -> Vec<SyncAction> {
         .messages
         .first()
         .and_then(|m| m.id.as_deref())
-        .and_then(|id| registry.comments.get(id));
+        .and_then(|id| registry.projected_entry(id));
     thread
         .messages
         .iter()
         .enumerate()
         .filter_map(|(idx, message)| {
             let id = message.id.as_deref()?;
-            let entry = registry.comments.get(id)?;
+            let entry = registry.projected_entry(id)?;
+            if entry.removal.is_some() {
+                return None;
+            }
             let parent = if idx == 0 { None } else { root };
-            plan_message(thread, id, &message.body, entry, parent)
+            plan_message(thread, id, message, entry, parent, registry)
         })
         .collect()
 }
@@ -189,18 +231,22 @@ fn plan_thread(thread: &ServerThread, registry: &Registry) -> Vec<SyncAction> {
 fn plan_message(
     thread: &ServerThread,
     id: &str,
-    body: &str,
+    message: &ServerMessage,
     entry: &SyncedComment,
     parent: Option<&SyncedComment>,
+    registry: &Registry,
 ) -> Option<SyncAction> {
+    let body = &message.body;
     match entry.status {
         SyncStatus::Draft | SyncStatus::Published => {
             let node_id = entry.node_id.clone()?;
-            (entry.body.as_deref() != Some(body)).then(|| SyncAction::Update {
-                message_id: id.to_owned(),
-                node_id,
-                body: body.to_owned(),
-            })
+            (!registry.is_agreed_body(id, entry, message) && !registry.is_pull_body(id, message))
+                .then(|| SyncAction::Update {
+                    message_id: id.to_owned(),
+                    node_id,
+                    body: body.clone(),
+                    updated_at: message.updated_at.clone(),
+                })
         }
         SyncStatus::Failed if entry.body.as_deref() == Some(body) => None,
         SyncStatus::Pending | SyncStatus::Failed => post_action(thread, id, body, parent),

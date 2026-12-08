@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "when": { "gitEmailDomain": "avandarlabs.com" },
+  "header": {
+    "image": "assets/header.png",
+    "x": 235.5,
+    "y": 730,
+    "width": 141,
+    "opacity": 1
+  },
+  "watermark": {
+    "image": "assets/watermark.png",
+    "x": 72,
+    "y": 72,
+    "width": 318.75,
+    "opacity": 1
+  },
+  "footer": {
+    "template": "<font color=\"#94A4B8\">Avandar Labs | Copyright © ${year}</font>",
+    "x": 77.25,
+    "y": 20,
+    "width": 440,
+    "opacity": 1
+  },
+  "margins": { "left": 66, "right": 66, "top": 72, "bottom": 54 },
+  "callout": "**Copyright © ${year} Avandar Labs. All rights reserved.**\n\nThis document and its original content are the property of Avandar Labs. You may not falsely claim authorship or ownership of this document, or remove or alter Avandar Labs’ copyright notices. Except as permitted by applicable law or with prior written permission, no part may be reproduced, redistributed, adapted, or used to train, fine-tune, evaluate, or otherwise develop any artificial-intelligence or machine-learning model. All text and data mining rights are expressly reserved. Third-party and separately licensed materials remain subject to their existing licenses and rights; this notice does not change those terms."
+}

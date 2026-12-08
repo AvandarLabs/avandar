@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-line-bad",
+      "anchor": {
+        "kind": "line",
+        "file": "a.rs",
+        "side": "RIGHT",
+        "start": 5,
+        "end": 6
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "m1",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "hi",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    }
+  ]
+}
