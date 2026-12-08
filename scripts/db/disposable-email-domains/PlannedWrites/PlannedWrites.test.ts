@@ -1,7 +1,7 @@
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -53,16 +53,16 @@ function _makeListWrites(
   ];
 }
 
-describe("PlannedWrites.keepChangedWrites", () => {
+describe("PlannedWrites.getChangedWrites", () => {
   it("drops a write whose target already holds the planned text", () => {
     const targetPath = join(scratchDirectory, "list.txt");
     writeFileSync(targetPath, "same text");
 
-    const keptWrites = PlannedWrites.keepChangedWrites({
-      writes: [{ targetPath, fileContents: "same text" }],
-    });
+    const changedWrites = PlannedWrites.getChangedWrites([
+      { targetPath, fileContents: "same text" },
+    ]);
 
-    expect(keptWrites).toEqual([]);
+    expect(changedWrites).toEqual([]);
   });
 
   it("keeps a write whose target holds different text", () => {
@@ -72,9 +72,9 @@ describe("PlannedWrites.keepChangedWrites", () => {
     };
     writeFileSync(write.targetPath, "old text");
 
-    const keptWrites = PlannedWrites.keepChangedWrites({ writes: [write] });
+    const changedWrites = PlannedWrites.getChangedWrites([write]);
 
-    expect(keptWrites).toEqual([write]);
+    expect(changedWrites).toEqual([write]);
   });
 
   it("keeps a write whose target does not exist yet", () => {
@@ -83,9 +83,9 @@ describe("PlannedWrites.keepChangedWrites", () => {
       fileContents: "create table",
     };
 
-    const keptWrites = PlannedWrites.keepChangedWrites({ writes: [write] });
+    const changedWrites = PlannedWrites.getChangedWrites([write]);
 
-    expect(keptWrites).toEqual([write]);
+    expect(changedWrites).toEqual([write]);
   });
 });
 
@@ -96,7 +96,7 @@ describe("PlannedWrites.applyInOrder", () => {
       { targetPath: join(scratchDirectory, "b.txt"), fileContents: "b" },
     ];
 
-    const updatedFileNames = PlannedWrites.applyInOrder({ writes });
+    const updatedFileNames = PlannedWrites.applyInOrder(writes);
 
     expect(updatedFileNames).toEqual(["a.txt", "b.txt"]);
   });
@@ -111,9 +111,9 @@ describe("PlannedWrites.applyInOrder", () => {
     mkdirSync(migrationPath);
 
     _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: _makeListWrites({ upstreamPath, migrationPath, effectivePath }),
-      });
+      return PlannedWrites.applyInOrder(
+        _makeListWrites({ upstreamPath, migrationPath, effectivePath }),
+      );
     });
 
     expect(readFileSync(upstreamPath, "utf8")).toBe("new upstream");
@@ -128,9 +128,9 @@ describe("PlannedWrites.applyInOrder", () => {
     mkdirSync(migrationPath);
 
     _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: _makeListWrites({ upstreamPath, migrationPath, effectivePath }),
-      });
+      return PlannedWrites.applyInOrder(
+        _makeListWrites({ upstreamPath, migrationPath, effectivePath }),
+      );
     });
 
     expect(readFileSync(effectivePath, "utf8")).toBe("old effective");
@@ -145,15 +145,13 @@ describe("PlannedWrites.applyInOrder", () => {
     );
 
     _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: [
-          { targetPath: firstPath, fileContents: "a" },
-          { targetPath: unstageablePath, fileContents: "b" },
-        ],
-      });
+      return PlannedWrites.applyInOrder([
+        { targetPath: firstPath, fileContents: "a" },
+        { targetPath: unstageablePath, fileContents: "b" },
+      ]);
     });
 
-    expect(existsSync(`${firstPath}.tmp`)).toBe(false);
+    expect(readdirSync(scratchDirectory)).toEqual([]);
   });
 
   it("removes the staged files that were not renamed when a rename fails", () => {
@@ -162,17 +160,14 @@ describe("PlannedWrites.applyInOrder", () => {
     mkdirSync(blockedPath);
 
     _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: [
-          { targetPath: join(scratchDirectory, "a.txt"), fileContents: "a" },
-          { targetPath: blockedPath, fileContents: "b" },
-          { targetPath: laterPath, fileContents: "c" },
-        ],
-      });
+      return PlannedWrites.applyInOrder([
+        { targetPath: join(scratchDirectory, "a.txt"), fileContents: "a" },
+        { targetPath: blockedPath, fileContents: "b" },
+        { targetPath: laterPath, fileContents: "c" },
+      ]);
     });
 
-    expect(existsSync(`${blockedPath}.tmp`)).toBe(false);
-    expect(existsSync(`${laterPath}.tmp`)).toBe(false);
+    expect(readdirSync(scratchDirectory).sort()).toEqual(["a.txt", "b.txt"]);
   });
 
   it("names the fix planned for a write that completed before a later write failed", () => {
@@ -180,16 +175,14 @@ describe("PlannedWrites.applyInOrder", () => {
     mkdirSync(blockedEffectivePath);
 
     const error = _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: [
-          {
-            targetPath: join(scratchDirectory, "migration.sql"),
-            fileContents: "migration",
-            fixIfLaterWriteFails: "Delete the migration first.",
-          },
-          { targetPath: blockedEffectivePath, fileContents: "effective" },
-        ],
-      });
+      return PlannedWrites.applyInOrder([
+        {
+          targetPath: join(scratchDirectory, "migration.sql"),
+          fileContents: "migration",
+          fixIfLaterWriteFails: "Delete the migration first.",
+        },
+        { targetPath: blockedEffectivePath, fileContents: "effective" },
+      ]);
     });
 
     expect(_fixOf(error)).toBe("Delete the migration first.");
@@ -200,15 +193,13 @@ describe("PlannedWrites.applyInOrder", () => {
     mkdirSync(blockedPath);
 
     const error = _captureError(() => {
-      return PlannedWrites.applyInOrder({
-        writes: [
-          {
-            targetPath: join(scratchDirectory, "upstream-blocklist.txt"),
-            fileContents: "upstream",
-          },
-          { targetPath: blockedPath, fileContents: "effective" },
-        ],
-      });
+      return PlannedWrites.applyInOrder([
+        {
+          targetPath: join(scratchDirectory, "upstream-blocklist.txt"),
+          fileContents: "upstream",
+        },
+        { targetPath: blockedPath, fileContents: "effective" },
+      ]);
     });
 
     expect(_fixOf(error)).toContain("Already updated: upstream-blocklist.txt");

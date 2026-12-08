@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { RefreshFailure } from "../RefreshFailure/RefreshFailure";
 import { UpstreamDownload } from "./UpstreamDownload";
@@ -5,12 +6,9 @@ import type { FetchImplementation } from "./UpstreamDownload";
 
 const COMMIT_SHA = "ab".repeat(20);
 const COMMITS_BODY = JSON.stringify([{ sha: COMMIT_SHA }]);
-const COMMITS_URL =
-  "https://api.github.com/repos/disposable-email-domains/disposable-email-domains/commits?path=disposable_email_blocklist.conf&per_page=1";
-const RAW_LIST_URL = `https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/${COMMIT_SHA}/disposable_email_blocklist.conf`;
 const LIST_TEXT = "a.example\nb.example\n";
 
-type RecordedRequest = Readonly<{ url: string; init: RequestInit }>;
+type RecordedRequest = { url: string; init: RequestInit };
 
 /**
  * A fetch stub that answers the commit lookup with `commitsResponse`, answers
@@ -18,17 +16,13 @@ type RecordedRequest = Readonly<{ url: string; init: RequestInit }>;
  */
 function _makeFetchStub(
   options: Readonly<{ commitsResponse: () => Response; listText: string }>,
-): Readonly<{
-  fetchImplementation: FetchImplementation;
-  requests: RecordedRequest[];
-}> {
+): { fetchImplementation: FetchImplementation; requests: RecordedRequest[] } {
   const requests: RecordedRequest[] = [];
   const fetchImplementation: FetchImplementation = async (url, init) => {
     requests.push({ url, init });
-    if (url.startsWith("https://api.github.com/")) {
-      return options.commitsResponse();
-    }
-    return new Response(options.listText, { status: 200 });
+    return url.startsWith("https://api.github.com/")
+      ? options.commitsResponse()
+      : new Response(options.listText, { status: 200 });
   };
   return { fetchImplementation, requests };
 }
@@ -36,7 +30,7 @@ function _makeFetchStub(
 /** What a download that must stop reports, or a failure when it completes. */
 async function _captureFailure(
   download: Promise<unknown>,
-): Promise<Readonly<{ message: string; fix: string }>> {
+): Promise<{ message: string; fix: string }> {
   try {
     await download;
   } catch (error) {
@@ -57,15 +51,12 @@ describe("UpstreamDownload.downloadFileContents", () => {
       listText: LIST_TEXT,
     });
 
-    await UpstreamDownload.downloadFileContents({
-      fetchImplementation: stub.fetchImplementation,
-    });
+    await UpstreamDownload.downloadFileContents(stub.fetchImplementation);
 
-    expect(
-      stub.requests.map((request) => {
-        return request.url;
-      }),
-    ).toEqual([COMMITS_URL, RAW_LIST_URL]);
+    expect(stub.requests.map(prop("url"))).toEqual([
+      "https://api.github.com/repos/disposable-email-domains/disposable-email-domains/commits?path=disposable_email_blocklist.conf&per_page=1",
+      `https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/${COMMIT_SHA}/disposable_email_blocklist.conf`,
+    ]);
   });
 
   it("asks GitHub for JSON when it looks up the commit", async () => {
@@ -76,16 +67,14 @@ describe("UpstreamDownload.downloadFileContents", () => {
       listText: LIST_TEXT,
     });
 
-    await UpstreamDownload.downloadFileContents({
-      fetchImplementation: stub.fetchImplementation,
-    });
+    await UpstreamDownload.downloadFileContents(stub.fetchImplementation);
 
     expect(stub.requests[0]?.init.headers).toEqual(
       expect.objectContaining({ Accept: "application/vnd.github+json" }),
     );
   });
 
-  it("gives every GitHub request a timeout signal", async () => {
+  it("gives every GitHub request an abort signal", async () => {
     const stub = _makeFetchStub({
       commitsResponse: () => {
         return new Response(COMMITS_BODY);
@@ -93,9 +82,7 @@ describe("UpstreamDownload.downloadFileContents", () => {
       listText: LIST_TEXT,
     });
 
-    await UpstreamDownload.downloadFileContents({
-      fetchImplementation: stub.fetchImplementation,
-    });
+    await UpstreamDownload.downloadFileContents(stub.fetchImplementation);
 
     expect(
       stub.requests.map((request) => {
@@ -112,9 +99,9 @@ describe("UpstreamDownload.downloadFileContents", () => {
       listText: LIST_TEXT,
     });
 
-    const fileContents = await UpstreamDownload.downloadFileContents({
-      fetchImplementation: stub.fetchImplementation,
-    });
+    const fileContents = await UpstreamDownload.downloadFileContents(
+      stub.fetchImplementation,
+    );
 
     expect(fileContents).toContain(`# Upstream commit: ${COMMIT_SHA}`);
   });
@@ -128,9 +115,7 @@ describe("UpstreamDownload.downloadFileContents", () => {
     });
 
     const failure = await _captureFailure(
-      UpstreamDownload.downloadFileContents({
-        fetchImplementation: stub.fetchImplementation,
-      }),
+      UpstreamDownload.downloadFileContents(stub.fetchImplementation),
     );
 
     expect(failure.message).toContain("unexpected shape");
@@ -145,9 +130,7 @@ describe("UpstreamDownload.downloadFileContents", () => {
     });
 
     const failure = await _captureFailure(
-      UpstreamDownload.downloadFileContents({
-        fetchImplementation: stub.fetchImplementation,
-      }),
+      UpstreamDownload.downloadFileContents(stub.fetchImplementation),
     );
 
     expect(failure.message).toContain("lists no commits");
@@ -162,9 +145,7 @@ describe("UpstreamDownload.downloadFileContents", () => {
     });
 
     const failure = await _captureFailure(
-      UpstreamDownload.downloadFileContents({
-        fetchImplementation: stub.fetchImplementation,
-      }),
+      UpstreamDownload.downloadFileContents(stub.fetchImplementation),
     );
 
     expect(failure.message).toContain("HTTP 503");
@@ -179,9 +160,7 @@ describe("UpstreamDownload.downloadFileContents", () => {
     });
 
     const failure = await _captureFailure(
-      UpstreamDownload.downloadFileContents({
-        fetchImplementation: stub.fetchImplementation,
-      }),
+      UpstreamDownload.downloadFileContents(stub.fetchImplementation),
     );
 
     expect(failure.message).not.toContain("\u001b");

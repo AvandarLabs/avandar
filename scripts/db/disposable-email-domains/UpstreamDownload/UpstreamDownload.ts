@@ -5,11 +5,6 @@ import { RefreshFailure } from "../RefreshFailure/RefreshFailure";
 
 const UPSTREAM_REPOSITORY = "disposable-email-domains/disposable-email-domains";
 const UPSTREAM_LIST_PATH = "disposable_email_blocklist.conf";
-const UPSTREAM_COMMITS_URL = `https://api.github.com/repos/${UPSTREAM_REPOSITORY}/commits?path=${UPSTREAM_LIST_PATH}&per_page=1`;
-const GITHUB_USER_AGENT = "disposable-email-domains-refresh";
-
-/** The media type GitHub's REST API answers with JSON. */
-const GITHUB_API_ACCEPT_HEADER = "application/vnd.github+json";
 
 /** How long one GitHub request may take, including reading its body. */
 const GITHUB_REQUEST_TIMEOUT_MILLISECONDS = 30_000;
@@ -25,24 +20,30 @@ const COMMIT_LIST_SCHEMA = z.array(
   z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) }),
 );
 
-/** The fetch a download uses. The refresh command passes the global one. */
+/**
+ * The fetch a download uses. The refresh command passes none, so a download
+ * uses the global `fetch`.
+ */
 export type FetchImplementation = (
   url: string,
   init: RequestInit,
 ) => Promise<Response>;
 
+/** One GitHub request: where it goes, what it accepts, and how it is sent. */
+type GitHubRequest = {
+  url: string;
+  accept: string | undefined;
+  fetchImplementation: FetchImplementation;
+};
+
 /** Sends a GitHub request, turning a network failure into a stop. */
 async function _requestGitHub(
-  options: Readonly<{
-    url: string;
-    accept: string | undefined;
-    fetchImplementation: FetchImplementation;
-  }>,
+  options: Readonly<GitHubRequest>,
 ): Promise<Response> {
   try {
     return await options.fetchImplementation(options.url, {
       headers: {
-        "User-Agent": GITHUB_USER_AGENT,
+        "User-Agent": "disposable-email-domains-refresh",
         ...(options.accept === undefined ? {} : { Accept: options.accept }),
       },
       signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MILLISECONDS),
@@ -57,11 +58,7 @@ async function _requestGitHub(
 
 /** The body of a GitHub response, or a stop when GitHub refused the request. */
 async function _fetchGitHubText(
-  options: Readonly<{
-    url: string;
-    accept: string | undefined;
-    fetchImplementation: FetchImplementation;
-  }>,
+  options: Readonly<GitHubRequest>,
 ): Promise<string> {
   const response = await _requestGitHub(options);
   if (!response.ok) {
@@ -83,12 +80,12 @@ function _parseJsonOrUndefined(text: string): unknown {
 
 /** The full SHA of the newest upstream commit that changed the list. */
 async function _fetchLatestUpstreamCommitSha(
-  options: Readonly<{ fetchImplementation: FetchImplementation }>,
+  fetchImplementation: FetchImplementation,
 ): Promise<string> {
   const commitListText = await _fetchGitHubText({
-    url: UPSTREAM_COMMITS_URL,
-    accept: GITHUB_API_ACCEPT_HEADER,
-    fetchImplementation: options.fetchImplementation,
+    url: `https://api.github.com/repos/${UPSTREAM_REPOSITORY}/commits?path=${UPSTREAM_LIST_PATH}&per_page=1`,
+    accept: "application/vnd.github+json",
+    fetchImplementation,
   });
   const parsedCommits = COMMIT_LIST_SCHEMA.safeParse(
     _parseJsonOrUndefined(commitListText),
@@ -150,14 +147,12 @@ function _makeUpstreamFileContents(
 
 /** Downloads the list at the newest commit that changed it, pinned by SHA. */
 async function _downloadFileContents(
-  options: Readonly<{ fetchImplementation: FetchImplementation }> = {
-    fetchImplementation: fetch,
-  },
+  fetchImplementation: FetchImplementation = fetch,
 ): Promise<string> {
   CliTheme.progress("Looking up the latest upstream commit.");
   const commitSha = await _withStillWorkingLine({
     label: "looking up the latest upstream commit",
-    work: _fetchLatestUpstreamCommitSha(options),
+    work: _fetchLatestUpstreamCommitSha(fetchImplementation),
   });
   CliTheme.progress(
     `Downloading the upstream list at commit ${commitSha.slice(0, 7)}.`,
@@ -167,7 +162,7 @@ async function _downloadFileContents(
     work: _fetchGitHubText({
       url: `https://raw.githubusercontent.com/${UPSTREAM_REPOSITORY}/${commitSha}/${UPSTREAM_LIST_PATH}`,
       accept: undefined,
-      fetchImplementation: options.fetchImplementation,
+      fetchImplementation,
     }),
   });
   const domains = _parseDownloadedDomains(listText);

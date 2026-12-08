@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { formatDate, isDefined } from "@avandar/utils";
 import { program } from "commander";
 import { match } from "ts-pattern";
 import { CliTheme } from "../../../apps/ava-cli/src/utils/CliTheme/CliTheme";
@@ -42,11 +43,6 @@ const LIST_FILE_NAME_FROM_KEY: Readonly<Record<ListKey, string>> = {
   previousEffective: "effective.txt",
 };
 const UPSTREAM_FILE = join(LIST_DIRECTORY, LIST_FILE_NAME_FROM_KEY.upstream);
-const EXTRA_BLOCKED_FILE = join(
-  LIST_DIRECTORY,
-  LIST_FILE_NAME_FROM_KEY.extraBlocked,
-);
-const EXEMPT_FILE = join(LIST_DIRECTORY, LIST_FILE_NAME_FROM_KEY.exempt);
 const EFFECTIVE_FILE = join(
   LIST_DIRECTORY,
   LIST_FILE_NAME_FROM_KEY.previousEffective,
@@ -67,20 +63,14 @@ or the change would remove a large share of the current list.
 Exit status is 0 when the refresh completes, and 1 when it stops or fails.
 `;
 
-type FindEarlyBlockOptions = Readonly<{
+type FindEarlyBlockOptions = {
   shouldDownload: boolean;
   extraBlockedContents: string | undefined;
   exemptContents: string | undefined;
   previousEffectiveContents: string | undefined;
   localUpstreamContents: string | undefined;
   syncMigrationExists: boolean;
-}>;
-
-type MakePlannedWritesOptions = Readonly<{
-  plan: RefreshPlan;
-  downloadedUpstreamContents: string | undefined;
-  migrationFileName: string;
-}>;
+};
 
 /** Turns a refresh block into the problem and fix a user needs to see. */
 function _describeBlock(block: Readonly<RefreshBlock>): RefreshFailureMessage {
@@ -126,21 +116,7 @@ function _describeBlock(block: Readonly<RefreshBlock>): RefreshFailureMessage {
 }
 
 function _readFileIfPresent(filePath: string): string | undefined {
-  if (!existsSync(filePath)) {
-    return undefined;
-  }
-  return readFileSync(filePath, "utf8");
-}
-
-/** Whether a sync migration exists, which makes effective.txt required. */
-function _hasSyncMigration(): boolean {
-  return readdirSync(MIGRATIONS_DIRECTORY).some((fileName) => {
-    return fileName.endsWith(SYNC_MIGRATION_SUFFIX);
-  });
-}
-
-function _buildMigrationTimestamp(now: Date): string {
-  return now.toISOString().replaceAll(/[-:T]/g, "").slice(0, 14);
+  return existsSync(filePath) ? readFileSync(filePath, "utf8") : undefined;
 }
 
 /**
@@ -148,7 +124,7 @@ function _buildMigrationTimestamp(now: Date): string {
  * A downloaded upstream list is checked later, once it has been fetched.
  */
 function _findEarlyBlock(
-  options: FindEarlyBlockOptions,
+  options: Readonly<FindEarlyBlockOptions>,
 ): RefreshBlock | undefined {
   return [
     DisposableEmailDomains.getListBlockFromContents({
@@ -170,9 +146,7 @@ function _findEarlyBlock(
           list: "upstream",
           contents: options.localUpstreamContents,
         }),
-  ].find((listBlock) => {
-    return listBlock !== undefined;
-  });
+  ].find(isDefined);
 }
 
 /**
@@ -181,7 +155,13 @@ function _findEarlyBlock(
  * not change a file. The migration names effective.txt as the write that must
  * follow it, so a failure there tells the user what to delete.
  */
-function _makePlannedWrites(options: MakePlannedWritesOptions): PlannedWrite[] {
+function _makePlannedWrites(
+  options: Readonly<{
+    plan: RefreshPlan;
+    downloadedUpstreamContents: string | undefined;
+    migrationFileName: string;
+  }>,
+): PlannedWrite[] {
   const upstreamWrites =
     options.downloadedUpstreamContents === undefined
       ? []
@@ -241,20 +221,18 @@ function _applyRefreshPlan(
     downloadedUpstreamContents: string | undefined;
   }>,
 ): void {
-  const migrationFileName = `${_buildMigrationTimestamp(new Date())}${SYNC_MIGRATION_SUFFIX}`;
-  const changedWrites = PlannedWrites.keepChangedWrites({
-    writes: _makePlannedWrites({
+  const migrationFileName = `${formatDate(new Date(), { format: "YYYYMMDDHHmmss", zone: "UTC" })}${SYNC_MIGRATION_SUFFIX}`;
+  const changedWrites = PlannedWrites.getChangedWrites(
+    _makePlannedWrites({
       plan: options.plan,
       downloadedUpstreamContents: options.downloadedUpstreamContents,
       migrationFileName,
     }),
-  });
+  );
   if (changedWrites.length > 0) {
     CliTheme.progress("Writing the list files.");
   }
-  const updatedFileNames = PlannedWrites.applyInOrder({
-    writes: changedWrites,
-  });
+  const updatedFileNames = PlannedWrites.applyInOrder(changedWrites);
   _reportAppliedPlan({
     plan: options.plan,
     migrationFileName,
@@ -263,20 +241,28 @@ function _applyRefreshPlan(
 }
 
 /**
- * Reads the local lists and stops early on a bad one. Then it downloads when
- * asked, plans the refresh, and applies the plan when every guard passes.
+ * Brings the list files up to date, and writes a sync migration when the
+ * effective list changed. Throws a RefreshFailure, having written nothing, when
+ * a list or a guard stops the refresh.
  */
-async function _refreshDomainList(
-  options: Readonly<{ shouldDownload: boolean }>,
-): Promise<void> {
+async function _refreshDomainList(shouldDownload: boolean): Promise<void> {
   CliTheme.progress("Checking the list files.");
-  const extraBlockedContents = _readFileIfPresent(EXTRA_BLOCKED_FILE);
-  const exemptContents = _readFileIfPresent(EXEMPT_FILE);
+  const extraBlockedContents = _readFileIfPresent(
+    join(LIST_DIRECTORY, LIST_FILE_NAME_FROM_KEY.extraBlocked),
+  );
+  const exemptContents = _readFileIfPresent(
+    join(LIST_DIRECTORY, LIST_FILE_NAME_FROM_KEY.exempt),
+  );
   const previousEffectiveContents = _readFileIfPresent(EFFECTIVE_FILE);
   const localUpstreamContents = _readFileIfPresent(UPSTREAM_FILE);
-  const syncMigrationExists = _hasSyncMigration();
+  // A sync migration makes effective.txt required.
+  const syncMigrationExists = readdirSync(MIGRATIONS_DIRECTORY).some(
+    (fileName) => {
+      return fileName.endsWith(SYNC_MIGRATION_SUFFIX);
+    },
+  );
   const earlyBlock = _findEarlyBlock({
-    shouldDownload: options.shouldDownload,
+    shouldDownload,
     extraBlockedContents,
     exemptContents,
     previousEffectiveContents,
@@ -287,7 +273,7 @@ async function _refreshDomainList(
     throw RefreshFailure.fromMessage(_describeBlock(earlyBlock));
   }
 
-  const downloadedUpstreamContents = options.shouldDownload
+  const downloadedUpstreamContents = shouldDownload
     ? await UpstreamDownload.downloadFileContents()
     : undefined;
   const outcome = DisposableEmailDomains.makeRefreshOutcomeFromListContents({
@@ -304,11 +290,9 @@ async function _refreshDomainList(
 }
 
 /** Runs the refresh. A stop prints its problem and fix, then exits with 1. */
-async function _runRefresh(
-  options: Readonly<{ shouldDownload: boolean }>,
-): Promise<void> {
+async function _runRefresh(shouldDownload: boolean): Promise<void> {
   try {
-    await _refreshDomainList(options);
+    await _refreshDomainList(shouldDownload);
   } catch (error) {
     const failure = RefreshFailure.isFailure(error)
       ? { problem: error.message, fix: error.fix }
@@ -360,7 +344,7 @@ async function _main(): Promise<void> {
   _configureProgram();
   program.parse();
   const { download: shouldDownload } = program.opts<{ download: boolean }>();
-  await _runRefresh({ shouldDownload });
+  await _runRefresh(shouldDownload);
 }
 
 await _main();

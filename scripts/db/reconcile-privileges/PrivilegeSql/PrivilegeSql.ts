@@ -39,12 +39,12 @@ export type Scope = Readonly<{
 }>;
 
 /**
- * Selects the OID of every signature Postgres can resolve, or no rows. The
- * snapshot and the replay's strip use it to find the functions whose
- * `supabase_auth_admin` privileges are reconciled.
+ * Selects the OID of every signature Postgres can resolve, or no rows. Use it
+ * to match declared function signatures against `pg_proc`, for example to
+ * find the functions whose `supabase_auth_admin` privileges are reconciled.
  */
 function _getResolvedFunctionOidsSql(signatures: readonly string[]): string {
-  return `select to_regprocedure(sig)::oid from (${_toValuesList(signatures)}) as declared (sig) where to_regprocedure(sig) is not null`;
+  return `select to_regprocedure(signature)::oid from (${_toValuesList(signatures)}) as declared (signature) where to_regprocedure(signature) is not null`;
 }
 
 function _getRelationAndColumnSnapshotSql(grantee: string): string {

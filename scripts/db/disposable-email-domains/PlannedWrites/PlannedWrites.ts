@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename } from "node:path";
+import { propIsDefined } from "@avandar/utils";
 import { RefreshFailure } from "../RefreshFailure/RefreshFailure";
 
 /**
@@ -21,27 +22,9 @@ export type PlannedWrite = {
 /** A planned write, plus the temporary file it is staged in. */
 type StagedWrite = PlannedWrite & { stagedPath: string };
 
-/** The text in a file, or undefined when the file does not exist. */
-function _readTextIfPresent(filePath: string): string | undefined {
-  if (!existsSync(filePath)) {
-    return undefined;
-  }
-  return readFileSync(filePath, "utf8");
-}
-
-function _keepChangedWrites(
-  options: Readonly<{ writes: readonly PlannedWrite[] }>,
-): PlannedWrite[] {
-  return options.writes.filter((write) => {
-    return _readTextIfPresent(write.targetPath) !== write.fileContents;
-  });
-}
-
 /** Stages each file as `<target>.tmp`, so no real file is cut short. */
-function _stageWrites(
-  options: Readonly<{ writes: readonly PlannedWrite[] }>,
-): StagedWrite[] {
-  const stagedWrites = options.writes.map((write) => {
+function _stageWrites(writes: readonly PlannedWrite[]): StagedWrite[] {
+  const stagedWrites = writes.map((write) => {
     return { ...write, stagedPath: `${write.targetPath}.tmp` };
   });
   try {
@@ -61,22 +44,19 @@ function _stageWrites(
 }
 
 /** The fix for a failed rename, given the writes that already completed. */
-function _makeRenameFailureFix(
-  options: Readonly<{ updatedWrites: readonly PlannedWrite[] }>,
-): string {
-  const plannedFix = options.updatedWrites.find((write) => {
-    return write.fixIfLaterWriteFails !== undefined;
-  })?.fixIfLaterWriteFails;
-  if (plannedFix !== undefined) {
-    return plannedFix;
-  }
-  if (options.updatedWrites.length === 0) {
-    return "Nothing was updated. Run the command again.";
-  }
-  const updatedNames = options.updatedWrites.map((write) => {
+function _makeRenameFailureFix(updatedWrites: readonly PlannedWrite[]): string {
+  const plannedFix = updatedWrites.find(
+    propIsDefined("fixIfLaterWriteFails"),
+  )?.fixIfLaterWriteFails;
+  const updatedNames = updatedWrites.map((write) => {
     return basename(write.targetPath);
   });
-  return `Already updated: ${updatedNames.join(", ")}. Run the command again to finish the update.`;
+  return (
+    plannedFix ??
+    (updatedNames.length === 0
+      ? "Nothing was updated. Run the command again."
+      : `Already updated: ${updatedNames.join(", ")}. Run the command again to finish the update.`)
+  );
 }
 
 /**
@@ -85,34 +65,24 @@ function _makeRenameFailureFix(
  * that already completed.
  */
 function _renameStagedWrites(
-  options: Readonly<{ stagedWrites: readonly StagedWrite[] }>,
+  stagedWrites: readonly StagedWrite[],
 ): PlannedWrite[] {
   const updatedWrites: PlannedWrite[] = [];
-  options.stagedWrites.forEach((stagedWrite, writeIndex) => {
+  stagedWrites.forEach((stagedWrite, writeIndex) => {
     try {
       renameSync(stagedWrite.stagedPath, stagedWrite.targetPath);
     } catch (error) {
-      options.stagedWrites.slice(writeIndex).forEach((remainingWrite) => {
+      stagedWrites.slice(writeIndex).forEach((remainingWrite) => {
         rmSync(remainingWrite.stagedPath, { force: true });
       });
       throw RefreshFailure.fromMessage({
         problem: `Could not update ${basename(stagedWrite.targetPath)}: ${RefreshFailure.getMessageFromError(error)}`,
-        fix: _makeRenameFailureFix({ updatedWrites }),
+        fix: _makeRenameFailureFix(updatedWrites),
       });
     }
     updatedWrites.push(stagedWrite);
   });
   return updatedWrites;
-}
-
-function _applyInOrder(
-  options: Readonly<{ writes: readonly PlannedWrite[] }>,
-): string[] {
-  const stagedWrites = _stageWrites({ writes: options.writes });
-  const updatedWrites = _renameStagedWrites({ stagedWrites });
-  return updatedWrites.map((write) => {
-    return basename(write.targetPath);
-  });
 }
 
 /**
@@ -122,12 +92,23 @@ function _applyInOrder(
  */
 export const PlannedWrites = {
   /** The writes whose target does not already hold the planned text. */
-  keepChangedWrites: _keepChangedWrites,
+  getChangedWrites: (writes: readonly PlannedWrite[]): PlannedWrite[] => {
+    return writes.filter((write) => {
+      const currentText = existsSync(write.targetPath)
+        ? readFileSync(write.targetPath, "utf8")
+        : undefined;
+      return currentText !== write.fileContents;
+    });
+  },
 
   /**
    * Stages every write beside its target, renames the staged files in order,
    * and returns the names of the files it updated. A failed rename removes the
    * staged files it has not moved yet.
    */
-  applyInOrder: _applyInOrder,
+  applyInOrder: (writes: readonly PlannedWrite[]): string[] => {
+    return _renameStagedWrites(_stageWrites(writes)).map((write) => {
+      return basename(write.targetPath);
+    });
+  },
 };

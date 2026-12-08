@@ -39,16 +39,16 @@ function _getAbsoluteRevoke(
   }>,
 ): string | undefined {
   const { key, extraRevokeGrantees } = options;
-  const from = [ALL_GRANTEES, ...extraRevokeGrantees].join(", ");
+  const revokedGrantees = [ALL_GRANTEES, ...extraRevokeGrantees].join(", ");
   switch (key.kind) {
     case "relation":
-      return `revoke all privileges on table ${key.object} from ${from};`;
+      return `revoke all privileges on table ${key.object} from ${revokedGrantees};`;
     case "column":
-      return `revoke all privileges (${key.column}) on table ${key.object} from ${from};`;
+      return `revoke all privileges (${key.column}) on table ${key.object} from ${revokedGrantees};`;
     case "function":
-      return `revoke all privileges on function ${key.object} from ${from};`;
+      return `revoke all privileges on function ${key.object} from ${revokedGrantees};`;
     case "schema":
-      return `revoke all privileges on schema ${key.object} from ${from};`;
+      return `revoke all privileges on schema ${key.object} from ${revokedGrantees};`;
     case "default": {
       const { schema, objectClass } = _getDefaultAclParts(key.object);
       if (schema === "" || objectClass === "") {
@@ -56,7 +56,7 @@ function _getAbsoluteRevoke(
       }
       return (
         `alter default privileges for role postgres in schema ${schema} ` +
-        `revoke all privileges on ${objectClass} from ${from};`
+        `revoke all privileges on ${objectClass} from ${revokedGrantees};`
       );
     }
     default:

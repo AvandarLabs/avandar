@@ -10,22 +10,6 @@ export type RefreshFailureMessage = { problem: string; fix: string };
 /** The most characters of an untrusted line that a message echoes. */
 const ECHO_MAXIMUM_CHARACTERS = 200;
 
-function _fromMessage(
-  message: Readonly<RefreshFailureMessage>,
-): RefreshFailureError {
-  return Object.assign(new Error(message.problem), { fix: message.fix });
-}
-
-function _isFailure(error: unknown): error is RefreshFailureError {
-  return (
-    error instanceof Error && "fix" in error && typeof error.fix === "string"
-  );
-}
-
-function _getMessageFromError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /**
  * Makes an untrusted line safe to print. Control characters are removed, so a
  * line cannot write terminal codes. A line longer than 200 characters is cut to
@@ -36,14 +20,9 @@ function _makeEchoTextFromLine(line: string): string {
     const codePoint = character.codePointAt(0) ?? 0;
     return codePoint >= 0x20 && (codePoint < 0x7f || codePoint > 0x9f);
   });
-  if (printableCharacters.length <= ECHO_MAXIMUM_CHARACTERS) {
-    return printableCharacters.join("");
-  }
-  const keptCharacters = printableCharacters.slice(
-    0,
-    ECHO_MAXIMUM_CHARACTERS - 3,
-  );
-  return `${keptCharacters.join("")}...`;
+  return printableCharacters.length <= ECHO_MAXIMUM_CHARACTERS
+    ? printableCharacters.join("")
+    : `${printableCharacters.slice(0, ECHO_MAXIMUM_CHARACTERS - 3).join("")}...`;
 }
 
 /**
@@ -57,13 +36,23 @@ function _makeEchoTextFromLine(line: string): string {
  */
 export const RefreshFailure = {
   /** The stop error for a problem and the fix that goes with it. */
-  fromMessage: _fromMessage,
+  fromMessage: (
+    message: Readonly<RefreshFailureMessage>,
+  ): RefreshFailureError => {
+    return Object.assign(new Error(message.problem), { fix: message.fix });
+  },
 
   /** Whether a caught value is a stop, so its problem and fix can print. */
-  isFailure: _isFailure,
+  isFailure: (error: unknown): error is RefreshFailureError => {
+    return (
+      error instanceof Error && "fix" in error && typeof error.fix === "string"
+    );
+  },
 
   /** The text of a caught value, for use as a problem line. */
-  getMessageFromError: _getMessageFromError,
+  getMessageFromError: (error: unknown): string => {
+    return error instanceof Error ? error.message : String(error);
+  },
 
   /** An untrusted line made safe to print. No control characters, 200 max. */
   makeEchoTextFromLine: _makeEchoTextFromLine,

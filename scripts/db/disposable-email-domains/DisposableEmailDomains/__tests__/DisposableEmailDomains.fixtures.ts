@@ -1,3 +1,4 @@
+import { makeArrayWithLength } from "@avandar/utils";
 import type {
   RefreshOutcome,
   RefreshPlan,
@@ -7,7 +8,7 @@ import type {
 export function makeDomains(
   options: Readonly<{ prefix: string; count: number }>,
 ): string[] {
-  return Array.from({ length: options.count }, (_, domainIndex) => {
+  return makeArrayWithLength(options.count).map((domainIndex) => {
     return `${options.prefix}${domainIndex}.example`;
   });
 }

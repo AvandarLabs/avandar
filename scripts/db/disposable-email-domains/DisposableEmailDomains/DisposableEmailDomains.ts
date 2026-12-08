@@ -1,3 +1,5 @@
+import { makeArrayWithLength } from "@avandar/utils";
+import { quoteSqlLiteral } from "@avandar/utils/sql";
 import { RefreshFailure } from "../RefreshFailure/RefreshFailure";
 import type {
   DomainDelta,
@@ -11,9 +13,8 @@ import type {
 const INSERT_CHUNK_SIZE = 1000;
 
 /**
- * What a list line may contain. Domains are interpolated into SQL, and the
- * upstream file is untrusted input, so anything outside this set is refused
- * rather than escaped.
+ * What a list line may contain. The upstream file is untrusted input, so
+ * anything outside this set is refused before it reaches the generated SQL.
  */
 const DOMAIN_PATTERN = /^[a-z0-9._-]+$/;
 
@@ -53,6 +54,13 @@ type ListDomains = {
   previousDomains: string[];
 };
 
+/** One list's key and text, as a single-list check reads them. */
+type ListFileContents = {
+  list: ListKey;
+  contents: string | undefined;
+  syncMigrationExists?: boolean;
+};
+
 function _sortedUnique(domains: readonly string[]): string[] {
   return [...new Set(domains)].sort();
 }
@@ -85,11 +93,7 @@ function _parseDomainList(fileContents: string): string[] {
 }
 
 function _getListBlockFromContents(
-  options: Readonly<{
-    list: ListKey;
-    contents: string | undefined;
-    syncMigrationExists?: boolean;
-  }>,
+  options: Readonly<ListFileContents>,
 ): RefreshBlock | undefined {
   if (options.contents === undefined) {
     const mayBeMissing =
@@ -100,27 +104,19 @@ function _getListBlockFromContents(
       : { reason: "missingList", list: options.list };
   }
   const invalidLine = _findInvalidDomainLine(options.contents);
-  if (invalidLine === undefined) {
-    return undefined;
-  }
-  return { reason: "invalidListLine", list: options.list, line: invalidLine };
+  return invalidLine === undefined
+    ? undefined
+    : { reason: "invalidListLine", list: options.list, line: invalidLine };
 }
 
 function _readListDomains(
-  options: Readonly<{
-    list: ListKey;
-    contents: string | undefined;
-    syncMigrationExists?: boolean;
-  }>,
+  options: Readonly<ListFileContents>,
 ): string[] | RefreshBlock {
   const listBlock = _getListBlockFromContents(options);
-  if (listBlock !== undefined) {
-    return listBlock;
-  }
-  if (options.contents === undefined) {
-    return [];
-  }
-  return _parseDomainList(options.contents);
+  return (
+    listBlock ??
+    (options.contents === undefined ? [] : _parseDomainList(options.contents))
+  );
 }
 
 function _readAllListDomains(
@@ -199,12 +195,12 @@ function _makeDomainDeltaFromLists(
 
 function _buildInsertStatements(addedDomains: readonly string[]): string[] {
   const chunkCount = Math.ceil(addedDomains.length / INSERT_CHUNK_SIZE);
-  return Array.from({ length: chunkCount }, (_, chunkIndex) => {
+  return makeArrayWithLength(chunkCount).map((chunkIndex) => {
     const chunkStart = chunkIndex * INSERT_CHUNK_SIZE;
     const valueRows = addedDomains
       .slice(chunkStart, chunkStart + INSERT_CHUNK_SIZE)
       .map((domain) => {
-        return `  ('${domain}')`;
+        return `  (${quoteSqlLiteral(domain)})`;
       })
       .join(",\n");
     return [
@@ -222,7 +218,7 @@ function _buildDeleteStatements(removedDomains: readonly string[]): string[] {
   }
   const domainRows = removedDomains
     .map((domain) => {
-      return `  '${domain}'`;
+      return `  ${quoteSqlLiteral(domain)}`;
     })
     .join(",\n");
   return [
@@ -253,10 +249,9 @@ function _makeSyncMigrationSqlFromDomainDelta(
     ..._buildInsertStatements(domainDelta.addedDomains),
     ..._buildDeleteStatements(domainDelta.removedDomains),
   ];
-  if (statements.length === 0) {
-    return undefined;
-  }
-  return `${[SYNC_MIGRATION_HEADER, ...statements].join("\n\n")}\n`;
+  return statements.length === 0
+    ? undefined
+    : `${[SYNC_MIGRATION_HEADER, ...statements].join("\n\n")}\n`;
 }
 
 function _getRefreshBlockFromLists(
@@ -305,27 +300,25 @@ function _makePlanFromListDomains(
     previousDomains: lists.previousDomains,
     domainDelta,
   });
-  if (refreshBlock !== undefined) {
-    return { status: "blocked", block: refreshBlock };
-  }
-  return {
-    status: "ready",
-    plan: {
-      domainDelta,
-      effectiveFileContents: `${EFFECTIVE_FILE_HEADER}${effectiveDomains.join("\n")}\n`,
-      migrationSql: _makeSyncMigrationSqlFromDomainDelta(domainDelta),
-    },
-  };
+  return refreshBlock === undefined
+    ? {
+        status: "ready",
+        plan: {
+          domainDelta,
+          effectiveFileContents: `${EFFECTIVE_FILE_HEADER}${effectiveDomains.join("\n")}\n`,
+          migrationSql: _makeSyncMigrationSqlFromDomainDelta(domainDelta),
+        },
+      }
+    : { status: "blocked", block: refreshBlock };
 }
 
 function _makeRefreshOutcomeFromListContents(
   options: Readonly<RefreshListContents>,
 ): RefreshOutcome {
   const lists = _readAllListDomains(options);
-  if (!("previousDomains" in lists)) {
-    return { status: "blocked", block: lists };
-  }
-  return _makePlanFromListDomains(lists);
+  return "previousDomains" in lists
+    ? _makePlanFromListDomains(lists)
+    : { status: "blocked", block: lists };
 }
 
 /**
@@ -333,12 +326,8 @@ function _makeRefreshOutcomeFromListContents(
  * list with this repository's overrides, deciding whether a refresh is safe,
  * and rendering the migration that moves the database to the new list.
  * Nothing here touches the network, the filesystem, or a database. Its callers
- * are `_findEarlyBlock` and `_refreshDomainList` in the refresh command,
- * `_parseDownloadedDomains` in the upstream download, and the test files
- * `DisposableEmailDomains.lists.test.ts`,
- * `DisposableEmailDomains.migration.test.ts`,
- * `DisposableEmailDomains.refresh.test.ts`, and
- * `DisposableEmailDomains.committedFiles.test.ts`.
+ * are `_findEarlyBlock` and `_refreshDomainList` in the refresh command, and
+ * `_parseDownloadedDomains` in the upstream download.
  */
 export const DisposableEmailDomains = {
   /**
@@ -357,7 +346,7 @@ export const DisposableEmailDomains = {
   /**
    * The SQL that applies a delta, or undefined when the delta is empty and no
    * migration should be written. Throws on any domain outside the plain-domain
-   * pattern, because each domain is written into the SQL as it is.
+   * pattern, because the upstream list is untrusted input.
    */
   makeSyncMigrationSqlFromDomainDelta: _makeSyncMigrationSqlFromDomainDelta,
 
