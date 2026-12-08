@@ -457,7 +457,7 @@ Both sentences are translated in all eight catalogs<sup>G9</sup> under `src/i18n
 
 `useCaptchaAuthRequest` is what registration, sign-in, and forgot password share. It returns the widget<sup>G42</sup> and `runWithCaptchaToken` from §7, plus an `onAuthError` for the form's request: a `captcha-failed` error sets `captchaErrorMessage`, which `AuthFormErrorAlert` renders above the fields, and any other error goes to a callback each form supplies. Each form clears the alert before it sends. The alert is a Mantine `Alert`, which has the `alert` role, so screen readers announce it.
 
-![The sign-in form with Cloudflare's script blocked, showing the captcha message above the fields](feat-signup-hygiene-difit-at-develop-walkthrough-assets/02-signin-captcha-failure.png)
+![The sign-in form with Cloudflare's script blocked, showing the captcha message above the fields](2026-12-07_m1-signup-protection-assets/02-signin-captcha-failure.png)
 
 > *A failed browser check<sup>G4</sup> is not caused by any one field's value, so its alert sits above the fields rather than under one.*
 >
@@ -476,7 +476,7 @@ Both sentences are translated in all eight catalogs<sup>G9</sup> under `src/i18n
 
 The disposable-address refusal moves focus to the email field so a screen reader announces the field's error as the visitor lands on it. The end-to-end test asserts the focus and `aria-invalid="true"`.
 
-![The registration form after submitting a mailinator.com address, with the refusal under the email field](feat-signup-hygiene-difit-at-develop-walkthrough-assets/01-register-disposable-email.png)
+![The registration form after submitting a mailinator.com address, with the refusal under the email field](2026-12-07_m1-signup-protection-assets/01-register-disposable-email.png)
 
 > *The refusal is the email field's own error, because changing the address is the only fix.*
 
@@ -516,7 +516,7 @@ By the time the sign-in runs, the password is saved and the session the reset li
 
 `ResetPasswordForm` is the form that used to sit inline in `src/routes/forgot-password.tsx`, extracted so the route stays a React hook plus a component like the sign-in page. Two styling details changed with the move: the offline notice uses the theme's `warning` color instead of Mantine's `yellow`, and the submit button uses Mantine's `flex={1}` prop instead of a Tailwind class.
 
-![The forgot-password form while offline, showing the notice in the theme's warning color](feat-signup-hygiene-difit-at-develop-walkthrough-assets/03-forgot-password-offline.png)
+![The forgot-password form while offline, showing the notice in the theme's warning color](2026-12-07_m1-signup-protection-assets/03-forgot-password-offline.png)
 
 > *The offline notice now takes its color from the theme's `warning` palette.*
 

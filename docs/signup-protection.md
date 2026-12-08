@@ -295,10 +295,12 @@ sending tokens before Supabase starts requiring them.
      only. For production that is `app.avandarlabs.com`. A listed hostname
      also covers its subdomains.
    - **Widget mode:** **Invisible**. It must be Invisible. The app hides the
-     widget's container and offers no way to click it, so a Managed or
-     Non-Interactive widget that decides to ask for a click would hang with
-     nothing to click, and the visitor would see the captcha message after 10
-     seconds.
+     widget's container and offers no way to click it. A Managed widget can
+     ask for a click, and would then hang with nothing to click, so the
+     visitor would see the captcha message after 10 seconds. A Non-Interactive
+     widget never asks for a click, but it is a visible widget, and the app
+     would hide it. Cloudflare also makes Invisible mode the one that needs
+     the privacy policy reference described above.
    - **Region:** Rest of World. It cannot be changed later.
    - **Pre-clearance:** leave it off.
 
