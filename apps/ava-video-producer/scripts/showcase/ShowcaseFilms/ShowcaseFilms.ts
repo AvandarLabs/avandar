@@ -107,9 +107,11 @@ async function _sourceModuleUrl(relative: string) {
 async function _loadHelperFilm({
   id,
   options,
+  themesDirectory,
 }: Readonly<{
   id: string;
   options: FilmOptions;
+  themesDirectory?: string;
 }>): Promise<Film | undefined> {
   const helper = HelperFilmIds.getHelperFromFilmId(id);
   if (!helper) {
@@ -122,7 +124,7 @@ async function _loadHelperFilm({
     id,
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: "classic" },
-      options: { overrideIds: [helper.id] },
+      options: { directory: themesDirectory, overrideIds: [helper.id] },
     }),
     kind: "helper",
     helper: helper.id,
@@ -151,9 +153,11 @@ const STARTER_FILM_IDS: readonly string[] = ["title-study", "motion-lab"];
 async function _loadBaseFilm({
   id,
   options,
+  themesDirectory,
 }: Readonly<{
   id: string;
   options: FilmOptions;
+  themesDirectory?: string;
 }>) {
   const defaultThemeId = STARTER_FILM_IDS.includes(id)
     ? STARTER_VIDEO_THEME_ID
@@ -161,7 +165,7 @@ async function _loadBaseFilm({
   return {
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: defaultThemeId },
-      options: { overrideIds: [id] },
+      options: { directory: themesDirectory, overrideIds: [id] },
     }),
     id,
     fps: 30,
@@ -300,16 +304,20 @@ async function _loadStoryboardFilm({
 }
 /**
  * Read current authored inputs and reject unknown IDs or unsupported options.
+ * Saved themes come from `themesDirectory` when given, for example a test's
+ * private copy of `themes/`, and from the app's `themes/` otherwise.
  */
 async function _loadFilm({
   id,
   rawOptions = {},
+  themesDirectory,
 }: Readonly<{
   id: string;
   rawOptions?: unknown;
+  themesDirectory?: string;
 }>): Promise<Film> {
   const options = ShowcaseFilmOptions.optionsSchema.parse(rawOptions);
-  const helperFilm = await _loadHelperFilm({ id, options });
+  const helperFilm = await _loadHelperFilm({ id, options, themesDirectory });
   if (helperFilm) {
     return helperFilm;
   }
@@ -323,7 +331,7 @@ async function _loadFilm({
     isStock: Boolean(stock),
     isContinuity,
   });
-  const base = await _loadBaseFilm({ id, options });
+  const base = await _loadBaseFilm({ id, options, themesDirectory });
   if (stock) {
     return _loadStockFilm({ base, stock, contracts, options });
   }
@@ -335,6 +343,8 @@ async function _loadFilm({
 export const ShowcaseFilms = {
   /**
    * Read current authored inputs and reject unknown IDs or unsupported options.
+   * Saved themes come from `themesDirectory` when given, for example a test's
+   * private copy of `themes/`, and from the app's `themes/` otherwise.
    */
   load: _loadFilm,
   /**
