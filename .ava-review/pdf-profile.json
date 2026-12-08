@@ -1,8 +1,20 @@
 {
   "version": 1,
   "when": { "gitEmailDomain": "avandarlabs.com" },
-  "header": { "image": "assets/header.png", "x": 235.5, "y": 730, "width": 141, "opacity": 1 },
-  "watermark": { "image": "assets/watermark.png", "x": 72, "y": 72, "width": 318.75, "opacity": 1 },
+  "header": {
+    "image": "assets/header.png",
+    "x": 235.5,
+    "y": 730,
+    "width": 141,
+    "opacity": 1
+  },
+  "watermark": {
+    "image": "assets/watermark.png",
+    "x": 72,
+    "y": 72,
+    "width": 318.75,
+    "opacity": 1
+  },
   "footer": {
     "template": "<font color=\"#94A4B8\">Avandar Labs | Copyright © ${year}</font>",
     "x": 77.25,
