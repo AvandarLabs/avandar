@@ -37,8 +37,7 @@ Outside any repository, the plain PDF is used.
 | `margins` | No | Any of `left`, `right`, `top`, `bottom`, in PDF points. |
 | `callout` | No | Inline Markdown shown once in a shaded box before the content. `${year}` becomes the current year. |
 
-Coordinates, widths, and margins are PDF points measured from the bottom left
-of the page. Opacity runs from 0 to 1.
+Coordinates, widths, and margins are in PDF points. Opacity runs from 0 to 1.
 
 The page is US Letter, 612 by 792 points. `x` and `y` set the lower-left
 corner of an element, measured from the page's bottom left. For an image,
