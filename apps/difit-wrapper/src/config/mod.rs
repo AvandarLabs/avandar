@@ -10,6 +10,10 @@ use serde_json::{Map, Value};
 use crate::cli::{ConfigAction, ConfigArgs};
 use crate::git;
 
+pub mod location;
+
+pub use location::{ConfigEnv, ConfigLocation};
+
 const CLAUDE_CMD: &str = "claude_cmd";
 const CODEX_CMD: &str = "codex_cmd";
 

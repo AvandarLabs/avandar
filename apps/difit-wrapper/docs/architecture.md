@@ -26,7 +26,9 @@ src/
 │   ├── viewed.rs      file viewed state and content hash types
 │   └── viewed_ops.rs  disk hashing and dismissal
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
-├── config.rs          repo-local .difit/dif.config.json + `dif config`
+├── config/
+│   ├── mod.rs         repo-local .difit/dif.config.json + `dif config`
+│   └── location.rs    ConfigEnv, the XDG config root, and a repository's config file
 ├── comparison.rs      ComparisonKey + difit args + CommitPolicy
 ├── ports.rs           deterministic difit and shell ports
 ├── viewer_state/      private paths, runtime files, session IDs, and held messages
