@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { isEmail } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
-import { useRegisterUser } from "@/views/RegisterView/useRegisterUser";
+import { useRegistrationRequest } from "@/views/RegisterView/useRegistrationRequest/useRegistrationRequest";
 import type {
   RegistrationFormController,
   RegistrationFormValues,
@@ -36,9 +36,9 @@ export function useRegistrationForm(): RegistrationFormController {
     sendRegistrationRequest,
     isRegistrationPending,
     isRegistrationSuccess,
-  } = useRegisterUser((error) => {
-    registrationForm.setFieldError("email", error.message);
-  });
+    captchaWidget,
+    captchaErrorMessage,
+  } = useRegistrationRequest(registrationForm);
   const onFormSubmit = registrationForm.onSubmit((values) => {
     if (isOnline && !isRegistrationPending) {
       sendRegistrationRequest(values);
@@ -51,5 +51,7 @@ export function useRegistrationForm(): RegistrationFormController {
     isOnline,
     isRegistrationPending,
     isRegistrationSuccess,
+    captchaWidget,
+    captchaErrorMessage,
   };
 }

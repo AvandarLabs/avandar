@@ -1695,7 +1695,7 @@ msgstr "已附加到此聊天"
 msgid "Request a data source connection via feedback"
 msgstr "通過反饋請求數據源連接"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "重設密碼需要連接到互聯網。"
 
@@ -5426,6 +5426,11 @@ msgstr "手動表單顯示近似值"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "建議相符項目"
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "請使用永久電子郵件地址。不支援臨時電子郵件服務。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -9952,8 +9957,8 @@ msgstr "編碼"
 msgid "Loading dashboard tile"
 msgstr "正在載入儀表板圖塊"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -10561,6 +10566,11 @@ msgstr "無法載入圖徵清單。"
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "新增欄位後，查詢內容已變更。"
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "我們無法驗證您的瀏覽器。請再試一次。如果問題持續發生，請關閉此網站的內容封鎖器。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -11484,7 +11494,7 @@ msgstr "已將 {dictionaryName} 儲存至「字典」。也可從各資料集的
 msgid "Updating dataset"
 msgstr "更新資料集"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "重設密碼"
 
@@ -14729,7 +14739,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 msgstr "此部署已不再包含此項目。解除安裝即可從此工作區移除。"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "輸入您的電子郵件地址"
 

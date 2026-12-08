@@ -77,10 +77,62 @@ describe("getDeclarationsFromSchemaFiles", () => {
 
     expect(declarations.statements).toEqual([]);
   });
+
+  it("records a function whose grant names supabase_auth_admin", () => {
+    const declarations = getDeclarationsFromSchemaFiles([
+      `revoke all on function public.auth_hook__before_user_created (jsonb)
+       from
+         public,
+         anon,
+         authenticated,
+         service_role;
+
+       -- The Auth server connects as this role. It is the only caller.
+       grant
+       execute on function public.auth_hook__before_user_created (jsonb) to supabase_auth_admin;`,
+    ]);
+
+    expect(declarations.authAdminFunctionSignatures).toEqual([
+      "public.auth_hook__before_user_created (jsonb)",
+    ]);
+  });
+
+  it("records a function whose revoke names supabase_auth_admin", () => {
+    const declarations = getDeclarationsFromSchemaFiles([
+      `revoke all on function public.old_hook (jsonb)
+       from public, anon, authenticated, service_role, "supabase_auth_admin";`,
+    ]);
+
+    expect(declarations.authAdminFunctionSignatures).toEqual([
+      "public.old_hook (jsonb)",
+    ]);
+  });
+
+  it("records no auth admin function when grants name only Data API roles", () => {
+    const declarations = getDeclarationsFromSchemaFiles([
+      `revoke all on function public.util__thing (uuid)
+       from public, anon, authenticated, service_role;
+       grant execute on function public.util__thing (uuid) to authenticated,
+       service_role;
+       grant select on table public.maps to service_role;`,
+    ]);
+
+    expect(declarations.authAdminFunctionSignatures).toEqual([]);
+  });
 });
 
 describe("reconcile", () => {
   const ALL = "public, anon, authenticated, service_role";
+  const HOOK_PUBLIC_EXECUTE = _entry({
+    kind: "function",
+    object: `"public"."hook"(jsonb)`,
+    privilege: "EXECUTE",
+    grantee: "PUBLIC",
+  });
+  const HOOK_AUTH_ADMIN_EXECUTE = {
+    ...HOOK_PUBLIC_EXECUTE,
+    grantee: "supabase_auth_admin",
+  };
 
   it("returns no statements when the two sides match", () => {
     const entries = [_entry({}), _entry({ privilege: "INSERT" })];
@@ -222,6 +274,50 @@ describe("reconcile", () => {
 
     expect(result.statements).toEqual([
       `revoke all privileges on function "public"."f"(uuid) from ${ALL};`,
+    ]);
+  });
+
+  it("grants a declared supabase_auth_admin EXECUTE after a revoke naming it", () => {
+    const result = reconcile({
+      actual: [HOOK_PUBLIC_EXECUTE],
+      declared: [HOOK_AUTH_ADMIN_EXECUTE],
+    });
+
+    expect(result.statements).toEqual([
+      `revoke all privileges on function "public"."hook"(jsonb) from ${ALL}, supabase_auth_admin;`,
+      `grant EXECUTE on function "public"."hook"(jsonb) to "supabase_auth_admin";`,
+    ]);
+  });
+
+  it("revokes a supabase_auth_admin EXECUTE that nothing declares", () => {
+    const result = reconcile({
+      actual: [HOOK_AUTH_ADMIN_EXECUTE],
+      declared: [],
+    });
+
+    expect(result.statements).toEqual([
+      `revoke all privileges on function "public"."hook"(jsonb) from ${ALL}, supabase_auth_admin;`,
+    ]);
+  });
+
+  it("names supabase_auth_admin only in the revoke of a function it holds", () => {
+    const rpc = { kind: "function", object: `"public"."rpc"(uuid)` } as const;
+    const result = reconcile({
+      actual: [
+        HOOK_PUBLIC_EXECUTE,
+        _entry({ ...rpc, privilege: "EXECUTE", grantee: "PUBLIC" }),
+      ],
+      declared: [
+        HOOK_AUTH_ADMIN_EXECUTE,
+        _entry({ ...rpc, privilege: "EXECUTE", grantee: "authenticated" }),
+      ],
+    });
+
+    expect(result.statements).toEqual([
+      `revoke all privileges on function "public"."hook"(jsonb) from ${ALL}, supabase_auth_admin;`,
+      `grant EXECUTE on function "public"."hook"(jsonb) to "supabase_auth_admin";`,
+      `revoke all privileges on function "public"."rpc"(uuid) from ${ALL};`,
+      `grant EXECUTE on function "public"."rpc"(uuid) to "authenticated";`,
     ]);
   });
 

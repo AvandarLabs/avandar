@@ -1748,7 +1748,7 @@ msgstr "Attached to this chat"
 msgid "Request a data source connection via feedback"
 msgstr "Request a data source connection via feedback"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Password reset requires an internet connection."
 
@@ -5596,6 +5596,12 @@ msgstr "Manual form shows an approximation"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "Suggest matches"
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Please use a permanent email address. Temporary email services are not "
+"supported."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -10255,8 +10261,8 @@ msgstr "Encoding"
 msgid "Loading dashboard tile"
 msgstr "Loading dashboard tile"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -10878,6 +10884,12 @@ msgstr "The feature list could not load."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "The query changed after the columns were added."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -11838,7 +11850,7 @@ msgstr "Saved {dictionaryName} to Dictionaries. Apply it to {otherNames} too, "
 msgid "Updating dataset"
 msgstr "Updating dataset"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Reset password"
 
@@ -15186,7 +15198,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Enter your email address"
 

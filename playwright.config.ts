@@ -13,6 +13,7 @@ import {
   ensureE2EViteFeatureFlags,
   isE2EOfflineMode,
 } from "./tests/e2e/setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
+import { E2E_TURNSTILE_SITE_KEY } from "./tests/e2e/setup/stubTurnstileScript";
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env.development") });
 ensureE2EViteFeatureFlags();
@@ -27,6 +28,12 @@ const vitePort =
   parsedBaseUrl.port || (parsedBaseUrl.protocol === "https:" ? "443" : "80");
 const isCI = !!process.env.CI;
 
+// The captcha project runs on a second dev server, one port above the main
+// one. Vite reads the site key once at startup, so the key needs a server of
+// its own for the captcha specs, which keeps captcha off for every other spec.
+const captchaVitePort = String(Number(vitePort) + 1);
+const captchaBaseUrl = `${parsedBaseUrl.protocol}//${parsedBaseUrl.hostname}:${captchaVitePort}`;
+
 // The app servers below are started for this run, but Supabase is not, so it
 // is the one thing that has to already be up.
 const supabaseUrl =
@@ -40,6 +47,10 @@ const supabaseUrl =
 E2EPreflight.assertDevServerPortIsFree({
   host: parsedBaseUrl.hostname,
   port: Number(vitePort),
+});
+E2EPreflight.assertDevServerPortIsFree({
+  host: parsedBaseUrl.hostname,
+  port: Number(captchaVitePort),
 });
 E2EPreflight.assertSupabaseApiIsRunning(`${supabaseUrl}/rest/v1/`);
 
@@ -101,6 +112,20 @@ function buildGrepInvert(): RegExp | undefined {
  */
 const defaultTestTimeoutMs = isCI ? 90_000 : 45_000;
 
+/**
+ * Names the specs that need captcha on. Only the `captcha` project runs them,
+ * because the `app` project's server has captcha off.
+ */
+const CAPTCHA_ONLY_SPEC_PATTERN =
+  /(captcha-token|signup-captcha-live)\.spec\.ts$/;
+
+/**
+ * Names the specs that run in both projects: once with captcha off in the
+ * `app` project, and once with it on in the `captcha` project. The sign-up
+ * form sends a captcha token only when captcha is on.
+ */
+const BOTH_PROJECTS_SPEC_PATTERN = /account-registration\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
@@ -141,6 +166,10 @@ export default defineConfig({
       env: {
         ...(process.env as Record<string, string>),
         VITE_FEATURE_FLAGS: e2eFeatureFlags,
+        // Captcha stays off on this server even when the shell or an env file
+        // sets a site key for local development. The captcha server below turns
+        // it on for its own project only.
+        VITE_TURNSTILE_SITE_KEY: "",
       },
       url: baseUrl,
       // Never reuse. This server carries `enable-shared-with-me` and
@@ -148,6 +177,21 @@ export default defineConfig({
       // started with, so an existing one is configured differently from the
       // app these specs describe. The port is checked above instead, because
       // Playwright's own message here recommends setting this back to `true`.
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Serves the `captcha` project. Its site key makes the auth forms render
+      // the invisible Turnstile widget, and the shared fixtures answer
+      // Cloudflare's script locally, so this adds no network dependency.
+      command: `pnpm exec vite --host ${parsedBaseUrl.hostname} --port ${captchaVitePort}`,
+      env: {
+        ...process.env,
+        VITE_FEATURE_FLAGS: e2eFeatureFlags,
+        VITE_TURNSTILE_SITE_KEY: E2E_TURNSTILE_SITE_KEY,
+      },
+      url: captchaBaseUrl,
+      // Never reuse, for the same reason as the app server above.
       reuseExistingServer: false,
       timeout: 180_000,
     },
@@ -183,6 +227,20 @@ export default defineConfig({
   // its credentials are absent, which is what keeps a full run green on a
   // machine that was never given them.
   grepInvert: buildGrepInvert(),
+  // The captcha-only specs run against the captcha server. Every other spec
+  // runs against the app server, where captcha stays off, and the specs in
+  // BOTH_PROJECTS_SPEC_PATTERN also run against the captcha server.
+  projects: [
+    {
+      name: "app",
+      testIgnore: CAPTCHA_ONLY_SPEC_PATTERN,
+    },
+    {
+      name: "captcha",
+      testMatch: [CAPTCHA_ONLY_SPEC_PATTERN, BOTH_PROJECTS_SPEC_PATTERN],
+      use: { baseURL: captchaBaseUrl },
+    },
+  ],
   globalSetup: "./tests/e2e/setup/globalSetup.ts",
   globalTeardown: "./tests/e2e/setup/globalTeardown.ts",
 });

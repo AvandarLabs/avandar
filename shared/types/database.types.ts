@@ -3504,6 +3504,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auth_hook__before_user_created: { Args: { event: Json }; Returns: Json }
       crosswalks__authorize: {
         Args: { p_crosswalk_id: string }
         Returns: string

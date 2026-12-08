@@ -121,3 +121,9 @@ public/test-data/pdf/gate/imc-sudan-cholera-sitrep-1.pdf
 
 # Company video projects, source media, and exports stay local.
 .videos/
+
+# Temporary files the disposable email domain refresh writes beside its targets
+# before renaming them into place. A crash can leave one behind.
+scripts/db/disposable-email-domains/*.tmp
+supabase/migrations/*.sql.tmp
+
