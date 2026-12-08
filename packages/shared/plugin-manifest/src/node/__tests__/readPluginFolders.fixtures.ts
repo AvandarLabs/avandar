@@ -24,8 +24,11 @@ contributes:
 
 /** Default en.json locale messages for fixture plugins. */
 export const DEFAULT_LOCALE_MESSAGES = {
+  /** Plugin name used by the node test assertions. */
   "plugin.name": "Hello",
+  /** Plugin description used by the node test assertions. */
   "plugin.description": "Says hello.",
+  /** Hello title used by the node test assertions. */
   "hello.title": "Say hello",
 };
 

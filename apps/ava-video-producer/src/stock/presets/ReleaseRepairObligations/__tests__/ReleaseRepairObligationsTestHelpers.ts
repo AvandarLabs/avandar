@@ -11,6 +11,7 @@ import {
 import { inputSchema, type Input } from "../ReleaseRepairObligations.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to release repair obligations tests. */
 function _render({
   frame,
   input,
@@ -25,11 +26,13 @@ function _render({
   );
 }
 
+/** Render available to release repair obligations tests. */
 const render: ({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>) => string = _render;
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -68,6 +71,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Excluded text fields available to release repair obligations tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "expertId",
@@ -84,6 +88,7 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "issueMarks",
 ];
 
+/** Options available to release repair obligations tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,

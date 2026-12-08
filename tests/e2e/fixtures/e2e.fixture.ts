@@ -19,6 +19,7 @@ import type { Page, TestInfo } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 
+/** E2 e worker credentials used when testing fixtures. */
 export type E2EWorkerCredentials = Readonly<{
   email: string;
   password: string;

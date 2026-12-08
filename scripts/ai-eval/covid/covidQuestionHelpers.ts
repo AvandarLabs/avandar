@@ -23,7 +23,9 @@ export function aliasOf(fileName: string): string {
   return alias.alias;
 }
 
+/** Us deaths available to covid callers. */
 export const US_DEATHS = aliasOf("long-us-deaths.csv");
+/** Us cases available to covid callers. */
 export const US_CASES = aliasOf("long-us-confirmed-cases.csv");
 
 /** The COVID dataset with this file name, as the page context names it. */
@@ -42,6 +44,7 @@ export function toStoredSql(sql: string): string {
   return SqlTableAlias.applyToSql(sql, ALIASES);
 }
 
+/** Monthly in2022 available to covid callers. */
 export function monthlyIn2022(
   table: string,
   measure: string,
@@ -52,14 +55,22 @@ export function monthlyIn2022(
   );
 }
 
+/** Shared cases tile configuration. */
 export const CASES_TILE = {
+  /** Title exposed by `CASES_TILE`. */
   title: "Monthly US cases in 2022",
+  /** Chart type exposed by `CASES_TILE`. */
   chartType: "bar",
+  /** SQL exposed by `CASES_TILE`. */
   sql: monthlyIn2022(US_CASES, "daily_new_cases", "cases"),
 };
+/** Shared deaths tile configuration. */
 export const DEATHS_TILE = {
+  /** Title exposed by `DEATHS_TILE`. */
   title: "Monthly US deaths in 2022",
+  /** Chart type exposed by `DEATHS_TILE`. */
   chartType: "line",
+  /** SQL exposed by `DEATHS_TILE`. */
   sql: monthlyIn2022(US_DEATHS, "daily_new_deaths", "deaths"),
 };
 

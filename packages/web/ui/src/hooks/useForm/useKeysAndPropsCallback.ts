@@ -21,6 +21,7 @@ export type GetInputPropsOptions = Simplify<{
   [key: string]: any;
 }>;
 
+/** Public type for get input props return type. */
 export type GetInputPropsReturnType = {
   /* oxlint-disable typescript/no-explicit-any --
      Mirrors Mantine's `GetInputPropsReturnType` field types */
@@ -48,6 +49,7 @@ type GetInputPropsFn = (
   options?: GetInputPropsOptions,
 ) => GetInputPropsReturnType;
 
+/** Public type for get key and props fn. */
 export type GetKeyAndPropsFn<
   FormValues extends UnknownObject,
   FormPath extends ObjectPaths<FormValues> = ObjectPaths<FormValues>,
@@ -68,6 +70,7 @@ export type GetKeyAndPropsFn<
     : Record<BasePathOrFullPaths[number], GetInputPropsFn>,
 ];
 
+/** Provides keys and props callback to calling components. */
 export function useKeysAndPropsCallback<
   FormValues extends UnknownObject,
   TransformValues = FormValues,

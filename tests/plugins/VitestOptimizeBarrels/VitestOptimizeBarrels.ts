@@ -322,7 +322,12 @@ function _createPlugin(repoRootDir: string): Plugin {
  * when `mode === "test"`.
  */
 export const VitestOptimizeBarrels = {
+  /** Creates plugin. */
   createPlugin: _createPlugin,
+  /** Parses barrel re exports. */
   parseBarrelReExports,
+  /**
+   * Rewrite barrel imports used by the vitest optimize barrels test assertions.
+   */
   rewriteBarrelImports: _rewriteBarrelImports,
 };

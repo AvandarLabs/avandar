@@ -35,6 +35,10 @@ const DESCRIPTORS = {
   AvaBubbleSeries
 >;
 
+/**
+ * Ava bubble chart viz configs available to ava bubble chart viz config
+ * callers.
+ */
 export const AvaBubbleChartVizConfigs = {
   vizType: "bubble",
   displayName: "Bubble Chart",

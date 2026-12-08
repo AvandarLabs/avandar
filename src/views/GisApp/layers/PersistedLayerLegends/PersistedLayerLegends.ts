@@ -93,7 +93,9 @@ function usePersistedLayerLegends(options: Options): void {
 
 /** Fingerprint and persistence helpers for derived layer legends. */
 export const PersistedLayerLegends = {
+  /** Makes fingerprint from map layer. */
   makeFingerprintFromMapLayer: _makeFingerprintFromMapLayer,
+  /** Provides persisted layer legends to calling components. */
   usePersistedLayerLegends,
   /** Applies matching legend updates to a config without persisting them. */
   withLegendUpdates: _withLegendUpdates,

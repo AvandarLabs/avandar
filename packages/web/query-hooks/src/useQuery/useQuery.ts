@@ -11,7 +11,9 @@ import type {
 } from "@tanstack/react-query";
 import type { Merge } from "type-fest";
 
+/** Result returned by use query. */
 export type UseQueryResult<TData> = TanstackUseQueryResult<TData, DefaultError>;
+/** Inputs accepted by use query. */
 export type UseQueryOptions<
   TQueryFnData = unknown,
   TData = TQueryFnData,

@@ -4,6 +4,7 @@ import { VanitySlugInput } from "@/views/DashboardApp/DashboardShareModal/Vanity
 import css from "./VanitySlugField.module.css";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by vanity slug field. */
 export type VanitySlugFieldProps = {
   slugInput: string;
   normalisedSlug: string;

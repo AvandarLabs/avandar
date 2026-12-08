@@ -12,8 +12,11 @@ import type { ChatModelAdapter } from "@assistant-ui/react";
 
 /** Copy strings passed into test adapters for assertions. */
 export const OFFLINE_MODEL_REQUIRED = "Download the offline models first.";
+/** Agent access denied available to create chat model adapter tests. */
 export const AGENT_ACCESS_DENIED = "Needs Data Explorer access.";
+/** Agent unavailable available to create chat model adapter tests. */
 export const AGENT_UNAVAILABLE = "Could not answer.";
+/** Chart not built available to create chat model adapter tests. */
 export const CHART_NOT_BUILT = "Could not build that chart.";
 
 /** Individual case id embedded in legacy view-change history tests. */
@@ -31,18 +34,22 @@ export const DATASET_REF: Gadget.Ref = {
   gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   subId: null,
 };
+/** Dataset token available to create chat model adapter tests. */
 export const DATASET_TOKEN = ChatMentionToken.buildToken(DATASET_REF);
+/** Dataset context available to create chat model adapter tests. */
 export const DATASET_CONTEXT: AgentGadgetContext = {
   kind: "dataset",
   ref: DATASET_REF,
   name: "US deaths",
 };
 
+/** Dashboard ref available to create chat model adapter tests. */
 export const DASHBOARD_REF: Gadget.Ref = {
   gadgetType: "dashboard",
   gadgetId: "eeeeeeee-5555-4555-8555-eeeeeeeeeeee",
   subId: null,
 };
+/** Dashboard context available to create chat model adapter tests. */
 export const DASHBOARD_CONTEXT: AgentGadgetContext = {
   kind: "dashboard",
   ref: DASHBOARD_REF,
@@ -63,8 +70,10 @@ export const PERSONAL_TILE_REF: Gadget.Ref = {
   gadgetId: "ffffffff-6666-4666-8666-ffffffffffff",
   subId: "block-1",
 };
+/** Personal tile token available to create chat model adapter tests. */
 export const PERSONAL_TILE_TOKEN =
   ChatMentionToken.buildToken(PERSONAL_TILE_REF);
+/** Personal tile available to create chat model adapter tests. */
 export const PERSONAL_TILE = {
   kind: "dashboard_tile",
   ref: PERSONAL_TILE_REF,

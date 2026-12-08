@@ -280,6 +280,7 @@ async function _processLocale(args: {
 
 /** Translates missing catalog entries through the configured LLM. */
 export const CatalogTranslator = {
+  /** Locale names exposed by `CatalogTranslator`. */
   localeNames: TARGET_LOCALE_NAMES,
   /**
    * Call OpenAI Chat Completions and return a `msgid -> translation` map.

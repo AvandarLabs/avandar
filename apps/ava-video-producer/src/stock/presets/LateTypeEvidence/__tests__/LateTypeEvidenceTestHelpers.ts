@@ -7,6 +7,7 @@ import { LateTypeEvidence } from "../LateTypeEvidence";
 import { DEFAULT_INPUT } from "../LateTypeEvidence.fixtures";
 import { type Input } from "../LateTypeEvidence.schema";
 
+/** Render available to late type evidence tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -24,6 +25,7 @@ function _render({
     ),
   );
 }
+/** Values available to late type evidence tests. */
 function _values({
   markup,
   attribute,
@@ -33,6 +35,7 @@ function _values({
 }): string[] {
   return getSvgAttributeMatchesFromMarkup({ markup, attribute }).values;
 }
+/** Tags available to late type evidence tests. */
 function _tags({
   markup,
   attribute,
@@ -53,6 +56,7 @@ function _tags({
     },
   );
 }
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -71,6 +75,7 @@ function _getVisibleTexts({
       : []),
   ];
 }
+/** Exclusions available to late type evidence tests. */
 const EXCLUSIONS: string[] = [
   "id",
   "fromId",
@@ -93,6 +98,7 @@ type OverlapsSecond = {
   right: number;
   bottom: number;
 };
+/** Overlaps available to late type evidence tests. */
 function _overlaps({
   first,
   second,
@@ -112,6 +118,7 @@ type BracketStroke = {
   right: number;
   bottom: number;
 };
+/** Returns bracket strokes. */
 function _getBracketStrokes(markup: string): BracketStroke[] {
   return _tags({ markup, attribute: "data-review-bracket" }).flatMap((tag) => {
     if (Number(_values({ markup: tag, attribute: "opacity" })[0] ?? 1) === 0) {
@@ -146,6 +153,7 @@ function _getBracketStrokes(markup: string): BracketStroke[] {
     ];
   });
 }
+/** Asserts stationary stroke shielding. */
 function _assertStationaryStrokeShielding({
   markup,
   value,

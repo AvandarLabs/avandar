@@ -7,6 +7,7 @@ import type {
   ClarificationResponseShapeLabel,
 } from "./ClarificationAuditEntry.types";
 
+/** Shared clarification audit entry module configuration. */
 export const ClarificationAuditEntryModule = {
   /** Checks whether a string is a persisted clarification outcome. */
   isValidClarificationOutcome: (

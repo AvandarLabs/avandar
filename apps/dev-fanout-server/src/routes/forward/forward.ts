@@ -212,6 +212,7 @@ async function _recordAccessedTargets(
   });
 }
 
+/** On fanout request available to forward/forward callers. */
 export async function onFanoutRequest(
   request: FastifyRequest,
   reply: FastifyReply,

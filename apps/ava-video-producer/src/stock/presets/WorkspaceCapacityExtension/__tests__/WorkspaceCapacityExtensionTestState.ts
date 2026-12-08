@@ -121,8 +121,15 @@ function _assertPendingCaptionClearance({
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const WorkspaceCapacityExtensionTestState = {
+  /** Render used by the workspace capacity extension test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the workspace capacity extension test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Asserts pending caption clearance. */
   assertPendingCaptionClearance: _assertPendingCaptionClearance,
 };

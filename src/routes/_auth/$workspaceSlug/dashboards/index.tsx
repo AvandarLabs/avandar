@@ -3,6 +3,9 @@ import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardC
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DashboardListView } from "@/views/DashboardApp/DashboardListView/DashboardListView";
 
+/**
+ * Registers the `_auth/$workspaceSlug/dashboards` route and its page component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/dashboards/")({
   component: DashboardsPage,
 });

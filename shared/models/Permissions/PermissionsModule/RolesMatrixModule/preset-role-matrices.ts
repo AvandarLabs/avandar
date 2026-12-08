@@ -15,6 +15,7 @@ export const RESTRICTABLE_APPS = registry<AppType>().keys(
   "settings",
 );
 
+/** Empty user app roles matrix available to roles matrix module callers. */
 export const EMPTY_USER_APP_ROLES_MATRIX = {
   data_sources: undefined,
   data_explorer: undefined,
@@ -27,8 +28,11 @@ export const EMPTY_USER_APP_ROLES_MATRIX = {
 
 /** Built-in role group names seeded per workspace. */
 export const BUILTIN_ROLE_GROUP_NAMES = {
+  /** Global admin exposed by `BUILTIN_ROLE_GROUP_NAMES`. */
   globalAdmin: "Global Admin",
+  /** Global editor exposed by `BUILTIN_ROLE_GROUP_NAMES`. */
   globalEditor: "Global Editor",
+  /** Global viewer exposed by `BUILTIN_ROLE_GROUP_NAMES`. */
   globalViewer: "Global Viewer",
 } as const;
 

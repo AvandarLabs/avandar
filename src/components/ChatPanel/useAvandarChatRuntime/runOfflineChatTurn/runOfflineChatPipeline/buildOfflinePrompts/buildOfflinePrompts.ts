@@ -135,6 +135,7 @@ function formatSqlOutputInstruction(pageContext: ChatPageContext.T): string {
   return "Output ONLY one DuckDB SELECT inside a ```sql fence. No explanations or markdown outside the fence.";
 }
 
+/** Builds offline analyze prompt. */
 export function buildOfflineAnalyzePrompt(args: {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
@@ -159,6 +160,7 @@ Respond with ONLY valid JSON (no markdown fence):
 }`;
 }
 
+/** Builds offline SQL prompt. */
 export function buildOfflineSqlPrompt(args: {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
@@ -191,6 +193,7 @@ ${args.lastUserPrompt}${formatSqlTurnContext({
 ${formatSqlOutputInstruction(args.pageContext)}`;
 }
 
+/** Builds offline fix SQL prompt. */
 export function buildOfflineFixSqlPrompt(args: {
   schema: OfflineChatSchema;
   sql: string;

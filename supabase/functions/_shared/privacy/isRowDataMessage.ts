@@ -1,3 +1,4 @@
+/** Public type for row data inspection. */
 export type RowDataInspection = {
   isRowData: boolean;
   reason: string;

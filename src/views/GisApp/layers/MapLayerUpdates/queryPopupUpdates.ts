@@ -163,9 +163,14 @@ function withPopupAction(
 
 /** Query, data-source, and popup updates for a map layer. */
 export const queryPopupUpdates = {
+  /** Returns query column from layer. */
   getQueryColumnFromLayer,
+  /** With data source exposed by `queryPopupUpdates`. */
   withDataSource,
+  /** With popup columns exposed by `queryPopupUpdates`. */
   withPopupColumns,
+  /** With default popup columns exposed by `queryPopupUpdates`. */
   withDefaultPopupColumns,
+  /** With popup action exposed by `queryPopupUpdates`. */
   withPopupAction,
 };

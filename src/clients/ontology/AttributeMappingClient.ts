@@ -8,7 +8,9 @@ import type {
   AttributeMappingType,
 } from "$/models/ontology/AttributeMapping/AttributeMapping.types";
 
+/** Shared attribute mapping client configuration. */
 export const AttributeMappingClient = {
+  /** Bulk insert exposed by `AttributeMappingClient`. */
   bulkInsert: async (params: {
     data: Array<AttributeMapping<"Insert">>;
   }): Promise<void> => {

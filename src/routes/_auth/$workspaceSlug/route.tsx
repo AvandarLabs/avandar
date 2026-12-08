@@ -5,6 +5,7 @@ import { RootLayout } from "@/components/layouts/RootLayout/RootLayout";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+/** Resolves workspace access and renders the authenticated app shell. */
 export const Route = createFileRoute("/_auth/$workspaceSlug")({
   component: WorkspaceRootLayout,
   loader: async ({

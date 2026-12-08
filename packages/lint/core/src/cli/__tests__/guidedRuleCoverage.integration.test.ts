@@ -172,3 +172,46 @@ it.each([
     ).toEqual(["enforced"]);
   },
 );
+
+it.each(["ts", "js"])(
+  "proves comment and public-contract capabilities under the root config for %s",
+  async (extension) => {
+    const directory = createSourceRepository(extension);
+    const path = `src/reviewed.${extension}`;
+    const report = await _collectCoverage({ directory, path });
+    [
+      ["avlint-common-003", "comment-em-dashes"],
+      ["avlint-common-004", "comment-width"],
+      ["avlint-common-005", "local-public-exports"],
+      ["avlint-ts-018", "detached-main-export-headers"],
+    ].forEach(([ruleId, capability]) => {
+      expect(
+        _getStates({ report, ruleId: ruleId!, capability: capability! }),
+      ).toEqual(["enforced"]);
+    });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-ts-019",
+        capability: extension === "ts" ? "static-exported-keys" : "all",
+      }),
+    ).toEqual([extension === "ts" ? "enforced" : "not-applicable"]);
+  },
+);
+
+it("keeps the exact public-documentation capability in fallback when disabled", async () => {
+  const directory = createSourceRepository("ts");
+  setConfiguredRule({
+    directory,
+    ruleName: "avandar/public-documentation",
+    value: "off",
+  });
+  const report = await _collectCoverage({ directory, path: "src/reviewed.ts" });
+  expect(
+    _getStates({
+      report,
+      ruleId: "avlint-common-005",
+      capability: "local-public-exports",
+    }),
+  ).toEqual(["fallback"]);
+});

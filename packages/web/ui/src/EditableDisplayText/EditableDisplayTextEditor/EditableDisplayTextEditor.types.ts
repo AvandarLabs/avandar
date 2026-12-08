@@ -1,5 +1,6 @@
 import type { EditableDisplayTextInputProps } from "../EditableDisplayText.types";
 
+/** Inputs accepted by editable display text editor. */
 export type EditableDisplayTextEditorProps = {
   name?: string;
   value: string;

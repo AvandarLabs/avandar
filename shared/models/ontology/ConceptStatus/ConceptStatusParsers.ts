@@ -30,6 +30,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates concept status data at the model boundary. */
 export const ConceptStatusParsers =
   makeParserRegistry<ConceptStatusModel>().build({
     modelName: "ConceptStatus",

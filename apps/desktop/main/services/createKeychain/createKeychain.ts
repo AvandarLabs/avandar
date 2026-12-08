@@ -1,16 +1,3 @@
-/*
- * macOS Keychain wrapper. Shells out to `/usr/bin/security` instead of
- * binding `Security.framework` directly: the call frequency is ~1 read at
- * boot and ~1 write per Supabase access-token refresh, so `fork+exec`
- * overhead (~50-100ms) is invisible, and the trade buys us no FFI
- * marshaling, no segfault surface, and independence from Apple's
- * deprecated `SecKeychain*` C symbols. See the design spec's "Decisions
- * Captured" section for the full argument.
- *
- * The secret is fed via the child's stdin (never as a `-w VALUE` argv
- * flag) so it cannot leak to `ps`, audit logs, or shell history.
- */
-
 const SECURITY_BIN = "/usr/bin/security";
 
 /**
@@ -32,6 +19,7 @@ export type Keychain = {
  * re-narrow it here as an injection seam so unit tests can replace it
  * with a fake that records argv + stdin and synthesises exit codes.
  */
+/** Public type for keychain spawner. */
 export type KeychainSpawner = typeof Bun.spawn;
 
 /**
@@ -152,6 +140,18 @@ async function _deleteKeychainPassword(
  * during tests). The factory does no work at construction time; every
  * call to `set` / `get` / `delete` spawns a fresh `/usr/bin/security`
  * subprocess.
+ *
+ *
+ * macOS Keychain wrapper. Shells out to `/usr/bin/security` instead of
+ * binding `Security.framework` directly: the call frequency is ~1 read at
+ * boot and ~1 write per Supabase access-token refresh, so `fork+exec`
+ * overhead (~50-100ms) is invisible, and the trade buys us no FFI
+ * marshaling, no segfault surface, and independence from Apple's
+ * deprecated `SecKeychain*` C symbols. See the design spec's "Decisions
+ * Captured" section for the full argument.
+ *
+ * The secret is fed via the child's stdin (never as a `-w VALUE` argv
+ * flag) so it cannot leak to `ps`, audit logs, or shell history.
  *
  * @param spawn - Spawner used to launch `security`. Tests inject a fake;
  *   production passes (or defaults to) `Bun.spawn`.

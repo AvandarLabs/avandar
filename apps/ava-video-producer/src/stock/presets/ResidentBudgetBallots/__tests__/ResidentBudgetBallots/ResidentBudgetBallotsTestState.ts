@@ -82,6 +82,7 @@ function _assertRenderedGeometryScreen({
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert concentrated papers preserve identities papers. */
 export type AssertConcentratedPapersPreserveIdentitiesPapersOptions = {
   papers: Readonly<
     Array<{
@@ -98,6 +99,7 @@ export type AssertConcentratedPapersPreserveIdentitiesPapersOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert cast papers rise through paper. */
 export type AssertCastPapersRiseThroughPaperOptions = {
   paper: ReturnType<typeof ResidentBallotTestHelpers.marker>;
   openingY: number;
@@ -244,10 +246,18 @@ function _assertBoxOpening(input: Input): void {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ResidentBudgetBallotsTestState = {
+  /**
+   * Excluded text fields used by the resident budget ballots test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Visible used by the resident budget ballots test assertions. */
   visible: _visible,
+  /** Escape used by the resident budget ballots test assertions. */
   escape: _escape,
+  /** Asserts private mark. */
   assertPrivateMark: _assertPrivateMark,
+  /** Box shapes used by the resident budget ballots test assertions. */
   boxShapes: _boxShapes,
+  /** Asserts box opening. */
   assertBoxOpening: _assertBoxOpening,
 };

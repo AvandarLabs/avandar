@@ -86,6 +86,7 @@ export type ClientQueryKeyBuilderFn<
   FnName extends keyof Client,
 > = (param: ClientFnFirstParameter<Client, FnName>) => QueryKey;
 
+/** Public type for extra use client mutation args. */
 export type ExtraUseClientMutationArgs = {
   /**
    * If this gets passed, the 'getAll' query of the client
@@ -98,6 +99,7 @@ export type ExtraUseClientMutationArgs = {
   invalidateGetAllQuery?: boolean;
 };
 
+/** Public type for use query functions record. */
 export type UseQueryFunctionsRecord<
   Client extends ServiceClient,
   QueryFnName extends FnNameReturningPromise<Client>,
@@ -109,6 +111,7 @@ export type UseQueryFunctionsRecord<
     : never;
 };
 
+/** Public type for use mutation functions record. */
 export type UseMutationFunctionsRecord<
   Client extends ServiceClient,
   MutationFnName extends FnNameReturningPromise<Client>,
@@ -131,6 +134,7 @@ export type UseMutationFunctionsRecord<
     : never;
 };
 
+/** Public type for query keys record. */
 export type QueryKeysRecord<
   Client extends ServiceClient,
   QueryFnName extends FnNameReturningPromise<Client>,
@@ -144,6 +148,7 @@ export type QueryKeysRecord<
     : never;
 };
 
+/** Public type for query fns record. */
 export type QueryFnsRecord<
   Client extends ServiceClient,
   QueryFnName extends FnNameReturningPromise<Client>,
@@ -219,6 +224,7 @@ export type WithQueryHooks<
     ) => ClientWithCache<WithQueryHooks<Client, QueryFnName, MutationFnName>>;
   };
 
+/** Public type for client with cache. */
 export type ClientWithCache<
   ClientWithQueries extends WithQueryHooks<
     ServiceClient,
@@ -266,6 +272,7 @@ export const DEFAULT_QUERY_FN_NAMES = [
 ] as const satisfies ReadonlyArray<
   FnNameReturningPromise<ModelCrudClient<CrudModelSpec>>
 >;
+/** Public type for default query fn name. */
 export type DefaultQueryFnName = (typeof DEFAULT_QUERY_FN_NAMES)[number];
 
 /**
@@ -282,6 +289,7 @@ export const DEFAULT_MUTATION_FN_NAMES = [
   FnNameReturningPromise<ModelCrudClient<CrudModelSpec>>
 >;
 
+/** Public type for default mutation fn name. */
 export type DefaultMutationFnName = (typeof DEFAULT_MUTATION_FN_NAMES)[number];
 
 /*

@@ -6,7 +6,6 @@ import type { StringKeyOf } from "@utils/types/utilities.types.ts";
  * @param obj The object to get the keys from.
  * @returns An array of keys from the object.
  */
-
 export function objectKeys<T extends UnknownObject>(
   obj: T,
 ): Array<StringKeyOf<T>> {

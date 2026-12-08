@@ -11,7 +11,6 @@ import { inputSchema, type Input } from "../../SharedJigPreparation.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertMarkingHandsContactSelectedHandXOptions = {
   hand: string;
   origin: RegExpMatchArray;
@@ -23,6 +22,7 @@ export type AssertMarkingHandsContactSelectedHandXOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert marking hands contact selected hand. */
 export type AssertMarkingHandsContactSelectedHandOptions = {
   hand: string;
   id: Readonly<Input["collaborators"][number]["id"]>;
@@ -36,6 +36,7 @@ export type AssertMarkingHandsContactSelectedHandOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert marking hands contact selected markup guide. */
 export type AssertMarkingHandsContactSelectedMarkupGuideOptions = {
   markup: ReturnType<typeof render>;
   guide: string;
@@ -51,6 +52,7 @@ export type AssertMarkingHandsContactSelectedMarkupGuideOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert marking hands contact selected markup. */
 export type AssertMarkingHandsContactSelectedMarkupOptions = {
   markup: ReturnType<typeof render>;
   guide: string;
@@ -64,6 +66,7 @@ export type AssertMarkingHandsContactSelectedMarkupOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert marking hands contact selected pattern markup. */
 export type AssertMarkingHandsContactSelectedPatternMarkupOptions = {
   patternMarkup: ReturnType<typeof render>;
   handX: number;
@@ -73,6 +76,7 @@ export type AssertMarkingHandsContactSelectedPatternMarkupOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert marking hands contact selected ID. */
 export type AssertMarkingHandsContactSelectedIdOptions = {
   id: Readonly<Input["collaborators"][number]["id"]>;
   index: number;
@@ -151,4 +155,9 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const SharedJigPreparationTestState = { render, options };
+export const SharedJigPreparationTestState = {
+  /** Render used by the shared jig preparation test assertions. */
+  render,
+  /** Options used by the shared jig preparation test assertions. */
+  options,
+};

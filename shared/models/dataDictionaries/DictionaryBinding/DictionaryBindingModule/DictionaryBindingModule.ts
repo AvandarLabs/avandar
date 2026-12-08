@@ -39,5 +39,6 @@ function toApplyErrorHint(
  * refused so a view can explain it.
  */
 export const DictionaryBindingModule = {
+  /** Converts the input to apply error hint. */
   toApplyErrorHint,
 };

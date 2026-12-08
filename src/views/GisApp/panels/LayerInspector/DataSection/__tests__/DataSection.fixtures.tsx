@@ -29,6 +29,7 @@ type Fixtures = {
   sourceColumns: QueryColumn.T[];
 };
 
+/** Fixtures available to data section tests. */
 export let fixtures!: Fixtures;
 
 const spatialAvailabilityState = vi.hoisted(() => {
@@ -261,6 +262,7 @@ vi.mock(
   },
 );
 
+/** Creates layer. */
 export function createLayer(
   overrides: Partial<MapLayer.Standard> = {},
 ): MapLayer.Standard {
@@ -276,6 +278,7 @@ export function createLayer(
   };
 }
 
+/** Creates bound layer. */
 export function createBoundLayer(): MapLayer.Standard {
   return {
     ...createLayer({
@@ -309,6 +312,7 @@ export function createXyBoundLayer(): MapLayer.Standard {
   };
 }
 
+/** Creates geometry layer. */
 export function createGeometryLayer(): MapLayer.T {
   const layer = createLayer({
     source: {
@@ -330,6 +334,7 @@ export function createGeometryLayer(): MapLayer.T {
   };
 }
 
+/** Creates grid bin layer. */
 export function createGridBinLayer(): MapLayer.Standard {
   const layer = createBoundLayer();
   return {

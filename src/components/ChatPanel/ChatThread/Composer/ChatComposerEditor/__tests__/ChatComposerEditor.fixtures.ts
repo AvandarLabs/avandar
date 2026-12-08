@@ -4,6 +4,7 @@ import type { ChatModelRunOptions } from "@assistant-ui/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Mock } from "vitest";
 
+/** Data placeholder available to chat composer editor tests. */
 export const DATA_PLACEHOLDER = "Ask about your data...";
 
 /** Polyfills jsdom DOM geometry APIs that ProseMirror measures on focus. */
@@ -34,8 +35,10 @@ export function buildDatasetRef(index: number): {
   } as const;
 }
 
+/** Dataset ref available to chat composer editor tests. */
 export const DATASET_REF = buildDatasetRef(0);
 
+/** Dataset result available to chat composer editor tests. */
 export const DATASET_RESULT: GadgetSearchResult = {
   ref: DATASET_REF,
   label: "US deaths",

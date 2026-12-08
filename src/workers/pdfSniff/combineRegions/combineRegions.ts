@@ -6,12 +6,14 @@ import type {
   PdfCellFlag,
 } from "../pdfSniff.types";
 
+/** Public type for combined table. */
 export type CombinedTable = {
   outputMode: "natural" | "observations";
   cells: ReadonlyArray<readonly string[]>;
   headerRows: number;
 };
 
+/** Observation header available to combine regions callers. */
 export const OBSERVATION_HEADER = [
   "subject",
   "metric",

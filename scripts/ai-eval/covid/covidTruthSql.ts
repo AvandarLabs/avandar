@@ -59,11 +59,17 @@ SELECT d.state, d.deaths / p.population AS value FROM state_deaths d JOIN state_
 
 /** Truth SQL builders for the COVID questions. */
 export const CovidTruthSql = {
+  /** Monthly exposed by `CovidTruthSql`. */
   monthly: _monthly,
+  /** Weekly exposed by `CovidTruthSql`. */
   weekly: _weekly,
+  /** Daily exposed by `CovidTruthSql`. */
   daily: _daily,
+  /** Total exposed by `CovidTruthSql`. */
   total: _total,
+  /** Ranked exposed by `CovidTruthSql`. */
   ranked: _ranked,
+  /** Deaths per person exposed by `CovidTruthSql`. */
   deathsPerPerson: _deathsPerPerson,
 };
 

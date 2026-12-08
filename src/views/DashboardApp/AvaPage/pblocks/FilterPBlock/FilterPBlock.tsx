@@ -8,8 +8,10 @@ import { FilterPBlockInput } from "./FilterPBlockInput";
 import type { WithPuckProps } from "@puckeditor/core";
 import type { ReactElement } from "react";
 
+/** Public type for filter p block mode. */
 export type FilterPBlockMode = "select_single" | "select_multi" | "contains";
 
+/** Inputs accepted by props. */
 export type Props = {
   /** Stable id used by the filter state manager. */
   filterId: string;

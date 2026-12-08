@@ -14,8 +14,6 @@ For every **Find candidates** block below, scope the grep to the files
 under review (pass them as arguments instead of recursing the whole
 repo) so the output stays small and tied to the diff.
 
-- Use JSDoc for public classes and methods.
-
 - Prefer functional and declarative programming.
 
 - Avoid classes and imperative patterns unless a real constraint requires them.
@@ -43,16 +41,6 @@ repo) so the output stays small and tied to the diff.
 
   ```bash
   grep -rEn '^export default ' --include="*.ts" --include="*.tsx" .
-  ```
-
-- Keep comment and docstring lines at 80 characters or fewer.
-
-  **Find candidates** (lines starting with `//` or inside `/* ... */`
-  that exceed 80 cols):
-
-  ```bash
-  awk 'length>80 && /^\s*(\/\/|\*|\/\*)/ {print FILENAME":"NR": "$0}' \
-    path/to/file.ts ...
   ```
 
 - Use PascalCase for React components, classes, singleton instances, and module
@@ -386,11 +374,6 @@ repo) so the output stays small and tied to the diff.
   ```bash
   grep -rEn '^export \* from' --include="*.ts" --include="*.tsx" .
   ```
-
-- All exported classes, objects, and functions need docstrings.
-
-- If an exported object defines top-level methods inline, those methods need
-  docstrings too.
 
 - Function docstrings should explain the function's purpose and output, not
   its interior implementation details. Exception: mention complex or

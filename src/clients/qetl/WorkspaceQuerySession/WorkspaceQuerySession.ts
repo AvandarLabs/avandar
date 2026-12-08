@@ -27,6 +27,7 @@ import type {
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
 
+/** Public type for i workspace qetl client. */
 export type IWorkspaceQetlClient = Module<
   "WorkspaceQuerySession",
   EmptyObject,

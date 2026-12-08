@@ -22,6 +22,7 @@ function _joinMarkedShapes(markup: string): string {
   );
 }
 
+/** Render available to shared workshop booking tests. */
 function _render({
   frame,
   input = defaultInput,
@@ -38,6 +39,7 @@ function _render({
   );
 }
 
+/** Visible available to shared workshop booking tests. */
 function _visible({
   input,
   frame,
@@ -55,6 +57,7 @@ function _visible({
   ];
 }
 
+/** Escape available to shared workshop booking tests. */
 function _escape(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -64,6 +67,7 @@ function _escape(text: string): string {
     .replaceAll(">", "&gt;");
 }
 
+/** Excluded text fields available to shared workshop booking tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "kind",
@@ -71,8 +75,10 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "agreedSlotId",
 ];
 
+/** Bounds used when testing shared workshop booking. */
 type Bounds = { left: number; top: number; right: number; bottom: number };
 
+/** Asserts clear. */
 function _assertClear({
   first,
   second,
@@ -91,6 +97,7 @@ function _assertClear({
   );
 }
 
+/** Text bounds available to shared workshop booking tests. */
 function _textBounds(text: string): Bounds[] {
   const fontSize = SvgAttributes.getNumberFromMarkup({
     attributes: text,
@@ -114,6 +121,7 @@ function _textBounds(text: string): Bounds[] {
   );
 }
 
+/** Rect bounds available to shared workshop booking tests. */
 function _rectBounds(rect: string): Bounds {
   const left = SvgAttributes.getNumberFromMarkup({
     attributes: rect,
@@ -137,6 +145,7 @@ function _rectBounds(rect: string): Bounds {
   };
 }
 
+/** Line bounds available to shared workshop booking tests. */
 function _lineBounds(line: string): Bounds {
   const xCoordinates = [
     SvgAttributes.getNumberFromMarkup({ attributes: line, name: "x1" }),
@@ -162,6 +171,7 @@ type PathBoundsOptions = {
   padding?: number;
 };
 
+/** Path bounds available to shared workshop booking tests. */
 function _pathBounds({
   path,
   x,
@@ -195,6 +205,7 @@ function _pathBounds({
   };
 }
 
+/** Actor bounds available to shared workshop booking tests. */
 function _actorBounds(markup: string): Bounds[] {
   return [
     ...markup.matchAll(
@@ -223,6 +234,7 @@ function _actorBounds(markup: string): Bounds[] {
   });
 }
 
+/** Asserts agreement clearance. */
 function _assertAgreementClearance({
   input,
   frame,

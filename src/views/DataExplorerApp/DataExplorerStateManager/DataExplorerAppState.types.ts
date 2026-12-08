@@ -42,6 +42,7 @@ export type SourceColumnCatalog = {
   columns: readonly QueryColumn.T[];
 };
 
+/** Public type for data explorer app state. */
 export type DataExplorerAppState = {
   query: PartialStructuredQuery;
   /**
@@ -193,13 +194,17 @@ export type DerivedColumnsSnapshot = Pick<
   | "nlPrompt"
 >;
 
+/** Shared initial data explorer state configuration. */
 export const INITIAL_DATA_EXPLORER_STATE: DataExplorerAppState = {
+  /** Query exposed by `INITIAL_DATA_EXPLORER_STATE`. */
   query: StructuredQuery.makeEmpty(),
+  /** Viz config exposed by `INITIAL_DATA_EXPLORER_STATE`. */
   vizConfig: {
     vizType: "table",
   },
   vizConfigMemory: {},
   pluginVizConfigMemory: {},
+  /** Raw SQL exposed by `INITIAL_DATA_EXPLORER_STATE`. */
   rawSql: undefined,
   nlPrompt: undefined,
   openDataset: undefined,

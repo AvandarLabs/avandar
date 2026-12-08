@@ -1,3 +1,4 @@
+/** Registers the PostCSS plugins used to process app styles. */
 export default {
   plugins: {
     "postcss-preset-mantine": {},

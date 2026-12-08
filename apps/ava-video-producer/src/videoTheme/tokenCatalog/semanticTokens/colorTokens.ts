@@ -87,73 +87,89 @@ const SCENE_COLOR_TOKENS = {
 } as const;
 /** Semantic colour roles: the ground, surfaces, text, and accents. */
 export const COLOR_TOKENS = {
+  /** Theme value for ground. */
   ground: _color({
     label: "Ground",
     description:
       "The stage colour behind everything. Its luminance decides whether colour pairs use their on-dark or on-light value.",
   }),
+  /** Theme value for ground fill. */
   groundFill: TokenDefinitions.token({
     kind: "fill",
     label: "Ground fill",
     description:
       "How the ground is painted: the ground colour, or the theme's ground gradient.",
   }),
+  /** Theme value for surface. */
   surface: _color({
     label: "Surface",
     description: "Fill of panels, nodes, and cards that sit on the ground.",
   }),
+  /** Theme value for elevated. */
   elevated: _color({
     label: "Elevated surface",
     description:
       "Fill of a surface stacked on another surface, such as a card inside a panel.",
   }),
+  /** Theme value for line. */
   line: _color({
     label: "Line",
     description: "Edges, outlines, guides, and dividers.",
   }),
+  /** Theme value for text. */
   text: _color({
     label: "Text",
     description: "Primary text and labels.",
   }),
+  /** Theme value for text muted. */
   textMuted: _color({
     label: "Muted text",
     description: "Secondary text: eyebrows, captions, and details.",
   }),
+  /** Theme value for inactive. */
   inactive: _color({
     label: "Inactive",
     description:
       "Shapes that are present but not part of the current point, such as off-route nodes and closed gates.",
   }),
+  /** Theme value for accent. */
   accent: _color({
     label: "Accent",
     description: "The path, packet, or object a motion is about.",
   }),
+  /** Theme value for accent alt. */
   accentAlt: _color({
     label: "Second accent",
     description: "A companion colour that alternates with the accent.",
   }),
+  /** Theme value for highlight. */
   highlight: _color({
     label: "Highlight",
     description: "A warm colour for one point of attention.",
   }),
+  /** Theme value for scrim. */
   scrim: _color({
     label: "Scrim",
     description: "The dimming layer around a spotlight.",
   }),
+  /** Theme value for product backdrop. */
   productBackdrop: _color({
     label: "Product backdrop",
     description:
       "The backdrop around a reenactment. The product UI itself keeps the product theme.",
   }),
+  /** Theme value for shadow color. */
   shadowColor: _color({
     label: "Shadow colour",
     description: "The colour of drop shadows.",
   }),
+  /** Theme value for positive. */
   positive: _color({
     label: "Positive",
     description:
       "A settled, included, or confirmed state, and the default colour of person and object glyphs.",
   }),
+  /** Theme value for categorical. */
   categorical: {
     1: _categorical(1),
     2: _categorical(2),
@@ -165,6 +181,7 @@ export const COLOR_TOKENS = {
     8: _categorical(8),
     9: _categorical(9),
   },
+  /** Theme value for on accent. */
   onAccent: TokenDefinitions.token({
     kind: "color",
     contrastWith: "color.accent",

@@ -15,6 +15,7 @@ export type AckHeader = {
   payloadHash: string;
 };
 
+/** Result returned by verify ack token. */
 export type VerifyAckTokenResult =
   | { valid: true; header: AckHeader }
   | {

@@ -26,6 +26,7 @@ function _toValuesList(names: readonly string[]): string {
     .join(",")}`;
 }
 
+/** Public type for scope. */
 export type Scope = Readonly<{
   /** Schemas whose relations, columns, and functions we declare. */
   relationSchemas: readonly string[];

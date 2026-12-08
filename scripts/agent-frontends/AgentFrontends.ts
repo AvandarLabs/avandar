@@ -116,13 +116,22 @@ function listRuleLinkNames(frontends: readonly AgentFrontend[]): string[] {
   );
 }
 
+/** Shared agent frontends configuration. */
 export const AgentFrontends = {
+  /** Config relative path exposed by `AgentFrontends`. */
   CONFIG_RELATIVE_PATH,
+  /** Hooks relative path exposed by `AgentFrontends`. */
   HOOKS_RELATIVE_PATH,
+  /** Load exposed by `AgentFrontends`. */
   load,
+  /** Loads canonical hooks. */
   loadCanonicalHooks,
+  /** Lists skill dirs. */
   listSkillDirs,
+  /** Lists skills CLI agents. */
   listSkillsCliAgents,
+  /** Lists impeccable providers. */
   listImpeccableProviders,
+  /** Lists rule link names. */
   listRuleLinkNames,
 };

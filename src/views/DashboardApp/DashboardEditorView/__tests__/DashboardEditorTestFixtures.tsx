@@ -72,6 +72,8 @@ function _makeDashboard(): Dashboard.T {
  * `DashboardEditorView` tests.
  */
 export const DashboardEditorTestFixtures = {
+  /** Renders with providers. */
   renderWithProviders,
+  /** Makes dashboard. */
   _makeDashboard,
 };

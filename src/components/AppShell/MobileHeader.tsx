@@ -8,6 +8,7 @@ type Props = {
   title?: string;
 };
 
+/** Renders mobile header. */
 export function MobileHeader({
   title,
   isMobileNavbarOpened,

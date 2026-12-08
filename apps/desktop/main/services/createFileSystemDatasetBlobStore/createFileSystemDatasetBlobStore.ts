@@ -1,21 +1,3 @@
-/*
- * Filesystem-backed dataset blob store rooted at a single directory.
- *
- * The desktop equivalent of the web's Dexie-backed `DatasetBlobStore`:
- * the IPC handler in `apps/desktop/main/ipc/registerDatasetBlobHandlers/`
- * forwards `put` / `get` / `delete` / `exists` / `list` / `stat` calls
- * here.
- *
- * Two non-obvious invariants pinned by the test suite:
- *
- *   - Atomic writes via `<final>.tmp` + `renameSync`. If the process
- *     dies between `writeFileSync` and `renameSync`, the final key is
- *     never observed in a partial state; a stray `.tmp` is harmless and
- *     gets skipped by `list`.
- *   - Path-traversal guard rejects any key containing `..` segments so
- *     a malicious or buggy caller cannot escape the root directory.
- */
-
 import * as nodeFs from "node:fs";
 import { dirname, join, sep as pathSep, relative } from "node:path";
 
@@ -122,6 +104,23 @@ function _listBlobKeys(
  * Builds a {@link FileSystemDatasetBlobStore} rooted at `rootDir`. The
  * directory is created lazily on first write; reads against a missing
  * root return `null` / `false` / `[]` rather than throwing.
+ *
+ *
+ * Filesystem-backed dataset blob store rooted at a single directory.
+ *
+ * The desktop equivalent of the web's Dexie-backed `DatasetBlobStore`:
+ * the IPC handler in `apps/desktop/main/ipc/registerDatasetBlobHandlers/`
+ * forwards `put` / `get` / `delete` / `exists` / `list` / `stat` calls
+ * here.
+ *
+ * Two non-obvious invariants pinned by the test suite:
+ *
+ *   - Atomic writes via `<final>.tmp` + `renameSync`. If the process
+ *     dies between `writeFileSync` and `renameSync`, the final key is
+ *     never observed in a partial state; a stray `.tmp` is harmless and
+ *     gets skipped by `list`.
+ *   - Path-traversal guard rejects any key containing `..` segments so
+ *     a malicious or buggy caller cannot escape the root directory.
  *
  * @param rootDir - Absolute directory under which blob keys are stored.
  * @returns A ready-to-use {@link FileSystemDatasetBlobStore}.

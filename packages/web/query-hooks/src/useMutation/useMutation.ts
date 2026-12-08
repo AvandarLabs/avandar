@@ -14,6 +14,7 @@ import type {
 } from "@tanstack/react-query";
 import type { Simplify } from "type-fest";
 
+/** Result returned by use mutation. */
 export type UseMutationResult<
   TData = unknown,
   TFnVariables = unknown,
@@ -21,6 +22,7 @@ export type UseMutationResult<
   TContext = unknown,
 > = TanstackUseMutationResult<TData, TError, TFnVariables, TContext>;
 
+/** Public type for use mutate function. */
 export type UseMutateFunction<
   TData = unknown,
   TFnVariables = void,
@@ -30,6 +32,7 @@ export type UseMutateFunction<
   async: TanstackUseMutateAsyncFunction<TData, TError, TFnVariables, TContext>;
 };
 
+/** Inputs accepted by use mutation. */
 export type UseMutationOptions<
   TData = unknown,
   TFnVariables = void,
@@ -55,6 +58,7 @@ export type UseMutationOptions<
   queriesToRefetch?: readonly QueryKey[];
 };
 
+/** Public type for use mutation result tuple. */
 export type UseMutationResultTuple<
   TData = unknown,
   TFnVariables = void,

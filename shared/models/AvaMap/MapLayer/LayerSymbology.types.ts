@@ -36,6 +36,7 @@ export const AUTOMATIC_CLASSIFICATION_METHODS = [
   "jenks",
   "standardDeviation",
 ] as const;
+/** Public type for automatic classification method. */
 export type AutomaticClassificationMethod =
   (typeof AUTOMATIC_CLASSIFICATION_METHODS)[number];
 

@@ -42,6 +42,7 @@ export const columnNames = Object.keys(cases[0]!);
  */
 // Fixture records carry only the fields this film shows. Filling the rest of
 // the product type would put invented values on screen, so the cast stays.
+/** Validates columns data at the model boundary. */
 export const columns = columnNames.map((name, index) => {
   return Model.make("DatasetColumn", {
     id: `film-case-column-${index}`,
@@ -60,6 +61,7 @@ export const columns = columnNames.map((name, index) => {
 /** The saved dataset record this screen's "saved" phase displays. */
 // Fixture records carry only the fields this film shows. Filling the rest of
 // the product type would put invented values on screen, so the cast stays.
+/** Validates dataset data at the model boundary. */
 export const dataset = Model.make("Dataset", {
   id: EXPLORER_CASES_DATASET_ID,
   name: NAME,
@@ -73,6 +75,7 @@ export const dataset = Model.make("Dataset", {
 /** The CSV source configuration backing `dataset`. */
 // Fixture records carry only the fields this film shows. Filling the rest of
 // the product type would put invented values on screen, so the cast stays.
+/** Validates source data at the model boundary. */
 export const source = Model.make("CsvFileDataset", {
   sizeInBytes: 26703,
   delimiter: ",",
@@ -86,6 +89,7 @@ export const source = Model.make("CsvFileDataset", {
 /** The parse metadata shown in the import review's preview controls. */
 // Fixture records carry only the fields this film shows. Filling the rest of
 // the product type would put invented values on screen, so the cast stays.
+/** Metadata available to import screen callers. */
 export const metadata = {
   sourceType: "csv_file",
   onlineStorageAllowed: true,

@@ -21,6 +21,7 @@ function _joinMarkedShapes(markup: string): string {
   );
 }
 
+/** Render available to saved seed season return tests. */
 function _render({
   frame,
   input = defaultInput,
@@ -37,6 +38,7 @@ function _render({
   );
 }
 
+/** Visible available to saved seed season return tests. */
 function _visible({
   input,
   frame,
@@ -59,6 +61,7 @@ function _visible({
   ];
 }
 
+/** Escape available to saved seed season return tests. */
 function _escape(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -68,8 +71,10 @@ function _escape(text: string): string {
     .replaceAll(">", "&gt;");
 }
 
+/** Excluded text fields available to saved seed season return tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = ["symbol", "mode"];
 
+/** Lid available to saved seed season return tests. */
 function _lid({ frame, input }: { frame: number; input: Input }): number {
   return SvgAttributes.getNumberFromMarkup({
     attributes: SvgAttributes.fromMarker({
@@ -80,6 +85,7 @@ function _lid({ frame, input }: { frame: number; input: Input }): number {
   });
 }
 
+/** Loss inputs available to saved seed season return tests. */
 function _lossInputs(): Input[] {
   return [
     ...fixtures.map(prop("input")),
@@ -96,6 +102,7 @@ function _lossInputs(): Input[] {
   ];
 }
 
+/** Caption case used when testing saved seed season return. */
 type CaptionCase = {
   input: Input;
   current: string;
@@ -105,6 +112,7 @@ type CaptionCase = {
   sown: string;
 };
 
+/** Caption cases available to saved seed season return tests. */
 const captionCases: CaptionCase[] = [
   {
     input: defaultInput,
@@ -165,6 +173,7 @@ const captionCases: CaptionCase[] = [
   },
 ];
 
+/** Asserts balance captions. */
 function _assertBalanceCaptions({
   value,
   frame,

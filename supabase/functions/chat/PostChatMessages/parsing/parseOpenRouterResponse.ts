@@ -18,6 +18,7 @@ import type {
 } from "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
+/** Public type for parsed attempt. */
 export type ParsedAttempt = {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;

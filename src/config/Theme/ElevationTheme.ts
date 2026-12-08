@@ -71,8 +71,11 @@ const ELEVATION_SURFACES = {
 
 /** Shadows and surface steps for visual hierarchy (light/dark). */
 export const ElevationTheme = {
+  /** Theme value for shadows. */
   shadows: ELEVATION_SHADOWS,
+  /** Theme value for surfaces. */
   surfaces: ELEVATION_SURFACES,
+  /** Theme value for surfaces light. */
   surfacesLight: ELEVATION_SURFACES_LIGHT,
   /** Dark mode: each layer is slightly lighter than the one beneath. */
   surfacesDark: ELEVATION_SURFACES_DARK,

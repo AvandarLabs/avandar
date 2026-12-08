@@ -55,8 +55,14 @@ function _getVisibleTexts({
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "greeting"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const VoluntaryFamilyReunionTestState = {
+  /** Render used by the voluntary family reunion test assertions. */
   render: _render,
+  /** Joins marked shapes. */
   joinMarkedShapes: _joinMarkedShapes,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the voluntary family reunion test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

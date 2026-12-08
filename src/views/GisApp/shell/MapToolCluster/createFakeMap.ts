@@ -126,6 +126,7 @@ export function createFakeMap(): {
   };
 }
 
+/** Emit window pointer available to map tool cluster callers. */
 export function emitWindowPointer(
   type: "pointermove" | "pointerup" | "pointercancel",
   lng = 0,

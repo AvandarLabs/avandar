@@ -23,6 +23,7 @@ const LOGO_SCALE = 0.2;
 const logoWidth = LOGO.originalWidth * LOGO_SCALE;
 const logoHeight = LOGO.originalHeight * LOGO_SCALE;
 
+/** Renders email template. */
 export function EmailTemplate({
   children,
   previewText,

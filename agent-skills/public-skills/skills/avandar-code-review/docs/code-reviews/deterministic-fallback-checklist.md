@@ -1,8 +1,8 @@
 # Deterministic fallback checklist
 
-Load only the selected safe-fix IDs after **Automation coverage handoff** in
+Load only the selected deterministic IDs after **Automation coverage handoff** in
 `SKILL.md`. Each finding still requires an eligible added line and verified
-rule applicability. With no usable exact report, select every applicable safe-fix
+rule applicability. With no usable exact report, select every applicable deterministic
 family in the review's packs. These instructions work without Avandar lint.
 
 ## Language and capability selection
@@ -55,6 +55,11 @@ capabilities below never discharge a separate unsupported-shapes outcome.
 | avlint-ts-013 | `fresh-data-object` |
 | avlint-ts-014 | `optional-parameter-candidates` in TS/TSX only |
 | avlint-css-001 | `standalone-prose-comments` |
+
+## Guided comment capabilities
+
+Load the selected IDs from [Guided comment fallback](guided-comment-fallback.md)
+for uncovered punctuation, width, attachment and public-contract shapes.
 
 ## avlint-ts-001: Braces around if bodies
 
@@ -183,11 +188,9 @@ Literal const assertions retain the intended literal type without repeating its 
 Line comments distinguish implementation prose from API documentation.
 
 - Use block comments (`/** ... */`) only as documentation attached to an
-  identifier (functions, types, exports, etc.). Do not use file-level header
-  comments (see the
-  [file-level-comment rule](comments-checklist.md#file-level-comments)).
-  Any comment inside a function body must use `//` line comments, even when it
-  spans multiple lines.
+  identifier (functions, types, exports, etc.). Any comment inside a
+  function body must use `//` line comments, even when it spans multiple
+  lines.
 
   This is bad:
 

@@ -142,6 +142,7 @@ function _isUnreported(
  * record in place.
  */
 export const AgentDashboardCardStore = {
+  /** Sets status. */
   setStatus: (
     identity: AgentDashboardCardIdentity,
     cardId: string,
@@ -159,6 +160,7 @@ export const AgentDashboardCardStore = {
         return { cardId, status };
       });
   },
+  /** Mark reported exposed by `AgentDashboardCardStore`. */
   markReported: (
     identity: AgentDashboardCardIdentity,
     cardIds: readonly string[],

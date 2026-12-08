@@ -67,37 +67,69 @@ export {
   MapLayerModule as MapLayer, // oxfmt-ignore
 } from "$/models/AvaMap/MapLayer/MapLayerModule/MapLayerModule.ts";
 
+/** Map layer types for reading, styling, and querying workspace maps. */
 export namespace MapLayer {
+  /** Read representation of any layer in a workspace map. */
   export type T = MapLayerRead;
+  /** Read representation of a layer with individually mapped features. */
   export type Standard = StandardMapLayerRead;
+  /** Read representation of a layer served as aggregate data. */
   export type AggregateOnly = AggregateOnlyMapLayerRead;
+  /** Stable identifier for a layer record. */
   export type Id = MapLayerId;
+  /** Describes the data and geometry used to draw a layer. */
   export type GeoBinding = GeoBindingType;
+  /** Maps the layer's geometry fields to source column names. */
   export type GeoBindingColumnNames = GeoBindingColumnNamesType;
+  /** Binds data to area features, such as administrative boundaries. */
   export type AreaGeoBinding = AreaGeoBindingType;
+  /** Binds records to point locations. */
   export type PointBinding = PointBindingType;
+  /** Defines the grid used to bin layer features. */
   export type GridBinBinding = GridBinBindingType;
+  /** Describes a buffer around another map layer. */
   export type BufferOfLayerBinding = BufferOfLayerBindingType;
+  /** Reference to the boundary dataset providing area geometry. */
   export type BoundarySource = BoundarySourceRefType;
+  /** Encoding used to read geometry values from a source column. */
   export type GeometryEncoding = GeometryEncodingType;
+  /** Geometry family a layer can accept. */
   export type GeometryFamily = GeometryFamilyType;
+  /** Settings for reducing rendered geometry detail. */
   export type GeometrySimplification = GeometrySimplificationType;
+  /** Groups layer values into geographic areas. */
   export type AreaAggregation = AreaAggregationType;
+  /** Identifies a computed column from an area aggregation. */
   export type AreaAggregationOutputId = AreaAggregationOutputIdType;
+  /** Rendering settings for the map layer. */
   export type Symbology = LayerSymbology;
+  /** Settings for drawing filled features. */
   export type FillSymbology = FillSymbologyType;
+  /** Settings for grouping nearby features into clusters. */
   export type ClusterSymbology = ClusterSymbologyType;
+  /** Settings for displaying feature density. */
   export type HeatmapSymbology = HeatmapSymbologyType;
+  /** Color setting for a rendered map feature. */
   export type Color = ColorSpecType;
+  /** Stroke setting for feature outlines. */
   export type Stroke = StrokeSpecType;
+  /** Selects the layer value used by a display setting. */
   export type LayerValue = LayerValueRefType;
+  /** Settings for dividing layer values into classes. */
   export type Classification = ClassificationConfigType;
+  /** Settings for normalizing a layer value against another value. */
   export type Normalization = NormalizationConfigType;
+  /** Privacy policy attached to the layer's data. */
   export type Sensitivity = SensitivityPolicy;
+  /** Configuration for the legend shown with a map layer. */
   export type Legend = LegendConfig;
+  /** A boundary between classified legend ranges. */
   export type LegendBreak = LegendBreakType;
+  /** One item displayed in a layer legend. */
   export type LegendEntry = LegendEntryType;
+  /** One value and symbol size in a size legend. */
   export type SizeLegendStop = SizeLegendStopType;
+  /** Controls what appears when a map feature is selected. */
   export type Popup = PopupConfig;
   /** A configured action link shown in a map layer popup. */
   export type PopupAction = PopupLinkAction;

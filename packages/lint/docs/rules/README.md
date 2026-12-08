@@ -36,6 +36,7 @@ A rule page states, in this order:
 | Rule | Catalog ID |
 | --- | --- |
 | [class-declarations](class-declarations.md) | avlint-ts-041 |
+| [comment-punctuation](comment-punctuation.md) | avlint-common-003 |
 | [component-props-name](component-props-name.md) | avlint-ts-010 |
 | [early-exit-loops](early-exit-loops.md) | avlint-common-009 |
 | [error-class-suffix](error-class-suffix.md) | avlint-ts-017 |
@@ -57,6 +58,7 @@ A rule page states, in this order:
 | [optional-array-candidates](optional-array-candidates.md) | avlint-ts-014 |
 | [private-helper-prefix](private-helper-prefix.md) | avlint-ts-008 |
 | [property-helper-callbacks](property-helper-callbacks.md) | avlint-ts-012 |
+| [public-documentation](public-documentation.md) | avlint-common-005, avlint-ts-018, avlint-ts-019 |
 | [single-line-doc-comment](single-line-doc-comment.md) | avlint-common-002 |
 | [straight-line-object-construction](straight-line-object-construction.md) | avlint-ts-013 |
 | [test-assertions](test-assertions.md) | avlint-common-010 |

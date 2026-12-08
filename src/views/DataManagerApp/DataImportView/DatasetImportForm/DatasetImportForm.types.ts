@@ -18,11 +18,13 @@ import type {
 import type { DuckDbLoadCsvResult } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { UnknownObject } from "@avandar/utils";
 
+/** Public type for dataset import form values. */
 export type DatasetImportFormValues = {
   name: string;
   description: string;
 };
 
+/** Public type for xlsx data source metadata. */
 export type XlsxDataSourceMetadata = {
   sourceType: "xlsx_file";
   onlineStorageAllowed: boolean;
@@ -38,6 +40,7 @@ export type XlsxDataSourceMetadata = {
   parseOptions: XlsxParseOptions;
 };
 
+/** Public type for CSV data source metadata. */
 export type CsvDataSourceMetadata = {
   sourceType: "csv_file";
   onlineStorageAllowed: boolean;
@@ -53,6 +56,7 @@ export type CsvDataSourceMetadata = {
   parseOptions: CsvParseOptions;
 };
 
+/** Public type for PDF data source metadata. */
 export type PdfDataSourceMetadata = {
   sourceType: "pdf_file";
   onlineStorageAllowed: boolean;
@@ -68,16 +72,19 @@ export type PdfDataSourceMetadata = {
   parseOptions: PdfParseOptions;
 };
 
+/** Public type for manual upload data source metadata. */
 export type ManualUploadDataSourceMetadata =
   | XlsxDataSourceMetadata
   | CsvDataSourceMetadata
   | PdfDataSourceMetadata;
 
+/** Result returned by base load. */
 export type BaseLoadResult = {
   datasetId: Dataset.Id;
   numRows: number;
 };
 
+/** Result returned by google sheets load. */
 export type GoogleSheetsLoadResult = BaseLoadResult &
   DuckDbLoadCsvResult & {
     /**
@@ -102,6 +109,7 @@ export type GoogleSheetsLoadResult = BaseLoadResult &
     previewRows: UnknownObject[];
   };
 
+/** Public type for google sheets data source metadata. */
 export type GoogleSheetsDataSourceMetadata = {
   sourceType: "google_sheets";
   googleDocumentId: string;
@@ -115,6 +123,7 @@ export type GoogleSheetsDataSourceMetadata = {
   parseOptions: GoogleSheetsParseOptions;
 };
 
+/** Result returned by postgres table load. */
 export type PostgresTableLoadResult = BaseLoadResult &
   DuckDbLoadCsvResult & {
     /** The Postgres schema the table/view lives in. */
@@ -133,6 +142,7 @@ export type PostgresTableLoadResult = BaseLoadResult &
     previewRows: UnknownObject[];
   };
 
+/** Public type for postgres table data source metadata. */
 export type PostgresTableDataSourceMetadata = {
   sourceType: "postgres_table";
 
@@ -148,6 +158,7 @@ export type PostgresTableDataSourceMetadata = {
   parseOptions: PostgresTableParseOptions;
 };
 
+/** Public type for data source metadata. */
 export type DataSourceMetadata =
   | XlsxDataSourceMetadata
   | CsvDataSourceMetadata
@@ -155,6 +166,7 @@ export type DataSourceMetadata =
   | GoogleSheetsDataSourceMetadata
   | PostgresTableDataSourceMetadata;
 
+/** Inputs accepted by dataset import form. */
 export type DatasetImportFormProps = {
   /**
    * Regardless of how many rows are passed in, only the first

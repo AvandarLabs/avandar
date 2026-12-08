@@ -23,6 +23,8 @@ copied here from its JSON output.
 | ava-727-object-type-style | 16050 | 11320 | 10223 | 10494 | 10338 | 11235 | 10494 | 0, 0, 0, 0, 0, 0 |
 | ava-727-disable-reasons | 17710 | 11534 | 10407 | 10586 | 10533 | 10330 | 10533 | 0, 0, 0, 0, 0, 0 |
 | ava-727-complete | 17352 | 11396 | 10490 | 10295 | 10427 | 10266 | 10427 | 0, 0, 0, 0, 0, 0 |
+| phase-4-comment-diagnostics | 41928 | 36790 | 34350 | 41765 | 46227 | 39409 | 39409 | 0, 0, 0, 0, 0, 0 |
+| phase-4-comment-diagnostics-disabled | 46773 | 83585 | 71660 | 111519 | 48162 | 34327 | 71660 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -95,3 +97,19 @@ configuration. Against `ava-727-disable-reasons` at 10,533 ms,
 `ava-727-complete` is 106 ms faster, which is run-to-run noise and within the
 stop rule. Against `phase-4-diagnostic-contract` at 9,610 ms, the guided rules
 add 817 ms (8.5 percent) in total.
+
+## Comment and public-contract batch
+
+The batch enables four Oxlint rules and the Stylelint em-dash rule. The
+enabled run is 28,982 ms (278.0 percent) above the
+historical `ava-727-complete` median, which triggered profiling. React
+Doctor scanned 1,029 files and took 21.3 to 33.3 seconds
+per sample in the enabled run.
+
+The follow-up held the source, dependencies, and changed-file set constant
+and removed only the five new rule settings. The disabled warm median was
+71,660 ms, compared with 39,409 ms
+with the rules enabled (enabled minus disabled: -32,251 ms,
+-45.0 percent). This comparison includes React Doctor and concurrent
+host work, so it measures end-to-end lint rather than attributing the delta
+to individual rules. The rule-only comparison stays within the stop threshold.

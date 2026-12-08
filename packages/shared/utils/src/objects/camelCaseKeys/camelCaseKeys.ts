@@ -5,6 +5,7 @@ import { toCamelCase } from "@utils/strings/toCamelCase/toCamelCase.ts";
 import type { UnknownArray, UnknownObject } from "@utils/types/common.types.ts";
 import type { CamelCase } from "@utils/types/utilities.types.ts";
 
+/** Public type for camel case keys. */
 export type CamelCaseKeys<
   T,
   IsDeep extends boolean | undefined = false,
@@ -98,12 +99,14 @@ export function camelCaseKeys<
   return newObj as CamelCaseKeys<T, IsDeep>;
 }
 
+/** Converts keys to camel case throughout nested objects and arrays. */
 export const camelCaseKeysDeep = <T extends UnknownObject | UnknownArray>(
   obj: T,
 ): CamelCaseKeys<T, true> => {
   return camelCaseKeys(obj, { deep: true });
 };
 
+/** Converts top-level keys to camel case, preserving nested values. */
 export const camelCaseKeysShallow = <T extends UnknownObject | UnknownArray>(
   obj: T,
 ): CamelCaseKeys<T, false> => {

@@ -7,6 +7,7 @@ import type {
   QueryAggregationTypeT,
 } from "$/models/queries/QueryAggregationType/QueryAggregationType.types.ts";
 
+/** Shared duck db query aggregations configuration. */
 export const DuckDbQueryAggregations = {
   /**
    * The name to use for a column with an aggregation applied to it.
@@ -30,6 +31,7 @@ export const DuckDbQueryAggregations = {
   },
 };
 
+/** Shared query aggregation type module configuration. */
 export const QueryAggregationTypeModule = {
   /** All valid aggregation values. */
   values: QUERY_AGGREGATION_TYPES,
@@ -63,6 +65,7 @@ export const QueryAggregationTypeModule = {
       .otherwise(constant(sourceDataType));
   },
 
+  /** Returns aggregation column name. */
   getAggregationColumnName: (
     aggregation: QueryAggregationTypeT,
     columnName: string,

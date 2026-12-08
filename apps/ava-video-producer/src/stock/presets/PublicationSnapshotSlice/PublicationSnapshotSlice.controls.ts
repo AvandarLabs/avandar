@@ -66,7 +66,9 @@ export const audienceMessages: {
   internal: StockMessageDescriptor;
   public: StockMessageDescriptor;
 } = {
+  /** Internal exposed by `audienceMessages`. */
   internal: _message({ key: "audience.internal", message: "Internal" }),
+  /** Public exposed by `audienceMessages`. */
   public: _message({ key: "audience.public", message: "Public" }),
 };
 const supported: StockControl[] = makeStockControlsFromSchema({

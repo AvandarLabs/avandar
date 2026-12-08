@@ -31,6 +31,7 @@ const ERASE_STAGGER = 0.1;
  * (`heroFigure`, `barLabel`, `sceneBody`) and colour from the scene palette.
  */
 
+/** Renders bar comparison scene. */
 export function BarComparisonScene({
   panels,
   ...props

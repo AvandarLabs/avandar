@@ -21,4 +21,7 @@ function _render({
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const SealedHandoffTestState = { render: _render };
+export const SealedHandoffTestState = {
+  /** Render used by the sealed handoff test assertions. */
+  render: _render,
+};

@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 /** Matches `line-height: 1.55` on `.cm-line` at `font-size-sm` (~14px). */
 const LINE_HEIGHT_PX = 22;
 
+/** Inputs accepted by SQL editor. */
 export type SqlEditorProps = {
   value: string;
   onChange: (value: string) => void;

@@ -15,7 +15,9 @@ export const REMOVED_PLUGIN_ID = "avandar.removed";
 
 /** Manifest overrides providing both data slots and bundled content items. */
 export const DATA_SLOTS_AND_CONTENT_OVERRIDES = {
+  /** Permissions used by the workspace plugins tab test assertions. */
   permissions: ["data:slots"],
+  /** Data slots used by the workspace plugins tab test assertions. */
   dataSlots: {
     cases: {
       title: "%slot.cases.title%",
@@ -25,6 +27,7 @@ export const DATA_SLOTS_AND_CONTENT_OVERRIDES = {
       },
     },
   },
+  /** Contributes used by the workspace plugins tab test assertions. */
   contributes: {
     commands: [],
     menus: {},

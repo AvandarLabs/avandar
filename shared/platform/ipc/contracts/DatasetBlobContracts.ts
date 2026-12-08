@@ -8,22 +8,28 @@ import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts
  * `apps/desktop/main/services/FileSystemDatasetBlobStore.ts`.
  */
 export const DatasetBlobContracts = {
+  /** Put exposed by `DatasetBlobContracts`. */
   put: defineIpcContract<
     { key: string; bytesBase64: string },
     { bytesWritten: number }
   >("datasetBlob.put"),
+  /** Get exposed by `DatasetBlobContracts`. */
   get: defineIpcContract<{ key: string }, { bytesBase64: string }>(
     "datasetBlob.get",
   ),
+  /** Delete exposed by `DatasetBlobContracts`. */
   delete: defineIpcContract<{ key: string }, { deleted: boolean }>(
     "datasetBlob.delete",
   ),
+  /** Exists exposed by `DatasetBlobContracts`. */
   exists: defineIpcContract<{ key: string }, { exists: boolean }>(
     "datasetBlob.exists",
   ),
+  /** List exposed by `DatasetBlobContracts`. */
   list: defineIpcContract<{ prefix: string }, { keys: string[] }>(
     "datasetBlob.list",
   ),
+  /** Stat exposed by `DatasetBlobContracts`. */
   stat: defineIpcContract<
     { key: string },
     {

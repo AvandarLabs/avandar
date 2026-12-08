@@ -4,6 +4,7 @@ import { CoordinateQualityTriage } from "../CoordinateQualityTriage";
 import { DEFAULT_INPUT } from "../CoordinateQualityTriage.fixtures";
 import { type Input } from "../CoordinateQualityTriage.schema";
 
+/** Render available to coordinate quality triage tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -22,9 +23,11 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   return [...Object.values(input.copy), ...Object.values(input.labels)];
 }
 
+/** Exclusions available to coordinate quality triage tests. */
 const EXCLUSIONS: string[] = ["id", "latitude", "longitude"];
 export { _render, _getVisibleTexts, EXCLUSIONS };

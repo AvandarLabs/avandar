@@ -70,6 +70,7 @@ function useLineChartSetup(props: Props): {
   };
 }
 
+/** Renders line chart. */
 export function LineChart(props: Props): JSX.Element {
   const { height = 500, withLegend = false } = props;
   const { allLines, tooltipProps, styleProps } = useLineChartSetup(props);

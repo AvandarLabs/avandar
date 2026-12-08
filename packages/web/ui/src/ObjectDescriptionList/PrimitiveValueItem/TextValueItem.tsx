@@ -32,6 +32,7 @@ type Props = {
   choices?: SelectData<string>;
 };
 
+/** Renders text value item. */
 export function TextValueItem({
   editMode,
   value,

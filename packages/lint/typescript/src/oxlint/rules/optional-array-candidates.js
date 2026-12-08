@@ -248,6 +248,7 @@ export const optionalArrayCandidates = {
       candidates: "avlint-ts-014: Filter these exact optional candidates.",
     },
   },
+  /** Checks loops and guards that build optional arrays. */
   createOnce: (context) => {
     return {
       BlockStatement: (node) => {

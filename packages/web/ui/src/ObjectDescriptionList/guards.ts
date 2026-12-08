@@ -4,6 +4,7 @@ import type {
   PrimitiveValue,
 } from "./ObjectDescriptionList.types";
 
+/** Checks whether primitive describable value applies. */
 export function isPrimitiveDescribableValue(
   value: unknown,
 ): value is PrimitiveValue {
@@ -17,6 +18,7 @@ export function isPrimitiveDescribableValue(
   );
 }
 
+/** Checks whether describable value array applies. */
 export function isDescribableValueArray(
   value: unknown,
 ): value is readonly unknown[] {
@@ -33,6 +35,7 @@ export function isDescribableObject(
   return isPlainObject(value);
 }
 
+/** Checks whether string or number applies. */
 export function isStringOrNumber(value: unknown): value is string | number {
   return typeof value === "string" || typeof value === "number";
 }

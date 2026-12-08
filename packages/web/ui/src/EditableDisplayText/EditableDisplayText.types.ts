@@ -49,6 +49,7 @@ type TextareaVariantProps = BaseProps & {
   maxRows?: number;
 };
 
+/** Inputs accepted by editable display text. */
 export type EditableDisplayTextProps =
   | (TextInputVariantProps &
       Omit<TextInputProps, "value" | "onChange" | "onSubmit">)

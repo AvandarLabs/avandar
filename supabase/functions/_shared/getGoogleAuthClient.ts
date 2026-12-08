@@ -9,6 +9,7 @@ const GoogleConfig = {
   redirectUri: Deno.env.get("GOOGLE_REDIRECT_URI") ?? NOT_FOUND,
 };
 
+/** Google auth client available to shared callers. */
 export const GoogleAuthClient = new OAuth2Client(
   GoogleConfig.clientId,
   GoogleConfig.clientSecret,

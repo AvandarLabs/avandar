@@ -136,7 +136,9 @@ async function _canUseResourceFallback(
     });
 }
 
+/** Shared route middleware configuration. */
 export const RouteMiddleware = {
+  /** Before load exposed by `RouteMiddleware`. */
   BeforeLoad: {
     /**
      * TanStack Router `beforeLoad` guard to enforce a minimum permission to

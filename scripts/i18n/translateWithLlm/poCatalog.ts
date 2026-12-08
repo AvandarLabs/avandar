@@ -3,6 +3,7 @@
  * Lingui-generated `messages.po` catalogs under `src/i18n/locales/`.
  */
 
+/** Public type for po entry. */
 export type PoEntry = {
   /** Comment block + msgid header preceding the msgstr line. */
   header: string;
@@ -11,6 +12,7 @@ export type PoEntry = {
   msgstr: string;
 };
 
+/** Public type for parsed po. */
 export type ParsedPo = {
   /** PO file preamble (the metadata block at the top). */
   preamble: string;

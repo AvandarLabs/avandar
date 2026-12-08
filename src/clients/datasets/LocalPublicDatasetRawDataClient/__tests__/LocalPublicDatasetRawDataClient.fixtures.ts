@@ -7,14 +7,21 @@ import { vi } from "vitest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
+/** Dashboard a ID available to local public dataset raw data client tests. */
 export const DASHBOARD_A_ID =
   "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+/** Dashboard b ID available to local public dataset raw data client tests. */
 export const DASHBOARD_B_ID =
   "33333333-3333-4333-8333-333333333333" as Dashboard.Id;
+/** Dataset ID available to local public dataset raw data client tests. */
 export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Private bucket available to local public dataset raw data client tests. */
 export const PRIVATE_BUCKET = "published-private" as const;
+/** Public bucket available to local public dataset raw data client tests. */
 export const PUBLIC_BUCKET = "published" as const;
+/** First revision available to local public dataset raw data client tests. */
 export const FIRST_REVISION = "2026-08-14T00:00:00.000Z";
+/** Second revision available to local public dataset raw data client tests. */
 export const SECOND_REVISION = "2026-08-14T01:00:00.000Z";
 
 /** A promise plus the resolver a test uses to release it. */
@@ -23,6 +30,7 @@ export type Deferred<Value> = {
   resolve: (value: Value | PromiseLike<Value>) => void;
 };
 
+/** Creates deferred. */
 export function createDeferred<Value>(): Deferred<Value> {
   let resolvePromise: Deferred<Value>["resolve"] = () => {};
   const promise = new Promise<Value>((resolve) => {
@@ -39,6 +47,10 @@ export async function flushMicrotasks(): Promise<void> {
   }, Promise.resolve());
 }
 
+/**
+ * Drop table view and file mock available to local public dataset raw data
+ * client tests.
+ */
 const {
   dropTableViewAndFileMock,
   fetchPublicDatasetToIndexedDBMock,
@@ -143,6 +155,7 @@ export function tearDownRawDataMocks(): void {
   vi.clearAllMocks();
 }
 
+/** Returns raw data client. */
 export async function getRawDataClient(): Promise<
   typeof import("@/clients/datasets/LocalPublicDatasetRawDataClient/LocalPublicDatasetRawDataClient")
 > {
@@ -150,6 +163,10 @@ export async function getRawDataClient(): Promise<
   return await import("@/clients/datasets/LocalPublicDatasetRawDataClient/LocalPublicDatasetRawDataClient");
 }
 
+/**
+ * Configure revision race available to local public dataset raw data client
+ * tests.
+ */
 export function configureRevisionRace(firstLoad: Deferred<void>): {
   getLoadedRevision: () => string | undefined;
 } {
@@ -183,6 +200,7 @@ export function configureRevisionRace(firstLoad: Deferred<void>): {
   };
 }
 
+/** Loads revision. */
 export function loadRevision(
   options: Readonly<{
     client: Awaited<

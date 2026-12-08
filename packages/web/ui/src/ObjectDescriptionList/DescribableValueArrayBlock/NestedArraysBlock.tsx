@@ -41,6 +41,7 @@ function _buildNestedArrayEntries<T>(
   });
 }
 
+/** Renders nested arrays block. */
 export function NestedArraysBlock<T, RootData extends GenericRootData>({
   values,
   rootData,

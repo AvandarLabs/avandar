@@ -10,6 +10,7 @@ const SCRIPT_SELECTOR = `script[src="${GOOGLE_API_JS_URL}"]`;
 const PICKER_LOAD_POLL_MS = 50;
 const PICKER_LOAD_TIMEOUT_MS = 10_000;
 
+/** Public type for google token. */
 export type GoogleToken = APIReturnType<
   "google-auth/tokens",
   "GET"

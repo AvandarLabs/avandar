@@ -12,7 +12,9 @@ export type DuckDbSniffableDataType = Extract<
   "BOOLEAN" | "BIGINT" | "DOUBLE" | "TIME" | "DATE" | "TIMESTAMP" | "VARCHAR"
 >;
 
+/** Shared duck db data type utils configuration. */
 export const DuckDbDataTypeUtils = {
+  /** Checks whether date or timestamp applies. */
   isDateOrTimestamp: (duckDbDataType: DuckDbDataType): boolean => {
     return [
       "DATE",
@@ -26,6 +28,7 @@ export const DuckDbDataTypeUtils = {
   /** Converts a DuckDB data type to an Avandar data type. */
   // TODO(jpsyx): move this to AvaDataTypeUtils and rename to
   // `fromDuckDbDataType`
+  /** Converts the input to ava data type. */
   toAvaDataType: (duckDbDataType: DuckDbDataType): AvaDataTypeT => {
     return (
       match(duckDbDataType)
@@ -76,6 +79,7 @@ export const DuckDbDataTypeUtils = {
 
   // TODO(jpsyx): move this to AvaDataTypeUtils and rename to
   // `toDuckDbDataType`
+  /** From dataset column type exposed by `DuckDbDataTypeUtils`. */
   fromDatasetColumnType: (
     datasetColumnType: AvaDataTypeT,
   ): DuckDbSniffableDataType => {

@@ -3,7 +3,9 @@ import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/Colu
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 // Fixed, since the order proposals read datasets in can depend on their ids.
+/** Bronx ID available to dictionary suggestions tests. */
 export const BRONX_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
+/** Erie ID available to dictionary suggestions tests. */
 export const ERIE_ID = "00000000-0000-4000-8000-000000000002" as Dataset.Id;
 
 /** Builds a test profiled column fixture for DictionarySuggestions tests. */
@@ -41,8 +43,11 @@ export function getFirstCodeList(
 
 /** Sample labels request fixture shared across DictionarySuggestions tests. */
 export const SAMPLE_LABELS_REQUEST = {
+  /** Task used by the dictionary suggestions test assertions. */
   task: "labels" as const,
+  /** Locale used by the dictionary suggestions test assertions. */
   locale: "en",
+  /** Column used by the dictionary suggestions test assertions. */
   column: {
     name: "GENDER",
     otherNames: [],

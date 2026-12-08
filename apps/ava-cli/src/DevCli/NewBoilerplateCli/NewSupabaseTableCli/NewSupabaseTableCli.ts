@@ -35,6 +35,7 @@ function writeNewSupabaseTable({
   console.log(`Created supabase schema file: ${dir}/${outputFileName}`);
 }
 
+/** New supabase table CLI available to new supabase table CLI callers. */
 export const NewSupabaseTableCli = Acclimate.createCli("table")
   .addPositionalArg({
     name: "tableName",

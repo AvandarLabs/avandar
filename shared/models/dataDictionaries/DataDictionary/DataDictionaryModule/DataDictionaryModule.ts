@@ -272,25 +272,46 @@ function getPrimaryCodeListId(
  * a draft, validating it, and turning it into the save RPC's payload.
  */
 export const DataDictionaryModule = {
+  /** Entry kinds exposed by `DataDictionaryModule`. */
   ENTRY_KINDS,
+  /** Normalizes key. */
   normalizeKey,
+  /** Checks whether coded kind applies. */
   isCodedKind,
+  /** Makes empty pair. */
   makeEmptyPair,
+  /** Makes new entry. */
   makeNewEntry,
+  /** Makes new code list. */
   makeNewCodeList,
+  /** Converts the input to draft. */
   toDraft,
+  /** Replaces entry. */
   replaceEntry,
+  /** Removes entry. */
   removeEntry,
+  /** Replaces code list. */
   replaceCodeList,
+  /** Removes code list. */
   removeCodeList,
+  /** Sets primary code list. */
   setPrimaryCodeList,
+  /** Sets other code lists. */
   setOtherCodeLists,
+  /** Adds code list for entry. */
   addCodeListForEntry,
+  /** Returns entries using code list. */
   getEntriesUsingCodeList,
+  /** Returns primary code list ID. */
   getPrimaryCodeListId,
+  /** Finds draft issues. */
   findDraftIssues,
+  /** Finds draft warnings. */
   findDraftWarnings,
+  /** Builds save payload. */
   buildSavePayload,
+  /** Parses pasted pairs. */
   parsePastedPairs,
+  /** Converts the input to save error hint. */
   toSaveErrorHint,
 };

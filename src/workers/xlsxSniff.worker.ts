@@ -1,7 +1,7 @@
 /**
  * Worker that extracts the metadata + first N rows from an XLSX workbook
  * without blocking the main thread. We use SheetJS (`xlsx`) inside the
- * worker — SheetJS isn't a streaming parser, but the parse runs off the
+ * worker: SheetJS isn't a streaming parser, but the parse runs off the
  * main thread, so the UI stays responsive even for ~100 MB workbooks.
  *
  * Lifecycle: main thread sends
@@ -12,7 +12,7 @@
  * Why this is a worker and not a main-thread call:
  *   - SheetJS parsing on a 100 MB XLSX can take 10-20s of pure JS work.
  *     On the main thread that freezes input, navigation, and animation.
- *   - The XLSX format requires a full sheet-XML parse — there's no
+ *   - The XLSX format requires a full sheet-XML parse: there's no
  *     "first 200 rows" partial-decode mode. Moving the parse off-thread
  *     is the only practical way to keep the import form responsive.
  */
@@ -33,6 +33,7 @@ type SniffRequest = {
   maxPreviewRows: number;
 };
 
+/** Result returned by xlsx sniff. */
 export type XlsxSniffResult = {
   type: "result";
   sheets: string[];

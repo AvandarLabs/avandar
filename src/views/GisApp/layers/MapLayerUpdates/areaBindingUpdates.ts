@@ -235,10 +235,16 @@ function withAreaAggregation(
 
 /** Boundary-join, point-aggregation, and grid-bin updates for a map layer. */
 export const areaBindingUpdates = {
+  /** With boundary join exposed by `areaBindingUpdates`. */
   withBoundaryJoin,
+  /** With point aggregation exposed by `areaBindingUpdates`. */
   withPointAggregation,
+  /** With grid bin exposed by `areaBindingUpdates`. */
   withGridBin,
+  /** With grid type exposed by `areaBindingUpdates`. */
   withGridType,
+  /** With grid size meters exposed by `areaBindingUpdates`. */
   withGridSizeMeters,
+  /** With area aggregation exposed by `areaBindingUpdates`. */
   withAreaAggregation,
 };

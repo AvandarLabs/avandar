@@ -5,6 +5,7 @@ import { toSnakeCase } from "@utils/strings/toSnakeCase/toSnakeCase.ts";
 import type { UnknownArray, UnknownObject } from "@utils/types/common.types.ts";
 import type { SnakeCase } from "@utils/types/utilities.types.ts";
 
+/** Public type for snake case keys. */
 export type SnakeCaseKeys<
   T,
   IsDeep extends boolean | undefined,
@@ -98,12 +99,14 @@ export function snakeCaseKeys<
   return newObj as SnakeCaseKeys<T, IsDeep>;
 }
 
+/** Snake case keys deep available to snake case keys callers. */
 export const snakeCaseKeysDeep = <T extends UnknownObject | UnknownArray>(
   obj: T,
 ): SnakeCaseKeys<T, true> => {
   return snakeCaseKeys(obj, { deep: true });
 };
 
+/** Snake case keys shallow available to snake case keys callers. */
 export const snakeCaseKeysShallow = <T extends UnknownObject | UnknownArray>(
   obj: T,
 ): SnakeCaseKeys<T, false> => {

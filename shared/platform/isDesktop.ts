@@ -15,7 +15,7 @@
  *    `apps/desktop/main/index.ts` via `webview.executeJavascript(...)`.
  *    This is the signal page-side React actually reads. Note that it's set
  *    *after* the page's `dom-ready` fires, so callers invoked very early in
- *    the page lifecycle may not see it yet — UI that depends on this should
+ *    the page lifecycle may not see it yet: UI that depends on this should
  *    observe the attribute (e.g. `MutationObserver`) to re-render.
  *
  * Reads via `globalThis` so the function type-checks cleanly without the

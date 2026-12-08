@@ -172,6 +172,7 @@ export const exportKeyJsdoc = {
         "avlint-ts-009: Put existing documentation on the exported module key.",
     },
   },
+  /** Moves eligible helper documentation to its public object key. */
   createOnce: (context) => {
     return {
       Program: (program) => {

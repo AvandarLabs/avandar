@@ -9,6 +9,7 @@ import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
 import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
 
+/** Public type for nl query. */
 export type NLQuery = {
   /**
    * The current prompt for the query. This may be different from the latest

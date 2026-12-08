@@ -9,9 +9,13 @@ type PlanConfig = {
   isRecommendedPlan: boolean;
 };
 
+/** Free plan config available to config callers. */
 export const FreePlanConfig = {
+  /** Feature plan exposed by `FreePlanConfig`. */
   featurePlan: "free",
+  /** Feature plan name exposed by `FreePlanConfig`. */
   featurePlanName: "Avandar Free",
+  /** Features exposed by `FreePlanConfig`. */
   features: [
     "You can invite 1 additional team member into your workspace",
     "Add up to 5 data sources",
@@ -19,12 +23,17 @@ export const FreePlanConfig = {
     "Limited to 1 shareable or public dashboard",
     "Limited AI usage",
   ],
+  /** Checks whether recommended plan applies. */
   isRecommendedPlan: false,
 } as const satisfies PlanConfig;
 
+/** Basic plan config available to config callers. */
 export const BasicPlanConfig: PlanConfig = {
+  /** Feature plan exposed by `BasicPlanConfig`. */
   featurePlan: "basic",
+  /** Feature plan name exposed by `BasicPlanConfig`. */
   featurePlanName: "Avandar Starter",
+  /** Features exposed by `BasicPlanConfig`. */
   features: [
     "Everything in the free plan",
     "Unlimited team members for your workspace",
@@ -33,13 +42,19 @@ export const BasicPlanConfig: PlanConfig = {
     "Limited maximum data size per dashboard",
     "Extended AI usage",
   ],
+  /** Checks whether recommended plan applies. */
   isRecommendedPlan: false,
 } as const satisfies PlanConfig;
 
+/** Premium plan config available to config callers. */
 export const PremiumPlanConfig: PlanConfig = {
+  /** Feature plan exposed by `PremiumPlanConfig`. */
   featurePlan: "premium",
+  /** Feature plan name exposed by `PremiumPlanConfig`. */
   featurePlanName: "Avandar Impact",
+  /** Checks whether recommended plan applies. */
   isRecommendedPlan: true,
+  /** Features exposed by `PremiumPlanConfig`. */
   features: [
     "Everything in the basic plan",
     "Add up to 100 data sources, plus 10 data sources per additional team member",
@@ -50,23 +65,38 @@ export const PremiumPlanConfig: PlanConfig = {
   ],
 } as const satisfies PlanConfig;
 
+/** Free plan limits config available to config callers. */
 export const FreePlanLimitsConfig = {
+  /** Max seats allowed exposed by `FreePlanLimitsConfig`. */
   maxSeatsAllowed: 2,
+  /** Max datasets allowed exposed by `FreePlanLimitsConfig`. */
   maxDatasetsAllowed: 5,
+  /** Max dashboards allowed exposed by `FreePlanLimitsConfig`. */
   maxDashboardsAllowed: 5,
+  /** Max shareable dashboards allowed exposed by `FreePlanLimitsConfig`. */
   maxShareableDashboardsAllowed: 1,
 } as const;
 
+/** Basic plan limits config available to config callers. */
 export const BasicPlanLimitsConfig = {
+  /** Max datasets base exposed by `BasicPlanLimitsConfig`. */
   maxDatasetsBase: 10,
+  /** Datasets per additional seat exposed by `BasicPlanLimitsConfig`. */
   datasetsPerAdditionalSeat: 5,
+  /** Max dashboards allowed exposed by `BasicPlanLimitsConfig`. */
   maxDashboardsAllowed: null, // unlimited
+  /** Max shareable dashboards allowed exposed by `BasicPlanLimitsConfig`. */
   maxShareableDashboardsAllowed: null, // unlimited
 } as const;
 
+/** Premium plan limits config available to config callers. */
 export const PremiumPlanLimitsConfig = {
+  /** Max datasets base exposed by `PremiumPlanLimitsConfig`. */
   maxDatasetsBase: 100,
+  /** Datasets per additional seat exposed by `PremiumPlanLimitsConfig`. */
   datasetsPerAdditionalSeat: 10,
+  /** Max dashboards allowed exposed by `PremiumPlanLimitsConfig`. */
   maxDashboardsAllowed: null, // unlimited
+  /** Max shareable dashboards allowed exposed by `PremiumPlanLimitsConfig`. */
   maxShareableDashboardsAllowed: null, // unlimited
 } as const;

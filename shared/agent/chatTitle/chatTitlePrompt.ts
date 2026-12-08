@@ -1,6 +1,8 @@
 type ChatTitleMessage = { role: "system" | "user"; content: string };
 
+/** Chat title prompt ids available to chat title callers. */
 export const CHAT_TITLE_PROMPT_IDS = ["chat-title-v1"] as const;
+/** Chat title prompt ID available to chat title callers. */
 export const CHAT_TITLE_PROMPT_ID = "chat-title-v1";
 const TITLE_LIMIT = 80;
 

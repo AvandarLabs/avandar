@@ -7,12 +7,14 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 import type { ComboboxStore } from "@mantine/core";
 
+/** Public type for picker listing. */
 export type PickerListing = {
   pageRefs: readonly Gadget.Ref[];
   results: readonly GadgetSearchResult[];
   refsByKey: ReadonlyMap<string, Gadget.Ref>;
 };
 
+/** Public type for picker state. */
 export type PickerState = {
   combobox: ComboboxStore;
 

@@ -1,5 +1,6 @@
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 
+/** Public type for ava pie chart viz config. */
 export type AvaPieChartVizConfig = {
   vizType: "pie";
 

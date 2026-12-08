@@ -5,7 +5,6 @@ import { DEFAULT_INPUT } from "../../ProvenancePeelback.fixtures";
 import { type Input } from "../../ProvenancePeelback.schema";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertFocalCitationNamesOnlyCitationOptions = {
   citation: string;
   input: Readonly<Input>;
@@ -47,6 +46,8 @@ function _visibleTexts(input: Readonly<Input>): string[] {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ProvenancePeelbackTestState = {
+  /** Render used by the provenance peelback test assertions. */
   render: _render,
+  /** Visible texts used by the provenance peelback test assertions. */
   visibleTexts: _visibleTexts,
 };

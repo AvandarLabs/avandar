@@ -10,12 +10,14 @@ import type {
   StopReason,
 } from "@earendil-works/pi-ai";
 
+/** Model available to create data agent tests. */
 export const MODEL = createLocalModel({
   id: "test",
   name: "test",
   contextWindow: 8,
 });
 
+/** Host available to create data agent tests. */
 export const HOST: DataAgentHost = {
   showQuery: vi.fn(),
   readColumnValues: vi.fn(),
@@ -56,15 +58,22 @@ export function createEndingStreamFn(
   };
 }
 
+/** Options available to create data agent tests. */
 export const OPTIONS = {
+  /** Datasets used by the create data agent test assertions. */
   datasets: [],
+  /** Host used by the create data agent test assertions. */
   host: HOST,
+  /** Policy used by the create data agent test assertions. */
   policy: { primary: { model: MODEL, thinkingLevel: "off" as const } },
+  /** Today used by the create data agent test assertions. */
   today: "2026-11-08",
 };
 
+/** Stop stream available to create data agent tests. */
 export const STOP_STREAM = createEndingStreamFn("aborted");
 
+/** Fit declaration available to create data agent tests. */
 export const FIT_DECLARATION: PluginAiToolDeclaration = {
   pluginId: "avandar.epidemiology",
   permissions: ["data:read"],

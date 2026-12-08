@@ -83,7 +83,7 @@ below for a focused review.
 
 | Lane | Checklist(s) | Gate |
 |------|--------------|------|
-| `deterministic-fallback` | selected safe-fix IDs and exact uncovered capabilities only | full review; at least one retained detector obligation |
+| `deterministic-fallback` | selected deterministic IDs and exact uncovered capabilities only | full review; at least one retained detector obligation |
 | `common-and-general` | common-and-general-checklist | full review (always) |
 | `comments-and-module` | comments + module hierarchy | full review; diff has `.ts`/`.tsx` |
 | `code-smells` | code-smells-checklist | full review; diff has `.ts`/`.tsx` |

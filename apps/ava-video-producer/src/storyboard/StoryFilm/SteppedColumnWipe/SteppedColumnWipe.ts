@@ -19,8 +19,11 @@ type GetSteppedColumnWipeStyleOptions = {
  * The stagger between columns defaults to the theme's `motion.stagger.column`.
  */
 export const STEPPED_COLUMN_WIPE_DEFAULTS = {
+  /** Columns exposed by `STEPPED_COLUMN_WIPE_DEFAULTS`. */
   columns: 8,
+  /** From exposed by `STEPPED_COLUMN_WIPE_DEFAULTS`. */
   from: "bottom",
+  /** Order exposed by `STEPPED_COLUMN_WIPE_DEFAULTS`. */
   order: "left-to-right",
 } as const;
 

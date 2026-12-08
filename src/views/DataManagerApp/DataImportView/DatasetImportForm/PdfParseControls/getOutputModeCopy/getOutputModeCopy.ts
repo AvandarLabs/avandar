@@ -5,6 +5,7 @@ import type { PdfRegionShape } from "@/workers/pdfSniff/pdfSniff.types";
 import type { PdfOutputModeResolution } from "@/workers/pdfSniff/resolveOutputMode/resolveOutputMode";
 import type { I18n } from "@lingui/core";
 
+/** Public type for output mode copy. */
 export type OutputModeCopy = {
   /** Heading for the group, naming what was detected. */
   groupLabel: string;

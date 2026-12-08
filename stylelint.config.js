@@ -1,9 +1,11 @@
+/** Configures lint rules for app stylesheets and CSS Modules. */
 export default {
   ignoreFiles: ["**/*.gen.*"],
   extends: ["stylelint-config-standard", "stylelint-config-css-modules"],
   plugins: ["stylelint-order", "@avandar/lint-css/stylelint"],
   rules: {
     "avandar/canonical-block-comments": true,
+    "avandar/no-comment-em-dash": true,
     "avandar/require-disable-reason": true,
     "at-rule-no-unknown": [
       true,

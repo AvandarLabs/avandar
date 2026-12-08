@@ -12,6 +12,7 @@ type Props = {
 };
 
 /** Global command palette overlay mounted inside the AppShell. */
+/** Renders app shell spotlight. */
 export function AppShellSpotlight({ actions }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (

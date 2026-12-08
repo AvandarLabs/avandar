@@ -6,6 +6,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "ConceptStatus";
+/** Public type for concept status ID. */
 export type ConceptStatusId = UUID<ModelType>;
 
 /**

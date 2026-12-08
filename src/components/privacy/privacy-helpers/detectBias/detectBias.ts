@@ -1,9 +1,11 @@
+/** Public type for bias category. */
 export type BiasCategory =
   | "gender_generalization"
   | "ethnic_cultural_generalization"
   | "loaded_framing"
   | "statistical_assumption";
 
+/** Public type for bias hit. */
 export type BiasHit = {
   category: BiasCategory;
   /** Stable label shown in the consent modal. */
@@ -14,6 +16,7 @@ export type BiasHit = {
   sample: string;
 };
 
+/** Result returned by bias detection. */
 export type BiasDetectionResult = {
   hits: BiasHit[];
 };

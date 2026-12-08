@@ -108,7 +108,10 @@ describe("native safe fixes", () => {
   });
   it("marks type-only exports using native project types", () => {
     expect(
-      _fix({ source: "type Shape = { name: string };\nexport { Shape };\n" }),
+      _fix({
+        source:
+          "/** Named value shape. */\ntype Shape = { name: string };\nexport { Shape };\n",
+      }),
     ).toContain("export type { Shape };");
   });
   it("replaces eligible literal assertions", () => {

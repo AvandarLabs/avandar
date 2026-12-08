@@ -25,8 +25,11 @@ export type VideoThemeSnapshot = Readonly<{
 }>;
 /** The built-in default: `classic` with no drafts. */
 export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
+  /** Theme value for theme ID. */
   themeId: "classic",
+  /** Theme value for documents. */
   documents: [],
+  /** Theme value for patches. */
   patches: [],
 };
 /**

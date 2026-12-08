@@ -1,6 +1,7 @@
 import { match } from "ts-pattern";
 import type { FilterOperator } from "@utils/filters/filters.ts";
 
+/** Does value pass filters available to does value pass filters callers. */
 export function doesValuePassFilters(
   value: unknown,
   operator: FilterOperator,

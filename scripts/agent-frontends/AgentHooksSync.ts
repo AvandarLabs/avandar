@@ -186,12 +186,20 @@ function serializeConfig(config: unknown): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
+/** Shared agent hooks sync configuration. */
 export const AgentHooksSync = {
+  /** Owner marker exposed by `AgentHooksSync`. */
   OWNER_MARKER,
+  /** Named hook key exposed by `AgentHooksSync`. */
   NAMED_HOOK_KEY,
+  /** Builds command. */
   buildCommand,
+  /** Renders owned events. */
   renderOwnedEvents,
+  /** Merges hooks config. */
   mergeHooksConfig,
+  /** Checks whether in sync applies. */
   isInSync,
+  /** Serialize config exposed by `AgentHooksSync`. */
   serializeConfig,
 };

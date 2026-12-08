@@ -164,26 +164,48 @@ beforeEach(() => {
   });
 });
 
+/** Gadget summaries test fixtures available to use gadget summaries tests. */
 export const GadgetSummariesTestFixtures = {
+  /** Provides concept summary to calling components. */
   useConceptSummary,
+  /** Provides dashboard summary to calling components. */
   useDashboardSummary,
+  /** Provides dashboard tile summary to calling components. */
   useDashboardTileSummary,
+  /** Provides dataset summary to calling components. */
   useDatasetSummary,
+  /** Provides individual summary to calling components. */
   useIndividualSummary,
+  /** Provides map summary to calling components. */
   useMapSummary,
+  /** App links used by the use gadget summaries test assertions. */
   AppLinks,
+  /** Mocks used by the use gadget summaries test assertions. */
   mocks,
+  /** Workspace ID used by the use gadget summaries test assertions. */
   WORKSPACE_ID,
+  /** Other workspace ID used by the use gadget summaries test assertions. */
   OTHER_WORKSPACE_ID,
+  /** Dashboard ID used by the use gadget summaries test assertions. */
   DASHBOARD_ID,
+  /** Dataset ID used by the use gadget summaries test assertions. */
   DATASET_ID,
+  /** Maps ID. */
   MAP_ID,
+  /** Concept ID used by the use gadget summaries test assertions. */
   CONCEPT_ID,
+  /** Individual ID used by the use gadget summaries test assertions. */
   INDIVIDUAL_ID,
+  /** Updated at used by the use gadget summaries test assertions. */
   UPDATED_AT,
+  /** Updated label used by the use gadget summaries test assertions. */
   UPDATED_LABEL,
+  /** Dashboard used by the use gadget summaries test assertions. */
   DASHBOARD,
+  /** Ref used by the use gadget summaries test assertions. */
   _ref,
+  /** Renders summary. */
   _renderSummary,
+  /** Fact pairs used by the use gadget summaries test assertions. */
   _factPairs,
 };

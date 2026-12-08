@@ -25,6 +25,8 @@ function _isEnabled(): boolean {
 
 /** The data agent's on/off switch. */
 export const DataAgentFeature = {
+  /** Checks whether enabled applies. */
   isEnabled: _isEnabled,
+  /** Storage key exposed by `DataAgentFeature`. */
   storageKey: STORAGE_KEY,
 };

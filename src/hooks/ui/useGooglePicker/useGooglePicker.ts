@@ -264,6 +264,7 @@ type UseGooglePickerResult = {
   selectedGoogleAccount: GoogleToken | undefined;
 };
 
+/** Provides google picker to calling components. */
 export function useGooglePicker({
   onGoogleSheetPicked = noop,
   onCancel = noop,

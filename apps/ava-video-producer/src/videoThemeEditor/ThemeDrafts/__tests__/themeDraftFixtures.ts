@@ -5,14 +5,26 @@ import {
 import type { VideoThemeDocument } from "../../../videoTheme/videoTheme.types";
 
 /** Theme-wide edit target used by theme draft tests. */
-export const THEME = { kind: "theme" } as const;
+export const THEME = {
+  /** Kind used by the theme drafts test assertions. */
+  kind: "theme",
+} as const;
 /** Network-graph override target used by theme draft tests. */
-export const ITEM = { kind: "item", itemId: "network-graph" } as const;
+export const ITEM = {
+  /** Kind used by the theme drafts test assertions. */
+  kind: "item",
+  /** Item ID used by the theme drafts test assertions. */
+  itemId: "network-graph",
+} as const;
 /** Typography token fixture used by theme draft tests. */
 export const HEADING = {
+  /** Family used by the theme drafts test assertions. */
   family: "$atomic.fontFamily.figtree",
+  /** Size used by the theme drafts test assertions. */
   size: "$fontSizes.8xl",
+  /** Weight used by the theme drafts test assertions. */
   weight: "$atomic.fontWeight.bold",
+  /** Color used by the theme drafts test assertions. */
   color: "$color.text",
 };
 /** Inherited theme with an item override used by theme draft tests. */

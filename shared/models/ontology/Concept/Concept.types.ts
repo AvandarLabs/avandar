@@ -10,6 +10,7 @@ import type { ObjectPaths, UUID } from "@avandar/utils";
 import type { SetOptional, SetRequiredDeep, Simplify } from "type-fest";
 
 type ModelType = "Concept";
+/** Public type for concept ID. */
 export type ConceptId = UUID<ModelType>;
 
 /**
@@ -84,11 +85,14 @@ export type ConceptModel = SupabaseCrudModelSpec<
   }
 >;
 
+/** Public type for concept with. */
 export type ConceptWith<Keys extends ObjectPaths<ConceptModel["Full"]>> =
   Simplify<SetRequiredDeep<ConceptModel["Full"], Keys>>;
 
+/** Public type for buildable concept. */
 export type BuildableConcept = ConceptWith<
   "datasets" | "attributes" | `attributes.${number}.mapping`
 >;
 
+/** Public type for buildable attribute. */
 export type BuildableAttribute = BuildableConcept["attributes"][number];

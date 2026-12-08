@@ -12,6 +12,7 @@ import type { DatasetImportCopy } from "@/views/DataManagerApp/DataImportView/Da
 import type { DatasetImportValidation } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportValidation";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by props. */
 export type Props = {
   copy: DatasetImportCopy;
   dataSourceMetadata: DataSourceMetadata;

@@ -60,6 +60,8 @@ function _withDisputedStatusValues(
 
 /** Disputed-boundary bindings for the layer inspector. */
 export const disputedStatusUpdates = {
+  /** With disputed status column exposed by `disputedStatusUpdates`. */
   withDisputedStatusColumn: _withDisputedStatusColumn,
+  /** With disputed status values exposed by `disputedStatusUpdates`. */
   withDisputedStatusValues: _withDisputedStatusValues,
 };

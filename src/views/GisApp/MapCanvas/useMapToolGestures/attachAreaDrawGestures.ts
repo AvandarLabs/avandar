@@ -11,6 +11,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 type Vertex = [number, number];
 
+/** Public type for area draw callbacks. */
 export type AreaDrawCallbacks = {
   invalidRingMessage: string;
   onInvalidRing: Dispatch<SetStateAction<string | undefined>>;

@@ -7,6 +7,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 
+/** Shows the password update form for eligible sessions. */
 export const Route = createFileRoute("/update-password")({
   component: UpdatePasswordPage,
   validateSearch: z.object({

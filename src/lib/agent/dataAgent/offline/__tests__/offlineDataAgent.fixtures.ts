@@ -11,9 +11,13 @@ import type {
   LocalLlmRequest,
 } from "@/lib/agent/localModels/LocalLlm";
 
+/** Us available to offline tests. */
 export const US = {
+  /** ID used by the offline test assertions. */
   id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+  /** Name used by the offline test assertions. */
   name: "us.csv",
+  /** Columns used by the offline test assertions. */
   columns: [
     { name: "state", dataType: "varchar" },
     { name: "date", dataType: "date" },
@@ -21,16 +25,23 @@ export const US = {
   ],
 };
 
+/** World available to offline tests. */
 export const WORLD = {
+  /** ID used by the offline test assertions. */
   id: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
+  /** Name used by the offline test assertions. */
   name: "world.csv",
+  /** Columns used by the offline test assertions. */
   columns: [{ name: "country", dataType: "varchar" }],
 };
 
 /** A line list whose GENDER column has a code list attached. */
 export const LINE_LIST = {
+  /** ID used by the offline test assertions. */
   id: "cccccccc-3333-4333-8333-cccccccccccc",
+  /** Name used by the offline test assertions. */
   name: "line list",
+  /** Columns used by the offline test assertions. */
   columns: [
     {
       name: "GENDER",
@@ -82,6 +93,7 @@ export function createHost(
   };
 }
 
+/** Creates llm. */
 export function createLlm(replies: readonly string[]): {
   llm: LocalLlm;
   requests: LocalLlmRequest[];
@@ -128,6 +140,7 @@ export function createCodedDataset(
   };
 }
 
+/** Explorer page available to offline tests. */
 export const EXPLORER_PAGE: AgentPageContext = { app: "data-explorer" };
 
 /** The Data Explorer after an answer, showing its query and columns. */
@@ -139,8 +152,10 @@ export const EXPLORER_PAGE_WITH_QUERY: AgentPageContext = {
   },
 };
 
+/** Dashboard ID available to offline tests. */
 export const DASHBOARD_ID = "dddddddd-4444-4444-8444-dddddddddddd";
 
+/** Dashboard page available to offline tests. */
 export const DASHBOARD_PAGE: AgentPageContext = {
   app: "dashboard",
   dashboard: {
@@ -150,6 +165,7 @@ export const DASHBOARD_PAGE: AgentPageContext = {
   },
 };
 
+/** Dashboard available to offline tests. */
 export const DASHBOARD: AgentGadgetContext = {
   kind: "dashboard",
   ref: { gadgetType: "dashboard", gadgetId: DASHBOARD_ID, subId: null },
@@ -157,6 +173,7 @@ export const DASHBOARD: AgentGadgetContext = {
   tiles: [{ title: "Cases", chartType: "line", sql: 'SELECT 1 FROM "t0"' }],
 };
 
+/** Dashboard tile available to offline tests. */
 export const DASHBOARD_TILE: AgentGadgetContext = {
   kind: "dashboard_tile",
   ref: {
@@ -168,6 +185,7 @@ export const DASHBOARD_TILE: AgentGadgetContext = {
   tile: { title: "Cases", chartType: "line", sql: 'SELECT 1 FROM "t0"' },
 };
 
+/** Cancelled card line available to offline tests. */
 export const CANCELLED_CARD_LINE = formatDashboardCardLine(
   { kind: "cancelled" },
   (text) => {
@@ -175,6 +193,7 @@ export const CANCELLED_CARD_LINE = formatDashboardCardLine(
   },
 );
 
+/** Inputs accepted by turn. */
 export type TurnInput = {
   message: string;
   page?: AgentPageContext;

@@ -69,6 +69,7 @@ export const errorClassSuffix = {
       suffix: "avlint-ts-017: Name this Error subclass `{{name}}`.",
     },
   },
+  /** Checks names of classes derived from error types. */
   createOnce: (context) => {
     const check = (node) => {
       if (
