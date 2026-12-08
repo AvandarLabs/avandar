@@ -1,8 +1,33 @@
 # Configuration
 
-`dif` stores repo-local configuration in `.difit/dif.config.json`. The file is
-ignored and applies only to the current repository. Shared review files and
-session IDs are stored in the XDG review directory.
+`dif` keeps one configuration file per repository, outside the repository:
+
+```text
+${XDG_CONFIG_HOME:-$HOME/.config}/difit-wrapper/<repo-key>/dif.config.json
+```
+
+Shared review files and session IDs are stored in the XDG review directory
+(see [data-model.md](data-model.md)).
+
+## Location
+
+- `XDG_CONFIG_HOME` counts only when it is set, non-empty, and an absolute
+  path. A relative or empty value is ignored and `$HOME/.config` is used.
+- `<repo-key>` is the review state's repository key: `<owner>/<repo>` in
+  lowercase when `origin` names one, as in
+  `difit-wrapper/avandarlabs/avandar/dif.config.json`, and otherwise
+  `_local/<dir-slug>-<hash8>` from the repository's common Git directory.
+- One file serves every worktree and clone of a repository, so one
+  `dif config set` applies to all of them. Clones of the same
+  `<owner>/<repo>` on different hosts also share it, because the key omits
+  the host.
+- `dif config set` creates `difit-wrapper/` and each key directory with mode
+  `0700` and writes the file with mode `0600` through a temporary file and
+  an atomic rename. A missing `$XDG_CONFIG_HOME` or `~/.config` is created
+  with its default mode plus owner access.
+- A missing, unreadable, or unparsable file loads as the defaults. `set` on
+  an unparsable file replaces it with a document holding only the value
+  being set.
 
 Manage it through the CLI:
 
@@ -12,6 +37,10 @@ pnpm diff-review config get claude_cmd
 pnpm diff-review config set claude_cmd="claude"
 pnpm diff-review config set codex_cmd="codex"
 ```
+
+`dif config` (the same as `dif config list`) prints the resolved file path
+above the values, whether or not the file exists yet. `dif config` must run
+inside a Git repository.
 
 If `config set` receives a name without `=value`, it prompts once on
 `/dev/tty`, matching the terminal experience used by `brain config set`.
@@ -65,3 +94,21 @@ Everything else is derived at runtime:
 
 The private review directory holds saved IDs in `claude-session` and
 `codex-session` when available.
+
+## Moving from the repository config
+
+`dif` no longer reads `.difit/dif.config.json`. Until you copy your values,
+it uses the defaults `claude` and `codex`. From the worktree that held your
+settings:
+
+```sh
+cat .difit/dif.config.json
+pnpm diff-review config set claude_cmd="<your claude_cmd value>"
+pnpm diff-review config set codex_cmd="<your codex_cmd value>"
+pnpm diff-review config
+```
+
+The last command shows the values and the new file path. One `set` now covers
+every worktree of the repository. Nothing reads `.difit/` anymore. Once you
+have copied anything you want to keep, such as walkthrough PDFs under
+`.difit/pdfs/`, you may delete it from the worktree root with `rm -rf .difit`.

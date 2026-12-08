@@ -45,9 +45,12 @@ without upward path references into skill directories.
   `viewed.json`. Review authorship and generation rules belong to `review-prep`, `review-critique`, and
   `review-respond`.
 - Viewer runtime metadata, session IDs, held message IDs, and GitHub state
-  belong in `.difit-wrapper/` inside the review directory. Repository files
-  under `.difit/` are legacy except for `dif.config.json`, which configures
-  the wrapper.
+  belong in `.difit-wrapper/` inside the review directory. The wrapper's own
+  configuration is `dif.config.json` under
+  `${XDG_CONFIG_HOME:-$HOME/.config}/difit-wrapper/<repo-key>/`, shared by
+  every worktree of the repository. The only remaining access to the
+  repository's `.difit/` is the launch notice for a leftover legacy
+  transcript.
 - The diff opens immediately. The poller seeds comments after difit starts
   and picks up external edits while it runs. The LLM pane opens idle and
   starts work only when asked. The start-review modal offers Prepare, Critique, and Not now.
@@ -68,7 +71,7 @@ is the source-of-truth for *how*. They must agree on what.
 | Protocol files, the private layout, addressing, and ports | `docs/data-model.md` |
 | Any keybinding | `docs/keybindings.md` and the in-code shortcut table |
 | difit lifecycle, the `/api/*` endpoints used, the LLM pane, live comment synchronization, commit policy | `docs/integrations.md` |
-| `config.json` schema or loader | `docs/config.md` |
+| `dif.config.json` schema, location, or loader | `docs/config.md` |
 | Testing strategy, what we test vs. skip, mocking | `docs/testing.md` |
 
 If a change spans multiple categories, update all the relevant docs. Do not

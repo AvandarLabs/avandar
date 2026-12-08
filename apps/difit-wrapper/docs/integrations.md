@@ -146,8 +146,9 @@ and browser refresh the guide automatically.
 ## The LLM Pane
 
 The right pane runs a terminal LLM frontend in the repo root. Claude is the
-default; `--codex` / `-cx` select Codex. The base commands come from the repo-local
-`.difit/dif.config.json` values `claude_cmd` and `codex_cmd`, both managed by
+default; `--codex` / `-cx` select Codex. The base commands come from the
+`claude_cmd` and `codex_cmd` values in the repository's config file under the
+XDG config directory (see [config.md](config.md#location)), both managed by
 `dif config` and defaulting to `claude` and `codex`.
 
 ```

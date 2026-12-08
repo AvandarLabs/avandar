@@ -1,5 +1,6 @@
 //! What a launch writes: canonical files and owner-only private files under
-//! the review state root, and nothing under the repository's `.difit/`.
+//! the review state root, nothing under the repository's `.difit/`, and the
+//! config file only under the XDG config directory.
 
 mod support;
 
@@ -10,6 +11,7 @@ use dif::bridge::difit_api::DifitComments;
 use dif::bridge::live::BridgeLive;
 use dif::bridge::sync::{BridgeConfig, BridgeSync};
 use dif::bridge::{difit_api::SaveAcknowledgment, difit_shape::DifitSnapshot};
+use dif::config::{ConfigEnv, ConfigLocation};
 use dif::git_watcher::SignatureSource;
 use dif::github::content::PrContent;
 use dif::github::registry::SharedRegistry;
@@ -93,15 +95,35 @@ fn a_launch_writes_owner_only_review_state_and_nothing_under_dot_difit() {
 }
 
 #[test]
-fn the_config_command_is_the_only_dot_difit_writer() {
+fn the_config_command_writes_only_its_xdg_file() {
+    if !support::have("git", "--version") {
+        eprintln!("SKIP: git not available");
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
-    dif::config::set(tmp.path(), "claude_cmd", "claude --model opus").unwrap();
-    let entries: Vec<_> = std::fs::read_dir(tmp.path().join(".difit"))
+    let repo = tmp.path().join("repo");
+    init_repo(&repo);
+    let env = ConfigEnv {
+        xdg_config_home: Some(tmp.path().join("config").display().to_string()),
+        home: tmp.path().join("home"),
+    };
+    let location = ConfigLocation::for_repo(&repo, &env).unwrap();
+    dif::config::set(&location, "claude_cmd", "claude --model opus").unwrap();
+    assert!(
+        !repo.join(".difit").exists(),
+        "nothing is written under .difit/"
+    );
+    assert!(
+        !tmp.path().join("home").exists(),
+        "the home fallback is unused"
+    );
+    let entries: Vec<_> = std::fs::read_dir(location.dir())
         .unwrap()
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     assert_eq!(entries, ["dif.config.json"]);
+    assert_eq!(mode(&location.file), 0o600);
 }
 
 fn init_repo(repo: &Path) {
