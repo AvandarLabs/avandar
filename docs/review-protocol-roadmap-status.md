@@ -18,7 +18,7 @@ Tracking integrated progress for the six-milestone decoupling effort defined in
 
 - M6b retired the legacy `/diff-review` skill and every `.difit/` access in
   `dif`. Migration guidance follows below.
-- Branch protection adding the new `review-skills` CI job as a required check lives outside this repository and is deferred to post-run repository settings.
+- Branch protection adding the new `review-skills` CI job as a required check lives outside this repository and is deferred to post-run repository settings. GitHub lists the check only after it has run once on a pull request to `develop`.
 - Users with legacy personal voice override files under `~/.diff-review/` copy them once to `${XDG_CONFIG_HOME:-$HOME/.config}/ava-review/`.
 - Deferred follow-up outside this repository: the global Super Wrapper
   finishing step still runs `/diff-review` in Initial mode to produce code
