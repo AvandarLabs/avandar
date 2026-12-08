@@ -76,7 +76,7 @@ It hashes each distinct path once with SHA-256 and reports one issue per path wh
 
 The instance and binding digests are included because runtime loading, staging and `CuratedFontInstances` trust them, not the `files` map. `sourcesSha256` is included because it is a digest the manifest records. A `sources.json` edit that was not followed by `pnpm fonts:generate` then fails in the ordinary suite instead of only in `fonts:verify`.
 
-**Shape.** One private helper in the test file, for example `_findDigestIssues({ root, manifest })`, returns the issues as data. Each function stays at 45 lines or fewer, split into collecting expectations and hashing. Nothing outside the test uses it, so it stays in the test file. Hashing uses `node:crypto` directly so a `src` test does not import `scripts/lib`.
+**Shape.** One private helper in the test file, for example `_findDigestIssues({ root, manifest })`, returns the issues as data. Each function stays at 45 lines or fewer, split into collecting expectations and hashing. Nothing outside the test uses it, so it stays in the test file. Hashing reuses the producer's file digest helper, `scripts/lib/getSha256FromFile.ts`, which imports only `node:crypto` and `node:fs`, so the test still needs no Python, browser or licence input.
 
 **Tests.**
 
