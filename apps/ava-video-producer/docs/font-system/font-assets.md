@@ -10,9 +10,12 @@ The classic Figtree asset is unchanged.
 
 `scripts/fonts/sources.json` records the exact Google Fonts repository revision,
 raw upstream URLs, original font and OFL SHA-256 digests, fixed axes, weights and
-explicit code points for each family. `scripts/fonts/manifest.json` separately
-binds each emitted WOFF2 and canonical metric JSON digest. Neither file hashes
-itself. No generation, verification or rendering command downloads inputs.
+explicit code points for each family. The font manifest,
+`src/textMetrics/data/manifest.json`, separately binds each emitted WOFF2 and
+canonical metric JSON digest. It is the only manifest: generation writes it
+beside the metric records it binds, verification compares it, and the runtime
+loads it. Neither file hashes itself. No generation, verification or rendering
+command downloads inputs.
 
 | Font ID                                | Google Fonts revision                      | Fixed non-weight axes |
 | -------------------------------------- | ------------------------------------------ | --------------------- |
@@ -163,9 +166,9 @@ These rectangles join the run ink before stock bounds validation. Native classic
 SVG decoration is unchanged. Synthetic non-decorated metric fixtures may omit
 `underline`; admitted literal markers require the exact registered metadata.
 Adding this decoration geometry updates the canonical metric SHA-256 for all 14
-instances, both generated manifests, and the fallback metric digest bindings.
+instances, the font manifest, and the fallback metric digest bindings.
 The emitted WOFF2, upstream source pins, and bundled license bytes stay unchanged;
-current metric digests live in the manifests rather than a second manual list.
+current metric digests live in the manifest rather than a second manual list.
 
 Selected ascent/descent/line gap come from OS/2 typographic values when
 USE_TYPO_METRICS is set, otherwise hhea. Top-level descent is positive. Original
