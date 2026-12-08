@@ -113,10 +113,18 @@ function buildGrepInvert(): RegExp | undefined {
 const defaultTestTimeoutMs = isCI ? 90_000 : 45_000;
 
 /**
- * Names the specs that need the captcha server. The `captcha` project runs
- * them, and the `app` project runs every other spec with captcha off.
+ * Names the specs that need captcha on. Only the `captcha` project runs them,
+ * because the `app` project's server has captcha off.
  */
-const CAPTCHA_SPEC_PATTERN = /(captcha-token|signup-captcha-live)\.spec\.ts$/;
+const CAPTCHA_ONLY_SPEC_PATTERN =
+  /(captcha-token|signup-captcha-live)\.spec\.ts$/;
+
+/**
+ * Names the specs that run in both projects: once with captcha off in the
+ * `app` project, and once with it on in the `captcha` project. The sign-up
+ * form sends a captcha token only when captcha is on.
+ */
+const BOTH_PROJECTS_SPEC_PATTERN = /account-registration\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -219,17 +227,17 @@ export default defineConfig({
   // its credentials are absent, which is what keeps a full run green on a
   // machine that was never given them.
   grepInvert: buildGrepInvert(),
-  // Each spec runs in exactly one project. The captcha specs run against the
-  // captcha server, and every other spec runs against the app server, where
-  // captcha stays off.
+  // The captcha-only specs run against the captcha server. Every other spec
+  // runs against the app server, where captcha stays off, and the specs in
+  // BOTH_PROJECTS_SPEC_PATTERN also run against the captcha server.
   projects: [
     {
       name: "app",
-      testIgnore: CAPTCHA_SPEC_PATTERN,
+      testIgnore: CAPTCHA_ONLY_SPEC_PATTERN,
     },
     {
       name: "captcha",
-      testMatch: CAPTCHA_SPEC_PATTERN,
+      testMatch: [CAPTCHA_ONLY_SPEC_PATTERN, BOTH_PROJECTS_SPEC_PATTERN],
       use: { baseURL: captchaBaseUrl },
     },
   ],
