@@ -1772,7 +1772,7 @@ msgstr "Vilivyoambatishwa kwenye gumzo hili"
 msgid "Request a data source connection via feedback"
 msgstr "Omba muunganisho wa chanzo cha data kupitia maoni"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Kurekebisha nenosiri kunahitaji muunganisho wa intaneti."
 
@@ -10385,8 +10385,8 @@ msgstr "Usimbaji"
 msgid "Loading dashboard tile"
 msgstr "Inapakia kigae cha dashibodi"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -11991,7 +11991,7 @@ msgstr "Imehifadhiwa {dictionaryName} kwenye Kamusi. Itumie pia kwa "
 msgid "Updating dataset"
 msgstr "Inasasisha seti ya data"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Rekebisha nenosiri"
 
@@ -15371,7 +15371,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "Haijajumuishwa tena katika deployment hii. Ondoa usakinishaji ili "
 "kuiondoa kwenye workspace hii."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Ingiza anwani yako ya barua pepe"
 

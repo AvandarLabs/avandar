@@ -1748,7 +1748,7 @@ msgstr "Attached to this chat"
 msgid "Request a data source connection via feedback"
 msgstr "Request a data source connection via feedback"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "Password reset requires an internet connection."
 
@@ -10261,8 +10261,8 @@ msgstr "Encoding"
 msgid "Loading dashboard tile"
 msgstr "Loading dashboard tile"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -11850,7 +11850,7 @@ msgstr "Saved {dictionaryName} to Dictionaries. Apply it to {otherNames} too, "
 msgid "Updating dataset"
 msgstr "Updating dataset"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Reset password"
 
@@ -15198,7 +15198,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Enter your email address"
 

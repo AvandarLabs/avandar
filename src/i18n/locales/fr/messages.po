@@ -1795,7 +1795,7 @@ msgstr "Joints à cette conversation"
 msgid "Request a data source connection via feedback"
 msgstr "Demander une connexion à une source de données via les retours"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "La réinitialisation du mot de passe nécessite une connexion Internet."
 
@@ -10518,8 +10518,8 @@ msgstr "Encodage"
 msgid "Loading dashboard tile"
 msgstr "Chargement de la vignette du tableau de bord"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -12145,7 +12145,7 @@ msgstr "{dictionaryName} a été enregistré dans les dictionnaires. Appliquez-l
 msgid "Updating dataset"
 msgstr "Mise à jour du jeu de données"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Réinitialiser le mot de passe"
 
@@ -15570,7 +15570,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "N’est plus inclus dans ce déploiement. Désinstallez-le pour le "
 "supprimer de cet espace de travail."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Entrez votre adresse e-mail"
 

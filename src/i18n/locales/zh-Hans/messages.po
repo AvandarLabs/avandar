@@ -1695,7 +1695,7 @@ msgstr "已附加到此聊天"
 msgid "Request a data source connection via feedback"
 msgstr "通过反馈请求数据源连接"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "密码重置需要互联网连接。"
 
@@ -9958,8 +9958,8 @@ msgstr "编码"
 msgid "Loading dashboard tile"
 msgstr "正在加载仪表板磁贴"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -11494,7 +11494,7 @@ msgstr "已将 {dictionaryName} 保存到“字典”。也可从各数据集的
 msgid "Updating dataset"
 msgstr "正在更新数据集"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "重置密码"
 
@@ -14740,7 +14740,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 msgstr "此部署中已不再包含该项。卸载以将其从此工作区移除。"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "输入您的电子邮件地址"
 

@@ -1783,7 +1783,7 @@ msgstr "Adjuntos a este chat"
 msgid "Request a data source connection via feedback"
 msgstr "Solicitar una conexión de fuente de datos a través de comentarios"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "El restablecimiento de contraseña requiere una conexión a internet."
 
@@ -10431,8 +10431,8 @@ msgstr "Codificación"
 msgid "Loading dashboard tile"
 msgstr "Cargando mosaico del panel"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -12047,7 +12047,7 @@ msgstr "Se guardó {dictionaryName} en Diccionarios. También aplíquelo a "
 msgid "Updating dataset"
 msgstr "Actualizando conjunto de datos"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Restablecer contraseña"
 
@@ -15456,7 +15456,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "Ya no está incluido en esta implementación. Desinstálelo para "
 "eliminarlo de este espacio de trabajo."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Ingresa tu dirección de correo electrónico"
 

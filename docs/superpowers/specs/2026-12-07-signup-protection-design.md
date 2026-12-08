@@ -234,13 +234,14 @@ A rejected email address is the one failure that belongs to a field. The
 registration form sets it as the error on the email field and moves keyboard
 focus there, so a screen reader announces it.
 
-The update-password form changes the password and then signs in with the new
-password. Both calls run inside one `runWithCaptchaToken` check, which is taken
-before the password changes, so a failed check changes nothing. The sign-in
-carries that check's token, because Supabase gates password sign-in with the
-captcha. If the sign-in fails after the password is saved, the failure is logged
-and the form still reports success, because the password change keeps the
-session valid.
+The update-password form changes the password first. Supabase does not gate the
+password change with the captcha, so a failed or blocked check never stops it.
+The form then signs in with the new password through `runWithCaptchaToken`, so
+that sign-in carries a captcha token whenever one is available. This sign-in is
+best-effort. When it cannot run, for example because no token was produced, or
+it fails, the failure is logged with `Logger.warn` and swallowed. The form still
+reports success, because the session stays valid without the follow-up sign-in.
+Only a failed password change is reported as an error.
 
 No layout changes. The Invisible widget has no visible footprint.
 
@@ -253,7 +254,7 @@ data, never English text, as the internationalization rule requires.
 | Kind | Recognised by | Shown on | Copy |
 | --- | --- | --- | --- |
 | Disposable email | The hook's marker string in the error message | The email field of the registration form, which takes keyboard focus | "Please use a permanent email address. Temporary email services are not supported." |
-| Captcha failed | Error code `captcha_failed`, from Supabase Auth or from a rejected `runWithCaptchaToken` | A form-level alert above the fields of the registration, sign-in, and forgot-password forms. The update-password form shows it in its notification. | "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site." |
+| Captcha failed | Error code `captcha_failed`, from Supabase Auth or from a rejected `runWithCaptchaToken` | A form-level alert above the fields of the registration, sign-in, and forgot-password forms. The update-password form never shows it, because the password change is not gated and a failed follow-up sign-in is only logged. | "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site." |
 
 Every other auth error keeps its current behaviour.
 
@@ -414,8 +415,8 @@ hook. Neither needs a deploy.
 | Local stack | `supabase/config.toml` (hook enabled, captcha comment pointing at the runbook). |
 | Database tests | New files under `supabase/tests/database/`. |
 | Refresh tooling | `scripts/db/disposable-email-domains/` and a new script entry in `package.json`. |
-| Web app | `src/lib/captcha/`, `src/clients/AuthClient/`, `src/views/RegisterView/`, `src/components/forms/SignInForm.tsx`, `src/components/forms/AuthFormErrorAlert/` (the form-level captcha alert), `src/routes/signin.tsx`, `src/routes/forgot-password.tsx`, `src/lib/hooks/auth/`, and the Lingui catalogs. |
-| Update password | `src/routes/update-password.tsx` and `src/lib/auth/updatePasswordAndSignIn/`. The password change and the sign-in after it run in one `runWithCaptchaToken` check, so the post-update sign-in carries a captcha token. |
+| Web app | `src/lib/captcha/`, `src/clients/AuthClient/`, `src/views/RegisterView/`, `src/components/forms/SignInForm.tsx`, `src/components/forms/ResetPasswordForm.tsx`, `src/components/forms/AuthFormErrorAlert/` (the form-level captcha alert), `src/routes/signin.tsx`, `src/routes/forgot-password.tsx`, `src/lib/hooks/auth/`, and the Lingui catalogs. |
+| Update password | `src/routes/update-password.tsx` and `src/lib/auth/updatePasswordAndSignIn/`. The password change runs first and is never gated by the captcha. The follow-up sign-in runs through `runWithCaptchaToken` and carries a captcha token when one is available. Any failure in that sign-in is logged with `Logger.warn` and does not fail the update. |
 | Dependencies | `@marsidev/react-turnstile` in `package.json` and the lockfile. |
 | Environment | `.env.example`. |
 | End-to-end | `tests/e2e/setup/`, `tests/e2e/fixtures/e2e.fixture.ts`, `playwright.config.ts`, `tests/e2e/account-registration.spec.ts`, the new token spec, and the new live spec. |

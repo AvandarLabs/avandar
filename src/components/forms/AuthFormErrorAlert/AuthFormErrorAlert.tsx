@@ -10,12 +10,12 @@ type Props = {
  * Shows a failure that concerns the whole auth form, such as a captcha check
  * that did not pass, above the form's fields. It is an alert rather than a
  * field error, because no field is at fault. For example, a sign-in form passes
- * in the translated message for a captcha failure, and the alert is announced
- * to screen readers.
+ * in the translated message for a captcha failure. Mantine's alert has the
+ * alert role, so screen readers announce it.
  */
 export function AuthFormErrorAlert({ message }: Readonly<Props>): ReactNode {
   return message === undefined ? null : (
-    <Alert color="red" variant="light" role="alert">
+    <Alert color="red" variant="light">
       {message}
     </Alert>
   );

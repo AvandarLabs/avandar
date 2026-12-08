@@ -1743,7 +1743,7 @@ msgstr "مرفقة بهذه المحادثة"
 msgid "Request a data source connection via feedback"
 msgstr "اطلب اتصال مصدر البيانات عبر التعليقات"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "يتطلب إعادة تعيين كلمة المرور اتصالاً بالإنترنت."
 
@@ -10252,8 +10252,8 @@ msgstr "الترميز"
 msgid "Loading dashboard tile"
 msgstr "جارٍ تحميل مربع لوحة المعلومات"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -11831,7 +11831,7 @@ msgstr "تم حفظ {dictionaryName} في القواميس. طبّقه أيضً�
 msgid "Updating dataset"
 msgstr "تحديث مجموعة البيانات"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "إعادة تعيين كلمة المرور"
 
@@ -15174,7 +15174,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 "workspace."
 msgstr "لم يعد مضمنًا في هذا النشر. أزله لإزالته من مساحة العمل هذه."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "أدخل عنوان بريدك الإلكتروني"
 

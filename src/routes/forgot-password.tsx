@@ -1,15 +1,13 @@
 import { useMutation } from "@avandar/query-hooks";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Alert, Button, Group, Stack, TextInput } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { isEmail, useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { getAuthErrorKindFromError } from "@/clients/AuthClient/getAuthErrorKindFromError/getAuthErrorKindFromError";
-import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
+import { ResetPasswordForm } from "@/components/forms/ResetPasswordForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
-import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
 import { useCaptcha } from "@/lib/captcha/useCaptcha";
 import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
@@ -117,7 +115,8 @@ function useForgotPasswordForm(isOnline: boolean) {
     form,
     onFormSubmit,
     isResetPasswordPending,
-    captcha: { widget: captchaWidget, errorMessage: captchaErrorMessage },
+    captchaWidget,
+    captchaErrorMessage,
   };
 }
 
@@ -128,46 +127,27 @@ function useForgotPasswordForm(isOnline: boolean) {
 function ForgotPasswordPage() {
   const isOnline = useIsOnline();
   const { t } = useLingui();
-  const { form, onFormSubmit, isResetPasswordPending, captcha } =
-    useForgotPasswordForm(isOnline);
+  const {
+    form,
+    onFormSubmit,
+    isResetPasswordPending,
+    captchaWidget,
+    captchaErrorMessage,
+  } = useForgotPasswordForm(isOnline);
 
   return (
     <AuthLayout
       title={t`Forgot your password?`}
       subtitle={t`Enter your email to get a reset link`}
     >
-      <form onSubmit={onFormSubmit}>
-        <Stack>
-          {!isOnline ? (
-            <Alert color="yellow" variant="light">
-              <Trans>Password reset requires an internet connection.</Trans>
-            </Alert>
-          ) : null}
-          <AuthFormErrorAlert message={captcha.errorMessage} />
-          <TextInput
-            label={t`Email`}
-            name="email"
-            type="email"
-            placeholder={t`Enter your email address`}
-            required
-            key={form.key("email")}
-            {...form.getInputProps("email")}
-          />
-
-          <Group justify="space-between" gap="xl" mt="md">
-            <BackToLoginLink />
-            <Button
-              className="flex-1"
-              loading={isResetPasswordPending}
-              type="submit"
-              disabled={isResetPasswordPending || !isOnline}
-            >
-              <Trans>Reset password</Trans>
-            </Button>
-          </Group>
-          {captcha.widget}
-        </Stack>
-      </form>
+      <ResetPasswordForm
+        form={form}
+        isOnline={isOnline}
+        isResetPasswordPending={isResetPasswordPending}
+        onSubmit={onFormSubmit}
+        captchaWidget={captchaWidget}
+        captchaErrorMessage={captchaErrorMessage}
+      />
     </AuthLayout>
   );
 }
