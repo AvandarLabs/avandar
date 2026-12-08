@@ -159,4 +159,5 @@ export const SharedJigPreparationTestState = {
   /** Render used by the shared jig preparation test assertions. */
   render,
   /** Options used by the shared jig preparation test assertions. */
-  options };
+  options,
+};

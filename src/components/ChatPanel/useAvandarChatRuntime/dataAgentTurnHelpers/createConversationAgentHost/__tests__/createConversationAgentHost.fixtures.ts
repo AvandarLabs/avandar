@@ -10,7 +10,8 @@ export const HOST_REQUEST = {
   /** SQL used by the create conversation agent host test assertions. */
   sql: "SELECT 1",
   /** Summary used by the create conversation agent host test assertions. */
-  summary: "s" };
+  summary: "s",
+};
 
 /** Builds a minimal `DataAgentTurnOptions` fixture for host tests. */
 export function makeAgentTurn(

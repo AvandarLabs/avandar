@@ -14,7 +14,8 @@ import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/Ne
  */
 export const IN_POPOVER = {
   /** Hidden used by the describe columns step test assertions. */
-  hidden: true } as const;
+  hidden: true,
+} as const;
 
 const DATASET_ID = uuid<Dataset.Id>();
 

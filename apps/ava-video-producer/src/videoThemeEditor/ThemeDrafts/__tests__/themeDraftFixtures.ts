@@ -7,13 +7,15 @@ import type { VideoThemeDocument } from "../../../videoTheme/videoTheme.types";
 /** Theme-wide edit target used by theme draft tests. */
 export const THEME = {
   /** Kind used by the theme drafts test assertions. */
-  kind: "theme" } as const;
+  kind: "theme",
+} as const;
 /** Network-graph override target used by theme draft tests. */
 export const ITEM = {
   /** Kind used by the theme drafts test assertions. */
   kind: "item",
   /** Item ID used by the theme drafts test assertions. */
-  itemId: "network-graph" } as const;
+  itemId: "network-graph",
+} as const;
 /** Typography token fixture used by theme draft tests. */
 export const HEADING = {
   /** Family used by the theme drafts test assertions. */

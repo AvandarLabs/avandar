@@ -108,4 +108,5 @@ export const StreetShadeInstallationTestState = {
   /** Render used by the street shade installation test assertions. */
   render: _render,
   /** Options used by the street shade installation test assertions. */
-  options };
+  options,
+};

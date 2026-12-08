@@ -39,7 +39,8 @@ export const CASES_SLOT: PluginDataSlot = {
 /** Data slots available to make data slot API for invocation tests. */
 export const DATA_SLOTS: PluginManifest["dataSlots"] = {
   /** Cases used by the make data slot API for invocation test assertions. */
-  cases: CASES_SLOT };
+  cases: CASES_SLOT,
+};
 
 /** Installation available to make data slot API for invocation tests. */
 export const INSTALLATION = {

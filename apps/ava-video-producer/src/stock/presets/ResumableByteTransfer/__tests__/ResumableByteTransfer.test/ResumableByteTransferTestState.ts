@@ -76,4 +76,5 @@ export const ResumableByteTransferTestState = {
   /** Render used by the resumable byte transfer test assertions. */
   render: _render,
   /** Options used by the resumable byte transfer test assertions. */
-  options };
+  options,
+};

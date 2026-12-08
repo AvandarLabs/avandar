@@ -24,4 +24,5 @@ const render = ({
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const UncertaintyUnfoldTestState = {
   /** Render used by the uncertainty unfold test assertions. */
-  render };
+  render,
+};

@@ -99,4 +99,5 @@ export const SupportRequestResponseTestState = {
   /** Render used by the support request response test assertions. */
   render,
   /** Options used by the support request response test assertions. */
-  options };
+  options,
+};

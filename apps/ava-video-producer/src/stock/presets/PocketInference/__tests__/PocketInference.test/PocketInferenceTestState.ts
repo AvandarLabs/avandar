@@ -42,4 +42,5 @@ function _render({
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PocketInferenceTestState = {
   /** Render used by the pocket inference test assertions. */
-  render: _render };
+  render: _render,
+};

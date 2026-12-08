@@ -8,7 +8,8 @@ export const ZONE_SHADE = {
   /** Empty exposed by `ZONE_SHADE`. */
   empty: 0.12,
   /** Range exposed by `ZONE_SHADE`. */
-  range: 0.76 } as const;
+  range: 0.76,
+} as const;
 
 /** The opacity a zone shade has at a fraction of its measure's domain. */
 export function getZoneShadeFromFraction(fraction: number): number {

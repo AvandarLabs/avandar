@@ -36,4 +36,5 @@ export const WorkDecompositionTestState = {
   /** Render used by the work decomposition test assertions. */
   render,
   /** Pieces used by the work decomposition test assertions. */
-  pieces: _pieces };
+  pieces: _pieces,
+};

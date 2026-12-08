@@ -35,7 +35,8 @@ export const OCHA_MAP_BBOX = {
   /** X1 used by the E2E test assertions. */
   x1: 570,
   /** Y1 used by the E2E test assertions. */
-  y1: 615 } as const;
+  y1: 615,
+} as const;
 
 /**
  * Copy from `PdfRegionCard`'s shape options, and what the "Read as" control

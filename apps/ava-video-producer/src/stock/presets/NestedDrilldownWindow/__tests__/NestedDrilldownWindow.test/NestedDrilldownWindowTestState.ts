@@ -40,4 +40,5 @@ export const NestedDrilldownWindowTestState = {
   /** Render used by the nested drilldown window test assertions. */
   render,
   /** Slips used by the nested drilldown window test assertions. */
-  slips: _slips };
+  slips: _slips,
+};

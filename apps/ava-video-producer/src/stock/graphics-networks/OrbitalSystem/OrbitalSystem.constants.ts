@@ -3,7 +3,8 @@ export const CENTER = {
   /** X exposed by `CENTER`. */
   x: 480,
   /** Y exposed by `CENTER`. */
-  y: 298 };
+  y: 298,
+};
 
 /** Authored OrbitalSystem rendering token. */
 export const CUBE_GLYPH =

@@ -25,4 +25,5 @@ export const QueueReliefTestState = {
   /** Render used by the queue relief test assertions. */
   render,
   /** Items used by the queue relief test assertions. */
-  items: _items };
+  items: _items,
+};

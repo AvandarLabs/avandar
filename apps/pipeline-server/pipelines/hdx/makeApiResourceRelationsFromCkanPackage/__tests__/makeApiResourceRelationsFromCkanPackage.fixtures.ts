@@ -17,7 +17,8 @@ export const MAPPED_FIELDS = {
    * Organization1 name used by the make API resource relations from ckan
    * package test assertions.
    */
-  organization1Name: "Test Org" };
+  organization1Name: "Test Org",
+};
 
 /** CSV-scoped HDX crawl configuration. */
 export const CSV_SCOPE: HdxScope = { key: "format:csv", resourceFormat: "CSV" };

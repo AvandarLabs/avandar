@@ -23,7 +23,8 @@ export const WINDOW_BOX = {
   /** Width exposed by `WINDOW_BOX`. */
   width: 0.606,
   /** Height exposed by `WINDOW_BOX`. */
-  height: 0.62 };
+  height: 0.62,
+};
 
 /**
  * A taller single window that reaches close to the top and bottom edges,
@@ -66,4 +67,5 @@ export const HEADLINE_BOX = {
   /** Y exposed by `HEADLINE_BOX`. */
   y: 0.115,
   /** Width exposed by `HEADLINE_BOX`. */
-  width: 0.27 };
+  width: 0.27,
+};

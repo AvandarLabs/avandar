@@ -87,7 +87,7 @@ export const FIELD = {
   /** Width in canvas pixels. */
   w: 1504,
   /** Height in canvas pixels. */
-  h: 72
+  h: 72,
 };
 /** Bounds of the demo results panel in canvas pixels. */
 export const RESULTS = {
@@ -98,7 +98,7 @@ export const RESULTS = {
   /** Width in canvas pixels. */
   w: 980,
   /** Height in canvas pixels. */
-  h: 596
+  h: 596,
 };
 /** Bounds of the demo side panel in canvas pixels. */
 export const SIDE = {
@@ -109,7 +109,7 @@ export const SIDE = {
   /** Width in canvas pixels. */
   w: 492,
   /** Height in canvas pixels. */
-  h: 596
+  h: 596,
 };
 /** Bounds of the demo publish button in canvas pixels. */
 export const PUBLISH = {
@@ -120,7 +120,7 @@ export const PUBLISH = {
   /** Width in canvas pixels. */
   w: 492,
   /** Height in canvas pixels. */
-  h: 68
+  h: 68,
 };
 
 /* Bars are proportional to the figures beside them: 0.92 is the widest, and

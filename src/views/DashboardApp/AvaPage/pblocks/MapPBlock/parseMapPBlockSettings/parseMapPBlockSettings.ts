@@ -19,7 +19,8 @@ export const MAP_PBLOCK_HEIGHT_RANGE = {
   /** Min exposed by `MAP_PBLOCK_HEIGHT_RANGE`. */
   min: 240,
   /** Max exposed by `MAP_PBLOCK_HEIGHT_RANGE`. */
-  max: 1200 } as const;
+  max: 1200,
+} as const;
 
 /** A new Map block: no map yet, the saved view, legend on, interactive. */
 export const DEFAULT_MAP_PBLOCK_SETTINGS: MapPBlockSettings = {

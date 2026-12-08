@@ -50,4 +50,5 @@ export const TradeoffPivotTestState = {
   /** Render used by the tradeoff pivot test assertions. */
   render: _render,
   /** Leaf used by the tradeoff pivot test assertions. */
-  leaf: _leaf };
+  leaf: _leaf,
+};

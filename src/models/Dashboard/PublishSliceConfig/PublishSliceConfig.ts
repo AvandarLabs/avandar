@@ -19,5 +19,6 @@ export namespace PublishSliceConfig {
   /** Default dataset publication behavior for newly configured slices. */
   export const DEFAULT: T = {
     /** Mode exposed by `DEFAULT`. */
-    mode: "queried" };
+    mode: "queried",
+  };
 }

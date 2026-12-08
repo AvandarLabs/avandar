@@ -10,7 +10,8 @@ export const HELPER_CANVAS = {
   /** Width exposed by `HELPER_CANVAS`. */
   width: 960,
   /** Height exposed by `HELPER_CANVAS`. */
-  height: 600 } as const;
+  height: 600,
+} as const;
 
 /** Live player film id prefix for a helper preview. */
 export const HELPER_FILM_PREFIX = "helper-";

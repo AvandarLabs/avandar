@@ -63,4 +63,5 @@ export const ProtectedWorkBoundaryTestState = {
   /** Render used by the protected work boundary test assertions. */
   render: _render,
   /** Options used by the protected work boundary test assertions. */
-  options };
+  options,
+};

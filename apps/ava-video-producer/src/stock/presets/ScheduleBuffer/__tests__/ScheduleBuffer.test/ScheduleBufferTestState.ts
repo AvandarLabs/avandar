@@ -36,4 +36,5 @@ export const ScheduleBufferTestState = {
   /** Render used by the schedule buffer test assertions. */
   render: _render,
   /** Texts used by the schedule buffer test assertions. */
-  texts: _texts };
+  texts: _texts,
+};

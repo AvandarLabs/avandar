@@ -81,4 +81,5 @@ export const ServiceablePanelSwapTestState = {
   /** Render used by the serviceable panel swap test assertions. */
   render,
   /** Options used by the serviceable panel swap test assertions. */
-  options };
+  options,
+};

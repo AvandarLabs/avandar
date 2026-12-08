@@ -32,7 +32,8 @@ export const DATA: UnknownDataFrame = [
 /** Messages available to plugin viz renderer tests. */
 export const MESSAGES = {
   /** En used by the plugin viz renderer test assertions. */
-  en: { heading: "Cases by region" } };
+  en: { heading: "Cases by region" },
+};
 
 /** Builds a bar chart transform output from plugin rows. */
 export function makeCaseBarsFromRows(

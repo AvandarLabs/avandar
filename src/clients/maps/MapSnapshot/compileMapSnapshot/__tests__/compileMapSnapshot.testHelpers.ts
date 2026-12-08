@@ -35,7 +35,8 @@ export const JITTER = {
   /** Mode used by the compile map snapshot test assertions. */
   mode: "jitter",
   /** Radius meters used by the compile map snapshot test assertions. */
-  radiusMeters: 500 } as const;
+  radiusMeters: 500,
+} as const;
 
 /** Standard aggregate-only sensitivity policy used across snapshot tests. */
 export const AGGREGATE_ONLY = {

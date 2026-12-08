@@ -119,4 +119,5 @@ export const PortableWorkTransferTestState = {
   /** Render used by the portable work transfer test assertions. */
   render,
   /** Options used by the portable work transfer test assertions. */
-  options };
+  options,
+};

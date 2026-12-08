@@ -90,4 +90,5 @@ export const QueryColumnCacheGrowthTestState = {
   /** Render used by the query column cache growth test assertions. */
   render,
   /** Options used by the query column cache growth test assertions. */
-  options };
+  options,
+};

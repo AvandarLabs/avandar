@@ -55,7 +55,8 @@ export const EMPTY_THEME_DRAFT: ThemeDraft = {
   /** Theme value for patch. */
   patch: {},
   /** Theme value for overrides. */
-  overrides: {} };
+  overrides: {},
+};
 type DraftTarget = Readonly<{
   library: VideoThemeLibrary;
   themeId: string;

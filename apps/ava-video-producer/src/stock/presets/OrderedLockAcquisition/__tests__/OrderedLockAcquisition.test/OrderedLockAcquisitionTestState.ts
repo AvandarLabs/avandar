@@ -65,4 +65,5 @@ export const OrderedLockAcquisitionTestState = {
   /** Render used by the ordered lock acquisition test assertions. */
   render: _render,
   /** Options used by the ordered lock acquisition test assertions. */
-  options };
+  options,
+};
