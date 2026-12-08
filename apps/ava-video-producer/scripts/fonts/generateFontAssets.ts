@@ -33,6 +33,9 @@ export type GenerateFontAssetsInput = {
   verify: boolean;
 };
 
+/** The one font manifest: generation writes it and the runtime imports it. */
+const FONT_MANIFEST_PATH = "src/textMetrics/data/manifest.json";
+
 function _buildStagingOutput(
   input: Readonly<GenerateFontAssetsInput & { stagingRoot: string }>,
 ): void {
@@ -100,17 +103,10 @@ export async function generateFontAssets(
   try {
     _buildStagingOutput({ ...input, stagingRoot });
     const manifest = JSON.parse(
-      await fs.readFile(
-        path.join(stagingRoot, "scripts/fonts/manifest.json"),
-        "utf8",
-      ),
+      await fs.readFile(path.join(stagingRoot, FONT_MANIFEST_PATH), "utf8"),
     ) as FontAssetManifest;
     const files = Array.from(
-      new Set([
-        ...Object.keys(manifest.files),
-        "scripts/fonts/manifest.json",
-        "src/textMetrics/data/manifest.json",
-      ]),
+      new Set([...Object.keys(manifest.files), FONT_MANIFEST_PATH]),
     );
     await Promise.all(
       files.map((relative) => {
