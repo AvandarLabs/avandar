@@ -4178,10 +4178,6 @@ msgstr "数据可视化"
 msgid "Show {rowLabel} on the map"
 msgstr "在地图上显示 {rowLabel}"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
-msgid "We could not verify your browser. Please try again."
-msgstr "我们无法验证您的浏览器。请重试。"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5431,7 +5427,7 @@ msgstr "手动表单显示近似值"
 msgid "Suggest matches"
 msgstr "建议匹配"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
 msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "请使用永久邮箱地址。不支持临时邮箱服务。"
@@ -10571,6 +10567,11 @@ msgstr "无法加载要素列表。"
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "添加列后，查询已发生变化。"
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "我们无法验证您的浏览器。请重试。如果问题仍然存在，请关闭针对此网站的内容拦截器。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."

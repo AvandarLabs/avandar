@@ -9,14 +9,14 @@ const AUTH_ERROR_KIND_MESSAGES: Readonly<
   Record<AuthErrorKind, MessageDescriptor>
 > = {
   "disposable-email": msg`Please use a permanent email address. Temporary email services are not supported.`,
-  "captcha-failed": msg`We could not verify your browser. Please try again.`,
+  "captcha-failed": msg`We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site.`,
 };
 
 /**
  * Gets a function that turns an auth error into the text a form shows. For
- * example, a sign-in form passes a failed sign-in to it and shows the result
- * under its password field, and a sign-up form does the same under its email
- * field.
+ * example, a sign-up form shows a rejected address under its email field, and a
+ * sign-in form shows a failed captcha check in an alert above its fields. The
+ * form decides where the text goes.
  *
  * An error the app classifies gets the app's own translated sentence. Any other
  * error keeps the message Supabase gave it.

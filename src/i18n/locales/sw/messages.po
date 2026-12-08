@@ -4367,10 +4367,6 @@ msgstr "Uonyeshaji wa Data"
 msgid "Show {rowLabel} on the map"
 msgstr "Onyesha {rowLabel} kwenye ramani"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
-msgid "We could not verify your browser. Please try again."
-msgstr "Hatukuweza kuthibitisha kivinjari chako. Tafadhali jaribu tena."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5681,7 +5677,7 @@ msgstr "Fomu ya Manual inaonyesha makadirio"
 msgid "Suggest matches"
 msgstr "Pendekeza zinazolingana"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
 msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Tafadhali tumia anwani ya barua pepe ya kudumu. Huduma za barua pepe za "
@@ -11018,6 +11014,12 @@ msgstr "Orodha ya vipengele haikuweza kupakiwa."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "Hoja ilibadilika baada ya safu wima kuongezwa."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Hatukuweza kuthibitisha kivinjari chako. Tafadhali jaribu tena. "
+"Ikiendelea kutokea, zima vizuia maudhui kwa tovuti hii."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."

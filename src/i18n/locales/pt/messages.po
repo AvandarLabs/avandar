@@ -4378,10 +4378,6 @@ msgstr "Visualização de Dados"
 msgid "Show {rowLabel} on the map"
 msgstr "Mostrar {rowLabel} no mapa"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
-msgid "We could not verify your browser. Please try again."
-msgstr "Não foi possível verificar seu navegador. Tente novamente."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5696,7 +5692,7 @@ msgstr "O formulário manual mostra uma aproximação"
 msgid "Suggest matches"
 msgstr "Sugerir correspondências"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
 msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Use um endereço de e-mail permanente. Serviços de e-mail temporário não "
@@ -11046,6 +11042,13 @@ msgstr "Não foi possível carregar a lista de elementos."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "A consulta foi alterada após a adição das colunas."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Não foi possível verificar seu navegador. Tente novamente. Se isso "
+"continuar acontecendo, desative os bloqueadores de conteúdo para este "
+"site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."

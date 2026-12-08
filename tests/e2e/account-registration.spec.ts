@@ -72,12 +72,21 @@ test.describe("account registration", () => {
         ),
       ).toBeVisible({ timeout: LONG_WAIT });
 
+      // The sentence is the email field's own error, so focus moves to that
+      // field and a screen reader announces it.
+      await expect(page.getByLabel("Email")).toBeFocused();
+      await expect(page.getByLabel("Email")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+
       // The database is read only as an oracle: the rejection must have
       // happened before any user row was written.
-      const { data: userId } = await createSupabaseAdminClient().rpc(
-        "util__get_user_id_by_email",
-        { p_email: email },
-      );
+      const { data: userId, error: lookupError } =
+        await createSupabaseAdminClient().rpc("util__get_user_id_by_email", {
+          p_email: email,
+        });
+      expect(lookupError, "the user lookup itself must succeed").toBeNull();
       const hasUser = typeof userId === "string" && userId !== "";
       expect(hasUser, "a user row was written for a disposable address").toBe(
         false,

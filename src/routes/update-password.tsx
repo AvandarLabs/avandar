@@ -8,7 +8,7 @@ import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { updatePasswordAndSignIn } from "@/lib/auth/updatePasswordAndSignIn/updatePasswordAndSignIn";
 import { useCaptcha } from "@/lib/captcha/useCaptcha";
-import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage";
+import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
 import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 
 export const Route = createFileRoute("/update-password")({

@@ -4421,10 +4421,6 @@ msgstr "Visualisation des données"
 msgid "Show {rowLabel} on the map"
 msgstr "Afficher {rowLabel} sur la carte"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
-msgid "We could not verify your browser. Please try again."
-msgstr "Nous n’avons pas pu vérifier votre navigateur. Veuillez réessayer."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
@@ -5751,7 +5747,7 @@ msgstr "Le formulaire manuel montre une approximation"
 msgid "Suggest matches"
 msgstr "Suggérer des correspondances"
 
-#: src/lib/hooks/auth/useAuthErrorMessage.ts
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
 msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Veuillez utiliser une adresse e-mail permanente. Les services "
@@ -11155,6 +11151,12 @@ msgstr "La liste des entités n’a pas pu être chargée."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "La requête a été modifiée après l’ajout des colonnes."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Nous n’avons pas pu vérifier votre navigateur. Veuillez réessayer. Si "
+"le problème persiste, désactivez les bloqueurs de contenu pour ce site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
