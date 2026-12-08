@@ -37,6 +37,10 @@ state environment variable is relative or unset, the root is
 `$HOME/.local/state/ava-review/`. Sessions, held comments, and GitHub PR
 content stay inside that review's private `.difit-wrapper/` directory.
 
+The wrapper's LLM commands are configured per repository under
+`${XDG_CONFIG_HOME:-$HOME/.config}/difit-wrapper/`. See the
+[configuration guide](docs/config.md) for the path and migration steps.
+
 The poller reconciles browser comments with `threads.json`, while browser
 viewed marks are saved in `viewed.json`. Other tools can update those files
 and the browser reflects the changes live. The sidebar reads guide groups
@@ -65,5 +69,4 @@ cargo test              # full suite
 `review-critique` records findings. `review-respond` answers open threads.
 The skills write shared files using the review protocol. `dif` prompts
 the selected skill with the comparison and relevant thread IDs, then
-displays its updates. Existing repository-local review artifacts remain
-available to the old workflow.
+displays its updates.

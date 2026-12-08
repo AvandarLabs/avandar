@@ -48,9 +48,7 @@ without upward path references into skill directories.
   belong in `.difit-wrapper/` inside the review directory. The wrapper's own
   configuration is `dif.config.json` under
   `${XDG_CONFIG_HOME:-$HOME/.config}/difit-wrapper/<repo-key>/`, shared by
-  every worktree of the repository. The only remaining access to the
-  repository's `.difit/` is the launch notice for a leftover legacy
-  transcript.
+  every worktree of the repository.
 - The diff opens immediately. The poller seeds comments after difit starts
   and picks up external edits while it runs. The LLM pane opens idle and
   starts work only when asked. The start-review modal offers Prepare, Critique, and Not now.

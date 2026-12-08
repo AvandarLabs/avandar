@@ -1,6 +1,5 @@
-//! `session.json`: runtime metadata for the running launch. It replaces the
-//! legacy `.difit/.session-*.json` file and carries no transcript path,
-//! control port, or comparison update URL.
+//! `session.json`: runtime metadata for the running launch. It carries no
+//! transcript path, control port, or comparison update URL.
 
 use std::io;
 use std::path::Path;
