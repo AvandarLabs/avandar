@@ -10,8 +10,7 @@
  * Fails open. A sign-up must never be blocked because this check itself
  * broke or ran out of time, so any error, including a cancelled statement
  * such as a statement timeout, is logged as a warning and the sign-up is
- * allowed. `when others` does not catch a cancelled statement, so that case
- * has its own handler.
+ * allowed.
  *
  * `security definer` lets it read the `private` list without that schema or
  * table granting anything to the Auth server's role. It takes no identifiers
@@ -34,6 +33,8 @@ begin
 
   return '{}'::jsonb;
 exception
+  -- `when others` does not catch a cancelled statement, such as a statement
+  -- timeout, so that case has its own handler.
   when query_canceled then
     raise warning 'auth_hook__before_user_created failed open: %', sqlerrm;
     return '{}'::jsonb;

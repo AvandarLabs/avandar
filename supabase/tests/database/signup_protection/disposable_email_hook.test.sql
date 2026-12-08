@@ -221,9 +221,11 @@ select
     'a sign-up is allowed when the lookup raises, because the hook fails open'
   );
 
--- This stand-in list sleeps past the statement timeout, and it would match the
--- address if it ever returned, so only the timeout branch of the hook's
--- exception handler can turn it into an allowed sign-up.
+/**
+ * This stand-in list sleeps past the statement timeout, and it would match the
+ * address if it ever returned, so only the timeout branch of the hook's
+ * exception handler can turn it into an allowed sign-up.
+ */
 create view private.disposable_email_domains as
 select
   'throwaway.test'::text as domain

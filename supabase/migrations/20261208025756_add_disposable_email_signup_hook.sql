@@ -22,7 +22,7 @@ CREATE OR REPLACE FUNCTION private.util__is_disposable_email(p_email text)
  SET search_path TO ''
 AS $function$
   with domain_labels as (
-    select string_to_array(public.util__email_domain(p_email), '.') as labels
+    select string_to_array(rtrim(public.util__email_domain(p_email), '.'), '.') as labels
   ),
   candidate_domains as (
     select array_to_string(labels[label_index:], '.') as domain
@@ -61,6 +61,11 @@ begin
 
   return '{}'::jsonb;
 exception
+  -- `when others` does not catch a cancelled statement, such as a statement
+  -- timeout, so that case has its own handler.
+  when query_canceled then
+    raise warning 'auth_hook__before_user_created failed open: %', sqlerrm;
+    return '{}'::jsonb;
   when others then
     raise warning 'auth_hook__before_user_created failed open: %', sqlerrm;
     return '{}'::jsonb;

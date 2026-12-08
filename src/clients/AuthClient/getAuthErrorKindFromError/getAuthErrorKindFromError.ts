@@ -15,7 +15,7 @@ export type AuthErrorKind = "disposable-email" | "captcha-failed";
 /**
  * The message the sign-up hook returns for a disposable address. The same
  * literal is written in
- * `supabase/schemas/02.auth_hook__before_user_created.sql`, and the two must
+ * `supabase/schemas/50.auth_hook__before_user_created.sql`, and the two must
  * stay identical.
  */
 export const DISPOSABLE_EMAIL_ERROR_MARKER = "disposable_email_not_allowed";

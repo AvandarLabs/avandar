@@ -213,13 +213,12 @@ sending tokens before Supabase starts requiring them.
 ### Steps, in order
 
 1. **Deploy the migrations.** Merge the change: to `develop` for staging, then
-   to `main` for production. The deploy workflow applies these three
+   to `main` for production. The deploy workflow applies these two
    migrations, which create the list table, the lookup, the hook function, and
    the domain list:
 
-   - `supabase/migrations/20261207211107_add_disposable_email_signup_hook.sql`
-   - `supabase/migrations/20261207212243_sync_disposable_email_domains.sql`
-   - `supabase/migrations/20261207213623_harden_disposable_email_hook.sql`
+   - `supabase/migrations/20261208025756_add_disposable_email_signup_hook.sql`
+   - `supabase/migrations/20261208025938_sync_disposable_email_domains.sql`
 
    The first one also grants `supabase_auth_admin` permission to run the hook
    function. Supabase Auth runs hooks as that role, so without the grant every
@@ -232,7 +231,7 @@ sending tokens before Supabase starts requiring them.
    ```sql
    select
      (select count(*) from supabase_migrations.schema_migrations
-       where version in ('20261207211107', '20261207212243', '20261207213623')
+       where version in ('20261208025756', '20261208025938')
      ) as applied_migrations,
      has_function_privilege('supabase_auth_admin',
        'public.auth_hook__before_user_created(jsonb)', 'execute'
@@ -255,7 +254,7 @@ sending tokens before Supabase starts requiring them.
 
    | Column | Value |
    | --- | --- |
-   | `applied_migrations` | `3` |
+   | `applied_migrations` | `2` |
    | `auth_can_run_hook` | `true` |
    | `anon_can_run_hook` | `false` |
    | `auth_can_use_public` | `true` |

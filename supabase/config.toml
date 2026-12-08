@@ -220,7 +220,7 @@ max_frequency = "5s"
 # inactivity_timeout = "8h"
 
 # Rejects a sign-up whose email domain is on the disposable list. The function
-# is defined in supabase/schemas/02.auth_hook__before_user_created.sql. A
+# is defined in supabase/schemas/50.auth_hook__before_user_created.sql. A
 # hosted project needs the same hook enabled in its dashboard: see
 # docs/signup-protection.md.
 [auth.hook.before_user_created]
