@@ -42,7 +42,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -52,18 +51,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from source_checks import (
+    IGNORED_FILE_NAMES,
+    PROFILE_DIR_NAME,
+    SYNC_COMMAND,
+    SyncError,
+    describe_exception,
+    ensure_source_committed,
+    last_output_line,
+    run_command,
+    validate_source_profile,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ORGANIZATION = "AvandarLabs"
 SOURCE_REPOSITORY = "avandar"
 EXCLUDED_REPOSITORIES = frozenset({"homebrew-tap", "homebrew-diff-duet"})
-PROFILE_DIR_NAME = ".ava-review"
 PROFILE_FILE_NAME = "pdf-profile.json"
-IGNORED_FILE_NAMES = frozenset({".DS_Store"})
-# Git's discovery error when no repository exists in a directory or its parents,
-# as opposed to "not a git repository: <path>" for a GIT_DIR or .git file that points nowhere.
-NOT_A_REPOSITORY_MESSAGE = "not a git repository (or any"
 COMMIT_MESSAGE = "chore: sync the walkthrough PDF profile [skip ci]"
-SYNC_COMMAND = "pnpm review-profile:sync"
 PROGRAM_NAME = "sync_review_pdf_profile.py"
 MODES: dict[tuple[str, ...], str] = {(): "preview", ("--check",): "check", ("--push",): "push"}
 # SGR codes for the output theme. _paint applies them only to a color-capable stream.
@@ -80,14 +85,6 @@ class Target:
     clone_url: str
     default_branch: str
     is_public: bool
-
-
-class SyncError(Exception):
-    """A failure that stops the whole run, with a remedy."""
-
-    def __init__(self, message: str, remedy: str) -> None:
-        super().__init__(message)
-        self.remedy = remedy
 
 
 class StepError(Exception):
@@ -111,35 +108,13 @@ def emit_error(stream: TextIO, message: str, remedy: str) -> None:
     stream.flush()
 
 
-def run_command(args: Sequence[str], env: Mapping[str, str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """Run a command without a terminal and capture its text output.
-
-    The command gets a copy of env with GIT_TERMINAL_PROMPT=0, so a Git call that
-    needs credentials fails at once instead of waiting for an answer.
-    """
-    command_env = {**env, "GIT_TERMINAL_PROMPT": "0"}
-    return subprocess.run(list(args), cwd=cwd, env=command_env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
-
-
-def _last_line(text: str) -> str:
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    return lines[-1] if lines else "no output"
-
-
-def _describe(exc: Exception) -> str:
-    """Describe an exception in one line, printing a path as text rather than Python's repr."""
-    if isinstance(exc, OSError) and exc.strerror:
-        return exc.strerror if exc.filename is None else f"{exc.strerror}: {exc.filename}"
-    return str(exc)
-
-
 @contextmanager
 def step_errors(step: str) -> Iterator[None]:
     """Turn an OSError or ValueError raised during one step into that step's StepError."""
     try:
         yield
     except (OSError, ValueError) as exc:
-        raise StepError(step, _describe(exc)) from exc
+        raise StepError(step, describe_exception(exc)) from exc
 
 
 def run_step(step: str, args: Sequence[str], env: Mapping[str, str], cwd: Path | None = None) -> None:
@@ -147,7 +122,7 @@ def run_step(step: str, args: Sequence[str], env: Mapping[str, str], cwd: Path |
     with step_errors(step):
         completed = run_command(args, env, cwd)
     if completed.returncode != 0:
-        raise StepError(step, _last_line(completed.stderr or completed.stdout))
+        raise StepError(step, last_output_line(completed.stderr or completed.stdout))
 
 
 def select_targets(repositories: Sequence[Mapping[str, object]]) -> list[Target]:
@@ -173,7 +148,7 @@ def list_targets(env: Mapping[str, str]) -> list[Target]:
     except OSError as exc:
         raise SyncError("Required command 'gh' was not found on PATH.", "Install the GitHub CLI, run gh auth login, and retry.") from exc
     if completed.returncode != 0:
-        raise SyncError(f"gh repo list failed: {_last_line(completed.stderr)}", "Run gh auth status, fix the login, and retry.")
+        raise SyncError(f"gh repo list failed: {last_output_line(completed.stderr)}", "Run gh auth status, fix the login, and retry.")
     remedy = f"Run gh repo list {ORGANIZATION} --json name to check the GitHub CLI, update gh if needed, and retry."
     try:
         repositories = json.loads(completed.stdout)
@@ -182,73 +157,6 @@ def list_targets(env: Mapping[str, str]) -> list[Target]:
     if not isinstance(repositories, list) or not all(isinstance(item, dict) for item in repositories):
         raise SyncError("gh repo list returned JSON that is not a list of repositories.", remedy)
     return select_targets(repositories)
-
-
-def validate_source_profile(path: Path) -> None:
-    """Stop the run unless the source profile is a JSON object with "version": 1."""
-    remedy = f'Make {path} a JSON object with "version": 1, then rerun {SYNC_COMMAND}.'
-    try:
-        profile = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise SyncError(f"Invalid source profile {path}: {_describe(exc)}", remedy) from exc
-    if not isinstance(profile, dict):
-        raise SyncError(f"Invalid source profile {path}: it is not a JSON object.", remedy)
-    version = profile.get("version")
-    if isinstance(version, bool) or version != 1:
-        raise SyncError(f'Invalid source profile {path}: "version" must be 1.', remedy)
-
-
-def is_source_in_work_tree(source_dir: Path, env: Mapping[str, str]) -> bool:
-    """Return whether source_dir is inside a Git work tree.
-
-    False only when Git's discovery reports that no repository exists. Any other
-    failure, such as a corrupt repository or a GIT_DIR that points nowhere, raises
-    SyncError, so a broken checkout never skips the push guard.
-    """
-    # LC_ALL=C keeps Git's message in English, so the check below can read it.
-    probe = run_command(["git", "rev-parse", "--is-inside-work-tree"], {**env, "LC_ALL": "C"}, source_dir)
-    if probe.returncode == 0 and probe.stdout.strip() == "true":
-        return True
-    if probe.returncode == 128 and NOT_A_REPOSITORY_MESSAGE in probe.stderr:
-        return False
-    reason = "Git found no work tree" if probe.returncode == 0 else _last_line(probe.stderr or probe.stdout)
-    raise SyncError(
-        f"Could not tell whether {source_dir} is in a Git checkout: {reason}",
-        "Run git rev-parse --is-inside-work-tree there, fix the reported problem, and retry.",
-    )
-
-
-def list_blocking_changes(status_output: str) -> list[str]:
-    """Return the `git status --porcelain -z` entries that block a push.
-
-    Every entry blocks except an ignored file the sync skips, such as .DS_Store.
-    """
-    entries = [entry for entry in status_output.split("\0") if entry]
-    return [entry for entry in entries if not (entry.startswith("!! ") and Path(entry[3:]).name in IGNORED_FILE_NAMES)]
-
-
-def ensure_source_committed(source_dir: Path, env: Mapping[str, str]) -> None:
-    """Stop a push when the source profile directory has uncommitted, untracked, or ignored files.
-
-    The check is skipped only when Git reports that the source directory is not in a repository.
-    """
-    status_args = ["git", "status", "--porcelain", "-z", "--untracked-files=all", "--ignored=matching", "--", str(source_dir)]
-    try:
-        if not is_source_in_work_tree(source_dir, env):
-            return
-        status = run_command(status_args, env, source_dir)
-    except OSError as exc:
-        raise SyncError(f"Could not run git to check {source_dir} for uncommitted changes: {_describe(exc)}", "Install Git or fix the reported problem, then retry.") from exc
-    if status.returncode != 0:
-        raise SyncError(f"git status failed in {source_dir}: {_last_line(status.stderr)}", "Run git status there, fix the reported problem, and retry.")
-    blocking = list_blocking_changes(status.stdout)
-    if blocking:
-        more = f" and {len(blocking) - 1} more" if len(blocking) > 1 else ""
-        raise SyncError(
-            f"The source profile in {source_dir} has uncommitted or untracked changes: {blocking[0]}{more}.",
-            f"Run git status --untracked-files=all --ignored -- {PROFILE_DIR_NAME} in the source checkout, commit or discard those changes, "
-            f"delete ignored files other than .DS_Store, then rerun {SYNC_COMMAND} --push.",
-        )
 
 
 def load_source_files(source_dir: Path, mode: str, env: Mapping[str, str]) -> dict[bool, dict[Path, bytes]]:
@@ -262,7 +170,7 @@ def load_source_files(source_dir: Path, mode: str, env: Mapping[str, str]) -> di
     try:
         return {is_public: build_profile_files(source_dir, is_public) for is_public in (True, False)}
     except (OSError, ValueError) as exc:
-        raise SyncError(f"Could not read the source profile in {source_dir}: {_describe(exc)}", f"Make every file under {source_dir} readable, then rerun {SYNC_COMMAND}.") from exc
+        raise SyncError(f"Could not read the source profile in {source_dir}: {describe_exception(exc)}", f"Make every file under {source_dir} readable, then rerun {SYNC_COMMAND}.") from exc
 
 
 def build_profile_files(source_dir: Path, is_public: bool) -> dict[Path, bytes]:
@@ -315,7 +223,7 @@ def _sync_clone(target: Target, files: Mapping[Path, bytes], mode: str, env: Map
     if diff.returncode == 0:
         return "in sync"
     if diff.returncode != 1:
-        raise StepError("diff", _last_line(diff.stderr or diff.stdout))
+        raise StepError("diff", last_output_line(diff.stderr or diff.stdout))
     if mode != "push":
         return "differs"
     run_step("commit", ["git", "commit", "--quiet", "-m", COMMIT_MESSAGE], env, clone_dir)

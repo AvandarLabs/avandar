@@ -10,10 +10,8 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
-import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -22,6 +20,7 @@ from typing import TextIO
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import pdf_profile  # noqa: E402
+import pdf_converter  # noqa: E402
 
 PROGRAM_NAME = "render-pdf.py"
 
@@ -260,50 +259,6 @@ def parse_cli_args(
     return Path(raw_args[0]), None
 
 
-def cleanup_empty_created_dir(directory: Path, was_existing: bool) -> None:
-    """Remove `directory` if this invocation created it and left it empty."""
-    if was_existing or not directory.is_dir():
-        return
-    try:
-        directory.rmdir()
-    except OSError:
-        pass
-
-
-def run_converter(
-    converter_bin: str,
-    markdown_path: Path,
-    target_pdf: Path,
-    env: Mapping[str, str],
-    extra_args: Sequence[str] = (),
-) -> tuple[bool, str]:
-    """Stage `markdown-to-pdf --compact` in `pdfs/` and atomically replace `target_pdf`."""
-    pdfs_dir = target_pdf.parent
-    was_existing = pdfs_dir.exists()
-    pdfs_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        with tempfile.TemporaryDirectory(dir=pdfs_dir, prefix=".tmp-pdf-") as staging_dir:
-            staged_pdf = Path(staging_dir) / target_pdf.name
-            completed = subprocess.run(
-                [converter_bin, str(markdown_path), "--out", str(staged_pdf), "--compact", *extra_args],
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                env=dict(env),
-                check=False,
-            )
-            if completed.returncode != 0:
-                details = (completed.stderr or completed.stdout).strip()
-                return False, details or f"markdown-to-pdf exited with status {completed.returncode}"
-            if not staged_pdf.is_file() or staged_pdf.stat().st_size == 0:
-                return False, f"markdown-to-pdf exited 0 without producing '{staged_pdf.name}'"
-            os.replace(staged_pdf, target_pdf)
-            return True, ""
-    finally:
-        if not target_pdf.exists():
-            cleanup_empty_created_dir(pdfs_dir, was_existing)
-
-
 def resolve_profile_args(
     markdown_path: Path,
     converter_bin: str,
@@ -376,7 +331,7 @@ def execute_render(
         f"{stderr_theme.muted(f'⏳ Rendering {markdown_path} -> {target_pdf} (--compact)...')}\n"
     )
     stderr.flush()
-    did_succeed, failure_details = run_converter(converter_bin, markdown_path, target_pdf, env, profile_args)
+    did_succeed, failure_details = pdf_converter.run_converter(converter_bin, markdown_path, target_pdf, env, profile_args)
     return report_render_result(did_succeed, failure_details, markdown_path, target_pdf, stdout, stderr, stderr_theme)
 
 
