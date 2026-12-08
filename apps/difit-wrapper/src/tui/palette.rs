@@ -16,7 +16,7 @@ pub enum PaletteAction {
     /// the pane). Does not touch the LLM pane or quit the shell.
     RestartDifit,
     /// Ask the LLM to regenerate the diff guide for this review (via the
-    /// `diff-review` skill), so the diff guide view reflects the current
+    /// `review-prep` skill), so the diff guide view reflects the current
     /// diff. Injected as a prompt into the LLM pane; `dif` does not write the
     /// guide itself.
     RegenerateGuide,
@@ -32,6 +32,8 @@ pub enum PaletteAction {
     /// exactly as the browser's Sync button does. The pull runs on the
     /// poller thread; this only asks for it.
     ResyncGithub,
+    /// Ask the LLM to critique the diff.
+    CritiqueDiff,
 }
 
 /// One row in the global command palette.
@@ -66,6 +68,10 @@ pub const PALETTE_COMMANDS: &[PaletteCommand] = &[
         label: "Resync with GitHub",
         action: PaletteAction::ResyncGithub,
     },
+    PaletteCommand {
+        label: "Critique the diff",
+        action: PaletteAction::CritiqueDiff,
+    },
 ];
 
 /// The direct keystroke that runs `action` without opening the palette,
@@ -79,6 +85,7 @@ pub const fn shortcut_for(action: PaletteAction) -> Option<&'static str> {
         PaletteAction::OpenInBrowser => Some("^O"),
         PaletteAction::NewLlmSession => Some("^N"),
         PaletteAction::ResyncGithub => Some("^S"),
+        PaletteAction::CritiqueDiff => None,
     }
 }
 
@@ -224,6 +231,7 @@ mod tests {
                 ("3. Open diff in browser".to_owned(), Some("^O")),
                 ("4. New LLM session".to_owned(), Some("^N")),
                 ("5. Resync with GitHub".to_owned(), Some("^S")),
+                ("6. Critique the diff".to_owned(), None),
             ]
         );
     }

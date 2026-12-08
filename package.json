@@ -56,6 +56,7 @@
     "skills:update": "./scripts/skills/update-skills.sh",
     "agent-rules:sync": "node scripts/agent-frontends/syncAgentRules.ts",
     "agent-hooks:sync": "node scripts/agent-frontends/syncAgentHooks.ts",
+    "review-profile:sync": "python3 agent-skills/review-pdf-profile/sync_review_pdf_profile.py",
     "verify:packages": "./scripts/verify-packages.sh",
     "lint": "oxlint --report-unused-disable-directives-severity=error . && stylelint \"src/**/*.css\" \"apps/ava-video-producer/**/*.css\" && (CI=1 react-doctor --yes --scope changed --base develop --no-score || true)",
     "lint:react-doctor": "CI=1 react-doctor --yes --scope changed --base develop --no-score",

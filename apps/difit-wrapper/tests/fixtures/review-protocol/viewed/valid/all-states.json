@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "files": {
+    "src/a.ts": {
+      "state": "VIEWED",
+      "contentHash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "updatedAt": "2026-12-06T12:00:00Z",
+      "source": "local"
+    },
+    "src/b.ts": {
+      "state": "UNVIEWED",
+      "contentHash": null,
+      "updatedAt": "2026-12-06T12:01:00Z",
+      "source": "local"
+    },
+    "src/removed.ts": {
+      "state": "DISMISSED",
+      "contentHash": "deleted",
+      "updatedAt": "2026-12-06T12:02:00Z",
+      "source": "github"
+    }
+  }
+}

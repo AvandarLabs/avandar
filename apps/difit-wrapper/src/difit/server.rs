@@ -3,8 +3,7 @@
 //! `dif` runs difit inside a read-only [`PtyPane`] so the left pane shows the
 //! server's own output/log. We pick a confirmed-free port up front (difit
 //! would otherwise silently auto-reassign an occupied one, leaving the poller
-//! pointed at the wrong port) and seed difit with the existing transcript via
-//! `--comment`.
+//! pointed at the wrong port). The bridge seeds comments over HTTP.
 
 use std::net::TcpListener;
 use std::path::Path;
@@ -49,12 +48,10 @@ fn difit_program(repo_root: &Path) -> String {
 /// Build the shell command that launches difit.
 ///
 /// Shape: `cd <repo> && exec <difit> <args…> --port <p> --host <host> --keep-alive
-/// --include-untracked [--comment <json>] [--no-open]`, where `<difit>` is the
+/// --include-untracked [--no-open]`, where `<difit>` is the
 /// repo's local `node_modules/.bin/difit` when present, else a bare `difit`
 /// from `PATH` (see [`difit_program`]).
 ///
-/// `transcript_raw` is the existing transcript text (already validated as
-/// non-empty by the caller); when present it seeds difit's initial comments.
 /// `open_browser` lets real launches open the review in a browser (difit's
 /// default) while tests suppress it with `--no-open`.
 ///
@@ -68,7 +65,6 @@ pub fn build_command(
     comparison: &ComparisonKey,
     port: u16,
     host: &str,
-    transcript_raw: Option<&str>,
     open_browser: bool,
 ) -> String {
     let mut parts = vec![
@@ -90,33 +86,20 @@ pub fn build_command(
     if !open_browser {
         parts.push("--no-open".to_owned());
     }
-    if let Some(raw) = transcript_raw {
-        parts.push("--comment".to_owned());
-        parts.push(shell_quote(raw));
-    }
     parts.join(" ")
 }
 
 /// Spawn difit in a read-only PTY pane.
-#[allow(clippy::too_many_arguments)]
 pub fn spawn(
     repo_root: &Path,
     comparison: &ComparisonKey,
     port: u16,
     host: &str,
-    transcript_raw: Option<&str>,
     open_browser: bool,
     rows: u16,
     cols: u16,
 ) -> Result<PtyPane> {
-    let command = build_command(
-        repo_root,
-        comparison,
-        port,
-        host,
-        transcript_raw,
-        open_browser,
-    );
+    let command = build_command(repo_root, comparison, port, host, open_browser);
     PtyPane::spawn_shell_command_with_env(&command, &[], repo_root, rows, cols)
 }
 
@@ -168,10 +151,10 @@ mod tests {
             &ComparisonKey::Branch("develop".to_owned()),
             4711,
             "127.0.0.1",
-            None,
             true,
         );
-        assert!(cmd.starts_with("cd '/r' && exec difit"));
+        assert!(cmd.starts_with("cd '/r' && exec "));
+        assert!(cmd.contains("&& exec difit "));
         assert!(cmd.contains(" '@' 'develop' "));
         assert!(cmd.contains("--port 4711"));
         assert!(cmd.contains("--keep-alive"));
@@ -190,7 +173,6 @@ mod tests {
             &ComparisonKey::Uncommitted,
             4500,
             "127.0.0.1",
-            None,
             true,
         );
         assert!(cmd.contains(" '.' "));
@@ -211,7 +193,6 @@ mod tests {
             &ComparisonKey::Branch("develop".to_owned()),
             4711,
             "127.0.0.1",
-            None,
             true,
         );
         assert!(
@@ -237,7 +218,6 @@ mod tests {
             &ComparisonKey::Branch("develop".to_owned()),
             4711,
             "127.0.0.1",
-            None,
             true,
         );
         assert!(
@@ -253,24 +233,21 @@ mod tests {
             &ComparisonKey::Staged,
             4500,
             "127.0.0.1",
-            None,
             false,
         );
         assert!(cmd.contains("--no-open"));
     }
 
     #[test]
-    fn comment_arg_present_when_transcript_supplied() {
+    fn the_command_never_seeds_comments() {
         let cmd = build_command(
             Path::new("/r"),
-            &ComparisonKey::Staged,
-            4500,
+            &ComparisonKey::Uncommitted,
+            4600,
             "127.0.0.1",
-            Some(r#"[{"type":"thread"}]"#),
-            true,
+            false,
         );
-        assert!(cmd.contains("--comment "));
-        assert!(cmd.contains("thread"));
+        assert!(!cmd.contains("--comment"), "{cmd}");
     }
 
     #[test]

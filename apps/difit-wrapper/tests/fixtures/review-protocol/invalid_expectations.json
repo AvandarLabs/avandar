@@ -1,0 +1,30 @@
+{
+  "threads": {
+    "missing-version.json": "version",
+    "future-version.json": "version 2",
+    "duplicate-thread-id.json": "duplicate thread id",
+    "duplicate-message-id.json": "duplicate message id",
+    "reversed-range.json": "start",
+    "line-mismatched-bounds.json": "end",
+    "file-anchor-with-lines.json": "start",
+    "diff-anchor-with-file.json": "file",
+    "unsafe-path.json": "safe repo-relative path",
+    "empty-body.json": "body",
+    "invalid-timestamp.json": "ISO-8601",
+    "unknown-property.json": "unknown field"
+  },
+  "viewed": {
+    "future-version.json": "version 2",
+    "bad-state.json": "state",
+    "bad-content-hash.json": "contentHash",
+    "unsafe-path.json": "safe repo-relative path",
+    "unknown-property.json": "unknown field"
+  },
+  "guide": {
+    "future-version.json": "version 2",
+    "duplicate-group-number.json": "duplicate group number",
+    "duplicate-file-path.json": "duplicate file path",
+    "unsafe-path.json": "safe repo-relative path",
+    "unknown-property.json": "unknown field"
+  }
+}

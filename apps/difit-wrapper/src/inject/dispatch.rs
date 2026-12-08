@@ -1,13 +1,4 @@
-//! Deciding which reviewer comments still need to be handed to claude.
-//!
-//! A *reviewer* message is any authored message that isn't claude's own
-//! (`author != "claude"`): difit's browser stamps hand-typed comments as
-//! `"User"`, the `diff-review` skill posts as `"reviewer"`, and we treat
-//! every such non-claude author as a reviewer. A reviewer message is *open*
-//! when no `claude` message follows it in the same thread (claude hasn't
-//! answered it yet). We dispatch each open comment exactly once, tracked by
-//! message id in a `dispatched` set the caller owns, so a comment is never
-//! typed into the LLM pane twice, even before the agent's reply lands.
+//! Select pending human messages from open canonical threads.
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -16,78 +7,73 @@ use serde_json::Value;
 
 use crate::difit::imports::Snapshot;
 
-/// The default reviewer author label.
-///
-/// The *effective* reviewer handle is resolved at runtime by
-/// [`crate::difit::imports::reviewer_name`] (from the `DIFF_REVIEW_REVIEWER`
-/// env var, set by `run.sh`), which relabels
-/// difit's `"User"` default to the reviewer's real handle. Reviewer *matching*
-/// is independent of the label: [`is_reviewer`] treats any non-[`AGENT`] author
-/// as a reviewer.
-pub const REVIEWER: &str = "reviewer";
-/// Our own authorship tag (claude's replies). The one author we never treat as
-/// a reviewer comment to dispatch.
-pub const AGENT: &str = "claude";
+use crate::protocol::threads::{Anchor, AnchorKind, AuthorRole, ThreadsDoc};
 
-/// Whether `author` denotes a reviewer comment: any present author that isn't
-/// [`AGENT`]. An absent author is not a reviewer comment (nothing to attribute).
-#[must_use]
-fn is_reviewer(author: Option<&str>) -> bool {
-    matches!(author, Some(a) if a != AGENT)
-}
+/// Claude’s reply author in difit snapshots.
+pub const AGENT: &str = "claude";
 
 /// A reviewer comment ready to be typed into the LLM pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingComment {
-    /// The thread message id (also the dedup key in the dispatched set).
+    /// The canonical thread id.
+    pub thread_id: String,
+    /// The last (human) message id, the dedup key.
     pub message_id: String,
-    /// File the comment is attached to, if any.
+    /// The anchored file, if any.
     pub file_path: Option<String>,
-    /// A human line label like `L42` or `L10-12` (empty when unknown).
+    /// `L<start>`, `L<start>-<end>`, `file`, or `diff`.
     pub line_label: String,
-    /// The reviewer's comment text.
+    /// The message body.
     pub body: String,
 }
 
-/// Open reviewer comments not yet in `dispatched`, in thread/message order.
+/// Open threads whose last message is human, minus `dispatched`.
 #[must_use]
 pub fn pending_dispatches<S: BuildHasher>(
-    snapshot: &Snapshot,
+    doc: &ThreadsDoc,
     dispatched: &HashSet<String, S>,
 ) -> Vec<PendingComment> {
-    let mut pending = Vec::new();
-    for thread in &snapshot.threads {
-        for (index, message) in thread.messages.iter().enumerate() {
-            if !is_reviewer(message.author.as_deref()) {
-                continue;
-            }
-            let Some(id) = message.id.as_deref() else {
-                continue;
-            };
-            if dispatched.contains(id) {
-                continue;
-            }
-            if answered_after(&thread.messages, index) {
-                continue;
-            }
-            pending.push(PendingComment {
-                message_id: id.to_owned(),
-                file_path: thread.file_path.clone(),
-                line_label: line_label(thread.position.as_ref()),
-                body: message.body.clone(),
-            });
-        }
-    }
-    pending
+    doc.threads
+        .iter()
+        .filter(|thread| thread.is_open())
+        .filter_map(|thread| {
+            let last = thread
+                .messages
+                .last()
+                .filter(|last| last.author_role == AuthorRole::Human)?;
+            (!dispatched.contains(&last.id)).then(|| PendingComment {
+                thread_id: thread.id.clone(),
+                message_id: last.id.clone(),
+                file_path: thread.anchor.file.clone().flatten(),
+                line_label: anchor_label(&thread.anchor),
+                body: last.body.clone(),
+            })
+        })
+        .collect()
 }
 
-/// Every reviewer message id present in a snapshot — used to seed the
-/// dispatched set at startup so only comments added *after* launch trigger.
+/// Every human message id, the launch baseline.
 #[must_use]
-pub fn reviewer_message_ids(snapshot: &Snapshot) -> HashSet<String> {
-    message_ids(snapshot, is_reviewer)
+pub fn human_message_ids(doc: &ThreadsDoc) -> HashSet<String> {
+    doc.threads
+        .iter()
+        .flat_map(|thread| thread.messages.iter())
+        .filter(|message| message.author_role == AuthorRole::Human)
+        .map(|message| message.id.clone())
+        .collect()
 }
 
+/// The canonical anchor's location label.
+#[must_use]
+pub fn anchor_label(anchor: &Anchor) -> String {
+    let start = anchor.start.flatten().unwrap_or_default();
+    match anchor.kind {
+        AnchorKind::Line => format!("L{start}"),
+        AnchorKind::Range => format!("L{start}-{}", anchor.end.flatten().unwrap_or_default()),
+        AnchorKind::File => "file".to_owned(),
+        AnchorKind::Diff => "diff".to_owned(),
+    }
+}
 /// Every `claude`-authored message id in a snapshot — used to seed the
 /// reply-log baseline so only replies posted *after* launch are logged.
 #[must_use]
@@ -110,25 +96,15 @@ fn message_ids(snapshot: &Snapshot, pred: impl Fn(Option<&str>) -> bool) -> Hash
     ids
 }
 
-/// Format a comment location like `file:Lx`, `file`, `Lx`, or `the diff`.
+/// A location like `src/a.rs:L42`, `src/a.rs (file)`, or `the diff`.
 #[must_use]
 pub fn location_label(file_path: Option<&str>, line_label: &str) -> String {
     match (file_path, line_label) {
-        (Some(path), "") => path.to_owned(),
+        (None, _) | (_, "diff") => "the diff".to_owned(),
+        (Some(path), "" | "file") => format!("{path} (file)"),
         (Some(path), label) => format!("{path}:{label}"),
-        (None, "") => "the diff".to_owned(),
-        (None, label) => label.to_owned(),
     }
 }
-
-/// Whether any `claude` message follows index `from` in `messages`.
-fn answered_after(messages: &[crate::difit::imports::ServerMessage], from: usize) -> bool {
-    messages
-        .iter()
-        .skip(from + 1)
-        .any(|m| m.author.as_deref() == Some(AGENT))
-}
-
 /// Render a difit `position` into a line label: `L42` for a single line,
 /// `L10-12` for a range, empty when the shape is unknown.
 pub(crate) fn line_label(position: Option<&Value>) -> String {
@@ -148,136 +124,132 @@ pub(crate) fn line_label(position: Option<&Value>) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+mod canonical_tests {
+    use std::collections::HashSet;
+
     use super::*;
+    use crate::protocol::threads::{
+        Anchor, AnchorKind, AuthorRole, Category, Message, Side, Thread, ThreadState, ThreadsDoc,
+    };
 
-    fn snap(json: &str) -> Snapshot {
-        serde_json::from_str(json).expect("valid snapshot")
+    fn message(id: &str, role: AuthorRole) -> Message {
+        Message {
+            id: id.into(),
+            author: "x".into(),
+            author_role: role,
+            body: format!("body {id}"),
+            created_at: "2026-12-07T00:00:00Z".into(),
+            updated_at: "2026-12-07T00:00:00Z".into(),
+        }
+    }
+
+    fn thread(
+        id: &str,
+        kind: AnchorKind,
+        bounds: (Option<u64>, Option<u64>),
+        messages: Vec<Message>,
+    ) -> Thread {
+        let file = (kind != AnchorKind::Diff).then(|| "src/a.rs".to_owned());
+        Thread {
+            id: id.into(),
+            anchor: Anchor {
+                kind,
+                file: Some(file),
+                side: Side::Right,
+                start: Some(bounds.0),
+                end: Some(bounds.1),
+                commit: None,
+                snapshot: None,
+            },
+            state: ThreadState::Open,
+            outdated: false,
+            category: Category::Comment,
+            severity: None,
+            messages,
+        }
     }
 
     #[test]
-    fn unanswered_reviewer_comment_is_pending() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":42},
-                "messages":[{"id":"m1","body":"fix this","author":"reviewer"}]}]}"#,
-        );
-        let pending = pending_dispatches(&s, &HashSet::new());
-        assert_eq!(pending.len(), 1);
-        assert_eq!(pending[0].message_id, "m1");
-        assert_eq!(pending[0].file_path.as_deref(), Some("a.rs"));
-        assert_eq!(pending[0].line_label, "L42");
-        assert_eq!(pending[0].body, "fix this");
+    fn an_open_thread_ending_in_a_human_message_is_a_candidate() {
+        let doc = ThreadsDoc {
+            version: 1,
+            threads: vec![
+                thread(
+                    "t1",
+                    AnchorKind::Line,
+                    (Some(42), Some(42)),
+                    vec![message("m1", AuthorRole::Human)],
+                ),
+                thread(
+                    "t2",
+                    AnchorKind::Range,
+                    (Some(7), Some(9)),
+                    vec![
+                        message("m2", AuthorRole::Human),
+                        message("m3", AuthorRole::Agent),
+                    ],
+                ),
+                thread(
+                    "t3",
+                    AnchorKind::File,
+                    (None, None),
+                    vec![
+                        message("m4", AuthorRole::Agent),
+                        message("m5", AuthorRole::Human),
+                    ],
+                ),
+            ],
+        };
+        let pending = pending_dispatches(&doc, &HashSet::<String>::new());
+        let keys: Vec<_> = pending
+            .iter()
+            .map(|c| {
+                (
+                    c.thread_id.as_str(),
+                    c.message_id.as_str(),
+                    c.line_label.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(keys, [("t1", "m1", "L42"), ("t3", "m5", "file")]);
     }
 
     #[test]
-    fn browser_user_authored_comment_is_pending() {
-        // difit's browser stamps hand-typed comments as author "User"; those
-        // must dispatch just like skill-posted "reviewer" comments.
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":7},
-                "messages":[{"id":"m1","body":"rename this","author":"User"}]}]}"#,
+    fn resolved_threads_and_dispatched_ids_are_skipped() {
+        let mut resolved = thread(
+            "t1",
+            AnchorKind::Diff,
+            (None, None),
+            vec![message("m1", AuthorRole::Human)],
         );
-        let pending = pending_dispatches(&s, &HashSet::new());
-        assert_eq!(pending.len(), 1);
-        assert_eq!(pending[0].message_id, "m1");
-        assert_eq!(pending[0].body, "rename this");
+        resolved.state = ThreadState::Resolved;
+        let open = thread(
+            "t2",
+            AnchorKind::Diff,
+            (None, None),
+            vec![message("m2", AuthorRole::Human)],
+        );
+        let doc = ThreadsDoc {
+            version: 1,
+            threads: vec![resolved, open],
+        };
+        assert!(pending_dispatches(&doc, &HashSet::from(["m2".to_owned()])).is_empty());
+        assert_eq!(
+            human_message_ids(&doc),
+            HashSet::from(["m1".to_owned(), "m2".to_owned()])
+        );
     }
 
     #[test]
-    fn claude_only_message_is_not_a_reviewer_comment() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs","position":null,
-                "messages":[{"id":"m1","body":"done","author":"claude"}]}]}"#,
-        );
-        assert!(pending_dispatches(&s, &HashSet::new()).is_empty());
+    fn anchors_label_their_location() {
+        let range = thread("t", AnchorKind::Range, (Some(10), Some(12)), vec![]);
+        assert_eq!(anchor_label(&range.anchor), "L10-12");
+        assert_eq!(location_label(Some("src/a.rs"), "file"), "src/a.rs (file)");
+        assert_eq!(location_label(None, "diff"), "the diff");
     }
-
-    #[test]
-    fn authorless_message_is_not_dispatched() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs","position":null,
-                "messages":[{"id":"m1","body":"mystery"}]}]}"#,
-        );
-        assert!(pending_dispatches(&s, &HashSet::new()).is_empty());
-    }
-
-    #[test]
-    fn user_authored_comment_seeds_baseline() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs","position":null,
-                "messages":[
-                  {"id":"m1","body":"q","author":"User"},
-                  {"id":"m2","body":"r","author":"claude"}]}]}"#,
-        );
-        let ids = reviewer_message_ids(&s);
-        assert!(ids.contains("m1"));
-        assert!(!ids.contains("m2"));
-    }
-
-    #[test]
-    fn comment_answered_by_claude_is_not_pending() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":1},
-                "messages":[
-                  {"id":"m1","body":"q","author":"reviewer"},
-                  {"id":"m2","body":"done","author":"claude"}]}]}"#,
-        );
-        assert!(pending_dispatches(&s, &HashSet::new()).is_empty());
-    }
-
-    #[test]
-    fn already_dispatched_comment_is_skipped() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":1},
-                "messages":[{"id":"m1","body":"q","author":"reviewer"}]}]}"#,
-        );
-        let dispatched = HashSet::from(["m1".to_owned()]);
-        assert!(pending_dispatches(&s, &dispatched).is_empty());
-    }
-
-    #[test]
-    fn reviewer_reply_after_claude_is_pending_again() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":1},
-                "messages":[
-                  {"id":"m1","body":"q","author":"reviewer"},
-                  {"id":"m2","body":"done","author":"claude"},
-                  {"id":"m3","body":"not quite","author":"reviewer"}]}]}"#,
-        );
-        let dispatched = HashSet::from(["m1".to_owned()]);
-        let pending = pending_dispatches(&s, &dispatched);
-        assert_eq!(pending.len(), 1);
-        assert_eq!(pending[0].message_id, "m3");
-    }
-
     #[test]
     fn line_range_is_labelled() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs",
-                "position":{"side":"new","line":{"start":10,"end":12}},
-                "messages":[{"id":"m1","body":"x","author":"reviewer"}]}]}"#,
-        );
-        assert_eq!(
-            pending_dispatches(&s, &HashSet::new())[0].line_label,
-            "L10-12"
-        );
-    }
-
-    #[test]
-    fn reviewer_ids_seed_baseline() {
-        let s = snap(
-            r#"{"version":1,"threads":[{"id":"t1","filePath":"a.rs","position":null,
-                "messages":[
-                  {"id":"m1","body":"q","author":"reviewer"},
-                  {"id":"m2","body":"r","author":"claude"}]}]}"#,
-        );
-        let ids = reviewer_message_ids(&s);
-        assert!(ids.contains("m1"));
-        assert!(!ids.contains("m2"));
+        let position = serde_json::json!({"line":{"start":10,"end":12}});
+        assert_eq!(line_label(Some(&position)), "L10-12");
     }
 }

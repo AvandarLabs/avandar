@@ -14,7 +14,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
       "docs/superpowers/specs/2026-11-25-design.md",
       "docs/release notes/v1 guide.md",
       "agent-skills/README.md",
-      "agent-skills/public-skills/skills/diff-review/SKILL.md",
+      "agent-skills/public-skills/skills/review-prep/SKILL.md",
       ".agents/skills/brainstorming/SKILL.md",
       ".claude/skills/react-doctor/SKILL.md",
       ".cursor/skills/impeccable/reference/layout.md",
@@ -53,17 +53,17 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
 
   it("allows direct skill directory symlinks across agent skill dirs", () => {
     const entries: FileChangeEntry[] = [
-      ShouldSkipCiFixtures.makeFileEntry(".agents/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".agents/skills/review-prep", {
         oldMode: "000000",
         newMode: "120000",
         status: "A",
       }),
-      ShouldSkipCiFixtures.makeFileEntry(".claude/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".claude/skills/review-prep", {
         oldMode: "120000",
         newMode: "120000",
         status: "M",
       }),
-      ShouldSkipCiFixtures.makeFileEntry(".cursor/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".cursor/skills/review-prep", {
         oldMode: "120000",
         newMode: "000000",
         status: "D",
@@ -78,7 +78,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
   it("rejects skill files and symlinks under unsupported agent dirs", () => {
     const entries: FileChangeEntry[] = [
       ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/my-skill/SKILL.md"),
-      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/review-prep", {
         oldMode: "000000",
         newMode: "120000",
         status: "A",

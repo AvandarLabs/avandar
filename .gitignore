@@ -84,7 +84,7 @@ tests/data/large/
 worktrees/
 .worktrees/
 
-# Difit session comments
+# Protect local review files left by older versions from accidental commits.
 .difit/
 
 # Superpowers brainstorm mockups (local visual companion)

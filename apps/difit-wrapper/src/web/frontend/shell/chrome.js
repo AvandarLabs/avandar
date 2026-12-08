@@ -6,7 +6,7 @@
   if (els.ifrRetry) els.ifrRetry.addEventListener("click", function () { attempts = 0; selectView(view); });
 
   // Refresh diff guide: POST to the shell, which flags the TUI to run the
-  // /diff-review skill. Claude rewrites the guide.json; our 3s poll picks it up
+  // review-prep skill. Claude rewrites the guide.json; our 3s poll picks it up
   // (`applyGroups`) and clears the in-flight state. The button stays DISABLED
   // for the whole time Claude is working, so a second click can't queue another
   // regeneration. A long fallback re-arms it if the guide never changes.
