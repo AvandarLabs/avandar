@@ -273,3 +273,53 @@ jobs:
         with:
           python-version: "3.10"
       - run: bash agent-skills/tests/review-skills/run-tests.sh
+
+  # Reports whether the pull request changes the video producer or a file its
+  # install, product build or test suite reads, so `test-video-producer` runs
+  # only then. Cheap, so it runs on every pull request event.
+  video-producer-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.match.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: match
+        name: Match the changed files against the producer's inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The file list is written before it is matched, so a failing
+          # `git diff` fails this step instead of reading as "no change".
+          changed_files="$RUNNER_TEMP/video-producer-changed-files.txt"
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$changed_files"
+          # src/, shared/, packages/ and public/ are the product roots the
+          # producer's product build compiles from, as listed in
+          # apps/ava-video-producer/scripts/lib/ProductSources.ts. The root
+          # files are the ones pnpm install, TypeScript and the product
+          # build's Lingui macro read. This workflow is listed so a change to
+          # the job runs the job.
+          set +e
+          grep -Eq \
+            -e '^apps/ava-video-producer/' \
+            -e '^(src|shared|packages|public)/' \
+            -e '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$' \
+            -e '^tsconfig[^/]*\.json$' \
+            -e '^lingui\.config\.ts$' \
+            -e '^\.env\.video-producer\.example$' \
+            -e '^\.github/workflows/pr-develop\.yaml$' \
+            "$changed_files"
+          match_status=$?
+          set -e
+          case "$match_status" in
+            0) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$match_status" ;;
+          esac
