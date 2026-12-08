@@ -13,6 +13,7 @@ import {
   LICENSE_FIXTURE,
   LicenseFixtures,
 } from "../../../tests/LicenseFixtures";
+import { SpawnTimeLimits } from "../../../tests/SpawnTimeLimits";
 import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { ShowcasePortFixture } from "./ShowcasePortFixture/ShowcasePortFixture";
 
@@ -63,7 +64,7 @@ test("an occupied showcase port exits with actionable guidance and no build erro
   // The server builds the product and every page before it listens.
   const timeout = setTimeout(() => {
     return child.kill("SIGKILL");
-  }, 120000);
+  }, SpawnTimeLimits.showcaseBuildMs);
   try {
     const [code, signal] = await once(child, "close");
     assert.equal(signal, null, output);

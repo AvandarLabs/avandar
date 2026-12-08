@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SpawnTimeLimits } from "../../tests/SpawnTimeLimits";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const TS_ENTRIES = [
@@ -57,7 +58,7 @@ test("every supported native entrypoint prints help before invalid arguments and
           cwd: APP_ROOT,
           env: LicenseFixtures.licenseTestEnvironment("/dev/null"),
           encoding: "utf8",
-          timeout: 10000,
+          timeout: SpawnTimeLimits.spawnedScriptMs,
         },
       );
       assert.equal(result.error, undefined);

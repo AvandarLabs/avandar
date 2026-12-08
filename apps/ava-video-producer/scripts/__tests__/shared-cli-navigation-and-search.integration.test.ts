@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SpawnTimeLimits } from "../../tests/SpawnTimeLimits";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 function _evaluate(source: string): unknown {
@@ -13,7 +14,7 @@ function _evaluate(source: string): unknown {
       cwd: APP_ROOT,
       env: LicenseFixtures.licenseTestEnvironment("/dev/null"),
       encoding: "utf8",
-      timeout: 10000,
+      timeout: SpawnTimeLimits.spawnedScriptMs,
     },
   );
   assert.equal(result.status, 0, result.stderr);

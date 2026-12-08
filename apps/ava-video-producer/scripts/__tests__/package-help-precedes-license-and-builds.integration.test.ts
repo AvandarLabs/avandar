@@ -7,6 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LICENSE_FIXTURE, LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SpawnTimeLimits } from "../../tests/SpawnTimeLimits";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const EFFECT_GUARD = `
@@ -51,7 +52,7 @@ function _runPackageCommand(
         ...options.environment,
       },
       encoding: "utf8",
-      timeout: 10000,
+      timeout: SpawnTimeLimits.spawnedScriptMs,
     },
   );
 }
