@@ -32,8 +32,8 @@ export function RegistrationForm(): ReactElement {
           isRegistrationPending={isRegistrationPending}
           isRegistrationSuccess={isRegistrationSuccess}
         />
-        {captchaWidget}
       </Stack>
+      {captchaWidget}
     </form>
   );
 }

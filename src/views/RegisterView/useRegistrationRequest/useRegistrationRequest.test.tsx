@@ -20,21 +20,12 @@ import type { RegistrationFormValues } from "@/views/RegisterView/RegisterView.t
 import type { RegistrationRequestController } from "@/views/RegisterView/useRegistrationRequest/useRegistrationRequest";
 import type { FormType } from "@avandar/ui/hooks";
 
-const CAPTCHA_MESSAGE =
-  "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site.";
-const DISPOSABLE_MESSAGE =
-  "Please use a permanent email address. Temporary email services are not supported.";
-const SUBMITTED_VALUES = {
-  email: "person@example.test",
-  password: "new-password-1",
-};
-
 type RegistrationRequestHarness = {
   registrationForm: FormType<RegistrationFormValues>;
   request: RegistrationRequestController;
 };
 
-type HarnessResult = { readonly current: RegistrationRequestHarness };
+type HarnessResult = { current: RegistrationRequestHarness };
 
 /** Renders the sign-up request against a real registration form. */
 function _renderRegistrationRequest(): HarnessResult {
@@ -66,9 +57,14 @@ function _renderRegistrationRequest(): HarnessResult {
 }
 
 /** Submits a sign-up through the hook. The caller waits for the outcome. */
-async function _submitRegistration(result: HarnessResult): Promise<void> {
+async function _submitRegistration(
+  result: Readonly<HarnessResult>,
+): Promise<void> {
   await act(async () => {
-    result.current.request.sendRegistrationRequest(SUBMITTED_VALUES);
+    result.current.request.sendRegistrationRequest({
+      email: "person@example.test",
+      password: "new-password-1",
+    });
   });
 }
 
@@ -93,7 +89,9 @@ describe("useRegistrationRequest", () => {
     await _submitRegistration(result);
 
     await waitFor(() => {
-      expect(result.current.request.captchaErrorMessage).toBe(CAPTCHA_MESSAGE);
+      expect(result.current.request.captchaErrorMessage).toBe(
+        "We could not verify your browser. Please try again. If this keeps happening, turn off content blockers for this site.",
+      );
     });
     expect(result.current.registrationForm.errors.email).toBeUndefined();
     expect(document.activeElement).not.toBe(emailInput);
@@ -110,7 +108,7 @@ describe("useRegistrationRequest", () => {
 
     await waitFor(() => {
       expect(result.current.registrationForm.errors.email).toBe(
-        DISPOSABLE_MESSAGE,
+        "Please use a permanent email address. Temporary email services are not supported.",
       );
     });
     expect(document.activeElement).toBe(emailInput);

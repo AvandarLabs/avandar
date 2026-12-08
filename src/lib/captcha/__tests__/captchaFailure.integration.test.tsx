@@ -32,16 +32,16 @@ vi.mock("$/platform/isDesktop", () => {
   };
 });
 
-/** One form's captcha: the hook's result and the props of its widget. */
-type CaptchaMount = {
-  readonly captcha: CaptchaController;
-  readonly widget: TurnstileProps;
-};
-
 type SubmitOutcome = { isPending: boolean; error: unknown };
 
-/** Mounts one captcha, as one auth form does, and captures its widget. */
-function _mountCaptcha(): CaptchaMount {
+/**
+ * Mounts one captcha, as one auth form does, and returns the hook's result and
+ * the props of its widget.
+ */
+function _mountCaptcha(): {
+  captcha: CaptchaController;
+  widget: TurnstileProps;
+} {
   const { result } = renderHook(() => {
     return useCaptcha();
   });
@@ -71,7 +71,7 @@ function _startSubmit(
   return outcome;
 }
 
-describe("captcha widget failure handling", () => {
+describe("useCaptcha", () => {
   const run = vi.fn(async (_captchaToken: string | undefined) => {
     return "submitted";
   });

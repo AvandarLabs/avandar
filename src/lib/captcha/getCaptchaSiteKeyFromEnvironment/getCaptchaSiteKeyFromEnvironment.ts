@@ -10,8 +10,7 @@ export function getCaptchaSiteKeyFromEnvironment(
   options: Readonly<{ siteKey: string | undefined; isDesktop: boolean }>,
 ): string | undefined {
   const trimmedSiteKey = (options.siteKey ?? "").trim();
-  if (options.isDesktop || trimmedSiteKey === "") {
-    return undefined;
-  }
-  return trimmedSiteKey;
+  return options.isDesktop || trimmedSiteKey === ""
+    ? undefined
+    : trimmedSiteKey;
 }

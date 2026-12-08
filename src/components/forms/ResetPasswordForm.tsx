@@ -6,7 +6,8 @@ import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { UseFormReturnType } from "@mantine/form";
 import type { FormEventHandler, ReactNode } from "react";
 
-type ResetPasswordFormValues = {
+/** The values the password reset form collects. */
+export type ResetPasswordFormValues = {
   email: string;
 };
 
@@ -40,7 +41,7 @@ export function ResetPasswordForm({
     <form onSubmit={onSubmit}>
       <Stack>
         {!isOnline ? (
-          <Alert color="yellow" variant="light">
+          <Alert color="warning" variant="light">
             <Trans>Password reset requires an internet connection.</Trans>
           </Alert>
         ) : null}
@@ -58,7 +59,7 @@ export function ResetPasswordForm({
         <Group justify="space-between" gap="xl" mt="md">
           <BackToLoginLink />
           <Button
-            className="flex-1"
+            flex={1}
             loading={isResetPasswordPending}
             type="submit"
             disabled={isResetPasswordPending || !isOnline}
@@ -66,8 +67,8 @@ export function ResetPasswordForm({
             <Trans>Reset password</Trans>
           </Button>
         </Group>
-        {captchaWidget}
       </Stack>
+      {captchaWidget}
     </form>
   );
 }

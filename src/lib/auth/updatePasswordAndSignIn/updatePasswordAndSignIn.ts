@@ -3,6 +3,21 @@ import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 import type { User } from "@supabase/supabase-js";
 
 /**
+ * The new password, plus the auth calls and captcha wrapper that
+ * `updatePasswordAndSignIn` runs with it.
+ */
+type UpdatePasswordAndSignInOptions = {
+  password: string;
+  updatePassword: (password: string) => Promise<{ user: Pick<User, "email"> }>;
+  signIn: (signInParams: {
+    email: string;
+    password: string;
+    captchaToken?: string;
+  }) => Promise<unknown>;
+  runWithCaptchaToken: RunWithCaptchaToken;
+};
+
+/**
  * Changes the signed-in user's password, then signs the user in with it. For
  * example, a form that changes a signed-in user's password calls it on submit
  * with the password the user typed.
@@ -14,18 +29,7 @@ import type { User } from "@supabase/supabase-js";
  * It rejects only when the password change itself fails.
  */
 export async function updatePasswordAndSignIn(
-  options: Readonly<{
-    password: string;
-    updatePassword: (
-      password: string,
-    ) => Promise<{ user: Pick<User, "email"> }>;
-    signIn: (signInParams: {
-      email: string;
-      password: string;
-      captchaToken?: string;
-    }) => Promise<unknown>;
-    runWithCaptchaToken: RunWithCaptchaToken;
-  }>,
+  options: Readonly<UpdatePasswordAndSignInOptions>,
 ): Promise<void> {
   const { password, updatePassword, signIn, runWithCaptchaToken } = options;
   const { user } = await updatePassword(password);

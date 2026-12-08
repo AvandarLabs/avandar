@@ -8,16 +8,14 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { useState } from "react";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
-import { getAuthErrorKindFromError } from "@/clients/AuthClient/getAuthErrorKindFromError/getAuthErrorKindFromError";
 import { SignInForm } from "@/components/forms/SignInForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
-import { useCaptcha } from "@/lib/captcha/useCaptcha";
-import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
+import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
+import type { SignInFormValues } from "@/components/forms/SignInForm";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { UseFormReturnType } from "@mantine/form";
 
@@ -45,7 +43,7 @@ export const Route = createFileRoute("/signin")({
  * failure.
  */
 type SignInRequestController = {
-  sendSignInRequest: (values: { email: string; password: string }) => void;
+  sendSignInRequest: (values: SignInFormValues) => void;
   isSignInPending: boolean;
   captchaWidget: CaptchaController["captchaWidget"];
   captchaErrorMessage: string | undefined;
@@ -55,22 +53,28 @@ type SignInRequestController = {
  * Sends the sign-in request through the captcha check, and calls `onSignedIn`
  * on success. A captcha failure is returned as a message for the form to show
  * above its fields. Any other failure is set as the error on the password
- * field of `form`. Called only by `useSignInForm`, which renders the returned
- * `captchaWidget`.
+ * field of `form`. Called only by `useSignInForm`. The returned `captchaWidget`
+ * is rendered by `SignInForm`.
  */
 function useSignInRequest(
   options: Readonly<{
-    form: UseFormReturnType<{ email: string; password: string }>;
+    form: UseFormReturnType<SignInFormValues>;
     onSignedIn: () => void;
   }>,
 ): SignInRequestController {
   const { form, onSignedIn } = options;
-  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
-  const authErrorToMessage = useAuthErrorMessage();
-  const [captchaErrorMessage, setCaptchaErrorMessage] = useState<string>();
+  const {
+    captchaWidget,
+    runWithCaptchaToken,
+    captchaErrorMessage,
+    clearCaptchaErrorMessage,
+    onAuthError,
+  } = useCaptchaAuthRequest((failure) => {
+    form.setFieldError("password", failure.message);
+  });
 
   const [sendSignInRequest, isSignInPending] = useMutation({
-    mutationFn: (values: { email: string; password: string }) => {
+    mutationFn: (values: SignInFormValues) => {
       return runWithCaptchaToken((captchaToken) => {
         return AuthClient.signIn({
           email: values.email,
@@ -80,18 +84,12 @@ function useSignInRequest(
       });
     },
     onSuccess: onSignedIn,
-    onError: (error) => {
-      if (getAuthErrorKindFromError(error) === "captcha-failed") {
-        setCaptchaErrorMessage(authErrorToMessage(error));
-        return;
-      }
-      form.setFieldError("password", authErrorToMessage(error));
-    },
+    onError: onAuthError,
   });
 
   return {
     sendSignInRequest: (values) => {
-      setCaptchaErrorMessage(undefined);
+      clearCaptchaErrorMessage();
       sendSignInRequest(values);
     },
     isSignInPending,

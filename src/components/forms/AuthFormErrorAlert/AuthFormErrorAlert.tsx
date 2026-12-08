@@ -15,7 +15,7 @@ type Props = {
  */
 export function AuthFormErrorAlert({ message }: Readonly<Props>): ReactNode {
   return message === undefined ? null : (
-    <Alert color="red" variant="light">
+    <Alert color="danger" variant="light">
       {message}
     </Alert>
   );

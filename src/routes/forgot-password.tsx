@@ -3,14 +3,12 @@ import { useLingui } from "@lingui/react/macro";
 import { isEmail, useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
-import { getAuthErrorKindFromError } from "@/clients/AuthClient/getAuthErrorKindFromError/getAuthErrorKindFromError";
 import { ResetPasswordForm } from "@/components/forms/ResetPasswordForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
-import { useCaptcha } from "@/lib/captcha/useCaptcha";
-import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
+import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
+import type { ResetPasswordFormValues } from "@/components/forms/ResetPasswordForm";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -28,7 +26,7 @@ export const Route = createFileRoute("/forgot-password")({
  * failure.
  */
 type ResetPasswordRequestController = {
-  sendResetPasswordRequest: (values: { email: string }) => void;
+  sendResetPasswordRequest: (values: ResetPasswordFormValues) => void;
   isResetPasswordPending: boolean;
   captchaWidget: CaptchaController["captchaWidget"];
   captchaErrorMessage: string | undefined;
@@ -37,16 +35,26 @@ type ResetPasswordRequestController = {
 /**
  * Sends the password reset email through the captcha check. A captcha failure
  * is returned as a message for the form to show above its fields. Any other
- * failure is shown as a notification. Called only by `useForgotPasswordForm`,
- * which renders the returned `captchaWidget`.
+ * failure is shown as a notification. Called only by `useForgotPasswordForm`.
+ * The returned `captchaWidget` is rendered by `ResetPasswordForm`.
  */
 function useResetPasswordRequest(): ResetPasswordRequestController {
   const { t } = useLingui();
-  const { captchaWidget, runWithCaptchaToken } = useCaptcha();
-  const authErrorToMessage = useAuthErrorMessage();
-  const [captchaErrorMessage, setCaptchaErrorMessage] = useState<string>();
+  const {
+    captchaWidget,
+    runWithCaptchaToken,
+    captchaErrorMessage,
+    clearCaptchaErrorMessage,
+    onAuthError,
+  } = useCaptchaAuthRequest((failure) => {
+    notifications.show({
+      title: t`Password reset failed`,
+      message: failure.message,
+      color: "danger",
+    });
+  });
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
-    mutationFn: async (values: { email: string }) => {
+    mutationFn: async (values: ResetPasswordFormValues) => {
       await runWithCaptchaToken((captchaToken) => {
         return AuthClient.requestPasswordResetEmail({
           email: values.email,
@@ -61,22 +69,12 @@ function useResetPasswordRequest(): ResetPasswordRequestController {
         color: "success",
       });
     },
-    onError: (error) => {
-      if (getAuthErrorKindFromError(error) === "captcha-failed") {
-        setCaptchaErrorMessage(authErrorToMessage(error));
-        return;
-      }
-      notifications.show({
-        title: t`Password reset failed`,
-        message: authErrorToMessage(error),
-        color: "danger",
-      });
-    },
+    onError: onAuthError,
   });
 
   return {
     sendResetPasswordRequest: (values) => {
-      setCaptchaErrorMessage(undefined);
+      clearCaptchaErrorMessage();
       sendResetPasswordRequest(values);
     },
     isResetPasswordPending,

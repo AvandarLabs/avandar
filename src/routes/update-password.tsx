@@ -134,8 +134,8 @@ function UpdatePasswordPage() {
           <Trans>Update password</Trans>
           {isPasswordUpdatePending ? <Loader /> : null}
         </Button>
-        {captchaWidget}
       </Stack>
+      {captchaWidget}
     </form>
   );
 }

@@ -6,7 +6,8 @@ import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { UseFormReturnType } from "@mantine/form";
 import type { FormEventHandler, ReactNode } from "react";
 
-type SignInFormValues = {
+/** The values the sign-in form collects. */
+export type SignInFormValues = {
   email: string;
   password: string;
 };
@@ -63,8 +64,8 @@ export function SignInForm({
         <Link to="/forgot-password">
           <Trans>Forgot your password?</Trans>
         </Link>
-        {captchaWidget}
       </Stack>
+      {captchaWidget}
     </form>
   );
 }
