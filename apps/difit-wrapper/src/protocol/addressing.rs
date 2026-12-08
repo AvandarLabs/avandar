@@ -87,7 +87,9 @@ pub fn resolve_xdg_state_root(xdg_state_home: Option<&str>, home: &Path) -> Path
     normalize_path_spelling(&root)
 }
 
-fn normalize_path_spelling(path: &Path) -> PathBuf {
+/// Drop `.` components and repeated separators without resolving `..`,
+/// keeping a leading `//`. Shared by every XDG root `dif` derives.
+pub(crate) fn normalize_path_spelling(path: &Path) -> PathBuf {
     let bytes = path.as_os_str().as_encoded_bytes();
     let preserve_double_slash = bytes.starts_with(b"//") && !bytes.starts_with(b"///");
     let mut normalized = if preserve_double_slash {

@@ -13,7 +13,6 @@ use crate::pty_pane::PtyPane;
 use crate::tui::change_alert::{change_alert_for, change_author};
 use crate::tui::keymap::send_prompt_to_pty;
 use crate::tui::startup::review_ready;
-use crate::viewer_state::legacy::legacy_notice;
 use crate::viewer_state::runtime::{self, RuntimeMeta};
 use crate::viewer_state::storage::StorageStatus;
 
@@ -76,21 +75,15 @@ impl App {
         }
     }
 
-    /// Launch-time notices: disabled storage, a legacy `.difit` transcript,
-    /// and an unreadable private GitHub record.
+    /// Show a notice when storage is disabled or the private GitHub record
+    /// could not be read.
     pub(crate) fn log_launch_notices(&self) {
         if let StorageStatus::Disabled(reason) = &self.storage.status {
             self.difit.write_to_screen(&format!(
                 "\r\n\x1b[31m[dif] Review state is disabled for this session ({reason}). Comments, viewed files, and private files are not saved, and comments are not sent to the LLM.\x1b[0m\r\n"
             ));
         }
-        let legacy = legacy_notice(
-            &self.repo_root,
-            &self.storage.paths.branch,
-            &self.comparison,
-        );
-        let registry = self.comment_channels.github.take_load_notice();
-        for line in legacy.into_iter().chain(registry) {
+        if let Some(line) = self.comment_channels.github.take_load_notice() {
             self.difit
                 .write_to_screen(&format!("\r\n\x1b[33m{line}\x1b[0m\r\n"));
         }

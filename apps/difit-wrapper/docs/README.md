@@ -9,6 +9,6 @@ Index of the `dif` documentation. Read in order if you're new.
 4. [data-model.md](data-model.md): shared review documents, private state,
    addressing, and ports.
 5. [keybindings.md](keybindings.md): focus, main-view cycling, scroll, quit.
-6. [config.md](config.md): repo-local LLM command configuration.
+6. [config.md](config.md): per-repository LLM command configuration and its location.
 7. [testing.md](testing.md): the red/green test strategy and layout.
 8. [web-shell.md](web-shell.md): browser navigation, routes, and live updates.

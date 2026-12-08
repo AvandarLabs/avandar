@@ -24,8 +24,13 @@ checks that all appends survive.
 
 - `comparison`, `protocol::addressing`, and `ports`: aliases, Git-backed
   defaults, deterministic keys and ports, and inherited Git override handling.
-- `session` and `config`: native command construction, private session
-  persistence, and the repository configuration commands.
+- `session`: native command construction and private session persistence.
+- `config` and `tests/config_location.rs`: the XDG config root and its
+  environment rules, the repository key shared with review state across
+  linked worktrees and inherited Git overrides, owner-only directories and
+  atomic `0600` writes, config lock contention and retries, existing values
+  after permission recovery, the launch fallback, the list's path line, and
+  that a legacy `.difit/dif.config.json` is never read or written.
 - `bridge`: projection, adoption, concurrent edits, stable IDs, and session
   seeding. The fake difit applies matching-version replacement and stale
   merges. Lock and external-write tests exercise the shared files, including
@@ -154,8 +159,9 @@ repositories to test exact IDs, live external imports, browser-shaped saves,
 stale-version merges, and restart seeding. It skips if Git or difit is
 unavailable. `web_shell_live` is opt-in via
 `cargo test --test web_shell_live -- --ignored`.
-`launch_files` checks owner-only modes and that session activity writes no
-repository-local review files. `web_viewed` tests the browser routes over HTTP
+`launch_files` checks owner-only modes, that session activity writes no
+repository-local review files, and that `dif config set` writes only its XDG
+file. `web_viewed` tests the browser routes over HTTP
 and detects external viewed writes. `decoupling_guard` rejects app references
 to skill directories.
 

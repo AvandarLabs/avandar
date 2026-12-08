@@ -3,7 +3,6 @@
 //! or other viewer reads anything in this directory.
 
 pub mod held;
-pub mod legacy;
 pub mod llm_session;
 pub mod paths;
 pub mod runtime;

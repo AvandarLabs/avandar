@@ -23,7 +23,7 @@ pub struct Cli {
     /// branch. Omit to use the first existing ref: `develop`,
     /// `origin/develop`, `main`, or `origin/main` (falling back to `main`).
     pub comparison_key: Option<String>,
-    /// Repo-local configuration commands.
+    /// Per-repository configuration commands.
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -31,7 +31,7 @@ pub struct Cli {
 /// Top-level subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Read or change repo-local dif config.
+    /// Read or change this repository's dif config.
     Config(ConfigArgs),
 }
 
@@ -46,7 +46,7 @@ pub struct ConfigArgs {
 /// Actions for `dif config`.
 #[derive(Debug, Subcommand)]
 pub enum ConfigAction {
-    /// Print every config variable, its value, and its description.
+    /// Print the config file path and every variable, value, and description.
     List,
     /// Print one config value.
     Get {

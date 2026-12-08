@@ -47,5 +47,8 @@ playwright-report/**
 .temp/**
 supabase/.temp/**
 
+# Preserve byte parity with the canonical review protocol fixtures.
+apps/difit-wrapper/tests/fixtures/review-protocol/**
+
 # Vendored map geometry has a recorded source checksum. Preserve its bytes.
 apps/ava-video-producer/src/stock/geography/naturalEarthLand.json

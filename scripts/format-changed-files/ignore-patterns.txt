@@ -39,3 +39,6 @@
 # difit-wrapper embedded web-shell IIFE fragments/plain CSS and Cargo build output
 ^apps/difit-wrapper/src/web/frontend/
 ^apps/difit-wrapper/target/
+
+# Preserve byte parity with the canonical review protocol fixtures.
+^apps/difit-wrapper/tests/fixtures/review-protocol/

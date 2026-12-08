@@ -48,8 +48,8 @@ The review directory's `.difit-wrapper/` holds `github.json`, `held.json`,
 `session.json`, and saved conversation IDs in `claude-session` or
 `codex-session`. The runtime record contains the process ID, difit and shell
 ports, shell URL, comparison, and launch time. It is removed on normal exit.
-Only `dif.config.json` is read from the repository's `.difit/` directory.
-Legacy review files are detected by metadata to display a notice.
+The wrapper's configuration lives in the XDG config directory. See
+[config.md](config.md#location) for the path and migration steps.
 
 ### The GitHub sync record
 
