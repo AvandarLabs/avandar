@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { getStockPreviewFitIdentityFromSnapshot } from "../../../src/gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
@@ -16,11 +17,10 @@ import {
   ThemeDrafts,
 } from "../../../src/videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { getDeliveryThemeFromFilm } from "../getDeliveryThemeFromFilm/getDeliveryThemeFromFilm";
-import { ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
+import { appRoot, ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
 import type { StockRequest } from "../../../src/stock/contracts/StockContract.types";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
 
-const THEMES_DIR = path.join(process.cwd(), "themes");
 const DECISION_FORK_REQUEST: StockRequest = {
   preset: "decision-fork",
   schemaVersion: 1,
@@ -85,10 +85,20 @@ function _makeOverrideThemeDocument(id: string): VideoThemeDocument {
 
 test("stock preview identity matches server delivery for saved custom theme with per-preset override", async () => {
   const customId = `test-stock-parity-${Date.now()}`;
-  const customFile = path.join(THEMES_DIR, `${customId}.theme.json`);
-  const document = _makeOverrideThemeDocument(customId);
-  await fs.writeFile(customFile, `${JSON.stringify(document, null, 2)}\n`);
+  // A private copy of themes/: other test files list and fingerprint the real
+  // folder while this one runs.
+  const themesDirectory = await fs.mkdtemp(
+    path.join(os.tmpdir(), "stock-parity-themes-"),
+  );
   try {
+    await fs.cp(path.join(appRoot, "themes"), themesDirectory, {
+      recursive: true,
+    });
+    const document = _makeOverrideThemeDocument(customId);
+    await fs.writeFile(
+      path.join(themesDirectory, `${customId}.theme.json`),
+      `${JSON.stringify(document, null, 2)}\n`,
+    );
     const library = makeVideoThemeLibraryFromDocuments([document]);
     const snapshot = ThemeDrafts.toSnapshot({
       library,
@@ -104,6 +114,7 @@ test("stock preview identity matches server delivery for saved custom theme with
     const film = await ShowcaseFilms.load({
       id: "stock-decision-fork",
       rawOptions: { theme: { id: customId } },
+      themesDirectory,
     });
     const delivery = getDeliveryThemeFromFilm(film);
     assert.equal(browserIdentity.themeHash, delivery.themeHash);
@@ -112,6 +123,6 @@ test("stock preview identity matches server delivery for saved custom theme with
       delivery.filmFontSignature,
     );
   } finally {
-    await fs.rm(customFile, { force: true });
+    await fs.rm(themesDirectory, { recursive: true, force: true });
   }
 });
