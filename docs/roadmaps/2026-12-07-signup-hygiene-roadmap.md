@@ -15,7 +15,7 @@
 
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Signup protection | - | None | M2, M4 | In progress |
+| M1 | Signup protection | - | None | M2, M4 | Implemented on branch `feat/signup-hygiene`. Awaiting pull request review (no pull request yet). Hosted environments are not protected until a person performs the manual steps in the runbook. [Spec](../superpowers/specs/2026-12-07-signup-protection-design.md), [plan](../superpowers/plans/2026-12-07-signup-protection.md), [runbook](../signup-protection.md). |
 | M2 | Batch user removal tool | - | None | M1, M4 | Pending |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
