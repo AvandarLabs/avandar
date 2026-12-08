@@ -61,6 +61,7 @@ class LoadProfileTests(ProfileTestCase):
             {},
             {"version": 2},
             {"version": True},
+            {"version": 1.0},
             {"version": 1, "when": []},
             {"version": 1, "when": {"repoOwner": "example"}},
             {"version": 1, "when": {"gitEmailDomain": ""}},

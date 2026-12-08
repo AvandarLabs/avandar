@@ -84,7 +84,7 @@ def load_profile(path: Path) -> dict[str, Any]:
     if not isinstance(profile, dict):
         raise _invalid(path, "the top level must be a JSON object")
     version = profile.get("version")
-    if isinstance(version, bool) or version != SUPPORTED_VERSION:
+    if type(version) is not int or version != SUPPORTED_VERSION:
         raise _invalid(path, f'"version" must be {SUPPORTED_VERSION}')
     _validate_when(profile.get("when", {}), path)
     return profile
