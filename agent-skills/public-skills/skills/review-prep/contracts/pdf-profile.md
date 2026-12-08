@@ -8,7 +8,10 @@ formatting options, and the agent has nothing to do.
 
 `<repository root>/.ava-review/pdf-profile.json`. Image paths in the profile
 are relative to the `.ava-review/` directory. The renderer reads the file in
-the working tree.
+the working tree. It looks in the repository that contains the current
+directory, or the `--repo` path when the renderer takes one. A renderer given
+a Markdown file looks in the repository that contains that file instead.
+Outside any repository, the plain PDF is used.
 
 ## Shape
 
@@ -37,9 +40,16 @@ the working tree.
 Coordinates, widths, and margins are PDF points measured from the bottom left
 of the page. Opacity runs from 0 to 1.
 
+The page is US Letter, 612 by 792 points. `x` and `y` set the lower-left
+corner of an element, measured from the page's bottom left. For an image,
+`width` sets its width, and the height follows the image's aspect ratio.
+Margins are insets from each page edge. Numbers must be between 0 and 100000
+(opacity between 0 and 1), and an element must fit on the page.
+
 ## Rules
 
-- Unknown keys are rejected at every level.
+- Unknown keys are rejected at every level of a profile that applies. A profile
+  whose `when` condition fails is not checked beyond its envelope.
 - An `image` must be a relative path that stays inside `.ava-review/` after
   symlinks are resolved, and must name a `.png`, `.jpg`, or `.jpeg` file.
 - A profile is data. It cannot name a command, pass a raw converter option,
@@ -51,10 +61,11 @@ of the page. Opacity runs from 0 to 1.
 | Situation | Result |
 | --- | --- |
 | No profile | The plain compact PDF. |
-| The file is not valid JSON, or `version` or `when` is invalid | The render fails with exit 1. No PDF is written or replaced. |
+| The file cannot be read, is not valid JSON or a JSON object, or has an invalid `version` or `when` | The render fails with exit 1. No PDF is written or replaced. |
 | A `when` condition fails | The plain compact PDF, with one stderr line saying why. The rest of the profile is not checked. |
 | The profile applies | The formatted PDF, with one stderr line naming the profile. |
-| The profile applies but another key is invalid, or `markdown-to-pdf` is older than 0.16.0 | The render fails with exit 1. No PDF is written or replaced. |
+| The profile applies but another key is invalid, or `markdown-to-pdf` is older than 0.16.0 or its version cannot be read | The render fails with exit 1. No PDF is written or replaced. |
+| `markdown-to-pdf` rejects an option the profile produced (for example, an element that does not fit on the page, an unknown footer `${token}`, or a link or image in the callout) | The render fails with exit 1 and the converter's message. No PDF is written or replaced. |
 
 A profile that applies never falls back to a plain PDF, so a rights notice is
 not dropped silently.

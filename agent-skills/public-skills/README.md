@@ -69,9 +69,9 @@ npx skills add https://github.com/AvandarLabs/avandar/tree/develop/agent-skills/
 **PDF profile:** to give your walkthrough PDFs your own header image,
 watermark, footer, margins, or rights notice, commit
 `.ava-review/pdf-profile.json` at the repository root. The renderer applies
-it with no extra tokens, and a `when.gitEmailDomain` condition can limit it
-to your own team so outside contributors get the plain PDF. The contract is
-in the skill's `contracts/pdf-profile.md`. Profile options need
+it with no agent involvement, and a `when.gitEmailDomain` condition can limit
+it to your own team so outside contributors get the plain PDF. The contract is
+in the skill's `contracts/pdf-profile.md`. Applying any profile needs
 `markdown-to-pdf` 0.16.0 or later.
 
 ### review-critique

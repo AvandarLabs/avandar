@@ -6,7 +6,7 @@ rights notice. It applies only when `git config user.email` ends in
 `@avandarlabs.com`. Everyone else gets the plain PDF.
 
 The profile contract is documented in
-`agent-skills/public-skills/skills/review-prep/contracts/pdf-profile.md`.
+[`pdf-profile.md`](https://github.com/AvandarLabs/avandar/blob/develop/agent-skills/public-skills/skills/review-prep/contracts/pdf-profile.md).
 
 ## Source of truth
 
@@ -19,6 +19,5 @@ the rights notice.
 
 `assets/header.png` and `assets/watermark.png` are Avandar Labs artwork from
 the official document template. They are the property of Avandar Labs. They
-are not covered by this repository's CPAL-1.0 license or by the MIT license
-of `agent-skills/public-skills/`, and they may not be reused without written
-permission.
+are not covered by any open-source license that applies to the repository
+that contains them, and may not be reused without written permission.
