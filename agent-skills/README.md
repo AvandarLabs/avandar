@@ -23,6 +23,12 @@ stay up to date.
   tests for the public review skills (vendored helper drift, shared prose
   drift, zero coupling, self-containment, and wiring) plus the sync tool. It
   holds no `SKILL.md` and is never installed.
+- [`review-pdf-profile/`](./review-pdf-profile): **internal** fan-out for the
+  walkthrough PDF profile. The repository root's `.ava-review/` directory is
+  the single source of Avandar's profile and artwork. `pnpm
+  review-profile:sync` reports which AvandarLabs repositories differ from it,
+  and `pnpm review-profile:sync --push` commits and pushes the copy to each
+  one's default branch. It holds no `SKILL.md` and is never installed.
 
 Treat `agent-skills/` itself as internal. Treat `agent-skills/public-skills/`
 as a public, independently-licensed package, and `agent-skills/private-skills/`
