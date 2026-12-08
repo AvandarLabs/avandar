@@ -240,16 +240,20 @@ test("generation writes the manifest only at the runtime path and verification r
       outputRoot,
       verify: false,
     });
-    await assert.rejects(
-      fs.access(path.join(outputRoot, "scripts/fonts/manifest.json")),
-      { code: "ENOENT" },
-    );
+    const writtenManifestPaths = (
+      await fs.readdir(outputRoot, { recursive: true })
+    ).filter((relativePath) => {
+      return path.basename(relativePath) === "manifest.json";
+    });
+    assert.deepEqual(writtenManifestPaths, [
+      "src/textMetrics/data/manifest.json",
+    ]);
     const manifestPath = path.join(
       outputRoot,
       "src/textMetrics/data/manifest.json",
     );
-    const generated = await fs.readFile(manifestPath);
-    assert.deepEqual(JSON.parse(generated.toString()), manifest);
+    const manifestBytes = await fs.readFile(manifestPath);
+    assert.deepEqual(JSON.parse(manifestBytes.toString()), manifest);
     await fs.writeFile(manifestPath, "changed runtime manifest");
     await assert.rejects(
       generateFontAssets({ ...fixture, outputRoot, verify: true }),
@@ -260,7 +264,7 @@ test("generation writes the manifest only at the runtime path and verification r
       "changed runtime manifest",
     );
     await generateFontAssets({ ...fixture, outputRoot, verify: false });
-    assert.deepEqual(await fs.readFile(manifestPath), generated);
+    assert.deepEqual(await fs.readFile(manifestPath), manifestBytes);
   } finally {
     await fs.rm(fixture.root, { recursive: true, force: true });
   }
