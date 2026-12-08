@@ -227,7 +227,8 @@ The independent browser gate is explicit too: `pnpm fonts:oracle` runs
 `tests/font-oracle/fontOracleVerticals.integration.test.ts`, outside ordinary
 producer Node test discovery. Ordinary tests require neither a browser download nor a
 macOS host. Final font-system admission must explicitly run `pnpm fonts:oracle`,
-`pnpm fonts:test` and `pnpm fonts:verify`; a passing ordinary suite does not
+`pnpm fonts:test` and `pnpm fonts:verify` and add a record under
+[Admission records](#admission-records). A passing ordinary suite does not
 certify native browser geometry.
 
 The supported reference environment is macOS arm64 with the workspace-pinned
@@ -261,3 +262,45 @@ fixed at one. The gate compares all admitted repertoire and stock fixture string
 numeric features, signed tracking, positioned HTML/SVG anchors and baselines,
 and raster ink. It preserves the exact binary digest/version, headless ANGLE,
 font-hinting, sRGB and device-scale settings and all numeric/raster tolerances.
+
+## Admission records
+
+A record certifies the font gates for the revision it names. Each gate ran
+whole, in the order `pnpm fonts:verify`, `pnpm fonts:test`, `pnpm fonts:oracle`,
+serially and from a clean working tree on the supported reference host above.
+A skipped count above zero is a failure, since every gate runs without
+conditional skips. A `--test-name-pattern` run is for diagnosis only and never
+produces a record.
+
+A record also certifies a later revision when
+`git diff --name-only <recorded>..<later>` lists only Markdown files under a
+`docs/` directory, the repository's or this producer's. That covers the commit
+that writes the record itself. Any other change before integration, including a
+merge that brings in another change's code, means all three gates run again on
+the new revision and a new record is added. A change to a font asset, a metric
+record, the font manifest or the generator always reruns all three gates and
+adds a record. Records are newest first.
+
+### 2026-12-08, revision a0818ccbd
+
+| Item | Value |
+| --- | --- |
+| Revision tested | `a0818ccbd9da5f587a41a308056448fc9604f7ff`, clean working tree |
+| Reason | M1 baseline before any change |
+| Host | macOS 15.1, arm64 |
+| Node / pnpm | v24.19.0 / 10.30.3 |
+| Remotion | 4.0.516 |
+| Chrome Headless Shell | 149.0.7790.0, SHA-256 `b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8` |
+| Python environment | CPython 3.13.13, fontTools 4.60.2, Brotli 1.2.0 |
+| Font inputs | `scripts/fonts/sources.json` SHA-256 `0beebb731ecf9f353f96226513064a31ec780e3ede0cac2788be82477931c2e6`, every input matched its committed digest on download |
+| Font manifest | `src/textMetrics/data/manifest.json` SHA-256 `5ecc7f521c9094b478f9dd570a5f14b3043bfa2261630b17dc3aa05d64ef1f93` |
+
+| Gate | Command | Outcome | Result summary | Duration |
+| --- | --- | --- | --- | --- |
+| `fonts:verify` | `pnpm fonts:verify` | Pass | Verified 14 pinned font instances. | 5.8 s |
+| `fonts:test` | `pnpm fonts:test` | Pass | 9 tests, 9 pass, 0 fail, 0 skipped | 6.7 s |
+| `fonts:oracle` | `pnpm fonts:oracle` | Pass | 67 tests, 67 pass, 0 fail, 0 skipped | 431 s |
+
+`fonts:verify` read the pinned inputs and the CPython environment from a
+provisioning directory outside the repository through `--source-dir` and
+`--python`, because this checkout has no `scripts/fonts/.inputs`.
