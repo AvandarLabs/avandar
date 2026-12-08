@@ -3,6 +3,7 @@ import path from "node:path";
 import { CuratedFontInstances } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VideoFonts } from "../../src/videoTheme/videoFontRegistry/VideoFonts";
 import { ProductSources } from "../lib/ProductSources";
+import { makeShowcasePathsFromAppRoot } from "./makeShowcasePathsFromAppRoot";
 import { refreshPalette } from "./refreshPalette";
 import type { Alias, Plugin } from "vite";
 
@@ -123,7 +124,7 @@ export function createShowcaseThemePlugin({
       await refreshPalette({
         root: appRoot,
         outputDirectory: themeDirectory,
-        paletteFile: path.join(appRoot, "src/gallery/theme-colors.json"),
+        paletteFile: makeShowcasePathsFromAppRoot(appRoot).palette,
       });
       (await _findThemeSourceFiles(appRoot)).forEach((file) => {
         this.addWatchFile(file);
