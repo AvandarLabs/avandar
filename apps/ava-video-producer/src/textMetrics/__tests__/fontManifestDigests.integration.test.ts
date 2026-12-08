@@ -5,13 +5,13 @@
  * browser or font inputs.
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { prop, propEq } from "@avandar/utils";
+import { makeBucketMap, prop, propNotEq } from "@avandar/utils";
+import { getSha256FromFile } from "../../../scripts/lib/getSha256FromFile";
 import fontManifest from "../data/manifest.json";
 
 /** A manifest row that binds an asset and a metric record to their digests. */
@@ -25,9 +25,9 @@ type DigestBinding = {
 /** The parts of the font manifest that record a digest for a file. */
 type DigestManifest = {
   sourcesSha256: string;
-  instances: readonly DigestBinding[];
-  fallbackBindings: readonly DigestBinding[];
-  files: Readonly<Record<string, string>>;
+  instances: DigestBinding[];
+  fallbackBindings: DigestBinding[];
+  files: Record<string, string>;
 };
 
 /** One digest the manifest records for a producer-relative path, and where. */
@@ -41,11 +41,10 @@ type RecordedDigest = {
 type DigestIssue = {
   path: string;
   observedSha256: string | undefined;
-  recorded: readonly RecordedDigest[];
+  recorded: RecordedDigest[];
 };
 
 const PRODUCER_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const SOURCES_PATH = "scripts/fonts/sources.json";
 const CHANGED_FONT_PATH = "public/fonts/inter/400.woff2";
 const MISSING_NOTICE_PATH = "public/fonts/inter/OFL.txt";
 
@@ -69,7 +68,9 @@ function _buildBindingDigests(options: {
   });
 }
 
-function _buildRecordedDigests(manifest: DigestManifest): RecordedDigest[] {
+function _buildRecordedDigests(
+  manifest: Readonly<DigestManifest>,
+): RecordedDigest[] {
   return [
     ...Object.entries(manifest.files).map(([filePath, sha256]) => {
       return { path: filePath, sha256, recordedAt: `files["${filePath}"]` };
@@ -83,74 +84,79 @@ function _buildRecordedDigests(manifest: DigestManifest): RecordedDigest[] {
       field: "fallbackBindings",
     }),
     {
-      path: SOURCES_PATH,
+      path: "scripts/fonts/sources.json",
       sha256: manifest.sourcesSha256,
       recordedAt: "sourcesSha256",
     },
   ];
 }
 
-function _buildRecordedPaths(manifest: DigestManifest): string[] {
-  return Array.from(new Set(_buildRecordedDigests(manifest).map(prop("path"))));
+function _buildDigestsByPath(
+  manifest: Readonly<DigestManifest>,
+): Map<string, RecordedDigest[]> {
+  return makeBucketMap(_buildRecordedDigests(manifest), { key: "path" });
 }
 
 async function _copyRecordedFiles(options: {
   root: string;
-  manifest: DigestManifest;
+  manifest: Readonly<DigestManifest>;
 }): Promise<void> {
   await Promise.all(
-    _buildRecordedPaths(options.manifest).map(async (filePath) => {
-      const destination = path.join(options.root, filePath);
-      await fs.mkdir(path.dirname(destination), { recursive: true });
-      await fs.copyFile(path.join(PRODUCER_ROOT, filePath), destination);
-    }),
+    Array.from(
+      _buildDigestsByPath(options.manifest).keys(),
+      async (filePath) => {
+        const destination = path.join(options.root, filePath);
+        await fs.mkdir(path.dirname(destination), { recursive: true });
+        await fs.copyFile(path.join(PRODUCER_ROOT, filePath), destination);
+      },
+    ),
   );
 }
 
 async function _readObservedSha256(
   filename: string,
 ): Promise<string | undefined> {
-  const bytes = await fs.readFile(filename).catch((error: unknown) => {
+  return getSha256FromFile(filename).catch((error: unknown) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return undefined;
     }
     throw error;
   });
-  return bytes === undefined
-    ? undefined
-    : createHash("sha256").update(bytes).digest("hex");
 }
 
 async function _findDigestIssues(options: {
   root: string;
-  manifest: DigestManifest;
+  manifest: Readonly<DigestManifest>;
 }): Promise<DigestIssue[]> {
-  const recordedDigests = _buildRecordedDigests(options.manifest);
   const checks = await Promise.all(
-    _buildRecordedPaths(options.manifest).map(async (filePath) => {
-      return {
-        path: filePath,
-        observedSha256: await _readObservedSha256(
-          path.join(options.root, filePath),
-        ),
-        recorded: recordedDigests.filter(propEq("path", filePath)),
-      };
-    }),
+    Array.from(
+      _buildDigestsByPath(options.manifest),
+      async ([filePath, recordedDigests]) => {
+        return {
+          path: filePath,
+          observedSha256: await _readObservedSha256(
+            path.join(options.root, filePath),
+          ),
+          recorded: recordedDigests,
+        };
+      },
+    ),
   );
   return checks.filter((check) => {
-    return check.recorded.some((recorded) => {
-      return recorded.sha256 !== check.observedSha256;
-    });
+    return (
+      check.observedSha256 === undefined ||
+      check.recorded.some(propNotEq("sha256", check.observedSha256))
+    );
   });
 }
 
-function _buildDigestIssueLine(issue: DigestIssue): string {
-  const recorded = issue.recorded
-    .map((entry) => {
-      return `${entry.recordedAt} ${entry.sha256}`;
+function _buildDigestIssueLine(issue: Readonly<DigestIssue>): string {
+  const recordedDigestsText = issue.recorded
+    .map((recordedDigest) => {
+      return `${recordedDigest.recordedAt} ${recordedDigest.sha256}`;
     })
     .join(", ");
-  return `${issue.path}: observed ${issue.observedSha256 ?? "no file"}, recorded ${recorded}`;
+  return `${issue.path}: observed ${issue.observedSha256 ?? "no file"}, recorded ${recordedDigestsText}`;
 }
 
 test("every file the font manifest lists matches each digest the manifest records for it", async () => {
