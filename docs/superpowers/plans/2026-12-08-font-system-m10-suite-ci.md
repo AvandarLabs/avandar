@@ -46,6 +46,7 @@ Where the spec left a choice to the plan, or a detail it did not fix:
 | P6 | The change-detection step fails on a `grep` error (status 2) as well as on a failing `git diff` | A read error must not turn into `changed=false` |
 | P7 | The CI blocks are the spec's block with step names and comments added, otherwise verbatim | `actionlint` on a scratch copy with both jobs reported only the existing `if: false` finding, and the change-detection and key-file scripts passed every dry-run scenario |
 | P8 | Render risk (spec "Renders with the real key"): no exception found | `renderFilm` calls `requireLicense()` and then `assertTextFitReport` before `bundle`, `selectComposition` and `renderStill`. The suite's two in-process `renderFilm` callers (`validate-and-export-check-every-frame.integration.test.ts`, which also replaces the keys with inert ones, and `themedTextPreflight.integration.test.ts`) assert a rejection before rendering. Spawned render paths run under `LicenseFixtures` environments with missing or inert keys. `getRenderedTextFitReport` uses `renderToStaticMarkup`, not Remotion. The final review rechecks this |
+| P9 | The limits are 90 s and 360 s, raised from 60 s and 300 s after the first three acceptance runs | Those runs passed but missed the 2x headroom criterion: slowest spawn 36.7, 33.7 and 39.4 s, occupied-port test 173.8, 174.1 and 159.5 s. The coordinator chose to restore 2x over the observed maxima (2 x 39.4 = 78.8 s, 2 x 174.1 = 348.2 s) and to rerun three fresh acceptance runs, which are the acceptance record |
 
 ## Files
 
@@ -806,17 +807,17 @@ export const SpawnTimeLimits = {
   /**
    * For a spawned script expected to exit early, such as on missing licence
    * keys, `--help`, invalid options or missing inputs. Under a full parallel
-   * run a script with a large module graph can take more than 10 seconds to
-   * reach its guard. Sixty seconds leaves six times that.
+   * run a script with a large module graph took up to about 40 seconds to
+   * reach its guard. Ninety seconds leaves more than twice that.
    */
-  spawnedScriptMs: 60_000,
+  spawnedScriptMs: 90_000,
   /**
    * For a child that builds the product and every showcase page before it
    * can exit, such as the showcase server on an occupied port. That build
-   * takes about 130 seconds under a full parallel run. Three hundred seconds
-   * leaves more than twice that.
+   * took up to about 175 seconds under a full parallel run. Three hundred and
+   * sixty seconds leaves more than twice that.
    */
-  showcaseBuildMs: 300_000,
+  showcaseBuildMs: 360_000,
 } as const;
 ```
 
@@ -890,7 +891,7 @@ grep -E "ℹ (tests|pass|fail) " "$EVIDENCE/task5-serial.log"
 ```bash
 source /Users/pablo/jpsyx-downloads/font-system-roadmap-run/m10-acceptance/tools/env.sh
 git add tests/SpawnTimeLimits.ts "${SPAWN_LIMIT_FILES[@]}" "$PORT_TEST"
-git commit -m "test(ava-video-producer): size spawned-script time limits for a full parallel run" -m "Eighteen spawnSync limits of 8 or 10 seconds killed producer scripts that needed longer to reach their licence or help guard under a full parallel run, and the occupied-port test killed a showcase build after 120 seconds. Both limits now come from tests/SpawnTimeLimits.ts: 60 seconds for a script expected to exit early, 300 seconds for a child that builds the showcase." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "test(ava-video-producer): size spawned-script time limits for a full parallel run" -m "Eighteen spawnSync limits of 8 or 10 seconds killed producer scripts that needed longer to reach their licence or help guard under a full parallel run, and the occupied-port test killed a showcase build after 120 seconds. Both limits now come from tests/SpawnTimeLimits.ts: 90 seconds for a script expected to exit early, 360 seconds for a child that builds the showcase." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1665,9 +1666,9 @@ summary.passed =
   summary.digestCaseCount >= 3 &&
   summary.gateCaseCount === 0;
 summary.headroom =
-  summary.slowestSpawnSeconds <= 30 &&
+  summary.slowestSpawnSeconds <= 45 &&
   summary.portTestSeconds !== null &&
-  summary.portTestSeconds <= 150;
+  summary.portTestSeconds <= 180;
 console.log(JSON.stringify(summary, null, 2));
 process.exitCode = summary.passed ? 0 : 1;
 ```
@@ -1790,7 +1791,7 @@ Same expectations as run 1.
 
 - [ ] **Step 4: Check headroom**
 
-For each run read `slowestSpawnSeconds` (at most 30, half the spawned-script limit) and `portTestSeconds` (at most 150, half the showcase build limit). `"headroom": true` in every summary is the expected result. A run outside the headroom still counts. Report the measured numbers to the controller with `orca orchestration ask` before the milestone closes, so the limit is reconsidered. Never lower a limit to fit.
+For each run read `slowestSpawnSeconds` (at most 45, half the spawned-script limit) and `portTestSeconds` (at most 180, half the showcase build limit). `"headroom": true` in every summary is the expected result. A run outside the headroom still counts. Report the measured numbers to the controller with `orca orchestration ask` before the milestone closes, so the limit is reconsidered. Never lower a limit to fit.
 
 - [ ] **Step 5: If a run fails**
 

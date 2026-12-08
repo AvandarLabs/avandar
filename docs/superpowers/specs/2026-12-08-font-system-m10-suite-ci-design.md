@@ -88,8 +88,8 @@ No evidence was found of any other test writing a tracked path in the real tree.
 ### 3. Time limits come from one place (fixes C3 and C4)
 
 - A new test helper module under `tests/` (for example `tests/SpawnTimeLimits.ts`) exports two named limits, each documented with its reason:
-  - **Spawned-script limit, 60 s:** for scripts expected to exit early (licence refusal, help, invalid options, missing inputs). It is a hang guard, not an assertion. It is six times the old 10 s, the scale at which a cold start under full parallel load was observed to fail.
-  - **Showcase build limit, 300 s:** for a child that builds the product and every showcase page before it can exit, which is more than twice the 130 s observed for that build under full parallel load.
+  - **Spawned-script limit, 90 s:** for scripts expected to exit early (licence refusal, help, invalid options, missing inputs). It is a hang guard, not an assertion. It is more than twice the slowest such spawn measured under a full parallel run (39.4 s), as decision M10-D9 records.
+  - **Showcase build limit, 360 s:** for a child that builds the product and every showcase page before it can exit, which is more than twice the slowest occupied-port test measured under a full parallel run (174.1 s), as decision M10-D9 records.
 - Every 8 or 10 s `spawnSync` limit in the suite uses the spawned-script limit:
 
   | File | Sites |
@@ -265,7 +265,7 @@ For each run:
    - Events on `src/avandar/generated/` and `src/gallery/theme-colors.json` are allowed only before the first test result line.
    - Any other event fails the run: a test wrote into the real tree.
    - `git status --porcelain` must be empty before and after.
-8. Record headroom. The slowest single spawn subtest among the files in "Time limits" must take 30 s or less (half the spawned-script limit). The occupied-port test must take 150 s or less (half the showcase build limit). A run that passes outside that headroom counts, but the limit is reconsidered with the measured numbers before the milestone closes. The limit is never lowered to fit.
+8. Record headroom. The slowest single spawn subtest among the files in "Time limits" must take 45 s or less (half the spawned-script limit). The occupied-port test must take 180 s or less (half the showcase build limit). A run that passes outside that headroom counts, but the limit is reconsidered with the measured numbers before the milestone closes. The limit is never lowered to fit.
 9. Check that the digest test ran: the log shows its tests passing, and none from `tests/font-oracle/` or `tests/font-generation/`.
 
 A run passes when the exit code is 0, `fail` is 0, and steps 7 and 9 hold. Three consecutive passing runs meet the criterion. A failing run is recorded with its failures, the cause is fixed, and the count restarts at zero.
@@ -332,9 +332,10 @@ The controller relayed the coordinator's approval of Q1 to Q4 and of every defau
 | M10-D3 | Fork pull requests | Run and fail without keys / skip | Skip | Secrets are withheld from forks. A guaranteed red helps nobody |
 | M10-D4 | Hardening | Defaults / `permissions: contents: read` and `persist-credentials: false` on both new jobs | Hardened | The test job runs pull request code next to a key file. It needs no write token |
 | M10-D5 | Runner and packages | `ubuntu-latest` / pinned `ubuntu-24.04` with apt `ffmpeg` | Pinned, apt `ffmpeg` | Known image for the first proof. `ffmpeg-static` has no binary under pnpm's build-script allowlist |
-| M10-D6 | Time limits | Raise each in place / one shared module / async children / lower concurrency | One module: 60 s for spawned scripts, 300 s for the showcase build | One documented choice. Concurrency stays, so the races are fixed, not hidden |
+| M10-D6 | Time limits | Raise each in place / one shared module / async children / lower concurrency | One module: 90 s for spawned scripts, 360 s for the showcase build (M10-D9) | One documented choice. Concurrency stays, so the races are fixed, not hidden |
 | M10-D7 | Generated palette | Fixture writes its own (as listed to the controller) / `pnpm test` prerequisite | Prerequisite | Two more test files import the generated palette module. One prerequisite fixes all three consumers. Changed from the listed default after further reading |
 | M10-D8 | Acceptance starting state | Warm tree / generated outputs removed before each run, M10 worktree only | Removed, M10 worktree only | Reproduces CI's fresh checkout, so order dependence cannot hide. The coordinator checkout's `out/` serves port 4273 |
+| M10-D9 | Limit values after measurement | Keep 60 s / 300 s (1.52x and 1.72x over the observed maxima) / raise to 90 s / 360 s | 90 s / 360 s | The first three acceptance runs with 60 s / 300 s passed but missed the 2x headroom criterion (slowest spawn up to 39.4 s, occupied-port test up to 174.1 s). The coordinator chose to restore 2x and rerun three fresh acceptance runs |
 
 ## Out of scope
 
