@@ -159,7 +159,7 @@ each into `markdown-to-pdf` options in a fixed order:
 This is what those settings produce on the first page of a short sample
 walkthrough<sup>G15</sup>, rendered once with no profile<sup>G8</sup> and once with Avandar's:
 
-![The first page of the same sample walkthrough rendered without the profile (left) and with Avandar's profile (right)](feat-review-pdf-profile-difit-at-develop-walkthrough-assets/plain-and-profile-pages.png)
+*Image omitted from this copy. The rendered walkthrough PDF shows the plain page on the left and Avandar's page on the right.*
 
 > *The profile<sup>G8</sup> adds a header image, a watermark, a footer, and a rights
 > notice<sup>G11</sup>, and changes the margins; the body text, its
