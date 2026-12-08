@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/e2e.fixture";
+import { submitRegistrationForm } from "./helpers/auth";
 import { cleanupTestUser } from "./helpers/cleanupTestUser";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT } from "./helpers/timeouts";
@@ -25,12 +26,7 @@ test.describe("account registration", () => {
     const password = `E2E-register-pass-${uniqueSuffix}!`;
 
     try {
-      await page.goto("/register");
-
-      await page.getByLabel("Email").fill(email);
-      await page.locator('input[name="password"]').fill(password);
-      await page.locator('input[name="confirmPassword"]').fill(password);
-      await page.getByRole("button", { name: "Register" }).click();
+      await submitRegistrationForm(page, { email, password });
 
       await expect(page).not.toHaveURL(/\/register/, { timeout: LONG_WAIT });
 
@@ -59,12 +55,7 @@ test.describe("account registration", () => {
     const password = `E2E-register-pass-${uniqueSuffix}!`;
 
     try {
-      await page.goto("/register");
-
-      await page.getByLabel("Email").fill(email);
-      await page.locator('input[name="password"]').fill(password);
-      await page.locator('input[name="confirmPassword"]').fill(password);
-      await page.getByRole("button", { name: "Register" }).click();
+      await submitRegistrationForm(page, { email, password });
 
       await expect(
         page.getByText(

@@ -186,7 +186,7 @@ export default defineConfig({
       // Cloudflare's script locally, so this adds no network dependency.
       command: `pnpm exec vite --host ${parsedBaseUrl.hostname} --port ${captchaVitePort}`,
       env: {
-        ...(process.env as Record<string, string>),
+        ...process.env,
         VITE_FEATURE_FLAGS: e2eFeatureFlags,
         VITE_TURNSTILE_SITE_KEY: E2E_TURNSTILE_SITE_KEY,
       },

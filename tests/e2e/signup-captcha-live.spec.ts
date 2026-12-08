@@ -1,5 +1,8 @@
 import { expect, test } from "./fixtures/e2e.fixture";
-import { signInWithEmailPassword } from "./helpers/auth";
+import {
+  signInWithEmailPassword,
+  submitRegistrationForm,
+} from "./helpers/auth";
 import { cleanupTestUser } from "./helpers/cleanupTestUser";
 import { createE2ESupabaseAnonClient } from "./helpers/supabase";
 import { LONG_WAIT } from "./helpers/timeouts";
@@ -57,11 +60,7 @@ test.describe("captcha enforcement on a captcha-enabled stack", () => {
       const password = `E2E-captcha-live-pass-${uniqueSuffix}!`;
 
       try {
-        await page.goto("/register");
-        await page.getByLabel("Email").fill(email);
-        await page.locator('input[name="password"]').fill(password);
-        await page.locator('input[name="confirmPassword"]').fill(password);
-        await page.getByRole("button", { name: "Register" }).click();
+        await submitRegistrationForm(page, { email, password });
 
         await expect(page).not.toHaveURL(/\/register/, { timeout: LONG_WAIT });
       } finally {
