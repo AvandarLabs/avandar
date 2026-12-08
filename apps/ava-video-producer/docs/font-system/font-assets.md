@@ -284,6 +284,30 @@ the new revision and a new record is added. A change to a font asset, a metric
 record, the font manifest or the generator always reruns all three gates and
 adds a record. Records are newest first.
 
+### 2026-12-08, revision b7d93143d
+
+| Item | Value |
+| --- | --- |
+| Revision tested | `b7d93143de8df6abcb929e00139e8268b4de3d2d`, clean working tree |
+| Reason | M1 after manifest consolidation |
+| Host | macOS 15.1, arm64 |
+| Node / pnpm | v24.19.0 / 10.30.3 |
+| Remotion | 4.0.516 |
+| Chrome Headless Shell | 149.0.7790.0, SHA-256 `b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8` |
+| Python environment | CPython 3.13.13, fontTools 4.60.2, Brotli 1.2.0 |
+| Font inputs | `scripts/fonts/sources.json` SHA-256 `0beebb731ecf9f353f96226513064a31ec780e3ede0cac2788be82477931c2e6`, every input matched its committed digest on download |
+| Font manifest | `src/textMetrics/data/manifest.json` SHA-256 `5ecc7f521c9094b478f9dd570a5f14b3043bfa2261630b17dc3aa05d64ef1f93` |
+
+| Gate | Command | Outcome | Result summary | Duration |
+| --- | --- | --- | --- | --- |
+| `fonts:verify` | `pnpm fonts:verify` | Pass | Verified 14 pinned font instances. | 5.2 s |
+| `fonts:test` | `pnpm fonts:test` | Pass | 9 tests, 9 pass, 0 fail, 0 skipped | 7.8 s |
+| `fonts:oracle` | `pnpm fonts:oracle` | Pass | 67 tests, 67 pass, 0 fail, 0 skipped | 444 s |
+
+`fonts:verify` read the pinned inputs and the CPython environment from a
+provisioning directory outside the repository through `--source-dir` and
+`--python`, because this checkout has no `scripts/fonts/.inputs`.
+
 ### 2026-12-08, revision a0818ccbd
 
 | Item | Value |
