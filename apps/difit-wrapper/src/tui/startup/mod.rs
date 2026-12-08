@@ -121,9 +121,9 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
 /// The launch's config: the file keyed by the review's repository key, so the
 /// review state and the config always name the same repository. Any read
 /// problem yields the defaults.
-fn launch_config(paths: &ReviewPaths, env: &ConfigEnv) -> Result<DifConfig> {
+fn launch_config(paths: &ReviewPaths, environment: &ConfigEnv) -> Result<DifConfig> {
     Ok(DifConfig::load(
-        &ConfigLocation::for_repo_key(env, &paths.repo_key)?.file,
+        &ConfigLocation::for_repo_key(environment, &paths.repo_key)?.file,
     ))
 }
 
@@ -313,31 +313,46 @@ mod tests {
     }
     #[test]
     fn the_launch_config_is_keyed_by_the_review_repository() {
-        let tmp = tempfile::tempdir().unwrap();
-        let state = tmp.path().join("state").display().to_string();
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let state = temporary_directory
+            .path()
+            .join("state")
+            .display()
+            .to_string();
         let paths = crate::protocol::addressing::create_review_paths_from_inputs(
             &crate::protocol::addressing::AddressInputs {
                 xdg_state_home: Some(&state),
-                home: tmp.path(),
+                home: temporary_directory.path(),
                 origin_url: Some("git@github.com:Owner/Repo.git"),
-                common_git_dir: tmp.path(),
+                common_git_dir: temporary_directory.path(),
                 branch: "b",
                 comparison: "develop",
             },
         )
         .unwrap();
-        let env = ConfigEnv {
-            xdg_config_home: Some(tmp.path().join("config").display().to_string()),
-            home: tmp.path().join("home"),
+        let config_environment = ConfigEnv {
+            xdg_config_home: Some(
+                temporary_directory
+                    .path()
+                    .join("config")
+                    .display()
+                    .to_string(),
+            ),
+            home: temporary_directory.path().join("home"),
         };
-        assert_eq!(launch_config(&paths, &env).unwrap(), DifConfig::default());
-        let file = tmp
+        assert_eq!(
+            launch_config(&paths, &config_environment).unwrap(),
+            DifConfig::default()
+        );
+        let file = temporary_directory
             .path()
             .join("config/difit-wrapper/owner/repo/dif.config.json");
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "{\"claude_cmd\": \"claude --model opus\"}\n").unwrap();
         assert_eq!(
-            launch_config(&paths, &env).unwrap().claude_cmd,
+            launch_config(&paths, &config_environment)
+                .unwrap()
+                .claude_cmd,
             "claude --model opus"
         );
     }

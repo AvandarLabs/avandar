@@ -76,23 +76,25 @@ fn render_table(rows: &[(&str, String, &str)], theme: Theme) -> String {
         .chain(["value".len()])
         .max()
         .unwrap_or(0);
-    let mut lines = vec![format!(
+    let heading = format!(
         "{}  {}  {}",
         theme.heading(&format!("{:<name_width$}", "var name")),
         theme.heading(&format!("{:<value_width$}", "value")),
         theme.heading("description")
-    )];
-    for (name, value, description) in rows {
-        lines.push(format!(
-            "{}  {}  {}",
-            theme.accent(&format!("{name:<name_width$}")),
-            theme.value(&format!("{value:<value_width$}")),
-            theme.muted(description)
-        ));
-    }
-    let mut out = lines.join("\n");
-    out.push('\n');
-    out
+    );
+    let lines = std::iter::once(heading)
+        .chain(rows.iter().map(|(name, value, description)| {
+            format!(
+                "{}  {}  {}",
+                theme.accent(&format!("{name:<name_width$}")),
+                theme.value(&format!("{value:<value_width$}")),
+                theme.muted(description)
+            )
+        }))
+        .collect::<Vec<_>>();
+    let mut output = lines.join("\n");
+    output.push('\n');
+    output
 }
 
 fn set_confirmation(name: &str, value: &str, theme: Theme) -> String {
@@ -117,10 +119,10 @@ fn prompt_tty_line(prompt: &str) -> Result<Option<String>> {
     else {
         return Ok(None);
     };
-    let mut out = tty.try_clone()?;
+    let mut output = tty.try_clone()?;
     let mut reader = BufReader::new(tty);
-    write!(out, "{prompt}")?;
-    out.flush()?;
+    write!(output, "{prompt}")?;
+    output.flush()?;
     let mut line = String::new();
     if reader.read_line(&mut line)? == 0 {
         return Ok(None);
@@ -142,32 +144,32 @@ impl Theme {
         Self::dark(color_enabled())
     }
 
-    fn paint(self, code: &str, s: &str) -> String {
+    fn paint(self, code: &str, text: &str) -> String {
         if self.color {
-            format!("\x1b[{code}m{s}\x1b[0m")
+            format!("\x1b[{code}m{text}\x1b[0m")
         } else {
-            s.to_owned()
+            text.to_owned()
         }
     }
 
-    fn heading(self, s: &str) -> String {
-        self.paint("1;95", s)
+    fn heading(self, text: &str) -> String {
+        self.paint("1;95", text)
     }
 
-    fn accent(self, s: &str) -> String {
-        self.paint("96", s)
+    fn accent(self, text: &str) -> String {
+        self.paint("96", text)
     }
 
-    fn value(self, s: &str) -> String {
-        self.paint("97", s)
+    fn value(self, text: &str) -> String {
+        self.paint("97", text)
     }
 
-    fn muted(self, s: &str) -> String {
-        self.paint("90", s)
+    fn muted(self, text: &str) -> String {
+        self.paint("90", text)
     }
 
-    fn success(self, s: &str) -> String {
-        self.paint("92", s)
+    fn success(self, text: &str) -> String {
+        self.paint("92", text)
     }
 }
 
@@ -190,21 +192,29 @@ mod tests {
     #[test]
     fn redirected_stdout_disables_color_even_with_a_terminal_stderr() {
         assert!(!should_color(false, true, false));
+    }
+
+    #[test]
+    fn terminal_stdout_and_stderr_enable_color() {
         assert!(should_color(true, true, false));
+    }
+
+    #[test]
+    fn no_color_disables_color_for_terminal_streams() {
         assert!(!should_color(true, true, true));
     }
 
     #[test]
     fn the_list_shows_the_config_path_before_the_file_exists() {
-        let tmp = tempfile::tempdir().unwrap();
-        let env = ConfigEnv {
-            xdg_config_home: Some(tmp.path().display().to_string()),
-            home: tmp.path().join("home"),
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let config_environment = ConfigEnv {
+            xdg_config_home: Some(temporary_directory.path().display().to_string()),
+            home: temporary_directory.path().join("home"),
         };
-        let location = ConfigLocation::for_repo_key(&env, "owner/repo").unwrap();
-        let out = render_list(&location, Theme::dark(false));
+        let location = ConfigLocation::for_repo_key(&config_environment, "owner/repo").unwrap();
+        let list_output = render_list(&location, Theme::dark(false));
         let path_line = format!("config file: {}", location.file.display());
-        let mut lines = out.lines();
+        let mut lines = list_output.lines();
         assert_eq!(lines.next(), Some(path_line.as_str()));
         assert!(
             lines
@@ -212,12 +222,12 @@ mod tests {
                 .is_some_and(|header| header.starts_with("var name"))
         );
         assert!(
-            out.contains("claude_cmd  claude  Command used for Claude"),
-            "{out}"
+            list_output.contains("claude_cmd  claude  Command used for Claude"),
+            "{list_output}"
         );
         assert!(
-            out.contains("codex_cmd   codex   Command used for Codex"),
-            "{out}"
+            list_output.contains("codex_cmd   codex   Command used for Codex"),
+            "{list_output}"
         );
         assert!(!location.file.exists());
     }

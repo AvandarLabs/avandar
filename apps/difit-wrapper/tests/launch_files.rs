@@ -100,24 +100,30 @@ fn the_config_command_writes_only_its_xdg_file() {
         eprintln!("SKIP: git not available");
         return;
     }
-    let tmp = tempfile::tempdir().unwrap();
-    let repo = tmp.path().join("repo");
+    let temporary_directory = tempfile::tempdir().unwrap();
+    let repo = temporary_directory.path().join("repo");
     init_repo(&repo);
-    let env = ConfigEnv {
-        xdg_config_home: Some(tmp.path().join("config").display().to_string()),
-        home: tmp.path().join("home"),
+    let config_environment = ConfigEnv {
+        xdg_config_home: Some(
+            temporary_directory
+                .path()
+                .join("config")
+                .display()
+                .to_string(),
+        ),
+        home: temporary_directory.path().join("home"),
     };
-    let location = ConfigLocation::for_repo(&repo, &env).unwrap();
+    let location = ConfigLocation::for_repo(&repo, &config_environment).unwrap();
     dif::config::set(&location, "claude_cmd", "claude --model opus").unwrap();
     assert!(
         !repo.join(".difit").exists(),
         "nothing is written under .difit/"
     );
     assert!(
-        !tmp.path().join("home").exists(),
+        !temporary_directory.path().join("home").exists(),
         "the home fallback is unused"
     );
-    let entries: Vec<_> = std::fs::read_dir(location.dir())
+    let entries: Vec<_> = std::fs::read_dir(location.directory())
         .unwrap()
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())

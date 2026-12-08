@@ -45,7 +45,7 @@ impl DifConfig {
     pub fn load(path: &Path) -> Self {
         std::fs::read_to_string(path)
             .ok()
-            .and_then(|s| serde_json::from_str::<Self>(&s).ok())
+            .and_then(|contents| serde_json::from_str::<Self>(&contents).ok())
             .unwrap_or_default()
     }
 }
@@ -68,10 +68,10 @@ pub fn set(location: &ConfigLocation, name: &str, value: &str) -> Result<()> {
 #[must_use]
 pub fn resolve_one(path: &Path, name: &str) -> Option<String> {
     let name = normalize_name(name);
-    let cfg = DifConfig::load(path);
+    let config = DifConfig::load(path);
     match name.as_str() {
-        CLAUDE_CMD => Some(cfg.claude_cmd),
-        CODEX_CMD => Some(cfg.codex_cmd),
+        CLAUDE_CMD => Some(config.claude_cmd),
+        CODEX_CMD => Some(config.codex_cmd),
         _ => None,
     }
 }
@@ -95,18 +95,18 @@ fn is_known(name: &str) -> bool {
 fn load_map(path: &Path) -> Map<String, Value> {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-        .and_then(|v| match v {
-            Value::Object(m) => Some(m),
+        .and_then(|contents| serde_json::from_str::<Value>(&contents).ok())
+        .and_then(|value| match value {
+            Value::Object(map) => Some(map),
             _ => None,
         })
         .unwrap_or_default()
 }
 
 fn save_map(location: &ConfigLocation, map: &Map<String, Value>) -> Result<()> {
-    let dir = location.dir();
-    fs_secure::ensure_secure_dir(&location.root, dir)
-        .with_context(|| format!("could not create {}", dir.display()))?;
+    let directory = location.directory();
+    fs_secure::ensure_secure_dir(&location.root, directory)
+        .with_context(|| format!("could not create {}", directory.display()))?;
     let body = serde_json::to_string_pretty(&Value::Object(map.clone()))?;
     fs_secure::write_atomic(&location.file, format!("{body}\n").as_bytes())
         .with_context(|| format!("could not write {}", location.file.display()))
@@ -116,32 +116,44 @@ fn save_map(location: &ConfigLocation, map: &Map<String, Value>) -> Result<()> {
 mod tests {
     use super::*;
 
-    fn location_in(dir: &Path) -> ConfigLocation {
-        let env = ConfigEnv {
-            xdg_config_home: Some(dir.display().to_string()),
-            home: dir.join("home"),
+    fn location_in(directory: &Path) -> ConfigLocation {
+        let config_environment = ConfigEnv {
+            xdg_config_home: Some(directory.display().to_string()),
+            home: directory.join("home"),
         };
-        ConfigLocation::for_repo_key(&env, "owner/repo").unwrap()
+        ConfigLocation::for_repo_key(&config_environment, "owner/repo").unwrap()
     }
 
     #[test]
-    fn missing_unparsable_and_partial_files_load_defaults() {
-        let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join("dif.config.json");
+    fn missing_file_loads_defaults() {
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let path = temporary_directory.path().join("dif.config.json");
         assert_eq!(DifConfig::load(&path), DifConfig::default());
+    }
+
+    #[test]
+    fn unparsable_file_loads_defaults() {
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let path = temporary_directory.path().join("dif.config.json");
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(DifConfig::load(&path), DifConfig::default());
+    }
+
+    #[test]
+    fn partial_file_loads_missing_fields_from_defaults() {
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let path = temporary_directory.path().join("dif.config.json");
         std::fs::write(&path, "{\"codex_cmd\": \"codex --search\"}").unwrap();
-        let partial = DifConfig::load(&path);
-        assert_eq!(partial.claude_cmd, "claude");
-        assert_eq!(partial.codex_cmd, "codex --search");
+        let partial_config = DifConfig::load(&path);
+        assert_eq!(partial_config.claude_cmd, "claude");
+        assert_eq!(partial_config.codex_cmd, "codex --search");
     }
 
     #[test]
     fn set_replaces_an_unparsable_file_and_round_trips() {
-        let tmp = tempfile::tempdir().unwrap();
-        let location = location_in(tmp.path());
-        std::fs::create_dir_all(location.dir()).unwrap();
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let location = location_in(temporary_directory.path());
+        std::fs::create_dir_all(location.directory()).unwrap();
         std::fs::write(&location.file, "not json").unwrap();
         set(&location, "claude_cmd", "claude --model opus").unwrap();
         assert_eq!(
