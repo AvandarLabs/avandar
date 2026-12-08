@@ -46,6 +46,17 @@ class LoadProfileTests(ProfileTestCase):
     def test_find_profile_returns_none_without_a_profile(self) -> None:
         self.assertIsNone(pdf_profile.find_profile(self.repo))
 
+    def test_find_profile_rejects_a_directory_in_place_of_the_profile(self) -> None:
+        self.profile_path.mkdir(parents=True)
+        with self.assertRaises(pdf_profile.ProfileError):
+            pdf_profile.find_profile(self.repo)
+
+    def test_find_profile_rejects_a_broken_symlink_profile(self) -> None:
+        self.profile_dir.mkdir()
+        self.profile_path.symlink_to(self.profile_dir / "missing.json")
+        with self.assertRaises(pdf_profile.ProfileError):
+            pdf_profile.find_profile(self.repo)
+
     def test_find_profile_returns_the_profile_path(self) -> None:
         path = self.write_profile({"version": 1})
         self.assertEqual(pdf_profile.find_profile(self.repo), path)

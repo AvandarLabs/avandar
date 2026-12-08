@@ -278,6 +278,14 @@ def resolve_profile_args(
     return args
 
 
+def build_converter_failure_remedy(markdown_path: Path, has_profile_args: bool) -> str:
+    """Name what to fix when markdown-to-pdf rejects a render."""
+    rerun = f"re-run python3 scripts/{PROGRAM_NAME} {markdown_path}"
+    if has_profile_args:
+        return f"Fix the Markdown or Mermaid syntax in '{markdown_path}', or the PDF profile option the error names in .ava-review/pdf-profile.json, and {rerun}"
+    return f"Fix the Markdown or Mermaid syntax in '{markdown_path}' and {rerun}"
+
+
 def report_render_result(
     did_succeed: bool,
     failure_details: str,
@@ -286,6 +294,7 @@ def report_render_result(
     stdout: TextIO,
     stderr: TextIO,
     theme: Theme,
+    has_profile_args: bool = False,
 ) -> int:
     """Report a finished render and return its exit code."""
     if not did_succeed:
@@ -293,7 +302,7 @@ def report_render_result(
             stderr,
             theme,
             f"Failed to render '{markdown_path}': {failure_details}",
-            f"Fix the Markdown or Mermaid syntax in '{markdown_path}' and re-run python3 scripts/{PROGRAM_NAME} {markdown_path}",
+            build_converter_failure_remedy(markdown_path, has_profile_args),
         )
         return 1
     stderr.write(f"{theme.success(f'✅ Wrote {target_pdf}')}\n")
@@ -332,7 +341,7 @@ def execute_render(
     )
     stderr.flush()
     did_succeed, failure_details = pdf_converter.run_converter(converter_bin, markdown_path, target_pdf, env, profile_args)
-    return report_render_result(did_succeed, failure_details, markdown_path, target_pdf, stdout, stderr, stderr_theme)
+    return report_render_result(did_succeed, failure_details, markdown_path, target_pdf, stdout, stderr, stderr_theme, bool(profile_args))
 
 
 def main(

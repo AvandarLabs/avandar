@@ -60,6 +60,7 @@ Margins are insets from each page edge. Numbers must be between 0 and 100000
 | Situation | Result |
 | --- | --- |
 | No profile | The plain compact PDF. |
+| Something other than a regular file at the profile path, such as a directory or a broken symlink | The render fails with exit 1. No PDF is written or replaced. |
 | The file cannot be read, is not valid JSON or a JSON object, or has an invalid `version` or `when` | The render fails with exit 1. No PDF is written or replaced. |
 | A `when` condition fails | The plain compact PDF, with one stderr line saying why. The rest of the profile is not checked. |
 | The profile applies | The formatted PDF, with one stderr line naming the profile. |

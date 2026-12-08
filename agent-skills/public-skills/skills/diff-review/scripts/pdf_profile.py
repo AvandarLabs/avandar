@@ -53,9 +53,18 @@ def _reject_unknown_keys(value: Mapping[str, Any], allowed: Collection[str], lab
 
 
 def find_profile(repository_root: Path) -> Path | None:
-    """Return the repository's profile path, or None when it has none."""
+    """Return the repository's profile path, or None when it has none.
+
+    Raises ProfileError when something other than a readable file, such as a
+    directory or a broken symlink, sits at the profile path, so a profile that
+    was meant to apply is never dropped silently.
+    """
     path = repository_root / PROFILE_DIR_NAME / PROFILE_FILE_NAME
-    return path if path.is_file() else None
+    if path.is_file():
+        return path
+    if path.exists() or path.is_symlink():
+        raise _invalid(path, "it is not a regular file")
+    return None
 
 
 def _validate_when(when: Any, path: Path) -> None:

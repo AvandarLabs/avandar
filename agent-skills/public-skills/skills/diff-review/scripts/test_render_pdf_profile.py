@@ -117,6 +117,17 @@ class PdfProfileTests(unittest.TestCase):
         self.assertIn("Invalid PDF profile", stderr)
         self.assertEqual(self.pdf.read_bytes(), b"previous render\n")
 
+    def test_a_converter_rejection_with_a_profile_points_at_the_profile(self):
+        converter = self.bin_dir / "markdown-to-pdf"
+        converter.write_text(
+            converter.read_text(encoding="utf-8").replace("done\n", "done\necho 'bad option' >&2\nexit 2\n", 1),
+            encoding="utf-8",
+        )
+        self.write_profile({"version": 1, "margins": {"left": 66}})
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 1)
+        self.assertIn("PDF profile", stderr.split("bad option", 1)[1])
+
     def test_an_old_converter_fails_when_a_profile_applies(self):
         self.install_converter(version="0.15.9")
         self.write_profile({"version": 1, "margins": {"left": 66}})

@@ -81,6 +81,13 @@ def resolve_review(repo: str | None, comparison: str | None, env: Mapping[str, s
     return json.loads(completed.stdout)
 
 
+def build_converter_failure_remedy(has_profile_args: bool) -> str:
+    """Name what to fix when markdown-to-pdf rejects a render."""
+    if has_profile_args:
+        return "Fix the Markdown or Mermaid syntax in walkthrough.md, or the PDF profile option the error names in .ava-review/pdf-profile.json, and retry."
+    return "Fix the Markdown or Mermaid syntax in walkthrough.md and retry."
+
+
 def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str, str], extra_args: Sequence[str] = ()) -> None:
     """Render into a staging directory inside pdfs/ and atomically replace target."""
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".tmp-pdf-") as staging_dir:
@@ -95,7 +102,7 @@ def run_converter(converter: str, markdown: Path, target: Path, env: Mapping[str
         )
         if completed.returncode != 0:
             details = (completed.stderr or completed.stdout).strip() or f"exit status {completed.returncode}"
-            raise RenderError(f"markdown-to-pdf failed: {details}", "Fix the Markdown or Mermaid syntax in walkthrough.md and retry.")
+            raise RenderError(f"markdown-to-pdf failed: {details}", build_converter_failure_remedy(bool(extra_args)))
         if not staged.is_file() or staged.stat().st_size == 0:
             raise RenderError("markdown-to-pdf exited 0 without writing the PDF.", "Check that markdown-to-pdf supports --out and retry.")
         os.chmod(staged, 0o600)
