@@ -209,6 +209,18 @@ a translated composite prove that the conservative rectangle includes the
 emitted control bounds rather than only the tighter curve extrema. CLI checks prove help bypasses missing
 license/input dependencies and actual work retains the license guard.
 
+The ordinary producer suite checks the committed bytes against
+`src/textMetrics/data/manifest.json` without Python, a browser or font inputs.
+`src/textMetrics/__tests__/fontManifestDigests.integration.test.ts` hashes every
+file the manifest records a digest for: each `files` entry, the asset and metric
+record of each instance and fallback binding, and `scripts/fonts/sources.json`
+through `sourcesSha256`. It fails with one line per file that is missing or
+whose bytes differ from a recorded digest, naming the file, every digest
+recorded for it and the observed digest. It catches a file that changed without
+its manifest entry. It cannot tell a coordinated change of a file and its
+manifest entry from an honest regeneration. `pnpm fonts:verify` is the check for
+that.
+
 The independent browser gate is explicit too: `pnpm fonts:oracle` runs
 `tests/font-oracle/fontOracleRepertoire.integration.test.ts`,
 `tests/font-oracle/fontOraclePlacement.integration.test.ts` and
