@@ -231,7 +231,7 @@ test("a fallback binding without the required target glyph names that target ass
   }
 });
 
-test("fresh generation mirrors the runtime manifest and verification rejects mirror drift without repair", async () => {
+test("generation writes the manifest only at the runtime path and verification rejects manifest drift without repair", async () => {
   const fixture = await _createFixture();
   try {
     const outputRoot = path.join(fixture.root, "output");
@@ -240,27 +240,31 @@ test("fresh generation mirrors the runtime manifest and verification rejects mir
       outputRoot,
       verify: false,
     });
-    const mirrorPath = path.join(
+    const writtenManifestPaths = (
+      await fs.readdir(outputRoot, { recursive: true })
+    ).filter((relativePath) => {
+      return path.basename(relativePath) === "manifest.json";
+    });
+    assert.deepEqual(writtenManifestPaths, [
+      "src/textMetrics/data/manifest.json",
+    ]);
+    const manifestPath = path.join(
       outputRoot,
       "src/textMetrics/data/manifest.json",
     );
-    const mirror = await fs.readFile(mirrorPath);
-    assert.deepEqual(JSON.parse(mirror.toString()), manifest);
-    assert.deepEqual(
-      mirror,
-      await fs.readFile(path.join(outputRoot, "scripts/fonts/manifest.json")),
-    );
-    await fs.writeFile(mirrorPath, "changed runtime manifest");
+    const manifestBytes = await fs.readFile(manifestPath);
+    assert.deepEqual(JSON.parse(manifestBytes.toString()), manifest);
+    await fs.writeFile(manifestPath, "changed runtime manifest");
     await assert.rejects(
       generateFontAssets({ ...fixture, outputRoot, verify: true }),
-      /src\/textMetrics\/data\/manifest.json.*drift/,
+      /src\/textMetrics\/data\/manifest\.json.*drift/,
     );
     assert.equal(
-      await fs.readFile(mirrorPath, "utf8"),
+      await fs.readFile(manifestPath, "utf8"),
       "changed runtime manifest",
     );
     await generateFontAssets({ ...fixture, outputRoot, verify: false });
-    assert.deepEqual(await fs.readFile(mirrorPath), mirror);
+    assert.deepEqual(await fs.readFile(manifestPath), manifestBytes);
   } finally {
     await fs.rm(fixture.root, { recursive: true, force: true });
   }

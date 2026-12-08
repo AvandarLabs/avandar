@@ -1,4 +1,4 @@
-"""Validate pinned inputs, bind fallbacks and write notices and manifests."""
+"""Validate pinned inputs, bind fallbacks and write notices and the manifest."""
 
 import json
 
@@ -153,5 +153,4 @@ def generate(args):
         },
     )
     manifest_bytes = canonical(manifest)
-    write(args.output_root, "scripts/fonts/manifest.json", manifest_bytes)
     write(args.output_root, "src/textMetrics/data/manifest.json", manifest_bytes)

@@ -1,9 +1,9 @@
 /** Measured run validation, coverage, and pinned fallback contracts. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import manifest from "../../../scripts/fonts/manifest.json";
 import controlSymbols from "../data/controlSymbols/400.json";
 import metric from "../data/figtreeStudio/400.json";
+import manifest from "../data/manifest.json";
 import symbols from "../data/symbols/400.json";
 import { getTextRunFromText } from "../getTextRunFromText";
 import type { FontMetricRecord } from "../FontMetricRecord.types";

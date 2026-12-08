@@ -10,9 +10,12 @@ The classic Figtree asset is unchanged.
 
 `scripts/fonts/sources.json` records the exact Google Fonts repository revision,
 raw upstream URLs, original font and OFL SHA-256 digests, fixed axes, weights and
-explicit code points for each family. `scripts/fonts/manifest.json` separately
-binds each emitted WOFF2 and canonical metric JSON digest. Neither file hashes
-itself. No generation, verification or rendering command downloads inputs.
+explicit code points for each family. The font manifest,
+`src/textMetrics/data/manifest.json`, separately binds each emitted WOFF2 and
+canonical metric JSON digest. It is the only manifest: generation writes it
+beside the metric records it binds, verification compares it, and the runtime
+loads it. Neither file hashes itself. No generation, verification or rendering
+command downloads inputs.
 
 | Font ID                                | Google Fonts revision                      | Fixed non-weight axes |
 | -------------------------------------- | ------------------------------------------ | --------------------- |
@@ -163,9 +166,9 @@ These rectangles join the run ink before stock bounds validation. Native classic
 SVG decoration is unchanged. Synthetic non-decorated metric fixtures may omit
 `underline`; admitted literal markers require the exact registered metadata.
 Adding this decoration geometry updates the canonical metric SHA-256 for all 14
-instances, both generated manifests, and the fallback metric digest bindings.
+instances, the font manifest, and the fallback metric digest bindings.
 The emitted WOFF2, upstream source pins, and bundled license bytes stay unchanged;
-current metric digests live in the manifests rather than a second manual list.
+current metric digests live in the manifest rather than a second manual list.
 
 Selected ascent/descent/line gap come from OS/2 typographic values when
 USE_TYPO_METRICS is set, otherwise hhea. Top-level descent is positive. Original
@@ -209,11 +212,26 @@ a translated composite prove that the conservative rectangle includes the
 emitted control bounds rather than only the tighter curve extrema. CLI checks prove help bypasses missing
 license/input dependencies and actual work retains the license guard.
 
+The ordinary producer suite checks the committed bytes against
+`src/textMetrics/data/manifest.json` without Python, a browser or font inputs.
+`src/textMetrics/__tests__/fontManifestDigests.integration.test.ts` hashes every
+file the manifest records a digest for: each `files` entry, the asset and metric
+record of each instance and fallback binding, and `scripts/fonts/sources.json`
+through `sourcesSha256`. It fails with one line per file that is missing or
+whose bytes differ from a recorded digest, naming the file, every digest
+recorded for it and the observed digest. It catches a file that changed without
+its manifest entry. It cannot tell a coordinated change of a file and its
+manifest entry from an honest regeneration. `pnpm fonts:verify` is the check for
+that.
+
 The independent browser gate is explicit too: `pnpm fonts:oracle` runs
-`tests/font-oracle/fontOracle.integration.test.ts`, outside ordinary producer
-Node test discovery. Ordinary tests require neither a browser download nor a
+`tests/font-oracle/fontOracleRepertoire.integration.test.ts`,
+`tests/font-oracle/fontOraclePlacement.integration.test.ts` and
+`tests/font-oracle/fontOracleVerticals.integration.test.ts`, outside ordinary
+producer Node test discovery. Ordinary tests require neither a browser download nor a
 macOS host. Final font-system admission must explicitly run `pnpm fonts:oracle`,
-`pnpm fonts:test` and `pnpm fonts:verify`; a passing ordinary suite does not
+`pnpm fonts:test` and `pnpm fonts:verify` and add a record under
+[Admission records](#admission-records). A passing ordinary suite does not
 certify native browser geometry.
 
 The supported reference environment is macOS arm64 with the workspace-pinned
@@ -247,3 +265,69 @@ fixed at one. The gate compares all admitted repertoire and stock fixture string
 numeric features, signed tracking, positioned HTML/SVG anchors and baselines,
 and raster ink. It preserves the exact binary digest/version, headless ANGLE,
 font-hinting, sRGB and device-scale settings and all numeric/raster tolerances.
+
+## Admission records
+
+A record certifies the font gates for the revision it names. Each gate ran
+whole, in the order `pnpm fonts:verify`, `pnpm fonts:test`, `pnpm fonts:oracle`,
+serially and from a clean working tree on the supported reference host above.
+A skipped count above zero is a failure, since every gate runs without
+conditional skips. A `--test-name-pattern` run is for diagnosis only and never
+produces a record.
+
+A record also certifies a later revision when
+`git diff --name-only <recorded>..<later>` lists only Markdown files under a
+`docs/` directory, the repository's or this producer's. That covers the commit
+that writes the record itself. Any other change before integration, including a
+merge that brings in another change's code, means all three gates run again on
+the new revision and a new record is added. A change to a font asset, a metric
+record, the font manifest or the generator always reruns all three gates and
+adds a record. Records are newest first.
+
+### 2026-12-08, revision b7d93143d
+
+| Item | Value |
+| --- | --- |
+| Revision tested | `b7d93143de8df6abcb929e00139e8268b4de3d2d`, clean working tree |
+| Reason | M1 after manifest consolidation |
+| Host | macOS 15.1, arm64 |
+| Node / pnpm | v24.19.0 / 10.30.3 |
+| Remotion | 4.0.516 |
+| Chrome Headless Shell | 149.0.7790.0, SHA-256 `b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8` |
+| Python environment | CPython 3.13.13, fontTools 4.60.2, Brotli 1.2.0 |
+| Font inputs | `scripts/fonts/sources.json` SHA-256 `0beebb731ecf9f353f96226513064a31ec780e3ede0cac2788be82477931c2e6`, every input matched its committed digest on download |
+| Font manifest | `src/textMetrics/data/manifest.json` SHA-256 `5ecc7f521c9094b478f9dd570a5f14b3043bfa2261630b17dc3aa05d64ef1f93` |
+
+| Gate | Command | Outcome | Result summary | Duration |
+| --- | --- | --- | --- | --- |
+| `fonts:verify` | `pnpm fonts:verify` | Pass | Verified 14 pinned font instances. | 5.2 s |
+| `fonts:test` | `pnpm fonts:test` | Pass | 9 tests, 9 pass, 0 fail, 0 skipped | 7.8 s |
+| `fonts:oracle` | `pnpm fonts:oracle` | Pass | 67 tests, 67 pass, 0 fail, 0 skipped | 444 s |
+
+`fonts:verify` read the pinned inputs and the CPython environment from a
+provisioning directory outside the repository through `--source-dir` and
+`--python`, because this checkout has no `scripts/fonts/.inputs`.
+
+### 2026-12-08, revision a0818ccbd
+
+| Item | Value |
+| --- | --- |
+| Revision tested | `a0818ccbd9da5f587a41a308056448fc9604f7ff`, clean working tree |
+| Reason | M1 baseline before any change |
+| Host | macOS 15.1, arm64 |
+| Node / pnpm | v24.19.0 / 10.30.3 |
+| Remotion | 4.0.516 |
+| Chrome Headless Shell | 149.0.7790.0, SHA-256 `b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8` |
+| Python environment | CPython 3.13.13, fontTools 4.60.2, Brotli 1.2.0 |
+| Font inputs | `scripts/fonts/sources.json` SHA-256 `0beebb731ecf9f353f96226513064a31ec780e3ede0cac2788be82477931c2e6`, every input matched its committed digest on download |
+| Font manifest | `src/textMetrics/data/manifest.json` SHA-256 `5ecc7f521c9094b478f9dd570a5f14b3043bfa2261630b17dc3aa05d64ef1f93` |
+
+| Gate | Command | Outcome | Result summary | Duration |
+| --- | --- | --- | --- | --- |
+| `fonts:verify` | `pnpm fonts:verify` | Pass | Verified 14 pinned font instances. | 5.8 s |
+| `fonts:test` | `pnpm fonts:test` | Pass | 9 tests, 9 pass, 0 fail, 0 skipped | 6.7 s |
+| `fonts:oracle` | `pnpm fonts:oracle` | Pass | 67 tests, 67 pass, 0 fail, 0 skipped | 431 s |
+
+`fonts:verify` read the pinned inputs and the CPython environment from a
+provisioning directory outside the repository through `--source-dir` and
+`--python`, because this checkout has no `scripts/fonts/.inputs`.

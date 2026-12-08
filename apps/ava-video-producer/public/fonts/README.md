@@ -1,6 +1,6 @@
 # Bundled video fonts
 
-All video fonts live locally under `public/fonts/` so live previews, the Motion Atlas showcase, and MP4 exports never make font-CDN network requests. Every bundled asset is registered in `src/videoTheme/videoFontRegistry/videoFontRegistry.json` and hashed in `scripts/fonts/manifest.json`.
+All video fonts live locally under `public/fonts/` so live previews, the Motion Atlas showcase, and MP4 exports never make font-CDN network requests. Every bundled asset is registered in `src/videoTheme/videoFontRegistry/videoFontRegistry.json`. Every curated asset is hashed in `src/textMetrics/data/manifest.json`.
 
 ## Legacy classic font
 
