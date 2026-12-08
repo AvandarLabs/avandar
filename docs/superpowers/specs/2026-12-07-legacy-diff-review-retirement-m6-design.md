@@ -166,8 +166,11 @@ Consequences that the docs state plainly:
   directory sync. No temporary file is left behind on success.
 - The serialization is unchanged: 2-space pretty JSON with one trailing
   newline. Unknown keys already in the file are preserved, as today.
-- No config write takes a protocol lock. The file has one writer, the
-  `dif config set` command, and atomic replacement already protects readers.
+- Independent `dif config set` processes can write the same repository file.
+  Each prepares the directory first, then holds a sibling `dif.config.lock`
+  across the read-modify-write using the wrapper's existing lock helper.
+  Atomic replacement protects readers. If the existing file still cannot
+  be read after directory preparation, `set` reports the error and preserves it.
 
 ### Loading
 

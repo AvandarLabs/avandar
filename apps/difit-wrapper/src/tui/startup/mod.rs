@@ -101,7 +101,7 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
         &comparison.key(),
         &StateEnv::from_process(),
     )?;
-    let config = launch_config(&paths, &ConfigEnv::from_process())?;
+    let config = launch_config(&paths, &ConfigEnv::from_process());
     let (agent_kind, llm_cmd) = selected_agent(cli, config);
     let storage = ReviewStorage::prepare(paths);
     Ok(LaunchTarget {
@@ -119,12 +119,13 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
 }
 
 /// The launch's config: the file keyed by the review's repository key, so the
-/// review state and the config always name the same repository. Any read
-/// problem yields the defaults.
-fn launch_config(paths: &ReviewPaths, environment: &ConfigEnv) -> Result<DifConfig> {
-    Ok(DifConfig::load(
-        &ConfigLocation::for_repo_key(environment, &paths.repo_key)?.file,
-    ))
+/// review state and the config always name the same repository. An unavailable
+/// config location or file yields the defaults.
+fn launch_config(paths: &ReviewPaths, environment: &ConfigEnv) -> DifConfig {
+    ConfigLocation::for_repo_key(environment, &paths.repo_key).map_or_else(
+        |_| DifConfig::default(),
+        |location| DifConfig::load(&location.file),
+    )
 }
 
 /// The comment channels: the private GitHub record (in memory when storage
@@ -311,6 +312,28 @@ mod tests {
     fn initial_focus_starts_on_llm_panel() {
         assert_eq!(initial_focus(), Panel::Llm);
     }
+
+    #[test]
+    fn the_launch_uses_defaults_when_the_config_root_is_unavailable() {
+        let temporary_directory = tempfile::tempdir().unwrap();
+        let paths = crate::protocol::addressing::create_review_paths_from_inputs(
+            &crate::protocol::addressing::AddressInputs {
+                xdg_state_home: temporary_directory.path().to_str(),
+                home: temporary_directory.path(),
+                origin_url: None,
+                common_git_dir: temporary_directory.path(),
+                branch: "b",
+                comparison: "develop",
+            },
+        )
+        .unwrap();
+        let environment = ConfigEnv {
+            xdg_config_home: Some("relative/config".into()),
+            home: "relative/home".into(),
+        };
+        assert_eq!(launch_config(&paths, &environment), DifConfig::default());
+    }
+
     #[test]
     fn the_launch_config_is_keyed_by_the_review_repository() {
         let temporary_directory = tempfile::tempdir().unwrap();
@@ -341,7 +364,7 @@ mod tests {
             home: temporary_directory.path().join("home"),
         };
         assert_eq!(
-            launch_config(&paths, &config_environment).unwrap(),
+            launch_config(&paths, &config_environment),
             DifConfig::default()
         );
         let file = temporary_directory
@@ -350,9 +373,7 @@ mod tests {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "{\"claude_cmd\": \"claude --model opus\"}\n").unwrap();
         assert_eq!(
-            launch_config(&paths, &config_environment)
-                .unwrap()
-                .claude_cmd,
+            launch_config(&paths, &config_environment).claude_cmd,
             "claude --model opus"
         );
     }

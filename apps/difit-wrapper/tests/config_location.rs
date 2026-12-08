@@ -12,6 +12,7 @@ use std::process::Command;
 
 use dif::config::{self, ConfigEnv, ConfigLocation, DifConfig};
 use dif::protocol::git_inputs::{StateEnv, git_command, resolve_review_paths_from_git};
+use dif::protocol::lock::{self, LockOptions};
 
 fn run_git(directory: &Path, arguments: &[&str]) {
     let output = git_command(directory)
@@ -333,4 +334,63 @@ fn list_help_mentions_the_config_path() {
         .output()
         .unwrap();
     assert!(String::from_utf8_lossy(&output.stdout).contains("config file path"));
+}
+
+#[test]
+fn a_config_set_can_retry_without_losing_a_concurrent_update() {
+    let temporary_directory = tempfile::tempdir().unwrap();
+    let environment = create_config_environment(temporary_directory.path());
+    let location = ConfigLocation::for_repo_key(&environment, "owner/repo").unwrap();
+    std::fs::create_dir_all(location.directory()).unwrap();
+    let lock_path = lock::lock_path_for(&location.file);
+    let first_writer = lock::acquire(&lock_path, &LockOptions::default()).unwrap();
+
+    assert!(config::set(&location, "codex_cmd", "codex --search").is_err());
+    std::fs::write(&location.file, r#"{"claude_cmd":"claude --model opus"}"#).unwrap();
+    drop(first_writer);
+
+    config::set(&location, "codex_cmd", "codex --search").unwrap();
+    assert_eq!(
+        DifConfig::load(&location.file),
+        DifConfig {
+            claude_cmd: "claude --model opus".into(),
+            codex_cmd: "codex --search".into(),
+        }
+    );
+}
+
+#[test]
+fn set_preserves_values_after_repairing_directory_permissions() {
+    let temporary_directory = tempfile::tempdir().unwrap();
+    let environment = create_config_environment(temporary_directory.path());
+    let location = ConfigLocation::for_repo_key(&environment, "owner/repo").unwrap();
+    config::set(&location, "claude_cmd", "claude --model opus").unwrap();
+    let restricted_permissions = std::fs::Permissions::from_mode(0o600);
+    std::fs::set_permissions(location.directory(), restricted_permissions).unwrap();
+
+    config::set(&location, "codex_cmd", "codex --search").unwrap();
+    assert_eq!(
+        DifConfig::load(&location.file).claude_cmd,
+        "claude --model opus"
+    );
+}
+
+#[test]
+fn set_leaves_an_unreadable_existing_file_intact() {
+    let temporary_directory = tempfile::tempdir().unwrap();
+    let environment = create_config_environment(temporary_directory.path());
+    let location = ConfigLocation::for_repo_key(&environment, "owner/repo").unwrap();
+    config::set(&location, "claude_cmd", "claude --model opus").unwrap();
+    std::fs::set_permissions(&location.file, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read_to_string(&location.file).is_ok() {
+        return; // The effective user can bypass file permissions.
+    }
+
+    let result = config::set(&location, "codex_cmd", "codex --search");
+    std::fs::set_permissions(&location.file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(result.is_err());
+    assert_eq!(
+        DifConfig::load(&location.file).claude_cmd,
+        "claude --model opus"
+    );
 }

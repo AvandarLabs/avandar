@@ -27,7 +27,7 @@ src/
 │   └── viewed_ops.rs  disk hashing and dismissal
 ├── cli.rs             clap surface (optional comparison key, --codex / -cx, config)
 ├── config/
-│   ├── mod.rs         DifConfig, defaults, load, and the owner-only atomic set
+│   ├── mod.rs         DifConfig, defaults, load, and locked atomic updates
 │   ├── location.rs    ConfigEnv, the XDG config root, and a repository's config file
 │   └── cli.rs         `dif config` list (with the file path), get, set, and the /dev/tty prompt
 ├── comparison.rs      ComparisonKey + difit args + CommitPolicy

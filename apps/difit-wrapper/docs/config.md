@@ -13,8 +13,8 @@ Shared review files and session IDs are stored in the XDG review directory
 
 - `XDG_CONFIG_HOME` counts only when it is set, non-empty, and an absolute
   path. A relative or empty value is ignored and `$HOME/.config` is used.
-  The fallback requires an absolute, non-empty `HOME`; otherwise `dif` reports
-  an error instead of creating a relative configuration directory.
+  The fallback requires an absolute, non-empty `HOME`. Without one,
+  `dif config` reports an error and the viewer launches with default commands.
 - `<repo-key>` is the review state's repository key: `<owner>/<repo>` in
   lowercase when `origin` names one, as in
   `difit-wrapper/avandarlabs/avandar/dif.config.json`, and otherwise
@@ -26,10 +26,12 @@ Shared review files and session IDs are stored in the XDG review directory
 - `dif config set` creates `difit-wrapper/` and each key directory with mode
   `0700` and writes the file with mode `0600` through a temporary file and
   an atomic rename. A missing `$XDG_CONFIG_HOME` or `~/.config` is created
-  with its default mode plus owner access.
+  with its default mode plus owner access. An owner-only sibling lock
+  serializes updates from different worktrees.
 - A missing, unreadable, or unparsable file loads as the defaults. `set` on
   an unparsable file replaces it with a document holding only the value
-  being set.
+  being set. If `set` cannot read the file after preparing the directory,
+  it reports an error and leaves the file in place.
 
 Manage it through the CLI:
 

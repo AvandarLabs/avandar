@@ -1,6 +1,7 @@
 //! Per-repository configuration for `dif`: the LLM pane's base commands, kept
 //! outside the repository in `<config-root>/<repo-key>/dif.config.json`.
 
+use std::io;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
@@ -8,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::protocol::fs_secure;
+use crate::protocol::lock::{self, LockOptions};
 
 mod cli;
 pub mod location;
@@ -52,13 +54,18 @@ impl DifConfig {
 
 /// Persist one known config variable in `location`'s file. Creates
 /// owner-only directories under the config root and replaces the file
-/// atomically, keeping any other keys already in it.
+/// atomically under a lock, keeping any other keys already in it.
 pub fn set(location: &ConfigLocation, name: &str, value: &str) -> Result<()> {
     let name = normalize_name(name);
     if !is_known(&name) {
         bail!("unknown config variable `{name}` (known: {CLAUDE_CMD}, {CODEX_CMD})");
     }
-    let mut map = load_map(&location.file);
+    let directory = location.directory();
+    fs_secure::ensure_secure_dir(&location.root, directory)
+        .with_context(|| format!("could not create {}", directory.display()))?;
+    let lock_path = lock::lock_path_for(&location.file);
+    let _config_lock = lock::acquire(&lock_path, &LockOptions::default())?;
+    let mut map = load_map(&location.file)?;
     map.insert(name, Value::from(value.trim()));
     save_map(location, &map)
 }
@@ -92,22 +99,16 @@ fn is_known(name: &str) -> bool {
     matches!(name, CLAUDE_CMD | CODEX_CMD)
 }
 
-fn load_map(path: &Path) -> Map<String, Value> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|contents| serde_json::from_str::<Value>(&contents).ok())
-        .and_then(|value| match value {
-            Value::Object(map) => Some(map),
-            _ => None,
-        })
-        .unwrap_or_default()
+fn load_map(path: &Path) -> Result<Map<String, Value>> {
+    match std::fs::read(path) {
+        Ok(contents) => Ok(serde_json::from_slice(&contents).unwrap_or_default()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(error) => Err(error).with_context(|| format!("could not read {}", path.display())),
+    }
 }
 
 fn save_map(location: &ConfigLocation, map: &Map<String, Value>) -> Result<()> {
-    let directory = location.directory();
-    fs_secure::ensure_secure_dir(&location.root, directory)
-        .with_context(|| format!("could not create {}", directory.display()))?;
-    let body = serde_json::to_string_pretty(&Value::Object(map.clone()))?;
+    let body = serde_json::to_string_pretty(map)?;
     fs_secure::write_atomic(&location.file, format!("{body}\n").as_bytes())
         .with_context(|| format!("could not write {}", location.file.display()))
 }

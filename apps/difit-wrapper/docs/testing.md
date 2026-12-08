@@ -28,8 +28,9 @@ checks that all appends survive.
 - `config` and `tests/config_location.rs`: the XDG config root and its
   environment rules, the repository key shared with review state across
   linked worktrees and inherited Git overrides, owner-only directories and
-  atomic `0600` writes, default loading, the list's path line, and that a
-  legacy `.difit/dif.config.json` is never read or written.
+  atomic `0600` writes, config lock contention and retries, existing values
+  after permission recovery, the launch fallback, the list's path line, and
+  that a legacy `.difit/dif.config.json` is never read or written.
 - `bridge`: projection, adoption, concurrent edits, stable IDs, and session
   seeding. The fake difit applies matching-version replacement and stale
   merges. Lock and external-write tests exercise the shared files, including
