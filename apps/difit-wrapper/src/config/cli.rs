@@ -172,12 +172,27 @@ impl Theme {
 }
 
 fn color_enabled() -> bool {
-    std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none()
+    should_color(
+        std::io::stdout().is_terminal(),
+        std::io::stderr().is_terminal(),
+        std::env::var_os("NO_COLOR").is_some(),
+    )
+}
+
+const fn should_color(stdout_terminal: bool, stderr_terminal: bool, no_color: bool) -> bool {
+    stdout_terminal && stderr_terminal && !no_color
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redirected_stdout_disables_color_even_with_a_terminal_stderr() {
+        assert!(!should_color(false, true, false));
+        assert!(should_color(true, true, false));
+        assert!(!should_color(true, true, true));
+    }
 
     #[test]
     fn the_list_shows_the_config_path_before_the_file_exists() {
@@ -186,7 +201,7 @@ mod tests {
             xdg_config_home: Some(tmp.path().display().to_string()),
             home: tmp.path().join("home"),
         };
-        let location = ConfigLocation::for_repo_key(&env, "owner/repo");
+        let location = ConfigLocation::for_repo_key(&env, "owner/repo").unwrap();
         let out = render_list(&location, Theme::dark(false));
         let path_line = format!("config file: {}", location.file.display());
         let mut lines = out.lines();

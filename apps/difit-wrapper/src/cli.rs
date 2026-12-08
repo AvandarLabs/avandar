@@ -46,7 +46,7 @@ pub struct ConfigArgs {
 /// Actions for `dif config`.
 #[derive(Debug, Subcommand)]
 pub enum ConfigAction {
-    /// Print every config variable, its value, and its description.
+    /// Print the config file path and every variable, value, and description.
     List,
     /// Print one config value.
     Get {

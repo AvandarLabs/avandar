@@ -198,7 +198,7 @@ fn a_legacy_repository_config_is_never_read_or_written() {
 #[test]
 fn set_writes_owner_only_directories_and_one_atomic_file() {
     let tmp = tempfile::tempdir().unwrap();
-    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo");
+    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo").unwrap();
     config::set(&location, "claude_cmd", "  claude --model opus  ").unwrap();
     for dir in [
         location.root.clone(),
@@ -218,7 +218,7 @@ fn set_writes_owner_only_directories_and_one_atomic_file() {
 #[test]
 fn set_keeps_unknown_keys_and_rejects_unknown_names() {
     let tmp = tempfile::tempdir().unwrap();
-    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo");
+    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo").unwrap();
     std::fs::create_dir_all(location.dir()).unwrap();
     std::fs::write(&location.file, "{\"theme\": \"dark\"}\n").unwrap();
     config::set(&location, "codex-cmd", "codex").unwrap();
@@ -240,7 +240,7 @@ fn set_keeps_unknown_keys_and_rejects_unknown_names() {
 fn set_names_the_directory_it_could_not_create() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(tmp.path().join("config"), "not a directory").unwrap();
-    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo");
+    let location = ConfigLocation::for_repo_key(&config_env(tmp.path()), "owner/repo").unwrap();
     let error = config::set(&location, "claude_cmd", "claude").unwrap_err();
     let message = format!("{error:#}");
     assert!(
@@ -248,4 +248,35 @@ fn set_names_the_directory_it_could_not_create() {
         "{message}"
     );
     assert!(!location.file.exists());
+}
+
+#[test]
+fn invalid_home_fallback_never_writes_a_relative_config() {
+    if !support::have("git", "--version") {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    init_repo(&repo);
+    for home in ["", "relative-home"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_dif"))
+            .args(["config", "set", "claude_cmd=custom"])
+            .current_dir(&repo)
+            .env("XDG_CONFIG_HOME", "")
+            .env("HOME", home)
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "invalid HOME {home:?} succeeded");
+        assert!(!repo.join(".config").exists());
+        assert!(!repo.join("relative-home").exists());
+    }
+}
+
+#[test]
+fn list_help_mentions_the_config_path() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dif"))
+        .args(["config", "list", "--help"])
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&output.stdout).contains("config file path"));
 }

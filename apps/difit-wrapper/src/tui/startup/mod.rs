@@ -92,7 +92,6 @@ pub fn launch(cli: &Cli) -> Result<App> {
     Ok(app)
 }
 
-/// Resolve the repository, LLM, comparison, review storage, and ports.
 /// Resolve the repository, comparison, review storage, LLM, and ports.
 fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
     let repo_root = git::repo_root()?;
@@ -102,7 +101,7 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
         &comparison.key(),
         &StateEnv::from_process(),
     )?;
-    let config = launch_config(&paths, &ConfigEnv::from_process());
+    let config = launch_config(&paths, &ConfigEnv::from_process())?;
     let (agent_kind, llm_cmd) = selected_agent(cli, config);
     let storage = ReviewStorage::prepare(paths);
     Ok(LaunchTarget {
@@ -122,8 +121,10 @@ fn resolve_launch_target(cli: &Cli) -> Result<LaunchTarget> {
 /// The launch's config: the file keyed by the review's repository key, so the
 /// review state and the config always name the same repository. Any read
 /// problem yields the defaults.
-fn launch_config(paths: &ReviewPaths, env: &ConfigEnv) -> DifConfig {
-    DifConfig::load(&ConfigLocation::for_repo_key(env, &paths.repo_key).file)
+fn launch_config(paths: &ReviewPaths, env: &ConfigEnv) -> Result<DifConfig> {
+    Ok(DifConfig::load(
+        &ConfigLocation::for_repo_key(env, &paths.repo_key)?.file,
+    ))
 }
 
 /// The comment channels: the private GitHub record (in memory when storage
@@ -329,14 +330,14 @@ mod tests {
             xdg_config_home: Some(tmp.path().join("config").display().to_string()),
             home: tmp.path().join("home"),
         };
-        assert_eq!(launch_config(&paths, &env), DifConfig::default());
+        assert_eq!(launch_config(&paths, &env).unwrap(), DifConfig::default());
         let file = tmp
             .path()
             .join("config/difit-wrapper/owner/repo/dif.config.json");
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "{\"claude_cmd\": \"claude --model opus\"}\n").unwrap();
         assert_eq!(
-            launch_config(&paths, &env).claude_cmd,
+            launch_config(&paths, &env).unwrap().claude_cmd,
             "claude --model opus"
         );
     }

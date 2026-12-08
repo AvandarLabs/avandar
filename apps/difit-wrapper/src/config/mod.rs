@@ -121,7 +121,7 @@ mod tests {
             xdg_config_home: Some(dir.display().to_string()),
             home: dir.join("home"),
         };
-        ConfigLocation::for_repo_key(&env, "owner/repo")
+        ConfigLocation::for_repo_key(&env, "owner/repo").unwrap()
     }
 
     #[test]

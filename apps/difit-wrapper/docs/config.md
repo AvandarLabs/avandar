@@ -13,6 +13,8 @@ Shared review files and session IDs are stored in the XDG review directory
 
 - `XDG_CONFIG_HOME` counts only when it is set, non-empty, and an absolute
   path. A relative or empty value is ignored and `$HOME/.config` is used.
+  The fallback requires an absolute, non-empty `HOME`; otherwise `dif` reports
+  an error instead of creating a relative configuration directory.
 - `<repo-key>` is the review state's repository key: `<owner>/<repo>` in
   lowercase when `origin` names one, as in
   `difit-wrapper/avandarlabs/avandar/dif.config.json`, and otherwise
