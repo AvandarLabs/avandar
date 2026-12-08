@@ -37,6 +37,11 @@ password reset. The update-password page also sends one with the sign-in it
 makes after the password change. That sign-in is best-effort: the password
 change itself never needs a token.
 
+Captcha runs in production only. Staging and preview deployments already
+require Vercel authentication before anyone can open them, so their builds
+have no site key and the staging Supabase project keeps captcha off. The
+disposable-domain hook is not captcha: it runs in staging and in production.
+
 Once captcha is enabled in Supabase, a request with no token gets this
 response. A rejected token gets the same status and error code with a
 different message.
@@ -55,9 +60,9 @@ password sign-in and password reset need a token too. Refreshing an existing
 session does not, so people who are already signed in stay signed in.
 
 The desktop app is not published, so no desktop user is affected. Its forms
-load no captcha and send no token, so a desktop build pointed at an
-environment with captcha enabled cannot sign in there with a password. Desktop
-sign-up protection is a separate follow-up.
+load no captcha and send no token, so a desktop build pointed at production,
+the only environment with captcha enabled, cannot sign in there with a
+password. Desktop sign-up protection is a separate follow-up.
 
 Deploys push migrations and edge functions, never `supabase/config.toml`. Every
 hosted setting in this document is therefore changed by hand in a dashboard.
@@ -180,27 +185,29 @@ is expected, and it is why the block is never committed.
 A person performs these steps. Automated agents do not, because they change a
 hosted project's settings.
 
-Run the whole list for staging first, then for production. Do the steps in
-order. The order is what keeps every user able to sign in: the app must be
+The two protections roll out differently:
+
+| Protection | Staging | Production |
+| --- | --- | --- |
+| Disposable-domain hook | On. Enable it here first, as a rehearsal. | On |
+| Invisible captcha | Off: no Turnstile widget, no site key, no Supabase captcha setting. | On |
+
+Staging and preview deployments already require Vercel authentication before
+anyone can open them, so the public cannot reach their sign-up forms and they
+need no captcha. Without `VITE_TURNSTILE_SITE_KEY` the app loads no Cloudflare
+script and sends no token, so those deployments keep signing in as they do
+today.
+
+Do the steps in order. Steps 1 to 3 enable the hook: run them on staging,
+then run them again on production. Steps 4 to 9 enable captcha on production
+only. Their order is what keeps every user able to sign in: the app must be
 sending tokens before Supabase starts requiring them.
 
 ### Before you start
 
-- **Privacy policy.** Cloudflare's widget documentation
-  (https://developers.cloudflare.com/turnstile/concepts/widget/) says: "As a
-  condition of enabling invisible mode, you must reference Cloudflare's
-  Turnstile Privacy Addendum in your own privacy policy." The addendum is at
-  https://www.cloudflare.com/turnstile-privacy-policy/. The product's privacy
-  policy is not in this repository: the auth pages link to
-  https://www.avandarlabs.com/privacy-policy. Add the reference there before
-  step 5 for production.
-- **Preview deployments.** A Turnstile widget works only on the hostnames
-  listed on it, and Cloudflare does not accept wildcards. If the web app's
-  preview deployments use the staging Supabase project, sign-in on those
-  previews stops working once captcha is enabled on staging in step 7. Decide
-  how previews should behave before you do step 7 on staging.
 - **Values for the commands below.** Set these in your terminal for the
-  environment you are working on. The URL is the web app's
+  project you are working on: staging while you rehearse steps 1 to 3 there,
+  production for everything after that. The URL is the web app's
   `VITE_SUPABASE_API_URL` for that environment. The key is the project's anon
   (publishable) key, from the Supabase dashboard under Project Settings, API
   Keys.
@@ -210,10 +217,14 @@ sending tokens before Supabase starts requiring them.
   SUPABASE_ANON_KEY="<the project's anon key>"
   ```
 
-### Steps, in order
+### Enable the sign-up hook: staging first, then production
 
-1. **Deploy the migrations.** Merge the change: to `develop` for staging, then
-   to `main` for production. The deploy workflow applies these two
+The hook is not captcha, so it belongs on staging too. Doing it there first
+is a safe rehearsal of the same three steps before they touch production.
+
+1. **Deploy the migrations.** Merge the change to `develop`, which deploys
+   staging. Once steps 2 and 3 pass on staging, merge the change to `main`,
+   which deploys production. The deploy workflow applies these two
    migrations, which create the list table, the lookup, the hook function, and
    the domain list:
 
@@ -226,7 +237,7 @@ sending tokens before Supabase starts requiring them.
    inert.
 
 2. **Check the database.** This query only reads. Run it in the Supabase
-   dashboard, the project, SQL Editor:
+   dashboard, the project you are working on, SQL Editor:
 
    ```sql
    select
@@ -265,8 +276,8 @@ sending tokens before Supabase starts requiring them.
    If `auth_can_run_hook` or `auth_can_use_public` is `false`, stop. Do not
    enable the hook.
 
-3. **Enable the sign-up hook.** Supabase dashboard, the project,
-   Authentication, Auth Hooks (some dashboard versions call it Hooks), "Add
+3. **Enable the sign-up hook.** Supabase dashboard, the project you are
+   working on, Authentication, Auth Hooks (some dashboard versions call it Hooks), "Add
    hook", "Before User Created hook". Choose hook type Postgres, schema
    `public`, and function `auth_hook__before_user_created`. Make sure the hook
    is enabled, then save.
@@ -287,62 +298,99 @@ sending tokens before Supabase starts requiring them.
    confirmation email to a public throwaway inbox. Delete that user under
    Authentication, Users, then recheck the hook settings.
 
-4. **Create the Turnstile widget.** Cloudflare dashboard, Turnstile, "Add
+Staging is done after step 3. Repeat steps 1 to 3 on production before you go
+on.
+
+### Enable captcha: production only
+
+Do every step below on production only. Staging gets no Turnstile widget, no
+site key, and no Supabase captcha setting. Keep `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` set to the production values.
+
+4. **Reference Cloudflare's privacy addendum in the privacy policy.** This
+   step is required, and it must be finished before step 5. Cloudflare's
+   widget documentation
+   (https://developers.cloudflare.com/turnstile/concepts/widget/) says: "As a
+   condition of enabling invisible mode, you must reference Cloudflare's
+   Turnstile Privacy Addendum in your own privacy policy." The addendum is at
+   https://www.cloudflare.com/turnstile-privacy-policy/. The product's privacy
+   policy is not in this repository: the auth pages link to
+   https://www.avandarlabs.com/privacy-policy. Add a reference to the
+   addendum there and publish it. Do not create the widget or add the site key
+   until the live privacy policy page shows the reference.
+
+5. **Create the Turnstile widget.** Cloudflare dashboard, Turnstile, "Add
    widget":
 
-   - **Widget name:** the environment, for example `Production`.
-   - **Hostname management:** the web app's hostname for that environment
-     only. For production that is `app.avandarlabs.com`. A listed hostname
-     also covers its subdomains.
+   - **Widget name:** `Production`.
+   - **Hostname management:** the production hostname only,
+     `app.avandarlabs.com`. Do not add staging, preview, or local hostnames.
+     A listed hostname also covers its subdomains.
    - **Widget mode:** **Invisible**. It must be Invisible. The app hides the
      widget's container and offers no way to click it. A Managed widget can
      ask for a click, and would then hang with nothing to click, so the
      visitor would see the captcha message after 10 seconds. A Non-Interactive
      widget never asks for a click, but it is a visible widget, and the app
      would hide it. Cloudflare also makes Invisible mode the one that needs
-     the privacy policy reference described above.
+     the privacy policy reference from step 4.
    - **Region:** Rest of World. It cannot be changed later.
    - **Pre-clearance:** leave it off.
 
    Select "Create", then copy the Site Key and the Secret Key. The Site Key is
-   public and goes into the web app in step 5. The Secret Key is a secret and
-   goes only into Supabase in step 7.
+   public and goes into the production web app in step 6. The Secret Key is a
+   secret and goes only into the production Supabase project in step 8.
 
-5. **Give the web app the site key.** In the web app's Vercel project:
-   Settings, Environment Variables, "Add New". Set the key to
-   `VITE_TURNSTILE_SITE_KEY` and the value to the Site Key from step 4. Tick
-   only the environment you are working on: Production for production, or the
-   environment that builds the staging site for staging. Save. Then open
-   Deployments, choose the latest deployment of that environment, open its
-   "..." menu, and choose "Redeploy". The redeploy is needed because Vite
-   writes `VITE_` variables into the build.
+6. **Give the production web app the site key.** A person does this by hand
+   in the Vercel dashboard. No automated agent opens or changes Vercel.
 
-   From this deploy on, the forms depend on Cloudflare's script even though
-   Supabase is not checking tokens yet. A browser that cannot run the script
-   sees the captcha message. Do step 6 right away.
+   1. Open the web app's Vercel project, then Settings, Environment
+      Variables, "Add New".
+   2. Set the key to `VITE_TURNSTILE_SITE_KEY` and the value to the Site Key
+      from step 5.
+   3. Under the environments, select **Production** only. **Preview** and
+      **Development** must not be selected, and neither must any other
+      environment listed there. Save.
+   4. In the Environment Variables list, confirm that
+      `VITE_TURNSTILE_SITE_KEY` appears once and applies to Production only.
+      If any entry for it applies to Preview, Development, or another
+      environment, delete that entry.
+   5. Open Deployments, choose the latest Production deployment, open its
+      "..." menu, and choose "Redeploy". The redeploy is needed because Vite
+      writes `VITE_` variables into the build.
 
-6. **Confirm the app sends a token.** Open the deployed sign-in page with the
-   browser's developer tools on the Network tab, and sign in. The request to
-   `/auth/v1/token?grant_type=password` must carry a
+   Preview and Development builds without the key load no Cloudflare script
+   and send no token, so staging, preview deployments, and local development
+   keep working exactly as before.
+
+   From this deploy on, the production forms depend on Cloudflare's script
+   even though Supabase is not checking tokens yet. A browser that cannot run
+   the script sees the captcha message. Do step 7 right away.
+
+7. **Confirm the app sends a token.** Open the production sign-in page with
+   the browser's developer tools on the Network tab, and sign in. The request
+   to `/auth/v1/token?grant_type=password` must carry a
    `gotrue_meta_security.captcha_token` value in its request body, and the
    console must show no warning starting "Cloudflare Turnstile".
 
    If sign-in shows the captcha message instead, the widget is misconfigured.
-   Check the widget mode and the hostname in step 4. If it cannot be fixed
+   Check the widget mode and the hostname in step 5. If it cannot be fixed
    quickly, remove the variable and redeploy, as described under "Rollback".
    Do not continue until a token is sent.
 
-7. **Enable captcha in Supabase.** Supabase dashboard, the project,
-   Authentication, Attack Protection (some dashboard versions, and Supabase's
-   captcha guide, show it as Project Settings, Authentication, Bot and Abuse
-   Protection). Turn on "Enable Captcha protection", choose Turnstile by
-   Cloudflare as the provider, paste the Secret Key from step 4, and save.
+8. **Enable captcha in the production Supabase project.** Supabase
+   dashboard, the production project, Authentication, Attack Protection (some
+   dashboard versions, and Supabase's captcha guide, show it as Project
+   Settings, Authentication, Bot and Abuse Protection). Turn on "Enable
+   Captcha protection", choose Turnstile by Cloudflare as the provider, paste
+   the Secret Key from step 5, and save. Leave this setting off on the
+   staging project.
 
-   This step must come last. Enabling it before step 6 succeeds locks every
-   user out of sign-in.
+   This step must come after step 7. Enabling it before step 7 succeeds locks
+   every user out of sign-in.
 
-8. **Verify.** Sign in through the deployed app: it must succeed. Then send a
-   sign-up with no token, using Resend's test address:
+9. **Verify.** Sign in through the production app: it must succeed. Then send
+   a sign-up with no token to the production project, using Resend's test
+   address:
 
    ```bash
    curl -sS -i -X POST "$SUPABASE_URL/auth/v1/signup" \
@@ -353,24 +401,28 @@ sending tokens before Supabase starts requiring them.
    Expected: status 400 and the body
    `{"code":400,"error_code":"captcha_failed","msg":"captcha protection: request disallowed (no captcha_token found)"}`.
    No user is created. If it returns a user instead, captcha is not enforcing:
-   delete that user under Authentication, Users, and recheck step 7.
+   delete that user under Authentication, Users, and recheck step 8.
 
 ### Rollback
 
-Pick the rollback that matches the symptom.
+Pick the rollback that matches the symptom. Captcha rollback runs in the
+reverse order of steps 6 and 8: turn Supabase enforcement off first, and only
+then remove the site key.
 
 - **Supabase rejects tokens the app sends** (for example, a wrong Secret Key).
-  Turn off "Enable Captcha protection" in the same place as step 7, and save.
-  No deploy is needed. The app keeps sending tokens, and Supabase ignores
-  them.
+  In the production project, turn off "Enable Captcha protection" in the same
+  place as step 8, and save. No deploy is needed. The app keeps sending
+  tokens, and Supabase ignores them.
 - **The browser cannot produce a token** (the captcha message appears even
   with "Enable Captcha protection" off). First make sure Supabase captcha is
-  off, as above. Then delete `VITE_TURNSTILE_SITE_KEY` from that environment
-  in the Vercel project's Settings, Environment Variables, and redeploy as in
-  step 5. Never remove the key while Supabase captcha is on: every sign-in
+  off on the production project, as above. Then delete
+  `VITE_TURNSTILE_SITE_KEY` from the Production environment in the Vercel
+  project's Settings, Environment Variables, and redeploy production as in
+  step 6. Never remove the key while Supabase captcha is on: every sign-in
   would fail.
-- **The domain block misbehaves.** Disable the Before User Created hook under
-  Authentication, Auth Hooks, and save. No deploy is needed. Leave the
-  migrations and the function in place.
+- **The domain block misbehaves.** On the affected project, staging or
+  production, disable the Before User Created hook under Authentication, Auth
+  Hooks, and save. No deploy is needed. Leave the migrations and the function
+  in place.
 - **One real domain is blocked by mistake.** Leave the hook on, and follow the
   exemption steps under "Refreshing the domain list".

@@ -556,7 +556,7 @@ This strand keeps the existing end-to-end suite independent of Cloudflare while 
 
 ## 10. Turning the protections on in a hosted project is manual, and turning captcha on last keeps every user able to sign in
 
-This strand is what a person still has to do after the change merges. Nothing in the change touches a hosted project<sup>G18</sup>: deploys apply the two migrations, which create an inert function and a filled table, and every switch is in the Supabase or Cloudflare dashboard or the web app's hosting environment. `docs/signup-protection.md` is the runbook, with exact commands, expected outputs, and a rollback for each symptom; it says to run the whole list on staging before production.
+This strand is what a person still has to do after the change merges. Nothing in the change touches a hosted project<sup>G18</sup>: deploys apply the two migrations, which create an inert function and a filled table, and every switch is in the Supabase or Cloudflare dashboard or the web app's hosting environment. `docs/signup-protection.md` is the runbook, with exact commands, expected outputs, and a rollback for each symptom. It enables the hook<sup>G3</sup> on staging first, as a rehearsal, and then on production. It enables captcha<sup>G7</sup> on production only: staging and preview deployments already require Vercel authentication before anyone can open them, so they get no widget<sup>G42</sup>, no site key<sup>G33</sup>, and no Supabase captcha setting.
 
 ```mermaid
 stateDiagram-v2
@@ -582,7 +582,7 @@ stateDiagram-v2
 
 The domain block<sup>G14</sup> and the captcha<sup>G7</sup> are independent here too: the first two transitions protect sign-ups from disposable domains on their own. The step that turns captcha on must come last, because Supabase cannot limit captcha to sign-up: once it is on, password sign-in and password reset need a token<sup>G39</sup> as well, while refreshing an existing session does not.
 
-Two things must be settled before the captcha<sup>G7</sup> steps, and the runbook lists both. Cloudflare requires a site using Invisible mode<sup>G19</sup> to reference its Turnstile<sup>G41</sup> privacy addendum [8] in the site's privacy policy, which does not live in this repository [5]. And a Turnstile widget<sup>G42</sup> works only on the hostnames listed in its settings in the Cloudflare dashboard, without wildcards, so preview deployments that use the staging Supabase project lose sign-in once captcha is on in staging.
+One thing must be settled before the captcha<sup>G7</sup> steps, and the runbook makes it a required step of its own. Cloudflare requires a site using Invisible mode<sup>G19</sup> to reference its Turnstile<sup>G41</sup> privacy addendum [8] in the site's privacy policy, which does not live in this repository [5], so the runbook has that reference added before the production widget<sup>G42</sup> is created and its site key<sup>G33</sup> goes in. A Turnstile widget works only on the hostnames listed in its settings in the Cloudflare dashboard, without wildcards, so the runbook lists only the production hostname on it.
 
 The dashboard settings these steps change are not captured here, because they sit behind hosted-project credentials this document was written without. The runbook gives each click path: **Authentication** > **Auth Hooks** in the Supabase dashboard for the hook<sup>G3</sup>, **Authentication** > **Attack Protection** for captcha<sup>G7</sup>, and **Turnstile<sup>G41</sup>** > **Add widget<sup>G42</sup>** in the Cloudflare dashboard for the widget.
 
@@ -623,9 +623,10 @@ The dashboard settings these steps change are not captured here, because they si
 
 1. The pull-request and deploy workflows pin Supabase CLI 2.98.2, while the repository uses 2.114.0, and those workflows run `supabase start` against the committed `config.toml`. The design spec asked for a check that 2.98.2 parses `[auth.hook.before_user_created]`, and nothing on the branch records that check. The pull request's first CI run answers it; should the pin be raised regardless?
 2. Should anything watch for the `auth_hook__before_user_created failed open` warning? A fail-open is invisible to the visitor and appears only in the database log.
-3. How should preview deployments behave once captcha<sup>G7</sup> is on in staging: add their hostnames to the staging widget<sup>G42</sup>, point them at a project without captcha, or accept that sign-in fails there?
-4. Who adds the Turnstile<sup>G41</sup> privacy addendum reference [8] to the product's privacy policy, which lives outside this repository, before captcha<sup>G7</sup> is turned on in production?
-5. Step 4 of `docs/signup-protection.md` warns that a Managed or Non-Interactive widget<sup>G42</sup> would stall with nothing to click, but Cloudflare says a Non-Interactive widget never asks the visitor to interact [5]. Should the runbook name Managed only, or is there another reason to rule out Non-Interactive that it should state?
+3. Who adds the Turnstile<sup>G41</sup> privacy addendum reference [8] to the product's privacy policy, which lives outside this repository, before captcha<sup>G7</sup> is turned on in production?
+4. Step 5 of `docs/signup-protection.md` warns that a Managed or Non-Interactive widget<sup>G42</sup> would stall with nothing to click, but Cloudflare says a Non-Interactive widget never asks the visitor to interact [5]. Should the runbook name Managed only, or is there another reason to rule out Non-Interactive that it should state?
+
+How preview deployments behave under captcha<sup>G7</sup> is settled, not open: captcha runs in production only, because staging and preview deployments already require Vercel authentication.
 
 ## 15. Sources
 
