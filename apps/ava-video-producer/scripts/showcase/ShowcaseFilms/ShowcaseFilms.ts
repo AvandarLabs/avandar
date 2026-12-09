@@ -100,6 +100,11 @@ async function _sourceModuleUrl(relative: string) {
   url.searchParams.set("source", hash);
   return url.href;
 }
+type FilmLoaderParameters = {
+  id: string;
+  options: FilmOptions;
+  themesDirectory?: string;
+};
 /**
  * A helper preview at the Atlas canvas size. It accepts only a theme, and
  * renders in `classic` without one.
@@ -108,11 +113,7 @@ async function _loadHelperFilm({
   id,
   options,
   themesDirectory,
-}: Readonly<{
-  id: string;
-  options: FilmOptions;
-  themesDirectory?: string;
-}>): Promise<Film | undefined> {
+}: Readonly<FilmLoaderParameters>): Promise<Film | undefined> {
   const helper = HelperFilmIds.getHelperFromFilmId(id);
   if (!helper) {
     return undefined;
@@ -154,11 +155,7 @@ async function _loadBaseFilm({
   id,
   options,
   themesDirectory,
-}: Readonly<{
-  id: string;
-  options: FilmOptions;
-  themesDirectory?: string;
-}>) {
+}: Readonly<FilmLoaderParameters>) {
   const defaultThemeId = STARTER_FILM_IDS.includes(id)
     ? STARTER_VIDEO_THEME_ID
     : "classic";
