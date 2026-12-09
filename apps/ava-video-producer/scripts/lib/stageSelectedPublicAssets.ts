@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promiseMapSequential, prop } from "@avandar/utils";
+import { VideoFontSet } from "../../src/videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { getSha256FromFile } from "./getSha256FromFile";
 import { getPublicAssetPathFromAsset } from "./planHelpers/planHelpers";
 import type { FontAssetDependency } from "../../src/videoTheme/typographyDependencies.types";
@@ -9,25 +10,8 @@ type StageSelectedPublicAssetsOptions = {
   targetDirectory: string;
   fontRoot: string;
   mediaRoot: string;
-  fontAssets: readonly FontAssetDependency[];
   mediaAssets: readonly string[];
 };
-
-function _deduplicateFontAssets(
-  fontAssets: readonly FontAssetDependency[],
-): FontAssetDependency[] {
-  const byPath = new Map<string, FontAssetDependency>();
-  fontAssets.forEach((asset) => {
-    byPath.set(asset.publicPath, asset);
-  });
-  return [...byPath.values()].sort((left, right) => {
-    return left.publicPath < right.publicPath
-      ? -1
-      : left.publicPath > right.publicPath
-        ? 1
-        : 0;
-  });
-}
 
 function _assertNoMediaCollisions(
   options: Readonly<{
@@ -95,8 +79,9 @@ async function _stageOneMediaAsset(
 }
 
 /**
- * Stages an isolated public directory containing only the exact verified font
- * assets copied from `fontRoot` and referenced media copied from `mediaRoot`.
+ * Stages an isolated public directory holding every file of the shipped font
+ * set, each verified against its digest, copied from `fontRoot`, and
+ * referenced media copied from `mediaRoot`.
  *
  * Rejects storyboard-media collisions against the reserved `fonts/` namespace,
  * missing required font instances, and on-disk font byte digest mismatches.
@@ -106,16 +91,17 @@ async function _stageOneMediaAsset(
 export async function stageSelectedPublicAssets(
   options: Readonly<StageSelectedPublicAssetsOptions>,
 ): Promise<void> {
-  const uniqueFonts = _deduplicateFontAssets(options.fontAssets);
   const uniqueMedia = [...new Set(options.mediaAssets)].sort();
-  const reservedFontPaths = new Set(uniqueFonts.map(prop("publicPath")));
+  const reservedFontPaths = new Set(
+    VideoFontSet.assets.map(prop("publicPath")),
+  );
   _assertNoMediaCollisions({
     mediaAssets: uniqueMedia,
     reservedFontPaths,
   });
   await fs.rm(options.targetDirectory, { recursive: true, force: true });
   await fs.mkdir(options.targetDirectory, { recursive: true });
-  await promiseMapSequential(uniqueFonts, (fontAsset) => {
+  await promiseMapSequential(VideoFontSet.assets, (fontAsset) => {
     return _stageOneFontAsset({
       targetDirectory: options.targetDirectory,
       fontRoot: options.fontRoot,

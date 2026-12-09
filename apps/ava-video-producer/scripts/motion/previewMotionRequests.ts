@@ -6,7 +6,6 @@ import {
   renderStill,
   selectComposition,
 } from "@remotion/renderer";
-import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
@@ -30,21 +29,13 @@ type PreviewSession = {
 async function _bundleStockRenderer(
   options: Readonly<{
     temporary: string;
-    requests: readonly MotionRequest[];
   }>,
 ): Promise<string> {
   const publicDir = path.join(options.temporary, "public");
-  const fontAssets = options.requests.flatMap((motionRequest) => {
-    return getFontDependenciesFromStockRequest({
-      request: motionRequest.request,
-      theme: motionRequest.theme,
-    }).assets;
-  });
   await stageSelectedPublicAssets({
     targetDirectory: publicDir,
     fontRoot: ROOT,
     mediaRoot: ROOT,
-    fontAssets,
     mediaAssets: [],
   });
   return bundle({
@@ -207,7 +198,7 @@ export async function previewMotionRequests(
   // directory.
   // react-doctor-disable-next-line server-sequential-independent-await
   const temporary = await makeFreshMotionDirectory("bundle");
-  const serveUrl = await _bundleStockRenderer({ temporary, requests });
+  const serveUrl = await _bundleStockRenderer({ temporary });
   // Open the owned browser only after bundling succeeds so a failed bundle
   // cannot leak it.
   // react-doctor-disable-next-line server-sequential-independent-await

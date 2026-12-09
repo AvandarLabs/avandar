@@ -81,7 +81,7 @@ export async function preview({
   // output directory.
   // react-doctor-disable-next-line server-sequential-independent-await
   const directory = await freshStage({ plan, name: "preview", workspace });
-  const publicDir = await stageAssets({ plan, directory, workspace, theme });
+  const publicDir = await stageAssets({ plan, directory, workspace });
   const serveUrl = await bundlePreviewSite({ plan, directory, publicDir });
   const samples = await renderPreviewStills({
     plan,

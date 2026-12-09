@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { VideoFontSet } from "../../../src/videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { PipelineTestFixtures } from "../../../tests/PipelineTestFixtures";
 import { fingerprintPlan } from "../../lib/planHelpers/fingerprintPlan";
 import { requireMatchingPreview } from "../../lib/planHelpers/requireMatchingPreview";
@@ -89,7 +90,13 @@ async function _makePlanWorkspace(
   return { plan, planPath };
 }
 
-test("stageAssets copies selected curated fonts into nested family subdirectories", async () => {
+async function _flipFirstByte(file: string): Promise<void> {
+  const bytes = await fs.readFile(file);
+  bytes[0] = bytes[0] ^ 0xff;
+  await fs.writeFile(file, bytes);
+}
+
+test("stageAssets stages every font file of the font set for a Classic plan", async () => {
   await _withTempDirectory(async (directory) => {
     const workspace = path.join(directory, "workspace");
     const stageDirectory = path.join(directory, "stage");
@@ -99,38 +106,35 @@ test("stageAssets copies selected curated fonts into nested family subdirectorie
       plan,
       directory: stageDirectory,
       workspace,
-      theme: _makeCuratedThemeSnapshot(),
       fontRoot: APP_ROOT,
     });
-    const stagedFonts = await fs.readdir(path.join(publicDir, "fonts"), {
-      recursive: true,
-    });
-    assert.ok(stagedFonts.includes(path.join("figtreeStudio", "500.woff2")));
-    assert.ok(stagedFonts.includes(path.join("symbols", "400.woff2")));
+    const staged = (await fs.readdir(publicDir, { recursive: true }))
+      .filter((entry) => {
+        return entry.endsWith(".woff2");
+      })
+      .sort();
+    const expected = VideoFontSet.assets
+      .map((asset) => {
+        return path.normalize(asset.publicPath);
+      })
+      .sort();
+    assert.deepEqual(staged, expected);
+    assert.equal(staged.length, 15);
   });
 });
 
-test("stageAssets omits unselected font families from the staged public directory", async () => {
+test("stageAssets refuses a font file whose bytes differ from the font set digest", async () => {
   await _withTempDirectory(async (directory) => {
     const workspace = path.join(directory, "workspace");
+    const fontRoot = path.join(directory, "font-root");
     const stageDirectory = path.join(directory, "stage");
     await fs.mkdir(stageDirectory, { recursive: true });
+    await PipelineTestFixtures.copyFontSet(fontRoot);
+    await _flipFirstByte(path.join(fontRoot, "public/fonts/inter/500.woff2"));
     const { plan } = await _makePlanWorkspace({ root: workspace });
-    const publicDir = await stageAssets({
-      plan,
-      directory: stageDirectory,
-      workspace,
-      theme: _makeCuratedThemeSnapshot(),
-      fontRoot: APP_ROOT,
-    });
-    const stagedFonts = await fs.readdir(path.join(publicDir, "fonts"), {
-      recursive: true,
-    });
-    assert.equal(
-      stagedFonts.some((entry) => {
-        return entry.startsWith("inter");
-      }),
-      false,
+    await assert.rejects(
+      stageAssets({ plan, directory: stageDirectory, workspace, fontRoot }),
+      /SHA-256 digest mismatch for required font asset inter\/500/,
     );
   });
 });
@@ -165,7 +169,6 @@ test("stageAssets rejects storyboard media colliding with reserved font paths", 
         plan: collidingPlan,
         directory: stageDirectory,
         workspace,
-        theme: _makeCuratedThemeSnapshot(),
         fontRoot: APP_ROOT,
       }),
       /collides with reserved font/i,
@@ -186,7 +189,6 @@ test("stageAssets fails with a named error when a required font file is missing"
         plan,
         directory: stageDirectory,
         workspace,
-        theme: _makeCuratedThemeSnapshot(),
         fontRoot: emptyFontRoot,
       }),
       /Missing required font asset (controlSymbols|figtreeStudio|figtree)/i,
