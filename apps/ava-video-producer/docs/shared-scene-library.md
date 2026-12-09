@@ -245,6 +245,12 @@ algorithms.
 | [SVG attribute reader](../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup.ts)                   | Test-only `getSvgAttributeMatchesFromMarkup({markup,attribute})` -> ordered `{tags,values}`. Exact quoted opening-tag attributes and one entity decode; not a browser/XML validator                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [text-bounds oracle](../tests/helpers/SvgPaintAssertions/SvgPaintAssertions.ts)                                                 | Text-only bounded SVG subset and paint-envelope approximation. Text-relevance traversal excludes geometry-only unsupported transforms/clips/masks while retaining strict relevant-subtree guards and markup balance. Uses production font metrics, so it is not independent font, clipping, browser or complete occlusion evidence                                                                                                                                                                                                                                                                           |
 
+The [usage reference](stock-motion-library.md) documents transport
+and configured examples. [Implementation evidence](motion-atlas/implementation-validation.md)
+keeps source/test, sampled-pixel, playback and export evidence separate.
+
+**2026-10-18 evidence update:** All 170 contracts/renderers are implemented. Completed historical 167-file MP4 and 166-poster evidence retains actual 498c/source 2ad identities. R67's isolated spatial-sampling correction is reported at e5aeb3e7c/source 38c12b84; changed-scene verification and R68 continuity are complete as recorded below; whole-branch review remains pending. See [implementation evidence](motion-atlas/implementation-validation.md).
+
 ### Stock text fit
 
 Stock presets check text where they paint it. [Stock text fit](font-system/paint-measured-conversion.md)
@@ -279,12 +285,6 @@ is the authoring guide. This section lists the shared pieces it relies on.
   outline has no measured interior. Classic does not apply this check.
 - **Not checked.** Neighbouring text and shapes. A label that fits its own box can still
   overlap another one, so read the drawing.
-
-The [usage reference](stock-motion-library.md) documents transport
-and configured examples. [Implementation evidence](motion-atlas/implementation-validation.md)
-keeps source/test, sampled-pixel, playback and export evidence separate.
-
-**2026-10-18 evidence update:** All 170 contracts/renderers are implemented. Completed historical 167-file MP4 and 166-poster evidence retains actual 498c/source 2ad identities. R67's isolated spatial-sampling correction is reported at e5aeb3e7c/source 38c12b84; changed-scene verification and R68 continuity are complete as recorded below; whole-branch review remains pending. See [implementation evidence](motion-atlas/implementation-validation.md).
 
 ## Historical delivered media and pending current-source verification: 2026-10-18
 
