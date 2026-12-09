@@ -302,14 +302,15 @@ test("single-motion Essentials hide stage-only fonts and flag unused graphic fon
   assert.match(unusedCourierNote, /Not used by this motion/i);
 });
 
-test("FilmThemeMessages.parseVideoThemeSnapshot preserves optional expectedTypographySignature", () => {
-  const parsed = FilmThemeMessages.parseVideoThemeSnapshot({
-    themeId: "classic",
-    documents: [],
-    patches: [],
-    expectedTypographySignature: "sig-123",
+test("FilmThemeMessages.parseVideoThemeSnapshot rejects the removed expectedTypographySignature field", () => {
+  assert.throws(() => {
+    FilmThemeMessages.parseVideoThemeSnapshot({
+      themeId: "classic",
+      documents: [],
+      patches: [],
+      expectedTypographySignature: "sig-123",
+    });
   });
-  assert.equal(parsed.expectedTypographySignature, "sig-123");
 });
 
 test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknowledgements and rejects mismatched ids", () => {

@@ -53,43 +53,6 @@ function _makeAcknowledgedReplies(
   return mergeCompositionAcknowledgement({ current: initial, acknowledgement });
 }
 
-test("snapshot with expectedTypographySignature enables export without deadlocking", () => {
-  const baseResolved = VideoThemeSnapshots.toResolvedTheme({
-    snapshot: { themeId: "classic", documents: [], patches: [] },
-    overrideIds: ["shared-object-handoff"],
-  });
-  const verified = VideoThemeSnapshots.toResolvedTheme({
-    snapshot: {
-      themeId: "classic",
-      documents: [],
-      patches: [],
-      expectedTypographySignature: baseResolved.typographySignature,
-    },
-    overrideIds: ["shared-object-handoff"],
-  });
-  const replies = _makeAcknowledgedReplies({
-    id: "shared-object-handoff",
-    requestKey: "shared-object-handoff:r1:hash:0",
-    themeHash: verified.hash,
-    filmFontSignature: "film-level-signature-distinct-from-theme",
-  });
-  const state = makeCompositionThemeStateFromReplies({
-    isScene: false,
-    hasDraftIssues: false,
-    expectedHash: verified.hash,
-    requestKey: "shared-object-handoff:r1:hash:0",
-    isTimedOut: false,
-    replies,
-    retry: noop,
-  });
-  assert.deepEqual(state.exportState, { kind: "ready" });
-  assert.equal(state.isPreviewStale, false);
-  assert.equal(
-    state.acknowledgedIdentity?.filmFontSignature,
-    "film-level-signature-distinct-from-theme",
-  );
-});
-
 test("advanceCompositionRequestRevision preserves unchanged triggers and increments when captions toggle", () => {
   const unchanged = advanceCompositionRequestRevision({
     current: { triggerKey: TRIGGER_CAPTIONS_OFF, revision: 1 },

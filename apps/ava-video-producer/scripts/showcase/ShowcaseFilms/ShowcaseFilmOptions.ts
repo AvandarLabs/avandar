@@ -19,7 +19,6 @@ const optionsSchema = z.strictObject({
     .strictObject({
       id: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
       patch: videoThemePatchSchema.optional(),
-      expectedTypographySignature: z.string().min(1).max(128).optional(),
     })
     .optional(),
 }) satisfies z.ZodType;

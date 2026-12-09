@@ -32,7 +32,6 @@ export const snapshotSchema = z.strictObject({
   themeId: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
   documents: z.array(videoThemeDocumentSchema).max(8),
   patches: z.array(videoThemePatchSchema).max(4),
-  expectedTypographySignature: z.string().max(MAX_SIGNATURE_LENGTH).optional(),
 });
 
 const issueSchema = z.strictObject({

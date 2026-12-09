@@ -63,7 +63,6 @@ export type Film = {
 type FilmThemeOption = {
   id: string;
   patch?: VideoThemePatch;
-  expectedTypographySignature?: string;
 };
 
 /** Viewer choices retained for an export of the displayed composition. */

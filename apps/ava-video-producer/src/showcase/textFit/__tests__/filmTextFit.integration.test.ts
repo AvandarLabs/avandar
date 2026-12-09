@@ -264,30 +264,19 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
   assert.equal(issue.reason, "word-overflow");
 });
 
-test("ShowcaseFilms.load accepts matching theme.expectedTypographySignature at the effective root scope", async () => {
+test("ShowcaseFilms.load rejects a theme option that still sends expectedTypographySignature", async () => {
   const baseline = await ShowcaseFilms.load({ id: "stock-decision-fork" });
-  const expected = VideoThemeSnapshots.toResolvedTheme({
+  const matching = VideoThemeSnapshots.toResolvedTheme({
     snapshot: baseline.theme,
     overrideIds: ["stock-decision-fork"],
   }).typographySignature;
-  const matched = await ShowcaseFilms.load({
-    id: "stock-decision-fork",
-    rawOptions: {
-      theme: { id: "classic", expectedTypographySignature: expected },
-    },
-  });
-  assert.equal(matched.theme?.expectedTypographySignature, expected);
-});
-
-test("ShowcaseFilms.load rejects a stale theme.expectedTypographySignature at the effective root scope", async () => {
   await assert.rejects(
     ShowcaseFilms.load({
       id: "stock-decision-fork",
       rawOptions: {
-        theme: { id: "classic", expectedTypographySignature: "stale-sig" },
+        theme: { id: "classic", expectedTypographySignature: matching },
       },
     }),
-    /Stale typography signature/,
   );
 });
 
