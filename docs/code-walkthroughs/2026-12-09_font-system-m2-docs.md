@@ -134,7 +134,7 @@ which lists `compute-capacity-consolidation` and `pooled-donor-allocation` as
 known exceptions and fails when any other stock default does not fit one of
 the two Studio themes, or when either exception starts fitting one.
 
-![The Motion Atlas toolbar under the figtree-studio theme, with the summary line marked A and the View all errors button marked B](walkthrough-assets/atlas-catalog-report-toolbar.png)
+Screenshot (not committed): the Motion Atlas toolbar under the figtree-studio theme, with the summary line marked A and the View all errors button marked B.
 
 > *The Motion Atlas<sup>G12</sup> opened with `?theme=figtree-studio` after its background
 > catalog report<sup>G1</sup> has finished: the summary line counts the built-in animation
