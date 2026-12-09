@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { LICENSE_FIXTURE, LicenseFixtures } from "../../tests/LicenseFixtures";
-import { SpawnTimeLimits } from "../../tests/SpawnTimeLimits";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 import { copyRootEnvFile } from "../lib/copyRootEnvFile";
 
 const ROOT_ENV_FILENAME = ".env.video-producer.local";
@@ -166,7 +166,7 @@ test("the license guard licenses a command from the root env file alone", async 
         cwd: appRoot,
         env: environment,
         encoding: "utf8",
-        timeout: SpawnTimeLimits.spawnedScriptMs,
+        timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
       },
     );
     assert.equal(result.status, 0, result.stderr);

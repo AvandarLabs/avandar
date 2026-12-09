@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
-import { SpawnTimeLimits } from "../../tests/SpawnTimeLimits";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const CONFIG_READ_GUARD = `
@@ -78,7 +78,7 @@ test("package and native help read no business defaults or Remotion credentials"
             PRODUCER_HELP_CONFIG_MARKER: marker,
           },
           encoding: "utf8",
-          timeout: SpawnTimeLimits.spawnedScriptMs,
+          timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
         });
         const accessed = existsSync(marker)
           ? await readFile(marker, "utf8")

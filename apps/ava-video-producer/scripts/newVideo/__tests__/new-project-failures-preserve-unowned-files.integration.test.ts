@@ -11,7 +11,7 @@ import {
   LICENSE_FIXTURE,
   LicenseFixtures,
 } from "../../../tests/LicenseFixtures";
-import { SpawnTimeLimits } from "../../../tests/SpawnTimeLimits";
+import { SPAWN_TIME_LIMITS } from "../../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const PRIVATE_ROOT = path.resolve(APP_ROOT, "../../.videos");
@@ -84,7 +84,7 @@ function _runProject(
         PRODUCER_TEST_FAULT: fault,
       },
       encoding: "utf8",
-      timeout: SpawnTimeLimits.spawnedScriptMs,
+      timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
     },
   );
 }

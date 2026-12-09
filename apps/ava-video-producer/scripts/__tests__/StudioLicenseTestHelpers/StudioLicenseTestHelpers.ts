@@ -6,7 +6,7 @@ import {
   LICENSE_FIXTURE,
   LicenseFixtures,
 } from "../../../tests/LicenseFixtures";
-import { SpawnTimeLimits } from "../../../tests/SpawnTimeLimits";
+import { SPAWN_TIME_LIMITS } from "../../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const STUDIO_CONFIGURATION_PROBE = `
@@ -51,7 +51,7 @@ function _assertEnvironment({
       cwd: APP_ROOT,
       env: environment,
       encoding: "utf8",
-      timeout: SpawnTimeLimits.spawnedScriptMs,
+      timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
     },
   );
   assert.equal(result.status, 0, result.stderr);
