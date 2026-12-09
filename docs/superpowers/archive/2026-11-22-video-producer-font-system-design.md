@@ -1,5 +1,15 @@
 # Generic fonts and text metrics
 
+> **Historical record, not current instructions.** This is the video producer font system
+> design as proposed on 2026-11-22. One paragraph and one table row were later updated
+> for paint-measured text fit, on 2026-12-04 and 2026-12-07. It was moved here from
+> `apps/ava-video-producer/docs/font-system/spec.md` on 2026-12-08. The shipped system
+> differs: stock presets do not declare text slots, and some names below, such as
+> `renderTextFit`, do not exist. For current behaviour read
+> [stock text fit](../../../apps/ava-video-producer/docs/font-system/paint-measured-conversion.md),
+> [font assets](../../../apps/ava-video-producer/docs/font-system/font-assets.md) and
+> [video themes](../../../apps/ava-video-producer/docs/video-theme.md).
+
 Status: self-reviewed design proposal, revised 2026-11-22 after rebase. No implementation or implementation plan is included. Pablo has requested the outcome and delegated sensible technical defaults; the choices below are design recommendations, not recorded approval to build.
 
 ## Purpose and scope
