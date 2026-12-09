@@ -11,7 +11,7 @@ import { getSha256FromFile } from "../getSha256FromFile";
 import { productRequirements } from "../productRequirements/productRequirements";
 import { ProductSources } from "../ProductSources";
 import {
-  hashSelectedFontAssetsFromPlan,
+  hashFontSetFromRoot,
   listBuiltInThemeFilesFromRoot,
 } from "./fingerprintFontAssetHelpers";
 import {
@@ -20,7 +20,6 @@ import {
   safeInputFile,
 } from "./planHelpers";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
-import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type {
   FingerprintPlanOptions,
   PlanFingerprint,
@@ -31,7 +30,6 @@ type HashPlanAssetsOptions = {
   root: string;
   plan: Readonly<Storyboard>;
   assetRoot: string;
-  theme?: Readonly<VideoThemeSnapshot>;
 };
 
 /** Renderer, gate, and lockfile paths a render depends on beyond `src/`. */
@@ -118,12 +116,14 @@ async function _rendererFiles({
   return nestedGroups.flat();
 }
 
-/** Each referenced media and selected font asset's path and byte hash. */
+/**
+ * Each referenced media asset's and every shipped font file's path and byte
+ * hash.
+ */
 async function _hashPlanAssets({
   root,
   plan,
   assetRoot,
-  theme,
 }: Readonly<HashPlanAssetsOptions>): Promise<PlanFingerprint["assets"]> {
   const [mediaAssets, fontAssets] = await Promise.all([
     promiseMapSequential(
@@ -137,10 +137,8 @@ async function _hashPlanAssets({
         };
       },
     ),
-    hashSelectedFontAssetsFromPlan({
+    hashFontSetFromRoot({
       root,
-      plan,
-      theme,
       assertNoSourceSymlinks: _assertNoSourceSymlinks,
     }),
   ]);
@@ -262,15 +260,14 @@ async function _hashFiles({
 
 /**
  * Computes a `PlanFingerprint` hashing the source JSON, parsed plan, every
- * referenced media and selected font asset's actual bytes, built-in theme
- * documents, and renderer/support source files.
+ * referenced media asset and every shipped font file's actual bytes, built-in
+ * theme documents, and renderer/support source files.
  */
 export async function fingerprintPlan({
   root,
   filename,
   plan,
   assetRoot = root,
-  theme,
 }: Readonly<FingerprintPlanOptions>): Promise<PlanFingerprint> {
   root = await fs.realpath(root);
   const sourcePlanSha256 = await getSha256FromFile(
@@ -280,7 +277,7 @@ export async function fingerprintPlan({
     .update(JSON.stringify(plan))
     .digest("hex");
   const [assets, files] = await Promise.all([
-    _hashPlanAssets({ root, plan, assetRoot, theme }),
+    _hashPlanAssets({ root, plan, assetRoot }),
     _listRendererFiles({ root, plan }),
   ]);
   return {

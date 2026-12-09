@@ -1,6 +1,6 @@
 /**
- * Integration tests for registry-derived isolated font staging, storyboard
- * media collision guards, missing-asset failures, and byte-level fingerprint
+ * Integration tests for whole-font-set staging, storyboard media collision
+ * guards, missing and corrupt font failures, and byte-level fingerprint
  * invalidation across plans and stock requests.
  */
 import assert from "node:assert/strict";
@@ -16,48 +16,8 @@ import { requireMatchingPreview } from "../../lib/planHelpers/requireMatchingPre
 import { StockFingerprintModule } from "../../stock/StockFingerprintModule/StockFingerprintModule";
 import { stageAssets } from "../stageAssets";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
-import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
-import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 const APP_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-
-const STAGE_BOLD = {
-  family: "$atomic.fontFamily.primary",
-  weight: "$atomic.fontWeight.bold",
-};
-const STAGE_MEDIUM = {
-  family: "$atomic.fontFamily.primary",
-  weight: "$atomic.fontWeight.medium",
-};
-
-function _makeCuratedThemeSnapshot(): VideoThemeSnapshot {
-  const document: VideoThemeDocument = {
-    schemaVersion: 1,
-    id: "curated-stage-test",
-    label: "Curated Stage Test",
-    extends: "classic",
-    other: {
-      video: {
-        atomic: {
-          fontFamily: { primary: "figtreeStudio", code: "jetbrainsMono" },
-          fontWeight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
-        },
-        semantic: {
-          text: {
-            stage: {
-              title: STAGE_BOLD,
-              kicker: STAGE_MEDIUM,
-              caption: STAGE_MEDIUM,
-              heading: STAGE_BOLD,
-              subtitle: STAGE_MEDIUM,
-            },
-          },
-        },
-      },
-    },
-  };
-  return { themeId: document.id, documents: [document], patches: [] };
-}
 
 async function _withTempDirectory(
   action: (directory: string) => Promise<void>,
@@ -196,45 +156,25 @@ test("stageAssets fails with a named error when a required font file is missing"
   });
 });
 
-async function _copyCuratedFontsInto(root: string): Promise<string> {
-  const relativePaths = [
-    "fonts/figtree-latin.woff2",
-    "fonts/figtreeStudio/500.woff2",
-    "fonts/symbols/400.woff2",
-    "fonts/controlSymbols/400.woff2",
-  ];
-  await Promise.all(
-    relativePaths.map(async (relativePath) => {
-      const target = path.join(root, "public", relativePath);
-      await fs.mkdir(path.dirname(target), { recursive: true });
-      await fs.copyFile(path.join(APP_ROOT, "public", relativePath), target);
-    }),
-  );
-  return path.join(root, "public/fonts/figtreeStudio/500.woff2");
-}
-
-test("fingerprintPlan invalidates cached preview when a selected WOFF2 changes bytes", async () => {
+test("a font file the plan does not use still invalidates the cached preview", async () => {
   await _withTempDirectory(async (directory) => {
     const { plan, planPath } = await _makePlanWorkspace({ root: directory });
-    const fontFile = await _copyCuratedFontsInto(directory);
-    const theme = _makeCuratedThemeSnapshot();
+    await PipelineTestFixtures.copyFontSet(directory);
     const initial = await fingerprintPlan({
       root: directory,
       filename: planPath,
       plan,
-      theme,
     });
     const manifest = path.join(directory, "preview.json");
     await fs.writeFile(
       manifest,
       JSON.stringify({ complete: true, fingerprint: initial }),
     );
-    await fs.writeFile(fontFile, "mutated woff2 bytes with same filename");
+    await _flipFirstByte(path.join(directory, "public/fonts/inter/500.woff2"));
     const mutated = await fingerprintPlan({
       root: directory,
       filename: planPath,
       plan,
-      theme,
     });
     assert.notDeepEqual(mutated.assets, initial.assets);
     await assert.rejects(
@@ -244,9 +184,22 @@ test("fingerprintPlan invalidates cached preview when a selected WOFF2 changes b
   });
 });
 
+test("a missing font file stops a plan with no theme", async () => {
+  await _withTempDirectory(async (directory) => {
+    const { plan, planPath } = await _makePlanWorkspace({ root: directory });
+    await PipelineTestFixtures.copyFontSet(directory);
+    await fs.rm(path.join(directory, "public/fonts/inter/500.woff2"));
+    await assert.rejects(
+      fingerprintPlan({ root: directory, filename: planPath, plan }),
+      /Missing required font asset inter\/500 \(fonts\/inter\/500\.woff2\)/,
+    );
+  });
+});
+
 test("fingerprintPlan covers built-in theme documents beyond the original three files", async () => {
   await _withTempDirectory(async (directory) => {
     const { plan, planPath } = await _makePlanWorkspace({ root: directory });
+    await PipelineTestFixtures.copyFontSet(directory);
     const themeFile = path.join(directory, "themes/figtree-studio.theme.json");
     await fs.mkdir(path.dirname(themeFile), { recursive: true });
     await fs.writeFile(themeFile, '{"id":"figtree-studio","version":1}');

@@ -1,5 +1,4 @@
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
-import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 /** Proof binds a preview to its exact source plan, assets and renderer. */
 export type PlanFingerprint = {
@@ -15,5 +14,4 @@ export type FingerprintPlanOptions = {
   filename: string;
   plan: Readonly<Storyboard>;
   assetRoot?: string;
-  theme?: Readonly<VideoThemeSnapshot>;
 };
