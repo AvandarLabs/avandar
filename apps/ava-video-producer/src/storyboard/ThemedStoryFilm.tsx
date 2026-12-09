@@ -27,7 +27,7 @@ export function ThemedStoryFilm({
   theme,
   productScene,
 }: Props): ReactNode {
-  const { themedPlan, dependencies } = useMemo(() => {
+  const { themedPlan } = useMemo(() => {
     const nextPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
       plan,
       snapshot: theme,
@@ -46,12 +46,10 @@ export function ThemedStoryFilm({
         showCaptions: plan.captions,
       }),
     );
-    return { themedPlan: nextPlan, dependencies: nextDependencies };
+    return { themedPlan: nextPlan };
   }, [plan, theme]);
   return (
     <FontReadinessGate
-      assets={dependencies.assets}
-      requestKey={dependencies.filmFontSignature}
       needsProductFonts={
         Boolean(productScene) || hasProductShotsInStoryboard(plan)
       }

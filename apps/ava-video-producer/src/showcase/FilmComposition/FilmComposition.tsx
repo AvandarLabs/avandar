@@ -37,17 +37,14 @@ export function FilmComposition({
         }
       : film;
   }, [film]);
-  const dependencies = useMemo(() => {
+  useMemo(() => {
     const computed = getFontDependenciesFromFilm(film);
     assertTextFitReport(
       getFilmTextFitReport({ film, revision: computed.filmFontSignature }),
     );
-    return computed;
   }, [film]);
   return (
     <FontReadinessGate
-      assets={dependencies.assets}
-      requestKey={dependencies.filmFontSignature}
       needsProductFonts={Boolean(
         film.plan && hasProductShotsInStoryboard(film.plan),
       )}

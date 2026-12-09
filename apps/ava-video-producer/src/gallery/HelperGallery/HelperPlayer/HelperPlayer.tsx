@@ -88,10 +88,7 @@ export function HelperPlayer({ film }: Readonly<Props>): ReactNode {
   const dependencies = useMemo(() => {
     return getFontDependenciesFromFilm({ ...film, theme });
   }, [film, theme]);
-  const readiness = useDocumentFontReadiness({
-    assets: dependencies.assets,
-    requestKey: `${requestKey ?? ""}:${dependencies.filmFontSignature}`,
-  });
+  const readiness = useDocumentFontReadiness();
   useHelperThemeAcknowledgement({
     filmId: film.id,
     themeHash,

@@ -1,14 +1,17 @@
 /**
- * JSDOM harness for testing `FontReadinessGate`, `useDocumentFontReadiness`,
- * Remotion `delayRender` handle management, and cold-load player mounting.
+ * JSDOM harness for `FontReadinessGate`, `useDocumentFontReadiness` and the
+ * host hooks built on it. It serves the real bytes under `public/` for each
+ * requested font URL, records every face the loader registers, and can hold,
+ * fail or corrupt responses.
  */
-import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { act, createElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { FontHostProvider } from "../FontHostProvider";
 import { FontReadinessGate } from "../FontReadinessGate";
-import type { FontAssetDependency } from "../../../videoTheme/typographyDependencies.types";
 import type {
   FontFaceLike,
   FontFetchLike,
@@ -16,29 +19,50 @@ import type {
   FontHostMode,
 } from "../fontReadiness.types";
 
-/** Configurable fake fetch response behavior for gate lifecycle tests. */
-export type FetchBehavior = { status?: number; gate?: Promise<void> };
-
-/** Props passed to `GateHarness.renderGate`. */
-export type RenderGateOptions = {
-  mode?: FontHostMode;
-  assets: readonly FontAssetDependency[];
-  requestKey: string;
-  child?: ReturnType<typeof createElement>;
+/** Response behavior of the harness's fake fetch. */
+export type FetchBehavior = {
+  status?: number;
+  gate?: Promise<void>;
+  /**
+   * Public path, such as `fonts/inter/500.woff2`, served with a flipped
+   * byte.
+   */
+  corruptPublicPath?: string;
 };
 
-/** DOM harness wrapping `FontHostProvider` and `FontReadinessGate`. */
+/** Host settings and children for one gate render. */
+export type RenderGateOptions = {
+  mode?: FontHostMode;
+  loadBundledLegacyFonts?: boolean;
+  waitForProductFonts?: boolean;
+  needsProductFonts?: boolean;
+  child?: ReactElement;
+};
+
+/** One face present in the fake document's font set. */
+export type RegisteredFace = { family: string; weight: string; status: string };
+
+/** DOM harness around `FontHostProvider` and `FontReadinessGate`. */
 export type GateHarness = {
   container: HTMLElement;
+  secondContainer: HTMLElement;
   getHandles: () => readonly number[];
   fetchCount: () => number;
+  listFaces: () => RegisteredFace[];
   setFetchBehavior: (behavior: Readonly<FetchBehavior>) => void;
-  renderGate: (options: Readonly<RenderGateOptions>) => Promise<void>;
+  addProductFace: (gate: Promise<void>) => void;
+  renderGate: (options?: Readonly<RenderGateOptions>) => Promise<void>;
+  renderSecondGate: (options?: Readonly<RenderGateOptions>) => Promise<void>;
+  renderInHost: (
+    options: Readonly<{ element: ReactElement; config?: RenderGateOptions }>,
+  ) => Promise<void>;
+  settleUntil: (isDone: () => boolean) => Promise<void>;
   cleanup: () => Promise<void>;
 };
 
-const BYTES = new Uint8Array([119, 79, 70, 50, 7, 8, 9, 10]);
-const SHA256 = createHash("sha256").update(BYTES).digest("hex");
+const PUBLIC_ROOT = fileURLToPath(
+  new URL("../../../../public", import.meta.url),
+);
 const GLOBAL_KEYS = [
   "window",
   "document",
@@ -47,33 +71,15 @@ const GLOBAL_KEYS = [
   "FontFace",
   "IS_REACT_ACT_ENVIRONMENT",
 ] as const;
+const SETTLE_TRIES = 150;
 
 type SavedDescriptor = readonly [string, PropertyDescriptor | undefined];
-
-/** Builds a valid curated font asset matching the harness's fake bytes. */
-export function makeTestFontAsset(
-  overrides: Readonly<Partial<FontAssetDependency>> = {},
-): FontAssetDependency {
-  return {
-    fontId: "figtreeStudio",
-    instanceId: "400",
-    source: "curated",
-    assetPath: "public/fonts/figtreeStudio/400.woff2",
-    publicPath: "fonts/figtreeStudio/400.woff2",
-    assetSha256: SHA256,
-    metricsSha256: "0".repeat(64),
-    weight: 400,
-    style: "normal",
-    cssFamily: "Avandar Grove",
-    algorithmVersion: "glyph-advances-v1",
-    ...overrides,
-  };
-}
+type HarnessRoot = ReturnType<typeof createRoot>;
 
 /**
- * A minimal stand-in for the DOM `FontFace` constructor, installed as the
- * global. The loader reads only family, weight, and style and calls load(), so
- * the double provides exactly those rather than the full DOM interface.
+ * A minimal stand-in for the DOM `FontFace` constructor. The loader reads
+ * family, weight and style and calls load(), so the double provides those
+ * and reports `loaded` once load() resolves.
  */
 function FakeFontFace(
   family: string,
@@ -84,85 +90,25 @@ function FakeFontFace(
     family,
     weight: descriptors?.weight ?? "normal",
     style: descriptors?.style ?? "normal",
+    status: "unloaded",
     load: async () => {
+      face.status = "loaded";
       return face;
     },
   };
   return face;
 }
 
-function _installDomGlobals(
-  options: Readonly<{
-    browser: JSDOM;
-    fetchStub: FontFetchLike;
-  }>,
-): { remotion_delayRenderHandles: number[] } {
-  const { browser, fetchStub } = options;
-  const addedFaces: FontFaceLike[] = [];
-  const delayRenderHandles: number[] = [];
-  const scope = Object.assign(browser.window, {
-    remotion_delayRenderHandles: delayRenderHandles,
-    remotion_delayRenderTimeouts: {},
-  });
-  Object.defineProperty(browser.window.document, "fonts", {
-    configurable: true,
-    value: {
-      add: (face: FontFaceLike) => {
-        addedFaces.push(face);
-      },
-      [Symbol.iterator]: () => {
-        return addedFaces[Symbol.iterator]();
-      },
-    },
-  });
-  const values: Record<string, unknown> = {
-    window: browser.window,
-    document: browser.window.document,
-    location: browser.window.location,
-    fetch: fetchStub,
-    FontFace: FakeFontFace,
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  Object.entries(values).forEach(([key, value]) => {
-    Object.defineProperty(globalThis, key, { configurable: true, value });
-  });
-  return scope;
-}
-
-function _restoreGlobalDescriptors(saved: readonly SavedDescriptor[]): void {
-  saved.forEach(([key, descriptor]) => {
-    if (descriptor) {
-      Object.defineProperty(globalThis, key, descriptor);
-    } else {
-      Reflect.deleteProperty(globalThis, key);
-    }
-  });
-}
-
-function _makeRenderGate(
-  root: ReturnType<typeof createRoot>,
-): GateHarness["renderGate"] {
-  return async (options) => {
-    const config: FontHostConfig = {
-      mode: options.mode ?? "browser",
-      loadBundledLegacyFonts: false,
-      waitForProductFonts: false,
-      urlForAsset: (asset) => {
-        return `/${asset.publicPath}`;
-      },
-    };
-    await act(async () => {
-      const gateElement = createElement(FontReadinessGate, {
-        assets: options.assets,
-        requestKey: options.requestKey,
-        children: options.child ?? createElement("span", null, "ready-frame"),
-      });
-      root.render(
-        createElement(FontHostProvider, { config, children: gateElement }),
-      );
-      await Promise.resolve();
-    });
-  };
+async function _readServedBytes(
+  options: Readonly<{ publicPath: string; corruptPublicPath?: string }>,
+): Promise<ArrayBuffer> {
+  const bytes = new Uint8Array(
+    await readFile(path.join(PUBLIC_ROOT, options.publicPath)),
+  );
+  if (options.publicPath === options.corruptPublicPath) {
+    bytes[0] = bytes[0] ^ 0xff;
+  }
+  return Uint8Array.from(bytes).buffer;
 }
 
 function _makeFetchController(): {
@@ -171,18 +117,22 @@ function _makeFetchController(): {
   setFetchBehavior: (behavior: Readonly<FetchBehavior>) => void;
 } {
   let count = 0;
-  let behavior: FetchBehavior = { status: 200 };
-  const fetchStub: FontFetchLike = async () => {
+  let behavior: FetchBehavior = {};
+  const fetchStub: FontFetchLike = async (url) => {
     count += 1;
-    if (behavior.gate) {
-      await behavior.gate;
+    const current = behavior;
+    if (current.gate) {
+      await current.gate;
     }
-    const status = behavior.status ?? 200;
+    const status = current.status ?? 200;
     return {
       ok: status >= 200 && status < 300,
       status,
-      arrayBuffer: async () => {
-        return BYTES.slice().buffer;
+      arrayBuffer: () => {
+        return _readServedBytes({
+          publicPath: url.replace(/^\//, ""),
+          corruptPublicPath: current.corruptPublicPath,
+        });
       },
     };
   };
@@ -197,9 +147,167 @@ function _makeFetchController(): {
   };
 }
 
-/** Creates a JSDOM harness for `FontReadinessGate` lifecycle tests. */
+/**
+ * Installs the fake document globals. `continueRender` replaces
+ * `remotion_delayRenderHandles` with a filtered copy, so `getHandles` reads
+ * the window property on every call rather than the initial array.
+ */
+function _installDomGlobals(
+  options: Readonly<{ browser: JSDOM; fetchStub: FontFetchLike }>,
+): { faces: FontFaceLike[]; getHandles: () => readonly number[] } {
+  const { browser, fetchStub } = options;
+  const faces: FontFaceLike[] = [];
+  const handles: number[] = [];
+  const remotionScope = Object.assign(browser.window, {
+    remotion_delayRenderHandles: handles,
+    remotion_delayRenderTimeouts: {},
+  });
+  Object.defineProperty(browser.window.document, "fonts", {
+    configurable: true,
+    value: {
+      add: (face: FontFaceLike) => {
+        faces.push(face);
+      },
+      [Symbol.iterator]: () => {
+        return faces[Symbol.iterator]();
+      },
+    },
+  });
+  const values: Record<string, unknown> = {
+    window: browser.window,
+    document: browser.window.document,
+    location: browser.window.location,
+    fetch: fetchStub,
+    FontFace: FakeFontFace,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  });
+  return {
+    faces,
+    getHandles: () => {
+      return remotionScope.remotion_delayRenderHandles;
+    },
+  };
+}
+
+function _restoreGlobalDescriptors(saved: readonly SavedDescriptor[]): void {
+  saved.forEach(([key, descriptor]) => {
+    if (descriptor) {
+      Object.defineProperty(globalThis, key, descriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, key);
+    }
+  });
+}
+
+function _makeConfig(options: Readonly<RenderGateOptions>): FontHostConfig {
+  return {
+    mode: options.mode ?? "browser",
+    loadBundledLegacyFonts: options.loadBundledLegacyFonts ?? false,
+    waitForProductFonts: options.waitForProductFonts ?? false,
+    urlForAsset: (asset) => {
+      return `/${asset.publicPath}`;
+    },
+  };
+}
+
+function _renderInRoot(
+  options: Readonly<{
+    root: HarnessRoot;
+    config: FontHostConfig;
+    element: ReactElement;
+  }>,
+): Promise<void> {
+  return act(async () => {
+    options.root.render(
+      createElement(FontHostProvider, {
+        config: options.config,
+        children: options.element,
+      }),
+    );
+    await Promise.resolve();
+  });
+}
+
+function _makeGateElement(options: Readonly<RenderGateOptions>): ReactElement {
+  return createElement(FontReadinessGate, {
+    needsProductFonts: options.needsProductFonts,
+    children: options.child ?? createElement("span", null, "ready-frame"),
+  });
+}
+
+async function _settleUntil(
+  options: Readonly<{ isDone: () => boolean; remainingTries: number }>,
+): Promise<void> {
+  await act(async () => {
+    await new Promise((done) => {
+      setTimeout(done, 20);
+    });
+  });
+  if (options.isDone() || options.remainingTries <= 0) {
+    return;
+  }
+  await _settleUntil({
+    ...options,
+    remainingTries: options.remainingTries - 1,
+  });
+}
+
+function _listFaces(faces: readonly FontFaceLike[]): RegisteredFace[] {
+  return faces.map((face) => {
+    return {
+      family: (face.family ?? "").replace(/^['"]|['"]$/g, ""),
+      weight: face.weight ?? "normal",
+      status: face.status ?? "unloaded",
+    };
+  });
+}
+
+function _makeProductFace(gate: Promise<void>): FontFaceLike {
+  const face: FontFaceLike = {
+    family: '"Figtree Variable"',
+    load: async () => {
+      await gate;
+      return face;
+    },
+  };
+  return face;
+}
+
+function _makeRenderMembers(
+  options: Readonly<{ roots: readonly [HarnessRoot, HarnessRoot] }>,
+): Pick<GateHarness, "renderGate" | "renderSecondGate" | "renderInHost"> {
+  const [firstRoot, secondRoot] = options.roots;
+  return {
+    renderGate: (renderOptions = {}) => {
+      return _renderInRoot({
+        root: firstRoot,
+        config: _makeConfig(renderOptions),
+        element: _makeGateElement(renderOptions),
+      });
+    },
+    renderSecondGate: (renderOptions = {}) => {
+      return _renderInRoot({
+        root: secondRoot,
+        config: _makeConfig(renderOptions),
+        element: _makeGateElement(renderOptions),
+      });
+    },
+    renderInHost: ({ element, config = {} }) => {
+      return _renderInRoot({
+        root: firstRoot,
+        config: _makeConfig(config),
+        element,
+      });
+    },
+  };
+}
+
+/** Creates a JSDOM document with two React roots for font readiness tests. */
 export function createFontGateHarness(): GateHarness {
-  const browser = new JSDOM("<div id='root'></div>", {
+  const browser = new JSDOM("<div id='root'></div><div id='second'></div>", {
     url: "http://127.0.0.1/",
   });
   const saved: SavedDescriptor[] = GLOBAL_KEYS.map((key) => {
@@ -211,18 +319,29 @@ export function createFontGateHarness(): GateHarness {
     fetchStub: controller.fetchStub,
   });
   const container = browser.window.document.getElementById("root")!;
-  const root = createRoot(container);
+  const secondContainer = browser.window.document.getElementById("second")!;
+  const roots = [createRoot(container), createRoot(secondContainer)] as const;
   return {
     container,
-    getHandles: () => {
-      return scope.remotion_delayRenderHandles;
-    },
+    secondContainer,
+    getHandles: scope.getHandles,
     fetchCount: controller.fetchCount,
+    listFaces: () => {
+      return _listFaces(scope.faces);
+    },
     setFetchBehavior: controller.setFetchBehavior,
-    renderGate: _makeRenderGate(root),
+    addProductFace: (gate) => {
+      scope.faces.push(_makeProductFace(gate));
+    },
+    ..._makeRenderMembers({ roots }),
+    settleUntil: (isDone) => {
+      return _settleUntil({ isDone, remainingTries: SETTLE_TRIES });
+    },
     cleanup: async () => {
       await act(async () => {
-        root.unmount();
+        roots.forEach((root) => {
+          root.unmount();
+        });
       });
       _restoreGlobalDescriptors(saved);
       browser.window.close();

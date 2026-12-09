@@ -9,8 +9,8 @@ type Props = {
 
 /**
  * Installs explicit font-host configuration for a Remotion entry or browser
- * preview document so compositions load their exact font dependencies through
- * the host's asset URLs and readiness lifecycle.
+ * preview document so compositions load the host's font set through the
+ * host's asset URLs and readiness lifecycle.
  */
 export function FontHostProvider({
   config,

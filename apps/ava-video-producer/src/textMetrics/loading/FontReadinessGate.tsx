@@ -1,32 +1,24 @@
 import { useContext, type ReactNode } from "react";
 import { FontHostContext } from "./FontHostContext";
 import { useDocumentFontReadiness } from "./useDocumentFontReadiness";
-import type { FontAssetDependency } from "../../videoTheme/typographyDependencies.types";
 
 type Props = {
-  assets: readonly FontAssetDependency[];
-  requestKey: string;
   needsProductFonts?: boolean;
   children: ReactNode;
 };
 
 /**
- * Holds rendering of its children until required verified local font assets
- * are loaded in the active document, preventing fallback first frames across
- * Remotion render entries, live players, helper players, and thumbnails.
+ * Holds rendering of its children until every face of the host's font set is
+ * verified and loaded in the active document, plus the product's CSS fonts
+ * when the film needs them, preventing fallback first frames across Remotion
+ * render entries, live players, helper players, and thumbnails.
  */
 export function FontReadinessGate({
-  assets,
-  requestKey,
   needsProductFonts,
   children,
 }: Readonly<Props>): ReactNode {
   const { mode } = useContext(FontHostContext);
-  const readiness = useDocumentFontReadiness({
-    assets,
-    requestKey,
-    needsProductFonts,
-  });
+  const readiness = useDocumentFontReadiness({ needsProductFonts });
   if (readiness.status === "ready") {
     return children;
   }

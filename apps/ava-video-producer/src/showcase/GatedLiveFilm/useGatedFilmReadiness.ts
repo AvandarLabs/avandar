@@ -30,8 +30,6 @@ export type GatedFilmReadiness = {
   rendered: ValidFrameSnapshot | undefined;
 };
 
-const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
-
 function useGatedFilmReports(
   options: Readonly<
     Pick<
@@ -71,11 +69,9 @@ export function useGatedFilmReadiness(
   const { effectiveFilm, fontDependencies, fitReport } =
     useGatedFilmReports(options);
   const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? fontDependencies.assets : EMPTY_FONT_ASSETS,
-    requestKey: `${requestKey ?? ""}:${fontDependencies.filmFontSignature}`,
-    needsProductFonts:
-      fitReport.ok &&
-      Boolean(film.plan && hasProductShotsInStoryboard(film.plan)),
+    needsProductFonts: Boolean(
+      film.plan && hasProductShotsInStoryboard(film.plan),
+    ),
   });
   const isCurrentReady = fitReport.ok && fontReadiness.status === "ready";
   const validKey = `${requestKey ?? ""}:${themeHash ?? ""}:${fontDependencies.filmFontSignature}:${previewFrames}:${captions}`;

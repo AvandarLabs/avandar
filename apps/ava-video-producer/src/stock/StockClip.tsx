@@ -42,10 +42,7 @@ export function StockClip(props: Readonly<Props>): ReactNode {
     );
   }, [request, theme, dependencies.filmFontSignature]);
   return (
-    <FontReadinessGate
-      assets={dependencies.assets}
-      requestKey={dependencies.filmFontSignature}
-    >
+    <FontReadinessGate>
       <VideoThemeProvider
         source={VideoThemeSnapshots.toSource({
           snapshot: theme,

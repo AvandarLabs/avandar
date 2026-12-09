@@ -1,6 +1,6 @@
 /**
- * Pure helper functions for `useDocumentFontReadiness` covering asset
- * filtering, synchronous cache hits, Remotion delay handles, and error state.
+ * Pure helper functions for `useDocumentFontReadiness` covering synchronous
+ * cache hits, loading, Remotion delay handles, and error state.
  */
 import { cancelRender, continueRender, delayRender } from "remotion";
 import { ensureFontAssets } from "./ensureFontAssets";
@@ -29,7 +29,7 @@ export type SettledFontReadiness = {
   state: FontReadinessState;
 };
 
-type LoadHostFontDependenciesOptions = {
+type LoadHostFontsOptions = {
   documentHost: DocumentFontHost;
   assets: readonly FontAssetDependency[];
   config: Readonly<FontHostConfig>;
@@ -51,20 +51,6 @@ type ReportHostFontLoadErrorOptions = {
   pendingHandleRef: { current: PendingFontHandle | undefined };
   onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
 };
-
-/** Filters bundled legacy fonts out on hosts that preserve legacy fallback. */
-export function getEffectiveHostFontAssets(
-  options: Readonly<{
-    assets: readonly FontAssetDependency[];
-    loadBundledLegacyFonts: boolean;
-  }>,
-): FontAssetDependency[] {
-  return options.loadBundledLegacyFonts
-    ? [...options.assets]
-    : options.assets.filter((asset) => {
-        return asset.source !== "bundled";
-      });
-}
 
 /** True when all required fonts and optional product CSS are already loaded. */
 export function isHostFontReadinessCached(
@@ -88,8 +74,8 @@ export function isHostFontReadinessCached(
 }
 
 /** Loads video font assets and optional product CSS fonts in parallel. */
-export function loadHostFontDependencies(
-  options: Readonly<LoadHostFontDependenciesOptions>,
+export function loadHostFonts(
+  options: Readonly<LoadHostFontsOptions>,
 ): Promise<void> {
   const { documentHost, assets, config, shouldWaitProduct } = options;
   const videoFonts = ensureFontAssets({

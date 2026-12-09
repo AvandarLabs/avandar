@@ -62,13 +62,6 @@ export type EnsureFontAssetsOptions<TFace extends FontFaceLike = FontFace> = {
   digestSha256?: (bytes: ArrayBuffer) => Promise<string>;
 };
 
-/** Monotonic request-generation tracker that drops superseded completions. */
-export type FontLoadSequence = {
-  begin: () => number;
-  isCurrent: (token: number) => boolean;
-  cancel: () => void;
-};
-
 /** Render host mode governing how font readiness gates first paint. */
 export type FontHostMode = "remotion" | "browser";
 

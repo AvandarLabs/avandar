@@ -62,7 +62,6 @@ type FitInputs = Readonly<{
   hasIssues: boolean;
 }>;
 
-const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
 const OTHER_ITEM_OVERRIDES: ThemeDraft["overrides"] = { __other__: {} };
 const MAX_CACHED_FIT_REPORTS = 256;
 const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
@@ -276,10 +275,7 @@ export function useStockPreviewFitState(
     context,
     requestKey,
   });
-  const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? context.dependencies.assets : EMPTY_FONT_ASSETS,
-    requestKey,
-  });
+  const fontReadiness = useDocumentFontReadiness();
   const isReady =
     !context.hasIssues && fitReport.ok && fontReadiness.status === "ready";
   const frameState = useStockLastValidFrame({

@@ -6,18 +6,16 @@ import test from "node:test";
  * derived `appBody` weights, and separate product font readiness.
  */
 import { prop } from "@avandar/utils";
-import { act, createElement, createRef, useImperativeHandle } from "react";
+import { createElement, createRef, useImperativeHandle } from "react";
 import { getFontDependenciesFromFixedComposition } from "../../../showcase/fontDependencies/hostFontDependencyHelpers";
 import { postToParentGallery } from "../../../showcase/postToParentGallery";
 import { usePlayerPlayListener } from "../../../showcase/usePlayerPlayListener";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
+import { VideoFontSet } from "../../../videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { areFontAssetsLoadedInDocument } from "../fontCacheHelpers";
 import { waitForProductFontReadiness } from "../waitForProductFontReadiness";
-import {
-  createFontGateHarness,
-  makeTestFontAsset,
-} from "./fontReadinessGateTestHarness";
+import { createFontGateHarness } from "./fontReadinessGateTestHarness";
 import type { FontFaceLike } from "../fontReadiness.types";
 import type { PlayerRef } from "@remotion/player";
 import type { ReactNode, RefObject } from "react";
@@ -68,75 +66,111 @@ function GatedPlayerProbe({
   return createElement("div", null, "mounted-player");
 }
 
-function _flushMicrotasks(): Promise<void> {
-  return act(async () => {
-    await new Promise((done) => {
-      setTimeout(done, 10);
-    });
-  });
-}
+const CURATED_ASSETS = VideoFontSet.getHostAssets({
+  loadBundledLegacyFonts: false,
+});
 
-test("browser font error triggers one fetch and does not retry on re-renders", async () => {
+test("a browser font error fetches each face once and does not retry on re-renders", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
   harness.setFetchBehavior({ status: 404 });
   try {
-    await harness.renderGate({ assets: [asset], requestKey: "err-key" });
-    assert.equal(harness.fetchCount(), 1);
+    await harness.renderGate();
+    await harness.settleUntil(() => {
+      return /HTTP 404/.test(harness.container.textContent ?? "");
+    });
     assert.match(harness.container.textContent ?? "", /HTTP 404/);
-    await harness.renderGate({ assets: [{ ...asset }], requestKey: "err-key" });
-    await harness.renderGate({ assets: [{ ...asset }], requestKey: "err-key" });
-    assert.equal(harness.fetchCount(), 1);
+    assert.equal(harness.fetchCount(), CURATED_ASSETS.length);
+    await harness.renderGate();
+    await harness.renderGate();
+    assert.equal(harness.fetchCount(), CURATED_ASSETS.length);
   } finally {
     await harness.cleanup();
   }
 });
 
-test("parent re-renders while loading do not cancel or restart in-flight fetch", async () => {
+test("a corrupt curated file stops the browser gate with a named digest error", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
+  harness.setFetchBehavior({ corruptPublicPath: "fonts/inter/500.woff2" });
+  try {
+    await harness.renderGate();
+    await harness.settleUntil(() => {
+      return /digest mismatch/i.test(harness.container.textContent ?? "");
+    });
+    assert.match(
+      harness.container.textContent ?? "",
+      /SHA-256 digest mismatch for inter\/500/,
+    );
+  } finally {
+    await harness.cleanup();
+  }
+});
+
+test("parent re-renders while loading do not restart the in-flight fetches", async () => {
+  const harness = createFontGateHarness();
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
   });
-  harness.setFetchBehavior({ status: 200, gate });
+  harness.setFetchBehavior({ gate });
   try {
-    await harness.renderGate({ assets: [asset], requestKey: "live-key" });
-    await harness.renderGate({
-      assets: [{ ...asset }],
-      requestKey: "live-key",
-    });
-    assert.equal(harness.fetchCount(), 1);
+    await harness.renderGate();
+    await harness.renderGate();
+    assert.equal(harness.fetchCount(), CURATED_ASSETS.length);
     release();
-    await _flushMicrotasks();
+    await harness.settleUntil(() => {
+      return harness.container.textContent === "ready-frame";
+    });
     assert.equal(harness.container.textContent, "ready-frame");
+    assert.equal(harness.fetchCount(), CURATED_ASSETS.length);
   } finally {
     await harness.cleanup();
   }
 });
 
-test("Remotion delayRender handle releases on loading-to-cached key switch", async () => {
+test("the Remotion handle stays single across a product-wait toggle and releases once fonts load", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
   });
-  harness.setFetchBehavior({ status: 200, gate });
+  harness.setFetchBehavior({ gate });
+  const remotion = { mode: "remotion", waitForProductFonts: true } as const;
   try {
-    await harness.renderGate({
-      mode: "remotion",
-      assets: [asset],
-      requestKey: "unloaded-k1",
-    });
+    await harness.renderGate({ ...remotion, needsProductFonts: false });
     assert.equal(harness.getHandles().length, 1);
-    await harness.renderGate({
-      mode: "remotion",
-      assets: [],
-      requestKey: "cached-k2",
+    await harness.renderGate({ ...remotion, needsProductFonts: true });
+    assert.equal(harness.getHandles().length, 1);
+    release();
+    await harness.settleUntil(() => {
+      return harness.getHandles().length === 0;
     });
     assert.equal(harness.getHandles().length, 0);
-    release();
+  } finally {
+    await harness.cleanup();
+  }
+});
+
+test("a ready settlement without the product wait does not mark a product-wait gate ready", async () => {
+  const harness = createFontGateHarness();
+  let releaseProduct = () => {};
+  harness.addProductFace(
+    new Promise<void>((done) => {
+      releaseProduct = done;
+    }),
+  );
+  const browser = { waitForProductFonts: true } as const;
+  try {
+    await harness.renderGate({ ...browser, needsProductFonts: false });
+    await harness.settleUntil(() => {
+      return harness.container.textContent === "ready-frame";
+    });
+    await harness.renderGate({ ...browser, needsProductFonts: true });
+    assert.equal(harness.container.textContent, "Loading local fonts...");
+    releaseProduct();
+    await harness.settleUntil(() => {
+      return harness.container.textContent === "ready-frame";
+    });
+    assert.equal(harness.container.textContent, "ready-frame");
   } finally {
     await harness.cleanup();
   }
@@ -144,12 +178,11 @@ test("Remotion delayRender handle releases on loading-to-cached key switch", asy
 
 test("play listener attaches after cold FontReadinessGate load and posts film-playing", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
   });
-  harness.setFetchBehavior({ status: 200, gate });
+  harness.setFetchBehavior({ gate });
   const player = createRef<PlayerRef | null>();
   const handle = _createFakePlayerHandle();
   const posted: unknown[] = [];
@@ -169,14 +202,12 @@ test("play listener attaches after cold FontReadinessGate load and posts film-pl
     },
   });
   try {
-    await harness.renderGate({
-      assets: [asset],
-      requestKey: "cold-film",
-      child,
-    });
+    await harness.renderGate({ child });
     assert.equal(player.current, null);
     release();
-    await _flushMicrotasks();
+    await harness.settleUntil(() => {
+      return player.current !== null;
+    });
     handle.triggerPlay();
     assert.deepEqual(posted, [{ type: "film-playing", id: "title-study" }]);
   } finally {
@@ -246,23 +277,23 @@ test("waitForProductFontReadiness awaits Figtree Variable separately", async () 
   assert.equal(productLoads, 1);
 });
 
-test("document readiness stays false until verified face loads into document", async () => {
+test("document readiness stays false until every verified face loads into the document", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
   });
-  harness.setFetchBehavior({ status: 200, gate });
+  harness.setFetchBehavior({ gate });
   try {
-    await harness.renderGate({ assets: [asset], requestKey: "pending-key" });
-    const check = { document, assets: [asset] };
+    await harness.renderGate();
+    const check = { document, assets: CURATED_ASSETS };
     assert.equal(areFontAssetsLoadedInDocument(check), false);
     assert.equal(harness.container.textContent, "Loading local fonts...");
     release();
-    await _flushMicrotasks();
+    await harness.settleUntil(() => {
+      return harness.container.textContent === "ready-frame";
+    });
     assert.equal(areFontAssetsLoadedInDocument(check), true);
-    assert.equal(harness.container.textContent, "ready-frame");
   } finally {
     await harness.cleanup();
   }
@@ -270,22 +301,19 @@ test("document readiness stays false until verified face loads into document", a
 
 test("Remotion mode keeps children mounted while delayRender holds frame capture until fonts load", async () => {
   const harness = createFontGateHarness();
-  const asset = makeTestFontAsset();
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
   });
-  harness.setFetchBehavior({ status: 200, gate });
+  harness.setFetchBehavior({ gate });
   try {
-    await harness.renderGate({
-      mode: "remotion",
-      assets: [asset],
-      requestKey: "remotion-sync-mount",
-    });
+    await harness.renderGate({ mode: "remotion" });
     assert.equal(harness.getHandles().length, 1);
     assert.equal(harness.container.textContent, "ready-frame");
     release();
-    await _flushMicrotasks();
+    await harness.settleUntil(() => {
+      return harness.getHandles().length === 0;
+    });
     assert.equal(harness.getHandles().length, 0);
   } finally {
     await harness.cleanup();
