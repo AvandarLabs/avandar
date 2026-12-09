@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import { ContinuityThemePlans } from "../../../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
 import { DRAFT_THEME_ID } from "../../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import { VideoThemeSnapshots } from "../../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { appRoot, ShowcaseFilms } from "../ShowcaseFilms";
+import { withThemesDirectoryCopy } from "../../__tests__/withThemesDirectoryCopy";
+import { ShowcaseFilms } from "../ShowcaseFilms";
+import type { VideoThemeDocument } from "../../../../src/videoTheme/videoTheme.types";
 
 /** A saved theme that only this file's copies of `themes/` hold. */
-const SAVED_ONLY_THEME_ID = "saved-only-in-directory";
+const SAVED_ONLY_THEME: VideoThemeDocument = {
+  schemaVersion: 1,
+  id: "saved-only-in-directory",
+  label: "Saved Only In Directory",
+  extends: "classic",
+};
 
 test("explainer caption selection preserves the overlap-aware film duration", async () => {
   const film = await ShowcaseFilms.load({
@@ -201,52 +205,29 @@ async function _getCameraPresetFilmFixtures(): Promise<
 }
 
 test("a stock film resolves a saved theme from the themes directory it is given", async () => {
-  await _withSavedOnlyThemesDirectory(async (themesDirectory) => {
-    const film = await ShowcaseFilms.load({
-      id: "stock-decision-fork",
-      rawOptions: { theme: { id: SAVED_ONLY_THEME_ID } },
-      themesDirectory,
-    });
-    assert.equal(film.theme?.themeId, SAVED_ONLY_THEME_ID);
+  await withThemesDirectoryCopy({
+    document: SAVED_ONLY_THEME,
+    action: async (themesDirectory) => {
+      const film = await ShowcaseFilms.load({
+        id: "stock-decision-fork",
+        rawOptions: { theme: { id: SAVED_ONLY_THEME.id } },
+        themesDirectory,
+      });
+      assert.equal(film.theme?.themeId, SAVED_ONLY_THEME.id);
+    },
   });
 });
 
 test("a helper preview resolves a saved theme from the themes directory it is given", async () => {
-  await _withSavedOnlyThemesDirectory(async (themesDirectory) => {
-    const film = await ShowcaseFilms.load({
-      id: "helper-ease-out",
-      rawOptions: { theme: { id: SAVED_ONLY_THEME_ID } },
-      themesDirectory,
-    });
-    assert.equal(film.theme?.themeId, SAVED_ONLY_THEME_ID);
+  await withThemesDirectoryCopy({
+    document: SAVED_ONLY_THEME,
+    action: async (themesDirectory) => {
+      const film = await ShowcaseFilms.load({
+        id: "helper-ease-out",
+        rawOptions: { theme: { id: SAVED_ONLY_THEME.id } },
+        themesDirectory,
+      });
+      assert.equal(film.theme?.themeId, SAVED_ONLY_THEME.id);
+    },
   });
 });
-
-/**
- * Runs `action` with a temporary copy of the app's `themes/` folder that also
- * holds a saved theme the real folder lacks, then removes the copy.
- */
-async function _withSavedOnlyThemesDirectory(
-  action: (themesDirectory: string) => Promise<void>,
-): Promise<void> {
-  const themesDirectory = await fs.mkdtemp(
-    path.join(os.tmpdir(), "showcase-films-themes-"),
-  );
-  try {
-    await fs.cp(path.join(appRoot, "themes"), themesDirectory, {
-      recursive: true,
-    });
-    await fs.writeFile(
-      path.join(themesDirectory, `${SAVED_ONLY_THEME_ID}.theme.json`),
-      `${JSON.stringify({
-        schemaVersion: 1,
-        id: SAVED_ONLY_THEME_ID,
-        label: "Saved Only In Directory",
-        extends: "classic",
-      })}\n`,
-    );
-    await action(themesDirectory);
-  } finally {
-    await fs.rm(themesDirectory, { recursive: true, force: true });
-  }
-}
