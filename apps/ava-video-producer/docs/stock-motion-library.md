@@ -523,8 +523,8 @@ text. What is particular to them:
   unbounded under Classic.
 - Triage coordinate strings keep `LabelSlots` normalization. Map member IDs keep the
   `LiteralDataText` marker and underline policy.
-- Animated counts and the kernel radius list the states they can take in `envelopeTexts`.
-  The kernel radius covers finite positive ranges in `[1e-6, 1e21)` and reports
-  `unsupported-numeric-domain` outside them.
+- Animated counts list the states they can take in `envelopeTexts`. The kernel radius
+  keeps only the few strings with the widest measured extremes. It covers finite positive
+  ranges in `[1e-6, 1e21)` and reports `unsupported-numeric-domain` outside them.
 - Under a curated theme, text inside or next to a rough box or shape reports `unsupported-geometry`.
 - Neighbouring text and shapes are not checked.
