@@ -516,8 +516,8 @@ See [current scoped verification](motion-atlas/implementation-sampling-correctio
 `coordinate-frame-registration`, `coordinate-quality-triage`, `map-cluster-unfold`,
 `choropleth-class-breaks`, `kernel-density-spread` and `proportional-symbol-area` check
 their text where they paint it, like every stock preset (see
-[stock text fit](font-system/paint-measured-conversion.md)). Their schemas check structure
-only. What is particular to them:
+[stock text fit](font-system/paint-measured-conversion.md)). Their schemas do not measure
+text. What is particular to them:
 
 - Raw numbers that Classic never bounded, such as axis ends, keys and counts, stay
   unbounded under Classic.
