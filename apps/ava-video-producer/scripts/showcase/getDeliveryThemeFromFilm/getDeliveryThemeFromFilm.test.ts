@@ -1,20 +1,22 @@
 /**
- * Tests for delivery theme metadata including `filmFontSignature`,
- * `fontInstanceDigests`, nested preset overrides, and `If-Match` independence.
+ * Tests for delivery theme metadata: saved theme, draft marking, the resolved
+ * hash, the font-set digest, and `If-Match` independence.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { stockContracts } from "../../../src/stock/registry/stockContracts";
 import { makeSnapshotFromThemeRequest } from "../../../src/videoTheme/makeSnapshotFromThemeRequest";
 import {
   BUILT_IN_VIDEO_THEMES,
   makeVideoThemeLibraryFromDocuments,
 } from "../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoFontSet } from "../../../src/videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { PipelineTestFixtures } from "../../../tests/PipelineTestFixtures";
+import { buildFontSetDigestFromAssets } from "../buildFontSetDigestFromAssets/buildFontSetDigestFromAssets";
 import { createThemeStore } from "../createThemeStore/createThemeStore";
 import { getDeliveryThemeFromFilm } from "./getDeliveryThemeFromFilm";
 import type { Film } from "../../../src/showcase/showcase.types";
@@ -52,18 +54,64 @@ function _makeStockFilm(
   };
 }
 
-test("a film without a theme records classic, its hash, and its film font closure", () => {
+const FONT_SET_DIGEST = buildFontSetDigestFromAssets(VideoFontSet.assets);
+
+function _makeStoryboardFilm(): Film {
+  const plan = PipelineTestFixtures.fixture();
+  return {
+    id: plan.id,
+    kind: "storyboard",
+    plan,
+    source: "apps/ava-video-producer/storyboards/pipeline-test.json",
+    frames: 60,
+    fps: plan.fps,
+    width: plan.width,
+    height: plan.height,
+    delivery: plan.delivery,
+    loop: false,
+    showCaptions: false,
+  };
+}
+
+function _makeHelperFilm(theme?: Film["theme"]): Film {
+  return {
+    id: "helper-curve-out",
+    kind: "helper",
+    helper: "curve-out",
+    assets: [],
+    source: "apps/ava-video-producer/src/motion.ts",
+    frames: 90,
+    fps: 30,
+    width: 960,
+    height: 600,
+    delivery: { width: 960, height: 600 },
+    loop: true,
+    showCaptions: false,
+    theme,
+  };
+}
+
+test("a film without a theme records classic, its hash, and the font-set digest", () => {
   const film = _makeStockFilm();
-  const dependencies = getFontDependenciesFromFilm(film);
   assert.deepEqual(getDeliveryThemeFromFilm(film), {
     themeId: "classic",
     themeHash: VideoThemeSnapshots.toResolvedTheme({
       snapshot: undefined,
       overrideIds: ["occlusion-wipe"],
     }).hash,
-    filmFontSignature: dependencies.filmFontSignature,
-    fontInstanceDigests: dependencies.instanceDigests,
+    fontSetDigest: FONT_SET_DIGEST,
   });
+});
+
+test("every film records the same font-set digest and no per-film font list", () => {
+  [_makeStockFilm(), _makeStoryboardFilm(), _makeHelperFilm()].forEach(
+    (film) => {
+      const delivery = getDeliveryThemeFromFilm(film);
+      assert.equal(delivery.fontSetDigest, FONT_SET_DIGEST, film.id);
+      assert.equal("filmFontSignature" in delivery, false, film.id);
+      assert.equal("fontInstanceDigests" in delivery, false, film.id);
+    },
+  );
 });
 
 test("a themed film records the hash of what it rendered", () => {
@@ -147,7 +195,7 @@ const NESTED_STUDIO_THEME: VideoThemeDocument = {
   },
 };
 
-test("delivery records nested preset font changes while keeping If-Match saved file hash independent", async () => {
+test("delivery themeHash stays independent of the saved file's If-Match hash", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "delivery-theme-"));
   try {
     const store = createThemeStore({ directory });
@@ -158,12 +206,6 @@ test("delivery records nested preset font changes while keeping If-Match saved f
     });
     const delivery = getDeliveryThemeFromFilm(_makeStockFilm({ theme }));
     assert.notEqual(created.hash, delivery.themeHash);
-    assert.notEqual(created.hash, delivery.filmFontSignature);
-    assert.ok(
-      delivery.fontInstanceDigests.some((digest) => {
-        return digest.fontId === "figtreeStudio" && digest.instanceId === "700";
-      }),
-    );
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
@@ -183,22 +225,7 @@ test("helper films resolve delivery themeHash under film.helper", () => {
     library: makeVideoThemeLibraryFromDocuments([helperDoc]),
     themeId: "helper-theme",
   });
-  const helperFilm: Film = {
-    id: "helper-curve-out",
-    kind: "helper",
-    helper: "curve-out",
-    assets: [],
-    source: "apps/ava-video-producer/src/motion.ts",
-    frames: 90,
-    fps: 30,
-    width: 960,
-    height: 600,
-    delivery: { width: 960, height: 600 },
-    loop: true,
-    showCaptions: false,
-    theme,
-  };
-  const delivery = getDeliveryThemeFromFilm(helperFilm);
+  const delivery = getDeliveryThemeFromFilm(_makeHelperFilm(theme));
   assert.equal(
     delivery.themeHash,
     VideoThemeSnapshots.toResolvedTheme({

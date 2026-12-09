@@ -4,7 +4,6 @@ import type {
 } from "../stock/contracts/StockContract.types";
 import type { ResolvedStockRequest } from "../stock/contracts/stockRequestSchema/stockRequestSchema";
 import type { Storyboard } from "../storyboard/schema/schema";
-import type { FontInstanceDigest } from "../videoTheme/typographyDependencies.types";
 import type { VideoThemePatch } from "../videoTheme/videoTheme.types";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { FilmKind } from "./FilmKinds";
@@ -81,11 +80,17 @@ export type FilmOptions = {
   theme?: FilmThemeOption;
 };
 
-/** Delivery metadata for the theme and scoped font closure of a film. */
+/**
+ * Delivery metadata for the theme of a film and the font set it rendered
+ * with.
+ */
 export type DeliveryThemeMetadata = {
   themeId: string;
   themeHash: string;
   themeDraft?: true;
-  filmFontSignature: string;
-  fontInstanceDigests: FontInstanceDigest[];
+  /**
+   * One SHA-256 over every shipped font file's digests, the same for every
+   * film.
+   */
+  fontSetDigest: string;
 };
