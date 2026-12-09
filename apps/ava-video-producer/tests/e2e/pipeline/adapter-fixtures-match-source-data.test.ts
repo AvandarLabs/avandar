@@ -35,6 +35,8 @@ function _readCsv(text: string): Row[] {
   let row: string[] = [];
   let field = "";
   let quoted = false;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     CSV scan that consumes a doubled quote as one character */
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
     if (character === '"') {

@@ -15,45 +15,6 @@ export {
   ATTRIBUTE_MAPPING_BEATS,
   ATTRIBUTE_MAPPING_DURATION,
 } from "./makeMappingStageFromFrame/makeMappingStageFromFrame";
-/** Original dataset mapping and manual field leaves with frame-owned values. */
-export function AttributeMappingScreen({
-  frame,
-  width,
-  height,
-}: Props): ReactNode {
-  const root = useRef<HTMLDivElement>(null);
-  useMappingTargets({
-    root,
-    frame,
-  });
-  return (
-    <ConceptCreatorStore.Provider
-      initialStateOverrides={{
-        conceptName: "Response case",
-        singularConceptName: "response case",
-        pluralConceptName: "response cases",
-      }}
-    >
-      <div
-        ref={root}
-        className={css.attributeMappingScreen}
-        style={{ width, height }}
-      >
-        <Stack className={css.attributeMappingScreenContent} gap="lg">
-          <Stack gap="xs">
-            <Title order={2} fw={650}>
-              New case type
-            </Title>
-            <Text c="dimmed" size="sm">
-              Video - Harborfield visits
-            </Text>
-          </Stack>
-          <MappingFields frame={frame} />
-        </Stack>
-      </div>
-    </ConceptCreatorStore.Provider>
-  );
-}
 function _selectManualFieldName(options: {
   nameInput: HTMLInputElement | null | undefined;
   frame: number;
@@ -74,6 +35,7 @@ function _selectManualFieldName(options: {
     nameInput.value.length,
   );
 }
+
 function useMappingTargets({
   root,
   frame,
@@ -118,4 +80,44 @@ function useMappingTargets({
       )
       ?.setAttribute("data-video-target", "mapping-sum-option");
   }, [root, frame]);
+}
+
+/** Original dataset mapping and manual field leaves with frame-owned values. */
+export function AttributeMappingScreen({
+  frame,
+  width,
+  height,
+}: Props): ReactNode {
+  const root = useRef<HTMLDivElement>(null);
+  useMappingTargets({
+    root,
+    frame,
+  });
+  return (
+    <ConceptCreatorStore.Provider
+      initialStateOverrides={{
+        conceptName: "Response case",
+        singularConceptName: "response case",
+        pluralConceptName: "response cases",
+      }}
+    >
+      <div
+        ref={root}
+        className={css.attributeMappingScreen}
+        style={{ width, height }}
+      >
+        <Stack className={css.attributeMappingScreenContent} gap="lg">
+          <Stack gap="xs">
+            <Title order={2} fw={650}>
+              New case type
+            </Title>
+            <Text c="dimmed" size="sm">
+              Video - Harborfield visits
+            </Text>
+          </Stack>
+          <MappingFields frame={frame} />
+        </Stack>
+      </div>
+    </ConceptCreatorStore.Provider>
+  );
 }

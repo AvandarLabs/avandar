@@ -76,6 +76,65 @@ export type ConceptAttributeColumn =
       valueShape: ConceptAttribute.ValueShape;
     };
 
+function _buildColumnSelector(column: ConceptAttributeColumn): string {
+  if (column.kind === "unmapped") {
+    return _buildUnmappedSelector(column);
+  }
+  if (column.valueShape === "bucketed_list") {
+    return `${buildBucketedListValueSql({
+      datasetId: column.datasetId,
+      selectColumnName: column.selectColumnName,
+      columnDataType: column.columnDataType,
+      primaryKeyColumnName: column.primaryKeyColumnName,
+      bucketColumnName: column.bucketColumnName,
+      isBucketColumnZoned: column.isBucketColumnZoned,
+      bucketGrain: column.bucketGrain,
+      ruleType: column.valuePickerRuleType,
+      externalIdsTable: SPINE_ALIAS,
+      externalIdColumn: EXTERNAL_ID_COLUMN,
+    })} AS ${quoteSqlIdentifier(column.attributeName)}`;
+  }
+
+  // Single values and lists alike: one function owns every value rule, so the
+  // view and Sync's record name read values the same way.
+  return buildAttributeValueSql({
+    selectColumnName: column.selectColumnName,
+    primaryKeyColumnName: column.primaryKeyColumnName,
+    datasetId: column.datasetId,
+    columnDataType: column.columnDataType,
+    valueShape: column.valueShape,
+    // A list column carries no rule.
+    valuePickerRuleType:
+      column.valueShape === "single" ? column.valuePickerRuleType : undefined,
+    outputColumnName: column.attributeName,
+    externalIdsTable: SPINE_ALIAS,
+    externalIdColumn: EXTERNAL_ID_COLUMN,
+  });
+}
+
+/**
+ * The typed column for an attribute with nothing to read. A list or
+ * per-period attribute is an empty list of its type rather than NULL, which
+ * is what every list holds when no value exists, so SQL that reads it as a
+ * list still binds.
+ */
+function _buildUnmappedSelector(
+  column: Extract<ConceptAttributeColumn, { kind: "unmapped" }>,
+): string {
+  const alias = quoteSqlIdentifier(column.attributeName);
+  return match(column.valueShape)
+    .with("single", () => {
+      return `CAST(NULL AS ${column.duckDbDataType}) AS ${alias}`;
+    })
+    .with("list", () => {
+      return `CAST([] AS ${column.duckDbDataType}[]) AS ${alias}`;
+    })
+    .with("bucketed_list", () => {
+      return `CAST([] AS ${buildBucketedListTypeSql(column.duckDbDataType)}) AS ${alias}`;
+    })
+    .exhaustive();
+}
+
 /**
  * Builds the `CREATE OR REPLACE VIEW` that makes one concept a queryable
  * relation.
@@ -136,63 +195,4 @@ export function buildConceptViewSql(
 SELECT
 ${selectors.join(",\n")}
 FROM ${quoteSqlIdentifier(options.spineTableName)} ${SPINE_ALIAS}`;
-}
-
-function _buildColumnSelector(column: ConceptAttributeColumn): string {
-  if (column.kind === "unmapped") {
-    return _buildUnmappedSelector(column);
-  }
-  if (column.valueShape === "bucketed_list") {
-    return `${buildBucketedListValueSql({
-      datasetId: column.datasetId,
-      selectColumnName: column.selectColumnName,
-      columnDataType: column.columnDataType,
-      primaryKeyColumnName: column.primaryKeyColumnName,
-      bucketColumnName: column.bucketColumnName,
-      isBucketColumnZoned: column.isBucketColumnZoned,
-      bucketGrain: column.bucketGrain,
-      ruleType: column.valuePickerRuleType,
-      externalIdsTable: SPINE_ALIAS,
-      externalIdColumn: EXTERNAL_ID_COLUMN,
-    })} AS ${quoteSqlIdentifier(column.attributeName)}`;
-  }
-
-  // Single values and lists alike: one function owns every value rule, so the
-  // view and Sync's record name read values the same way.
-  return buildAttributeValueSql({
-    selectColumnName: column.selectColumnName,
-    primaryKeyColumnName: column.primaryKeyColumnName,
-    datasetId: column.datasetId,
-    columnDataType: column.columnDataType,
-    valueShape: column.valueShape,
-    // A list column carries no rule.
-    valuePickerRuleType:
-      column.valueShape === "single" ? column.valuePickerRuleType : undefined,
-    outputColumnName: column.attributeName,
-    externalIdsTable: SPINE_ALIAS,
-    externalIdColumn: EXTERNAL_ID_COLUMN,
-  });
-}
-
-/**
- * The typed column for an attribute with nothing to read. A list or
- * per-period attribute is an empty list of its type rather than NULL, which
- * is what every list holds when no value exists, so SQL that reads it as a
- * list still binds.
- */
-function _buildUnmappedSelector(
-  column: Extract<ConceptAttributeColumn, { kind: "unmapped" }>,
-): string {
-  const alias = quoteSqlIdentifier(column.attributeName);
-  return match(column.valueShape)
-    .with("single", () => {
-      return `CAST(NULL AS ${column.duckDbDataType}) AS ${alias}`;
-    })
-    .with("list", () => {
-      return `CAST([] AS ${column.duckDbDataType}[]) AS ${alias}`;
-    })
-    .with("bucketed_list", () => {
-      return `CAST([] AS ${buildBucketedListTypeSql(column.duckDbDataType)}) AS ${alias}`;
-    })
-    .exhaustive();
 }

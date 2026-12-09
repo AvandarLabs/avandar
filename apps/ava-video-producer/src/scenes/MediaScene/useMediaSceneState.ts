@@ -27,41 +27,6 @@ type MediaInput = Props &
   >;
 type MediaState = ComponentProps<typeof MediaHeader> &
   ComponentProps<typeof MediaFigure>;
-/** Preserves media validation and the four original theme hook reads. */
-export function useMediaSceneState({
-  input,
-}: Readonly<{ input: MediaInput }>): MediaState {
-  assertMediaScene(input);
-
-  const tokens = useVideoTokens();
-  const { spacing } = useVideoTheme().mantine;
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const scene = tokens.color.scene;
-  const cardTitle = tokens.text.stage.cardTitle;
-  const caption = tokens.text.stage.caption;
-  const captionLineHeight = caption.lineHeight ?? 1;
-  const geometry = _getMediaGeometryFromScene(input);
-  return {
-    ...input,
-    title: input.title,
-    tokens,
-    spacing,
-    motion,
-    scales,
-    scene,
-    cardTitle,
-    caption,
-    captionLineHeight,
-    ...geometry,
-  };
-}
-type MediaGeometry = {
-  bounds: Rect;
-  heading: ReturnType<typeof TextLayout.fitTextLines> | undefined;
-  subtitle: ReturnType<typeof TextLayout.fitTextLines> | undefined;
-  mediaStyle: CSSProperties;
-};
 /** Fits header copy and the fixed media crop into the authored canvas. */
 function _getMediaGeometryFromScene(
   input: Readonly<MediaInput>,
@@ -100,3 +65,39 @@ function _getMediaGeometryFromScene(
   };
   return { bounds, heading, subtitle, mediaStyle };
 }
+
+/** Preserves media validation and the four original theme hook reads. */
+export function useMediaSceneState({
+  input,
+}: Readonly<{ input: MediaInput }>): MediaState {
+  assertMediaScene(input);
+
+  const tokens = useVideoTokens();
+  const { spacing } = useVideoTheme().mantine;
+  const motion = useVideoMotion();
+  const scales = useVideoShapeScales();
+  const scene = tokens.color.scene;
+  const cardTitle = tokens.text.stage.cardTitle;
+  const caption = tokens.text.stage.caption;
+  const captionLineHeight = caption.lineHeight ?? 1;
+  const geometry = _getMediaGeometryFromScene(input);
+  return {
+    ...input,
+    title: input.title,
+    tokens,
+    spacing,
+    motion,
+    scales,
+    scene,
+    cardTitle,
+    caption,
+    captionLineHeight,
+    ...geometry,
+  };
+}
+type MediaGeometry = {
+  bounds: Rect;
+  heading: ReturnType<typeof TextLayout.fitTextLines> | undefined;
+  subtitle: ReturnType<typeof TextLayout.fitTextLines> | undefined;
+  mediaStyle: CSSProperties;
+};

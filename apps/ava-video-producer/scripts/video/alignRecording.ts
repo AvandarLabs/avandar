@@ -15,52 +15,6 @@ import { AUDIO_EXTENSIONS } from "./video.constants";
 import { writeJson } from "./writeJson";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { Options } from "./video.types";
-/**
- * Import supplied SRT timing with exact text matching; this performs no ASR.
- */
-export async function alignRecording({
-  plan,
-  options,
-  workspace,
-}: Readonly<{
-  plan: Storyboard;
-  options: Options;
-  workspace: string;
-}>): Promise<string> {
-  const { recording, srtFile } = await _getAlignmentInputsFromOptions(options);
-  const digest = await getSha256FromFile(recording);
-  const src = `audio/${plan.id}/recorded-${digest}${path.extname(recording).toLowerCase()}`;
-  const derived = applySrt({
-    plan,
-    srt: await fs.readFile(srtFile, "utf8"),
-    audio: src,
-  });
-  const info = await MediaHelpers.probe(recording);
-  if (!info.streams.some(propEq("codec_type", "audio"))) {
-    throw new Error("Provided recording has no audio stream");
-  }
-  const directory = await freshStage({
-    plan,
-    name: "aligned",
-    workspace,
-  });
-  // Finish validating and creating the private staging path before mutating
-  // public audio output.
-  // react-doctor-disable-next-line server-sequential-independent-await
-  await _copyAlignedAudio({ workspace, plan, src, recording, digest });
-  await validate({
-    plan: derived,
-    workspace,
-  });
-  return _writeAlignmentArtifacts({
-    directory,
-    derived,
-    srtFile,
-    options,
-    digest,
-    src,
-  });
-}
 
 async function _copyAlignedAudio({
   workspace,
@@ -96,6 +50,7 @@ async function _copyAlignedAudio({
     }
   }
 }
+
 async function _writeAlignmentArtifacts({
   directory,
   derived,
@@ -151,4 +106,51 @@ async function _getAlignmentInputsFromOptions(
   ]);
 
   return { recording, srtFile };
+}
+
+/**
+ * Import supplied SRT timing with exact text matching; this performs no ASR.
+ */
+export async function alignRecording({
+  plan,
+  options,
+  workspace,
+}: Readonly<{
+  plan: Storyboard;
+  options: Options;
+  workspace: string;
+}>): Promise<string> {
+  const { recording, srtFile } = await _getAlignmentInputsFromOptions(options);
+  const digest = await getSha256FromFile(recording);
+  const src = `audio/${plan.id}/recorded-${digest}${path.extname(recording).toLowerCase()}`;
+  const derived = applySrt({
+    plan,
+    srt: await fs.readFile(srtFile, "utf8"),
+    audio: src,
+  });
+  const info = await MediaHelpers.probe(recording);
+  if (!info.streams.some(propEq("codec_type", "audio"))) {
+    throw new Error("Provided recording has no audio stream");
+  }
+  const directory = await freshStage({
+    plan,
+    name: "aligned",
+    workspace,
+  });
+  // Finish validating and creating the private staging path before mutating
+  // public audio output.
+  // react-doctor-disable-next-line server-sequential-independent-await
+  await _copyAlignedAudio({ workspace, plan, src, recording, digest });
+  await validate({
+    plan: derived,
+    workspace,
+  });
+  return _writeAlignmentArtifacts({
+    directory,
+    derived,
+    srtFile,
+    options,
+    digest,
+    src,
+  });
 }

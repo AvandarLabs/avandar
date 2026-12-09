@@ -147,6 +147,25 @@ function _getPlanCardStyle(isRecommended: boolean): CSSProperties {
   };
 }
 
+function _isCurrentSubscribedPlan(options: {
+  currentSubscription: Props["currentSubscription"];
+  currentSubscribedPlan: SubscriptionPlan | undefined;
+  selectedPlan: SubscriptionPlan;
+}): boolean {
+  const { currentSubscription, currentSubscribedPlan, selectedPlan } = options;
+  if (!currentSubscription || !currentSubscribedPlan) {
+    return false;
+  }
+  // Polar-backed subscription: the plan card is current when its Polar
+  // product id matches. Native free subscription: any free plan card is
+  // current (free is identity-less).
+  return (
+    selectedPlan.polarProductId === currentSubscription.polarProductId ||
+    (SubscriptionModule.isNativeFreeSubscription(currentSubscription) &&
+      selectedPlan.priceType === "free")
+  );
+}
+
 /** Displays a subscription plan tier, pricing toggle, features, and CTA. */
 export function PlanCard(props: Props): JSX.Element {
   const { t } = useLingui();
@@ -188,24 +207,5 @@ export function PlanCard(props: Props): JSX.Element {
         </Button>
       </Stack>
     </Card>
-  );
-}
-
-function _isCurrentSubscribedPlan(options: {
-  currentSubscription: Props["currentSubscription"];
-  currentSubscribedPlan: SubscriptionPlan | undefined;
-  selectedPlan: SubscriptionPlan;
-}): boolean {
-  const { currentSubscription, currentSubscribedPlan, selectedPlan } = options;
-  if (!currentSubscription || !currentSubscribedPlan) {
-    return false;
-  }
-  // Polar-backed subscription: the plan card is current when its Polar
-  // product id matches. Native free subscription: any free plan card is
-  // current (free is identity-less).
-  return (
-    selectedPlan.polarProductId === currentSubscription.polarProductId ||
-    (SubscriptionModule.isNativeFreeSubscription(currentSubscription) &&
-      selectedPlan.priceType === "free")
   );
 }

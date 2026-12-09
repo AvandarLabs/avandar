@@ -11,6 +11,22 @@ type Props = {
   frame: number;
   input: Input;
 };
+/** The input's label over its supplied text, inside the writing area. */
+function _createInputLabels({
+  input,
+  y,
+  color,
+}: Readonly<{
+  input: Input;
+  y: number;
+  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+}>) {
+  return [
+    { text: input.input.label, y: y + 16, maxLines: 1, color: color.textMuted },
+    { text: input.input.text, y: y + 38, maxLines: 4, color: color.text },
+  ];
+}
+
 /** The supplied input fold enters a writing area entirely inside the device. */
 export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -56,19 +72,4 @@ export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
       </g>
     </g>
   );
-}
-/** The input's label over its supplied text, inside the writing area. */
-function _createInputLabels({
-  input,
-  y,
-  color,
-}: Readonly<{
-  input: Input;
-  y: number;
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
-}>) {
-  return [
-    { text: input.input.label, y: y + 16, maxLines: 1, color: color.textMuted },
-    { text: input.input.text, y: y + 38, maxLines: 4, color: color.text },
-  ];
 }

@@ -70,6 +70,54 @@ function useCustomValueWriter(
         });
   };
 }
+function useCustomValueState(props: Props): {
+  write: (literal: unknown) => void;
+  scale: string | undefined;
+  isReference: boolean;
+  isOpen: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+} {
+  const { allowLiteral, value, kind } = props;
+  const write = useCustomValueWriter(props);
+  const isReference = ThemeReferences.isTokenReference(value);
+  const scale = allowLiteral
+    ? undefined
+    : CustomTokenValues.getCustomScaleFromReference({ reference: value, kind });
+  const [isOpen, setOpen] = useState(
+    allowLiteral && value !== undefined && !isReference,
+  );
+
+  return { write, scale, isReference, isOpen, setOpen };
+}
+
+function _getCustomValueFromProps({
+  props,
+  scale,
+  isReference,
+}: Readonly<{
+  props: Props;
+  scale: string | undefined;
+  isReference: boolean;
+}>): { definition: ValueControlProps["definition"]; current: unknown } {
+  const { kind } = props;
+  const definition = _customDefinition({
+    allowLiteral: props.allowLiteral,
+    definition: props.definition,
+    kind,
+    scale,
+  });
+  const current = isReference
+    ? props.options.find(
+        propEq<Readonly<{ reference: unknown }>, "reference", unknown>(
+          "reference",
+          props.value,
+        ),
+      )?.value
+    : props.value;
+
+  return { definition, current };
+}
+
 /** The toggle and editor for a custom value in place of a reference. */
 export function CustomValue(props: Props): ReactNode {
   const { label, tokenPath, fieldPath, kind } = props;
@@ -112,51 +160,4 @@ export function CustomValue(props: Props): ReactNode {
       ) : null}
     </div>
   );
-}
-
-function useCustomValueState(props: Props): {
-  write: (literal: unknown) => void;
-  scale: string | undefined;
-  isReference: boolean;
-  isOpen: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-} {
-  const { allowLiteral, value, kind } = props;
-  const write = useCustomValueWriter(props);
-  const isReference = ThemeReferences.isTokenReference(value);
-  const scale = allowLiteral
-    ? undefined
-    : CustomTokenValues.getCustomScaleFromReference({ reference: value, kind });
-  const [isOpen, setOpen] = useState(
-    allowLiteral && value !== undefined && !isReference,
-  );
-
-  return { write, scale, isReference, isOpen, setOpen };
-}
-function _getCustomValueFromProps({
-  props,
-  scale,
-  isReference,
-}: Readonly<{
-  props: Props;
-  scale: string | undefined;
-  isReference: boolean;
-}>): { definition: ValueControlProps["definition"]; current: unknown } {
-  const { kind } = props;
-  const definition = _customDefinition({
-    allowLiteral: props.allowLiteral,
-    definition: props.definition,
-    kind,
-    scale,
-  });
-  const current = isReference
-    ? props.options.find(
-        propEq<Readonly<{ reference: unknown }>, "reference", unknown>(
-          "reference",
-          props.value,
-        ),
-      )?.value
-    : props.value;
-
-  return { definition, current };
 }

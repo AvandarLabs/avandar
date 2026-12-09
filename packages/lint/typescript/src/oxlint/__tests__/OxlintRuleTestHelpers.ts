@@ -1,0 +1,188 @@
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { beforeAll, expect, it } from "vitest";
+import plugin from "../index";
+
+/**
+ * A file linted with one Avandar rule and the reports it must get, each
+ * written as `<line>: <message>`.
+ */
+export type RuleFixture = Readonly<{
+  path: string;
+  source: string;
+  reports: readonly string[];
+}>;
+
+/** What one rule reported for every fixture, and each source after `--fix`. */
+export type RuleLintResult = {
+  reportsByPath: Map<string, string[]>;
+  sourcesAfterFix: Map<string, string>;
+};
+
+type OxlintJsonOutput = {
+  diagnostics: Array<{
+    code?: string;
+    filename: string;
+    message: string;
+    labels: Array<{ span: { line: number } }>;
+  }>;
+  number_of_files: number;
+};
+
+const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
+
+function _runOxlint(
+  options: Readonly<{
+    directory: string;
+    args: readonly string[];
+    fileCount: number;
+  }>,
+): OxlintJsonOutput {
+  const result = spawnSync(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    ["--config", ".oxlintrc.json", "--format", "json", ...options.args, "."],
+    { cwd: options.directory, encoding: "utf8" },
+  );
+  expect(result.error, result.stderr).toBeUndefined();
+  expect(result.stderr).toBe("");
+  const output: OxlintJsonOutput = JSON.parse(result.stdout);
+  expect(output.number_of_files).toBe(options.fileCount);
+  return output;
+}
+
+function _getReportsByPath(
+  output: Readonly<OxlintJsonOutput>,
+): Map<string, string[]> {
+  return output.diagnostics.reduce((reportsByPath, diagnostic) => {
+    const line = diagnostic.labels[0]?.span.line ?? 0;
+    return reportsByPath.set(diagnostic.filename, [
+      ...(reportsByPath.get(diagnostic.filename) ?? []),
+      `${line}: ${diagnostic.message}`,
+    ]);
+  }, new Map<string, string[]>());
+}
+
+/**
+ * Joins fixture lines into a source that ends with a newline. Use it, for
+ * example, to write a rule fixture one line per array entry.
+ */
+export function makeSourceFromLines(lines: readonly string[]): string {
+  return [...lines, ""].join("\n");
+}
+
+function _writeFixtures(
+  options: Readonly<{
+    directory: string;
+    ruleName: string;
+    fixtures: readonly RuleFixture[];
+  }>,
+): void {
+  writeFileSync(
+    join(options.directory, ".oxlintrc.json"),
+    JSON.stringify({
+      jsPlugins: [
+        {
+          name: "avandar",
+          specifier: join(ROOT, "packages/lint/typescript/src/oxlint/index.js"),
+        },
+      ],
+      categories: { correctness: "off" },
+      rules: { [`avandar/${options.ruleName}`]: "error" },
+    }),
+  );
+  options.fixtures.forEach((fixture) => {
+    const path = join(options.directory, fixture.path);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, fixture.source);
+  });
+}
+
+/**
+ * Lints fixtures with the `oxlint` binary and only one rule of the Avandar
+ * plugin enabled, then lints them again with every fix applied. Use it to
+ * test a rule against Oxlint's own TypeScript parser and scope analysis,
+ * which ESLint's default parser cannot read. A parse error or a crash in the
+ * rule fails the run.
+ */
+export function lintFixturesWithRule(
+  options: Readonly<{ ruleName: string; fixtures: readonly RuleFixture[] }>,
+): RuleLintResult {
+  const directory = mkdtempSync(join(tmpdir(), `${options.ruleName}-`));
+  try {
+    _writeFixtures({ directory, ...options });
+    const fileCount = options.fixtures.length;
+    const output = _runOxlint({ directory, args: [], fileCount });
+    // A parse error or a rule that throws comes back as a diagnostic without
+    // the rule's code, so only the rule's own reports may appear.
+    expect(
+      output.diagnostics.filter((diagnostic) => {
+        return diagnostic.code !== `avandar(${options.ruleName})`;
+      }),
+    ).toEqual([]);
+    _runOxlint({
+      directory,
+      args: ["--fix", "--fix-suggestions", "--fix-dangerously"],
+      fileCount,
+    });
+    return {
+      reportsByPath: _getReportsByPath(output),
+      sourcesAfterFix: new Map(
+        options.fixtures.map((fixture) => {
+          return [
+            fixture.path,
+            readFileSync(join(directory, fixture.path), "utf8"),
+          ];
+        }),
+      ),
+    };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Registers the shared checks for one rule's fixtures: each fixture gets
+ * exactly its expected reports, no fixture changes under `--fix`, and the
+ * rule declares no fixer and links its rule page.
+ */
+export function describeRuleFixtures(
+  options: Readonly<{
+    ruleName: string;
+    pageName: string;
+    fixtures: readonly RuleFixture[];
+  }>,
+): void {
+  let result: RuleLintResult | undefined;
+  beforeAll(() => {
+    result = lintFixturesWithRule(options);
+  });
+  it.each(options.fixtures)(
+    "reports exactly the expected lines in $path",
+    (fixture) => {
+      expect(result?.reportsByPath.get(fixture.path) ?? []).toEqual(
+        fixture.reports,
+      );
+    },
+  );
+  it.each(options.fixtures)("leaves $path unchanged under --fix", (fixture) => {
+    expect(result?.sourcesAfterFix.get(fixture.path)).toBe(fixture.source);
+  });
+  it("declares neither a fixer nor suggestions", () => {
+    const meta = plugin.rules[options.ruleName]?.meta;
+    expect(meta?.fixable).toBeUndefined();
+    expect(meta?.hasSuggestions).toBeFalsy();
+  });
+  it("links its rule page", () => {
+    expect(plugin.rules[options.ruleName]?.meta?.docs?.url).toBe(
+      `https://github.com/AvandarLabs/avandar/blob/develop/packages/lint/docs/rules/${options.pageName}.md`,
+    );
+  });
+}

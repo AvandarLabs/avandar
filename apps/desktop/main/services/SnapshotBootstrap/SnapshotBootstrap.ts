@@ -26,78 +26,6 @@ export type BootstrapSnapshotArgs = {
 };
 
 /**
- * Pull every row of every syncable table from Supabase REST into the
- * local SQLite mirror, but only for tables that are currently empty.
- *
- * Behaviour:
- * - Foreign-key enforcement is suspended for the duration of the call
- *   so the input order does not have to match the dependency DAG. The
- *   sync engine will eventually replace this with a per-row LWW
- *   resolver.
- * - Tables that already contain rows are skipped (`count(*) > 0`); this
- *   keeps the bootstrap idempotent across relaunches without an
- *   explicit "have I bootstrapped before" sentinel.
- * - Tables present in `tables` but absent from the local schema (e.g.
- *   `DEPRECATED_TABLES` whose `DROP TABLE` migration has already
- *   landed) are silently skipped; they cannot be inserted into.
- * - Each table's rows are inserted inside a single transaction so a
- *   partial Supabase result leaves SQLite empty (next launch retries
- *   the whole table) rather than half-populated.
- * - Object-valued columns are JSON-stringified before bind
- *   (`jsonb` ⇒ TEXT) and booleans are coerced to 0/1 (SQLite has no
- *   boolean type) so bun:sqlite's stricter binding accepts the
- *   payload.
- */
-export async function bootstrapSnapshotIfNeeded(
-  args: Readonly<BootstrapSnapshotArgs>,
-): Promise<void> {
-  const { db, rest, accessToken, tables } = args;
-  const logger = args.logger ?? NOOP_LOGGER;
-
-  const liveTables = _listLocalTables(db);
-  const fkPragmaWasOn = _readPragma(db, "foreign_keys") === 1;
-  if (fkPragmaWasOn) {
-    db.run("pragma foreign_keys = OFF;");
-  }
-  logger.log("[snapshot-bootstrap] starting");
-
-  try {
-    // Sequential `for…of` because each iteration awaits a Supabase
-    // request and shares the FK-OFF pragma scope; running tables in
-    // parallel would risk Supabase rate limiting and break the
-    // per-table transactional rollback contract.
-    for (const table of tables) {
-      if (!liveTables.has(table)) {
-        logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
-        continue;
-      }
-      const existing = _readRowCount(db, table);
-      if (existing > 0) {
-        logger.log(
-          `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
-        );
-        continue;
-      }
-
-      logger.log(`[snapshot-bootstrap] fetching ${table}`);
-      const rows = await rest.selectAll(table, accessToken);
-      if (rows.length === 0) {
-        logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
-        continue;
-      }
-
-      _insertRowsTransactionally(db, table, rows);
-      logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
-    }
-  } finally {
-    if (fkPragmaWasOn) {
-      db.run("pragma foreign_keys = ON;");
-    }
-    logger.log("[snapshot-bootstrap] done");
-  }
-}
-
-/**
  * Snapshot of the table names in the local schema, used to skip
  * deprecated tables that exist in the manifest but no longer exist in
  * SQLite after their `DROP TABLE` migration applied.
@@ -211,4 +139,76 @@ function _bindValues(values: readonly unknown[]): SQLQueryBindings[] {
     }
     return value as SQLQueryBindings;
   });
+}
+
+/**
+ * Pull every row of every syncable table from Supabase REST into the
+ * local SQLite mirror, but only for tables that are currently empty.
+ *
+ * Behaviour:
+ * - Foreign-key enforcement is suspended for the duration of the call
+ *   so the input order does not have to match the dependency DAG. The
+ *   sync engine will eventually replace this with a per-row LWW
+ *   resolver.
+ * - Tables that already contain rows are skipped (`count(*) > 0`); this
+ *   keeps the bootstrap idempotent across relaunches without an
+ *   explicit "have I bootstrapped before" sentinel.
+ * - Tables present in `tables` but absent from the local schema (e.g.
+ *   `DEPRECATED_TABLES` whose `DROP TABLE` migration has already
+ *   landed) are silently skipped; they cannot be inserted into.
+ * - Each table's rows are inserted inside a single transaction so a
+ *   partial Supabase result leaves SQLite empty (next launch retries
+ *   the whole table) rather than half-populated.
+ * - Object-valued columns are JSON-stringified before bind
+ *   (`jsonb` ⇒ TEXT) and booleans are coerced to 0/1 (SQLite has no
+ *   boolean type) so bun:sqlite's stricter binding accepts the
+ *   payload.
+ */
+export async function bootstrapSnapshotIfNeeded(
+  args: Readonly<BootstrapSnapshotArgs>,
+): Promise<void> {
+  const { db, rest, accessToken, tables } = args;
+  const logger = args.logger ?? NOOP_LOGGER;
+
+  const liveTables = _listLocalTables(db);
+  const fkPragmaWasOn = _readPragma(db, "foreign_keys") === 1;
+  if (fkPragmaWasOn) {
+    db.run("pragma foreign_keys = OFF;");
+  }
+  logger.log("[snapshot-bootstrap] starting");
+
+  try {
+    // Sequential `for…of` because each iteration awaits a Supabase
+    // request and shares the FK-OFF pragma scope; running tables in
+    // parallel would risk Supabase rate limiting and break the
+    // per-table transactional rollback contract.
+    for (const table of tables) {
+      if (!liveTables.has(table)) {
+        logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
+        continue;
+      }
+      const existing = _readRowCount(db, table);
+      if (existing > 0) {
+        logger.log(
+          `[snapshot-bootstrap] skip ${table}: already has ${existing} rows`,
+        );
+        continue;
+      }
+
+      logger.log(`[snapshot-bootstrap] fetching ${table}`);
+      const rows = await rest.selectAll(table, accessToken);
+      if (rows.length === 0) {
+        logger.log(`[snapshot-bootstrap] ${table}: 0 rows`);
+        continue;
+      }
+
+      _insertRowsTransactionally(db, table, rows);
+      logger.log(`[snapshot-bootstrap] ${table}: inserted ${rows.length} rows`);
+    }
+  } finally {
+    if (fkPragmaWasOn) {
+      db.run("pragma foreign_keys = ON;");
+    }
+    logger.log("[snapshot-bootstrap] done");
+  }
 }

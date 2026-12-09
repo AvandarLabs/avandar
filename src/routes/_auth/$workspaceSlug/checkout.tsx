@@ -17,16 +17,6 @@ const searchSchema = z.object({
   checkout_id: z.uuid().optional(),
 });
 
-export const Route = createFileRoute("/_auth/$workspaceSlug/checkout")({
-  validateSearch: searchSchema,
-  beforeLoad: ({ search }) => {
-    if (!search.success) {
-      throw redirect({ to: "/" });
-    }
-  },
-  component: CheckoutPage,
-});
-
 function useSyncWorkspaceSubscription(): void {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -67,6 +57,16 @@ function useSyncWorkspaceSubscription(): void {
     }
   }, [subscriptions, workspace.id, workspace.slug, navigate, queryClient]);
 }
+
+export const Route = createFileRoute("/_auth/$workspaceSlug/checkout")({
+  validateSearch: searchSchema,
+  beforeLoad: ({ search }) => {
+    if (!search.success) {
+      throw redirect({ to: "/" });
+    }
+  },
+  component: CheckoutPage,
+});
 
 function CheckoutPage() {
   const navigate = useNavigate();

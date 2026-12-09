@@ -129,6 +129,9 @@
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",
+        "avandar/name-large-inline-object-type": "off",
+        "avandar/no-double-assertion": "off",
+        "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
       }
     },
@@ -171,9 +174,12 @@
         "avandar/early-exit-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
+        "avandar/function-signature-shape": "off",
         "avandar/handler-names": "error",
+        "avandar/helper-declaration-order": "error",
         "avandar/identifier-names": "error",
         "avandar/object-type-style": "error",
+        "avandar/require-imperative-reason": "error",
         "avandar/single-line-short-jsdoc": "error",
         "constructor-super": "off",
         "for-direction": "error",

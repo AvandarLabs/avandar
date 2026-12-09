@@ -7,12 +7,6 @@ import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPer
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { ReactNode } from "react";
 
-export const Route = createFileRoute(
-  "/_auth/$workspaceSlug/individual-manager/",
-)({
-  component: IndividualManagerRootWithNoConceptSelected,
-});
-
 /**
  * `/individual-manager` without a case type is not a destination for someone
  * who can view case types: send them to Case Manager, where they pick or
@@ -37,3 +31,9 @@ function IndividualManagerRootWithNoConceptSelected(): ReactNode {
   const home = AppLinks.ontologyDesignerHome(workspace.slug);
   return <Navigate to={home.to} params={home.params} />;
 }
+
+export const Route = createFileRoute(
+  "/_auth/$workspaceSlug/individual-manager/",
+)({
+  component: IndividualManagerRootWithNoConceptSelected,
+});

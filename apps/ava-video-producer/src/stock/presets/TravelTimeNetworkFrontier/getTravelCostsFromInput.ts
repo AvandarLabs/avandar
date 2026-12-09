@@ -10,29 +10,6 @@ type GetTravelCostsFromInputResult = {
   y: number;
 };
 
-/** Minimum cumulative costs with stable authored node and neighbor ordering. */
-export function getTravelCostsFromInput(
-  input: Readonly<Input>,
-): GetTravelCostsFromInputResult[] {
-  const costs = makeMap(input.nodes, {
-    key: "id",
-    valueFn: () => {
-      return Infinity;
-    },
-  });
-  const predecessors = new Map<string, string>();
-  const settled = new Set<string>();
-  costs.set(input.originId, 0);
-  _settleTravelCostsFromInput({ input, costs, predecessors, settled });
-  return input.nodes.map((node) => {
-    return {
-      ...node,
-      cost: costs.get(node.id)!,
-      predecessor: predecessors.get(node.id),
-    };
-  });
-}
-
 /** Relaxes authored roads in stable node and neighbor order. */
 function _settleTravelCostsFromInput({
   input,
@@ -73,5 +50,28 @@ function _settleTravelCostsFromInput({
         predecessors.set(neighbor, current.id);
       }
     });
+  });
+}
+
+/** Minimum cumulative costs with stable authored node and neighbor ordering. */
+export function getTravelCostsFromInput(
+  input: Readonly<Input>,
+): GetTravelCostsFromInputResult[] {
+  const costs = makeMap(input.nodes, {
+    key: "id",
+    valueFn: () => {
+      return Infinity;
+    },
+  });
+  const predecessors = new Map<string, string>();
+  const settled = new Set<string>();
+  costs.set(input.originId, 0);
+  _settleTravelCostsFromInput({ input, costs, predecessors, settled });
+  return input.nodes.map((node) => {
+    return {
+      ...node,
+      cost: costs.get(node.id)!,
+      predecessor: predecessors.get(node.id),
+    };
   });
 }

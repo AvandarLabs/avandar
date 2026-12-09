@@ -34,37 +34,6 @@ type Props = {
   label: ReturnType<typeof TextLayout.fitTextLines>;
   detail: ReturnType<typeof TextLayout.fitTextLines> | undefined;
 };
-/** Renders graph node card. */
-export function GraphNodeCard({
-  node,
-  label,
-  detail,
-  ...content
-}: Readonly<Props>): ReactNode {
-  const { frame, revealAtFrame, index, motion, scene, nodeBorderWidth } =
-    content;
-  return (
-    <article
-      key={node.id}
-      aria-label={node.label}
-      style={_getGraphNodeStyleFromState({ node, ...content })}
-    >
-      <GraphNodeLabel label={label} {...content} />
-      {detail ? <GraphNodeDetail detail={detail} {...content} /> : null}
-      <GraphNodeItems
-        node={node}
-        frame={frame}
-        at={revealAtFrame + index * motion.stagger.list + motion.panel}
-        motion={motion}
-        color={scene.mutedForeground}
-      />
-      {node.frame === "ticks" ? (
-        <_CornerTicks line={`${nodeBorderWidth}px solid ${scene.border}`} />
-      ) : null}
-    </article>
-  );
-}
-
 /** Styles the node card at its sampled entrance and traversal state. */
 function _getGraphNodeStyleFromState(
   options: Readonly<Omit<Props, "label" | "detail">>,
@@ -108,4 +77,35 @@ function _getGraphNodeStyleFromState(
           }),
     ...motion.enterAt(frame, revealAtFrame, index, { y: NODE_RISE }),
   };
+}
+
+/** Renders graph node card. */
+export function GraphNodeCard({
+  node,
+  label,
+  detail,
+  ...content
+}: Readonly<Props>): ReactNode {
+  const { frame, revealAtFrame, index, motion, scene, nodeBorderWidth } =
+    content;
+  return (
+    <article
+      key={node.id}
+      aria-label={node.label}
+      style={_getGraphNodeStyleFromState({ node, ...content })}
+    >
+      <GraphNodeLabel label={label} {...content} />
+      {detail ? <GraphNodeDetail detail={detail} {...content} /> : null}
+      <GraphNodeItems
+        node={node}
+        frame={frame}
+        at={revealAtFrame + index * motion.stagger.list + motion.panel}
+        motion={motion}
+        color={scene.mutedForeground}
+      />
+      {node.frame === "ticks" ? (
+        <_CornerTicks line={`${nodeBorderWidth}px solid ${scene.border}`} />
+      ) : null}
+    </article>
+  );
 }

@@ -33,6 +33,8 @@ function _makeQuantileCuts(
   const cuts = Array.from({ length: classCount - 1 }, (_, offset) => {
     const classIndex = offset + 1;
     let cutIndex = Math.ceil((classIndex * sortedValues.length) / classCount);
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Advances past equal values from a computed start */
     while (
       cutIndex < sortedValues.length &&
       sortedValues[cutIndex] === sortedValues[cutIndex - 1]

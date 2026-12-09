@@ -21,57 +21,6 @@ export type CliUpToDateOptions = {
   bundlePath: string | undefined;
 };
 
-/**
- * Detects a running `ava` that no longer matches `apps/ava-cli` in the repo.
- *
- * `ava` is a symlink on `$PATH` pointing at a bundle built by
- * `pnpm build:ava-cli`. Nothing rebuilds it automatically, so it is easy to
- * pull, switch branches, or edit a command and then run a stale binary. For a
- * command like `ava release`, which pushes tags and deploys production, running
- * yesterday's code is not an acceptable failure mode, so every command refuses
- * to run until the bundle matches the source.
- *
- * Two signals are checked:
- *
- *   1. The version baked into the bundle versus the version in
- *      `apps/ava-cli/package.json`. This is exact, but it only fires when that
- *      version is actually bumped, and today it is pinned at `0.0.0`.
- *   2. Whether any source file is newer than the bundle. This is what catches
- *      the everyday case of editing a command and forgetting to rebuild, and it
- *      is why signal 1 alone is not enough.
- *
- * @returns `{ upToDate: true }` when it is safe to run a command, otherwise the
- * reason to show the user.
- */
-export function checkCliIsUpToDate(
-  options: Readonly<CliUpToDateOptions>,
-): CliUpToDateResult {
-  const { repoRoot, builtVersion, bundlePath } = options;
-
-  // Outside the monorepo there is no source to compare against.
-  if (repoRoot === undefined) {
-    return { upToDate: true };
-  }
-
-  const cliDir = join(repoRoot, "apps/ava-cli");
-  const sourceVersion = _readPackageVersion(join(cliDir, "package.json"));
-  if (sourceVersion === undefined) {
-    return { upToDate: true };
-  }
-
-  if (builtVersion !== undefined && builtVersion !== sourceVersion) {
-    return {
-      upToDate: false,
-      reason: `the running ava was built from version ${builtVersion}, but apps/ava-cli is now at version ${sourceVersion}`,
-    };
-  }
-  return _checkBundleIsNewerThanSource({
-    cliDir,
-    repoRoot,
-    bundlePath: bundlePath ?? join(cliDir, "dist/main.cjs"),
-  });
-}
-
 /** Signal 2: whether the bundle is present and newer than every source file. */
 function _checkBundleIsNewerThanSource(
   options: Readonly<{ cliDir: string; repoRoot: string; bundlePath: string }>,
@@ -166,4 +115,55 @@ function _isInsideDir(path: string, dir: string): boolean {
   return (
     resolvedPath === resolvedDir || resolvedPath.startsWith(resolvedDir + sep)
   );
+}
+
+/**
+ * Detects a running `ava` that no longer matches `apps/ava-cli` in the repo.
+ *
+ * `ava` is a symlink on `$PATH` pointing at a bundle built by
+ * `pnpm build:ava-cli`. Nothing rebuilds it automatically, so it is easy to
+ * pull, switch branches, or edit a command and then run a stale binary. For a
+ * command like `ava release`, which pushes tags and deploys production, running
+ * yesterday's code is not an acceptable failure mode, so every command refuses
+ * to run until the bundle matches the source.
+ *
+ * Two signals are checked:
+ *
+ *   1. The version baked into the bundle versus the version in
+ *      `apps/ava-cli/package.json`. This is exact, but it only fires when that
+ *      version is actually bumped, and today it is pinned at `0.0.0`.
+ *   2. Whether any source file is newer than the bundle. This is what catches
+ *      the everyday case of editing a command and forgetting to rebuild, and it
+ *      is why signal 1 alone is not enough.
+ *
+ * @returns `{ upToDate: true }` when it is safe to run a command, otherwise the
+ * reason to show the user.
+ */
+export function checkCliIsUpToDate(
+  options: Readonly<CliUpToDateOptions>,
+): CliUpToDateResult {
+  const { repoRoot, builtVersion, bundlePath } = options;
+
+  // Outside the monorepo there is no source to compare against.
+  if (repoRoot === undefined) {
+    return { upToDate: true };
+  }
+
+  const cliDir = join(repoRoot, "apps/ava-cli");
+  const sourceVersion = _readPackageVersion(join(cliDir, "package.json"));
+  if (sourceVersion === undefined) {
+    return { upToDate: true };
+  }
+
+  if (builtVersion !== undefined && builtVersion !== sourceVersion) {
+    return {
+      upToDate: false,
+      reason: `the running ava was built from version ${builtVersion}, but apps/ava-cli is now at version ${sourceVersion}`,
+    };
+  }
+  return _checkBundleIsNewerThanSource({
+    cliDir,
+    repoRoot,
+    bundlePath: bundlePath ?? join(cliDir, "dist/main.cjs"),
+  });
 }

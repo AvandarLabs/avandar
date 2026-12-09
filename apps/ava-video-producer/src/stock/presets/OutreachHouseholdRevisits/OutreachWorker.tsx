@@ -10,34 +10,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-/**
- * A single worker follows the authored order, including stationary revisits.
- */
-export function OutreachWorker({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, y } = _getWorkerPositionFromInputAndFrame({
-    input,
-    frame,
-    motion,
-  });
-  return (
-    <g data-worker="worker" data-x={x} data-y={y}>
-      <PersonGlyph
-        x={x - 29}
-        y={y - 3}
-        size={26}
-        role="worker"
-        posture="walking"
-        color={accent}
-      />
-    </g>
-  );
-}
-
 /** The worker interpolates between the current and preceding visit. */
 function _getWorkerPositionFromInputAndFrame({
   input,
@@ -82,4 +54,32 @@ function _getWorkerPositionFromInputAndFrame({
     to: 120 + household.y * 270,
   });
   return { x, y };
+}
+
+/**
+ * A single worker follows the authored order, including stationary revisits.
+ */
+export function OutreachWorker({
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { x, y } = _getWorkerPositionFromInputAndFrame({
+    input,
+    frame,
+    motion,
+  });
+  return (
+    <g data-worker="worker" data-x={x} data-y={y}>
+      <PersonGlyph
+        x={x - 29}
+        y={y - 3}
+        size={26}
+        role="worker"
+        posture="walking"
+        color={accent}
+      />
+    </g>
+  );
 }

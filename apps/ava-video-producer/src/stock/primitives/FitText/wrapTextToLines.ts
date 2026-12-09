@@ -53,50 +53,6 @@ function _wrapParagraph({
   return lines;
 }
 
-/**
- * Wraps complete words using conservative, deterministic Arial width estimates.
- */
-export function wrapTextToLines({
-  text,
-  width,
-  fontSize,
-  maxLines,
-  breakLongWords = false,
-  normalizeWhitespace = false,
-}: Readonly<TextBounds>): string[] {
-  if (!SUPPORTED_SIZES.includes(fontSize)) {
-    throw new Error("Unsupported fixed text size.");
-  }
-  if (
-    !Number.isFinite(width) ||
-    width <= 0 ||
-    !Number.isInteger(maxLines) ||
-    maxLines < 1 ||
-    maxLines > 8
-  ) {
-    throw new Error(
-      "Text bounds need a positive finite width and one to eight lines.",
-    );
-  }
-  const layoutText = normalizeWhitespace
-    ? text.replace(/\s+/gu, " ").trim()
-    : text;
-  const lines = layoutText.split("\n").flatMap((paragraph) => {
-    return _wrapParagraph({ paragraph, width, fontSize, breakLongWords });
-  });
-  if (lines.length > maxLines) {
-    throw new Error("Text cannot fit within the declared line count.");
-  }
-  return lines;
-}
-/** Inputs for wrapParagraph. */
-type WrapParagraphOptions = {
-  paragraph: string;
-  width: number;
-  fontSize: number;
-  breakLongWords: boolean;
-};
-
 function _estimateWidth({
   text,
   fontSize,
@@ -153,13 +109,6 @@ function _getWidthFromGrapheme({
     needsFallbackFloor ? Math.ceil(fontSize * 1.1) : 0,
   );
 }
-/** Inputs for appendOversizedToken. */
-type AppendOversizedTokenOptions = {
-  lines: string[];
-  word: string;
-  width: number;
-  fontSize: number;
-};
 
 function _appendOversizedToken({
   lines,
@@ -183,4 +132,57 @@ function _appendOversizedToken({
     }
   });
 }
+
+/**
+ * Wraps complete words using conservative, deterministic Arial width estimates.
+ */
+export function wrapTextToLines({
+  text,
+  width,
+  fontSize,
+  maxLines,
+  breakLongWords = false,
+  normalizeWhitespace = false,
+}: Readonly<TextBounds>): string[] {
+  if (!SUPPORTED_SIZES.includes(fontSize)) {
+    throw new Error("Unsupported fixed text size.");
+  }
+  if (
+    !Number.isFinite(width) ||
+    width <= 0 ||
+    !Number.isInteger(maxLines) ||
+    maxLines < 1 ||
+    maxLines > 8
+  ) {
+    throw new Error(
+      "Text bounds need a positive finite width and one to eight lines.",
+    );
+  }
+  const layoutText = normalizeWhitespace
+    ? text.replace(/\s+/gu, " ").trim()
+    : text;
+  const lines = layoutText.split("\n").flatMap((paragraph) => {
+    return _wrapParagraph({ paragraph, width, fontSize, breakLongWords });
+  });
+  if (lines.length > maxLines) {
+    throw new Error("Text cannot fit within the declared line count.");
+  }
+  return lines;
+}
+/** Inputs for wrapParagraph. */
+type WrapParagraphOptions = {
+  paragraph: string;
+  width: number;
+  fontSize: number;
+  breakLongWords: boolean;
+};
+
+/** Inputs for appendOversizedToken. */
+type AppendOversizedTokenOptions = {
+  lines: string[];
+  word: string;
+  width: number;
+  fontSize: number;
+};
+
 export type { TextBounds };

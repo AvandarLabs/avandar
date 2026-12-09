@@ -23,45 +23,6 @@ type Props = {
   tilt: ReturnType<typeof useWindowStage>["tilt"];
   props: RaceInput;
 };
-/** Renders one race window. */
-export function RaceWindow({
-  column,
-  side,
-  ...context
-}: Readonly<Props>): ReactNode {
-  const { frame, width, height, boxes, split, tilt, props } = context;
-  const box = boxes[side];
-  // Joined, the two windows meet at the canvas centre.
-  const joinedX = side === 0 ? width / 2 - box.width : width / 2;
-  const sign = side === 0 ? 1 : -1;
-  const base = _getRaceWindowPoseFromStage({ ...context, side, box });
-  return (
-    <WindowCard
-      key={`${side}-${column.label}`}
-      frame={frame}
-      rect={{
-        ...box,
-        x: Motion.mix({
-          t: split,
-          from: joinedX,
-          to: box.x,
-        }),
-      }}
-      pose={{ ...base, rotateY: sign * tilt.pairRotateY }}
-      source={column.window}
-      canvasHeight={height}
-      tilt={split}
-      chrome={props.chrome}
-      rotateX={tilt.pairRotateX}
-      rotateZ={0}
-      perspective={tilt.pairPerspective}
-    />
-  );
-}
-type RacePoseOptions = Pick<
-  Props,
-  "frame" | "exit" | "entrance" | "at" | "width" | "stage" | "side"
-> & { box: Rect };
 /** Samples one race window entrance or exit on the shared window stage. */
 function _getRaceWindowPoseFromStage({
   frame,
@@ -108,3 +69,43 @@ function _getRaceWindowPoseFromStage({
             blurX: 0,
           };
 }
+
+/** Renders one race window. */
+export function RaceWindow({
+  column,
+  side,
+  ...context
+}: Readonly<Props>): ReactNode {
+  const { frame, width, height, boxes, split, tilt, props } = context;
+  const box = boxes[side];
+  // Joined, the two windows meet at the canvas centre.
+  const joinedX = side === 0 ? width / 2 - box.width : width / 2;
+  const sign = side === 0 ? 1 : -1;
+  const base = _getRaceWindowPoseFromStage({ ...context, side, box });
+  return (
+    <WindowCard
+      key={`${side}-${column.label}`}
+      frame={frame}
+      rect={{
+        ...box,
+        x: Motion.mix({
+          t: split,
+          from: joinedX,
+          to: box.x,
+        }),
+      }}
+      pose={{ ...base, rotateY: sign * tilt.pairRotateY }}
+      source={column.window}
+      canvasHeight={height}
+      tilt={split}
+      chrome={props.chrome}
+      rotateX={tilt.pairRotateX}
+      rotateZ={0}
+      perspective={tilt.pairPerspective}
+    />
+  );
+}
+type RacePoseOptions = Pick<
+  Props,
+  "frame" | "exit" | "entrance" | "at" | "width" | "stage" | "side"
+> & { box: Rect };

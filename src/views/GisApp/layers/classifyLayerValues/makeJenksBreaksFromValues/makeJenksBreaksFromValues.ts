@@ -55,6 +55,8 @@ function _calculateCuts(
   for (let classIndex = 1; classIndex <= classCount; classIndex += 1) {
     const costs = new Float64Array(values.length + 1).fill(Infinity);
     const cuts = new Int32Array(values.length + 1);
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Dynamic-programming pass over prefix ends */
     for (let end = classIndex; end <= values.length; end += 1) {
       for (let start = classIndex - 1; start < end; start += 1) {
         const cost =

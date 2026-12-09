@@ -6,6 +6,22 @@ import { APIClient } from "@/clients/APIClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 
+function AcceptInvitePage() {
+  return (
+    <Container pt="xxxl">
+      <Title order={3}>
+        <Trans>Oops!</Trans>
+      </Title>
+      <Text>
+        <Trans>
+          The invitation you are trying to accept is not valid. Please contact
+          the workspace owner to get a new invitation.
+        </Trans>
+      </Text>
+    </Container>
+  );
+}
+
 export const Route = createFileRoute("/_auth/(no-workspace)/invites/$inviteId")(
   {
     validateSearch: z.object({
@@ -65,19 +81,3 @@ export const Route = createFileRoute("/_auth/(no-workspace)/invites/$inviteId")(
     component: AcceptInvitePage,
   },
 );
-
-function AcceptInvitePage() {
-  return (
-    <Container pt="xxxl">
-      <Title order={3}>
-        <Trans>Oops!</Trans>
-      </Title>
-      <Text>
-        <Trans>
-          The invitation you are trying to accept is not valid. Please contact
-          the workspace owner to get a new invitation.
-        </Trans>
-      </Text>
-    </Container>
-  );
-}

@@ -6,6 +6,37 @@ import type {
 } from "$/models/queries/StructuredQuery/QueryJoin.types.ts";
 import type { Knex } from "knex";
 
+function _buildJoinTargetSql(join: QueryJoin): string {
+  if (join.target.type === "subquery") {
+    const alias = quoteSqlIdentifier(join.target.alias);
+    return `(${join.target.subqueryId}) as ${alias}`;
+  }
+  const table = quoteSqlIdentifier(join.target.tableName);
+  if (join.target.alias) {
+    return `${table} as ${quoteSqlIdentifier(join.target.alias)}`;
+  }
+  return table;
+}
+
+function _buildJoinOnClause(
+  predicates: readonly QueryJoinOnEquality[],
+  combinator: "AND" | "OR",
+): string {
+  return predicates
+    .map((p) => {
+      const left = p.leftTable
+        ? `${quoteSqlIdentifier(p.leftTable)}.` +
+          `${quoteSqlIdentifier(p.leftColumn)}`
+        : quoteSqlIdentifier(p.leftColumn);
+      const right = p.rightTable
+        ? `${quoteSqlIdentifier(p.rightTable)}.` +
+          `${quoteSqlIdentifier(p.rightColumn)}`
+        : quoteSqlIdentifier(p.rightColumn);
+      return `${left} = ${right}`;
+    })
+    .join(` ${combinator} `);
+}
+
 /**
  * Apply each join in order to the knex query builder. Subquery joins use
  * `knex.raw` so we don't need to recursively build a knex sub-builder.
@@ -40,35 +71,4 @@ export function applyJoins(
       });
     return current.joinRaw(joinSQL);
   }, builder);
-}
-
-function _buildJoinTargetSql(join: QueryJoin): string {
-  if (join.target.type === "subquery") {
-    const alias = quoteSqlIdentifier(join.target.alias);
-    return `(${join.target.subqueryId}) as ${alias}`;
-  }
-  const table = quoteSqlIdentifier(join.target.tableName);
-  if (join.target.alias) {
-    return `${table} as ${quoteSqlIdentifier(join.target.alias)}`;
-  }
-  return table;
-}
-
-function _buildJoinOnClause(
-  predicates: readonly QueryJoinOnEquality[],
-  combinator: "AND" | "OR",
-): string {
-  return predicates
-    .map((p) => {
-      const left = p.leftTable
-        ? `${quoteSqlIdentifier(p.leftTable)}.` +
-          `${quoteSqlIdentifier(p.leftColumn)}`
-        : quoteSqlIdentifier(p.leftColumn);
-      const right = p.rightTable
-        ? `${quoteSqlIdentifier(p.rightTable)}.` +
-          `${quoteSqlIdentifier(p.rightColumn)}`
-        : quoteSqlIdentifier(p.rightColumn);
-      return `${left} = ${right}`;
-    })
-    .join(` ${combinator} `);
 }

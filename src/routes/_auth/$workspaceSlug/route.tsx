@@ -5,6 +5,14 @@ import { RootLayout } from "@/components/layouts/RootLayout/RootLayout";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+/**
+ * Renders the workspace-mode root layout.
+ * Registered by `Route` as its component.
+ */
+function WorkspaceRootLayout() {
+  return <RootLayout mode="workspace" />;
+}
+
 export const Route = createFileRoute("/_auth/$workspaceSlug")({
   component: WorkspaceRootLayout,
   loader: async ({
@@ -28,11 +36,3 @@ export const Route = createFileRoute("/_auth/$workspaceSlug")({
     return workspaceToLoad;
   },
 });
-
-/**
- * Renders the workspace-mode root layout.
- * Registered by `Route` as its component.
- */
-function WorkspaceRootLayout() {
-  return <RootLayout mode="workspace" />;
-}

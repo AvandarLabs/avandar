@@ -23,6 +23,29 @@ const CUE: OverlayCue = {
 
 const TABLE_ROWS = ["first", "second", "third", "fourth"];
 
+function _getOverlayReadouts({
+  pose,
+}: Readonly<{ pose: ReturnType<typeof getOverlayPose> }>): DemoReadout[] {
+  return [
+    {
+      name: "x",
+      value: DemoTheme.formatReadout({ value: pose.x, digits: 1 }),
+    },
+    {
+      name: "y",
+      value: DemoTheme.formatReadout({ value: pose.y, digits: 1 }),
+    },
+    {
+      name: "opacity",
+      value: DemoTheme.formatReadout({ value: pose.opacity }),
+    },
+    {
+      name: "scale",
+      value: DemoTheme.formatReadout({ value: pose.scale }),
+    },
+  ];
+}
+
 /** Renders AnchoredOverlayDemo for live helper catalog previews. */
 export function AnchoredOverlayDemo({
   frame,
@@ -64,29 +87,6 @@ export function AnchoredOverlayDemo({
       </AnchoredOverlay>
     </HelperDemoFrame>
   );
-}
-
-function _getOverlayReadouts({
-  pose,
-}: Readonly<{ pose: ReturnType<typeof getOverlayPose> }>): DemoReadout[] {
-  return [
-    {
-      name: "x",
-      value: DemoTheme.formatReadout({ value: pose.x, digits: 1 }),
-    },
-    {
-      name: "y",
-      value: DemoTheme.formatReadout({ value: pose.y, digits: 1 }),
-    },
-    {
-      name: "opacity",
-      value: DemoTheme.formatReadout({ value: pose.opacity }),
-    },
-    {
-      name: "scale",
-      value: DemoTheme.formatReadout({ value: pose.scale }),
-    },
-  ];
 }
 
 type Props = HelperDemoProps;

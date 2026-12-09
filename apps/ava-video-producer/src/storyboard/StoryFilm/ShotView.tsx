@@ -29,6 +29,39 @@ export type ProductSceneRenderer = (
     height: number;
   },
 ) => ReactNode;
+function _getProductSceneFromShot({
+  shot,
+  frame,
+  width,
+  height,
+  productScene,
+}: Readonly<
+  Omit<Props, "shot"> & {
+    shot: Extract<Shot, { scene: "continuity" | "avandar" }>;
+  }
+>): ReactNode {
+  const common = { frame, width, height };
+  return match(shot)
+    .with({ scene: "continuity" }, (matchedShot) => {
+      return (
+        <ContinuityScene
+          plan={matchedShot.props}
+          frame={frame}
+          productScene={productScene}
+        />
+      );
+    })
+    .with({ scene: "avandar" }, (matchedShot) => {
+      if (!productScene) {
+        throw new Error(
+          "Avandar scenes require src/avandar-entry.tsx (npm run video selects it automatically)",
+        );
+      }
+      return productScene({ ...matchedShot.props, ...common });
+    })
+    .exhaustive();
+}
+
 /** Renders a single shot by dispatching on its scene kind. */
 export function ShotView(options: Readonly<Props>): ReactNode {
   const { shot, frame, width, height, productScene } = options;
@@ -70,39 +103,6 @@ export function ShotView(options: Readonly<Props>): ReactNode {
     })
     .with({ scene: "bar-comparison" }, (matchedShot) => {
       return <BarComparisonScene {...matchedShot.props} {...common} />;
-    })
-    .exhaustive();
-}
-
-function _getProductSceneFromShot({
-  shot,
-  frame,
-  width,
-  height,
-  productScene,
-}: Readonly<
-  Omit<Props, "shot"> & {
-    shot: Extract<Shot, { scene: "continuity" | "avandar" }>;
-  }
->): ReactNode {
-  const common = { frame, width, height };
-  return match(shot)
-    .with({ scene: "continuity" }, (matchedShot) => {
-      return (
-        <ContinuityScene
-          plan={matchedShot.props}
-          frame={frame}
-          productScene={productScene}
-        />
-      );
-    })
-    .with({ scene: "avandar" }, (matchedShot) => {
-      if (!productScene) {
-        throw new Error(
-          "Avandar scenes require src/avandar-entry.tsx (npm run video selects it automatically)",
-        );
-      }
-      return productScene({ ...matchedShot.props, ...common });
     })
     .exhaustive();
 }

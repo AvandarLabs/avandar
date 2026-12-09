@@ -3,6 +3,10 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
+function MainAppRootLayout() {
+  return <Outlet />;
+}
+
 export const Route = createFileRoute("/_auth")({
   component: MainAppRootLayout,
 
@@ -53,7 +57,3 @@ export const Route = createFileRoute("/_auth")({
     }
   },
 });
-
-function MainAppRootLayout() {
-  return <Outlet />;
-}

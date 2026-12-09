@@ -278,38 +278,6 @@ function _removeDraftItem({
   });
 }
 
-/** Related content draft module operations. */
-export const ContentDraftModule = {
-  /** Starts one independent, fully resolved English content document. */
-  fromPreset: _makeContentDraftFromPreset,
-  /**
-   * Restores every content field while leaving palette and saved references
-   * alone.
-   */
-  resetFromPreset: _resetContentDraft,
-  /**
-   * Parses every edit without replacing invalid authored values with defaults.
-   */
-  edit: _editContentDraft,
-  /**
-   * Creates editable empty data without adding fields forbidden by the schema.
-   */
-  getBlankValueFromSchema: _getBlankValueFromSchema,
-  /** Adds a blank item, giving schema-defined IDs unique editable values. */
-  addItem: _addDraftItem,
-  /**
-   * Removes exactly one row and retains every surviving editor-only identity.
-   */
-  removeItem: _removeDraftItem,
-} satisfies {
-  fromPreset: typeof _makeContentDraftFromPreset;
-  resetFromPreset: typeof _resetContentDraft;
-  edit: typeof _editContentDraft;
-  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
-  addItem: typeof _addDraftItem;
-  removeItem: typeof _removeDraftItem;
-};
-
 function _createCollectionItem({
   schema,
   items,
@@ -378,3 +346,35 @@ function _removeCollectionRowKeys({
     }),
   );
 }
+
+/** Related content draft module operations. */
+export const ContentDraftModule = {
+  /** Starts one independent, fully resolved English content document. */
+  fromPreset: _makeContentDraftFromPreset,
+  /**
+   * Restores every content field while leaving palette and saved references
+   * alone.
+   */
+  resetFromPreset: _resetContentDraft,
+  /**
+   * Parses every edit without replacing invalid authored values with defaults.
+   */
+  edit: _editContentDraft,
+  /**
+   * Creates editable empty data without adding fields forbidden by the schema.
+   */
+  getBlankValueFromSchema: _getBlankValueFromSchema,
+  /** Adds a blank item, giving schema-defined IDs unique editable values. */
+  addItem: _addDraftItem,
+  /**
+   * Removes exactly one row and retains every surviving editor-only identity.
+   */
+  removeItem: _removeDraftItem,
+} satisfies {
+  fromPreset: typeof _makeContentDraftFromPreset;
+  resetFromPreset: typeof _resetContentDraft;
+  edit: typeof _editContentDraft;
+  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
+  addItem: typeof _addDraftItem;
+  removeItem: typeof _removeDraftItem;
+};

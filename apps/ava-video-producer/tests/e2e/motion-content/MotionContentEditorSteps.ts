@@ -297,29 +297,6 @@ async function _prepareDecisionForkTransport(
   };
 }
 
-/** Browser steps shared by the motion content editor contract. */
-export const MotionContentEditorSteps = {
-  /** Open tradeoff content editor through the browser. */
-  openTradeoffContentEditor: _openTradeoffContentEditor,
-  /** Fill authored whitespace through the browser. */
-  fillAuthoredWhitespace: _fillAuthoredWhitespace,
-  /** Open decision fork editor through the browser. */
-  openDecisionForkEditor: _openDecisionForkEditor,
-  /** Fill decision fork text through the browser. */
-  fillDecisionForkText: _fillDecisionForkText,
-  /** Assert configured branch preview through the browser. */
-  assertConfiguredBranchPreview: _assertConfiguredBranchPreview,
-  /** Assert invalid selected branch through the browser. */
-  assertInvalidSelectedBranch: _assertInvalidSelectedBranch,
-  /** Assert content reset and dialog focus through the browser. */
-  assertContentResetAndDialogFocus: _assertContentResetAndDialogFocus,
-  /** Prepare decision fork transport through the browser. */
-  prepareDecisionForkTransport: _prepareDecisionForkTransport,
-
-  /** Copies the selected branch and checks the configured request. */
-  copySelectedDecisionFork: _copySelectedDecisionFork,
-};
-
 async function _copySelectedDecisionFork({
   page,
   dialog,
@@ -351,3 +328,26 @@ async function _copySelectedDecisionFork({
   expect(copied.input.selectedBranchId).toBe("rough");
   return { copied };
 }
+
+/** Browser steps shared by the motion content editor contract. */
+export const MotionContentEditorSteps = {
+  /** Open tradeoff content editor through the browser. */
+  openTradeoffContentEditor: _openTradeoffContentEditor,
+  /** Fill authored whitespace through the browser. */
+  fillAuthoredWhitespace: _fillAuthoredWhitespace,
+  /** Open decision fork editor through the browser. */
+  openDecisionForkEditor: _openDecisionForkEditor,
+  /** Fill decision fork text through the browser. */
+  fillDecisionForkText: _fillDecisionForkText,
+  /** Assert configured branch preview through the browser. */
+  assertConfiguredBranchPreview: _assertConfiguredBranchPreview,
+  /** Assert invalid selected branch through the browser. */
+  assertInvalidSelectedBranch: _assertInvalidSelectedBranch,
+  /** Assert content reset and dialog focus through the browser. */
+  assertContentResetAndDialogFocus: _assertContentResetAndDialogFocus,
+  /** Prepare decision fork transport through the browser. */
+  prepareDecisionForkTransport: _prepareDecisionForkTransport,
+
+  /** Copies the selected branch and checks the configured request. */
+  copySelectedDecisionFork: _copySelectedDecisionFork,
+};

@@ -11,6 +11,15 @@ const ORIGINAL_AT = 13;
 const ORIGINAL_FRAMES = 37;
 const SIMPLIFIED_AT = 111;
 const SIMPLIFIED_FRAMES = 28;
+/** A polyline through source vertices, in the shared trace coordinates. */
+function _buildTracePath(vertices: Input["vertices"]): string {
+  return vertices
+    .map(([x, y], index) => {
+      return `${index ? "L" : "M"}${60 + x * 3.6} ${160 + y * 3.6}`;
+    })
+    .join(" ");
+}
+
 /** Original and retained traces share fixed source-vertex coordinates. */
 export function DetailTrace({
   input,
@@ -56,12 +65,4 @@ export function DetailTrace({
       <SourceVertices input={input} frame={frame} accent={accent} />
     </g>
   );
-}
-/** A polyline through source vertices, in the shared trace coordinates. */
-function _buildTracePath(vertices: Input["vertices"]): string {
-  return vertices
-    .map(([x, y], index) => {
-      return `${index ? "L" : "M"}${60 + x * 3.6} ${160 + y * 3.6}`;
-    })
-    .join(" ");
 }

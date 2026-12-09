@@ -163,26 +163,6 @@ export function isRichTextDocument(value: unknown): value is RichTextDocumentT {
   return DocumentSchema.safeParse(value).success;
 }
 
-/**
- * Plain text of a document: one line per block, `@name` for each mention,
- * and `[noun]` for each gadget, such as `[dashboard]`. `getMentionLabel`
- * returns the member's current name, or `undefined` to fall back to
- * "member".
- *
- * The output is stored for search and as the fallback text, never displayed
- * as is, so the fallbacks and gadget nouns are deliberately untranslated
- * English. A gadget is never written by name because `body_text` is
- * readable by every member, including those who cannot read the gadget.
- */
-export function richTextToPlainText(
-  document: RichTextDocumentT | RichTextNode,
-  options: Readonly<{
-    getMentionLabel?: (userId: string) => string | undefined;
-  }> = {},
-): string {
-  return _nodeToPlainText(document, options).trim();
-}
-
 function _nodeToPlainText(
   node: unknown,
   options: Readonly<{
@@ -215,30 +195,6 @@ function _nodeToPlainText(
     .join(separator);
 }
 
-/** Each mentioned user id once, in document order. */
-export function getMentionedUserIds(
-  document: RichTextDocumentT | RichTextNode,
-): string[] {
-  const userIds = new Set<string>();
-  _collectMentions(document, userIds);
-  return [...userIds];
-}
-
-function _collectMentions(node: unknown, userIds: Set<string>): void {
-  if (!_isObject(node)) {
-    return;
-  }
-  if (_readNodeType(node) === "userMention") {
-    const userId = _readMentionUserId(node);
-    if (userId !== undefined && userId.length > 0) {
-      userIds.add(userId);
-    }
-  }
-  _readChildren(node).forEach((child) => {
-    _collectMentions(child, userIds);
-  });
-}
-
 /*
  * Defensive readers. A stored body is read without parsing it first, so the
  * walkers above must survive any JSON shape rather than trust the type.
@@ -269,6 +225,50 @@ function _readGadgetNoun(node: Record<string, unknown>): string {
 function _readMentionUserId(node: Record<string, unknown>): string | undefined {
   const userId = _isObject(node.attrs) ? node.attrs.id : undefined;
   return typeof userId === "string" ? userId : undefined;
+}
+
+/**
+ * Plain text of a document: one line per block, `@name` for each mention,
+ * and `[noun]` for each gadget, such as `[dashboard]`. `getMentionLabel`
+ * returns the member's current name, or `undefined` to fall back to
+ * "member".
+ *
+ * The output is stored for search and as the fallback text, never displayed
+ * as is, so the fallbacks and gadget nouns are deliberately untranslated
+ * English. A gadget is never written by name because `body_text` is
+ * readable by every member, including those who cannot read the gadget.
+ */
+export function richTextToPlainText(
+  document: RichTextDocumentT | RichTextNode,
+  options: Readonly<{
+    getMentionLabel?: (userId: string) => string | undefined;
+  }> = {},
+): string {
+  return _nodeToPlainText(document, options).trim();
+}
+
+function _collectMentions(node: unknown, userIds: Set<string>): void {
+  if (!_isObject(node)) {
+    return;
+  }
+  if (_readNodeType(node) === "userMention") {
+    const userId = _readMentionUserId(node);
+    if (userId !== undefined && userId.length > 0) {
+      userIds.add(userId);
+    }
+  }
+  _readChildren(node).forEach((child) => {
+    _collectMentions(child, userIds);
+  });
+}
+
+/** Each mentioned user id once, in document order. */
+export function getMentionedUserIds(
+  document: RichTextDocumentT | RichTextNode,
+): string[] {
+  const userIds = new Set<string>();
+  _collectMentions(document, userIds);
+  return [...userIds];
 }
 
 /** Rich text documents stored by comments and rendered in the case feed. */

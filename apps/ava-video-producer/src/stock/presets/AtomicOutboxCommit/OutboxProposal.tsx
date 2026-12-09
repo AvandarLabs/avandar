@@ -21,6 +21,45 @@ const WRITE_FRAMES = 40;
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
+/** A half writing its value, then withdrawing on the outcome, both 0 to 1. */
+function _getProposalProgress({
+  frame,
+  side,
+  motion,
+}: Readonly<{
+  frame: number;
+  side: Props["side"];
+  motion: VideoMotion;
+}>) {
+  return {
+    writing: Motion.ramp({
+      frame,
+      at: 13 + (side === "journal" ? motion.stagger.list : 0),
+      dur: motion.scale(WRITE_FRAMES),
+      easing: motion.travel.easing,
+    }),
+    // The halves withdraw until they unmount, so this move keeps its cue span.
+    withdrawal: Motion.ramp({
+      frame,
+      at: OUTCOME_CUE,
+      dur: UNMOUNT_CUE - OUTCOME_CUE,
+      easing: motion.travel.easing,
+    }),
+  };
+}
+
+/** The leading graphemes of `value` written so far. */
+function _buildWrittenValue({
+  value,
+  writing,
+}: Readonly<{
+  value: string;
+  writing: number;
+}>): string {
+  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
+  return graphemes.slice(0, Math.ceil(writing * graphemes.length)).join("");
+}
+
 /** Value-bearing provisional halves are written and withdrawn together. */
 export function OutboxProposal({
   input,
@@ -61,41 +100,4 @@ export function OutboxProposal({
       ) : undefined}
     </g>
   );
-}
-/** A half writing its value, then withdrawing on the outcome, both 0 to 1. */
-function _getProposalProgress({
-  frame,
-  side,
-  motion,
-}: Readonly<{
-  frame: number;
-  side: Props["side"];
-  motion: VideoMotion;
-}>) {
-  return {
-    writing: Motion.ramp({
-      frame,
-      at: 13 + (side === "journal" ? motion.stagger.list : 0),
-      dur: motion.scale(WRITE_FRAMES),
-      easing: motion.travel.easing,
-    }),
-    // The halves withdraw until they unmount, so this move keeps its cue span.
-    withdrawal: Motion.ramp({
-      frame,
-      at: OUTCOME_CUE,
-      dur: UNMOUNT_CUE - OUTCOME_CUE,
-      easing: motion.travel.easing,
-    }),
-  };
-}
-/** The leading graphemes of `value` written so far. */
-function _buildWrittenValue({
-  value,
-  writing,
-}: Readonly<{
-  value: string;
-  writing: number;
-}>): string {
-  const graphemes = Array.from(GRAPHEMES.segment(value), prop("segment"));
-  return graphemes.slice(0, Math.ceil(writing * graphemes.length)).join("");
 }

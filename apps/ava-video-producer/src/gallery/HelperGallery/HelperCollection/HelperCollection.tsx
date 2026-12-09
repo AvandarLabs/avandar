@@ -10,6 +10,14 @@ type Props = {
   playing: boolean;
   setPlaying: Dispatch<SetStateAction<boolean>>;
 };
+function _getCollectionHeading(category: string): string {
+  return (
+    HELPER_CATEGORIES.find((item) => {
+      return item.id === category;
+    })?.label ?? "All helpers"
+  );
+}
+
 /** Presents helper search, playback, and the matching live preview cards. */
 export function HelperCollection({
   gallery,
@@ -51,13 +59,5 @@ export function HelperCollection({
         );
       })}
     </AtlasCollection>
-  );
-}
-
-function _getCollectionHeading(category: string): string {
-  return (
-    HELPER_CATEGORIES.find((item) => {
-      return item.id === category;
-    })?.label ?? "All helpers"
   );
 }

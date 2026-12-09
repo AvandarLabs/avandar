@@ -7,12 +7,6 @@ type ParseTemplateOptions = Readonly<{
   params: TemplateParams;
 }>;
 
-export function parseTemplate(options: ParseTemplateOptions): string {
-  return template(options.template).parse(
-    _normalizeTemplateParams(options.params),
-  );
-}
-
 /**
  * Maps param keys to `template()` keys (`$KEY$` in the string uses `KEY`).
  * Accepts either `NAME` or `$NAME$` style keys (legacy).
@@ -26,5 +20,11 @@ function _normalizeTemplateParams(
         key.startsWith("$") && key.endsWith("$") ? key.slice(1, -1) : key;
       return [normalizedKey, value];
     }),
+  );
+}
+
+export function parseTemplate(options: ParseTemplateOptions): string {
+  return template(options.template).parse(
+    _normalizeTemplateParams(options.params),
   );
 }

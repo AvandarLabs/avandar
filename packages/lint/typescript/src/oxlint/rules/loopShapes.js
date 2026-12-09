@@ -1,9 +1,29 @@
+import { findVariableFromIdentifier } from "./scopeLookup.js";
+
 /** Node types that start a new function, ending any enclosing-loop walk. */
 export const FUNCTION_TYPES = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
   "ArrowFunctionExpression",
 ]);
+
+/**
+ * Visits each loop of a type in `loopTypes` that encloses `node` within the
+ * same function, innermost first, passing the loop and the child of the loop
+ * that holds `node`. Use it, for example, to tell whether an `await` sits in
+ * a loop's body or in its test.
+ */
+export function forEachEnclosingLoop({ node, loopTypes, visit }) {
+  let child = node;
+  let ancestor = node.parent;
+  while (ancestor && !FUNCTION_TYPES.has(ancestor.type)) {
+    if (loopTypes.has(ancestor.type)) {
+      visit(ancestor, child);
+    }
+    child = ancestor;
+    ancestor = ancestor.parent;
+  }
+}
 
 /** Tells whether `node` is a literal written exactly as `raw`, such as `0`. */
 export function isLiteral(node, raw) {
@@ -61,4 +81,50 @@ export function getIndexWalkName(loop) {
   return name && isLengthTest(loop.test, name) && isUnitStep(loop.update, name)
     ? name
     : undefined;
+}
+
+/**
+ * Collects the plain names an assignment target, update argument or pattern
+ * writes, looking through TypeScript `as`, `satisfies`, `!` and `<T>`
+ * wrappers. Use it, for example, to find which variables an assignment in a
+ * loop body changes.
+ */
+export function getPatternIdentifiers(pattern) {
+  switch (pattern?.type) {
+    case "Identifier":
+      return [pattern];
+    case "ArrayPattern":
+      return pattern.elements.flatMap(getPatternIdentifiers);
+    case "ObjectPattern":
+      return pattern.properties.flatMap((property) => {
+        return getPatternIdentifiers(
+          property.type === "RestElement" ? property.argument : property.value,
+        );
+      });
+    case "AssignmentPattern":
+      return getPatternIdentifiers(pattern.left);
+    case "RestElement":
+      return getPatternIdentifiers(pattern.argument);
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+    case "TSTypeAssertion":
+      return getPatternIdentifiers(pattern.expression);
+    default:
+      return [];
+  }
+}
+
+/**
+ * Tells whether `identifier` writes the index variable declared by the
+ * index walk `loop`, rather than a binding that shadows it.
+ */
+export function writesLoopIndex({ sourceCode, loop, identifier }) {
+  if (getIndexWalkName(loop) !== identifier.name) {
+    return false;
+  }
+  const [indexVariable] = sourceCode.getDeclaredVariables(
+    loop.init.declarations[0],
+  );
+  return findVariableFromIdentifier(sourceCode, identifier) === indexVariable;
 }

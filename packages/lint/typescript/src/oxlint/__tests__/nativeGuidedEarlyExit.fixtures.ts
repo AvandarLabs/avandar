@@ -40,7 +40,8 @@ const PAIR_SEARCH_SOURCE: string = [
 /**
  * Builds fixtures for `avandar/early-exit-loops`: a `some`-shaped loop both
  * loop rules report, the same loop under a reasoned `collection-loops`
- * disable that still gets the early-exit report, and a nested pair search.
+ * disable that still gets the early-exit report, and a nested pair search,
+ * whose inner `left + 1` walk `avandar/require-imperative-reason` reports.
  */
 export function createEarlyExitLoopFixtures(): GuidedFixture[] {
   return [
@@ -59,7 +60,11 @@ export function createEarlyExitLoopFixtures(): GuidedFixture[] {
     {
       path: "src/earlyExitLoops/pairSearch.ts",
       source: PAIR_SEARCH_SOURCE,
-      codes: [COLLECTION_LOOP_CODE, EARLY_EXIT_CODE],
+      codes: [
+        COLLECTION_LOOP_CODE,
+        EARLY_EXIT_CODE,
+        "avandar(require-imperative-reason)",
+      ],
     },
   ];
 }

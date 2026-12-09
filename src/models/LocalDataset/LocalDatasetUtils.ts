@@ -26,17 +26,18 @@ function _unparseGoogleSpreadsheet(data: RawCellValue[][]): string {
 export function unparseDataset(
   options:
     | {
-        datasetType: MIMEType.TEXT_CSV;
+        datasetType: typeof MIMEType.TEXT_CSV;
         data: RawDataRow[];
       }
     | {
-        datasetType: MIMEType.APPLICATION_GOOGLE_SPREADSHEET;
+        datasetType: typeof MIMEType.APPLICATION_GOOGLE_SPREADSHEET;
         data: RawCellValue[][];
       }
     | {
         datasetType: Exclude<
           MIMEType,
-          MIMEType.TEXT_CSV | MIMEType.APPLICATION_GOOGLE_SPREADSHEET
+          | typeof MIMEType.TEXT_CSV
+          | typeof MIMEType.APPLICATION_GOOGLE_SPREADSHEET
         >;
         data: unknown;
       },

@@ -22,41 +22,6 @@ export type PublicFetchFailure = {
 
 export type PublicFetch = PublicBytes | PublicFetchFailure;
 
-/**
- * Downloads one public http(s) URL. Each redirect is checked again before it
- * is followed, and a body past `maxBytes` is refused before it is buffered.
- */
-export async function fetchPublicBytes(input: {
-  url: string;
-  fetch: typeof fetch;
-  assertPublicHost: (host: string) => Promise<void>;
-  maxBytes: number;
-}): Promise<PublicFetch> {
-  let current = input.url;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const guarded = await _guardHost(current, input.assertPublicHost);
-    if (!guarded.ok) {
-      return guarded;
-    }
-    const response = await _request(current, input.fetch);
-    if (!response) {
-      return { ok: false, reason: "unreachable" };
-    }
-    const location = _redirectLocation(response, current);
-    if (location) {
-      await response.body?.cancel();
-      current = location;
-      continue;
-    }
-    const read = await _readBody(response, input.maxBytes);
-    if (!read.ok) {
-      return read;
-    }
-    return { ...read, finalUrl: current };
-  }
-  return { ok: false, reason: "unreachable" };
-}
-
 async function _guardHost(
   url: string,
   assertPublicHost: (host: string) => Promise<void>,
@@ -142,4 +107,39 @@ function _bareMediaType(header: string | null): string {
   return mediaType === undefined || mediaType.length === 0
     ? "application/octet-stream"
     : mediaType;
+}
+
+/**
+ * Downloads one public http(s) URL. Each redirect is checked again before it
+ * is followed, and a body past `maxBytes` is refused before it is buffered.
+ */
+export async function fetchPublicBytes(input: {
+  url: string;
+  fetch: typeof fetch;
+  assertPublicHost: (host: string) => Promise<void>;
+  maxBytes: number;
+}): Promise<PublicFetch> {
+  let current = input.url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const guarded = await _guardHost(current, input.assertPublicHost);
+    if (!guarded.ok) {
+      return guarded;
+    }
+    const response = await _request(current, input.fetch);
+    if (!response) {
+      return { ok: false, reason: "unreachable" };
+    }
+    const location = _redirectLocation(response, current);
+    if (location) {
+      await response.body?.cancel();
+      current = location;
+      continue;
+    }
+    const read = await _readBody(response, input.maxBytes);
+    if (!read.ok) {
+      return read;
+    }
+    return { ...read, finalUrl: current };
+  }
+  return { ok: false, reason: "unreachable" };
 }

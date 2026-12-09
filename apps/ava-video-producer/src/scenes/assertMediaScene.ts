@@ -14,6 +14,34 @@ type MediaSceneGeometry = Required<
     | "callouts"
   >
 >;
+/** Rejects invalid callout geometry, intervals and identities. */
+function _assertMediaCallouts(callouts: MediaSceneGeometry["callouts"]): void {
+  const ids = new Set<string>();
+  callouts.forEach((callout) => {
+    SceneGeometry.assertRect({
+      rect: callout,
+      name: `callout ${callout.id}`,
+    });
+    SceneGeometry.assertFrame({
+      value: callout.startFrame,
+      name: "callout.startFrame",
+    });
+    SceneGeometry.assertFrame({
+      value: callout.endFrame,
+      name: "callout.endFrame",
+    });
+    if (
+      !callout.id ||
+      ids.has(callout.id) ||
+      !callout.label.trim() ||
+      callout.endFrame <= callout.startFrame
+    ) {
+      throw new Error(`Invalid or duplicate media callout: ${callout.id}`);
+    }
+    ids.add(callout.id);
+  });
+}
+
 /**
  * Reject invalid media geometry, fit modes, and ambiguous callout identities.
  */
@@ -54,32 +82,4 @@ export function assertMediaScene({
     height,
   }); // Apply the shared minimum-size checks.
   _assertMediaCallouts(callouts);
-}
-
-/** Rejects invalid callout geometry, intervals and identities. */
-function _assertMediaCallouts(callouts: MediaSceneGeometry["callouts"]): void {
-  const ids = new Set<string>();
-  callouts.forEach((callout) => {
-    SceneGeometry.assertRect({
-      rect: callout,
-      name: `callout ${callout.id}`,
-    });
-    SceneGeometry.assertFrame({
-      value: callout.startFrame,
-      name: "callout.startFrame",
-    });
-    SceneGeometry.assertFrame({
-      value: callout.endFrame,
-      name: "callout.endFrame",
-    });
-    if (
-      !callout.id ||
-      ids.has(callout.id) ||
-      !callout.label.trim() ||
-      callout.endFrame <= callout.startFrame
-    ) {
-      throw new Error(`Invalid or duplicate media callout: ${callout.id}`);
-    }
-    ids.add(callout.id);
-  });
 }

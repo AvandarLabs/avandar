@@ -1,3 +1,5 @@
+/* oxlint-disable import/extensions -- Node needs source extensions. */
+import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
 import type { Proof } from "./nativeSafeRules.types.ts";
 
 const JS_SEED: string = '\nif (Boolean(1)) console.log("coverage");';
@@ -120,6 +122,13 @@ function _avandarEarlyExitSeed(items) {
   return false;
 }
 `;
+const LENGTH_LOOP_SEED: string = `
+function _avandarLengthLoopSeed(items) {
+  let index = 0;
+  while (index < items.length) { index += 1; }
+  return index;
+}
+`;
 const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
 const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
 const FUNCTION_STYLE_SEED: string = `
@@ -203,8 +212,18 @@ function _bindsNonVitestTests(source: string): boolean {
 }
 
 /** Returns the recovery for each witness the source rules out. */
-function _getSkippedWitnesses(source: string): Record<string, string> {
+function _getSkippedWitnesses({
+  path,
+  source,
+}: Readonly<{ path: string; source: string }>): Record<string, string> {
+  const helperOrderRecovery = makeHelperOrderWitnessFromSource({
+    path,
+    source,
+  }).recovery;
   return {
+    ...(helperOrderRecovery
+      ? { "helpers-below-users": helperOrderRecovery }
+      : {}),
     ...(DEFAULT_EXPORT_PATTERN.test(source)
       ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
       : {}),
@@ -224,13 +243,21 @@ function _getGuidedSeedSections({
 }: Readonly<{ path: string; source: string }>): Array<
   readonly [string, string]
 > {
-  const skippedWitnesses = _getSkippedWitnesses(source);
+  const skippedWitnesses = _getSkippedWitnesses({ path, source });
+  const helperOrderSeed = makeHelperOrderWitnessFromSource({
+    path,
+    source,
+  }).seed;
   const sections: Array<readonly [string, string]> = [
     ["long-functions", FUNCTION_LENGTH_SEED],
     ["vague-bindings", IDENTIFIER_SEED],
     ["handle-prefixed-declarations", HANDLER_SEED],
     ["collection-loops", LOOP_SEED],
     ["early-exit-loops", EARLY_EXIT_SEED],
+    ["length-bounded-loops", LENGTH_LOOP_SEED],
+    ...(helperOrderSeed
+      ? ([["helpers-below-users", helperOrderSeed]] as const)
+      : []),
     ["unconstrained-classes", CLASS_SEED],
     ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],
@@ -241,6 +268,7 @@ function _getGuidedSeedSections({
     ...(/\.[cm]?tsx?$/.test(path)
       ? ([
           ["object-interfaces", INTERFACE_SEED],
+          ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
           ["explicit-any", ANY_SEED],
           ["missing-boundary-return-types", BOUNDARY_SEED],
         ] as const)
@@ -326,6 +354,6 @@ export function createNativeSeedFromSource({
   return {
     seed,
     capabilityRanges,
-    skippedWitnesses: _getSkippedWitnesses(source),
+    skippedWitnesses: _getSkippedWitnesses({ path, source }),
   };
 }
