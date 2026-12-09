@@ -200,11 +200,10 @@ They live under `src/stock/primitives/<Name>/<Name>.tsx`, with co-located tests.
 
 | API                                                                                 | Authored bounds and behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FitText` / `wrapTextToLines`                                                       | Fixed sizes 12, 14, 16, 18, 20, 24, 28, 32 and one to eight lines. Classic roles retain conservative whole-grapheme floors, exact errors and SVG markup. Curated roles use the actual resolved data role, tracking and line height, apply the shared role transform, then paint measured source spans at the authored first baseline and whole-line anchor. Opt-in `breakLongWords` splits only oversized tokens at grapheme boundaries. `normalizeWhitespace` treats plain-label hard breaks and tabs as spaces while aria retains the authored copy. Direct wrapping without a role stays classic. Optional `slotContext` carries producer identity into diagnostics.                                                                                                                                                                                                                      |
+| `FitText` / `wrapTextToLines`                                                       | Fixed sizes 12, 14, 16, 18, 20, 24, 28, 32 and one to eight lines. Classic roles retain conservative whole-grapheme floors, exact errors and SVG markup. Curated roles use the actual resolved data role, tracking and line height, apply the shared role transform, then paint measured source spans at the authored first baseline and whole-line anchor. Opt-in `breakLongWords` splits only oversized tokens at grapheme boundaries. `normalizeWhitespace` treats plain-label hard breaks and tabs as spaces while aria retains the authored copy. Direct wrapping without a role stays classic. A `fit` hint or `slotContext` gives a run the slot and field a failure names.                                                                                                                                                                                                                      |
 | [Raw stock Text](../src/stock/graphics-common/Text.tsx)                             | Classic preserves its exact SVG attributes and children. Generic roles resolve role size, scale step or fitted size, and mono substitutes only the code family while retaining the role weight. Scalar children and nested scalar arrays form one measured NFC display sequence with original aria copy. Rich children fail explicitly. Shared uppercase/lowercase/capitalize policies run before measurement and paint, retaining original UTF-16 ranges. Uppercase expansions stay indivisible during wrapping. `getEffectiveStockTextStyle` is the pure role/family/size boundary for Node consumers. Optional single-line `slotContext` validates current copy/style through the shared slot layout before drawing its measured run. Generic annotated slots emit their stable `data-text-slot` id; classic attributes stay unchanged.                                                   |
 | [Stock text slots](../src/stock/contracts/stockTextLayout/stockTextLayout.types.ts) | The layout engine behind every text primitive. `getStockTextLayoutFromSlot` measures one slot under its resolved role: wrapping, single-line and literal-data policies, Classic reference widths, and curated ink bounds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Original interface slots | DotMatrix, StaggerCards, WordReveal and StatusCycle declare every repeated, fixed and conditional text field through pure registered producers. Drawing uses those same positions and actual scoped roles. Adjacent generic text uses measured transformed ink and full counter witnesses, including half-stroke outsets, inside actual shape or canvas boundaries. A generic target depending on uncertified legacy neighbor ink reports `unsupported-geometry` with field `legacy-neighbor` and related slot identities. Classic targets keep their frozen admission. WordReveal keeps its three positional masks and fixed sizes. StatusCycle reserves every state label, detail and timeline label. Cohort count clearance starts beyond the divider’s actual scaled visible stroke. A visible rough divider reports unsupported-geometry at sketch.shape, while a fully transparent stroke reserves no outline. Cohort counts and progress percentages reserve the full themed easing hull, including negative and above-target formatted states, while the primary run paints the current frame. Disabled generic legends produce no slots. Disabled classic legends retain label-only admission as `purpose: "classic-validation"`; these nonpainted entries are exposed through `layout.slot` for paint and font-dependency audits. Historically unbudgeted raw text declares unbounded classic admission while generic still checks its geometry. |
-| `LiteralDataText` | Exact single-line data at the data role size (12px in classic), with `value`, `x`, `y`, optional `color` and checked `slotContext`. Classic markup, whole graphemes and native decoration are unchanged. Generic explicitly preserves source case despite role casing, normalizes display graphemes to NFC, and paints measured source spans with role figures/tracking. Raw aria/data remain exact. ECMAScript whitespace paints `·`, `⇥`, `↵`, `␍`, or `␣`; CRLF maps two marker glyphs to one original UTF16 range. Unsupported extended sequences fail whole. Explicit post-table underline rectangles use each marker’s actual source. Pure `getLiteralDataTextSlot({theme,...geometry})` declares `displayPolicy: "literal-data"` for stock preflight and optional drawing context. Producers supply actual width and local bounds; generic validates all paint. Historically unbudgeted classic data gets no new fit gate. |
+| `LiteralDataText` | Exact single-line data at the data role size (12px in classic), with `value`, `x`, `y`, optional `color` and checked `slotContext`. Classic markup, whole graphemes and native decoration are unchanged. Generic explicitly preserves source case despite role casing, normalizes display graphemes to NFC, and paints measured source spans with role figures/tracking. Raw aria/data remain exact. ECMAScript whitespace paints `·`, `⇥`, `↵`, `␍`, or `␣`; CRLF maps two marker glyphs to one original UTF16 range. Unsupported extended sequences fail whole. Explicit post-table underline rectangles use each marker’s actual source. `getLiteralDataTextSlot` builds its `displayPolicy: "literal-data"` slot, which the drawing site reports to preflight through `measureSlotForPaint` before it paints. Historically unbudgeted classic data gets no new fit gate. |
 | `PersonGlyph`                                                                       | Local standing, seated or walking geometry. Participant, facilitator or worker presentation. Size 8..160. No demographic inputs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `ObjectGlyph`                                                                       | Local document, box, resource, tool, building, device or token silhouette. Size 8..160.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `normalizeFiniteRange` / `interpolateFiniteRange`                                   | Renderer-free numeric helpers under `stock/numeric/`. Normalization requires finite `min < max` and an in-range finite value. Interpolation requires finite endpoints and progress in 0..1. Both reject invalid domains instead of clamping, preserve exact endpoints, and keep a central zero finite for spans such as -1e308..1e308. UncertaintyUnfold uses fixed-range normalization. LinkedParameterRehearsal uses both helpers for reversible source and output rulers.                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -246,217 +245,46 @@ algorithms.
 | [SVG attribute reader](../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup.ts)                   | Test-only `getSvgAttributeMatchesFromMarkup({markup,attribute})` -> ordered `{tags,values}`. Exact quoted opening-tag attributes and one entity decode; not a browser/XML validator                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [text-bounds oracle](../tests/helpers/SvgPaintAssertions/SvgPaintAssertions.ts)                                                 | Text-only bounded SVG subset and paint-envelope approximation. Text-relevance traversal excludes geometry-only unsupported transforms/clips/masks while retaining strict relevant-subtree guards and markup balance. Uses production font metrics, so it is not independent font, clipping, browser or complete occlusion evidence                                                                                                                                                                                                                                                                           |
 
-Shared header geometry is renderer-free in
-[`getSharedGraphicTextSlots`](../src/stock/graphics-common/getSharedGraphicTextSlots.ts).
-`getPillTextSlot({theme,text,x,y,width,alignment?,identity?})` derives its generic
-baseline from cap height, or actual transformed ink with explicit `alignment:
-"ink"`. Empty and space-only ink runs use cap alignment. Classic always retains
-`components.Pill.textBaseline`. Its available rectangle uses the pill's actual
-height and the inner edge of its default one-pixel outline, with no extra padding.
-`getEyebrowTextSlot({theme,text,x?,y?,availableBounds?,identity?})` and
-`getCaptionTextSlot({theme,text,x?,anchor?,availableBounds?,identity?})` use
-shared authored positions and caller rectangles, defaulting to the 960 × 600
-canvas. `getEyebrowTextPosition({origin,x?,y?})` and
-`getCaptionTextPosition({baseline,x?})` also serve drawing without scalarizing
-classic rich children.
-
-Single-line `availableBounds: {x,y,width,height}` uses authored viewBox units.
-Generic preflight validates dimensions and checks anchored advance/ink and text
-stroke against this rectangle. Classic deliberately ignores the new rectangle.
-Generic text presentation fixes round stroke joins, so the measured half-stroke
-ink expansion also bounds sharp glyph corners. Callers have no unmeasured join
-override. Supplied Pill contexts retain their identity and source/style checks,
-while width, height, available rectangle and geometry capability are always
-recomputed from the current Pill and resolved component dimensions.
-
-Rough box profiles lack a verified Pill interior/neighbor clearance envelope.
-Generic Pill slots and adjacent generic NetworkGraph heading slots therefore
-fail with structured `unsupported-geometry`, field `sketch.box`, and their stable
-identities. Classic sketch paint remains unchanged. Supporting these combinations
-requires shape-derived clearance before theme admission can claim them.
-
-Raw `Text` rejects a slot whose source copy, effective geometry style, size,
-anchor or baseline differs from its actual paint props before using its run.
-
-[`getCircleNodeLabelPositions`](../src/stock/graphics-common/CircleNode/getCircleNodeLabelPositions.ts)
-shares node-radius and label-offset geometry between drawing and preflight.
-The label clearance is 150px; optional detail clearance is 170px. Its frozen
-classic references remain Arial18/12, including details painted in Courier12.
-That historical width estimate is not an actual Courier ink guarantee.
-
-| Preset        | Declared text slots                                                                                                                                           | Geometry and classic reference                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NodeTraversal | `header.directedTraversal`, conditional `header.route`, `nodes.<index>.label`, present `nodes.<index>.detail`, `caption.aSelectedPathThroughAConnectedSystem` | Node radiusLg and shared CircleNode baselines, widths150/170, historical Arial18/12. Caption remains declared before its opacity reveal.                                              |
-| RadialNetwork | `header.hubSpoke`, `spokes.<index>`, `hub.label`, `hub.detail`, `caption.manyEndpointsOneSharedCenter`                                                        | Shared radial endpoints and CircleNode radiusXs baseline. Widths140/116/116, historical Arial18/25/12. Hub paint uses title/detail roles.                                             |
-| PlexusField   | `header.ambientConnections`, `heading`, `footer.particleCount`, `footer.deterministicField`                                                                   | Heading baseline101 and width832, historical Arial22. Footer baseline560, themed margins, separate left/right half-canvas clearances. Particle count keeps its descriptor formatting. |
-| OrbitalSystem | `header.orbitalSystem`, `bodies.<index>.label`, `caption.independentMotionSharedGravity`                                                                      | Intrinsic body label at x0/y minus themed bodyLabelOffset, width100, historical Arial12. Paint uses the data role.                                                                    |
-
-Classic retains the historical mono badge estimate and frozen
-Arial wrapping policy. Generic badge measurement uses its Pill face; Card text
-uses the actual data role at the authored12px size and four-line limit. Both
-paths preserve complete arrow-separated route copy.
-
-[`getRadialNodes`](../src/stock/presets/RadialNetwork/getRadialNodes.ts)
-shares endpoint coordinates with drawing.
-
-| Preset        | Declared text slots                                                                                                                                                              | Shared geometry and roles                                                                                                                                                                                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SourceMerge   | `header.unifyTheInputs`, `sources.<index>.kind`, `sources.<index>.name`, `displayCopy.merge`, `destination.label`, `destination.detail`, `displayCopy.conceptualDataFlow`        | Pure source/destination layouts share card positions with drawing. Kinds use pill, names itemLabel, destination title/secondary, junction note, footer pill. Chip/panel outline clearance and junction neighbor bounds use current shape tokens. Historical widths40/127/194/194 remain independent of paint roles. |
-| DataPipeline  | `header.dataPipeline`, `heading`, `stages.<index>.ordinal`, `stages.<index>.label`, `stages.<index>.detail`, `footer.input`, `footer.output`                                     | Stage x positions and pill/cardTitle/note baselines are shared with rendering. Panel and maximum visible active outline constrain each local stage region. Historical label/detail/heading widths152/152/832 remain at Arial22/15/32.                                                                               |
-| SchemaMapping | `header.schemaMapping`, `sourceLabel`, `targetLabel`, `mappings.<index>.source`, `mappings.<index>.target`, `mappings.<index>.type`, `caption.differentNamesExplicitConnections` | Panel origins, row spacing and panelTitle/field/detail/note baselines are shared. Source, target and type keep distinct240/152/60 regions. Titles keep246px and respect the actual panel outline and divider.                                                                                                       |
-| PacketStream  | `header.packetStream`, `heading`, `lanes.<index>.label`, `footer.produce`, `footer.transport`, `footer.receive`                                                                  | Heading uses title at named29 and lanes use field at namedmd, independent of historical Arial29/Courier16 references. Lane positions are shared. Footer regions stop at the midpoint to their neighbors.                                                                                                            |
-| EventBus      | `heading`, `producers.<index>`, `producers.<index>.ordinal`, `subscribers.<index>`, `subscribers.<index>.ordinal`                                                                | Pure endpoint positioning supplies panel centers and itemLabel baselines. Detail ordinals use their authored named size outside the arriving card group. Heading keeps the650px Arial14 reference, names the100px Arial21 reference.                                                                                |
-
-Packet, receipt, progress and check switches add paths/shapes rather than text.
-All present strings remain declared across their opacity reveals and Arrive
-transforms. Slots and available rectangles stay local to those unchanged groups;
-preflight does not infer whole-loop canvas or collision clearance from a sampled
-frame. SourceMerge, DataPipeline, SchemaMapping and EventBus reject generic text
-whose relevant box geometry is rough until a verified shape envelope exists.
-Classic rough paint is unchanged. Curated integration fixtures explicitly use
-lineHeight1.5. JetBrains at the unchanged classic1.3 line height fails with
-`line-overlap` rather than silently changing the authored theme.
-
-Code lines retain the joined 54 UTF16 limit.
-
-| Preset       | Declared slots and shared drawing geometry                                                                                                                                                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CodeFocus    | Static eyebrow/badge, window title, `lines.<index>.gutter`, joined `lines.<index>`, footer. Pure line layout shares token source ranges and highlight rectangles. Generic colored spans use one complete run, including NFC groups crossing token boundaries.                      |
-| TerminalType | Static eyebrow, window title, prompt symbol, full command, `steps.<index>.text`, `steps.<index>.detail`, response. The prompt layout reveals complete original-source groups and measures the visible prefix for its caret. Classic keeps its original reveal and caret positions. |
-| ScanLines    | Static eyebrow/badge, `fields.<index>`, inspect/verify labels. Row origins are shared. Field clearance uses the current panel outline, actual preceding/following separators and the first placeholder's round stroke cap. Shape switches remove no text.                          |
-
-Generic text adjacent to rough code-window or scan geometry fails explicitly
-until a verified clearance envelope exists. Generic type roles, tracking,
-case expansion, figures and fallback sources stay identical in report and SVG.
-Curated fixtures explicitly set lineHeight1.5. JetBrains with1.3 is rejected.
-
-| Preset        | Complete text inventory and shared geometry                                                                                                                                                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BarRace       | Static eyebrow/badge/heading, five ticks, each intrinsic row label and animated integer, optional legends, scale note and both period captions. Rank and bar-width poses translate the local slots and their available rectangles together after layout. |
-| LineTrace     | Static eyebrow/badge/heading, five ticks, first/last sample numbers, primary legend, conditional reference legend and sample note. Trace reveal and paths keep their original frame geometry.                                                            |
-| MetricCounter | Static eyebrow/badge, label, complete animated metric plus unit, sample-total badge and caption. The figure retains its authored 103px size and 624px classic budget. Generic measurement uses its actual resolved figure role.                          |
-
-`getChartCounterRange({theme,from?,to,isBar?})` bounds the effective reveal and
-travel curves by their Bezier control-point hulls (power easing stays in0..1).
-Affine interpolation maps the progress interval. BarRace then uses all four
-products with the entrance interval. This conservatively covers overlapping
-ramps without sampling or retiming, including negative and above-target values.
-
-`getCounterEnvelopeTexts({minimum?,maximum,hasNegativeZero?,unit?,grouped?,slot})`
-derives at most six formatter witnesses for start-anchored signed integer
-intervals containing zero, capped at seven digits. Nonfinite or unsafe ranges
-fail explicitly under the canonical slot instead of being truncated.
-`buildChartCounterText` supplies the same formatting to preflight and painting.
-MetricCounter enables US grouping and appends the complete unit. BarRace keeps
-its rounded integer format. Grouped locale formatting preserves negative zero;
-plain String(-0) remains0. Negative authored inputs and numeric decimal precision
-remain outside these schemas, while themed overshoot can produce signed states.
-
-The witness builder uses bounded digit dynamic programming, not numeric-range
-enumeration. For each sign, digit length and upper-bound tightness, it retains
-minimum and maximum advance and each signed ink-edge extreme. Context-free
-measured advances, explicit tracking and fixed separator positions make those
-objectives closed under appending a digit or the constant complete unit.
-Retaining minimum advance covers strongly negative tracking. Each witness uses
-the actual formatter on an integer in the conservative interval. Unreachable
-combinations of correlated motion phases may reserve extra space. Unsupported
-source/style requests still fail measurement.
-
-Single-line and fixed-size wrapped slots may declare `envelopeTexts`, a maximum of 64 legal strings under
-one canonical slot identity. Generic layout validates the primary string and all
-witnesses, returns the primary run for drawing, and exposes `envelope` containing
-the union's line-box-coordinate bounds, ink bounds, width and height. The union
-width is a static reservation across states, and may exceed any individual run's
-width. Witness failures keep the primary field/role/slot identity. Classic ignores
-this optional envelope. Wrapped witnesses retain the same size, wrapping, normalization, splitting and complete anchored rectangle checks as the primary run. Animated single-line counters declare `classicValidation`:
-`{policy: "target", text}` measures the frozen target string with the existing
-`classicReference`, while `{policy: "unbounded"}` keeps an unbudgeted classic
-number free of a new width gate. MetricCounter uses its historical Arial103/624
-target policy; BarRace numbers have no historical width budget. Neither policy
-changes current `slot.text`, paint, finite local geometry or generic checks.
-Callers
-using middle/end anchors must derive anchored witnesses separately; this chart
-witness builder explicitly rejects those anchors.
-
-Literal IDs preserve raw source, casing,
-whitespace markers and generated underline bounds.
-
-Map stationary conditional badge slots use stable source indices. Exact endpoint
-groups use the existing pure location aggregation. A stationary anchor reserves
-counts from max(2, stationary members) through stationary members plus moving
-candidates whose endpoint axis intervals contain that anchor. The bounded
-interpolator cannot leave those intervals. Independent axis intervals can retain
-unreachable correlated coincidences. These are conservative potential states,
-not a claim that every reserved count paints. Impossible singleton anchors are
-omitted. No frame sampling is used for this certificate.
-
-The shared geospatial helpers reserve declared text neighbors using anchored
-measured runs, complete finite envelopes and actual text/shape stroke outsets.
-Smooth circle interiors use sufficient inscribed squares. Rough neighboring
-shapes and uncertifiable mixed legacy text fail explicitly in generic profiles.
-Native raw SVG counts keep their actual attribute policy: triage outcomes and
-total inherit the body family/size/weight, while map badges inherit the body
-family and use data size/weight. Neither paints role tracking, casing, numeric
-features or text stroke. Their assembled slot role is authoritative for font
-bindings; one tokenPath alone does not describe composite provenance. Fixed
-source keys/references use the explicit data family/size/weight. Text primitive
-keys/ticks retain their complete data role. Classic raw slots remain unbounded
-and native markup is preserved.
-
-ChoroplethClassBreaks, KernelDensitySpread and ProportionalSymbolArea also
-expose checked pure producers. Choropleth declares comparison copy, every tile
-label/value and both complete legends. Its intrinsic tile slots and available
-rectangles translate together with the existing arrival pose. Area symbols
-declare every ledger label/value, native site number, unit reference and optional
-ratio. Native center numbers use the inherited body family with data size and
-weight. A measured ink/advance rectangle must fit inside the circle's stroked
-interior. The sufficient corner certificate can reject a style even if the
-individual glyph outlines would fit. In the minimum fixture Figtree fits, while
-Inter and JetBrains Mono fail that unchanged circle geometry.
-
-Kernel declares all six fixed-size label slots, both native legend endpoints and
-the body count. The radius primary string keeps `String(Number(value.toPrecision(3)))`.
-Its certificate covers every precision-three rounded coefficient in every decimal
-magnitude intersecting the actual conservative travel-easing hull. Each magnitude
-has at most 901 coefficients, including its carry. Number performs the same
-trailing-zero removal and decimal/exponent formatting as drawing. The bounded
-candidate set is reduced with actual styled runs to minimum/maximum advance and signed bounds
-extrema, plus any coverage failure, under the single `radii` identity. Full
-magnitude bins can reserve unreachable formatted states. No frame sampling,
-font resizing, new assets or private cache is involved.
-
-The kernel consumer certificate admits only finite positive radius hulls in
-`[1e-6, 1e21)`. A hull outside it, including a zero crossing, yields structured
-`unsupported-numeric-domain` / `numeric-domain` diagnostics. This is a consumer
-certificate limit, not missing glyph coverage. Positive overshoot inside that
-domain remains supported. The Bezier control-point hull can conservatively
-reject an actual curve whose radius would stay positive. Existing signed integer
-counter envelopes are unchanged. Classic ignores both optional envelopes and
-this domain limit and retains its original fixed-size wrapping and raw SVG
-admission policy.
-
-Wrapped slots may declare `availableBounds`, `unsupportedGeometry`, and
-`unsupportedNeighbors`, like single-line slots. Generic checking positions every
-line by its anchor and its baseline relative to the first line, unions actual
-ink and advance bounds, and includes round-stroke clearance. Full wrapped
-`slotContext` values explicitly opt in with `checked: true` and are checked against source, geometry, wrap flags, and
-measurement-relevant role fields before drawing. Existing identity-only contexts
-retain their behavior. These checks never shrink the authored size, and classic
-wrapping ignores the additional generic rectangle and rough-geometry policy.
-Registration intersects actual neighboring text ink with the canvas and grid
-boundary. Shared ring/leader endpoints and circle radii also bound the ledger.
-The effective travel easing control-point hull reserves the complete moving-dot
-path, including stroke. This conservative swept rectangle does not assume that
-x and y extremes occur together. `getChartMotionProgressBounds(theme, kind)`
-exposes the existing reveal/travel hull policy without sampling or retiming.
-Nearby rough grid/reference geometry fails explicitly. Raw axis and
-landmark numbers retain their historically unbounded classic admission.
-
 The [usage reference](stock-motion-library.md) documents transport
 and configured examples. [Implementation evidence](motion-atlas/implementation-validation.md)
 keeps source/test, sampled-pixel, playback and export evidence separate.
 
 **2026-10-18 evidence update:** All 170 contracts/renderers are implemented. Completed historical 167-file MP4 and 166-poster evidence retains actual 498c/source 2ad identities. R67's isolated spatial-sampling correction is reported at e5aeb3e7c/source 38c12b84; changed-scene verification and R68 continuity are complete as recorded below; whole-branch review remains pending. See [implementation evidence](motion-atlas/implementation-validation.md).
+
+### Stock text fit
+
+Stock presets check text where they paint it. [Stock text fit](font-system/paint-measured-conversion.md)
+is the authoring guide. This section lists the shared pieces it relies on.
+
+- **Text primitives.** `Text`, `FitText`, `Pill`, `Eyebrow`, `Caption`, `CircleNode`
+  and `MeasuredSvgText` report the run they paint when preflight renders the graphic,
+  and refuse the same run while drawing. `getRenderedTextFitReport` renders
+  sampled frames while a film is edited and every frame when it is validated or exported
+  (`frameCoverage`).
+- **The `fit` hint.** `TextFitHint` (`src/stock/textFit/textFit.types.ts`) gives a run a
+  `slotId` and `fieldPath`, so a failure names the input field. It can also state a
+  `bounds` rectangle or a rounded `container` the run must stay inside, `envelopeTexts`
+  for animated states, and the Classic admission rule (`classicReference`,
+  `classicValidation`).
+- **Measured runs for drawing.** `measureSlotForPaint` returns the measured run for a
+  caret, an underline or a grid of cells. `MeasuredSvgText` paints through it.
+- **Shared geometry.** Drawing and preflight read label positions from the same helpers,
+  such as `getPillTextSlot`, `getCircleNodeLabelPositions` and `getRadialNodes`.
+- **Animated text.** `envelopeTexts` lists at most 64 strings under one slot. Every string
+  is checked under a curated theme, and the current one is painted.
+  `getChartCounterRange` bounds a chart counter's reveal and travel range, and
+  `getCounterEnvelopeTexts` derives formatter witnesses for that range.
+  `classicValidation` keeps Classic's rule:
+  `{policy: "target", text}` measures one frozen string against `classicReference`, and
+  `{policy: "unbounded"}` adds no Classic width check.
+- **Kernel radius domain.** `getKernelRadiusTextsFromRange` covers finite positive radius
+  ranges in `[1e-6, 1e21)`. A range outside it, including one that crosses zero, reports
+  `unsupported-numeric-domain`.
+- **Rough outlines.** Under a curated theme, text drawn inside or next to a rough `sketch.box` or
+  `sketch.shape` reports `unsupported-geometry` (for example `rough-box`), because a rough
+  outline has no measured interior. Classic does not apply this check.
+- **Not checked.** Neighbouring text and shapes. A label that fits its own box can still
+  overlap another one, so read the drawing.
 
 ## Historical delivered media and pending current-source verification: 2026-10-18
 
