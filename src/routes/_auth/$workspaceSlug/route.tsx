@@ -13,6 +13,7 @@ function WorkspaceRootLayout() {
   return <RootLayout mode="workspace" />;
 }
 
+/** Resolves workspace access and renders the authenticated app shell. */
 export const Route = createFileRoute("/_auth/$workspaceSlug")({
   component: WorkspaceRootLayout,
   loader: async ({

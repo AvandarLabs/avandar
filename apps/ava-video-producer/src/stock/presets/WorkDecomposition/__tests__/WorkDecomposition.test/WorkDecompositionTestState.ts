@@ -32,4 +32,9 @@ function _pieces({ frame, input }: { frame: number; input: Input }) {
   });
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const WorkDecompositionTestState = { render, pieces: _pieces };
+export const WorkDecompositionTestState = {
+  /** Render used by the work decomposition test assertions. */
+  render,
+  /** Pieces used by the work decomposition test assertions. */
+  pieces: _pieces,
+};

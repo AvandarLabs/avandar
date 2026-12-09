@@ -21,6 +21,7 @@ type Props = {
   }) => void;
 };
 
+/** Renders data explorer app. */
 export function DataExplorerApp({ urlSearch, navigate }: Props): ReactNode {
   const { t } = useLingui();
   const [isOpenModalOpen, openModal] = useDisclosure(false);

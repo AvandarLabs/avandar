@@ -14,6 +14,7 @@ import type {
   OfflineChatTurnResult,
 } from "$/types/offlineChat.types";
 
+/** Public type for run offline chat turn args. */
 export type RunOfflineChatTurnArgs = {
   workspace: Workspace.T;
   pageContext: ChatPageContext.T;

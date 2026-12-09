@@ -6,6 +6,7 @@ import type { CustomerSession } from "npm:@polar-sh/sdk@0.41.5/models/components
 import type { Product } from "npm:@polar-sh/sdk@0.41.5/models/components/product.js";
 import type { Subscription } from "npm:@polar-sh/sdk@0.41.5/models/components/subscription.js";
 
+/** Public type for polar client. */
 export type PolarClient = {
   getCheckout: (options: { checkoutId: string }) => Promise<Checkout>;
 

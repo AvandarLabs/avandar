@@ -13,10 +13,12 @@ type _URLParamNameExtractor<
 
 type ValidPathParamValue = string | number;
 
+/** Inputs accepted by path. */
 export type PathParams<RoutePath extends `/${string}`> = {
   [K in _URLParamNameExtractor<RoutePath, []>[number]]: ValidPathParamValue;
 };
 
+/** Replaces URL path params. */
 export function replaceURLPathParams<RoutePath extends `/${string}`>(options: {
   path: RoutePath;
   pathParams?: PathParams<RoutePath>;

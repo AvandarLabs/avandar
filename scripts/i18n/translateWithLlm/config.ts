@@ -14,8 +14,11 @@ export const PROJECT_ROOT = path.resolve(
   "..",
   "..",
 );
+/** Locales dir available to translate with llm callers. */
 export const LOCALES_DIR = path.join(PROJECT_ROOT, "src", "i18n", "locales");
+/** Source locale available to translate with llm callers. */
 export const SOURCE_LOCALE = "en";
+/** Default model available to translate with llm callers. */
 export const DEFAULT_MODEL = "gpt-5.6-luna";
 
 /**
@@ -29,6 +32,7 @@ export const DEFAULT_MODEL = "gpt-5.6-luna";
  * constraints on the trickier locales.
  */
 export const DEFAULT_REASONING_EFFORT = "low";
+/** Openai URL available to translate with llm callers. */
 export const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 
 /**

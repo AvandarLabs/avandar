@@ -76,6 +76,7 @@ function useBarChartSetup(props: Props): {
   return { allBars, tooltipProps, styleProps };
 }
 
+/** Renders bar chart. */
 export function BarChart(props: Props): JSX.Element {
   const { height = 500, withLegend = false, layout = "group", barGap } = props;
   const { allBars, tooltipProps, styleProps } = useBarChartSetup(props);

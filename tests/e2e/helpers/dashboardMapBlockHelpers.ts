@@ -5,7 +5,9 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
 import type { Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Map block dataset name available to helpers tests. */
 export const MAP_BLOCK_DATASET_NAME = "lat-lng-points.csv";
+/** Map block map name available to helpers tests. */
 export const MAP_BLOCK_MAP_NAME = "E2E map block";
 const PUBLIC_SNAPSHOT_BUCKET = "published";
 

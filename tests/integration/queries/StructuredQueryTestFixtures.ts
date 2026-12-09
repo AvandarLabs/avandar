@@ -284,21 +284,38 @@ function _getParserDatasets(): Array<{
  * stays green when the SQL is subtly wrong.
  */
 export const StructuredQueryTestFixtures = {
+  /** Prop eq used by the queries test assertions. */
   propEq,
+  /** SQL to structured query used by the queries test assertions. */
   sqlToStructuredQuery,
+  /** Makes filter column from structured query. */
   makeFilterColumnFromStructuredQuery,
+  /** Structured query to SQL used by the queries test assertions. */
   structuredQueryToSql,
+  /** With duck db used by the queries test assertions. */
   withDuckDb,
+  /** Expect used by the queries test assertions. */
   expect,
+  /** It used by the queries test assertions. */
   it,
+  /** Fixture SQL used by the queries test assertions. */
   _FIXTURE_SQL,
+  /** Makes dataset. */
   _makeDataset,
+  /** Makes column. */
   _makeColumn,
+  /** Makes concept. */
   _makeConcept,
+  /** Makes concept attribute column. */
   _makeConceptAttributeColumn,
+  /** Makes concept status column. */
   _makeConceptStatusColumn,
+  /** Makes query. */
   _makeQuery,
+  /** Normalizes row. */
   _normalizeRow,
+  /** Runs query. */
   _runQuery,
+  /** Returns parser datasets. */
   _getParserDatasets,
 };

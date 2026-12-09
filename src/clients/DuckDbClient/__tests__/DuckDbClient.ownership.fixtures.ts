@@ -8,11 +8,15 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PublicSnapshotDuckDbOwner } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
+/** Dataset ID available to duck db client tests. */
 export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Second dataset ID available to duck db client tests. */
 export const SECOND_DATASET_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+/** Dashboard ID available to duck db client tests. */
 export const DASHBOARD_ID =
   "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+/** Public owner available to duck db client tests. */
 export const PUBLIC_OWNER = {
   bucket: "published",
   dashboardId: DASHBOARD_ID,
@@ -25,6 +29,7 @@ export type Deferred = {
   resolve: () => void;
 };
 
+/** Creates deferred. */
 export function createDeferred(): Deferred {
   let resolvePromise = () => {};
   const promise = new Promise<void>((resolve) => {
@@ -33,6 +38,7 @@ export function createDeferred(): Deferred {
   return { promise, resolve: resolvePromise };
 }
 
+/** Stub worker available to duck db client tests. */
 export function stubWorker(): void {
   vi.stubGlobal("Worker", function _FakeWorker(): {
     addEventListener: () => void;
@@ -57,11 +63,13 @@ export async function importDuckDbModules(): Promise<{
   return { DuckDbClient, DatasetDuckDbCoordinator };
 }
 
+/** Waits for queued operations. */
 export async function waitForQueuedOperations(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
 }
 
+/** Asserts operation blocks later work. */
 export async function assertOperationBlocksLaterWork(
   options: Readonly<{
     operationStarted: Deferred;
@@ -94,6 +102,7 @@ export async function assertOperationBlocksLaterWork(
   expect(hasLaterOperationStarted).toBe(true);
 }
 
+/** Asserts unleased drop does not deadlock. */
 export async function assertUnleasedDropDoesNotDeadlock(
   options: Readonly<{
     relationType: string;
@@ -135,6 +144,7 @@ export async function assertUnleasedDropDoesNotDeadlock(
   await dropPromise;
 }
 
+/** Drop file mock available to duck db client tests. */
 const { dropFileMock, queryMock, registerFileHandleMock } = vi.hoisted(() => {
   return {
     dropFileMock: vi.fn(),

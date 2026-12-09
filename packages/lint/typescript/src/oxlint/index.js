@@ -4,6 +4,7 @@ import { collectionLoops } from "./rules/collection-loops.js";
 import { componentPropsName } from "./rules/component-props-name.js";
 import { earlyExitLoops } from "./rules/early-exit-loops.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
+import { exportKeyDocumentation } from "./rules/export-key-documentation.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
 import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
 import { functionLength } from "./rules/function-length.js";
@@ -15,12 +16,15 @@ import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nameLargeInlineObjectType } from "./rules/name-large-inline-object-type.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
+import { noCommentEmDash } from "./rules/no-comment-em-dash.js";
 import { noDoubleAssertion } from "./rules/no-double-assertion.js";
+import { noMainExportFileHeader } from "./rules/no-main-export-file-header.js";
 import { objectTypeStyle } from "./rules/object-type-style.js";
 import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
 import { preferStringUnion } from "./rules/prefer-string-union.js";
 import { privateHelperPrefix } from "./rules/private-helper-prefix.js";
 import { propertyHelperCallbacks } from "./rules/property-helper-callbacks.js";
+import { publicDocumentation } from "./rules/public-documentation.js";
 import { requireDisableReason } from "./rules/require-disable-reason.js";
 import { requireImperativeReason } from "./rules/require-imperative-reason.js";
 import { singleLineShortJsdoc } from "./rules/single-line-short-jsdoc.js";
@@ -35,6 +39,10 @@ import { topLevelFunctionDeclarations } from "./rules/top-level-function-declara
 const plugin = eslintCompatPlugin({
   meta: { name: "@avandar/lint-typescript" },
   rules: {
+    "export-key-documentation": exportKeyDocumentation,
+    "no-main-export-file-header": noMainExportFileHeader,
+    "public-documentation": publicDocumentation,
+    "no-comment-em-dash": noCommentEmDash,
     "function-body-line-comments": functionBodyLineComments,
     "single-line-short-jsdoc": singleLineShortJsdoc,
     "export-key-jsdoc": exportKeyJsdoc,

@@ -51,6 +51,8 @@ const THEME_BORDERS = {
 
 /** App-wide border colors and Mantine `theme.radius` scale. */
 export const BorderTheme = {
+  /** Theme value for radius. */
   radius: THEME_RADIUS,
+  /** Theme value for colors. */
   colors: THEME_BORDERS,
 } as const;

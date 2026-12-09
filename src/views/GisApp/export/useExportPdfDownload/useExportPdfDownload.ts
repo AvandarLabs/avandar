@@ -35,6 +35,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
  */
 const SCALE_LABEL_WIDTH_DIVISOR = 6;
 
+/** Public type for export download status. */
 export type ExportDownloadStatus = "idle" | "pending" | "success" | "error";
 
 /** Everything one PDF download needs that is not resolved at download time. */

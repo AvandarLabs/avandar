@@ -5,12 +5,15 @@ import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 
 /** Default installed plugin record fixture for install wizard tests. */
 export const WIZARD_INSTALLATION = {
+  /** ID used by the plugin install wizard test assertions. */
   id: "installation-id",
+  /** Plugin ID used by the plugin install wizard test assertions. */
   pluginId: "avandar.epidemiology",
 };
 
 /** Sample data slot definitions used in install wizard tests. */
 export const WIZARD_DATA_SLOTS = {
+  /** Cases used by the plugin install wizard test assertions. */
   cases: {
     title: "%slot.cases.title%",
     description: "%slot.cases.description%",
@@ -19,6 +22,7 @@ export const WIZARD_DATA_SLOTS = {
       onsetDate: { type: "date", title: "%onset%", required: true },
     },
   },
+  /** Deaths used by the plugin install wizard test assertions. */
   deaths: {
     title: "%slot.deaths.title%",
     required: true,

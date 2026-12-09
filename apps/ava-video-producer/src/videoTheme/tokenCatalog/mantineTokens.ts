@@ -53,6 +53,7 @@ function _headingLevel(role: string) {
  * reference them, for example `$colors.primary.4` or `$fontSizes.md`.
  */
 export const MANTINE_TOKENS = {
+  /** Theme value for colors. */
   colors: {
     primary: _palette({
       label: "Primary palette",
@@ -85,16 +86,19 @@ export const MANTINE_TOKENS = {
       description: "Ten shades of cyan for neutral information.",
     }),
   },
+  /** Theme value for white. */
   white: TokenDefinitions.token({
     kind: "color",
     label: "White",
     description: "The white Mantine mixes into derived colours.",
   }),
+  /** Theme value for black. */
   black: TokenDefinitions.token({
     kind: "color",
     label: "Black",
     description: "The black Mantine mixes into derived colours.",
   }),
+  /** Theme value for primary color. */
   primaryColor: TokenDefinitions.token({
     kind: "paletteName",
     options: PALETTE_NAMES,
@@ -102,6 +106,7 @@ export const MANTINE_TOKENS = {
     description:
       "Which palette is primary. The accent comes from this palette.",
   }),
+  /** Theme value for primary shade. */
   primaryShade: TokenDefinitions.token({
     kind: "shade",
     min: 0,
@@ -111,24 +116,28 @@ export const MANTINE_TOKENS = {
     description:
       "The primary palette shade used as the accent: one shade on dark grounds and one on light grounds.",
   }),
+  /** Theme value for default gradient. */
   defaultGradient: TokenDefinitions.token({
     kind: "gradient",
     label: "Ground gradient",
     description:
       "The gradient a ground fill uses when it is not a solid colour.",
   }),
+  /** Theme value for font family. */
   fontFamily: TokenDefinitions.token({
     kind: "fontStack",
     label: "Body font stack",
     description:
       "Mantine's body font. It must be the stack of a registered font.",
   }),
+  /** Theme value for font family monospace. */
   fontFamilyMonospace: TokenDefinitions.token({
     kind: "fontStack",
     label: "Monospace font stack",
     description:
       "Mantine's monospace font. It must be the stack of a registered font.",
   }),
+  /** Theme value for headings. */
   headings: {
     fontFamily: TokenDefinitions.token({
       kind: "fontStack",
@@ -146,6 +155,7 @@ export const MANTINE_TOKENS = {
     }),
     sizes: { h1: _headingLevel("Thesis"), h2: _headingLevel("Heading") },
   },
+  /** Theme value for font sizes. */
   fontSizes: TokenDefinitions.scale({
     kind: "cssLength",
     unit: "px",
@@ -156,6 +166,7 @@ export const MANTINE_TOKENS = {
     description:
       "A step of the type scale, in pixels of the surface that draws the text.",
   }),
+  /** Theme value for line heights. */
   lineHeights: TokenDefinitions.scale({
     kind: "cssNumber",
     min: 0.8,
@@ -164,6 +175,7 @@ export const MANTINE_TOKENS = {
     label: "Line height",
     description: "A line height step, as a multiple of the font size.",
   }),
+  /** Theme value for radius. */
   radius: TokenDefinitions.scale({
     kind: "cssLength",
     unit: "px",
@@ -174,6 +186,7 @@ export const MANTINE_TOKENS = {
     description:
       "A corner radius step, in pixels. The full step rounds a shape into a pill.",
   }),
+  /** Theme value for spacing. */
   spacing: TokenDefinitions.scale({
     kind: "cssLength",
     unit: "px",
@@ -184,12 +197,14 @@ export const MANTINE_TOKENS = {
     description:
       "A spacing step used by layout insets and gaps, in pixels of the surface.",
   }),
+  /** Theme value for auto contrast. */
   autoContrast: TokenDefinitions.token({
     kind: "boolean",
     label: "Mantine auto contrast",
     description:
       "Whether Mantine picks readable text on its own filled components.",
   }),
+  /** Theme value for luminance threshold. */
   luminanceThreshold: TokenDefinitions.token({
     kind: "number",
     min: 0,
@@ -199,6 +214,7 @@ export const MANTINE_TOKENS = {
     description:
       "Grounds whose luminance is below this count as dark, so colour pairs use their on-dark value.",
   }),
+  /** Theme value for font smoothing. */
   fontSmoothing: TokenDefinitions.token({
     kind: "boolean",
     label: "Font smoothing",

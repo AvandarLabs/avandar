@@ -5,8 +5,10 @@ import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for virtual dataset ID. */
 export type VirtualDatasetId = UUID<"VirtualDataset">;
 
+/** Public type for virtual dataset read. */
 export type VirtualDatasetRead = Model.Base<
   "VirtualDataset",
   {

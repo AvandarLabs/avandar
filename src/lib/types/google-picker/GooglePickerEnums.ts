@@ -24,9 +24,13 @@ export type GPickerAction = (typeof GPickerAction)[keyof typeof GPickerAction];
  * https://developers.google.com/workspace/drive/picker/reference/picker.audience
  */
 export const GPickerAudience = {
+  /** The `limited` audience. */
   LIMITED: "limited",
+  /** The `domainPublic` audience. */
   DOMAIN_PUBLIC: "domainPublic",
+  /** The `public` audience. */
   PUBLIC: "public",
+  /** The `ownerOnly` audience. */
   OWNER_ONLY: "ownerOnly",
 } as const;
 
@@ -65,27 +69,49 @@ export type GPickerDocsViewMode =
  * https://developers.google.com/workspace/drive/picker/reference/picker.document
  */
 export const GPickerDocument = {
+  /** The `addressLines` document field. */
   ADDRESS_LINES: "addressLines",
+  /** The `audience` document field. */
   AUDIENCE: "audience",
+  /** The `description` document field. */
   DESCRIPTION: "description",
+  /** The `duration` document field. */
   DURATION: "duration",
+  /** The `embedUrl` document field. */
   EMBEDDABLE_URL: "embedUrl",
+  /** The `iconUrl` document field. */
   ICON_URL: "iconUrl",
+  /** The `id` document field. */
   ID: "id",
+  /** The `isNew` document field. */
   IS_NEW: "isNew",
+  /** The `lastEditedUtc` document field. */
   LAST_EDITED_UTC: "lastEditedUtc",
+  /** The `latitude` document field. */
   LATITUDE: "latitude",
+  /** The `longitude` document field. */
   LONGITUDE: "longitude",
+  /** The `mimeType` document field. */
   MIME_TYPE: "mimeType",
+  /** The `name` document field. */
   NAME: "name",
+  /** The `numChildren` document field. */
   NUM_CHILDREN: "numChildren",
+  /** The `parentId` document field. */
   PARENT_ID: "parentId",
+  /** The `phoneNumbers` document field. */
   PHONE_NUMBERS: "phoneNumbers",
+  /** The `readOnly` document field. */
   READ_ONLY: "readOnly",
+  /** The `serviceId` document field. */
   SERVICE_ID: "serviceId",
+  /** The `thumbnails` document field. */
   THUMBNAILS: "thumbnails",
+  /** The `type` document field. */
   TYPE: "type",
+  /** The `url` document field. */
   URL: "url",
+  /** The `version` document field. */
   VERSION: "version",
 } as const;
 
@@ -136,9 +162,13 @@ export type GPickerFeature =
  * https://developers.google.com/workspace/drive/picker/reference/picker.response
  */
 export const GPickerResponse = {
+  /** The `action` response field. */
   ACTION: "action",
+  /** The `docs` response field. */
   DOCUMENTS: "docs",
+  /** The `parents` response field. */
   PARENTS: "parents",
+  /** The `viewToken` response field. */
   VIEW: "viewToken",
 } as const;
 
@@ -154,6 +184,7 @@ export type GPickerResponse =
  * https://developers.google.com/workspace/drive/picker/reference/picker.serviceid
  */
 export const GPickerServiceId = {
+  /** The `docs` service ID. */
   DOCS: "docs",
 } as const;
 
@@ -169,9 +200,13 @@ export type GPickerServiceId =
  * https://developers.google.com/workspace/drive/picker/reference/picker.thumbnail
  */
 export const GPickerThumbnail = {
+  /** The `type` thumbnail field. */
   TYPE: "type",
+  /** The `url` thumbnail field. */
   URL: "url",
+  /** The `height` thumbnail field. */
   HEIGHT: "height",
+  /** The `width` thumbnail field. */
   WIDTH: "width",
 } as const;
 
@@ -186,8 +221,11 @@ export type GPickerThumbnail =
  * https://developers.google.com/workspace/drive/picker/reference/picker.type
  */
 export const GPickerType = {
+  /** The `document` document type. */
   DOCUMENT: "document",
+  /** The `photo` document type. */
   PHOTO: "photo",
+  /** The `video` document type. */
   VIDEO: "video",
 } as const;
 

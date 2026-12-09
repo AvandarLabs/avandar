@@ -58,6 +58,9 @@ function useSyncWorkspaceSubscription(): void {
   }, [subscriptions, workspace.id, workspace.slug, navigate, queryClient]);
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/checkout` route and its page component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/checkout")({
   validateSearch: searchSchema,
   beforeLoad: ({ search }) => {

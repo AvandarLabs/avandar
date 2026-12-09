@@ -2,6 +2,7 @@ import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import type { Database } from "$/types/database.types";
 
+/** Public type for resource type for role. */
 export type ResourceTypeForRole = Database["public"]["Enums"]["resource_type"];
 
 /**

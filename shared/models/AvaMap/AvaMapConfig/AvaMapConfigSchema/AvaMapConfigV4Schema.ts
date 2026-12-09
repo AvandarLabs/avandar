@@ -80,8 +80,11 @@ const V4LegendSchema = LegendSchema.extend({
 /** Fields shared by every version 4 layer variant. */
 export const V4LayerCommonShape = {
   ...LayerCommonShape,
+  /** Legend exposed by `V4LayerCommonShape`. */
   legend: V4LegendSchema,
+  /** Time column exposed by `V4LayerCommonShape`. */
   timeColumn: uuidType<"QueryColumn">().optional(),
+  /** Apply aoi filter exposed by `V4LayerCommonShape`. */
   applyAoiFilter: z.boolean(),
 } as const;
 

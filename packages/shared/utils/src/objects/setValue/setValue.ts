@@ -45,6 +45,7 @@ function _setValueAtKey(
   return { ...obj, [key]: getNextValue() };
 }
 
+/** Sets value. */
 export function _setValue(
   obj: UnknownObject | UnknownArray,
   paths: readonly string[],

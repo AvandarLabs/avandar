@@ -12,6 +12,10 @@ function ConceptCreatorRouteComponent(): JSX.Element {
   );
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer/concept-creator` route
+ * and its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/ontology-designer/concept-creator",
 )({

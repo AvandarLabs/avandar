@@ -16,6 +16,7 @@ type Props = {
 
 const DEFAULT_FILL_OPACITY = 0.2;
 
+/** Renders radar chart. */
 export function RadarChart({
   data,
   nameKey,

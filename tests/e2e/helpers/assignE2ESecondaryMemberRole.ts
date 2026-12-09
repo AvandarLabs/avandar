@@ -6,6 +6,7 @@ import type {
 } from "$/models/Permissions/Permissions.types";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
+/** Builtin role group name used when testing helpers. */
 export type BuiltinRoleGroupName =
   | "Global Admin"
   | "Global Editor"

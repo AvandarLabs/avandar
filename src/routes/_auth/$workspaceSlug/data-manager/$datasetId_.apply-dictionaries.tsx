@@ -7,6 +7,11 @@ import type { ReactNode } from "react";
 
 // `$datasetId_` keeps this route out of the dataset view's subtree: the
 // dataset view is a leaf with no outlet.
+/**
+ * Registers the
+ * `_auth/$workspaceSlug/data-manager/$datasetId_.apply-dictionaries` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/data-manager/$datasetId_/apply-dictionaries",
 )({

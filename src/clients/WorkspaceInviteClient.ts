@@ -4,6 +4,7 @@ import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { WorkspaceInviteReadWithRoleGroupName } from "$/models/WorkspaceInvite/WorkspaceInvite.types";
 
+/** Validates workspace invite client data at the model boundary. */
 export const WorkspaceInviteClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "WorkspaceInvite",

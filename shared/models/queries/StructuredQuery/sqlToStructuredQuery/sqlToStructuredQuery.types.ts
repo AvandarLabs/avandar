@@ -44,4 +44,5 @@ export type SqlMappingInput = {
   }>;
 };
 
+/** Public type for dataset with columns. */
 export type DatasetWithColumns = SqlMappingInput["datasets"][number];

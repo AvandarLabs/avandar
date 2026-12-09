@@ -1,5 +1,6 @@
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
 
+/** Public type for pending ack. */
 export type PendingAck = {
   ackToken: string;
   /** SHA-256 hex of the approved text. */
@@ -32,6 +33,7 @@ function _gc(): void {
  * so an abandoned clarification doesn't leak memory.
  */
 export const PendingAcks = {
+  /** Registers ack. */
   registerAck: async (args: {
     text: string;
     ackToken: string;
@@ -47,6 +49,7 @@ export const PendingAcks = {
   // Consume the ack matching `text`, if any. The ack is removed from the
   // queue immediately so two parallel chat turns can't both claim the
   // same ack for the same content.
+  /** Consume ack for text exposed by `PendingAcks`. */
   consumeAckForText: async (text: string): Promise<string | undefined> => {
     _gc();
     const hash = await SessionSecret.hashTextPayload(text);
@@ -59,6 +62,7 @@ export const PendingAcks = {
   },
 
   // Wipe all pending acks. Used on logout / workspace switch.
+  /** Clears all. */
   clearAll: (): void => {
     QUEUE.clear();
   },

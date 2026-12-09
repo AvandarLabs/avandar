@@ -13,9 +13,13 @@ export type BarChartProps = { xAxisKey: string; series: readonly unknown[] };
 
 /** Custom styling for the revenue series in styled bar chart fixtures. */
 export const STYLED_REVENUE_SERIES = {
+  /** Render as used by the data explorer app test assertions. */
   renderAs: "line",
+  /** Label used by the data explorer app test assertions. */
   label: "Revenue trend",
+  /** Color used by the data explorer app test assertions. */
   color: "#123456",
+  /** Stroke width used by the data explorer app test assertions. */
   strokeWidth: 4,
 } as const;
 

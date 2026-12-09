@@ -6,7 +6,6 @@ import { RecipientConfirmedHandover } from "../RecipientConfirmedHandover";
 import { type Input } from "../RecipientConfirmedHandover.schema";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertRecipientIndicatesPullsReleasesHandOptions = {
   hand: RegExpMatchArray;
   item: RegExpExecArray;
@@ -16,6 +15,7 @@ export type AssertRecipientIndicatesPullsReleasesHandOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert receipt quantities equal completed item. */
 export type AssertReceiptQuantitiesEqualCompletedItemOptions = {
   item: Readonly<Input["contents"][number]>;
   objects: Readonly<RegExpExecArray[]>;
@@ -81,8 +81,15 @@ function _joinMarkedShapes(markup: string): string {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const RecipientConfirmedHandoverTestState = {
+  /** Render used by the recipient confirmed handover test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the recipient confirmed handover test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Returns unit coordinate. */
   getUnitCoordinate: _getUnitCoordinate,
 };

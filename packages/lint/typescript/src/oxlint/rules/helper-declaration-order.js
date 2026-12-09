@@ -300,6 +300,7 @@ export const helperDeclarationOrder = {
       }),
     },
   },
+  /** Registers a program visitor that checks where each helper is declared. */
   createOnce: (context) => {
     return {
       Program: (program) => {

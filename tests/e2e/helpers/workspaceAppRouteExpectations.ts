@@ -13,12 +13,14 @@ export async function reloadWorkspaceAppSession(
   await page.goto(`/${workspaceSlug}/`, { waitUntil: "load" });
 }
 
+/** Workspace app route case used when testing helpers. */
 export type WorkspaceAppRouteCase = {
   label: string;
   path: string;
   allowedUrlPattern: RegExp;
 };
 
+/** Workspace app routes available to helpers tests. */
 export const WORKSPACE_APP_ROUTES = {
   dataSources: {
     label: "Data Sources",

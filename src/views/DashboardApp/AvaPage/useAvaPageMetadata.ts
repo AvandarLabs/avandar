@@ -47,6 +47,7 @@ const AvaPageMetadataSchema = z
     ]),
   );
 
+/** Provides ava page metadata to calling components. */
 export function useAvaPageMetadata(puckContext: PuckContext): AvaPageMetadata {
   const { metadata } = puckContext;
   const parsedMetadata = useMemo(() => {

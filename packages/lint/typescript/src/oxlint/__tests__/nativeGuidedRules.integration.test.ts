@@ -28,7 +28,6 @@ type OxlintJsonOutput = {
   diagnostics: readonly OxlintDiagnostic[];
   number_of_files: number;
 };
-
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 const OXLINT_BINARY: string = join(ROOT, "node_modules/.bin/oxlint");
 const NAMING_CODES: ReadonlySet<string> = new Set([
@@ -140,7 +139,8 @@ const FIXTURES: readonly GuidedFixture[] = [
   },
   {
     path: "src/declarations.d.ts",
-    source: "declare const value: number;\n\nexport default value;\n",
+    source:
+      "/** External default value. */\ndeclare const value: number;\n\nexport default value;\n",
     codes: [],
   },
   {

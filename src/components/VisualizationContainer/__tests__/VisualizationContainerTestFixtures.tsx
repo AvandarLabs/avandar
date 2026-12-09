@@ -50,8 +50,12 @@ function renderViz(
  * `VisualizationContainer` tests.
  */
 export const VisualizationContainerTestFixtures = {
+  /** Columns used by the visualization container test assertions. */
   COLUMNS,
+  /** Data used by the visualization container test assertions. */
   DATA,
+  /** Empty date columns used by the visualization container test assertions. */
   EMPTY_DATE_COLUMNS,
+  /** Renders viz. */
   renderViz,
 };

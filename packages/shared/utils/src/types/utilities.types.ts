@@ -23,11 +23,13 @@ export type StringKeyOf<T> =
     ? S
     : BroadStringKeyOf<T>;
 
+/** Public type for camel case. */
 export type CamelCase<
   T extends string,
   PreserveUppercase extends boolean | undefined = true,
 > = StringToCamelCase<T, { preserveConsecutiveUppercase: PreserveUppercase }>;
 
+/** Public type for snake case. */
 export type SnakeCase<T extends string> = StringToSnakeCase<T>;
 
 /**
@@ -74,6 +76,7 @@ export type ExcludeDeep<T, TypeToExclude> =
                   }
                 : Exclude<T, TypeToExclude>;
 
+/** Public type for swap deep. */
 export type SwapDeep<T, TypeToSwap, SwapWith> =
   T extends Array<infer U>
     ? Array<SwapDeep<U, TypeToSwap, SwapWith>>
@@ -100,7 +103,9 @@ export type SwapDeep<T, TypeToSwap, SwapWith> =
                   ? Exclude<T, TypeToSwap> | SwapWith
                   : T;
 
+/** Public type for undefined to null deep. */
 export type UndefinedToNullDeep<T> = SwapDeep<T, undefined, null>;
+/** Public type for null to undefined deep. */
 export type NullToUndefinedDeep<T> = SwapDeep<T, null, undefined>;
 
 /** Represents any function with inferrable parameters and return types. */
@@ -120,6 +125,7 @@ export type AnyFunctionWithArguments<Params extends unknown[]> = (
      Accepts every return type; callers only `infer` its parameters */
 ) => any;
 
+/** Public type for any function with signature. */
 export type AnyFunctionWithSignature<Params extends unknown[], Return> = (
   ...args: Params
 ) => Return;

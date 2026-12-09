@@ -126,6 +126,7 @@ function useAreaChartSetup(props: Props): AreaChartSetup {
   };
 }
 
+/** Renders area chart. */
 export function AreaChart(props: Props): JSX.Element {
   const { height = 500, withLegend = false } = props;
   const setup = useAreaChartSetup(props);

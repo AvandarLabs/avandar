@@ -20,6 +20,7 @@ type Props = {
   renderBooleanFalse: NonNullable<ReactNode>;
 };
 
+/** Renders boolean value item. */
 export function BooleanValueItem({
   value,
   editMode,

@@ -116,6 +116,7 @@ export const classDeclarations = {
       }),
     },
   },
+  /** Registers visitors for class declarations and class expressions. */
   createOnce: (context) => {
     const check = (node) => {
       if (

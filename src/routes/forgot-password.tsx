@@ -100,6 +100,7 @@ function ForgotPasswordPage() {
   );
 }
 
+/** Handles requests for a password reset link. */
 export const Route = createFileRoute("/forgot-password")({
   component: ForgotPasswordPage,
   beforeLoad: async () => {

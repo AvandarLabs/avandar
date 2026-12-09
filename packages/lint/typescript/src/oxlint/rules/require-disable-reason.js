@@ -34,6 +34,7 @@ export const requireDisableReason = {
       },
     ],
   },
+  /** Checks lint directives for missing reasons. */
   createOnce: (context) => {
     const checkComment = (comment) => {
       const ruleNames = getRulesMissingDisableReasonFromComment({

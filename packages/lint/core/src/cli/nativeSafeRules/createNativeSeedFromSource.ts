@@ -1,4 +1,5 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
+import { basename } from "node:path";
 import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
 import type { Proof } from "./nativeSafeRules.types.ts";
 
@@ -123,11 +124,8 @@ function _avandarEarlyExitSeed(items) {
 }
 `;
 const LENGTH_LOOP_SEED: string = `
-function _avandarLengthLoopSeed(items) {
-  let index = 0;
-  while (index < items.length) { index += 1; }
-  return index;
-}
+let _avandarLengthIndex = 0;
+while (_avandarLengthIndex < [1].length) { _avandarLengthIndex += 1; }
 `;
 const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
 const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
@@ -233,6 +231,15 @@ function _getSkippedWitnesses({
   };
 }
 
+/** Guided-rule witnesses that only TypeScript files can hold. */
+const TYPESCRIPT_GUIDED_SECTIONS: ReadonlyArray<readonly [string, string]> = [
+  ["static-exported-keys", "\nexport const avandarKeySeed = { count: 1 };\n"],
+  ["object-interfaces", INTERFACE_SEED],
+  ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
+  ["explicit-any", ANY_SEED],
+  ["missing-boundary-return-types", BOUNDARY_SEED],
+];
+
 /**
  * Witnesses for the guided rules. The trailing line-limit padding must stay
  * last, since Oxlint reports file length at the end of the file.
@@ -249,6 +256,9 @@ function _getGuidedSeedSections({
     source,
   }).seed;
   const sections: Array<readonly [string, string]> = [
+    ["comment-em-dashes", "\n// Avandar \u2014 coverage.\n"],
+    ["comment-width", `\n// ${"a".repeat(78)}\n`],
+    ["local-public-exports", "\nexport const avandarPublicSeed = 1;\n"],
     ["long-functions", FUNCTION_LENGTH_SEED],
     ["vague-bindings", IDENTIFIER_SEED],
     ["handle-prefixed-declarations", HANDLER_SEED],
@@ -265,14 +275,7 @@ function _getGuidedSeedSections({
     ...(/\.[jt]sx$/.test(path)
       ? ([["multiple-components", COMPONENTS_SEED]] as const)
       : []),
-    ...(/\.[cm]?tsx?$/.test(path)
-      ? ([
-          ["object-interfaces", INTERFACE_SEED],
-          ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
-          ["explicit-any", ANY_SEED],
-          ["missing-boundary-return-types", BOUNDARY_SEED],
-        ] as const)
-      : []),
+    ...(/\.[cm]?tsx?$/.test(path) ? TYPESCRIPT_GUIDED_SECTIONS : []),
     ["line-limits", LINE_LIMIT_SEED],
   ];
   return sections.filter(([capability]) => {
@@ -322,12 +325,40 @@ function _getSeedSections({
   });
 }
 
+function _getHeaderWitness({
+  path,
+  source,
+  markerIndex,
+}: Readonly<{ path: string; source: string; markerIndex: number }>): {
+  originalSource: string;
+  range: { start: number; end: number };
+  mainExport: string;
+} {
+  const header = "\n/* Avandar file header witness. */\n\n";
+  const leading =
+    /^(?:\uFEFF)?(?:#![^\r\n\u2028\u2029]*)?/.exec(source)?.[0] ?? "";
+  const hashbangLineEnding =
+    /^\r\n|^[\n\r\u2028\u2029]/.exec(source.slice(leading.length))?.[0] ?? "";
+  const prefix = leading + hashbangLineEnding;
+  const start = Buffer.byteLength(prefix);
+  const name = basename(path).replace(/(?:\.d)?\.[cm]?[jt]sx?$/, "");
+  const hasPotentialExport = source.includes(name) || name === "default";
+  const binding = `avandarCoverage${markerIndex}MainExport`;
+  return {
+    originalSource: prefix + header + source.slice(prefix.length),
+    range: { start: start + 1, end: start + Buffer.byteLength(header) },
+    mainExport: hasPotentialExport
+      ? ""
+      : `\nconst ${binding} = 1; export { ${binding} as ${JSON.stringify(name)} };\n`,
+  };
+}
+
 /** Builds isolated, noncolliding native witness ranges for loadNativeProof. */
 export function createNativeSeedFromSource({
   path,
   source,
 }: Readonly<{ path: string; source: string }>): {
-  seed: string;
+  seededSource: string;
   capabilityRanges: Proof["capabilityRanges"];
   skippedWitnesses: NonNullable<Proof["skippedWitnesses"]>;
 } {
@@ -338,21 +369,29 @@ export function createNativeSeedFromSource({
   ) {
     markerIndex += 1;
   }
-  let offset = Buffer.byteLength(source);
-  const capabilityRanges: Proof["capabilityRanges"] = {};
+  const { originalSource, range, mainExport } = _getHeaderWitness({
+    path,
+    source,
+    markerIndex,
+  });
+  let offset = Buffer.byteLength(originalSource);
+  const capabilityRanges: Proof["capabilityRanges"] = {
+    "detached-main-export-headers": range,
+  };
   const seed = _getSeedSections({ path, source })
     .map(([capability, originalText]) => {
       const text = originalText
         .replaceAll("avandar", `avandarCoverage${markerIndex}`)
         .replaceAll("Avandar", `AvandarCoverage${markerIndex}`);
       const start = offset;
-      offset += Buffer.byteLength(text);
+      const witness = capability === "line-limits" ? mainExport + text : text;
+      offset += Buffer.byteLength(witness);
       capabilityRanges[capability] = { start, end: offset };
-      return text;
+      return witness;
     })
     .join("");
   return {
-    seed,
+    seededSource: originalSource + seed,
     capabilityRanges,
     skippedWitnesses: _getSkippedWitnesses({ path, source }),
   };

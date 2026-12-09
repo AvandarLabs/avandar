@@ -66,7 +66,12 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
 ];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PopulationNormalizedMapTestState = {
+  /** Render used by the population normalized map test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the population normalized map test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

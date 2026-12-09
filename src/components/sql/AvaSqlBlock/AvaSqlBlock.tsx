@@ -3,6 +3,7 @@ import { AvaSqlBlockWithHookCatalog } from "./AvaSqlBlockWithHookCatalog";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by ava SQL block. */
 export type AvaSqlBlockProps = {
   value: string;
   /**

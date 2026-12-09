@@ -33,6 +33,7 @@ type Props = {
   dateTimeZone: FormattableTimezone;
 };
 
+/** Renders date value item. */
 export function DateValueItem({
   value,
   editMode,

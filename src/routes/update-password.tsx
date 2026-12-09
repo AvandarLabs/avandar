@@ -78,6 +78,7 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
   return { form, onFormSubmit, isPasswordUpdatePending };
 }
 
+/** Shows the password update form for eligible sessions. */
 export const Route = createFileRoute("/update-password")({
   component: UpdatePasswordPage,
   validateSearch: z.object({

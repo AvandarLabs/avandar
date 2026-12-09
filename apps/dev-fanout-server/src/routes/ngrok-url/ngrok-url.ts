@@ -57,6 +57,7 @@ async function _requireAdminAuth(options: {
   return undefined;
 }
 
+/** On list ngrok urls available to ngrok-url/ngrok-url callers. */
 export async function onListNgrokUrls(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -73,6 +74,7 @@ export async function onListNgrokUrls(
   });
 }
 
+/** On add ngrok URL available to ngrok-url/ngrok-url callers. */
 export async function onAddNgrokUrl(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -124,6 +126,7 @@ export async function onAddNgrokUrl(
   }
 }
 
+/** On remove ngrok URL available to ngrok-url/ngrok-url callers. */
 export async function onRemoveNgrokUrl(
   request: FastifyRequest,
   reply: FastifyReply,

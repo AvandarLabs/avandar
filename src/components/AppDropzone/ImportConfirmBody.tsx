@@ -5,6 +5,7 @@ type Props = {
   fileName: string;
 };
 
+/** Renders import confirm body. */
 export function ImportConfirmBody({ fileName }: Props): JSX.Element {
   const { t } = useLingui();
   return (

@@ -46,6 +46,10 @@ function DataManagerRoot(): ReactNode {
   );
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager` route and its page
+ * component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/data-manager/")({
   component: DataManagerRoot,
 });

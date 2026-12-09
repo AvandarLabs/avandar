@@ -159,9 +159,14 @@ function getCombineColumnNames(sql: string): string[] {
  * which columns a Combine expression needs.
  */
 export const CrosswalkMappingModule = {
+  /** Combine placeholder pattern exposed by `CrosswalkMappingModule`. */
   COMBINE_PLACEHOLDER_PATTERN,
+  /** Max pad text length exposed by `CrosswalkMappingModule`. */
   MAX_PAD_TEXT_LENGTH,
+  /** Fill from db JSON exposed by `CrosswalkMappingModule`. */
   fillFromDBJson,
+  /** Fill to db JSON exposed by `CrosswalkMappingModule`. */
   fillToDBJson,
+  /** Returns combine column names. */
   getCombineColumnNames,
 };

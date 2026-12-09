@@ -38,6 +38,7 @@ export function findAvandarRepoRoot(): string | undefined {
   }
 }
 
+/** Result returned by run pipeline local. */
 export type RunPipelineLocalResult = Readonly<{
   ok: boolean;
   /**

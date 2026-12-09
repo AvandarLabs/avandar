@@ -1,17 +1,5 @@
 import type { PlatformImpls } from "../PlatformProvider/PlatformProvider";
 
-/*
- * Module-level accessor for the platform implementations resolved by
- * `PlatformProvider`. React consumers should read the impls through
- * `usePlatform()`; non-React modules (plain TypeScript files under
- * `src/clients/`, utilities, etc.) read them here instead.
- *
- * Init order: `PlatformProvider` populates the registry via
- * `setImpls` on mount (see `PlatformProvider.tsx`). Reading
- * before that throws loudly so an out-of-order call site surfaces at
- * the first invocation instead of returning a silent `null`.
- */
-
 let impls: PlatformImpls | undefined;
 
 function _setImpls(platformImpls: PlatformImpls): void {
@@ -33,7 +21,19 @@ function _resetForTests(): void {
   impls = undefined;
 }
 
-/** Registry for platform implementations used outside React components. */
+/**
+ * Registry for platform implementations used outside React components.
+ *
+ * Module-level accessor for the platform implementations resolved by
+ * `PlatformProvider`. React consumers should read the impls through
+ * `usePlatform()`; non-React modules (plain TypeScript files under
+ * `src/clients/`, utilities, etc.) read them here instead.
+ *
+ * Init order: `PlatformProvider` populates the registry via
+ * `setImpls` on mount (see `PlatformProvider.tsx`). Reading
+ * before that throws loudly so an out-of-order call site surfaces at
+ * the first invocation instead of returning a silent `null`.
+ */
 export const PlatformRegistry = {
   /**
    * Registers the platform implementations resolved by `PlatformProvider`.

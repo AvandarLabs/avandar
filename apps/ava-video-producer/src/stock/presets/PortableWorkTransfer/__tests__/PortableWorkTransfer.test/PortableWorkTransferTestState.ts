@@ -12,7 +12,6 @@ import { inputSchema, type Input } from "../../PortableWorkTransfer.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertUnloadingHandFollowsRigidBodyOptions = {
   body: string;
   hand: string;
@@ -23,6 +22,7 @@ export type AssertUnloadingHandFollowsRigidBodyOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert accepted copies unload completely left. */
 export type AssertAcceptedCopiesUnloadCompletelyLeftOptions = {
   left: number;
   body: string;
@@ -35,6 +35,7 @@ export type AssertAcceptedCopiesUnloadCompletelyLeftOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert accepted copies unload completely ID. */
 export type AssertAcceptedCopiesUnloadCompletelyIdOptions = {
   id: Readonly<Input["artifacts"][number]["id"]>;
   markup: ReturnType<typeof render>;
@@ -114,4 +115,9 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const PortableWorkTransferTestState = { render, options };
+export const PortableWorkTransferTestState = {
+  /** Render used by the portable work transfer test assertions. */
+  render,
+  /** Options used by the portable work transfer test assertions. */
+  options,
+};

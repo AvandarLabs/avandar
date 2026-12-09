@@ -12,6 +12,7 @@ export type AxisCalibration = {
   scale: "linear" | "log";
 };
 
+/** Public type for axis tick. */
 export type AxisTick = {
   position: number;
   value: number;

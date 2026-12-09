@@ -109,10 +109,16 @@ function _cellMatchesValue(
   });
 }
 
+/** Shared matcher text configuration. */
 export const MatcherText = {
+  /** Normalize exposed by `MatcherText`. */
   normalize: _normalizeText,
+  /** Converts the input to number. */
   toNumber: _toNumber,
+  /** Checks whether close applies. */
   isClose: _isClose,
+  /** Row has key exposed by `MatcherText`. */
   rowHasKey: _rowHasKey,
+  /** Cell matches value exposed by `MatcherText`. */
   cellMatchesValue: _cellMatchesValue,
 };

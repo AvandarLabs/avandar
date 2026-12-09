@@ -41,6 +41,7 @@ export function canReadPublishedSnapshotUnderDatabasePolicy(
   );
 }
 
+/** Asserts publish transition. */
 export function assertPublishTransition(
   options: Readonly<{
     uploadBucket: string;
@@ -89,6 +90,7 @@ export function assertPublishTransition(
   );
 }
 
+/** Asserts old generation revoked. */
 export function assertOldGenerationRevoked(): void {
   expect(deleteSnapshotGenerationMock).toHaveBeenCalledWith({
     bucket: "published",
@@ -120,6 +122,7 @@ export function assertOldGenerationRevoked(): void {
   ).toBe(true);
 }
 
+/** Asserts failed visibility update cleanup. */
 export function assertFailedVisibilityUpdateCleanup(): void {
   expect(uploadDatasetMock).toHaveBeenCalledTimes(DATASET_IDS.length);
   expect(deleteSnapshotsMock).not.toHaveBeenCalled();

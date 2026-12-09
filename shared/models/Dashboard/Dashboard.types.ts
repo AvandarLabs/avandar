@@ -13,6 +13,7 @@ import type { SetOptional } from "type-fest";
 
 type ModelType = "Dashboard";
 
+/** Public type for dashboard ID. */
 export type DashboardId = UUID<ModelType>;
 
 /**
@@ -25,6 +26,7 @@ export type DashboardVisibility = (typeof DASHBOARD_VISIBILITIES)[number];
 export type DashboardSnapshotTransitionKind =
   (typeof DASHBOARD_SNAPSHOT_TRANSITION_KINDS)[number];
 
+/** Public type for dashboard read. */
 export type DashboardRead = Model.Base<
   ModelType,
   {

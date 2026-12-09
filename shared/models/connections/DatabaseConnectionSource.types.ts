@@ -14,6 +14,7 @@ export type DatabaseConnectionSourceRegistry<
   postgres: PostgresDatabaseConnectionModel[K];
 };
 
+/** Public type for database connection source model. */
 export type DatabaseConnectionSourceModel<
   TConnectionType extends DatabaseConnectionType = DatabaseConnectionType,
   K extends "Read" | "Insert" | "Update" = "Read",

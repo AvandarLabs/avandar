@@ -3,6 +3,7 @@ import type { DatasetImportFormValues } from "./DatasetImportForm.types";
 import type { UseFormReturnType } from "@mantine/form";
 import type { ReactNode, RefObject } from "react";
 
+/** Inputs accepted by dataset import fields. */
 export type DatasetImportFieldsProps = {
   descriptionInputRef: RefObject<HTMLInputElement | null>;
   descriptionLabel: string;

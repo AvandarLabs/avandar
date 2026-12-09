@@ -118,6 +118,10 @@ function OntologyDesignerRoot(): ReactNode {
   );
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer` route and its page
+ * component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/ontology-designer/",
 )({

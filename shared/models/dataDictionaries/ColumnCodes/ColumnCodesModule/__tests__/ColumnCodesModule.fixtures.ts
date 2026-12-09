@@ -12,9 +12,15 @@ export const SEX_PAIRS: ColumnCodes.Pair[] = [
  * them.
  */
 export const REFERENCE_FIELDS = {
+  /** Keeps original used by the column codes module test assertions. */
   keepsOriginal: false,
+  /** Pinned pairs used by the column codes module test assertions. */
   pinnedPairs: undefined,
+  /** Pinned is ordered used by the column codes module test assertions. */
   pinnedIsOrdered: undefined,
+  /**
+   * Applied dictionary version used by the column codes module test assertions.
+   */
   appliedDictionaryVersion: 2,
 };
 

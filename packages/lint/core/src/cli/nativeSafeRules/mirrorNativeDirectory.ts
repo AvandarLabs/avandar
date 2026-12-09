@@ -198,6 +198,12 @@ export function mirrorNativeDirectory({
     }
   });
   return {
+    hasKnownCommentWidthEngine: contexts.some((context) => {
+      return context.hasKnownCommentWidthEngine;
+    }),
+    hasUnsupportedCommentWidth: contexts.some((context) => {
+      return context.hasUnsupportedCommentWidth;
+    }),
     isSupported: contexts.every((context) => {
       return context.isSupported;
     }),

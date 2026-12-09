@@ -5,6 +5,7 @@ function RouteComponent() {
   return <RootLayout mode="no-workspace" />;
 }
 
+/** Registers `/_auth/(no-workspace)` and renders its component. */
 export const Route = createFileRoute("/_auth/(no-workspace)")({
   component: RouteComponent,
 });

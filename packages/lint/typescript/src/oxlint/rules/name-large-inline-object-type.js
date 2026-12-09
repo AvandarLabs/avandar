@@ -88,6 +88,7 @@ export const nameLargeInlineObjectType = {
       }),
     },
   },
+  /** Registers a visitor for large object types written in code. */
   createOnce: (context) => {
     return {
       TSTypeLiteral: (node) => {

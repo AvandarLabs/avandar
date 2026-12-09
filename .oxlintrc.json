@@ -126,6 +126,20 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+      "rules": {
+        "avandar/no-comment-em-dash": "error",
+        "avandar/public-documentation": "error",
+        "avandar/no-main-export-file-header": "error"
+      }
+    },
+    {
+      "files": ["**/*.{ts,tsx,mts,cts}"],
+      "rules": {
+        "avandar/export-key-documentation": "error"
+      }
+    },
+    {
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",

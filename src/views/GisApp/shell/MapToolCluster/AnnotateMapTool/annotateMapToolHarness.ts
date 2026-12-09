@@ -7,6 +7,7 @@ export {
   emitWindowPointer,
 } from "@/views/GisApp/shell/MapToolCluster/createFakeMap";
 
+/** Opens annotate sub cluster. */
 export async function openAnnotateSubCluster(): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Annotate the map" }));
   await screen.findByRole("button", { name: "Place text" });

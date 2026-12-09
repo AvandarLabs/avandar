@@ -122,6 +122,7 @@ export const straightLineObjectConstruction = {
       object: "avlint-ts-013: Construct this fresh data object directly.",
     },
   },
+  /** Checks eligible sequences of object assignments. */
   createOnce: (context) => {
     return {
       BlockStatement: (node) => {

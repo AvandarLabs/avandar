@@ -7,6 +7,7 @@ import { MapClusterUnfold } from "../MapClusterUnfold";
 import { DEFAULT_INPUT } from "../MapClusterUnfold.fixtures";
 import { type Input } from "../MapClusterUnfold.schema";
 
+/** Render available to map cluster unfold tests. */
 const render = ({
   frame,
   input = DEFAULT_INPUT,
@@ -25,6 +26,7 @@ const render = ({
   );
 };
 
+/** Marks available to map cluster unfold tests. */
 function _marks({ markup, name }: { markup: string; name: string }): string[] {
   return [
     ...markup.matchAll(new RegExp(`<[^>]*data-${name}="[^"]*"[^>]*>`, "g")),
@@ -33,6 +35,7 @@ function _marks({ markup, name }: { markup: string; name: string }): string[] {
   });
 }
 
+/** Attribute available to map cluster unfold tests. */
 function _attribute({
   markup,
   name,
@@ -45,10 +48,12 @@ function _attribute({
   return result[1];
 }
 
+/** Number available to map cluster unfold tests. */
 function _number({ markup, name }: { markup: string; name: string }): number {
   return Number(_attribute({ markup, name }));
 }
 
+/** Returns visible texts. */
 const getVisibleTexts = ({
   input,
   frame,

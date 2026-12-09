@@ -79,6 +79,7 @@ export const jsxConditionalTernary = {
       ternary: "avlint-ts-011: Use a ternary for this boolean JSX child.",
     },
   },
+  /** Checks JSX expressions that render boolean and chains. */
   createOnce: (context) => {
     return {
       JSXExpressionContainer: (node) => {

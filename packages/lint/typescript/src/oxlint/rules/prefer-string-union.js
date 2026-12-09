@@ -43,6 +43,7 @@ export const preferStringUnion = {
       }),
     },
   },
+  /** Registers a visitor for enums whose members are all strings. */
   createOnce: (context) => {
     return {
       TSEnumDeclaration: (node) => {

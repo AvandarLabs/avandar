@@ -205,6 +205,7 @@ function _getPendingLayer({
  * `useHydratedMapSources`.
  */
 export const MapSourceHydration = {
+  /** From metadata exposed by `MapSourceHydration`. */
   fromMetadata: (
     options: Readonly<MapSourceHydrationOptions>,
   ): HydrationResult => {

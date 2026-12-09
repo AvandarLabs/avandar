@@ -12,6 +12,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, expect } from "vitest";
 import { runCli } from "../cli/cliHelpers";
+import { disableGuidedDocumentationRules } from "./disableGuidedDocumentationRules";
 import { runProcess } from "./runProcess";
 import type { collectCoverage } from "../cli/coverageHelpers";
 
@@ -104,6 +105,7 @@ function _configureFixtureOxlintrc({
   if (disabled) {
     config.rules[`avandar/${disabled}`] = "off";
   }
+  disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
 }
 

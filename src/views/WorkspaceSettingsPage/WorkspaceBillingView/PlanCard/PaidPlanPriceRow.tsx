@@ -11,6 +11,7 @@ type Props = {
   plan: AnnualPaidSeatsPlan | MonthlyPaidSeatsPlan;
 };
 
+/** Renders paid plan price row. */
 export function PaidPlanPriceRow({ discount, plan }: Props): JSX.Element {
   const formattedPriceToDisplay = formatNumber(
     plan.normalizedPricePerSeatPerMonth,

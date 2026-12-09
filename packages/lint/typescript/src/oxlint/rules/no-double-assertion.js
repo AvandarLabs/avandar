@@ -31,6 +31,7 @@ export const noDoubleAssertion = {
       }),
     },
   },
+  /** Registers visitors for type assertions made through `unknown`. */
   createOnce: (context) => {
     const reportDoubleAssertion = (node) => {
       const operand = node.expression;

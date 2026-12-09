@@ -1,10 +1,3 @@
-/*
- * Pure-function diff of two `Map<filename, contents>` snapshots, used
- * by the check script to compare freshly-regenerated `.gen.sql` files
- * against what's committed. Keeping the diff logic in its own module
- * lets it be unit-tested without touching the filesystem or sqlglot.
- */
-
 /**
  * One human-readable diff entry produced by {@link compare}.
  *
@@ -21,6 +14,12 @@ export type DiffEntry = {
  * Diff two filename->content maps and return a stable, sorted list of
  * differences. The shapes are deliberately small and easy to construct
  * in tests; the real check script builds them from the filesystem.
+ *
+ *
+ * Pure-function diff of two `Map<filename, contents>` snapshots, used
+ * by the check script to compare freshly-regenerated `.gen.sql` files
+ * against what's committed. Keeping the diff logic in its own module
+ * lets it be unit-tested without touching the filesystem or sqlglot.
  *
  * @param args - The committed map (on-disk truth) and the freshly
  *   regenerated map.

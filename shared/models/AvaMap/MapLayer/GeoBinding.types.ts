@@ -8,6 +8,7 @@ import type { UUID } from "@avandar/utils";
 
 /** Encodings accepted for a persisted geometry-column reference. */
 export const GEOMETRY_ENCODINGS = ["wkt", "wkb", "geojson"] as const;
+/** Public type for geometry encoding. */
 export type GeometryEncoding = (typeof GEOMETRY_ENCODINGS)[number];
 
 /** True when `value` is a persisted geometry encoding. */
@@ -17,6 +18,7 @@ export function isGeometryEncoding(value: string): value is GeometryEncoding {
 
 /** Geometry families rendered by one map layer. */
 export const GEOMETRY_FAMILIES = ["point", "line", "polygon"] as const;
+/** Public type for geometry family. */
 export type GeometryFamily = (typeof GEOMETRY_FAMILIES)[number];
 
 /** True when `value` is a rendered geometry family. */
@@ -108,6 +110,7 @@ export type GridBinBinding = {
  * Units a buffer distance is typed and shown in. Distances persist in meters.
  */
 export const BUFFER_DISTANCE_UNITS = ["m", "km", "ft", "mi"] as const;
+/** Public type for buffer distance unit. */
 export type BufferDistanceUnit = (typeof BUFFER_DISTANCE_UNITS)[number];
 
 /** Polygon geometry produced by buffering another layer's features. */

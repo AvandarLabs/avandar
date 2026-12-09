@@ -94,14 +94,24 @@ function _createEditingArea(): HTMLElement {
   return editingArea;
 }
 
+/** Mention menu list test fixtures available to mention menu list tests. */
 export const MentionMenuListTestFixtures = {
+  /** People used by the mention menu list test assertions. */
   PEOPLE,
+  /** Dashboard used by the mention menu list test assertions. */
   DASHBOARD,
+  /** Dataset used by the mention menu list test assertions. */
   DATASET,
+  /** Limited hint used by the mention menu list test assertions. */
   LIMITED_HINT,
+  /** Builds list. */
   _buildList,
+  /** Renders list. */
   _renderList,
+  /** Press key used by the mention menu list test assertions. */
   _pressKey,
+  /** Checks whether whole text is present. */
   _hasWholeText,
+  /** Creates editing area. */
   _createEditingArea,
 };

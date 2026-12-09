@@ -6,7 +6,9 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 /* oxlint-disable typescript/explicit-module-boundary-types --
    Test JSON fixtures infer return types from `as const` payloads */
 
+/** Wave c layer available to ava map config schema tests. */
 export const waveCLayer = MapLayer.makeEmpty("Cases");
+/** Text annotation available to ava map config schema tests. */
 export const textAnnotation: AvaMapConfig.AnnotationFeature = {
   id: uuid<AvaMapConfig.AnnotationFeatureId>(),
   kind: "text",
@@ -15,6 +17,7 @@ export const textAnnotation: AvaMapConfig.AnnotationFeature = {
   sizePx: 14,
   color: "#3b82f6",
 };
+/** Unit square available to ava map config schema tests. */
 export const unitSquare: AvaMapConfig.AoiPolygon = {
   type: "Polygon",
   coordinates: [
@@ -28,6 +31,7 @@ export const unitSquare: AvaMapConfig.AoiPolygon = {
   ],
 };
 
+/** Creates version1 JSON. */
 export function createVersion1Json() {
   return {
     __type: "AvaMapConfig",
@@ -39,6 +43,7 @@ export function createVersion1Json() {
   } as const;
 }
 
+/** Creates version2 JSON. */
 export function createVersion2Json() {
   return {
     ...createVersion1Json(),
@@ -63,6 +68,7 @@ export function omitOverlayFields<
   return legacyLayer;
 }
 
+/** Creates version3 JSON. */
 export function createVersion3Json() {
   return {
     __type: "AvaMapConfig",
@@ -74,6 +80,7 @@ export function createVersion3Json() {
   };
 }
 
+/** Creates empty version4 JSON. */
 export function createEmptyVersion4Json() {
   const config = AvaMapConfig.makeEmpty();
   return {
@@ -88,6 +95,7 @@ export function createEmptyVersion4Json() {
   };
 }
 
+/** Creates version4 reversed time JSON. */
 export function createVersion4ReversedTimeJson() {
   return {
     ...createEmptyVersion4Json(),
@@ -128,6 +136,7 @@ export function omitExportFields<
   return omitSpatialFilterField(legacyLayer);
 }
 
+/** Creates version4 cyclic buffer JSON. */
 export function createVersion4CyclicBufferJson() {
   const layer = MapLayer.createArea("Buffer of itself");
   return {
@@ -146,6 +155,7 @@ export function createVersion4CyclicBufferJson() {
   };
 }
 
+/** Creates missing buffer source JSON. */
 export function createMissingBufferSourceJson() {
   const buffer = MapLayer.createArea("Buffer of missing layer");
   return {
@@ -164,6 +174,7 @@ export function createMissingBufferSourceJson() {
   };
 }
 
+/** Creates version4 two layer buffer cycle JSON. */
 export function createVersion4TwoLayerBufferCycleJson() {
   const layerA = MapLayer.createArea("Buffer of B");
   const layerB = MapLayer.createArea("Buffer of A");
@@ -192,6 +203,7 @@ export function createVersion4TwoLayerBufferCycleJson() {
   };
 }
 
+/** Creates valid buffer JSON. */
 export function createValidBufferJson() {
   const source = {
     ...MapLayer.createArea("Cases"),
@@ -219,6 +231,7 @@ export function createValidBufferJson() {
   };
 }
 
+/** Creates version4 JSON with layer. */
 export function createVersion4JsonWithLayer() {
   const config = AvaMapConfig.makeEmpty();
   return {
@@ -233,6 +246,7 @@ export function createVersion4JsonWithLayer() {
   };
 }
 
+/** Creates empty version5 JSON. */
 export function createEmptyVersion5Json() {
   const config = AvaMapConfig.makeEmpty();
   return {

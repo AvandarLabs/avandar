@@ -15,8 +15,10 @@ export type ChatGeneratedSql = {
   sql: string;
 };
 
+/** Public type for chat response ID. */
 export type ChatResponseId = UUID<ModelType>;
 
+/** Public type for chat response read. */
 export type ChatResponseRead = Model.Base<
   ModelType,
   {
@@ -48,6 +50,7 @@ export type ChatResponseRead = Model.Base<
   }
 >;
 
+/** Public type for chat response model. */
 export type ChatResponseModel = {
   Read: ChatResponseRead;
 };

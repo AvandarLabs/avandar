@@ -9,9 +9,13 @@ import type { AgentPageInputs } from "../runDataAgentTurn";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentToolContext } from "@avandar/plugin-sdk";
 
+/** Dataset a available to run data agent turn tests. */
 export const DATASET_A = {
+  /** ID used by the run data agent turn test assertions. */
   id: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
+  /** Name used by the run data agent turn test assertions. */
   name: "cases.csv",
+  /** Columns used by the run data agent turn test assertions. */
   columns: [
     { name: "email", dataType: "varchar" },
     { name: "last_name", dataType: "varchar" },
@@ -21,43 +25,55 @@ export const DATASET_A = {
 
 /** Sorts before A, so a list with it would make A's alias `t1`. */
 export const DATASET_B = {
+  /** ID used by the run data agent turn test assertions. */
   id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+  /** Name used by the run data agent turn test assertions. */
   name: "deaths.csv",
+  /** Columns used by the run data agent turn test assertions. */
   columns: [],
 };
 
+/** Dashboard ID available to run data agent turn tests. */
 export const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 
+/** Dataset ref available to run data agent turn tests. */
 export const DATASET_REF: Gadget.Ref = {
   gadgetType: "dataset",
   gadgetId: DATASET_A.id,
   subId: null,
 };
+/** Dataset token available to run data agent turn tests. */
 export const DATASET_TOKEN = ChatMentionToken.buildToken(DATASET_REF);
+/** Dataset context available to run data agent turn tests. */
 export const DATASET_CONTEXT = {
   kind: "dataset",
   ref: DATASET_REF,
   name: "US deaths",
 } as const satisfies Extract<AgentGadgetContext, { kind: "dataset" }>;
 
+/** Other dataset ref available to run data agent turn tests. */
 export const OTHER_DATASET_REF: Gadget.Ref = {
   gadgetType: "dataset",
   gadgetId: "dddddddd-4444-4444-8444-dddddddddddd",
   subId: null,
 };
+/** Other dataset token available to run data agent turn tests. */
 export const OTHER_DATASET_TOKEN =
   ChatMentionToken.buildToken(OTHER_DATASET_REF);
+/** Other dataset context available to run data agent turn tests. */
 export const OTHER_DATASET_CONTEXT: AgentGadgetContext = {
   kind: "dataset",
   ref: OTHER_DATASET_REF,
   name: "Hospital beds",
 };
 
+/** Dashboard ref available to run data agent turn tests. */
 export const DASHBOARD_REF: Gadget.Ref = {
   gadgetType: "dashboard",
   gadgetId: "eeeeeeee-5555-4555-8555-eeeeeeeeeeee",
   subId: null,
 };
+/** Dashboard context available to run data agent turn tests. */
 export const DASHBOARD_CONTEXT: AgentGadgetContext = {
   kind: "dashboard",
   ref: DASHBOARD_REF,
@@ -73,6 +89,7 @@ export const PLUGIN_TOOL_CONTEXT = {
   rowCount: 0,
 } as unknown as AgentToolContext;
 
+/** Fit regression declaration available to run data agent turn tests. */
 export const FIT_REGRESSION_DECLARATION = PLUGIN_AI_TOOLS.find(
   (declaration) => {
     return declaration.name === "fitRegression";

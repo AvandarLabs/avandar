@@ -6,11 +6,17 @@ import type {
 } from "@sbfn/polar-public/PolarPublicRoutes.types.ts";
 import type { ZodError } from "zod";
 
+/** Max free plan seats available to polar public callers. */
 export const MAX_FREE_PLAN_SEATS = 2;
+/** Max free plan datasets available to polar public callers. */
 export const MAX_FREE_PLAN_DATASETS = 5;
+/** Max free plan dashboards available to polar public callers. */
 export const MAX_FREE_PLAN_DASHBOARDS = 5;
+/** Max free plan shareable dashboards available to polar public callers. */
 export const MAX_FREE_PLAN_SHAREABLE_DASHBOARDS = 1;
+/** Base basic plan datasets available to polar public callers. */
 export const BASE_BASIC_PLAN_DATASETS = 10;
+/** Base premium plan datasets available to polar public callers. */
 export const BASE_PREMIUM_PLAN_DATASETS = 100;
 
 /**
@@ -32,6 +38,7 @@ export async function validatePolarSubscription(
   return !!subscription;
 }
 
+/** Webhook failure response available to polar public callers. */
 export function webhookFailureResponse(
   message: string,
 ): WebhookFailureResponse {
@@ -39,6 +46,7 @@ export function webhookFailureResponse(
   return { success: false, message };
 }
 
+/** Webhook success response available to polar public callers. */
 export function webhookSuccessResponse(
   eventType: string,
 ): WebhookSuccessResponse {
@@ -48,6 +56,7 @@ export function webhookSuccessResponse(
   };
 }
 
+/** Parses event data failure response. */
 export function parseEventDataFailureResponse(options: {
   eventType: string;
   zodError: ZodError;

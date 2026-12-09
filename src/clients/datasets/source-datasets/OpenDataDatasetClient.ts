@@ -2,6 +2,7 @@ import { OpenDataDatasetParsers } from "$/models/datasets/OpenDataDataset/OpenDa
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates open data dataset client data at the model boundary. */
 export const OpenDataDatasetClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "OpenDataDataset",

@@ -4,12 +4,14 @@ import type {
   SegmentedControlProps as MantineSegmentedControlProps,
 } from "@mantine/core";
 
+/** Public type for segmented control item. */
 export type SegmentedControlItem<T extends NonNullable<string>> = {
   value: T;
   label: React.ReactNode;
   disabled?: boolean;
 };
 
+/** Inputs accepted by props. */
 type Props<T extends NonNullable<string>> = Omit<
   MantineSegmentedControlProps,
   "value" | "defaultValue" | "onChange" | "data"
@@ -26,6 +28,7 @@ type Props<T extends NonNullable<string>> = Omit<
   data: ReadonlyArray<T | SegmentedControlItem<T>>;
 };
 
+/** Renders segmented control. */
 export function SegmentedControl<T extends NonNullable<string>>(
   props: Props<T>,
 ): JSX.Element {

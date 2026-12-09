@@ -3,8 +3,11 @@ import type { DropReason } from "@/views/GisApp/layers/makeFeatureCollectionFrom
 
 /** Result column names the audit query returns, one row of them. */
 export const PointCoordinateAuditColumns = {
+  /** Source row count exposed by `PointCoordinateAuditColumns`. */
   sourceRowCount: "source_row_count",
+  /** Mappable row count exposed by `PointCoordinateAuditColumns`. */
   mappableRowCount: "mappable_row_count",
+  /** Distinct coordinate count exposed by `PointCoordinateAuditColumns`. */
   distinctCoordinateCount: "distinct_coordinate_count",
 } as const;
 

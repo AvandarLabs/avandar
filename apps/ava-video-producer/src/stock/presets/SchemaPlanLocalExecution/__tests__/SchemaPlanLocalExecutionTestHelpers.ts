@@ -13,6 +13,7 @@ import {
 import { inputSchema, type Input } from "../SchemaPlanLocalExecution.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to schema plan local execution tests. */
 function _render({
   frame,
   input,
@@ -27,11 +28,13 @@ function _render({
   );
 }
 
+/** Render available to schema plan local execution tests. */
 const render: ({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>) => string = _render;
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -51,6 +54,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Excluded text fields available to schema plan local execution tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "pattern",
@@ -71,6 +75,7 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "cells",
 ];
 
+/** Options available to schema plan local execution tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -83,11 +88,13 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 
+/** Text bounds used when testing schema plan local execution. */
 type TextBounds = { left: number; top: number; right: number; bottom: number };
 
 /** A card's bounds plus the markup inside its group. */
 type CardBounds = TextBounds & { markup: string };
 
+/** Returns text line bounds. */
 function _getTextLineBounds({
   markup,
   x = 0,
@@ -127,6 +134,7 @@ function _getTextLineBounds({
   );
 }
 
+/** Returns card bounds. */
 function _getCardBounds({
   markup,
   kind,
@@ -156,6 +164,7 @@ function _getCardBounds({
   };
 }
 
+/** Asserts separate. */
 function _assertSeparate({
   first,
   second,

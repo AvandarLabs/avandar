@@ -6,6 +6,7 @@ import type {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert full labeled result stays markup. */
 export type AssertFullLabeledResultStaysMarkupOptions = {
   markup: ReturnType<typeof _render>;
   orientation: "horizontal" | "vertical";

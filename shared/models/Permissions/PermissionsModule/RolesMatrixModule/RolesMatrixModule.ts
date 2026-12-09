@@ -13,7 +13,9 @@ import type {
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types.ts";
 
+/** Shared roles matrix module configuration. */
 export const RolesMatrixModule = {
+  /** Builtins exposed by `RolesMatrixModule`. */
   Builtins: {
     EmptyMatrix: EMPTY_USER_APP_ROLES_MATRIX,
     GlobalAdmin: BUILTIN_GLOBAL_ADMIN_MATRIX,

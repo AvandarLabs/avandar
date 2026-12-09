@@ -11,6 +11,7 @@ import type {
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 import type { DatasetWithColumns } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlToStructuredQuery.types.ts";
 
+/** Public type for from resolution. */
 export type FromResolution = {
   base?: DatasetWithColumns;
   baseAlias?: string;

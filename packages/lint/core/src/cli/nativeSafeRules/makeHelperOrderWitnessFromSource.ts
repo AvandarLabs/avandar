@@ -13,9 +13,11 @@ const RESERVED_WORDS: ReadonlySet<string> = new Set(
 
 /**
  * Makes the helper-order witness that `createNativeSeedFromSource` appends to
- * a coverage seed: a helper declared below an export that uses it. The export
- * takes the file's name when the source leaves that name free, since
- * `avandar/helper-declaration-order` always runs in such a file. Otherwise the
+ * a coverage seed: a helper declared below an export that uses it. When the
+ * source leaves the file's name free, that name becomes an export, so
+ * `avandar/helper-declaration-order` always runs in the file: the file header
+ * witness exports a name that is the whole file name, and this witness
+ * exports one cut at the first dot, as in `reviewed.test.ts`. Otherwise the
  * witness adds a second export, so the rule reports it only when the source
  * exports its own name. A file name that is not an identifier gets a
  * recovery instead.
@@ -40,7 +42,12 @@ export function makeHelperOrderWitnessFromSource({
   // The seed's marker substitution renames every `avandar` and `Avandar`, so
   // a stem holding either would no longer match the file name.
   const isStemFree = !stemPattern.test(source) && !/[aA]vandar/.test(stem);
-  const witnessExportName = isStemFree ? stem : "_avandarOrderUserSeed";
+  // The file header witness already exports a free name that is the whole
+  // file name, so exporting it again here would be a duplicate export.
+  const isHeaderExport =
+    basename(path).replace(/(?:\.d)?\.[cm]?[jt]sx?$/, "") === stem;
+  const witnessExportName =
+    isStemFree && !isHeaderExport ? stem : "_avandarOrderUserSeed";
   return {
     seed: `\nexport function ${witnessExportName}() { return _avandarOrderHelperSeed(); }\nfunction _avandarOrderHelperSeed() { return 1; }\n`,
   };

@@ -137,8 +137,12 @@ function _getTextBoxes(markup: string) {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SpecimenAliquotBalanceTestState = {
+  /** Render used by the specimen aliquot balance test assertions. */
   render: _render,
+  /** Attributes used by the specimen aliquot balance test assertions. */
   attributes: _attributes,
+  /** Assertions used by the specimen aliquot balance test assertions. */
   ASSERTIONS,
+  /** Returns text boxes. */
   getTextBoxes: _getTextBoxes,
 };

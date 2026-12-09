@@ -180,12 +180,20 @@ function withVisibility(
 
 /** Classification, legend, sensitivity, filter, name, and visibility. */
 export const layerMetaUpdates = {
+  /** With layer color exposed by `layerMetaUpdates`. */
   withLayerColor,
+  /** With manual breaks exposed by `layerMetaUpdates`. */
   withManualBreaks,
+  /** With sensitivity exposed by `layerMetaUpdates`. */
   withSensitivity,
+  /** With filters exposed by `layerMetaUpdates`. */
   withFilters,
+  /** With apply aoi filter exposed by `layerMetaUpdates`. */
   withApplyAoiFilter: _withApplyAoiFilter,
+  /** With legend exposed by `layerMetaUpdates`. */
   withLegend,
+  /** With name exposed by `layerMetaUpdates`. */
   withName,
+  /** With visibility exposed by `layerMetaUpdates`. */
   withVisibility,
 };

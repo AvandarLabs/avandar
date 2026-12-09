@@ -21,6 +21,7 @@ const DBReadSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 });
 
+/** Opens data dataset parsers. */
 export const OpenDataDatasetParsers =
   makeParserRegistry<OpenDataDatasetModel>().build({
     modelName: "OpenDataDataset",

@@ -17,6 +17,7 @@ export type ConsentModalMode =
 /** Phrase users must type to confirm health-data sends. */
 export const MEDICAL_CONFIRMATION_PHRASE = "SEND HEALTH DATA";
 
+/** Public type for consent decision. */
 export type ConsentDecision =
   | { action: "send"; useSuggestion?: boolean }
   | { action: "cancel" };

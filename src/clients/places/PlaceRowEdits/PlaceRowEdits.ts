@@ -64,7 +64,10 @@ function _withPlaceRemoved(
  * the place tool saves or deletes a place.
  */
 export const PlaceRowEdits = {
+  /** With place added exposed by `PlaceRowEdits`. */
   withPlaceAdded: _withPlaceAdded,
+  /** With place replaced exposed by `PlaceRowEdits`. */
   withPlaceReplaced: _withPlaceReplaced,
+  /** With place removed exposed by `PlaceRowEdits`. */
   withPlaceRemoved: _withPlaceRemoved,
 };

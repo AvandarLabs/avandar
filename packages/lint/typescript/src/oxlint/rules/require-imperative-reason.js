@@ -137,6 +137,7 @@ export const requireImperativeReason = {
       }),
     },
   },
+  /** Registers visitors for loops bounded by a `.length`. */
   createOnce: (context) => {
     const boundedLoops = new Set();
     const exemptLoops = new Set();

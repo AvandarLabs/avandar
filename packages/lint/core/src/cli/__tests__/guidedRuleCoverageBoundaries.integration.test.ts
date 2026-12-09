@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
@@ -226,6 +226,39 @@ it.each([
     ).toEqual(["enforced"]);
   },
 );
+
+it.each(["#!/usr/bin/env node\rconst answer = 42;\r", "#!/usr/bin/env node"])(
+  "keeps native proof operational for a hashbang in %j",
+  async (source) => {
+    const directory = createSourceRepository("js");
+    const path = "src/reviewed.js";
+    _writeSource({ directory, path, source });
+    const report = await _collectCoverage({ directory, path });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-ts-001",
+        capability: "if-body",
+      }),
+    ).toEqual(["enforced"]);
+  },
+);
+
+it("does not prove comment width through an arbitrary ignore pattern", async () => {
+  const directory = createSourceRepository("ts");
+  const configPath = join(directory, ".oxlintrc.json");
+  const config = JSON.parse(readFileSync(configPath, "utf8"));
+  config.rules["eslint-js/max-len"][1].ignorePattern = "^// TODO";
+  writeFileSync(configPath, JSON.stringify(config));
+  const report = await _collectCoverage({ directory, path: "src/reviewed.ts" });
+  expect(
+    _getStates({
+      report,
+      ruleId: "avlint-common-004",
+      capability: "comment-width",
+    }),
+  ).toEqual(["fallback"]);
+});
 
 it.each([
   ["function", "export function reviewed(): number {\n  return 1;\n}\n"],

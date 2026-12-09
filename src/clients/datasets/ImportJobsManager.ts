@@ -20,9 +20,9 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
  * (e.g. `startDatasetUpload`, `useSyncLocalDatasets`) need to read /
  * mutate it.
  */
-
 export type ImportJobStatus = "running" | "succeeded" | "failed";
 
+/** Public type for import job. */
 export type ImportJob = {
   datasetId: DatasetId;
   /**
@@ -90,6 +90,7 @@ function _getSnapshot(): ImportJobsState {
   return _state.current;
 }
 
+/** Shared import jobs manager configuration. */
 export const ImportJobsManager = {
   /**
    * Register that the background parquet transcoding for `datasetId` has

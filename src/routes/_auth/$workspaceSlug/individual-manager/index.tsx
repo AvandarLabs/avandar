@@ -32,6 +32,10 @@ function IndividualManagerRootWithNoConceptSelected(): ReactNode {
   return <Navigate to={home.to} params={home.params} />;
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/individual-manager` route and its page
+ * component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/individual-manager/",
 )({

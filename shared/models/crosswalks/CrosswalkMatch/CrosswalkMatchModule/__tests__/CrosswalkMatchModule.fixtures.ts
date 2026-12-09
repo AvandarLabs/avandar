@@ -61,8 +61,11 @@ export const COUNTY = "c-county" as CrosswalkColumn.Id;
 
 /** Numeric 1/2/9 sex code list fixture. */
 export const SEX_129 = {
+  /** ID used by the crosswalk match module test assertions. */
   id: "list-129" as DataDictionaryCodeList.Id,
+  /** Name used by the crosswalk match module test assertions. */
   name: "Sex (1/2/9)",
+  /** Pairs used by the crosswalk match module test assertions. */
   pairs: makeCodeListPairs([
     ["1", "Male"],
     ["2", "Female"],
@@ -72,8 +75,11 @@ export const SEX_129 = {
 
 /** Letter M/F/U sex code list fixture. */
 export const SEX_MFU = {
+  /** ID used by the crosswalk match module test assertions. */
   id: "list-mfu" as DataDictionaryCodeList.Id,
+  /** Name used by the crosswalk match module test assertions. */
   name: "Sex (M/F/U)",
+  /** Pairs used by the crosswalk match module test assertions. */
   pairs: makeCodeListPairs([
     ["M", "Male"],
     ["F", "Female"],

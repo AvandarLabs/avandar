@@ -78,8 +78,12 @@ function _toThreadText(answer: SimulatedAnswer): string {
 
 /** A scripted stand-in for the person answering clarification cards. */
 export const SimulatedUser = {
+  /** Answer options exposed by `SimulatedUser`. */
   answerOptions: _answerOptions,
+  /** Answer free text exposed by `SimulatedUser`. */
   answerFreeText: _answerFreeText,
+  /** Picks values. */
   pickValues: _pickValues,
+  /** Converts the input to thread text. */
   toThreadText: _toThreadText,
 };

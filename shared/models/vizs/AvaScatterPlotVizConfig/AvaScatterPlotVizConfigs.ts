@@ -35,6 +35,10 @@ const DESCRIPTORS = {
   AvaScatterSeries
 >;
 
+/**
+ * Ava scatter plot viz configs available to ava scatter plot viz config
+ * callers.
+ */
 export const AvaScatterPlotVizConfigs = {
   vizType: "scatter",
   displayName: "Scatter Plot",

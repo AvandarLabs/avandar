@@ -11,6 +11,7 @@ export type AddPrincipalSelection = {
   role: RoleLevel;
 };
 
+/** Public type for share row callbacks. */
 export type ShareRowCallbacks = {
   onAddPrincipal: (selection: AddPrincipalSelection) => void;
   onRoleChange: (share: DisplayShare, role: RoleLevel) => void;

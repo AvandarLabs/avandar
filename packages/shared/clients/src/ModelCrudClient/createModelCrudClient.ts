@@ -44,6 +44,7 @@ type CreateModelCrudClientOptions<
   crudFunctions: ModelCrudFunctions<M>;
 };
 
+/** Creates model crud client. */
 export function createModelCrudClient<
   M extends CrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,

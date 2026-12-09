@@ -322,7 +322,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Comment token contains U+2014
+    boundary: Oxlint TS/JS and Stylelint CSS comment tokens containing U+2014; other languages stay in fallback
   - id: avlint-common-004
     slug: lines-stay-within-80-columns
     title: Lines stay within 80 columns
@@ -350,7 +350,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Comment or docstring token exceeds the configured width
+    boundary: TS/JS comment width is checked by the existing comment-aware `eslint-js/max-len` setting at 80 columns; other languages stay in fallback
   - id: avlint-common-005
     slug: public-exported-values-have-documentation
     title: Public/exported values have documentation
@@ -375,7 +375,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: Public AST node lacks attached documentation
+    boundary: Oxlint checks attached JSDoc on local ES exports and statically named public methods; locally documented owning contracts count; external contracts and other languages stay in fallback
   - id: avlint-ts-018
     slug: no-file-level-comment-when-a-main-export-exists
     title: No file-level comment when a main export exists
@@ -387,7 +387,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Detached block plus basename-matching export
+    boundary: Oxlint checks detached preamble blocks before or among imports and before the first declaration when a local export matches the filename; legal notices and directives are excluded
   - id: avlint-ts-019
     slug: exported-object-keys-have-documentation
     title: Exported object keys have documentation
@@ -398,7 +398,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Undocumented exported key without documented owner
+    boundary: Oxlint checks statically named keys of exported TS object literals without attached JSDoc or a documented owning type member; dynamic and opaque contracts stay in fallback
   - id: avlint-common-006
     slug: functions-stay-at-or-below-45-lines
     title: Functions stay at or below 45 lines

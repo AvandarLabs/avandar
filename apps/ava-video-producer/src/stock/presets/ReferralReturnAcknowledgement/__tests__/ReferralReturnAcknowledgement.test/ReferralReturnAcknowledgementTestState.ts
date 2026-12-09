@@ -84,7 +84,10 @@ const ASSERTIONS = {
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ReferralReturnAcknowledgementTestState = {
+  /** Render used by the referral return acknowledgement test assertions. */
   render: _render,
+  /** Attributes used by the referral return acknowledgement test assertions. */
   attributes: _attributes,
+  /** Assertions used by the referral return acknowledgement test assertions. */
   ASSERTIONS,
 };

@@ -17,6 +17,7 @@ const NOOP_LOGGER: Logger = {
   error: () => {},
 };
 
+/** Public type for bootstrap snapshot args. */
 export type BootstrapSnapshotArgs = {
   db: AvaSqliteDatabase;
   rest: SupabaseRestClient;

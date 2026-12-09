@@ -273,7 +273,10 @@ export function getMentionedUserIds(
 
 /** Rich text documents stored by comments and rendered in the case feed. */
 export namespace RichTextDocument {
+  /** Public type for t. */
   export type T = RichTextDocumentT;
+  /** Public type for node. */
   export type Node = RichTextNode;
+  /** Public type for mark. */
   export type Mark = RichTextMark;
 }

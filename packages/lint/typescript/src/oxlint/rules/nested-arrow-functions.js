@@ -24,6 +24,7 @@ export const nestedArrowFunctions = {
     schema: [],
     messages: { arrow: "avlint-ts-007: Use an arrow for a nested function." },
   },
+  /** Checks eligible nested function expressions. */
   createOnce: (context) => {
     return {
       FunctionDeclaration: (node) => {

@@ -14,10 +14,15 @@ import type {
 
 /** A user's progress through one onboarding tutorial. */
 export namespace NuxProgress {
+  /** Public type for t. */
   export type T = NuxProgressRead;
+  /** Public type for ID. */
   export type Id = NuxProgressId;
+  /** Public type for status. */
   export type Status = NuxStatus;
+  /** Public type for milestone key. */
   export type MilestoneKey = NuxMilestoneKey;
+  /** Public type for tutorial key. */
   export type TutorialKey = NuxTutorialKey;
 
   /** Every milestone key, in the order a user walks them. */

@@ -130,5 +130,6 @@ async function _openWebLlmBrowser(repoRoot: string): Promise<WebLlmBrowser> {
 
 /** Opens a WebLLM headless Chromium instance implementing `LocalLlm`. */
 export const WebLlmBrowser = {
+  /** Open exposed by `WebLlmBrowser`. */
   open: _openWebLlmBrowser,
 };

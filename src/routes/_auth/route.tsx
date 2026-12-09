@@ -7,6 +7,7 @@ function MainAppRootLayout() {
   return <Outlet />;
 }
 
+/** Applies the authenticated layout and access checks. */
 export const Route = createFileRoute("/_auth")({
   component: MainAppRootLayout,
 

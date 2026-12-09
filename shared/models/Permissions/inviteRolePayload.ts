@@ -5,6 +5,7 @@ import type {
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types.ts";
 
+/** Public type for invite role group ref. */
 export type InviteRoleGroupRef = {
   id: string;
   name: string;

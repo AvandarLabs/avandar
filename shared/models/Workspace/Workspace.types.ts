@@ -2,8 +2,10 @@ import type { SubscriptionRead } from "$/models/Subscription/Subscription.types.
 import type { UserId } from "$/models/User/User.types.ts";
 import type { UUID } from "@avandar/utils";
 
+/** Public type for workspace ID. */
 export type WorkspaceId = UUID<"Workspace">;
 
+/** Public type for workspace role. */
 export type WorkspaceRole = "admin" | "member";
 
 /** Defines a Workspace. */
@@ -27,6 +29,7 @@ export type WorkspaceRead = {
   updatedAt: string;
 };
 
+/** Public type for workspace with subscription. */
 export type WorkspaceWithSubscription = WorkspaceRead & {
   subscription: SubscriptionRead | undefined;
 };

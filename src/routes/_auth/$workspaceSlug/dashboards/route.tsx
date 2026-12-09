@@ -5,6 +5,9 @@ function DashboardsLayout(): JSX.Element {
   return <Outlet />;
 }
 
+/**
+ * Registers the `_auth/$workspaceSlug/dashboards` route and its page component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/dashboards")({
   beforeLoad: RouteMiddleware.BeforeLoad.checkUserPermissions({
     permissionKey: "dashboards__can_view_dashboard",

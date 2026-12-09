@@ -26,12 +26,14 @@ export const PARSE_TIME_PORTION_FORMATS: readonly string[] = [
 /** Appended after date (and time if present) with a `-` before `Z`. */
 export const PARSE_TIMEZONE_SUFFIX_FORMATS: readonly string[] = ["", "Z"];
 
+/** Public type for normalized input classification. */
 export type NormalizedInputClassification = {
   hasAmPmToken: boolean;
   hasFourDigitYear: boolean;
   hasLikelyTime: boolean;
 };
 
+/** Classify normalized input available to date utils callers. */
 export function classifyNormalizedInput(
   normalized: string,
 ): NormalizedInputClassification {

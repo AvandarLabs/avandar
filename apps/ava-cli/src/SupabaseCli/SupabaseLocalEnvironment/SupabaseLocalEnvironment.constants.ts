@@ -30,6 +30,7 @@ export const MIN_TCP_PORT = 1;
 export const MAX_TCP_PORT = 65_535;
 
 /** Vite dev-server port used by a worktree that has not been switched. */
+/** Default dev server port available to supabase local environment callers. */
 export const DEFAULT_DEV_SERVER_PORT = 5173;
 
 /** Environment variable that pins a worktree's Vite dev-server port. */

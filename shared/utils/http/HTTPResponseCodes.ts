@@ -1,3 +1,4 @@
+/** Shared HTTP response codes configuration. */
 export const HTTPResponseCodes = {
   /** Standard response for successful HTTP requests. */
   OK: 200,

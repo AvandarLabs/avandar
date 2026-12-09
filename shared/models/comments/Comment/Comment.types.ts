@@ -6,6 +6,7 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for comment ID. */
 export type CommentId = UUID<"Comment">;
 
 /** A comment on a case, as the app reads it. */
@@ -30,6 +31,7 @@ type CommentRead = {
   workspaceId: Workspace.Id;
 };
 
+/** Public type for comment model. */
 export type CommentModel = SupabaseCrudModelSpec<
   {
     tableName: "comments";

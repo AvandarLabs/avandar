@@ -6,6 +6,7 @@ import type { Enums } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for comment reaction ID. */
 export type CommentReactionId = UUID<"CommentReaction">;
 
 /** One of the six reactions. */
@@ -21,6 +22,7 @@ type CommentReactionRead = {
   workspaceId: Workspace.Id;
 };
 
+/** Public type for comment reaction model. */
 export type CommentReactionModel = SupabaseCrudModelSpec<
   {
     tableName: "comment_reactions";

@@ -2,6 +2,7 @@ import { GoogleSheetsDatasetParsers } from "$/models/datasets/GoogleSheetsDatase
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates google sheets dataset client data at the model boundary. */
 export const GoogleSheetsDatasetClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "GoogleSheetsDataset",

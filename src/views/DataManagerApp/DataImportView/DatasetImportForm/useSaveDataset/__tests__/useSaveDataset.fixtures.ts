@@ -19,7 +19,9 @@ import type { ReactElement, ReactNode } from "react";
 
 /** Shared workspace stub used across useSaveDataset tests. */
 export const TEST_WORKSPACE = {
+  /** ID used by the use save dataset test assertions. */
   id: "00000000-0000-4000-8000-000000000001" as Workspace.Id,
+  /** Slug used by the use save dataset test assertions. */
   slug: "test-workspace",
 };
 
@@ -53,12 +55,19 @@ export function createDuckDbColumn(columnName: string): DuckDbColumnSchema {
 
 /** Shared CSV form submission values for useSaveDataset tests. */
 export const CSV_PARAMS: DatasetImportFormValues & CsvDataSourceMetadata = {
+  /** Name used by the use save dataset test assertions. */
   name: "Imported CSV",
+  /** Description used by the use save dataset test assertions. */
   description: "",
+  /** Source type used by the use save dataset test assertions. */
   sourceType: "csv_file",
+  /** Online storage allowed used by the use save dataset test assertions. */
   onlineStorageAllowed: false,
+  /** Size in bytes used by CSV params. */
   sizeInBytes: 20,
+  /** Parse options used by the use save dataset test assertions. */
   parseOptions: { type: "csv_file" },
+  /** Dataset load result used by the use save dataset test assertions. */
   datasetLoadResult: {
     type: "csv",
     id: "csv-load-result" as CsvFileLoadResult["id"],
@@ -95,12 +104,19 @@ export const CSV_PARAMS: DatasetImportFormValues & CsvDataSourceMetadata = {
  */
 export const GOOGLE_SHEETS_PARAMS: DatasetImportFormValues &
   GoogleSheetsDataSourceMetadata = {
+  /** Name used by the use save dataset test assertions. */
   name: "Imported Sheet",
+  /** Description used by the use save dataset test assertions. */
   description: "",
+  /** Source type used by the use save dataset test assertions. */
   sourceType: "google_sheets",
+  /** Google account ID used by the use save dataset test assertions. */
   googleAccountId: "108374652910384756291",
+  /** Google document ID used by the use save dataset test assertions. */
   googleDocumentId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+  /** Parse options used by the use save dataset test assertions. */
   parseOptions: { type: "google_sheets", sheetName: "Kenya", sheetId: 2 },
+  /** Dataset load result used by the use save dataset test assertions. */
   datasetLoadResult: {
     datasetId: SAVED_DATASET.id,
     numRows: 7,

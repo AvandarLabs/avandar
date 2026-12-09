@@ -69,7 +69,13 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
 ];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ShelterUsableAreaCapacityTestState = {
+  /** Render used by the shelter usable area capacity test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the shelter usable area capacity test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

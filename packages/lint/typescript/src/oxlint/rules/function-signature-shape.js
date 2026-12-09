@@ -303,6 +303,7 @@ export const functionSignatureShape = {
       }),
     },
   },
+  /** Registers visitors for function signatures and small option aliases. */
   createOnce: (context) => {
     const checkFunction = (functionNode) => {
       _reportParameterNoun({ context, functionNode });

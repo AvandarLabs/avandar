@@ -1,6 +1,7 @@
 import { isDefined } from "@avandar/utils";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
 
+/** Public type for SQL mention option. */
 export type SqlMentionOption =
   | {
       kind: "dataset";

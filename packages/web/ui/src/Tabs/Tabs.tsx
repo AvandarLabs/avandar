@@ -7,6 +7,7 @@ import type { TabPanelRenderer } from "./TabsPanels";
 import type { TabsProps as MantineTabsProps } from "@mantine/core";
 import type { ReactNode } from "react";
 
+/** Public type for tabs indicator variant. */
 export type TabsIndicatorVariant = "underline" | "floating";
 
 /**

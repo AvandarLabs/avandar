@@ -6,6 +6,7 @@ const PDF_WIDTH_PT = 612;
 const PDF_HEIGHT_PT = 792;
 const PAGE_MARGIN_PT = 28;
 
+/** Inputs accepted by capture. */
 export type CaptureOptions = {
   element: HTMLElement;
   /** Canvas composited over the captured dashboard before pagination. */

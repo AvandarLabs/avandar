@@ -2,7 +2,9 @@ import type { UserId } from "$/models/User/User.types.ts";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types.ts";
 import type { UUID } from "@avandar/utils";
 
+/** Public type for user profile ID. */
 export type UserProfileId = UUID<"UserProfile">;
+/** Public type for membership ID. */
 export type MembershipId = UUID<"Membership">;
 
 /**

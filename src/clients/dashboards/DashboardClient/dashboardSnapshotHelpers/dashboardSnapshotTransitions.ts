@@ -28,10 +28,23 @@ type DeleteStagedSnapshotOptions = {
 
 /** Clears every snapshot-transition column on a dashboard row. */
 export const CLEAR_SNAPSHOT_TRANSITION = {
+  /** Snapshot transition kind exposed by `CLEAR_SNAPSHOT_TRANSITION`. */
   snapshotTransitionKind: undefined,
+  /**
+   * Snapshot transition prior revision exposed by `CLEAR_SNAPSHOT_TRANSITION`.
+   */
   snapshotTransitionPriorRevision: undefined,
+  /**
+   * Snapshot transition prior visibility exposed by
+   * `CLEAR_SNAPSHOT_TRANSITION`.
+   */
   snapshotTransitionPriorVisibility: undefined,
+  /** Snapshot transition revision exposed by `CLEAR_SNAPSHOT_TRANSITION`. */
   snapshotTransitionRevision: undefined,
+  /**
+   * Snapshot transition target visibility exposed by
+   * `CLEAR_SNAPSHOT_TRANSITION`.
+   */
   snapshotTransitionTargetVisibility: undefined,
 } as const;
 

@@ -69,8 +69,12 @@ function renderBlock(props: RenderBlockOptions): ReactElement {
  * `DataVizPBlock` tests.
  */
 export const DataVizPBlockTestFixtures = {
+  /** Test dashboard ID used by the data viz p block test assertions. */
   TEST_DASHBOARD_ID,
+  /** Test workspace ID used by the data viz p block test assertions. */
   TEST_WORKSPACE_ID,
+  /** Fake puck context used by the data viz p block test assertions. */
   fakePuckContext,
+  /** Renders block. */
   renderBlock,
 };

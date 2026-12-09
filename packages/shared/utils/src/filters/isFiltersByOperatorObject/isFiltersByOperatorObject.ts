@@ -8,6 +8,7 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
+/** Checks whether filters by operator object applies. */
 export function isFiltersByOperatorObject<T extends UnknownObject>(
   filters: FiltersByOperator<T> | FiltersByColumn<T>,
 ): filters is FiltersByOperator<T> {

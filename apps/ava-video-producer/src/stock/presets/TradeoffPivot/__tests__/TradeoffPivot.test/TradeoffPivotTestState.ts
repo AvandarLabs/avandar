@@ -46,4 +46,9 @@ function _leaf({
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const TradeoffPivotTestState = { render: _render, leaf: _leaf };
+export const TradeoffPivotTestState = {
+  /** Render used by the tradeoff pivot test assertions. */
+  render: _render,
+  /** Leaf used by the tradeoff pivot test assertions. */
+  leaf: _leaf,
+};

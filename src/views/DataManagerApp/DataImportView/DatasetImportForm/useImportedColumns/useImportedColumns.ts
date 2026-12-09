@@ -20,6 +20,7 @@ function _duckDbColumnsToImportedColumns(
   });
 }
 
+/** Provides imported columns to calling components. */
 export function useImportedColumns(
   dataSourceMetadata: DataSourceMetadata,
 ): DatasetColumn.Imported[] {

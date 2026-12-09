@@ -82,6 +82,7 @@ function _getDependencyStaleAt(rawSql: string): number | undefined {
   }
 }
 
+/** Creates registry for fetch. */
 export function createRegistryForFetch(
   options: Readonly<{
     relationSources: readonly RelationSource[];

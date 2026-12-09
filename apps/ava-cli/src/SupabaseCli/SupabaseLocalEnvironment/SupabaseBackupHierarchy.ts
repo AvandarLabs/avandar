@@ -143,6 +143,8 @@ async function _validateBackupHierarchy(
 
 /** Creates and validates the backup directory tree for one worktree. */
 export const SupabaseBackupHierarchy = {
+  /** Prepares backup hierarchy. */
   prepareBackupHierarchy: _prepareBackupHierarchy,
+  /** Validates backup hierarchy. */
   validateBackupHierarchy: _validateBackupHierarchy,
 };

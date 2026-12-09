@@ -17,5 +17,8 @@ export namespace PublishSliceConfig {
   export type Dashboard = DashboardPublishConfig;
 
   /** Default dataset publication behavior for newly configured slices. */
-  export const DEFAULT: T = { mode: "queried" };
+  export const DEFAULT: T = {
+    /** Mode exposed by `DEFAULT`. */
+    mode: "queried",
+  };
 }

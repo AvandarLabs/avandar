@@ -7,8 +7,10 @@ import type { SetOptional } from "type-fest";
 
 type ModelType = "CsvFileDataset";
 
+/** Public type for CSV file dataset ID. */
 export type CsvFileDatasetId = UUID<ModelType>;
 
+/** Public type for CSV file dataset read. */
 export type CsvFileDatasetRead = Model.Base<
   ModelType,
   {
