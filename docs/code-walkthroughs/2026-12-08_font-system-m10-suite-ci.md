@@ -721,7 +721,7 @@ Acceptance:
 
 ## 12. Open questions
 
-1. `git diff --name-only` with Git's default rename detection lists only a renamed file's new path. A pull request whose only producer-related change moves a file out of a listed path, for example from `src/` to `apps/desktop/`, therefore reports `changed=false` and skips the suite, although the product build<sup>G15</sup> loses that file. Passing `--no-renames` lists both paths. Should `video-producer-changes` pass it?
+1. `git diff --name-only` with Git's default rename detection lists only a renamed file's new path. A pull request whose only producer-related change moves a file out of a listed path, for example from `src/` to `apps/desktop/`, therefore reports `changed=false` and skips the suite, although the product build<sup>G15</sup> loses that file. Passing `--no-renames` lists both paths. Resolved: the controller added `--no-renames` to the change detection after this review (verified in a scratch repository: the moved file now lists both paths). The spec and plan carry as-built notes for the module rename and the limit wording.
 2. The spec<sup>G22</sup> and the plan<sup>G14</sup> still name `tests/SpawnTimeLimits.ts` and `SpawnTimeLimits`, and the spec's description of the two limits, which cites M10-D9, still says each is "more than twice" the slowest time measured. The code and its docstrings differ (§6.2). Should the spec and the plan under `docs/superpowers/` be updated, or kept as the record of what was planned?
 
 ## 13. Sources

@@ -12,6 +12,8 @@
 
 ---
 
+> As built: the shared limits live in `tests/spawnTimeLimits.constants.ts` as `SPAWN_TIME_LIMITS` (the code review renamed them), and the change detection uses `git diff --name-only --no-renames`. Code snippets below that name `SpawnTimeLimits` show the plan as written.
+
 ## Ground rules
 
 - **Paths and working directory.** Paths are relative to `apps/ava-video-producer` unless they start with `docs/` or `.github/`, or the step says "(repository root)". The worktree is `/Users/pablo/src/worktrees/avandar/feat/fs-m10-suite-ci`.

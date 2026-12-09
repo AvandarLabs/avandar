@@ -297,9 +297,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # The file list is written before it is matched, so a failing
-          # `git diff` fails this step instead of reading as "no change".
+          # `git diff` fails this step instead of reading as "no change". Renames are
+          # reported as a delete plus an add so a file moved out of a listed path
+          # still counts.
           changed_files="$RUNNER_TEMP/video-producer-changed-files.txt"
-          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$changed_files"
+          git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" > "$changed_files"
           # src/, shared/, packages/ and public/ are the product roots the
           # producer's product build compiles from, as listed in
           # apps/ava-video-producer/scripts/lib/ProductSources.ts. The root
