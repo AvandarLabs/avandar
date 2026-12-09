@@ -12,6 +12,7 @@ import {
   advanceStockPreviewFrame,
   type StockPreviewFrame,
 } from "./advanceStockPreviewFrame";
+import { buildStockPreviewRequestKey } from "./buildStockPreviewRequestKey";
 import { getStockPreviewFitIdentityFromSnapshot } from "./getStockPreviewFitIdentityFromSnapshot";
 import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
@@ -261,10 +262,14 @@ export function useStockPreviewFitState(
 ): StockPreviewFitState {
   const { presetId, request, isDeferred = false } = options;
   const context = useStockFitContext({ presetId, request, isDeferred });
-  const contentKey = useMemo(() => {
-    return JSON.stringify(request);
-  }, [request]);
-  const requestKey = `${presetId}:${context.themeHash}:${context.dependencies.filmFontSignature}:${contentKey}`;
+  const requestKey = useMemo(() => {
+    return buildStockPreviewRequestKey({
+      presetId,
+      themeHash: context.themeHash,
+      snapshot: context.snapshot,
+      request,
+    });
+  }, [presetId, context.themeHash, context.snapshot, request]);
   const fitReport = useStockFitReport({
     presetId,
     request,

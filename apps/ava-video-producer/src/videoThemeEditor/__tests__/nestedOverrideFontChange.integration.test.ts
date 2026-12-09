@@ -8,16 +8,22 @@ import test from "node:test";
 import { ThemeExportState } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import { advanceCompositionRequestRevision } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/advanceCompositionRequestRevision";
 import { buildCompositionTriggerKey } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/buildCompositionTriggerKey";
+import { buildStockPreviewRequestKey } from "../../gallery/MotionGallery/PreviewDialog/buildStockPreviewRequestKey";
+import { getStockPreviewFitIdentityFromSnapshot } from "../../gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
 import {
   makeMixedStoryboardFilm,
   makeMixedStoryboardPlan,
+  OVERFLOW_FORK_INPUT,
 } from "../../showcase/textFit/__tests__/filmTextFit.fixtures";
 import { getFilmTextFitReport } from "../../showcase/textFit/getFilmTextFitReport";
+import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
+import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeDocument } from "../../videoTheme/videoTheme.types";
 
 type GraphicRole = {
@@ -164,4 +170,53 @@ test("the player's fit check refuses a nested preset font override that overflow
       );
     }),
   );
+});
+
+const FORK_REQUEST: StockRequest = {
+  preset: "decision-fork",
+  schemaVersion: 1,
+  input: OVERFLOW_FORK_INPUT,
+};
+
+function _makeStockPreviewCheck(override?: GraphicOverride): {
+  themeHash: string;
+  requestKey: string;
+  isFitting: boolean;
+} {
+  const snapshot = ThemeDrafts.toSnapshot({
+    library: makeVideoThemeLibraryFromDocuments([_makeDocument(override)]),
+    themeId: THEME_ID,
+    draft: EMPTY_THEME_DRAFT,
+    itemId: "decision-fork",
+  });
+  const identity = getStockPreviewFitIdentityFromSnapshot({
+    presetId: "decision-fork",
+    request: FORK_REQUEST,
+    snapshot,
+  });
+  return {
+    themeHash: identity.themeHash,
+    requestKey: buildStockPreviewRequestKey({
+      presetId: "decision-fork",
+      themeHash: identity.themeHash,
+      snapshot,
+      request: FORK_REQUEST,
+    }),
+    isFitting: getStockRequestTextFitReport({
+      request: FORK_REQUEST,
+      theme: snapshot,
+      item: "decision-fork",
+      overrideIds: identity.outerOverrideIds,
+    }).ok,
+  };
+}
+
+test("a nested preset font override changes the stock preview key while the outer hash stays equal", () => {
+  const base = _makeStockPreviewCheck();
+  const overflowing = _makeStockPreviewCheck(OVERFLOWING_CHOICE);
+  assert.equal(overflowing.themeHash, base.themeHash);
+  assert.notEqual(overflowing.requestKey, base.requestKey);
+  // A report cached under the first key would claim the overflowing
+  // override fits, so the second key must not reuse it.
+  assert.deepEqual([base.isFitting, overflowing.isFitting], [true, false]);
 });
