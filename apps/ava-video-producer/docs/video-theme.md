@@ -100,10 +100,11 @@ In the Design tokens editor, `atomic.fontFamily.primary` and `atomic.fontFamily.
 
 The Studio themes are not advertised as fitting every preset and fixture. To see the
 current outcome for a theme, open the Motion Atlas with `?theme=<id>`. Its background
-catalog report checks every stock default and declared fixture under that theme, and
+catalog report checks the stock defaults and declared fixtures it can measure under that theme (it skips
+examples with CJK, Greek or emoji text), and
 **View all errors** lists each failure.
 `src/videoTheme/builtInVideoThemes/__tests__/studioFontAdmission.integration.test.ts`
-fails when a stock default stops fitting either Studio theme, and when a preset it lists
+fails when a stock default does not fit one of the Studio themes, and when a preset it lists
 as a known exception starts fitting. Further curated families are admitted one at a time after
 asset, metric and oracle verification. Runtime uploads, arbitrary variable axes and
 non-Latin shaping remain future work.

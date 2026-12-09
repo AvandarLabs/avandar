@@ -3,7 +3,7 @@
 > **Historical record, not current instructions.** This is the video producer font system
 > design as proposed on 2026-11-22. One paragraph and one table row were later updated
 > for paint-measured text fit, on 2026-12-04 and 2026-12-07. It was moved here from
-> `apps/ava-video-producer/docs/font-system/spec.md` on 2026-12-08. The shipped system
+> `apps/ava-video-producer/docs/font-system/spec.md` on 2026-12-09. The shipped system
 > differs: stock presets do not declare text slots, and some names below, such as
 > `renderTextFit`, do not exist. For current behaviour read
 > [stock text fit](../../../apps/ava-video-producer/docs/font-system/paint-measured-conversion.md),

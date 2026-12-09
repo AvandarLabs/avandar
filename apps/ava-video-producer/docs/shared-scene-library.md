@@ -277,10 +277,10 @@ is the authoring guide. This section lists the shared pieces it relies on.
   `classicValidation` keeps Classic's rule:
   `{policy: "target", text}` measures one frozen string against `classicReference`, and
   `{policy: "unbounded"}` adds no Classic width check.
-- **Kernel radius domain.** `getKernelRadiusTextEnvelope` covers finite positive radius
+- **Kernel radius domain.** `getKernelRadiusTextsFromRange` covers finite positive radius
   ranges in `[1e-6, 1e21)`. A range outside it, including one that crosses zero, reports
   `unsupported-numeric-domain`.
-- **Rough outlines.** Under a curated theme, text drawn inside a rough `sketch.box` or
+- **Rough outlines.** Under a curated theme, text drawn inside or next to a rough `sketch.box` or
   `sketch.shape` reports `unsupported-geometry` (for example `rough-box`), because a rough
   outline has no measured interior. Classic does not apply this check.
 - **Not checked.** Neighbouring text and shapes. A label that fits its own box can still

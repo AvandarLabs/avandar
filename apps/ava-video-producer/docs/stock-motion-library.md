@@ -526,5 +526,5 @@ text. What is particular to them:
 - Animated counts and the kernel radius list the states they can take in `envelopeTexts`.
   The kernel radius covers finite positive ranges in `[1e-6, 1e21)` and reports
   `unsupported-numeric-domain` outside them.
-- Under a curated theme, text inside a rough box or shape reports `unsupported-geometry`.
+- Under a curated theme, text inside or next to a rough box or shape reports `unsupported-geometry`.
 - Neighbouring text and shapes are not checked.
