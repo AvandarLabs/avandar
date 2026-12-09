@@ -5,6 +5,7 @@ import {
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { advanceCompositionRequestRevision } from "./advanceCompositionRequestRevision";
+import { buildCompositionTriggerKey } from "./buildCompositionTriggerKey";
 import {
   makeCompositionThemeStateFromReplies,
   type CompositionThemeState,
@@ -73,7 +74,12 @@ function useThemeRequest(
     return _expectedTheme({ snapshotKey, id });
   }, [snapshotKey, id]);
   const [attempt, setAttempt] = useState(0);
-  const triggerKey = JSON.stringify([id, snapshotKey, appearanceKey, attempt]);
+  const triggerKey = buildCompositionTriggerKey({
+    id,
+    snapshot,
+    appearanceKey,
+    attempt,
+  });
   const [revisionState, setRevisionState] = useState(() => {
     return { triggerKey, revision: 1 };
   });
