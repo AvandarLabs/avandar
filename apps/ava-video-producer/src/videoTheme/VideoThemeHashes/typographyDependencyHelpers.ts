@@ -1,6 +1,6 @@
 /**
  * Shared helpers that map resolved type styles and theme tiers into canonical
- * typography bindings, sorted font asset closures, and synchronous signatures.
+ * typography bindings for hashing into `ResolvedVideoTheme`.
  */
 import { TEXT_METRICS_ALGORITHM_VERSION } from "../../textMetrics/textMetrics.constants";
 import { getResolvedTokenValue } from "../getResolvedTokenValue";
@@ -18,18 +18,10 @@ import { VideoThemeError } from "../VideoThemeError";
 import {
   CLASSIC_TYPOGRAPHY_ALGORITHM_VERSION,
   compareCanonicalText,
-  compareFontAssets,
-  compareFontBindings,
-  compareFontDigests,
   getFallbackAssetsFromCuratedInstance,
   makeAssetFromBundledFont,
-  makeAssetFromCuratedInstance,
-  makeDigestFromFontAsset,
 } from "./typographyAssetHelpers";
-import { VideoThemeHashes } from "./VideoThemeHashes";
 import type {
-  FontAssetDependency,
-  FontDependencies,
   FontRoleBinding,
   TextRenderingFeatures,
 } from "../typographyDependencies.types";
@@ -62,18 +54,13 @@ type RoleDependencyOptions = FontRegistryInputs & {
   slotId?: string;
 };
 
-type RoleDependencyResult = {
-  binding: FontRoleBinding;
-  assets: FontAssetDependency[];
-};
-
-function _getClassicRoleDependencies(
+function _getClassicRoleBinding(
   options: Readonly<
     Omit<RoleDependencyOptions, "registry" | "curatedInstances"> & {
       font: Exclude<VideoFont, { source: "curated" }>;
     }
   >,
-): RoleDependencyResult {
+): FontRoleBinding {
   const { role, font, rolePath, scopePath, overrideIds, slotId } = options;
   const style = role.fontStyle ?? "normal";
   const figures =
@@ -83,21 +70,18 @@ function _getClassicRoleDependencies(
       ? makeAssetFromBundledFont({ fontId: role.fontId, font })
       : undefined;
   return {
-    binding: {
-      scopePath,
-      overrideIds: [...overrideIds],
-      rolePath,
-      ...(slotId === undefined ? {} : { slotId }),
-      profile: "classic",
-      fontId: role.fontId,
-      instanceId: asset ? asset.instanceId : `${role.fontWeight}-${style}`,
-      weight: role.fontWeight,
-      style,
-      figures,
-      ...(asset ? { assetSha256: asset.assetSha256 } : {}),
-      algorithmVersion: CLASSIC_TYPOGRAPHY_ALGORITHM_VERSION,
-    },
-    assets: asset ? [asset] : [],
+    scopePath,
+    overrideIds: [...overrideIds],
+    rolePath,
+    ...(slotId === undefined ? {} : { slotId }),
+    profile: "classic",
+    fontId: role.fontId,
+    instanceId: asset ? asset.instanceId : `${role.fontWeight}-${style}`,
+    weight: role.fontWeight,
+    style,
+    figures,
+    ...(asset ? { assetSha256: asset.assetSha256 } : {}),
+    algorithmVersion: CLASSIC_TYPOGRAPHY_ALGORITHM_VERSION,
   };
 }
 
@@ -127,11 +111,11 @@ function _findCuratedInstance(
   return instance;
 }
 
-function _getCuratedRoleDependencies(
+function _getCuratedRoleBinding(
   options: Readonly<
     RoleDependencyOptions & { curatedInstances: readonly CuratedFontInstance[] }
   >,
-): RoleDependencyResult {
+): FontRoleBinding {
   const { role, rolePath, scopePath, overrideIds, slotId, curatedInstances } =
     options;
   const instance = _findCuratedInstance({ role, rolePath, curatedInstances });
@@ -143,35 +127,32 @@ function _getCuratedRoleDependencies(
   const figures =
     role.fontVariantNumeric === "tabular-nums" ? "tabular" : "normal";
   return {
-    binding: {
-      scopePath,
-      overrideIds: [...overrideIds],
-      rolePath,
-      ...(slotId === undefined ? {} : { slotId }),
-      profile: "generic",
-      fontId: instance.fontId,
-      instanceId: instance.instanceId,
-      weight: instance.font.weight,
-      style: instance.font.style,
-      figures,
-      features: { ...GENERIC_DISABLED_FEATURES },
-      assetSha256: instance.assetSha256,
-      metricsSha256: instance.metricsSha256,
-      algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
-      fontAlgorithmVersion: instance.font.algorithmVersion,
-      ...(fallbacks.digests.length > 0 ? { fallbacks: fallbacks.digests } : {}),
-    },
-    assets: [makeAssetFromCuratedInstance(instance), ...fallbacks.assets],
+    scopePath,
+    overrideIds: [...overrideIds],
+    rolePath,
+    ...(slotId === undefined ? {} : { slotId }),
+    profile: "generic",
+    fontId: instance.fontId,
+    instanceId: instance.instanceId,
+    weight: instance.font.weight,
+    style: instance.font.style,
+    figures,
+    features: { ...GENERIC_DISABLED_FEATURES },
+    assetSha256: instance.assetSha256,
+    metricsSha256: instance.metricsSha256,
+    algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
+    fontAlgorithmVersion: instance.font.algorithmVersion,
+    ...(fallbacks.digests.length > 0 ? { fallbacks: fallbacks.digests } : {}),
   };
 }
 
 /**
- * Derives one scoped role binding and its required local font assets from a
- * resolved type style, reading actual font, weight, style, and figure fields.
+ * Derives one scoped role binding from a resolved type style, reading actual
+ * font, weight, style, and figure fields.
  */
-export function getFontDependenciesFromTypeStyle(
+function _getRoleBindingFromTypeStyle(
   options: Readonly<RoleDependencyOptions>,
-): RoleDependencyResult {
+): FontRoleBinding {
   const registry = options.registry ?? VIDEO_FONT_REGISTRY;
   const curatedInstances = options.curatedInstances ?? CuratedFontInstances.all;
   const font = registry[options.role.fontId];
@@ -184,8 +165,8 @@ export function getFontDependenciesFromTypeStyle(
     ]);
   }
   return font.source === "curated"
-    ? _getCuratedRoleDependencies({ ...options, curatedInstances })
-    : _getClassicRoleDependencies({ ...options, font });
+    ? _getCuratedRoleBinding({ ...options, curatedInstances })
+    : _getClassicRoleBinding({ ...options, font });
 }
 
 /**
@@ -216,48 +197,15 @@ export function getRoleDependenciesFromResolvedTiers(
         | undefined;
       return role
         ? [
-            getFontDependenciesFromTypeStyle({
+            _getRoleBindingFromTypeStyle({
               role,
               rolePath: path,
               scopePath: "theme",
               overrideIds: [],
               registry: options.registry,
               curatedInstances: options.curatedInstances,
-            }).binding,
+            }),
           ]
         : [];
     });
-}
-
-/**
- * Deduplicates and canonically sorts collected bindings and assets, then hashes
- * the full manifest into a deterministic `filmFontSignature`.
- */
-export function makeFontDependenciesFromCollected(
-  options: Readonly<{
-    bindings: readonly FontRoleBinding[];
-    assets: readonly FontAssetDependency[];
-  }>,
-): FontDependencies {
-  const bindings = [...options.bindings].sort(compareFontBindings);
-  const assetByKey = new Map<string, FontAssetDependency>();
-  options.assets.forEach((asset) => {
-    const key = `${asset.fontId}\0${asset.instanceId}\0${asset.assetSha256}\0${asset.metricsSha256 ?? ""}`;
-    assetByKey.set(key, asset);
-  });
-  const assets = [...assetByKey.values()].sort(compareFontAssets);
-  const instanceDigests = assets
-    .map(makeDigestFromFontAsset)
-    .sort(compareFontDigests);
-  return {
-    filmFontSignature: VideoThemeHashes.fromTypographyDependencies({
-      algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
-      bindings,
-      assets,
-      instanceDigests,
-    }),
-    assets,
-    bindings,
-    instanceDigests,
-  };
 }

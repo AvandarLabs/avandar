@@ -2,17 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 /**
  * Integration tests for `useDocumentFontReadiness`, `FontReadinessGate`,
- * Remotion `delayRender` handle lifecycle, cold-load play attachment, `Demo`
- * derived `appBody` weights, and separate product font readiness.
+ * Remotion `delayRender` handle lifecycle, cold-load play attachment, and
+ * separate product font readiness.
  */
-import { prop } from "@avandar/utils";
 import { createElement, createRef, useImperativeHandle } from "react";
-import { getFontDependenciesFromFixedComposition } from "../../../showcase/fontDependencies/hostFontDependencyHelpers";
 import { postToParentGallery } from "../../../showcase/postToParentGallery";
 import { usePlayerPlayListener } from "../../../showcase/usePlayerPlayListener";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { VideoFontSet } from "../../../videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
-import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { areFontAssetsLoadedInDocument } from "../fontCacheHelpers";
 import { waitForProductFontReadiness } from "../waitForProductFontReadiness";
 import { createFontGateHarness } from "./fontReadinessGateTestHarness";
@@ -213,48 +210,6 @@ test("play listener attaches after cold FontReadinessGate load and posts film-pl
   } finally {
     await harness.cleanup();
   }
-});
-
-test("Demo fixed composition collects derived appBody semibold and bold weights", () => {
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: "demo-inter-test",
-      documents: [
-        {
-          schemaVersion: 1,
-          id: "demo-inter-test",
-          label: "Demo Inter Test",
-          extends: "classic",
-          other: {
-            video: {
-              atomic: { fontFamily: { primary: "inter" } },
-              semantic: {
-                text: {
-                  stage: {
-                    appBody: { family: "$atomic.fontFamily.primary" },
-                  },
-                },
-              },
-            },
-          },
-        },
-      ],
-      patches: [],
-    },
-    overrideIds: ["demo"],
-  });
-  const dependencies = getFontDependenciesFromFixedComposition({
-    kind: "demo",
-    source,
-  });
-  const scopes = dependencies.bindings.map(prop("scopePath"));
-  const instances = dependencies.assets.map((asset) => {
-    return `${asset.fontId}/${asset.instanceId}`;
-  });
-  assert.ok(scopes.includes("composition:demo:semibold"));
-  assert.ok(scopes.includes("composition:demo:bold"));
-  assert.ok(instances.includes("inter/600"));
-  assert.ok(instances.includes("inter/700"));
 });
 
 test("waitForProductFontReadiness awaits Figtree Variable separately", async () => {

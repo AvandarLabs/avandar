@@ -153,7 +153,6 @@ function _evaluateParsedStockSlots(
   const { report } = getStockFitFromParsedRequest({
     request: normalizedRequest,
     outerSource,
-    revision: "0",
     frameCoverage,
   });
   const layouts = Object.fromEntries(

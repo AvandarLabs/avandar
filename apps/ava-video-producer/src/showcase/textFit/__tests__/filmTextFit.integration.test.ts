@@ -17,16 +17,14 @@ import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import {
-  makeContinuityNestedFilm,
-  makeThemePatch,
-} from "../../__tests__/filmFontDependencies.fixtures";
 import { GatedFilmStatus } from "../../GatedFilmStatus";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../getStockRequestTextFitReport";
 import {
+  makeContinuityNestedFilm,
   makeOverflowingDecisionForkFilm,
   makeStubThemeStore,
+  makeThemePatch,
   OVERFLOW_EXPORT_BODY,
   sendLocalJsonPost,
 } from "./filmTextFit.fixtures";

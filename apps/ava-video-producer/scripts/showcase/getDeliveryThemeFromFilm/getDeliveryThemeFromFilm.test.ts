@@ -108,8 +108,11 @@ test("every film records the same font-set digest and no per-film font list", ()
     (film) => {
       const delivery = getDeliveryThemeFromFilm(film);
       assert.equal(delivery.fontSetDigest, FONT_SET_DIGEST, film.id);
-      assert.equal("filmFontSignature" in delivery, false, film.id);
-      assert.equal("fontInstanceDigests" in delivery, false, film.id);
+      assert.deepEqual(
+        Object.keys(delivery).sort(),
+        ["fontSetDigest", "themeHash", "themeId"],
+        film.id,
+      );
     },
   );
 });

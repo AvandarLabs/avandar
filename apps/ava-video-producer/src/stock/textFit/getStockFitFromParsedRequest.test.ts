@@ -22,7 +22,7 @@ test("sampled and all-frame checks retain independent cached results", (context)
     snapshot: undefined,
     overrideIds: ["cache-test"],
   });
-  const options = { contract, request, outerSource, theme, revision: "one" };
+  const options = { contract, request, outerSource, theme };
   const original = stockRenderers["metric-counter"];
   const frames: number[] = [];
   context.mock.method(
@@ -50,9 +50,8 @@ test("sampled and all-frame checks retain independent cached results", (context)
   const repeated = getStockFitFromParsedRequest({
     ...options,
     frameCoverage: "all",
-    revision: "two",
   });
-  assert.equal(repeated.report.revision, "two");
+  assert.equal(repeated.report, all.report);
   assert.equal(repeated.report.ok, false);
   assert.equal(frames.length, 0);
 });
