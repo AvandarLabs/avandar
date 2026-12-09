@@ -273,3 +273,120 @@ jobs:
         with:
           python-version: "3.10"
       - run: bash agent-skills/tests/review-skills/run-tests.sh
+
+  # Reports whether the pull request changes the video producer or a file its
+  # install, product build or test suite reads, so `test-video-producer` runs
+  # only then. Cheap, so it runs on every pull request event.
+  video-producer-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.match.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: match
+        name: Match the changed files against the producer's inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The file list is written before it is matched, so a failing
+          # `git diff` fails this step instead of reading as "no change". Renames are
+          # reported as a delete plus an add so a file moved out of a listed path
+          # still counts.
+          changed_files="$RUNNER_TEMP/video-producer-changed-files.txt"
+          git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" > "$changed_files"
+          # src/, shared/, packages/ and public/ are the product roots the
+          # producer's product build compiles from, as listed in
+          # apps/ava-video-producer/scripts/lib/ProductSources.ts. The root
+          # files are the ones pnpm install, TypeScript and the product
+          # build's Lingui macro read, plus .env.video-producer.example, the
+          # producer's key template, which lives in the root rather than in
+          # apps/ava-video-producer/. This workflow is listed so a change to
+          # the job runs the job.
+          set +e
+          grep -Eq \
+            -e '^apps/ava-video-producer/' \
+            -e '^(src|shared|packages|public)/' \
+            -e '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$' \
+            -e '^tsconfig[^/]*\.json$' \
+            -e '^lingui\.config\.ts$' \
+            -e '^\.env\.video-producer\.example$' \
+            -e '^\.github/workflows/pr-develop\.yaml$' \
+            "$changed_files"
+          match_status=$?
+          set -e
+          case "$match_status" in
+            0) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$match_status" ;;
+          esac
+
+  # Runs the video producer suite (`pnpm test` in apps/ava-video-producer),
+  # including the font manifest digest test, when the pull request changes the
+  # producer or what it builds from. The font gates that need a reference
+  # browser or Python (fonts:oracle, fonts:verify, fonts:test) stay manual.
+  # Pull requests from forks skip it: GitHub withholds the license secrets
+  # from them. Not part of `test-quick`, so a skipped run never holds it up.
+  test-video-producer:
+    needs: [check-skip, video-producer-changes]
+    if: >-
+      needs.check-skip.outputs.should-skip != 'true' &&
+      needs.video-producer-changes.outputs.changed == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    # Pinned rather than `ubuntu-latest`, which some runners resolve to Ubuntu
+    # 26.04, so every run of this job gets the same Ubuntu release.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg and ffprobe
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      # Written after `pnpm install`, so no dependency install script runs
+      # while the key file exists.
+      - name: Write the Remotion license key file
+        env:
+          REMOTION_PUBLIC_KEY: ${{ secrets.REMOTION_PUBLIC_KEY }}
+          REMOTION_PRIVATE_KEY: ${{ secrets.REMOTION_PRIVATE_KEY }}
+        run: |
+          # Refuses empty values and values a single-quoted dotenv line cannot
+          # hold. Prints fixed messages only, nothing derived from either value.
+          if [ -z "$REMOTION_PUBLIC_KEY" ] || [ -z "$REMOTION_PRIVATE_KEY" ]; then
+            echo "::error::The REMOTION_PUBLIC_KEY and REMOTION_PRIVATE_KEY repository secrets are required (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+          case "$REMOTION_PUBLIC_KEY$REMOTION_PRIVATE_KEY" in
+            *"'"* | *$'\n'* | *$'\r'*)
+              echo "::error::A Remotion license secret contains a quote or a line break, which the key file cannot hold."
+              exit 1
+              ;;
+          esac
+          umask 077
+          printf "REMOTION_PUBLIC_KEY='%s'\nREMOTION_PRIVATE_KEY='%s'\n" \
+            "$REMOTION_PUBLIC_KEY" "$REMOTION_PRIVATE_KEY" \
+            > "$RUNNER_TEMP/remotion-license.env"
+      - name: Run the producer suite
+        working-directory: apps/ava-video-producer
+        env:
+          REMOTION_KEYS_FILE: ${{ runner.temp }}/remotion-license.env
+        run: pnpm test
+      - name: Remove the license key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/remotion-license.env"

@@ -5,8 +5,6 @@
  * themes with per-preset overrides.
  */
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import path from "node:path";
 import test from "node:test";
 import { getStockPreviewFitIdentityFromSnapshot } from "../../../src/gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
 import { stockContracts } from "../../../src/stock/registry/stockContracts";
@@ -17,10 +15,10 @@ import {
 } from "../../../src/videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { getDeliveryThemeFromFilm } from "../getDeliveryThemeFromFilm/getDeliveryThemeFromFilm";
 import { ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
+import { withThemesDirectoryCopy } from "./withThemesDirectoryCopy";
 import type { StockRequest } from "../../../src/stock/contracts/StockContract.types";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
 
-const THEMES_DIR = path.join(process.cwd(), "themes");
 const DECISION_FORK_REQUEST: StockRequest = {
   preset: "decision-fork",
   schemaVersion: 1,
@@ -85,33 +83,33 @@ function _makeOverrideThemeDocument(id: string): VideoThemeDocument {
 
 test("stock preview identity matches server delivery for saved custom theme with per-preset override", async () => {
   const customId = `test-stock-parity-${Date.now()}`;
-  const customFile = path.join(THEMES_DIR, `${customId}.theme.json`);
   const document = _makeOverrideThemeDocument(customId);
-  await fs.writeFile(customFile, `${JSON.stringify(document, null, 2)}\n`);
-  try {
-    const library = makeVideoThemeLibraryFromDocuments([document]);
-    const snapshot = ThemeDrafts.toSnapshot({
-      library,
-      themeId: customId,
-      draft: EMPTY_THEME_DRAFT,
-      itemId: "decision-fork",
-    });
-    const browserIdentity = getStockPreviewFitIdentityFromSnapshot({
-      presetId: "decision-fork",
-      request: DECISION_FORK_REQUEST,
-      snapshot,
-    });
-    const film = await ShowcaseFilms.load({
-      id: "stock-decision-fork",
-      rawOptions: { theme: { id: customId } },
-    });
-    const delivery = getDeliveryThemeFromFilm(film);
-    assert.equal(browserIdentity.themeHash, delivery.themeHash);
-    assert.equal(
-      browserIdentity.dependencies.filmFontSignature,
-      delivery.filmFontSignature,
-    );
-  } finally {
-    await fs.rm(customFile, { force: true });
-  }
+  await withThemesDirectoryCopy({
+    document,
+    action: async (themesDirectory) => {
+      const library = makeVideoThemeLibraryFromDocuments([document]);
+      const snapshot = ThemeDrafts.toSnapshot({
+        library,
+        themeId: customId,
+        draft: EMPTY_THEME_DRAFT,
+        itemId: "decision-fork",
+      });
+      const browserIdentity = getStockPreviewFitIdentityFromSnapshot({
+        presetId: "decision-fork",
+        request: DECISION_FORK_REQUEST,
+        snapshot,
+      });
+      const film = await ShowcaseFilms.load({
+        id: "stock-decision-fork",
+        rawOptions: { theme: { id: customId } },
+        themesDirectory,
+      });
+      const delivery = getDeliveryThemeFromFilm(film);
+      assert.equal(browserIdentity.themeHash, delivery.themeHash);
+      assert.equal(
+        browserIdentity.dependencies.filmFontSignature,
+        delivery.filmFontSignature,
+      );
+    },
+  });
 });

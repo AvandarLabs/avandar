@@ -194,8 +194,10 @@ The required generation integration gate is explicit, so ordinary Node-only
 producer tests do not acquire a Python prerequisite. There are no conditional
 skips: run this gate after the fresh-checkout bootstrap above, alongside
 `pnpm fonts:verify`, for font changes and final font-system release validation.
-Current repository CI does not execute the producer suite; no CI setup is
-changed. Any future CI job running the font gate must run the same bootstrap.
+Pull request CI runs the ordinary producer suite, including the font manifest
+digest test, in the `test-video-producer` job of
+`.github/workflows/pr-develop.yaml`. It does not run this gate. Any future CI
+job running the font gate must run the same bootstrap.
 
 Run the focused command-unit suite and generation gate from the producer directory:
 

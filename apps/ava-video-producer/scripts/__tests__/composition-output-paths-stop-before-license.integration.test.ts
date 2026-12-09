@@ -8,6 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const RENDER_BOUNDARY_FIXTURE = `#!/bin/sh
@@ -49,7 +50,7 @@ function _runRenderCommand(
       cwd: APP_ROOT,
       env: environment,
       encoding: "utf8",
-      timeout: 10000,
+      timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
     },
   );
 }
@@ -171,7 +172,7 @@ function _assertEarlyRejection(
       ...environment,
     },
     encoding: "utf8",
-    timeout: 10000,
+    timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
   });
   assert.equal(result.error, undefined);
   assert.notEqual(result.status, 0);
@@ -253,7 +254,7 @@ test("valid Remotion IDs preserve CJK and digits while explicit output directori
       cwd: APP_ROOT,
       env: LicenseFixtures.licenseTestEnvironment("/dev/null"),
       encoding: "utf8",
-      timeout: 10000,
+      timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
     },
   );
   assert.equal(result.status, 0, result.stderr);
