@@ -1,7 +1,7 @@
 import { useMemo } from "react";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { useDocumentFontReadiness } from "../../textMetrics/loading/useDocumentFontReadiness";
 import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
-import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { useGateAcknowledgement } from "./useGateAcknowledgement/useGateAcknowledgement";
 import {

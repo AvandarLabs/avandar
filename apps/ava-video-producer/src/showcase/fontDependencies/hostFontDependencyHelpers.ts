@@ -138,18 +138,3 @@ export function getFontDependenciesFromHelperSource(
     assets: [...stage.assets, ...derived.assets],
   });
 }
-
-/** True when any storyboard shot or continuity beat renders product UI. */
-export function hasProductShotsInStoryboard(
-  plan: Readonly<Storyboard>,
-): boolean {
-  return plan.shots.some((shot) => {
-    return (
-      shot.scene === "avandar" ||
-      (shot.scene === "continuity" &&
-        shot.props.beats.some((beat) => {
-          return beat.content.kind === "product";
-        }))
-    );
-  });
-}

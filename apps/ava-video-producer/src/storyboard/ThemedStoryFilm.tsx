@@ -1,14 +1,12 @@
 import { useMemo, type ReactNode } from "react";
 import { ContinuityThemePlans } from "../continuity/ContinuityThemePlans/ContinuityThemePlans";
-import {
-  getFontDependenciesFromStoryboard,
-  hasProductShotsInStoryboard,
-} from "../showcase/fontDependencies/hostFontDependencyHelpers";
+import { getFontDependenciesFromStoryboard } from "../showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../showcase/textFit/assertTextFitReport";
 import { getStoryboardTextFitReport } from "../showcase/textFit/getStoryboardTextFitReport";
 import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { hasProductShotsInStoryboard } from "./hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { StoryFilm } from "./StoryFilm/StoryFilm";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Storyboard } from "./schema/schema";
