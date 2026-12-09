@@ -304,7 +304,9 @@ jobs:
           # producer's product build compiles from, as listed in
           # apps/ava-video-producer/scripts/lib/ProductSources.ts. The root
           # files are the ones pnpm install, TypeScript and the product
-          # build's Lingui macro read. This workflow is listed so a change to
+          # build's Lingui macro read, plus .env.video-producer.example, the
+          # producer's key template, which lives in the root rather than in
+          # apps/ava-video-producer/. This workflow is listed so a change to
           # the job runs the job.
           set +e
           grep -Eq \
@@ -336,8 +338,8 @@ jobs:
       needs.check-skip.outputs.should-skip != 'true' &&
       needs.video-producer-changes.outputs.changed == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    # Pinned for the reason `pr-test-e2e` gives: `ubuntu-latest` can resolve
-    # to Ubuntu 26.04.
+    # Pinned rather than `ubuntu-latest`, which some runners resolve to Ubuntu
+    # 26.04, so every run of this job gets the same Ubuntu release.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
