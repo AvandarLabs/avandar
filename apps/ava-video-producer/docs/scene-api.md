@@ -49,10 +49,12 @@ then remains fixed throughout the animation.
 | `kicker`          | `string?`                                                 | Supporting heading copy, revealed after the title                                                                                                                                                                                                       |
 | `headingReveal`   | `{mode: "rise"\|"wipe", atFrame?: 0, staggerFrames?: 9}?` | `graph`, `metric`, `typography` and `bar-comparison` only. `rise` (the default) lifts the title in at `atFrame` and the kicker `staggerFrames` later; `wipe` reveals each left to right behind a clip over `DUR.panel`, clipped to the text's own width |
 
-Keep heading copy short. Font fitting is a conservative character-width estimate,
-not a browser font-measurement service. Text that cannot fit at a readable size
-throws with an instruction to shorten it or split it across scenes. Rendering
-and contact-sheet inspection remain required, particularly for long labels,
+Keep heading copy short. Under Classic, font fitting is a conservative character-width
+estimate. Under a curated theme, scene text is measured with the curated face's committed
+font metrics (`getTextLayoutFromText`), not by a browser. Either way, text that cannot fit
+at a readable size throws with an instruction to shorten it or split it across scenes,
+and `video validate` reports it with the field it came from before anything renders.
+Rendering and contact-sheet inspection remain required, particularly for long labels,
 non-Latin scripts, and dense graphs.
 
 ## GraphScene

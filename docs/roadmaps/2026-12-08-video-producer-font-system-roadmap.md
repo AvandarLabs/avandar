@@ -12,7 +12,7 @@ All paths below are relative to `apps/ava-video-producer` unless they start with
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Font gates recorded, font bytes checked in the normal suite | Review finding 2 | None | M2, M10, M11 | Done |
-| M2 | Docs match the shipped text fit model | Review finding 5 | None | M1, M10, M11 | Pending |
+| M2 | Docs match the shipped text fit model | Review finding 5 | None | M1, M10, M11 | Done |
 | M3 | Load every curated font, delete the per-film closure and signature | `AVA-782`, review finding 1 | M1 | M2, M10, M11 | Pending |
 | M4 | Remove code nothing reaches, add the editor reason code | Review findings 4 and 8 | M3 (shared files) | M7, M8, M10, M11 | Pending |
 | M5 | One stage preflight, built on each scene's own layout | Review finding 3 | M4 | M7, M8, M10, M11 | Pending |

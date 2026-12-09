@@ -89,7 +89,6 @@ The curated font system ships three admitted primary families (`figtreeStudio` /
 - **Classic isolation:** Legacy ids (`arial`, `courier`, `figtree`, `systemMono`) keep their frozen compatibility layout and markup policy. Historically unbudgeted raw classic slots stay unbounded for legacy font-size edits that previously worked.
 - **Dedicated product entry caption fallback:** On macOS arm64, `avandar-entry` loads product `Figtree Variable` for the product DOM while its producer caption falls back to host `.SF NS`, because the product entry's host policy does not load bundled legacy fonts; the showcase entry loads both faces. Every host registers every curated face, verified against its manifest digest, once per document before the first frame.
 - **Rough sketch boxes/shapes with generic text:** Generic text inside or adjacent to a rough `sketch.box` or `sketch.shape` returns `unsupported-geometry` because rough-path interior clearance is not certified. Classic rough paint is preserved.
-- **Mixed-profile neighbors:** A generic text target whose clearance depends on an adjacent legacy-profile text role returns `unsupported-geometry` (`legacy-neighbor`) unless an authored clip boundary (such as a `WordReveal` mask) certifies the paint boundary.
 - **Continuous numeric domain (`kernel-density-spread`):** The wrapped radius-envelope certificate accepts finite positive effective hulls in `[1e-6, 1e21)`; zero-crossing or out-of-range easing hulls return `unsupported-numeric-domain`.
 - **Unsupported weights, line heights, and scripts:** Requesting an unbundled weight (such as `650` or `900`) or an italic style on a curated face fails capability validation at the role path. Line heights narrower than a face's metric minimum (such as `1.3` on JetBrains Mono's `1.32em`) fail with `line-overlap`. Unsupported scripts, emoji, and unresolved combining sequences fail explicitly before paint (`missing-glyph` / `unsupported-sequence`).
 
@@ -99,11 +98,16 @@ In the Design tokens editor, `atomic.fontFamily.primary` and `atomic.fontFamily.
 
 ### Studio theme catalog coverage
 
-Reconciled against the current Atlas (`170` stock presets with `758` declared fixtures, `36` continuity entries [`23` compositions/sample films and `13` scene studies], `44` total registered storyboards, `3` fixed compositions, and `70` helper previews):
-
-- `figtree-studio`: `144/170` stock defaults fit and draw cleanly (`26` presets fail due to pre-existing authored shape/text obstacle collisions in strict generic clearance), `577/758` declared fixtures pass (`54` pure `unsupported-sequence` / `59` total `unsupported-sequence` rejections on CJK/emoji stress inputs, `1` `invalid-input` on `pipeline-step-splice/whitespace`, and remaining layout/geometry rejections), `43/44` storyboards pass (`35/36` continuity, `13/13` scenes; only `right-sized-data` fails on nested `compute-capacity-consolidation`), `3/3` fixed films pass, and `70/70` helpers pass.
-- `inter-studio`: `143/170` stock defaults fit and draw cleanly (the same `26` shared presets plus `publication-snapshot-slice`; `word-reveal`, `status-cycle`, and `sealed-handoff` pass via scoped studio tracking overrides), `571/758` declared fixtures pass (`54` pure `unsupported-sequence` / `59` total `unsupported-sequence` rejections, `1` `invalid-input`, and remaining layout/geometry rejections), `43/44` storyboards pass (`35/36` continuity, `13/13` scenes), `3/3` fixed films pass, and `70/70` helpers pass.
-- Because `26` (`figtree-studio`) and `27` (`inter-studio`) stock defaults carry pre-existing authored geometry collisions under strict generic clearance, these themes are documented with their exact per-item outcomes rather than advertised as collision-free on every preset. Further curated families are admitted individually after asset, metric, and oracle verification; runtime uploads, arbitrary variable axes, and non-Latin shaping remain future work.
+The Studio themes are not advertised as fitting every preset and fixture. To see the
+current outcome for a theme, open the Motion Atlas with `?theme=<id>`. Its background
+catalog report checks the stock defaults and declared fixtures it can measure under that theme (it skips
+examples with CJK, Greek or emoji text), and
+**View all errors** lists each failure.
+`src/videoTheme/builtInVideoThemes/__tests__/studioFontAdmission.integration.test.ts`
+fails when a stock default does not fit one of the Studio themes, and when a preset it lists
+as a known exception starts fitting. Further curated families are admitted one at a time after
+asset, metric and oracle verification. Runtime uploads, arbitrary variable axes and
+non-Latin shaping remain future work.
 
 ## Atlas chrome is not themed
 

@@ -19,7 +19,7 @@ Inspect the preview before the render command. A generated preview manifest prov
 
 | Command | Behavior | Principal output |
 | --- | --- | --- |
-| `validate` | Parses the strict schema, resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
+| `validate` | Checks that every shot's and caption's text fits on every frame under `--theme <id>` (default `classic`), parses the strict schema in that theme, resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
 | `plan` | Exports the same narration and timeline used by the composition | `out/<id>/plan/` |
 | `preview` | Renders meaningful absolute frames from the complete composition, including incoming/outgoing transition frames | `out/<id>/preview/` |
 | `render` | Requires a matching complete preview, invokes the existing renderer and mandatory frame gate, then assembles audio | `out/<id>/render/final.mp4` |
@@ -38,6 +38,7 @@ Assets use paths relative to `public/`, for example `captures/demo/chart.png` or
 
 Validation checks:
 
+- Every shot's and caption's text fits under the chosen theme on every frame. A failure stops the command before any media is probed and lists the item, field, slot and theme token of each issue. `preview` and `render` run the same checks first and also take `--theme`. `plan` runs them under `classic`.
 - Media shots have a visual stream. Video duration covers the requested trim and shot duration.
 - Per-cue audio fits its cue. A full narration track fits the film and covers the aligned cue range.
 - Sound effects contain audio and finish within the film.
