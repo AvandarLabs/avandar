@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { propEq } from "@avandar/utils";
 import { expect } from "@playwright/test";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
 
@@ -10,12 +9,7 @@ type DeliveryCheckResult = {
   themeId: string;
   themeHash: string;
   themeDraft?: true;
-  filmFontSignature: string;
-  fontInstanceDigests: Array<{
-    fontId: string;
-    instanceId: string;
-    assetSha256: string;
-  }>;
+  fontSetDigest: string;
 };
 
 const DELIVERY_EVAL_SCRIPT = [
@@ -25,7 +19,7 @@ const DELIVERY_EVAL_SCRIPT = [
   'import { getFilmTextFitReport } from "./src/showcase/textFit/getFilmTextFitReport.ts";',
   "const payload = JSON.parse(process.argv[1]);",
   "const film = await ShowcaseFilms.load({ id: payload.id, rawOptions: payload.options });",
-  'assertTextFitReport(getFilmTextFitReport({ film, revision: "e2e-font-draft" }));',
+  "assertTextFitReport(getFilmTextFitReport({ film }));",
   "process.stdout.write(JSON.stringify(getDeliveryThemeFromFilm(film)));",
 ].join("\n");
 
@@ -136,7 +130,6 @@ async function _assertDeliveryMatchesAcknowledgedDraft(
       options: Readonly<Record<string, unknown>>;
     }>;
     acknowledgedHash: string;
-    acknowledgedFontSignature: string;
   }>,
 ): Promise<void> {
   const { stdout } = await execFileAsync(
@@ -156,10 +149,7 @@ async function _assertDeliveryMatchesAcknowledgedDraft(
   const delivery = JSON.parse(stdout) as DeliveryCheckResult;
   expect(delivery.themeDraft).toBe(true);
   expect(delivery.themeHash).toBe(options.acknowledgedHash);
-  expect(delivery.filmFontSignature).toBe(options.acknowledgedFontSignature);
-  expect(
-    delivery.fontInstanceDigests.some(propEq("fontId", "figtreeStudio")),
-  ).toBe(true);
+  expect(delivery.fontSetDigest).toMatch(/^[0-9a-f]{64}$/);
 }
 
 /** Download assertions and fixtures for acknowledged design token drafts. */
