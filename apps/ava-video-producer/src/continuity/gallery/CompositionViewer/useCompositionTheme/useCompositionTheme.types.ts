@@ -5,7 +5,6 @@ import type { RefObject } from "react";
 export type DraftRevisionIdentity = {
   requestKey: string;
   themeHash: string;
-  filmFontSignature?: string;
 };
 
 /** Replies and revision-scoped acknowledgement state for one film iframe. */

@@ -38,8 +38,6 @@ function _isStrictReadyAcknowledgement(
     acknowledgement.requestKey.length > 0 &&
     typeof acknowledgement.hash === "string" &&
     acknowledgement.hash.length > 0 &&
-    typeof acknowledgement.filmFontSignature === "string" &&
-    acknowledgement.filmFontSignature.length > 0 &&
     acknowledgement.fitOk === true &&
     acknowledgement.fontsReady === true &&
     acknowledgement.issues.length === 0 &&
@@ -54,7 +52,6 @@ function _makeRevisionFromAcknowledgement(
   return {
     requestKey: acknowledgement.requestKey ?? "",
     themeHash: acknowledgement.hash ?? "",
-    filmFontSignature: acknowledgement.filmFontSignature,
   };
 }
 
@@ -81,21 +78,12 @@ export function mergeCompositionAcknowledgement(
     return { ...current, lastValidRevision };
   }
   const matchesReadyRevision =
-    isStrictReady &&
-    acknowledgement.hash === current.currentRevision.themeHash &&
-    (current.currentRevision.filmFontSignature === undefined ||
-      acknowledgement.filmFontSignature ===
-        current.currentRevision.filmFontSignature);
+    isStrictReady && acknowledgement.hash === current.currentRevision.themeHash;
   return {
     ...current,
     currentAcknowledgement: acknowledgement,
     ...(matchesReadyRevision
-      ? {
-          lastValidRevision: {
-            ...current.currentRevision,
-            filmFontSignature: acknowledgement.filmFontSignature,
-          },
-        }
+      ? { lastValidRevision: { ...current.currentRevision } }
       : {}),
   };
 }

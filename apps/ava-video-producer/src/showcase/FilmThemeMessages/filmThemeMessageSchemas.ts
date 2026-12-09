@@ -19,7 +19,6 @@ export const MAX_TOKEN_PATH_LENGTH = 256;
 
 const MAX_FILM_ID_LENGTH = 256;
 const MAX_REQUEST_KEY_LENGTH = 512;
-const MAX_SIGNATURE_LENGTH = 256;
 
 /** Controls that change a film's look and must name their target film. */
 export const FILM_SCOPED_ACTIONS: ReadonlySet<string> = new Set([
@@ -40,7 +39,6 @@ const issueSchema = z.strictObject({
 });
 
 const requestKeySchema = z.string().max(MAX_REQUEST_KEY_LENGTH);
-const signatureSchema = z.string().max(MAX_SIGNATURE_LENGTH);
 
 /** Acknowledgement message schema posted by live film players. */
 export const acknowledgementSchema = z.discriminatedUnion("type", [
@@ -49,7 +47,6 @@ export const acknowledgementSchema = z.discriminatedUnion("type", [
     id: z.string(),
     hash: z.string(),
     requestKey: requestKeySchema.optional(),
-    filmFontSignature: signatureSchema.optional(),
     fitOk: z.boolean().optional(),
     fontsReady: z.boolean().optional(),
   }),
@@ -58,7 +55,6 @@ export const acknowledgementSchema = z.discriminatedUnion("type", [
     id: z.string(),
     issues: z.array(issueSchema).max(MAX_ISSUES),
     requestKey: requestKeySchema.optional(),
-    filmFontSignature: signatureSchema.optional(),
     fitIssues: z.array(filmTextFitIssueSchema).max(MAX_ISSUES).optional(),
   }),
 ]);

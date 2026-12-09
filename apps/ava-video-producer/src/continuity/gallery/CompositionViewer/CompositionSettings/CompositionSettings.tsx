@@ -81,7 +81,6 @@ function _makeCompositionDataAttributes(
   const identity = theme.acknowledgedIdentity;
   return {
     "data-acknowledged-theme-hash": identity?.hash ?? "",
-    "data-acknowledged-font-signature": identity?.filmFontSignature ?? "",
     "data-acknowledged-request-key": identity?.requestKey ?? "",
     "data-preview-stale": theme.isPreviewStale ? "true" : "false",
   };

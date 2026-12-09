@@ -17,7 +17,6 @@ import { getStockPreviewFitIdentityFromSnapshot } from "./getStockPreviewFitIden
 import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { FontReadinessState } from "../../../textMetrics/loading/fontReadiness.types";
-import type { FontDependencies } from "../../../videoTheme/typographyDependencies.types";
 import type {
   VideoThemeLibrary,
   VideoThemeSource,
@@ -35,7 +34,6 @@ export type StockPreviewFitState = {
   isPreviewStale: boolean;
   renderedFrame: StockPreviewFrame | undefined;
   themeHash: string;
-  filmFontSignature: string;
   requestKey: string;
 };
 
@@ -44,7 +42,6 @@ type StockFitContext = {
   outerOverrideIds: string[];
   themeSource: VideoThemeSource;
   themeHash: string;
-  dependencies: FontDependencies;
   hasIssues: boolean;
 };
 
@@ -146,11 +143,10 @@ function useScopedFitSnapshot(
 function useStockFitContext(
   options: Readonly<{
     presetId: string;
-    request: Readonly<StockRequest>;
     isDeferred?: boolean;
   }>,
 ): StockFitContext {
-  const { presetId, request, isDeferred = false } = options;
+  const { presetId, isDeferred = false } = options;
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const themePatch = validDraft.patch;
   const itemOverride = validDraft.overrides[presetId];
@@ -172,18 +168,13 @@ function useStockFitContext(
   const activeInputs = isDeferred ? deferredThemeInputs : themeInputs;
   const snapshot = useScopedFitSnapshot({ presetId, inputs: activeInputs });
   const identity = useMemo(() => {
-    return getStockPreviewFitIdentityFromSnapshot({
-      presetId,
-      request,
-      snapshot,
-    });
-  }, [presetId, request, snapshot]);
+    return getStockPreviewFitIdentityFromSnapshot({ presetId, snapshot });
+  }, [presetId, snapshot]);
   return {
     snapshot,
     outerOverrideIds: identity.outerOverrideIds,
     themeSource: identity.themeSource,
     themeHash: identity.themeHash,
-    dependencies: identity.dependencies,
     hasIssues: activeInputs.hasIssues,
   };
 }
@@ -250,7 +241,7 @@ export function useStockPreviewFitState(
   }>,
 ): StockPreviewFitState {
   const { presetId, request, isDeferred = false } = options;
-  const context = useStockFitContext({ presetId, request, isDeferred });
+  const context = useStockFitContext({ presetId, isDeferred });
   const requestKey = useMemo(() => {
     return buildStockPreviewRequestKey({
       presetId,
@@ -279,7 +270,6 @@ export function useStockPreviewFitState(
     isPreviewStale: frameState.isPreviewStale,
     renderedFrame: frameState.renderedFrame,
     themeHash: context.themeHash,
-    filmFontSignature: context.dependencies.filmFontSignature,
     requestKey,
   };
 }

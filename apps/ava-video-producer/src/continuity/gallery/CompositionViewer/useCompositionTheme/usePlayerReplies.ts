@@ -37,8 +37,7 @@ function _syncRepliesWithRevision(
   const current = replies.currentRevision;
   const sameRevision =
     current.requestKey === revision.requestKey &&
-    current.themeHash === revision.themeHash &&
-    current.filmFontSignature === revision.filmFontSignature;
+    current.themeHash === revision.themeHash;
   if (sameRevision) {
     return { ...replies };
   }
@@ -69,9 +68,7 @@ export function usePlayerReplies(
   const hasRevisionDrift =
     replies.id !== id ||
     replies.currentRevision.requestKey !== currentRevision.requestKey ||
-    replies.currentRevision.themeHash !== currentRevision.themeHash ||
-    replies.currentRevision.filmFontSignature !==
-      currentRevision.filmFontSignature;
+    replies.currentRevision.themeHash !== currentRevision.themeHash;
   if (hasRevisionDrift) {
     setReplies(synced);
   }

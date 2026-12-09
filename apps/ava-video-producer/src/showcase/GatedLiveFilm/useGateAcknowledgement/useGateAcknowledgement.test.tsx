@@ -24,7 +24,6 @@ ERROR_CASES.forEach(({ label, fitOk, fontStatus }) => {
     const options = {
       filmId: "film",
       requestKey: "same-request",
-      filmFontSignature: "same-faces",
       fitOk,
       fontStatus,
       shouldPostToParent: true,
@@ -47,6 +46,53 @@ ERROR_CASES.forEach(({ label, fitOk, fontStatus }) => {
     await renderTheme("first-theme");
     assert.equal(post.mock.callCount(), 3, "returned to the first theme");
   });
+});
+
+test("posts the ready acknowledgement echoing the request key when fit passes and fonts are ready", async (context) => {
+  const { root, post } = _mountGate(context);
+  await act(() => {
+    root.render(
+      <GateHarness
+        filmId="helper-film"
+        themeHash="hash-1"
+        requestKey="request-1"
+        fitOk
+        fitIssues={[]}
+        fontStatus="ready"
+        shouldPostToParent
+      />,
+    );
+  });
+  assert.equal(post.mock.callCount(), 1);
+  assert.deepEqual(post.mock.calls[0].arguments[0], {
+    type: "film-theme",
+    id: "helper-film",
+    hash: "hash-1",
+    requestKey: "request-1",
+    fitOk: true,
+    fontsReady: true,
+  });
+});
+
+test("posts font-load-failed echoing the request key when fonts fail", async (context) => {
+  const { root, post } = _mountGate(context);
+  await act(() => {
+    root.render(
+      <GateHarness
+        filmId="helper-film"
+        themeHash="hash-1"
+        requestKey="request-1"
+        fitOk
+        fitIssues={[]}
+        fontStatus="error"
+        shouldPostToParent
+      />,
+    );
+  });
+  const message = post.mock.calls[0].arguments[0] as Record<string, unknown>;
+  assert.equal(message.type, "film-theme-error");
+  assert.equal(message.requestKey, "request-1");
+  assert.deepEqual(message.issues, [{ path: "", message: "font-load-failed" }]);
 });
 
 function _mountGate(context: TestContext) {

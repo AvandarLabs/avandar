@@ -25,7 +25,6 @@ export type ThemeExportState =
 export type ThemeAcknowledgement = {
   hash?: string;
   issues: VideoThemeIssue[];
-  filmFontSignature?: string;
   fitOk?: boolean;
   fontsReady?: boolean;
   fitIssues?: FilmTextFitIssue[];
@@ -41,7 +40,6 @@ type ThemeExportStateInput = {
   hasDraftIssues: boolean;
   expectedHash: string | undefined;
   expectedRequestKey?: string;
-  expectedFilmFontSignature?: string;
   requireStrictReadiness?: boolean;
   acknowledgement:
     | Readonly<ReceivedThemeAcknowledgement | ThemeAcknowledgement>
@@ -89,14 +87,9 @@ function _matchesExpectedReadiness(
     acknowledgement !== undefined &&
     _isForExpectedRequest(input) &&
     acknowledgement.hash === expectedHash &&
-    (input.expectedFilmFontSignature === undefined ||
-      acknowledgement.filmFontSignature === input.expectedFilmFontSignature) &&
     acknowledgement.fontsReady !== false &&
     (!input.requireStrictReadiness ||
-      (acknowledgement.fitOk === true &&
-        acknowledgement.fontsReady === true &&
-        typeof acknowledgement.filmFontSignature === "string" &&
-        acknowledgement.filmFontSignature.length > 0))
+      (acknowledgement.fitOk === true && acknowledgement.fontsReady === true))
   );
 }
 
@@ -168,14 +161,12 @@ function _receiveThemeAcknowledgement({
     return undefined;
   }
   const { data: acknowledgement } = message;
-  const { requestKey, filmFontSignature } = acknowledgement;
-  const shared = filmFontSignature === undefined ? {} : { filmFontSignature };
+  const { requestKey } = acknowledgement;
   if (acknowledgement.type === "film-theme") {
     return {
       hash: acknowledgement.hash,
       issues: [],
       requestKey,
-      ...shared,
       ...(acknowledgement.fitOk === undefined
         ? {}
         : { fitOk: acknowledgement.fitOk }),
@@ -187,7 +178,6 @@ function _receiveThemeAcknowledgement({
   return {
     issues: [...acknowledgement.issues],
     requestKey,
-    ...shared,
     ...(acknowledgement.fitIssues === undefined
       ? {}
       : { fitIssues: [...acknowledgement.fitIssues] }),

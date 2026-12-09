@@ -138,7 +138,6 @@ test("a nested preset font override keeps the root hash but makes a new composit
         hash,
         issues: [],
         requestKey,
-        filmFontSignature: "nested-override",
         fitOk: true,
         fontsReady: true,
       },
@@ -191,7 +190,6 @@ function _makeStockPreviewCheck(override?: GraphicOverride): {
   });
   const identity = getStockPreviewFitIdentityFromSnapshot({
     presetId: "decision-fork",
-    request: FORK_REQUEST,
     snapshot,
   });
   return {

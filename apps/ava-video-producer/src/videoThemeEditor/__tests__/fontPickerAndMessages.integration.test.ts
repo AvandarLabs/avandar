@@ -317,7 +317,6 @@ test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknow
   const ready = FilmThemeMessages.makeReadyAcknowledgementFromTheme({
     id: "shared-object-handoff",
     hash: "hash-1",
-    filmFontSignature: "font-sig-1",
     requestKey: "req-1",
   });
   assert.equal(
@@ -336,13 +335,12 @@ test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknow
   );
 });
 
-test("ThemeExportState strict readiness requires requestKey, hash, font signature, fitOk, and fontsReady", () => {
+test("ThemeExportState strict readiness requires requestKey, hash, fitOk, and fontsReady", () => {
   const base = {
     isScene: false,
     hasDraftIssues: false,
     expectedHash: "hash-1",
     expectedRequestKey: "req-1",
-    expectedFilmFontSignature: "sig-1",
     requireStrictReadiness: true,
     isTimedOut: false,
   };
@@ -350,14 +348,12 @@ test("ThemeExportState strict readiness requires requestKey, hash, font signatur
     hash: "hash-1",
     issues: [],
     requestKey: "req-1",
-    filmFontSignature: "sig-1",
     fitOk: true,
     fontsReady: true,
   };
   const pendingVariants = [
     { ...validAcknowledgement, requestKey: "req-stale" },
     { ...validAcknowledgement, hash: "hash-stale" },
-    { ...validAcknowledgement, filmFontSignature: "sig-stale" },
     { ...validAcknowledgement, fontsReady: false },
   ];
   pendingVariants.forEach((acknowledgement) => {
