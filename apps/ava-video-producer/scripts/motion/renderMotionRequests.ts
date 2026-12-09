@@ -248,13 +248,12 @@ async function _renderRequest({
 export async function renderMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme, sourceHash }) => {
+  requests.forEach(({ request, theme }) => {
     assertTextFitReport(
       getStockRequestTextFitReport({
         frameCoverage: "all",
         request,
         theme,
-        revision: sourceHash,
       }),
     );
   });

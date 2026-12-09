@@ -67,9 +67,7 @@ export async function render({
   workspace,
   theme,
 }: Readonly<RenderParameters>): Promise<string> {
-  assertTextFitReport(
-    getStoryboardTextFitReport({ plan, theme, revision: filename }),
-  );
+  assertTextFitReport(getStoryboardTextFitReport({ plan, theme }));
   const fingerprint = await fingerprintThemedPlan({
     plan,
     filename,

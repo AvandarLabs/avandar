@@ -1,6 +1,5 @@
 import { useMemo, type ReactNode } from "react";
 import { useCurrentFrame } from "remotion";
-import { getFontDependenciesFromStockRequest } from "../showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../showcase/textFit/assertTextFitReport";
 import { getStockRequestTextFitReport } from "../showcase/textFit/getStockRequestTextFitReport";
 import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
@@ -29,18 +28,11 @@ export function StockClip(props: Readonly<Props>): ReactNode {
       background,
     } as StockRequest;
   }, [preset, schemaVersion, input, accent, background]);
-  const dependencies = useMemo(() => {
-    return getFontDependenciesFromStockRequest({ request, theme });
-  }, [request, theme]);
   useMemo(() => {
     return assertTextFitReport(
-      getStockRequestTextFitReport({
-        request,
-        theme,
-        revision: dependencies.filmFontSignature,
-      }),
+      getStockRequestTextFitReport({ request, theme }),
     );
-  }, [request, theme, dependencies.filmFontSignature]);
+  }, [request, theme]);
   return (
     <FontReadinessGate>
       <VideoThemeProvider

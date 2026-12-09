@@ -71,19 +71,11 @@ function _getCachedStockFitReport(
     cacheKey: string;
     request: Readonly<StockRequest>;
     snapshot: VideoThemeSnapshot;
-    requestKey: string;
     presetId: string;
     outerOverrideIds: string[];
   }>,
 ): FilmTextFitReport {
-  const {
-    cacheKey,
-    request,
-    snapshot,
-    requestKey,
-    presetId,
-    outerOverrideIds,
-  } = options;
+  const { cacheKey, request, snapshot, presetId, outerOverrideIds } = options;
   const cached = STOCK_FIT_REPORT_CACHE.get(cacheKey);
   if (cached) {
     return cached;
@@ -91,7 +83,6 @@ function _getCachedStockFitReport(
   const report = getStockRequestTextFitReport({
     request,
     theme: snapshot,
-    revision: requestKey,
     item: presetId,
     overrideIds: outerOverrideIds,
   });
@@ -234,7 +225,6 @@ function useStockFitReport(
       cacheKey,
       request,
       snapshot: context.snapshot,
-      requestKey,
       presetId,
       outerOverrideIds: context.outerOverrideIds,
     });

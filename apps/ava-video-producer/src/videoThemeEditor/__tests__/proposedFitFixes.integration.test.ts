@@ -45,7 +45,6 @@ function _makeStockEvaluator(
         input: contract.defaultInput,
       } as StockRequest,
       theme: snapshot,
-      revision: "verify-fix",
       item: presetId,
       overrideIds: [presetId],
     });
@@ -78,7 +77,6 @@ test("line-overlap on JetBrains Mono proposes verified line-spacing and compact-
       draft,
       itemId: "network-graph",
     }),
-    revision: "initial",
     item: "network-graph",
     overrideIds: ["network-graph"],
   });
@@ -159,7 +157,6 @@ test("overflow errors propose 2 to 3 smaller font sizes that preserve sibling ty
       draft: oversizedChoiceDraft,
       itemId: "decision-fork",
     }),
-    revision: "initial",
     item: "decision-fork",
     overrideIds: ["decision-fork"],
   });

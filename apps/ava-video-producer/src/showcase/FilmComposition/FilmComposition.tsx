@@ -4,7 +4,6 @@ import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInS
 import { FontReadinessGate } from "../../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { assertTextFitReport } from "../textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { FilmPicture } from "./FilmPicture";
@@ -38,10 +37,7 @@ export function FilmComposition({
       : film;
   }, [film]);
   useMemo(() => {
-    const computed = getFontDependenciesFromFilm(film);
-    assertTextFitReport(
-      getFilmTextFitReport({ film, revision: computed.filmFontSignature }),
-    );
+    assertTextFitReport(getFilmTextFitReport({ film }));
   }, [film]);
   return (
     <FontReadinessGate

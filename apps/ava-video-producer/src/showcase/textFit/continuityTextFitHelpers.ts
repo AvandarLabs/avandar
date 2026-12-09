@@ -22,7 +22,6 @@ type EvaluateContinuityShotOptions = {
   shotSource: VideoThemeSource;
   sceneHeight: number;
   item: string;
-  revision: string;
   scopePath: string;
 };
 
@@ -33,7 +32,6 @@ type ContinuityBeatEvaluationOptions = {
   shotIndex: number;
   shotSource: VideoThemeSource;
   item: string;
-  revision: string;
   scopePath: string;
 };
 
@@ -62,8 +60,7 @@ export function mergeStockFitEvaluations(
 function _evaluateContinuityBeat(
   options: Readonly<ContinuityBeatEvaluationOptions>,
 ): StockFitEvaluation[] {
-  const { beat, beatIndex, shotIndex, shotSource, item, revision, scopePath } =
-    options;
+  const { beat, beatIndex, shotIndex, shotSource, item, scopePath } = options;
   const beatScope = `${scopePath}:beat:${beatIndex}:${beat.id}`;
   const prefix = ["shots", shotIndex, "props", "beats", beatIndex, "content"];
   if (beat.content.kind === "stock") {
@@ -73,7 +70,6 @@ function _evaluateContinuityBeat(
         outerSource: shotSource,
         request,
         item,
-        revision,
         scopePath: `${beatScope}:stock:${request.preset}`,
         fieldPrefix: [...prefix, "request", "input"],
         frameCoverage: options.frameCoverage,
@@ -88,7 +84,6 @@ function _evaluateContinuityBeat(
       outerSource: shotSource,
       request: diagram.request,
       item,
-      revision,
       scopePath: `${beatScope}:diagram:${diagramIndex}:stock:${diagram.request.preset}`,
       fieldPrefix: [...prefix, "diagrams", diagramIndex, "request", "input"],
       frameCoverage: options.frameCoverage,
@@ -126,15 +121,7 @@ function _makeContinuityStageIssues(
 export function evaluateContinuityShotTextFit(
   options: Readonly<EvaluateContinuityShotOptions>,
 ): StockFitEvaluation {
-  const {
-    planWidth,
-    shot,
-    shotIndex,
-    shotSource,
-    sceneHeight,
-    item,
-    revision,
-  } = options;
+  const { planWidth, shot, shotIndex, shotSource, sceneHeight, item } = options;
   const stageIssues = _makeContinuityStageIssues({
     planWidth,
     sceneHeight,
@@ -151,7 +138,6 @@ export function evaluateContinuityShotTextFit(
       shotIndex,
       shotSource,
       item,
-      revision,
       scopePath: options.scopePath,
       frameCoverage: options.frameCoverage,
     });

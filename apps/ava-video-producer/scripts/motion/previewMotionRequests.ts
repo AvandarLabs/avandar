@@ -179,14 +179,8 @@ async function _previewRequest({
 export async function previewMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme, sourceHash }) => {
-    assertTextFitReport(
-      getStockRequestTextFitReport({
-        request,
-        theme,
-        revision: sourceHash,
-      }),
-    );
+  requests.forEach(({ request, theme }) => {
+    assertTextFitReport(getStockRequestTextFitReport({ request, theme }));
   });
   await Promise.all(
     requests.map(({ sourceHash }) => {

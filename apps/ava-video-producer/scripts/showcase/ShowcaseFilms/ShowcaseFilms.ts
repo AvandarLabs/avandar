@@ -201,9 +201,7 @@ function _loadStockFilm({
     delivery: { width: 1280, height: 800 },
     source: "apps/ava-video-producer/src/stock/StockGraphic/StockGraphic.tsx",
   });
-  assertTextFitReport(
-    getFilmTextFitReport({ film, revision: contracts.sourceHash }),
-  );
+  assertTextFitReport(getFilmTextFitReport({ film }));
   stockGenerations.set(film, contracts);
   return film;
 }
@@ -263,7 +261,7 @@ function _buildAndVerifyStoryboardFilm({
     loop: configuredPlan.purpose === "loop",
     source: `apps/ava-video-producer/${source}`,
   };
-  assertTextFitReport(getFilmTextFitReport({ film, revision: source }));
+  assertTextFitReport(getFilmTextFitReport({ film }));
   makeStoryboardSchemaFromOptions({
     themeSource: VideoThemeSnapshots.toSource({
       snapshot: base.theme,

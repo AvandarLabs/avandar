@@ -48,7 +48,6 @@ Object.entries(REJECTED_FIXTURES).forEach(([preset, rejected]) => {
         assert.equal(rendered.ok, expected, diagnostic);
         assert.equal(published.ok, expected, id);
         if (expected) {
-          assert.notEqual(published.filmFontSignature, "");
           DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
             assert.doesNotThrow(drawStock.bind(null, request, source, frame));
           });

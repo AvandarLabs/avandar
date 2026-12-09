@@ -325,9 +325,7 @@ export async function renderFilm({
   expectedStockSourceHash?: string;
 }>): Promise<string> {
   const { privateKey } = requireLicense();
-  assertTextFitReport(
-    getFilmTextFitReport({ frameCoverage: "all", film, revision: id }),
-  );
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const stockFingerprint = await _getStockFingerprint({
     film,
     expectedStockSourceHash,

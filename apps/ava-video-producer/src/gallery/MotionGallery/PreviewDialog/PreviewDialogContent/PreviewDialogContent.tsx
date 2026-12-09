@@ -81,7 +81,6 @@ function useStockDraftEvaluator(
       const report = getStockRequestTextFitReport({
         request,
         theme: snapshot,
-        revision: "proposed-fix-check",
         item: presetId,
         overrideIds: [presetId],
       });

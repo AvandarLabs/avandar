@@ -74,10 +74,7 @@ async function _startExport({
     rawOptions: filmRequest.options,
   });
   ShowcaseFilms.assertExportable(film);
-  const revision = String(context.getGeneration());
-  assertTextFitReport(
-    getFilmTextFitReport({ frameCoverage: "all", film, revision }),
-  );
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const fingerprint =
     film.kind === "stock"
       ? await ShowcaseFilms.getFingerprintFromFilm(film)

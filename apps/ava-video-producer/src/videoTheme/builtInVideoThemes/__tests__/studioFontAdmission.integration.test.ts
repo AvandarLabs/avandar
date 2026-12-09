@@ -269,7 +269,6 @@ test("studio themes pass every geometry-clean default stock preset with zero fon
           input: contract.defaultInput,
         } as StockRequest,
         theme: snapshot,
-        revision: "studio-admission",
         item: presetId,
         overrideIds: [presetId],
       });

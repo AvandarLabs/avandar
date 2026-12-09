@@ -8,7 +8,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import {
   makeMixedStoryboardFilm,
   makeMixedStoryboardPlan,
@@ -145,9 +144,8 @@ test("under a fitting theme, validate, film report, and caption request return i
     plan,
     workspace: "/nonexistent",
     theme,
-    revision: "rev-1",
   });
-  const filmReport = getFilmTextFitReport({ film, revision: "rev-1" });
+  const filmReport = getFilmTextFitReport({ film });
   const captionResult = await makeCaptionFilesFromRequest({
     id: plan.id,
     options: {},
@@ -179,11 +177,7 @@ test("standalone stock render preflight rejects an overflowing request before st
     schemaVersion: 1,
     input: OVERFLOW_FORK_INPUT,
   };
-  const directReport = getStockRequestTextFitReport({
-    request,
-    theme,
-    revision: "rev-stock",
-  });
+  const directReport = getStockRequestTextFitReport({ request, theme });
   const renderError = await _capturePreflightError(() => {
     return renderMotionRequests([
       {
@@ -277,16 +271,4 @@ test("showcase server independently rejects overflowing draft patches with TextF
   });
   assert.equal(error.report.item, "stock-decision-fork");
   assert.equal(error.issues[0].tokenPath, "text.graphic.choice");
-});
-
-test("showcase server computes filmFontSignature matching getFontDependenciesFromFilm", async () => {
-  const validFilm = await ShowcaseFilms.load({
-    id: "stock-decision-fork",
-    rawOptions: { theme: { id: "classic" } },
-  });
-  assert.equal(
-    getFilmTextFitReport({ film: validFilm, revision: "srv" })
-      .filmFontSignature,
-    getFontDependenciesFromFilm(validFilm).filmFontSignature,
-  );
 });

@@ -168,7 +168,6 @@ test("avandar surfaces graphic font family tokens in Essentials before stage fon
   const fitReport = getStockRequestTextFitReport({
     request: { preset: "network-graph", schemaVersion: 1 },
     theme: updatedSnapshot,
-    revision: "avandar-inter",
     item: "network-graph",
     overrideIds: ["stock-network-graph"],
   });

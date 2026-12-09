@@ -113,7 +113,6 @@ async function _runValidatedCommand({
     plan,
     workspace,
     theme,
-    revision: options.filename,
   });
   await match(command)
     .with("validate", () => {

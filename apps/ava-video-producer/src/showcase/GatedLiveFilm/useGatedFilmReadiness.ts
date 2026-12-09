@@ -32,17 +32,14 @@ export type GatedFilmReadiness = {
 
 function useGatedFilmReports(
   options: Readonly<
-    Pick<
-      GatedFilmReadinessOptions,
-      "film" | "previewFrames" | "captions" | "requestKey"
-    >
+    Pick<GatedFilmReadinessOptions, "film" | "previewFrames" | "captions">
   >,
 ): {
   effectiveFilm: Film;
   fontDependencies: FontDependencies;
   fitReport: FilmTextFitReport;
 } {
-  const { film, previewFrames, captions, requestKey } = options;
+  const { film, previewFrames, captions } = options;
   const effectiveFilm = useMemo(() => {
     return { ...film, frames: previewFrames, showCaptions: captions };
   }, [film, previewFrames, captions]);
@@ -50,11 +47,8 @@ function useGatedFilmReports(
     return getFontDependenciesFromFilm(effectiveFilm);
   }, [effectiveFilm]);
   const fitReport = useMemo(() => {
-    return getFilmTextFitReport({
-      film: effectiveFilm,
-      revision: requestKey ?? fontDependencies.filmFontSignature,
-    });
-  }, [effectiveFilm, requestKey, fontDependencies.filmFontSignature]);
+    return getFilmTextFitReport({ film: effectiveFilm });
+  }, [effectiveFilm]);
   return { effectiveFilm, fontDependencies, fitReport };
 }
 

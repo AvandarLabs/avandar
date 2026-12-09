@@ -13,7 +13,6 @@ import type {
 import type {
   StockTextLayout,
   TextSlotIssue,
-  TextSlot,
 } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitFrameCoverage } from "../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import type {
@@ -27,8 +26,6 @@ import type { z } from "zod";
 export type StockFitEvaluation = {
   layouts: Record<string, StockTextLayout>;
   issues: FilmTextFitIssue[];
-  normalizedRequest?: StockRequest;
-  fontSlots?: readonly TextSlot[];
 };
 
 type EvaluateStockRequestOptions = {
@@ -36,7 +33,6 @@ type EvaluateStockRequestOptions = {
   outerSource: VideoThemeSource;
   request: StockRequest;
   item: string;
-  revision: string;
   scopePath: string;
   fieldPrefix: Array<string | number>;
 };
@@ -50,7 +46,6 @@ type IssueContext = {
 type ParsedStockSlotsOptions = IssueContext & {
   frameCoverage?: TextFitFrameCoverage;
   outerSource: VideoThemeSource;
-  revision: string;
   normalizedRequest: StockRequest;
 };
 
@@ -149,17 +144,16 @@ function _evaluateParsedStockSlots(
 ): StockFitEvaluation {
   const {
     outerSource,
-    revision,
     item,
     scopePath,
     fieldPrefix,
     normalizedRequest,
     frameCoverage,
   } = options;
-  const { report, slots } = getStockFitFromParsedRequest({
+  const { report } = getStockFitFromParsedRequest({
     request: normalizedRequest,
     outerSource,
-    revision,
+    revision: "0",
     frameCoverage,
   });
   const layouts = Object.fromEntries(
@@ -172,8 +166,6 @@ function _evaluateParsedStockSlots(
     issues: report.issues.map((issue) => {
       return _toFilmIssue({ item, scopePath, fieldPrefix, issue });
     }),
-    normalizedRequest,
-    fontSlots: slots,
   };
 }
 
@@ -185,8 +177,7 @@ function _evaluateParsedStockSlots(
 export function evaluateStockRequestTextFit(
   options: Readonly<EvaluateStockRequestOptions>,
 ): StockFitEvaluation {
-  const { outerSource, request, item, revision, scopePath, fieldPrefix } =
-    options;
+  const { outerSource, request, item, scopePath, fieldPrefix } = options;
   const stockSource = _buildScopedStockSource({ outerSource, request });
   const scopedTheme = makeResolvedVideoThemeFromSource(stockSource);
   const contract: StockContract<StockInputByPreset[StockPresetId]> =
@@ -209,7 +200,6 @@ export function evaluateStockRequestTextFit(
   const normalizedRequest = { ...request, input: parsed.data } as StockRequest;
   return _evaluateParsedStockSlots({
     outerSource,
-    revision,
     item,
     scopePath,
     fieldPrefix,

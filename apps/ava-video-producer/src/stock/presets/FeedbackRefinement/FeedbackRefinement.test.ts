@@ -235,7 +235,6 @@ function _getEntranceOvershootCase(themeId: "classic" | "figtree-studio") {
     theme,
     item: request.preset,
     overrideIds,
-    revision: "entrance-overshoot",
   });
   const draw = () => {
     return renderToStaticMarkup(
