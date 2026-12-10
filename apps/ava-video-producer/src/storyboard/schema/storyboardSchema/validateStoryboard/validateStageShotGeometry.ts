@@ -1,7 +1,6 @@
 import { GraphLayout } from "../../../../scenes/layout/GraphLayout";
 import { SceneGeometry } from "../../../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../../../scenes/layout/TextLayout";
-import { parseStockInput } from "../../../../stock/contracts/parseStockInput/parseStockInput";
 import { StageSceneGeometryValidation } from "./StageSceneGeometryValidation";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -117,8 +116,8 @@ function _checkThemedSceneGeometry({
 }
 
 /**
- * Validates stock input structure and, when a theme is supplied, stage scene
- * text geometry in the effective theme.
+ * Validates a shot's stage scene text geometry in the effective theme, when a
+ * theme and a validated stage height are supplied.
  */
 export function validateStageShotGeometry({
   plan,
@@ -127,19 +126,6 @@ export function validateStageShotGeometry({
   theme,
   issue,
 }: Readonly<ShotGeometryOptions>): void {
-  if (shot.scene === "stock") {
-    try {
-      parseStockInput({
-        preset: shot.props.preset,
-        rawInput: shot.props.input,
-      });
-    } catch (error) {
-      issue(
-        `${shot.id}: ${error instanceof Error ? error.message : "Invalid stock input"}`,
-      );
-      return;
-    }
-  }
   if (
     !theme ||
     sceneHeight === undefined ||

@@ -2,7 +2,6 @@ import { StoryboardTimeline } from "./StoryboardTimeline";
 
 export { assetPathSchema } from "./primitives";
 export { shotSchema } from "./shotSchema";
-export { shotStructureSchema } from "./shotSchema/shotSchema";
 export type {
   Shot,
   Storyboard,

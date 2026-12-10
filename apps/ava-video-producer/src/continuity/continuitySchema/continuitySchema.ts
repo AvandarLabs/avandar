@@ -4,10 +4,7 @@ import { cameraTrackSchema } from "../../motion-components/CameraTrack/CameraTra
 import { getOverlayTimings } from "../../motion-components/getOverlayTimings";
 import { SCENE_TRANSITION_KINDS } from "../../motion-components/getSceneTransitionStyle";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
-import {
-  stockRequestSchema,
-  stockRequestStructureSchema,
-} from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
+import { stockRequestSchema } from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { validateBeatCamera } from "./validateBeatCamera";
@@ -249,29 +246,6 @@ const continuityBaseSchema = z.strictObject({
 export const continuitySchema = continuityBaseSchema.superRefine(
   _validateContinuityPlan,
 );
-const structuralBeatSchema: typeof continuityBeatSchema =
-  continuityBeatSchema.extend({
-    content: z.discriminatedUnion("kind", [
-      stockBeatSchema.extend({ request: stockRequestStructureSchema }),
-      product,
-      compositeBeatSchema.extend({
-        diagrams: z
-          .array(
-            compositeBeatSchema.shape.diagrams.element.extend({
-              request: stockRequestStructureSchema,
-            }),
-          )
-          .min(1)
-          .max(4),
-      }),
-      thesis,
-    ]),
-  });
-/** Structural continuity schema without theme-blind geometric stock fitting. */
-export const continuityStructureSchema: typeof continuitySchema =
-  continuityBaseSchema
-    .extend({ beats: z.array(structuralBeatSchema).min(2).max(12) })
-    .superRefine(_validateContinuityPlan);
 /** Validated composition input. */
 export type ContinuityPlan = z.infer<typeof continuitySchema>;
 /** One validated beat. */

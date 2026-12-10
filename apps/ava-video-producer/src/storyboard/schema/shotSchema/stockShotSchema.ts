@@ -1,9 +1,8 @@
 import { z } from "zod";
 import {
   stockRequestEnvelopeSchema,
+  stockRequestSchema,
   type ResolvedStockRequest,
-  type stockRequestSchema,
-  type stockRequestStructureSchema,
 } from "../../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import { frame, id, positiveFrames, text } from "../primitives";
 import { shotTransitionSchema } from "../shotTransitionSchema";
@@ -44,32 +43,28 @@ type StockShotSchema = z.ZodObject<
 >;
 
 /**
- * Builds a strict stock shot schema from a stock request schema, forwarding
- * validation issues from the inner request parser. Used by `shotSchema` and
- * `shotStructureSchema` to validate stock shots in strict and structural modes.
+ * The strict `stock` shot: an optional heading over one stock request, whose
+ * validation issues are forwarded at their own paths. `shotSchema` lists it
+ * among the storyboard scenes.
  */
-export function makeStockShotSchemaFromRequestSchema(
-  stockSchema: typeof stockRequestSchema | typeof stockRequestStructureSchema,
-): StockShotSchema {
-  return z.strictObject({
-    ...shotBase,
-    scene: z.literal("stock"),
-    props: stockRequestEnvelopeSchema
-      .extend(heading)
-      .transform((props, context): StockShotProps => {
-        const { title, kicker, ...request } = props;
-        const result = stockSchema.safeParse(request);
-        if (!result.success) {
-          result.error.issues.forEach((issue) => {
-            return context.addIssue({ ...issue });
-          });
-          return z.NEVER;
-        }
-        return {
-          ...result.data,
-          ...(title === undefined ? {} : { title }),
-          ...(kicker === undefined ? {} : { kicker }),
-        };
-      }),
-  });
-}
+export const stockShotSchema: StockShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("stock"),
+  props: stockRequestEnvelopeSchema
+    .extend(heading)
+    .transform((props, context): StockShotProps => {
+      const { title, kicker, ...request } = props;
+      const result = stockRequestSchema.safeParse(request);
+      if (!result.success) {
+        result.error.issues.forEach((issue) => {
+          return context.addIssue({ ...issue });
+        });
+        return z.NEVER;
+      }
+      return {
+        ...result.data,
+        ...(title === undefined ? {} : { title }),
+        ...(kicker === undefined ? {} : { kicker }),
+      };
+    }),
+});

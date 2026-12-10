@@ -40,3 +40,19 @@ test("strict stock requests reject unknown fields, versions and unsafe palettes"
     assert.equal(stockRequestSchema.safeParse(request).success, false);
   });
 });
+
+test("a request with two bad input fields reports each at its own input path", () => {
+  const result = stockRequestSchema.safeParse({
+    preset: "decision-fork",
+    input: { ...DECISION_FORK_DENSE_INPUT, prompt: "", scenarioLabel: "" },
+  });
+  assert.deepEqual(
+    result.error?.issues.map((issue) => {
+      return issue.path;
+    }),
+    [
+      ["input", "prompt"],
+      ["input", "scenarioLabel"],
+    ],
+  );
+});

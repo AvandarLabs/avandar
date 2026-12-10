@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { stockContracts } from "../../registry/stockContracts";
 import { makeStockDataFromContract } from "../makeStockDataFromContract/makeStockDataFromContract";
-import { parseStockInput } from "../parseStockInput/parseStockInput";
 import type { StockInputByPreset, StockPresetId } from "../StockContract.types";
 /** Data for ResolvedStockRequest. */
 type ResolvedStockRequestResult<Id extends StockPresetId> = {
@@ -37,8 +36,13 @@ export const stockRequestEnvelopeSchema = z.strictObject({
     .optional(),
 }) satisfies z.ZodType;
 
-/** Structural stock request parsing without theme-blind geometric fitting. */
-export const stockRequestStructureSchema = stockRequestEnvelopeSchema.transform(
+/**
+ * Validates a stock request where it crosses a boundary, such as a Remotion
+ * stock composition's props, a storyboard shot or a stored showcase film: the
+ * strict envelope, then the preset's input, or its full default when input is
+ * omitted. Each bad input field is reported at its own `["input", ...path]`.
+ */
+export const stockRequestSchema = stockRequestEnvelopeSchema.transform(
   (request, context): ResolvedStockRequest => {
     const contract = stockContracts[request.preset];
     const candidate =
@@ -59,28 +63,5 @@ export const stockRequestStructureSchema = stockRequestEnvelopeSchema.transform(
     }
     // Runtime validation establishes the dependent preset/input relationship.
     return { ...request, input: parsed.data } as ResolvedStockRequest;
-  },
-) satisfies z.ZodType;
-
-/**
- * Resolves omitted content only. Supplied content must be a complete document.
- */
-export const stockRequestSchema = stockRequestEnvelopeSchema.transform(
-  (request, context): ResolvedStockRequest => {
-    try {
-      const input = parseStockInput({
-        preset: request.preset,
-        rawInput: request.input,
-      });
-      // Runtime validation establishes the dependent preset/input relationship.
-      return { ...request, input } as ResolvedStockRequest;
-    } catch (error) {
-      context.addIssue({
-        code: "custom",
-        path: ["input"],
-        message: error instanceof Error ? error.message : "Invalid stock input",
-      });
-      return z.NEVER;
-    }
   },
 ) satisfies z.ZodType;

@@ -1,12 +1,5 @@
 import { z } from "zod";
-import {
-  continuitySchema,
-  continuityStructureSchema,
-} from "../../../continuity/continuitySchema/continuitySchema";
-import {
-  stockRequestSchema,
-  stockRequestStructureSchema,
-} from "../../../stock/contracts/stockRequestSchema/stockRequestSchema";
+import { continuitySchema } from "../../../continuity/continuitySchema/continuitySchema";
 import {
   assetPathSchema,
   detail,
@@ -21,7 +14,7 @@ import { shotTransitionSchema } from "../shotTransitionSchema";
 import { shotThemeSchema } from "../themeSchema";
 import { barComparisonSchema } from "./barComparisonSchema";
 import { brandLockupSchema } from "./brandLockupSchema";
-import { makeStockShotSchemaFromRequestSchema } from "./makeStockShotSchemaFromRequestSchema";
+import { stockShotSchema } from "./stockShotSchema";
 import { tiltedWindowSchema } from "./tiltedWindowSchema";
 
 /** Elements fading out in place one after another before a cut. */
@@ -227,14 +220,9 @@ const barComparisonShotSchema = z.strictObject({
   props: barComparisonSchema,
 });
 
-const continuityStructureShotSchema = z.strictObject({
-  ...shotBase,
-  scene: z.literal("continuity"),
-  // A continuity shot can contain twelve independently timed beats.
-  durationInFrames: positiveFrames.max(12 * 1800),
-  props: continuityStructureSchema,
-});
-const sharedShotSchemas = [
+/** The scene discriminator is also the renderer's exhaustive registry. */
+export const shotSchema = z.discriminatedUnion("scene", [
+  continuityShotSchema,
   avandarShotSchema,
   titleShotSchema,
   graphShotSchema,
@@ -245,18 +233,5 @@ const sharedShotSchemas = [
   tiltedWindowShotSchema,
   brandLockupShotSchema,
   barComparisonShotSchema,
-] as const;
-
-/** Structural shot schema without theme-blind geometric stock fitting. */
-export const shotStructureSchema = z.discriminatedUnion("scene", [
-  continuityStructureShotSchema,
-  ...sharedShotSchemas,
-  makeStockShotSchemaFromRequestSchema(stockRequestStructureSchema),
-]);
-
-/** The scene discriminator is also the renderer's exhaustive registry. */
-export const shotSchema = z.discriminatedUnion("scene", [
-  continuityShotSchema,
-  ...sharedShotSchemas,
-  makeStockShotSchemaFromRequestSchema(stockRequestSchema),
+  stockShotSchema,
 ]);

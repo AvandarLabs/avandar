@@ -152,7 +152,8 @@ are checked by the runtime schema. Structural JSON Schema does not replace them.
 
 `parseStockInput(preset, rawInput?)` reports failures with the preset and
 dot-separated input path. `stockRequestSchema` validates the strict envelope and
-reports content failures under `input`. Unknown fields/presets, invalid version
+reports each content failure at its own `input.<path>`, the same paths a
+storyboard reports. Unknown fields/presets, invalid version
 or palette values and bad content are errors. Supplied authored copy is retained
 exactly; the renderer does not infer or complete missing facts.
 

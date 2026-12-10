@@ -27,7 +27,7 @@ export async function withContracts(
         root,
         "src/stock/contracts/stockRequestSchema/stockRequestSchema.ts",
       ),
-      'import { value } from "../../nested"; export const stockRequestSchema={parse: (input) => ({...input, input: value})}; export const stockRequestStructureSchema=stockRequestSchema;',
+      'import { value } from "../../nested"; export const stockRequestSchema={parse: (input) => ({...input, input: value})};',
     );
     await action(root);
   } finally {
