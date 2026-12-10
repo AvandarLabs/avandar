@@ -1,6 +1,6 @@
 import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
+import { BrandLockupLayout } from "../../scenes/BrandLockupScene/BrandLockupLayout";
 import { TiltedWindowLayout } from "../../scenes/TiltedWindowScene/TiltedWindowLayout";
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -137,17 +137,20 @@ function _evaluateTiltedPairs(
 export function evaluateBarOrWindowShot(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
-  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
   if (shot.scene === "brand-lockup" && shot.props.wordmark) {
     const wordmarkRole = theme.semantic.text.stage.wordmark;
     const wordmarkText = shot.props.wordmark;
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkBrandWordmark({
+        BrandLockupLayout.getGeometry({
+          logo: shot.props.logo,
           wordmark: wordmarkText,
-          logoHeight: shot.props.logo.height,
+          cta: shot.props.cta,
+          width: plan.width,
           height: sceneHeight,
-          theme,
+          text: theme.semantic.text,
         });
       },
       spec: {
