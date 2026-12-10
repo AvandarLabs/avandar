@@ -1,7 +1,3 @@
-/**
- * Shared helpers that map resolved type styles and theme tiers into canonical
- * typography bindings for hashing into `ResolvedVideoTheme`.
- */
 import { TEXT_METRICS_ALGORITHM_VERSION } from "../../textMetrics/textMetrics.constants";
 import { getResolvedTokenValue } from "../getResolvedTokenValue";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";

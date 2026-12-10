@@ -10,7 +10,6 @@ import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots
 import type { Film } from "../../showcase.types";
 
 const ANCHOR = { x: 40, y: 40, width: 320, height: 200 };
-const FONT_WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 
 const CONTINUITY_SHOT: NonNullable<Film["plan"]>["shots"][number] = {
   id: "shot-continuity",
@@ -265,7 +264,7 @@ export function makeThemePatch(
     other: {
       video: {
         atomic: {
-          fontWeight: FONT_WEIGHTS,
+          fontWeight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
           ...(options.fontFamily ? { fontFamily: options.fontFamily } : {}),
         },
         ...(options.graphic

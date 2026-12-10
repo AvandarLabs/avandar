@@ -1,16 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { expect } from "@playwright/test";
+import type { DeliveryThemeMetadata } from "../../../src/showcase/showcase.types";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
 
 const execFileAsync = promisify(execFile);
-
-type DeliveryCheckResult = {
-  themeId: string;
-  themeHash: string;
-  themeDraft?: true;
-  fontSetDigest: string;
-};
 
 const DELIVERY_EVAL_SCRIPT = [
   'import { getDeliveryThemeFromFilm } from "./scripts/showcase/getDeliveryThemeFromFilm/getDeliveryThemeFromFilm.ts";',
@@ -146,7 +140,7 @@ async function _assertDeliveryMatchesAcknowledgedDraft(
     ],
     { cwd: process.cwd() },
   );
-  const delivery = JSON.parse(stdout) as DeliveryCheckResult;
+  const delivery = JSON.parse(stdout) as DeliveryThemeMetadata;
   expect(delivery.themeDraft).toBe(true);
   expect(delivery.themeHash).toBe(options.acknowledgedHash);
   expect(delivery.fontSetDigest).toMatch(/^[0-9a-f]{64}$/);

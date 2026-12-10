@@ -26,12 +26,8 @@ type PreviewSession = {
   digest: string;
 };
 /** Bundles the stock renderer once into a fresh temporary folder. */
-async function _bundleStockRenderer(
-  options: Readonly<{
-    temporary: string;
-  }>,
-): Promise<string> {
-  const publicDir = path.join(options.temporary, "public");
+async function _bundleStockRenderer(temporary: string): Promise<string> {
+  const publicDir = path.join(temporary, "public");
   await stageSelectedPublicAssets({
     targetDirectory: publicDir,
     fontRoot: ROOT,
@@ -42,7 +38,7 @@ async function _bundleStockRenderer(
     webpackOverride: makeWorkspaceWebpackConfigFromConfig,
     entryPoint: path.join(ROOT, "src/stock-entry.tsx"),
     rootDir: ROOT,
-    outDir: path.join(options.temporary, "renderer"),
+    outDir: path.join(temporary, "renderer"),
     publicDir,
   });
 }
@@ -192,7 +188,7 @@ export async function previewMotionRequests(
   // directory.
   // react-doctor-disable-next-line server-sequential-independent-await
   const temporary = await makeFreshMotionDirectory("bundle");
-  const serveUrl = await _bundleStockRenderer({ temporary });
+  const serveUrl = await _bundleStockRenderer(temporary);
   // Open the owned browser only after bundling succeeds so a failed bundle
   // cannot leak it.
   // react-doctor-disable-next-line server-sequential-independent-await

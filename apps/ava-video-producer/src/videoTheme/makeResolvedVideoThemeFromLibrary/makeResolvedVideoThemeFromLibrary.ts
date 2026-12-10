@@ -14,7 +14,7 @@ import { VideoCssValues } from "../VideoCssValues/VideoCssValues";
 import { CuratedFontInstances } from "../videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
-import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/typographyDependencyHelpers";
+import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/getRoleDependenciesFromResolvedTiers";
 import { VideoThemeHashes } from "../VideoThemeHashes/VideoThemeHashes";
 import { makeResolvedTokenTiersFromMergedTheme } from "./makeResolvedTokenTiersFromMergedTheme/makeResolvedTokenTiersFromMergedTheme";
 import type {

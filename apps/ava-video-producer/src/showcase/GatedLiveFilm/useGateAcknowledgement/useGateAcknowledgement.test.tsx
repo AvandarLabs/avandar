@@ -89,10 +89,12 @@ test("posts font-load-failed echoing the request key when fonts fail", async (co
       />,
     );
   });
-  const message = post.mock.calls[0].arguments[0] as Record<string, unknown>;
-  assert.equal(message.type, "film-theme-error");
-  assert.equal(message.requestKey, "request-1");
-  assert.deepEqual(message.issues, [{ path: "", message: "font-load-failed" }]);
+  assert.deepEqual(post.mock.calls[0].arguments[0], {
+    type: "film-theme-error",
+    id: "helper-film",
+    requestKey: "request-1",
+    issues: [{ path: "", message: "font-load-failed" }],
+  });
 });
 
 function _mountGate(context: TestContext) {

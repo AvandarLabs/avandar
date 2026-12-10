@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { Storyboard } from "../schema/schema";
 
 /**
@@ -11,9 +12,7 @@ export function hasProductShotsInStoryboard(
     return (
       shot.scene === "avandar" ||
       (shot.scene === "continuity" &&
-        shot.props.beats.some((beat) => {
-          return beat.content.kind === "product";
-        }))
+        shot.props.beats.some(propEq("content.kind", "product")))
     );
   });
 }

@@ -72,12 +72,6 @@ async function _temporary(
   }
 }
 
-const APP_FONTS = fileURLToPath(new URL("../public/fonts", import.meta.url));
-
-async function _copyFontSet(root: string): Promise<void> {
-  await fs.cp(APP_FONTS, path.join(root, "public/fonts"), { recursive: true });
-}
-
 /** Provides storyboard and temporary-directory fixtures for pipeline tests. */
 export const PipelineTestFixtures = {
   /**
@@ -91,5 +85,11 @@ export const PipelineTestFixtures = {
    */
   temporary: _temporary,
   /** Copies the app's `public/fonts` into `<root>/public/fonts`. */
-  copyFontSet: _copyFontSet,
+  copyFontSet: async (root: string): Promise<void> => {
+    await fs.cp(
+      fileURLToPath(new URL("../public/fonts", import.meta.url)),
+      path.join(root, "public/fonts"),
+      { recursive: true },
+    );
+  },
 };
