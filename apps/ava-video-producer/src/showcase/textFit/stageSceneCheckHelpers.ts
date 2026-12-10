@@ -3,8 +3,8 @@
  * text-fit evaluators with exact slot and token-path attribution.
  */
 import { TextLayout } from "../../scenes/layout/TextLayout";
+import { MetricLayout } from "../../scenes/MetricScene/MetricLayout";
 import { TypographyLayout } from "../../scenes/TypographyScene/TypographyLayout";
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import type { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type {
@@ -142,7 +142,11 @@ function _evaluateMetricShot(
   const stage = theme.semantic.text.stage;
   const stackIssues = runStageGeometryCheck({
     check: () => {
-      StageSceneGeometryValidation.checkMetric({ shot, bounds, theme });
+      MetricLayout.fitContent({
+        props: shot.props,
+        bounds,
+        text: theme.semantic.text,
+      });
     },
     spec: {
       item,

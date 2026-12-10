@@ -7,6 +7,7 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
 import { TextLayout } from "../layout/TextLayout";
+import { MetricLayout } from "./MetricLayout";
 import type { MetricSceneProps as Props } from "../scenes.types";
 import type { MetricCard } from "./MetricCard/MetricCard";
 import type { ComponentProps } from "react";
@@ -59,16 +60,10 @@ function _makeMetricStateFromScene({
     height,
     hasHeading: Boolean(title || kicker),
   });
-  const layout = TextLayout.fitMetricContent({
-    ...input,
-    width: bounds.width,
-    height: bounds.height,
-    roles: {
-      figure: tokens.text.stage.figure,
-      label: tokens.text.stage.caption,
-      unit: tokens.text.stage.sceneBody,
-      detail: tokens.text.stage.sceneBody,
-    },
+  const layout = MetricLayout.fitContent({
+    props: input,
+    bounds,
+    text: tokens.text,
   });
   const display = _getMetricDisplayFromFrame({ ...input, motion });
 
