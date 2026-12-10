@@ -6,8 +6,14 @@ walkthrough.
 
 1. **Resolve the review** per
    [Resolving the review](../contracts/artifacts.md#resolving-the-review).
-   When `guide.json` is absent, run [Prepare](prepare.md) steps 3 to 5, and
-   skip the walkthrough and explainer threads.
+   When `guide.json` is absent, inspect the diff per
+   [Comparison semantics](../contracts/artifacts.md#comparison-semantics),
+   write the guide per
+   [Grouping the diff](../contracts/guide.md#grouping-the-diff) and the
+   summary and test plan per
+   [Summary and test plan](../contracts/guide.md#summary-and-test-plan), as
+   [Prepare](prepare.md) does inline, and skip the walkthrough and explainer
+   threads.
 2. **Apply the request** through the helper, per
    [Viewed state](../contracts/guide.md#viewed-state):
    - mark a file viewed:

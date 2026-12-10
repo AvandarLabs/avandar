@@ -7,7 +7,7 @@ decides what background is needed because the author cannot: having just
 worked in this code, the author no longer sees which modules a newcomer has
 never heard of.
 
-The parent dispatches it with the walkthrough's path, the branch and
+The controller dispatches it with the walkthrough's path, the branch and
 comparison, and this file's path.
 
 **Read first,** each file whole, before writing anything:
@@ -43,4 +43,5 @@ It works in three steps:
    knowing what it is.
 
 It returns the units it included, the ones it considered and left out, and why,
-so the parent can judge the cut.
+so the controller can judge the cut. Give each left-out unit an id, `B1`,
+`B2`, so the controller can accept one back in.

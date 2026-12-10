@@ -3,10 +3,10 @@
 This pass reads the draft as the reader in
 [Writing for a reader new to this code](../contracts/prose.md#writing-for-a-reader-new-to-this-code):
 a software engineer who knows the product and has never worked in this part of
-the code. It edits nothing. It returns proposals to the parent, and it delivers
+the code. It edits nothing. It returns proposals to the controller, and it delivers
 the [Glossary](glossary.md).
 
-The parent dispatches it with the walkthrough's path, the branch and
+The controller dispatches it with the walkthrough's path, the branch and
 comparison, and this file's path.
 
 **Read first,** each file whole, before reading the walkthrough:
@@ -72,21 +72,26 @@ It returns five things:
 1. **Proposals,** one per stall that needs a rewrite: the location (section
    number and the quoted text), what the newcomer could not work out, and the
    replacement text. A replacement that adds a fact the draft did not state is
-   tagged `[adds fact]` with the source it was checked against, so the parent
+   tagged `[adds fact]` with the source it was checked against, so the reviser
    and the content review can verify it. When rewording cannot fix a stall
    because the underlying claim is unclear, it returns a question for the
-   parent instead of a guessed rewrite.
+   controller instead of a guessed rewrite.
 2. **Heading renames and order changes:** every heading that fails the
    cold-read test, with its replacement, and every move, each with the
    dependency that motivates it.
-3. **Questions for the parent,** for the stalls only the author can resolve.
+3. **Questions for the controller,** for the stalls only the author can resolve.
 4. **UI elements it could not picture,** each with the section that names it,
-   so the parent can take the capture.
+   so a reviser can take the capture.
 5. **The glossary,** as table rows ready to paste, per [Glossary](glossary.md),
    without a header or separator row: each term spelled the way the text uses
    it, with other spellings the text uses in parentheses. It need not number
    them.
 
-The parent accepts, corrects, or rejects each proposal, writes the glossary
-into Appendix B, and runs the marking script, so the glossary rows need no
-markers and no numbers.
+The controller accepts, corrects, or rejects each proposal. The reviser, per
+[`roles/reviser.md`](../roles/reviser.md), applies the accepted ones, writes
+the glossary into Appendix B, and runs the marking script, so the glossary
+rows need no markers and no numbers.
+
+Give every returned item an id the controller can decide on: `P1`, `P2` for
+proposals, `H1` for heading renames and moves, `Q1` for questions, and `U1`
+for UI elements.

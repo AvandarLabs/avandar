@@ -2,7 +2,7 @@
 
 The third pass, per [Review passes](../modes/walkthrough.md#review-passes). It reads the draft for
 ACCURACY. Its question is never "does this read well", it is "is this true, and
-is it what the code does". The parent dispatches it with the walkthrough's
+is it what the code does". The controller dispatches it with the walkthrough's
 path, the branch and comparison, so it can read the diff itself rather than
 trusting the prose, and this file's path.
 
@@ -23,9 +23,11 @@ test suites, and read-only queries against a LOCAL database that already has
 the change applied. Never a write, and never the production database.
 
 It applies its fixes to the markdown and returns every change with the evidence
-behind it. It leaves glossary markers alone, even where an edit strands one,
-because the parent runs the marking script afterwards. The parent then accepts
-or rejects each change.
+behind it, each under an id, `R1`, `R2`, with the text before and after. It
+leaves glossary markers alone, even where an edit strands one, because the
+marking script runs afterwards. The controller then accepts or rejects each
+change, and a reviser restores the rejected ones from the snapshot taken
+before this pass.
 
 Contents:
 
@@ -106,7 +108,7 @@ Beyond the joins, check and fix:
 Its remit stops at accuracy. A diagram label, caption, or diagram key row that
 states something false is a claim, so correcting it is in scope. It does not rewrite for tone,
 restructure a section, retitle a heading that is merely dull, or touch a
-diagram for legibility: those are the style check's, and doing them here costs the parent
+diagram for legibility: those are the style check's, and doing them here costs the controller
 the ability to tell a correction from a preference. Where a claim is
 unrecoverable from the code, it adds an Open question rather than inventing a
 rationale. A correction it writes follows
