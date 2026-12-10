@@ -69,12 +69,12 @@ None.
 
 | File | Change | Task |
 | --- | --- | --- |
-| `src/videoTheme/VideoThemeSchemas/VideoThemeSchemas.ts` | Thread `isComplete` into `_compositeSchema`; four docstrings | 2 |
+| `src/videoTheme/VideoThemeSchemas/VideoThemeSchemas.ts` | Thread `isComplete` into `_compositeSchema`; five docstrings | 2 |
 | `src/videoTheme/VideoThemeSchemas/VideoThemeSchemas.test.ts` | Tests 1a to 1e | 2 |
 | `src/videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary.test.ts` | Tests 2 to 4 | 2 |
 | `scripts/showcase/createThemeStore/createThemeStore.test.ts` | Tests 5 and 6 | 2 |
 | `src/videoThemeEditor/ThemeDrafts/__tests__/ThemeDrafts.saving.test.ts` | Tests 7 to 9 | 2 |
-| `src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts` | New: test 10 | 3 |
+| `src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts` | New: test 10 | 3 |
 | `themes/figtree-studio.theme.json`, `themes/inter-studio.theme.json` | Trimmed by script | 3 |
 | `docs/video-theme.md`, `docs/theme-coverage/README.md` | Inventory edits | 4 |
 
@@ -354,7 +354,7 @@ function _makeParsedLibrary(
 }
 // Parses a sparse child of a theme that sets a text role and a camera preset to
 // references, then resolves the child and returns its issues.
-function _resolveOverLinkedParent(semantic: object): string {
+function _getChildIssuesOverLinkedParent(semantic: object): string {
   const library = _makeParsedLibrary([
     _extending({
       id: "linked",
@@ -387,7 +387,7 @@ test("a theme that states one field of a text role resolves to its parent's role
 });
 test("a one-field text role over a parent's reference is refused at resolve time, naming each missing field", () => {
   assert.equal(
-    _resolveOverLinkedParent(ONE_FIELD_BODY),
+    _getChildIssuesOverLinkedParent(ONE_FIELD_BODY),
     [
       "text.graphic.body.family: Missing",
       "text.graphic.body.size: Missing",
@@ -398,7 +398,7 @@ test("a one-field text role over a parent's reference is refused at resolve time
 });
 test("a one-field camera preset over a parent's reference is refused at resolve time, naming each missing field", () => {
   assert.equal(
-    _resolveOverLinkedParent({
+    _getChildIssuesOverLinkedParent({
       camera: { presets: { brisk: { speed: "$atomic.cameraSpeed.gentle" } } },
     }),
     [
@@ -856,14 +856,14 @@ help-me-pick: implement L1 (hours=0.75 cause=known material=familiar stakes=none
 High-risk: no
 
 **Files:**
-- Create: `src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts`
+- Create: `src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts`
 - Modify (by script only): `themes/figtree-studio.theme.json`, `themes/inter-studio.theme.json`
 
 Never edit the two theme files by hand. Task 2 must be committed first: the trimmed files are refused by the start revision's schema, and `BUILT_IN_VIDEO_THEMES` parses them at module load.
 
 - [ ] **Step 1: Write test 10**
 
-Create `src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts` (it sits beside `studioFontAdmission.integration.test.ts`, which also spans several modules):
+Create `src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts` (it sits beside `studioFontAdmission.integration.test.ts`, which also spans several modules):
 
 ```ts
 /**
@@ -975,8 +975,8 @@ The expected values come from resolving the moved `classic`, never from hard-cod
 - [ ] **Step 2: Format and run test 10 RED**
 
 ```bash
-cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && pnpm format:oxfmt apps/ava-video-producer/src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts
-cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes/apps/ava-video-producer && node --import tsx --import ./scripts/yaml/registerYaml.ts --test src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts > "$EVIDENCE/task3-red.log" 2>&1; echo "exit=$?"; grep -E "^ℹ (tests|pass|fail) |figtree-studio text.graphic.eyebrow" "$EVIDENCE/task3-red.log" | head -6
+cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && pnpm format:oxfmt apps/ava-video-producer/src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts
+cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes/apps/ava-video-producer && node --import tsx --import ./scripts/yaml/registerYaml.ts --test src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts > "$EVIDENCE/task3-red.log" 2>&1; echo "exit=$?"; grep -E "^ℹ (tests|pass|fail) |figtree-studio text.graphic.eyebrow" "$EVIDENCE/task3-red.log" | head -6
 ```
 
 (The second line needs the shared setup's `EVIDENCE` variable: run the shared setup first.) Expected: `exit=1`, `ℹ tests 1`, `ℹ fail 1`, and the failure lists frozen fields starting with `'figtree-studio text.graphic.eyebrow.fontSize'`, `'figtree-studio text.graphic.eyebrow.fontWeight'`, `'figtree-studio text.graphic.eyebrow.color'` (measured; the spec's prototype counted 146 of 147 fields frozen per theme).
@@ -1190,7 +1190,7 @@ Also confirm with `git diff -- themes/` that only text role fields and override 
 - [ ] **Step 7: Run test 10 GREEN and the Studio guards**
 
 ```bash
-node --import tsx --import ./scripts/yaml/registerYaml.ts --test src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts src/videoTheme/builtInVideoThemes/__tests__/studioFontAdmission.integration.test.ts src/videoTheme/builtInVideoThemes/builtInVideoThemes.test.ts src/videoTheme/TextContrast/TextContrast.test.ts src/textMetrics/theme/getTextStyleFromTypeStyle/__tests__/getTextStyleFromTypeStyle.themes.test.ts src/__tests__/curated-fonts-follow-a-sentinel-theme.integration.test.tsx scripts/videoTheme/__tests__/every-token-has-a-reader/every-token-has-a-reader.integration.test.tsx src/videoThemeEditor/ThemeDrafts/__tests__/ThemeDrafts.saving.test.ts src/videoTheme/VideoThemeSchemas/VideoThemeSchemas.test.ts src/videoThemeEditor/TokenRow/TokenRow.test.tsx > "$EVIDENCE/task3-green.log" 2>&1; echo "exit=$?"; grep -E "^ℹ (tests|pass|fail) " "$EVIDENCE/task3-green.log"
+node --import tsx --import ./scripts/yaml/registerYaml.ts --test src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts src/videoTheme/builtInVideoThemes/__tests__/studioFontAdmission.integration.test.ts src/videoTheme/builtInVideoThemes/builtInVideoThemes.test.ts src/videoTheme/TextContrast/TextContrast.test.ts src/textMetrics/theme/getTextStyleFromTypeStyle/__tests__/getTextStyleFromTypeStyle.themes.test.ts src/__tests__/curated-fonts-follow-a-sentinel-theme.integration.test.tsx scripts/videoTheme/__tests__/every-token-has-a-reader/every-token-has-a-reader.integration.test.tsx src/videoThemeEditor/ThemeDrafts/__tests__/ThemeDrafts.saving.test.ts src/videoTheme/VideoThemeSchemas/VideoThemeSchemas.test.ts src/videoThemeEditor/TokenRow/TokenRow.test.tsx > "$EVIDENCE/task3-green.log" 2>&1; echo "exit=$?"; grep -E "^ℹ (tests|pass|fail) " "$EVIDENCE/task3-green.log"
 ```
 
 Expected: `exit=0`, `ℹ fail 0`. Test 9 now runs against the trimmed `inter-studio`. If `builtInVideoThemes.test.ts` fails with `ERR_MODULE_NOT_FOUND` for `src/gallery/theme-colors.json`, rerun Task 1 Step 5 and this step.
@@ -1208,8 +1208,8 @@ Expected: `35 cases 0 differ`, `compare exit=0` (measured). This covers `classic
 
 ```bash
 cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && pnpm type-check:video-producer > "$EVIDENCE/task3-typecheck.log" 2>&1; echo "typecheck exit=$?"
-cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && ./node_modules/.bin/oxlint --report-unused-disable-directives-severity=error apps/ava-video-producer/src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts; echo "oxlint exit=$?"
-cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && pnpm format:oxfmt --check apps/ava-video-producer/src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts; echo "format exit=$?"
+cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && ./node_modules/.bin/oxlint --report-unused-disable-directives-severity=error apps/ava-video-producer/src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts; echo "oxlint exit=$?"
+cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes && pnpm format:oxfmt --check apps/ava-video-producer/src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts; echo "format exit=$?"
 ```
 
 Expected: all three `exit=0`.
@@ -1218,7 +1218,7 @@ Expected: all three `exit=0`.
 
 ```bash
 cd /Users/pablo/src/worktrees/avandar/feat/fs-m11-studio-themes
-git add apps/ava-video-producer/themes/figtree-studio.theme.json apps/ava-video-producer/themes/inter-studio.theme.json apps/ava-video-producer/src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts
+git add apps/ava-video-producer/themes/figtree-studio.theme.json apps/ava-video-producer/themes/inter-studio.theme.json apps/ava-video-producer/src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts
 git commit -m "refactor(ava-video-producer): trim the Studio themes to the fields that differ from classic" -m "Each figtree-studio and inter-studio text role now states its family and only the line height and numeric style that differ from classic, and inter-studio's four item overrides state one field each. Every built-in theme and override scope resolves to the same values and hash as before. A new test checks both themes follow classic's sizes, weights and colours." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -1289,7 +1289,7 @@ anchor = next(
 )
 widths = [len(cell) for cell in anchor.split("|")[1:3]]
 row = padded_row(
-    "`src/videoTheme/builtInVideoThemes/__tests__/studioThemesFollowClassic.integration.test.ts`",
+    "`src/videoTheme/__tests__/studioThemesFollowClassic.integration.test.ts`",
     "Every `figtree-studio` and `inter-studio` text role takes its size, weight, and colour from `classic`: when every `classic` text role moves to another size, weight, and colour, each Studio role resolves to the moved values. A Studio theme that restates one of those fields fails it",
     widths,
 )
@@ -1515,7 +1515,7 @@ Review the branch from `718834cc8` to HEAD after Task 7.
 
 | Check | How |
 | --- | --- |
-| One schema rule, nothing else | `VideoThemeSchemas.ts` differs only in the `isComplete` parameter threaded through `_nodeSchema`, `_leafSchema` and `_compositeSchema`, the required test `isComplete && required.has(name)`, and four docstrings. `COMPOSITE_TOKEN_FIELDS` and the resolver have no diff |
+| One schema rule, nothing else | `VideoThemeSchemas.ts` differs only in the `isComplete` parameter threaded through `_nodeSchema`, `_leafSchema` and `_compositeSchema`, the required test `isComplete && required.has(name)`, and five docstrings. `COMPOSITE_TOKEN_FIELDS` and the resolver have no diff |
 | Root rule kept | Tests 1d and 1e passed before and after Task 2 (`task2-red.log`, `task2-green.log`); a theme without `extends` still needs every required composite field through both document schemas |
 | Merged themes stay complete | Tests 3, 4 and 6 assert exact `Missing` issues at each field's path for a text role and a camera preset; no new resolver code |
 | The editor writer is unchanged (M11-D4) | No file under `src/videoThemeEditor/` other than the saving test differs; tests 7 to 9 pass; "saving replaces a composite token instead of merging its fields" is unchanged |
