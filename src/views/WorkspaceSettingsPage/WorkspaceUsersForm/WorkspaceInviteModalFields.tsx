@@ -63,7 +63,10 @@ function useInviteModalImperativeHandle({
         if (!innerFormRef.current) {
           return false;
         }
-        return !innerFormRef.current.getForm().validate().hasErrors;
+        // The invite form has only synchronous rules, so `validate` never
+        // returns a promise here.
+        const validation = innerFormRef.current.getForm().validate();
+        return !(validation instanceof Promise) && !validation.hasErrors;
       },
       notifyModalOpened: onIncrementKey,
     };

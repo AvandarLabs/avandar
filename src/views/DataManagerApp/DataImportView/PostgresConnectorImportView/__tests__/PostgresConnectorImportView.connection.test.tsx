@@ -52,7 +52,7 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     });
 
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
 
     await waitFor(() => {
@@ -112,7 +112,7 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     });
 
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
 
     expect(

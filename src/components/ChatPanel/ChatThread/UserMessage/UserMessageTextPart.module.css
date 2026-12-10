@@ -6,7 +6,7 @@
 }
 
 .messageText code {
-  background: var(--mantine-color-neutral-1);
+  background: var(--mantine-color-neutral-palette-1);
   border-radius: var(--mantine-radius-xs);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85em;
@@ -14,9 +14,9 @@
 }
 
 .messageText pre {
-  background: var(--mantine-color-neutral-9);
+  background: var(--mantine-color-neutral-palette-9);
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-0);
+  color: var(--mantine-color-neutral-palette-0);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8em;
   margin: var(--mantine-spacing-xs) 0 0;

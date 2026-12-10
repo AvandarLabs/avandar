@@ -79,7 +79,6 @@ function ForgotPasswordPage() {
             type="email"
             placeholder={t`Enter your email address`}
             required
-            key={form.key("email")}
             {...form.getInputProps("email")}
           />
 

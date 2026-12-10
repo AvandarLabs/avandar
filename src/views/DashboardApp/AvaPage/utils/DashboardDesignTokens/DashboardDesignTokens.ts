@@ -39,11 +39,11 @@ const THEME_TOKENS: Record<
   }
 > = {
   default: {
-    pageBackground: "var(--mantine-color-neutral-0)",
+    pageBackground: "var(--mantine-color-neutral-palette-0)",
     accentColor: "var(--mantine-color-primary-6)",
-    titleColor: "var(--mantine-color-neutral-9)",
-    subtitleColor: "var(--mantine-color-neutral-7)",
-    bylineColor: "var(--mantine-color-neutral-6)",
+    titleColor: "var(--mantine-color-neutral-palette-9)",
+    subtitleColor: "var(--mantine-color-neutral-palette-7)",
+    bylineColor: "var(--mantine-color-neutral-palette-6)",
   },
   ocean: {
     pageBackground: "#F4F8FB",

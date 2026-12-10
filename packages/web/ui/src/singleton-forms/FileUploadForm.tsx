@@ -72,7 +72,6 @@ export function FileUploadForm({
         <Box miw={0} style={{ flex: 1 }}>
           <FileInput
             w="100%"
-            key={form.key("file")}
             {...form.getInputProps("file")}
             clearable={clearable}
             accept={isArray(accept) ? accept.join(",") : accept}

@@ -22,7 +22,7 @@
 }
 
 .assistantMessageBubble {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   min-width: 0;
 }
 
@@ -54,7 +54,7 @@
   background: transparent;
   border: none;
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   cursor: pointer;
   display: inline-flex;
   font-family: inherit;
@@ -75,8 +75,8 @@
 }
 
 .assistantMessageTryAgainButton:hover:not(:disabled) {
-  background: var(--mantine-color-neutral-1);
-  color: var(--mantine-color-neutral-8);
+  background: var(--mantine-color-neutral-palette-1);
+  color: var(--mantine-color-neutral-palette-8);
 }
 
 @keyframes assistant-message-in {

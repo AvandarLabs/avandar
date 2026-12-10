@@ -32,7 +32,6 @@ export function SignInForm({
           label={t`Email`}
           name="email"
           type="email"
-          key={form.key("email")}
           {...form.getInputProps("email")}
         />
         <PasswordInput
@@ -40,7 +39,6 @@ export function SignInForm({
           label={t`Password`}
           name="password"
           type="password"
-          key={form.key("password")}
           {...passwordInputProps}
           onChange={(event) => {
             passwordInputProps.onChange?.(event);

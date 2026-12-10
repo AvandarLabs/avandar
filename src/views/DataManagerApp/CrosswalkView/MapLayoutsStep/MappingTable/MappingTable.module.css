@@ -14,7 +14,7 @@
  * selected row's line takes Brand Blue.
  */
 .connectorLine {
-  border-top: 2px solid var(--mantine-color-neutral-5);
+  border-top: 2px solid var(--mantine-color-neutral-palette-5);
   inset-inline-start: var(--mantine-spacing-xs);
   position: absolute;
   top: 50%;
@@ -22,7 +22,7 @@
 }
 
 .connectorLine[data-variant="dashed"] {
-  border-top-color: var(--mantine-color-neutral-4);
+  border-top-color: var(--mantine-color-neutral-palette-4);
   border-top-style: dashed;
 }
 

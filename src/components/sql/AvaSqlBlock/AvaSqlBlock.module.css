@@ -57,9 +57,9 @@
 }
 
 :global(.sqlPill--column) {
-  background: var(--mantine-color-neutral-1);
+  background: var(--mantine-color-neutral-palette-1);
   border: 1px solid var(--ava-border-default);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 :global(.sqlPill--error) {

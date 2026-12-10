@@ -75,7 +75,6 @@ export function InputTextForm({
     >
       <Group gap="xs" align="start" wrap="wrap">
         <TextInput
-          key={form.key("value")}
           {...form.getInputProps("value")}
           required={required}
           label={hideLabel ? undefined : label}

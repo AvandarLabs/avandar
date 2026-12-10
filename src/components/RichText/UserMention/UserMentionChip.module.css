@@ -8,6 +8,6 @@
 }
 
 .former {
-  background-color: var(--mantine-color-neutral-1);
-  color: var(--mantine-color-neutral-7);
+  background-color: var(--mantine-color-neutral-palette-1);
+  color: var(--mantine-color-neutral-palette-7);
 }

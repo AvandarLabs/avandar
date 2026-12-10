@@ -42,9 +42,6 @@ export type FormType<
     | "insertListItem"
     | "removeListItem"
   > & {
-    // Improve type-safety for `key`
-    key: (path: FormPath) => string;
-
     // Improve type-safety for `setFieldValue`
     setFieldValue: <P extends FormPath>(
       path: P,

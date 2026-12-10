@@ -58,7 +58,6 @@ export function AvaSelectInput<
 
   return (
     <Select
-      key={form.key(fieldKey as unknown as ObjectPaths<FormValues>)}
       {...formInputProps}
       {...props}
       data={data}

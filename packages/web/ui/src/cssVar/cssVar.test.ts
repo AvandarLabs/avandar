@@ -16,7 +16,16 @@ describe("cssVar", () => {
 
 describe("mantineColorVar", () => {
   it("defaults to shade 6 when no shade is given", () => {
-    expect(mantineColorVar("neutral")).toBe("var(--mantine-color-neutral-6)");
+    expect(mantineColorVar("primary")).toBe("var(--mantine-color-primary-6)");
+  });
+
+  it("points neutral at the theme palette, not Mantine's built-in neutral", () => {
+    expect(mantineColorVar("neutral")).toBe(
+      "var(--mantine-color-neutral-palette-6)",
+    );
+    expect(mantineColorVar("neutral.2")).toBe(
+      "var(--mantine-color-neutral-palette-2)",
+    );
   });
 
   it("uses the shade after a dot separator", () => {

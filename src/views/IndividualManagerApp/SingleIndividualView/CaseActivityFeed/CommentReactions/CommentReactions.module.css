@@ -10,7 +10,7 @@
 }
 
 .dot {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border: 1.5px solid var(--ava-surface-raised);
   border-radius: 50%;
   display: grid;

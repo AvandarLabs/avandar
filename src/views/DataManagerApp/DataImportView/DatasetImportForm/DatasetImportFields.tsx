@@ -35,7 +35,6 @@ export function DatasetImportFields({
     <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" maw={880}>
       <TextInput
         ref={nameInputRef}
-        key={form.key("name")}
         label={nameLabel}
         placeholder={namePlaceholder}
         required
@@ -43,7 +42,6 @@ export function DatasetImportFields({
       />
       <TextInput
         ref={descriptionInputRef}
-        key={form.key("description")}
         label={descriptionLabel}
         placeholder={descriptionPlaceholder}
         {...form.getInputProps("description")}

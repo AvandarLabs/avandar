@@ -1,6 +1,6 @@
 .chip {
   align-items: center;
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-xs);
   display: inline-flex;
@@ -18,11 +18,11 @@
  * plain links, which colors every anchor, does not recolor the chip.
  */
 .label {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 .icon {
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   flex: none;
 }
 
@@ -60,7 +60,7 @@ button.chip:focus-visible {
 
 .skeleton {
   animation: gadget-chip-pulse 1.5s ease-in-out infinite;
-  background-color: var(--mantine-color-neutral-2);
+  background-color: var(--mantine-color-neutral-palette-2);
   block-size: 12px;
   border-radius: var(--mantine-radius-xs);
   display: inline-block;

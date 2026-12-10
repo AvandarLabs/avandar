@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Radio, Stack, Text } from "@mantine/core";
-import { useId } from "react";
+import { Radio, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { ChangeDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard";
 import { LinkedDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard";
@@ -41,20 +40,17 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { dataset, targets, state, dispatch } = props;
   const datasetName = dataset.name;
-  const titleId = useId();
   return (
-    <AppViewSection
-      title={
-        <span id={titleId}>
-          <Trans>Save the conversions as</Trans>
-        </span>
-      }
-    >
+    <AppViewSection title={<Trans>Save the conversions as</Trans>}>
       <Stack gap="md" maw="72ch">
         <Radio.Group
-          // Mantine labels the group by its label id, so the section
-          // title takes that id and names the group.
-          labelProps={{ id: titleId }}
+          // Mantine only names the group from a `label`, so a hidden one
+          // repeats the section title for assistive technology.
+          label={
+            <VisuallyHidden>
+              <Trans>Save the conversions as</Trans>
+            </VisuallyHidden>
+          }
           value={state.saveTarget ?? ""}
           onChange={(value) => {
             _dispatchSaveTarget(dispatch, value);

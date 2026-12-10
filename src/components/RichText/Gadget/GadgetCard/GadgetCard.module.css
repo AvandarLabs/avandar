@@ -20,10 +20,10 @@
 }
 
 .iconTile {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   block-size: 26px;
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   display: grid;
   flex: none;
   inline-size: 26px;

@@ -7,10 +7,10 @@ import { PublishDashboardStatus } from "@/views/DashboardApp/DashboardShareModal
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
 
-const MANTINE_RED_6 = "#f03e3e";
-// Mantine darkens yellow for the light variant's foreground, so
-// `color="yellow"` resolves to yellow-7, not the yellow-6 of the palette.
-const MANTINE_YELLOW_LIGHT = "#f59f00";
+// The light Alert keeps its text neutral and puts the accent color, as the
+// `-text` variable of the chosen color, on the icon and the border.
+const ALERT_RED_ACCENT = "var(--mantine-color-red-text)";
+const ALERT_YELLOW_ACCENT = "var(--mantine-color-yellow-text)";
 const PATH_PREFIX = "https://app.example.com/d/";
 
 type VanitySlug = {
@@ -118,11 +118,11 @@ describe("PublishDashboardStatus", () => {
       .getByText(/still public on the web/)
       .closest("div[class*='Alert-root']");
     expect(alert).not.toBeNull();
-    // Mantine resolves `color="red"` to red-6 in the inline custom property.
+    // Mantine puts the accent of `color="red"` in the icon color property.
     // The neutral yellow used for every other divergence must not appear here:
     // this case is a live exposure, not a tidy pending change.
     expect(alert?.getAttribute("style")).toContain(
-      `--alert-color: ${MANTINE_RED_6}`,
+      `--alert-icon-color: ${ALERT_RED_ACCENT}`,
     );
     expect(screen.queryByText(/published copy still serves/)).toBeNull();
   });
@@ -141,9 +141,9 @@ describe("PublishDashboardStatus", () => {
     // Yellow, not the red reserved for a live public exposure being narrowed:
     // widening a workspace dashboard leaks nothing until the button is pressed.
     expect(alert?.getAttribute("style")).toContain(
-      `--alert-color: ${MANTINE_YELLOW_LIGHT}`,
+      `--alert-icon-color: ${ALERT_YELLOW_ACCENT}`,
     );
-    expect(alert?.getAttribute("style")).not.toContain(MANTINE_RED_6);
+    expect(alert?.getAttribute("style")).not.toContain(ALERT_RED_ACCENT);
     expect(screen.queryByText(/not published yet/i)).toBeNull();
   });
 

@@ -44,7 +44,6 @@ export function TextareaFormContent({
   return (
     <Group gap="xs" align="start" wrap="wrap">
       <Textarea
-        key={formState.form.key("value")}
         {...formState.form.getInputProps("value")}
         required={required}
         label={hideLabel ? undefined : label}

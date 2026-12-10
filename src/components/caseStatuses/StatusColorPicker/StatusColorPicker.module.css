@@ -17,7 +17,7 @@
 }
 
 .statusColorPickerSwatch:hover {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
 }
 
 .statusColorPickerSwatch[aria-pressed="true"] {

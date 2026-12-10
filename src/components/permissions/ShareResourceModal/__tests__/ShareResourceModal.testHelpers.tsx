@@ -54,5 +54,10 @@ export async function selectGeneralAccess(optionLabel: string): Promise<void> {
     name: "General access",
   });
   fireEvent.click(combobox);
-  fireEvent.click(await screen.findByRole("option", { name: optionLabel }));
+  fireEvent.click(
+    await screen.findByRole("option", {
+      hidden: true,
+      name: optionLabel,
+    }),
+  );
 }

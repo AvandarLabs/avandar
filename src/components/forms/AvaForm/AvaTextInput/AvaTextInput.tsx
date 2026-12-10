@@ -163,7 +163,6 @@ export function AvaTextInput<
 
   return (
     <TextInput
-      key={form.key(fieldKey as unknown as ObjectPaths<FormValues>)}
       {...formInputProps}
       {...props}
       error={error ?? formInputProps.error}

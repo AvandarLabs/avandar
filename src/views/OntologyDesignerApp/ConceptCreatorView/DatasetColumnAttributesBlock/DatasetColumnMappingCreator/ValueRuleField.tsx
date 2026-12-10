@@ -92,8 +92,15 @@ export function ValueRuleField({
       }
       placeholder={t`Select rule (e.g. most frequent)`}
       {...mappingInputProps.valuePickerRuleType()}
+      // A select bound to the form shows the form's value and ignores a
+      // `value` prop, so the locked select drops the binding to show the
+      // default rule instead.
       {...(isIdentifierColumn
-        ? { value: ValuePickerRule.DEFAULT_RULE_TYPE, disabled: true }
+        ? {
+            value: ValuePickerRule.DEFAULT_RULE_TYPE,
+            onChange: undefined,
+            disabled: true,
+          }
         : {})}
     />
   );

@@ -75,7 +75,7 @@ describe("useCategorySplitChartInput", () => {
     const colors = _getSeriesColors(result.current.vizConfig);
     expect(colors).toEqual([
       ...CHART_COLOR_SWATCHES.slice(0, 8),
-      "var(--mantine-color-neutral-5)",
+      "var(--mantine-color-neutral-palette-5)",
     ]);
   });
 

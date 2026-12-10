@@ -108,9 +108,13 @@ export function useForm<
 >(
   formOptions: UseFormInput<FormValues, TransformValues, FormPath>,
 ): FormType<FormValues, TransformValues, FormPath> {
-  const form = mantineUseForm<FormValues, TransformValues>(
-    formOptions as MantineUseFormInput<FormValues, TransformValues>,
-  );
+  // Mantine v10 defaults to uncontrolled forms. The app's forms read
+  // `form.values` during render, so they stay controlled unless a caller opts
+  // out.
+  const form = mantineUseForm<FormValues, TransformValues>({
+    mode: "controlled",
+    ...(formOptions as MantineUseFormInput<FormValues, TransformValues>),
+  });
 
   const keysAndProps = useKeysAndPropsCallback(form);
 

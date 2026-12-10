@@ -14,7 +14,7 @@
 
 .recordAssigneeControlTrigger:hover,
 .recordAssigneeControlTrigger[data-expanded] {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
 }
 
 .recordAssigneeControlLabel {
@@ -24,6 +24,6 @@
 }
 
 .recordAssigneeControlChevron {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   flex-shrink: 0;
 }

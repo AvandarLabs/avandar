@@ -100,7 +100,6 @@ export function ConceptCreatorView(): JSX.Element {
                 singularConceptName={singularConceptName}
               />
               <Select
-                key={state.conceptForm.key("labelAttributeId")}
                 required
                 data={state.possibleLabelAttributes}
                 placeholder={

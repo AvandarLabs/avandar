@@ -95,7 +95,7 @@ export function useKeysAndPropsCallback<
 
         // generate all keys and inputProps functions
         fullPaths.forEach((path) => {
-          keys[path] = form.key(String(path));
+          keys[path] = String(path);
           inputProps[path] = (options?: GetInputPropsOptions) => {
             return form.getInputProps(String(path), options);
           };
@@ -113,7 +113,7 @@ export function useKeysAndPropsCallback<
       // generate all keys and inputProps functions
       (pathTails ?? []).forEach((pathTail) => {
         const path = `${basePath}.${pathTail}`;
-        keys[pathTail] = form.key(path);
+        keys[pathTail] = path;
         inputProps[pathTail] = (options?: GetInputPropsOptions) => {
           return form.getInputProps(path, options);
         };

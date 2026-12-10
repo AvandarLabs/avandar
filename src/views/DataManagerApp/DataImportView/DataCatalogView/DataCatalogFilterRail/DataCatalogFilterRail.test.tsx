@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@/test-utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import {
   EMPTY_CATALOG_FACETS,
   EMPTY_CATALOG_LISTING_FILTERS,
@@ -61,9 +61,15 @@ async function _searchFacet(
   search: string,
 ): Promise<HTMLElement[]> {
   const combobox = screen.getByRole("combobox", { name });
+  combobox.focus();
   fireEvent.click(combobox);
   fireEvent.change(combobox, { target: { value: search } });
-  return await screen.findAllByRole("option");
+  const listbox = await waitFor(() => {
+    const listboxId = combobox.getAttribute("aria-controls");
+    expect(listboxId).toBeTruthy();
+    return document.getElementById(listboxId ?? "") as HTMLElement;
+  });
+  return await within(listbox).findAllByRole("option", { hidden: true });
 }
 
 describe("DataCatalogFilterRail", () => {
@@ -291,9 +297,9 @@ describe("DataCatalogFilterRail", () => {
     const onKeywordSearchChange = vi.fn();
     _renderRail({ facets: FACETS_WITH_KEYWORDS, onKeywordSearchChange });
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Keywords" }), {
-      target: { value: "fer" },
-    });
+    const keywords = screen.getByRole("combobox", { name: "Keywords" });
+    keywords.focus();
+    fireEvent.change(keywords, { target: { value: "fer" } });
 
     expect(onKeywordSearchChange).toHaveBeenLastCalledWith("fer");
   });
