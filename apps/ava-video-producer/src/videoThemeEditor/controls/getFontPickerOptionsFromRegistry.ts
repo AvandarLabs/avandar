@@ -3,7 +3,6 @@ import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/Curated
 import {
   VIDEO_FONT_IDS,
   VIDEO_FONT_REGISTRY,
-  VIDEO_FONT_SCHEMA_IDS,
   VideoFonts,
   type VideoFontId,
 } from "../../videoTheme/videoFontRegistry/VideoFonts";
@@ -68,7 +67,7 @@ export function getFontPickerOptionsFromRegistry(
   );
   const themeFonts = new Set<VideoFontId>(options.themeFontIds ?? []);
   const currentId = _getFontIdFromCurrentValue(options.currentValue);
-  return VIDEO_FONT_SCHEMA_IDS.filter((fontId) => {
+  return VIDEO_FONT_IDS.filter((fontId) => {
     const isAdmitted =
       admitted.has(fontId) || themeFonts.has(fontId) || fontId === currentId;
     if (!isAdmitted) {

@@ -31,23 +31,20 @@
     "source": "curated",
     "face": "Avandar Grove",
     "stack": "'Avandar Grove'",
-    "measured": true,
-    "admitted": true
+    "measured": true
   },
   "inter": {
     "label": "Inter",
     "source": "curated",
     "face": "Avandar Screen",
     "stack": "'Avandar Screen'",
-    "measured": true,
-    "admitted": true
+    "measured": true
   },
   "jetbrainsMono": {
     "label": "JetBrains Mono",
     "source": "curated",
     "face": "Avandar Circuit",
     "stack": "'Avandar Circuit'",
-    "measured": true,
-    "admitted": true
+    "measured": true
   }
 }
