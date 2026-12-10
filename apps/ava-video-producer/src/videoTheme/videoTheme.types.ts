@@ -23,8 +23,9 @@ export type TokenReference = `$${string}`;
  * - `unmeasured-graphic-font`: a graphic role uses a font without measured
  *   glyph widths, so motion graphics cannot place its text.
  * - `unsupported-curated-style`: the role asks a curated font for something
- *   its generated instances do not have, such as a weight, a style or tabular
- *   figures.
+ *   its generated instances do not have, such as a weight, a style, tabular
+ *   figures, or a size, line height or letter spacing outside the measured
+ *   range. The editor offers its weight guidance for every one of these.
  */
 export type VideoThemeIssueReason =
   | "unmeasured-graphic-font"
