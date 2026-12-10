@@ -25,7 +25,7 @@ Every stock preset checks its text where it paints it. Preflight renders the gra
 
 ## The gate
 
-`scripts/textFit/comparePaintMeasured.mts` compares the current text fit with baselines recorded from the declared model that preceded this one. It evaluates the default input, every fixture, and stress mutations of the default input (every string set to 10, 20, 40 and 80 characters as one unbroken word and as short words, every number multiplied by 1000) under `classic`, `figtree-studio` and `inter-studio`. It also evaluates the default input under three stressed copies of each theme: `tall-lines`, `wide-tracking` and `large-type`. It writes `.temp/paint-measured/<preset>.compare.json` at the root of the worktree and exits 1 when any of these is not empty:
+`scripts/textFit/comparePaintMeasured/comparePaintMeasured.mts` compares the current text fit with baselines recorded from the declared model that preceded this one. It evaluates the default input, every fixture, and stress mutations of the default input (every string set to 10, 20, 40 and 80 characters as one unbroken word and as short words, every number multiplied by 1000) under `classic`, `figtree-studio` and `inter-studio`. It also evaluates the default input under three stressed copies of each theme: `tall-lines`, `wide-tracking` and `large-type`. It writes `.temp/paint-measured/<preset>.compare.json` at the root of the worktree and exits 1 when any of these is not empty:
 
 | Field | Meaning |
 | --- | --- |
