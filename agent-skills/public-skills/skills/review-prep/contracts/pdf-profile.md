@@ -20,8 +20,9 @@ Outside any repository, the plain PDF is used.
   "version": 1,
   "when": { "gitEmailDomain": "example.com" },
   "header": { "image": "assets/header.png", "x": 235.5, "y": 730, "width": 141, "opacity": 1 },
+  "headerText": { "template": "${right}pages ${pageNum} of ${totalPages}", "x": 66, "y": 746, "width": 480, "opacity": 1 },
   "watermark": { "image": "assets/watermark.png", "x": 72, "y": 72, "width": 318.75, "opacity": 1 },
-  "footer": { "template": "Example Inc | Copyright © ${year}", "x": 77.25, "y": 20, "width": 440, "opacity": 1 },
+  "footer": { "template": "${left}Example Inc | Copyright © ${year}${right}${title}", "x": 77.25, "y": 20, "width": 440, "opacity": 1 },
   "margins": { "left": 66, "right": 66, "top": 72, "bottom": 54 },
   "callout": "**Copyright © ${year} Example Inc.** All rights reserved."
 }
@@ -33,6 +34,7 @@ Outside any repository, the plain PDF is used.
 | `when` | No | Conditions that must all pass for the profile to apply. Absent means it always applies. |
 | `when.gitEmailDomain` | No | A domain, or a list of domains. Passes when the part of `git config user.email` after the last `@` equals one of them, ignoring case. An unset email fails. |
 | `header`, `watermark` | No | A raster image repeated on every page. `image` is required. `x`, `y`, `width`, and `opacity` are optional. |
+| `headerText` | No | `template` is required and goes to `markdown-to-pdf` as `--header-text`, so its footer variables work. Drawn on every page from the top band. `x`, `y`, `width`, and `opacity` are optional. |
 | `footer` | No | `template` is required and goes to `markdown-to-pdf` unchanged, so its footer variables work. `x`, `y`, `width`, and `opacity` are optional. |
 | `margins` | No | Any of `left`, `right`, `top`, `bottom`, in PDF points. |
 | `callout` | No | Inline Markdown shown once in a shaded box before the content. `${year}` becomes the current year. |

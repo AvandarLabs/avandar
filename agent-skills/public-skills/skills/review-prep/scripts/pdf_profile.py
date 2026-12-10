@@ -27,7 +27,7 @@ SUPPORTED_VERSION = 1
 MINIMUM_CONVERTER_VERSION = (0, 16, 0)
 MAXIMUM_POINTS = 100_000
 IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg"})
-PROFILE_KEYS = frozenset({"version", "when", "header", "watermark", "footer", "margins", "callout"})
+PROFILE_KEYS = frozenset({"version", "when", "header", "headerText", "watermark", "footer", "margins", "callout"})
 WHEN_KEYS = frozenset({"gitEmailDomain"})
 PLACEMENT_KEYS = ("x", "y", "width", "opacity")
 MARGIN_KEYS = ("left", "right", "top", "bottom")
@@ -185,13 +185,22 @@ def _validate_argument_text(text: str, label: str, path: Path) -> None:
         raise _invalid(path, f"{label} must be valid UTF-8 text") from exc
 
 
-def _footer_args(value: Any, path: Path) -> list[str]:
-    section = _section(value, "footer", ("template", *PLACEMENT_KEYS), path)
+def _template_band_args(label: str, flag: str, value: Any, path: Path) -> list[str]:
+    """Map one templated text band to its converter arguments."""
+    section = _section(value, label, ("template", *PLACEMENT_KEYS), path)
     template = section.get("template")
     if not isinstance(template, str) or not template.strip():
-        raise _invalid(path, '"footer.template" must be non-empty text')
-    _validate_argument_text(template, '"footer.template"', path)
-    return [f"--footer={template}", *_placement_args("footer", section, path)]
+        raise _invalid(path, f'"{label}.template" must be non-empty text')
+    _validate_argument_text(template, f'"{label}.template"', path)
+    return [f"--{flag}={template}", *_placement_args(flag, section, path)]
+
+
+def _footer_args(value: Any, path: Path) -> list[str]:
+    return _template_band_args("footer", "footer", value, path)
+
+
+def _header_text_args(value: Any, path: Path) -> list[str]:
+    return _template_band_args("headerText", "header-text", value, path)
 
 
 def _margin_args(value: Any, path: Path) -> list[str]:
@@ -215,9 +224,12 @@ def build_converter_args(profile: Mapping[str, Any], profile_dir: Path, year: in
     path = profile_dir / PROFILE_FILE_NAME
     _reject_unknown_keys(profile, PROFILE_KEYS, "the profile", path)
     args: list[str] = []
-    for name in ("header", "watermark"):
-        if name in profile:
-            args += _image_args(name, profile[name], profile_dir)
+    if "header" in profile:
+        args += _image_args("header", profile["header"], profile_dir)
+    if "headerText" in profile:
+        args += _header_text_args(profile["headerText"], path)
+    if "watermark" in profile:
+        args += _image_args("watermark", profile["watermark"], profile_dir)
     if "footer" in profile:
         args += _footer_args(profile["footer"], path)
     if "margins" in profile:

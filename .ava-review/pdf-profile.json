@@ -8,6 +8,13 @@
     "width": 141,
     "opacity": 1
   },
+  "headerText": {
+    "template": "${right}<font color=\"#94A4B8\">pages ${pageNum} of ${totalPages}</font>",
+    "x": 66,
+    "y": 746,
+    "width": 480,
+    "opacity": 1
+  },
   "watermark": {
     "image": "assets/watermark.png",
     "x": 72,
@@ -16,10 +23,10 @@
     "opacity": 1
   },
   "footer": {
-    "template": "<font color=\"#94A4B8\">Avandar Labs | Copyright © ${year}</font>",
-    "x": 77.25,
+    "template": "${left}<font color=\"#94A4B8\">Avandar Labs | Copyright © ${year}</font>${right}<font color=\"#94A4B8\">${title}</font>",
+    "x": 66,
     "y": 20,
-    "width": 440,
+    "width": 480,
     "opacity": 1
   },
   "margins": { "left": 66, "right": 66, "top": 72, "bottom": 54 },
