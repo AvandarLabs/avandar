@@ -20,344 +20,178 @@
         "text": {
           "graphic": {
             "eyebrow": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xs",
-              "weight": "$atomic.fontWeight.regular",
-              "letterSpacing": "$atomic.letterSpacing.wide",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             },
             "heading": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.4xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "body": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.2xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "label": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "detail": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.3xs",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.textMuted"
+              "lineHeight": "$lineHeights.lg"
             },
             "caption": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.lg",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             },
             "pill": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.2xs",
-              "weight": "$atomic.fontWeight.regular",
               "lineHeight": "$lineHeights.lg",
-              "numeric": "tabular-nums",
-              "color": "$color.textMuted"
+              "numeric": "tabular-nums"
             },
             "display": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.9xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "title": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.7xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "panelTitle": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.5xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "cardTitle": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.4xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "itemLabel": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.3xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "choice": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.lg",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "question": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.6xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.122",
-              "color": "$color.text"
+              "lineHeight": "$lineHeights.122"
             },
             "secondary": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.md",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             },
             "note": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.sm",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             },
             "meta": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.sm",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.textMuted"
+              "lineHeight": "$lineHeights.lg"
             },
             "footnote": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.xs",
-              "weight": "$atomic.fontWeight.regular",
               "lineHeight": "$lineHeights.lg",
-              "numeric": "tabular-nums",
-              "color": "$color.textMuted"
+              "numeric": "tabular-nums"
             },
             "field": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.lg",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.text"
+              "lineHeight": "$lineHeights.lg"
             },
             "lineNumber": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.lg",
-              "weight": "$atomic.fontWeight.regular",
               "lineHeight": "$lineHeights.lg",
-              "numeric": "tabular-nums",
-              "color": "$color.textMuted"
+              "numeric": "tabular-nums"
             },
             "code": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.3xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.text"
+              "lineHeight": "$lineHeights.lg"
             },
             "data": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.3xs",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.md",
-              "numeric": "tabular-nums",
-              "color": "$color.text"
+              "numeric": "tabular-nums"
             },
             "figure": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.9xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "numeric": "tabular-nums",
-              "color": "$color.text"
+              "numeric": "tabular-nums"
             },
             "value": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xs",
-              "weight": "$atomic.fontWeight.regular",
-              "numeric": "tabular-nums",
-              "color": "$color.text"
+              "numeric": "tabular-nums"
             },
             "smallCaption": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xs",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             },
             "mark": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.9xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.textMuted"
+              "family": "$atomic.fontFamily.primary"
             }
           },
           "stage": {
             "heading": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$headings.sizes.h2.fontSize",
-              "weight": "$headings.sizes.h2.fontWeight",
-              "lineHeight": "$lineHeights.122",
-              "letterSpacing": "$atomic.letterSpacing.tight",
-              "color": "$color.text"
+              "lineHeight": "$lineHeights.122"
             },
             "subtitle": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.7xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "evidence": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.lg",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "sharedObject": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.7xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.accent"
+              "family": "$atomic.fontFamily.primary"
             },
             "thesis": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$headings.sizes.h1.fontSize",
-              "weight": "$headings.sizes.h1.fontWeight",
-              "lineHeight": "$lineHeights.122",
-              "letterSpacing": "$atomic.letterSpacing.tight",
-              "color": "$color.text"
+              "lineHeight": "$lineHeights.122"
             },
             "thesisEmphasis": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.8xl",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "floatingLabel": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.5xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.sm",
-              "color": "$color.text"
+              "family": "$atomic.fontFamily.primary"
             },
             "title": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.11xl",
-              "weight": "$atomic.fontWeight.bold",
-              "lineHeight": "$lineHeights.122",
-              "letterSpacing": "$atomic.letterSpacing.title",
-              "color": "$white"
+              "lineHeight": "$lineHeights.122"
             },
             "kicker": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.4xl",
-              "weight": "$atomic.fontWeight.medium",
-              "color": "$white",
-              "alpha": "$atomic.opacity.68"
+              "family": "$atomic.fontFamily.primary"
             },
             "caption": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.10xl",
-              "weight": "$atomic.fontWeight.medium",
-              "lineHeight": "$lineHeights.122",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "sceneHeading": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$headings.sizes.h2.fontSize",
-              "weight": "$atomic.fontWeight.semibold",
-              "lineHeight": "$lineHeights.122",
-              "letterSpacing": "$atomic.letterSpacing.tight",
-              "color": "$color.scene.foreground"
+              "lineHeight": "$lineHeights.122"
             },
             "sceneBody": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.6xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "cardTitle": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "lineHeight": "$lineHeights.122",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "figure": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.6xl",
-              "weight": "$atomic.fontWeight.semibold",
               "lineHeight": "$lineHeights.sm",
-              "letterSpacing": "$atomic.letterSpacing.figure",
-              "numeric": "tabular-nums",
-              "color": "$color.scene.foreground"
+              "numeric": "tabular-nums"
             },
             "windowHeadline": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$headings.sizes.h2.fontSize",
-              "weight": "$atomic.fontWeight.semibold",
-              "lineHeight": "$lineHeights.sm",
-              "letterSpacing": "$atomic.letterSpacing.headline",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "barLabel": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "lineHeight": "$lineHeights.md",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "badge": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.xl",
-              "weight": "$atomic.fontWeight.bold",
-              "lineHeight": "$lineHeights.122",
-              "color": "$color.scene.foreground"
+              "lineHeight": "$lineHeights.122"
             },
             "appTitle": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.3xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "appBody": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.sm",
-              "weight": "$atomic.fontWeight.regular",
-              "color": "$color.scene.mutedForeground"
+              "family": "$atomic.fontFamily.primary"
             },
             "heroFigure": {
               "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.6xl",
-              "weight": "$atomic.fontWeight.semibold",
               "lineHeight": "$lineHeights.sm",
-              "letterSpacing": "$atomic.letterSpacing.wordmark",
-              "numeric": "tabular-nums",
-              "color": "$color.scene.foreground"
+              "numeric": "tabular-nums"
             },
             "wordmark": {
-              "family": "$atomic.fontFamily.primary",
-              "size": "$fontSizes.11xl",
-              "weight": "$atomic.fontWeight.semibold",
-              "letterSpacing": "$atomic.letterSpacing.wordmark",
-              "color": "$color.scene.foreground"
+              "family": "$atomic.fontFamily.primary"
             },
             "command": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.8xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.scene.foreground"
+              "lineHeight": "$lineHeights.lg"
             },
             "windowSubtitle": {
               "family": "$atomic.fontFamily.code",
-              "size": "$fontSizes.6xl",
-              "weight": "$atomic.fontWeight.regular",
-              "lineHeight": "$lineHeights.lg",
-              "color": "$color.scene.foreground",
-              "alpha": "$atomic.opacity.45"
+              "lineHeight": "$lineHeights.lg"
             }
           }
         }
