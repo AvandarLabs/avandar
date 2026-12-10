@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { omit } from "@avandar/utils";
+import { omit, setValue, type UnknownObject } from "@avandar/utils";
 import { ZodError } from "zod";
 import classicTheme from "../../../themes/classic.theme.json";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
@@ -193,28 +193,11 @@ test("a theme that extends another may state one field of a camera preset", () =
   );
 });
 
-function _makeClassicWithOneFieldBody(): Record<string, unknown> {
-  const classic = omit(classicTheme, ["overrides"]);
-  const { semantic } = classic.other.video;
-  return {
-    ...classic,
-    other: {
-      ...classic.other,
-      video: {
-        ...classic.other.video,
-        semantic: {
-          ...semantic,
-          text: {
-            ...semantic.text,
-            graphic: {
-              ...semantic.text.graphic,
-              body: { family: "$atomic.fontFamily.arial" },
-            },
-          },
-        },
-      },
-    },
-  };
+function _makeClassicWithOneFieldBody(): UnknownObject {
+  const classic: UnknownObject = omit(classicTheme, ["overrides"]);
+  return setValue(classic, BODY_ISSUE_PATH, {
+    family: "$atomic.fontFamily.arial",
+  });
 }
 
 function _getIssuePathsFromParse(value: unknown): string[] {
@@ -231,7 +214,7 @@ function _getIssuePathsFromParse(value: unknown): string[] {
   return [];
 }
 
-test("a theme without extends still needs every required field of a text role", () => {
+test("a theme without extends is refused when a text role states only its family", () => {
   assert.deepEqual(_getIssuePathsFromParse(_makeClassicWithOneFieldBody()), [
     BODY_ISSUE_PATH,
   ]);

@@ -312,15 +312,6 @@ const ONE_FIELD_BODY_THEME = {
   },
 };
 
-async function _getRejection(promise: Promise<unknown>): Promise<unknown> {
-  try {
-    await promise;
-  } catch (error) {
-    return error;
-  }
-  return undefined;
-}
-
 test("a theme that states one field of a text role is created", () => {
   return _withStore(async (store) => {
     await store.create(ONE_FIELD_BODY_THEME);
@@ -341,25 +332,28 @@ test("a one-field text role over a parent's reference is refused with each missi
         },
       },
     });
-    const error = await _getRejection(
+    await assert.rejects(
       store.create({ ...ONE_FIELD_BODY_THEME, extends: "warm" }),
-    );
-    assert.ok(error instanceof ThemeStoreError);
-    assert.deepEqual(
-      {
-        status: error.status,
-        message: error.message,
-        paths: error.issues.map(prop("path")),
-      },
-      {
-        status: 400,
-        message: "The theme has token errors",
-        paths: [
-          "text.graphic.body.family",
-          "text.graphic.body.size",
-          "text.graphic.body.weight",
-          "text.graphic.body.color",
-        ],
+      (error: unknown) => {
+        assert.ok(error instanceof ThemeStoreError);
+        assert.deepEqual(
+          {
+            status: error.status,
+            message: error.message,
+            paths: error.issues.map(prop("path")),
+          },
+          {
+            status: 400,
+            message: "The theme has token errors",
+            paths: [
+              "text.graphic.body.family",
+              "text.graphic.body.size",
+              "text.graphic.body.weight",
+              "text.graphic.body.color",
+            ],
+          },
+        );
+        return true;
       },
     );
   });

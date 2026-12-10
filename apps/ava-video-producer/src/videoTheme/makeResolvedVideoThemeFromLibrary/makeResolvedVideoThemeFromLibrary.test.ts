@@ -342,7 +342,7 @@ function _makeParsedLibrary(
 }
 // Parses a sparse child of a theme that sets a text role and a camera preset to
 // references, then resolves the child and returns its issues.
-function _resolveOverLinkedParent(semantic: object): string {
+function _getChildIssuesOverLinkedParent(semantic: object): string {
   const library = _makeParsedLibrary([
     _extending({
       id: "linked",
@@ -375,7 +375,7 @@ test("a theme that states one field of a text role resolves to its parent's role
 });
 test("a one-field text role over a parent's reference is refused at resolve time, naming each missing field", () => {
   assert.equal(
-    _resolveOverLinkedParent(ONE_FIELD_BODY),
+    _getChildIssuesOverLinkedParent(ONE_FIELD_BODY),
     [
       "text.graphic.body.family: Missing",
       "text.graphic.body.size: Missing",
@@ -386,7 +386,7 @@ test("a one-field text role over a parent's reference is refused at resolve time
 });
 test("a one-field camera preset over a parent's reference is refused at resolve time, naming each missing field", () => {
   assert.equal(
-    _resolveOverLinkedParent({
+    _getChildIssuesOverLinkedParent({
       camera: { presets: { brisk: { speed: "$atomic.cameraSpeed.gentle" } } },
     }),
     [

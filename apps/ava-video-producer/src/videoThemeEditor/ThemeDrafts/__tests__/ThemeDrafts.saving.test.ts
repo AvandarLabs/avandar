@@ -141,9 +141,9 @@ type DraftSource = Readonly<{ library: VideoThemeLibrary; themeId: string }>;
 
 // Edits the body role's size the way the editor's field controls and one-click
 // fixes do: onto the role the unedited draft resolves.
-function _makeBodySizeDraft(source: DraftSource): ThemeDraft {
+function _makeBodySizeDraft(options: DraftSource): ThemeDraft {
   const unedited = DraftThemeResolution.makeDraftThemeResultFromDraft({
-    ...source,
+    ...options,
     draft: EMPTY_THEME_DRAFT,
     scope: THEME,
   });
@@ -161,10 +161,10 @@ function _makeBodySizeDraft(source: DraftSource): ThemeDraft {
   return draft;
 }
 function _getPreviewedBody(
-  source: DraftSource & Readonly<{ draft: ThemeDraft }>,
+  options: DraftSource & Readonly<{ draft: ThemeDraft }>,
 ): ResolvedTypeStyle {
   const preview = DraftThemeResolution.makeDraftThemeResultFromDraft({
-    ...source,
+    ...options,
     scope: THEME,
   });
   assert.ok(preview.ok);
