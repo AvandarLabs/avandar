@@ -40,6 +40,15 @@ export type FitMetricContentOptions = Pick<
   roles?: Readonly<MetricTextRoles>;
 };
 
+/** Inputs for fitting the metric label or detail on its own. */
+export type FitMetricCopyFieldOptions = {
+  field: "label" | "detail";
+  label: string;
+  detail?: string;
+  width: number;
+  roles?: Readonly<MetricTextRoles>;
+};
+
 type FitLinesOptions = {
   lines: string[];
   width: number;
@@ -96,6 +105,9 @@ type StepMetricInputs = Pick<
 const METRIC_STEPS = Array.from({ length: 25 }, (_, step) => {
   return step;
 });
+
+/** The metric card's inner horizontal padding, in pixels. */
+const METRIC_PADDING_X = 80;
 
 function _isCuratedRole(
   role: Readonly<ResolvedTypeStyle> | undefined,
@@ -195,36 +207,49 @@ function _getMetricSizesFromStep(
     : undefined;
 }
 
+type MetricCopyOptions = Pick<
+  MetricStepOptions,
+  "step" | "contentWidth" | "label" | "detail" | "roles" | "fitLines"
+>;
+
+function _fitMetricLabel(
+  options: Readonly<MetricCopyOptions>,
+): FittedTextLines {
+  const { step, contentWidth, label, roles, fitLines } = options;
+  return fitLines({
+    lines: [label],
+    width: contentWidth,
+    height: 106,
+    requested: _chooseStep(42, 28, step),
+    minimum: 28,
+    role: roles?.label,
+    defaultLineHeight: 1.22,
+  });
+}
+
+function _fitMetricDetail(
+  options: Readonly<MetricCopyOptions>,
+): FittedTextLines | undefined {
+  const { step, contentWidth, detail, roles, fitLines } = options;
+  return detail
+    ? fitLines({
+        lines: [detail],
+        width: contentWidth,
+        height: 110,
+        requested: _chooseStep(28, 20, step),
+        minimum: 20,
+        role: roles?.detail,
+        defaultLineHeight: 1.3,
+      })
+    : undefined;
+}
+
 function _fitMetricCopy(
-  options: Readonly<
-    Pick<
-      MetricStepOptions,
-      "step" | "contentWidth" | "label" | "detail" | "roles" | "fitLines"
-    >
-  >,
+  options: Readonly<MetricCopyOptions>,
 ): { label: FittedTextLines; detail: FittedTextLines | undefined } | undefined {
-  const { step, contentWidth, label, detail, roles, fitLines } = options;
   try {
-    const fittedLabel = fitLines({
-      lines: [label],
-      width: contentWidth,
-      height: 106,
-      requested: _chooseStep(42, 28, step),
-      minimum: 28,
-      role: roles?.label,
-      defaultLineHeight: 1.22,
-    });
-    const fittedDetail = detail
-      ? fitLines({
-          lines: [detail],
-          width: contentWidth,
-          height: 110,
-          requested: _chooseStep(28, 20, step),
-          minimum: 20,
-          role: roles?.detail,
-          defaultLineHeight: 1.3,
-        })
-      : undefined;
+    const fittedLabel = _fitMetricLabel(options);
+    const fittedDetail = _fitMetricDetail(options);
     return { label: fittedLabel, detail: fittedDetail };
   } catch {
     return undefined;
@@ -271,8 +296,7 @@ export function fitMetricStack(
   const { width, height, from = 0, precision = 0 } = options;
   SceneGeometry.assertFinite({ value: width, name: "metric width" });
   SceneGeometry.assertFinite({ value: height, name: "metric height" });
-  const paddingX = 80;
-  const contentWidth = width - paddingX * 2 - 2;
+  const contentWidth = width - METRIC_PADDING_X * 2 - 2;
   let fitted: MetricContentFit | undefined;
   METRIC_STEPS.some((step) => {
     fitted = _getMetricStackFromStep({
@@ -281,7 +305,7 @@ export function fitMetricStack(
       precision,
       step,
       contentWidth,
-      paddingX,
+      paddingX: METRIC_PADDING_X,
     });
     return Boolean(fitted);
   });
@@ -291,4 +315,24 @@ export function fitMetricStack(
     );
   }
   return fitted;
+}
+
+/**
+ * Fits the metric label or detail alone at the stack's most lenient step and
+ * content width, through the same fit the stack uses, and throws when it
+ * cannot fit. Use it to name the field to shorten when the whole stack does
+ * not fit, for example in a text fit diagnostic. Undefined for an absent
+ * detail.
+ */
+export function fitMetricCopyField(
+  options: Readonly<FitMetricCopyFieldOptions & { fitLines: FitLinesCallback }>,
+): FittedTextLines | undefined {
+  const copyOptions = {
+    ...options,
+    step: METRIC_STEPS[METRIC_STEPS.length - 1],
+    contentWidth: options.width - METRIC_PADDING_X * 2 - 2,
+  };
+  return options.field === "label"
+    ? _fitMetricLabel(copyOptions)
+    : _fitMetricDetail(copyOptions);
 }

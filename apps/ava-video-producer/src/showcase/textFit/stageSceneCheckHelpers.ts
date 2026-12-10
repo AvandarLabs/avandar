@@ -2,7 +2,6 @@
  * Shared stage geometry check runner plus typography and metric per-field
  * text-fit evaluators with exact slot and token-path attribution.
  */
-import { TextLayout } from "../../scenes/layout/TextLayout";
 import { MetricLayout } from "../../scenes/MetricScene/MetricLayout";
 import { TypographyLayout } from "../../scenes/TypographyScene/TypographyLayout";
 import type { SceneGeometry } from "../../scenes/layout/SceneGeometry";
@@ -77,14 +76,11 @@ function _diagnoseMetricLabel(
   const { caption } = theme.semantic.text.stage;
   return runStageGeometryCheck({
     check: () => {
-      TextLayout.fitTextLines({
-        lines: [shot.props.label],
-        width: bounds.width - 162,
-        height: 106,
-        requested: 28,
-        minimum: 28,
-        role: caption,
-        defaultLineHeight: 1.22,
+      MetricLayout.fitCopyField({
+        field: "label",
+        props: shot.props,
+        bounds,
+        text: theme.semantic.text,
       });
     },
     spec: {
@@ -110,14 +106,11 @@ function _diagnoseMetricDetail(
   const detailText = shot.props.detail;
   return runStageGeometryCheck({
     check: () => {
-      TextLayout.fitTextLines({
-        lines: [detailText],
-        width: bounds.width - 162,
-        height: 110,
-        requested: 20,
-        minimum: 20,
-        role: sceneBody,
-        defaultLineHeight: 1.3,
+      MetricLayout.fitCopyField({
+        field: "detail",
+        props: shot.props,
+        bounds,
+        text: theme.semantic.text,
       });
     },
     spec: {

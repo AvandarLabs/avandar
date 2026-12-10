@@ -1,7 +1,23 @@
-import { TextLayout, type MetricContentFit } from "../layout/TextLayout";
+import {
+  TextLayout,
+  type FittedTextLines,
+  type MetricContentFit,
+  type MetricTextRoles,
+} from "../layout/TextLayout";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type { Rect } from "../layout/SceneGeometry";
 import type { MetricSceneProps } from "../scenes.types";
+
+function _createMetricRolesFromText(
+  text: ResolvedVideoSemantic["text"],
+): MetricTextRoles {
+  return {
+    figure: text.stage.figure,
+    label: text.stage.caption,
+    unit: text.stage.sceneBody,
+    detail: text.stage.sceneBody,
+  };
+}
 
 function _fitContent({
   props,
@@ -21,21 +37,39 @@ function _fitContent({
     ...props,
     width: bounds.width,
     height: bounds.height,
-    roles: {
-      figure: text.stage.figure,
-      label: text.stage.caption,
-      unit: text.stage.sceneBody,
-      detail: text.stage.sceneBody,
-    },
+    roles: _createMetricRolesFromText(text),
+  });
+}
+
+function _fitCopyField({
+  field,
+  props,
+  bounds,
+  text,
+}: Readonly<{
+  field: "label" | "detail";
+  props: Readonly<Pick<MetricSceneProps, "label" | "detail">>;
+  bounds: Readonly<Pick<Rect, "width">>;
+  text: ResolvedVideoSemantic["text"];
+}>): FittedTextLines | undefined {
+  return TextLayout.fitMetricCopyField({
+    field,
+    label: props.label,
+    detail: props.detail,
+    width: bounds.width,
+    roles: _createMetricRolesFromText(text),
   });
 }
 
 /**
- * Fits the metric card. `useMetricScene` draws with it and
- * `evaluateTypographyOrMetricShot` runs it as the metric check, so the stack
- * the scene draws is the one its preflight accepted.
+ * Fits the metric card. `useMetricScene` draws with `fitContent`, and
+ * `evaluateTypographyOrMetricShot` runs `fitContent` as the metric check and
+ * `fitCopyField` to name the label or detail to shorten, so the stack the
+ * scene draws is the one its preflight accepted.
  */
 export const MetricLayout = {
   /** Fits the label, counter range, unit and detail into the bounds. */
   fitContent: _fitContent,
+  /** Fits the label or detail alone at the stack's most lenient step. */
+  fitCopyField: _fitCopyField,
 };

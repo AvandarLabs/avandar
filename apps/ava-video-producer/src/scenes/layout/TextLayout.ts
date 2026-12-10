@@ -9,8 +9,10 @@ import {
   type FittedTextLines,
 } from "./fitGenericTextLines";
 import {
+  fitMetricCopyField,
   fitMetricStack,
   type FitMetricContentOptions,
+  type FitMetricCopyFieldOptions,
   type MetricContentFit,
 } from "./fitMetricStack";
 import { formatStageMetric } from "./formatStageMetric";
@@ -171,6 +173,12 @@ function _fitMetricContent(
   return fitMetricStack({ ...options, fitLines: _fitTextLines });
 }
 
+function _fitMetricCopyField(
+  options: Readonly<FitMetricCopyFieldOptions>,
+): FittedTextLines | undefined {
+  return fitMetricCopyField({ ...options, fitLines: _fitTextLines });
+}
+
 export type { FittedTextLines } from "./fitGenericTextLines";
 export type { MetricContentFit, MetricTextRoles } from "./fitMetricStack";
 export type { CounterRangeEnvelope } from "./getCounterRangeEnvelope";
@@ -199,4 +207,6 @@ export const TextLayout = {
   fitCounterRange,
   /** Fits the metric stack once, including its full counter range. */
   fitMetricContent: _fitMetricContent,
+  /** Fits the metric label or detail alone at the stack's last step. */
+  fitMetricCopyField: _fitMetricCopyField,
 };
