@@ -1,12 +1,7 @@
-/**
- * JSDOM harness for `FontReadinessGate`, `useDocumentFontReadiness` and the
- * host hooks built on it. It serves the real bytes under `public/` for each
- * requested font URL, records every face the loader registers, and can hold,
- * fail or corrupt responses.
- */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sleep } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -116,22 +111,22 @@ function _makeFetchController(): {
   fetchCount: () => number;
   setFetchBehavior: (behavior: Readonly<FetchBehavior>) => void;
 } {
-  let count = 0;
+  let fetchCallCount = 0;
   let behavior: FetchBehavior = {};
   const fetchStub: FontFetchLike = async (url) => {
-    count += 1;
-    const current = behavior;
-    if (current.gate) {
-      await current.gate;
+    fetchCallCount += 1;
+    const currentBehavior = behavior;
+    if (currentBehavior.gate) {
+      await currentBehavior.gate;
     }
-    const status = current.status ?? 200;
+    const status = currentBehavior.status ?? 200;
     return {
       ok: status >= 200 && status < 300,
       status,
       arrayBuffer: () => {
         return _readServedBytes({
           publicPath: url.replace(/^\//, ""),
-          corruptPublicPath: current.corruptPublicPath,
+          corruptPublicPath: currentBehavior.corruptPublicPath,
         });
       },
     };
@@ -139,7 +134,7 @@ function _makeFetchController(): {
   return {
     fetchStub,
     fetchCount: () => {
-      return count;
+      return fetchCallCount;
     },
     setFetchBehavior: (nextBehavior) => {
       behavior = nextBehavior;
@@ -148,9 +143,10 @@ function _makeFetchController(): {
 }
 
 /**
- * Installs the fake document globals. `continueRender` replaces
- * `remotion_delayRenderHandles` with a filtered copy, so `getHandles` reads
- * the window property on every call rather than the initial array.
+ * Installs the JSDOM window and document, the fake fetch and the fake
+ * `FontFace` as globals for `createFontGateHarness`. Returns the faces the
+ * fake `document.fonts` holds and a reader for the live Remotion
+ * delay-render handles.
  */
 function _installDomGlobals(
   options: Readonly<{ browser: JSDOM; fetchStub: FontFetchLike }>,
@@ -186,6 +182,8 @@ function _installDomGlobals(
   });
   return {
     faces,
+    // `continueRender` replaces `remotion_delayRenderHandles` with a filtered
+    // copy, so read the window property on every call, not the initial array.
     getHandles: () => {
       return remotionScope.remotion_delayRenderHandles;
     },
@@ -202,11 +200,15 @@ function _restoreGlobalDescriptors(saved: readonly SavedDescriptor[]): void {
   });
 }
 
-function _makeConfig(options: Readonly<RenderGateOptions>): FontHostConfig {
+function _makeConfig({
+  mode = "browser",
+  loadBundledLegacyFonts = false,
+  waitForProductFonts = false,
+}: Readonly<RenderGateOptions>): FontHostConfig {
   return {
-    mode: options.mode ?? "browser",
-    loadBundledLegacyFonts: options.loadBundledLegacyFonts ?? false,
-    waitForProductFonts: options.waitForProductFonts ?? false,
+    mode,
+    loadBundledLegacyFonts,
+    waitForProductFonts,
     urlForAsset: (asset) => {
       return `/${asset.publicPath}`;
     },
@@ -231,10 +233,13 @@ function _renderInRoot(
   });
 }
 
-function _makeGateElement(options: Readonly<RenderGateOptions>): ReactElement {
+function _makeGateElement({
+  needsProductFonts,
+  child = createElement("span", null, "ready-frame"),
+}: Readonly<RenderGateOptions>): ReactElement {
   return createElement(FontReadinessGate, {
-    needsProductFonts: options.needsProductFonts,
-    children: options.child ?? createElement("span", null, "ready-frame"),
+    needsProductFonts,
+    children: child,
   });
 }
 
@@ -242,9 +247,7 @@ async function _settleUntil(
   options: Readonly<{ isDone: () => boolean; remainingTries: number }>,
 ): Promise<void> {
   await act(async () => {
-    await new Promise((done) => {
-      setTimeout(done, 20);
-    });
+    await sleep(20);
   });
   if (options.isDone() || options.remainingTries <= 0) {
     return;
@@ -277,9 +280,9 @@ function _makeProductFace(gate: Promise<void>): FontFaceLike {
 }
 
 function _makeRenderMembers(
-  options: Readonly<{ roots: readonly [HarnessRoot, HarnessRoot] }>,
+  roots: readonly [HarnessRoot, HarnessRoot],
 ): Pick<GateHarness, "renderGate" | "renderSecondGate" | "renderInHost"> {
-  const [firstRoot, secondRoot] = options.roots;
+  const [firstRoot, secondRoot] = roots;
   return {
     renderGate: (renderOptions = {}) => {
       return _renderInRoot({
@@ -305,7 +308,13 @@ function _makeRenderMembers(
   };
 }
 
-/** Creates a JSDOM document with two React roots for font readiness tests. */
+/**
+ * Creates a JSDOM document with two React roots for testing
+ * `FontReadinessGate`, `useDocumentFontReadiness` and the host hooks built on
+ * it. Its fake fetch serves the real bytes under `public/` for each requested
+ * font URL and can hold, fail or corrupt a response, and its fake
+ * `document.fonts` records every face the loader registers.
+ */
 export function createFontGateHarness(): GateHarness {
   const browser = new JSDOM("<div id='root'></div><div id='second'></div>", {
     url: "http://127.0.0.1/",
@@ -314,7 +323,7 @@ export function createFontGateHarness(): GateHarness {
     return [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const;
   });
   const controller = _makeFetchController();
-  const scope = _installDomGlobals({
+  const domGlobals = _installDomGlobals({
     browser,
     fetchStub: controller.fetchStub,
   });
@@ -324,16 +333,16 @@ export function createFontGateHarness(): GateHarness {
   return {
     container,
     secondContainer,
-    getHandles: scope.getHandles,
+    getHandles: domGlobals.getHandles,
     fetchCount: controller.fetchCount,
     listFaces: () => {
-      return _listFaces(scope.faces);
+      return _listFaces(domGlobals.faces);
     },
     setFetchBehavior: controller.setFetchBehavior,
     addProductFace: (gate) => {
-      scope.faces.push(_makeProductFace(gate));
+      domGlobals.faces.push(_makeProductFace(gate));
     },
-    ..._makeRenderMembers({ roots }),
+    ..._makeRenderMembers(roots),
     settleUntil: (isDone) => {
       return _settleUntil({ isDone, remainingTries: SETTLE_TRIES });
     },

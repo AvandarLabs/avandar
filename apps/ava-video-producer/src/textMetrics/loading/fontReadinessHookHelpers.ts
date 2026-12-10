@@ -1,5 +1,5 @@
 /**
- * Pure helper functions for `useDocumentFontReadiness` covering synchronous
+ * Helper functions for `useDocumentFontReadiness` covering synchronous
  * cache hits, loading, Remotion delay handles, and error state.
  */
 import { cancelRender, continueRender, delayRender } from "remotion";

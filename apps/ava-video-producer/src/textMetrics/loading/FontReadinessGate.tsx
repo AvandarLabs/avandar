@@ -18,7 +18,7 @@ export function FontReadinessGate({
   children,
 }: Readonly<Props>): ReactNode {
   const { mode } = useContext(FontHostContext);
-  const readiness = useDocumentFontReadiness({ needsProductFonts });
+  const readiness = useDocumentFontReadiness(needsProductFonts);
   if (readiness.status === "ready") {
     return children;
   }

@@ -1,6 +1,7 @@
 /**
  * Every host gate loads the whole shipped font set once per document, so a
- * face used only by a role no hand-kept list names is still loaded.
+ * face loads even when the only role that uses it is one the film never
+ * paints.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -10,7 +11,7 @@ import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { makeVideoThemeLibraryFromDocuments } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoFontSet } from "../../../videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { createFontGateHarness } from "./fontReadinessGateTestHarness";
+import { createFontGateHarness } from "./createFontGateHarness";
 import type { Film } from "../../../showcase/showcase.types";
 import type { VideoThemeDocument } from "../../../videoTheme/videoTheme.types";
 import type { FontHostMode } from "../fontReadiness.types";
@@ -94,7 +95,7 @@ function ReadinessProbe({ film }: Readonly<Props>): ReactNode {
   return createElement("span", null, readiness.fontReadiness.status);
 }
 
-test("a weight used only by a role outside the old role lists is loaded before the film is ready", async () => {
+test("an Inter weight only the unpainted caption role uses is loaded by the time the film is ready", async () => {
   const harness = createFontGateHarness();
   try {
     await harness.renderInHost({
@@ -127,7 +128,7 @@ async function _assertHostLoadsFontSetOnce(
   }>,
 ): Promise<void> {
   const { mode, loadBundledLegacyFonts, expectedCount } = options;
-  const expected = VideoFontSet.getHostAssets({ loadBundledLegacyFonts })
+  const expected = VideoFontSet.getHostAssets(loadBundledLegacyFonts)
     .map((asset) => {
       return `${asset.cssFamily}|${asset.weight}`;
     })
@@ -150,11 +151,11 @@ async function _assertHostLoadsFontSetOnce(
       })
       .sort();
     assert.deepEqual(registered, expected);
-    const fetched = harness.fetchCount();
+    const fetchCountAfterFirstGate = harness.fetchCount();
     await harness.renderSecondGate({ mode, loadBundledLegacyFonts });
     assert.equal(harness.secondContainer.textContent, "ready-frame");
     assert.equal(harness.getHandles().length, 0);
-    assert.equal(harness.fetchCount(), fetched);
+    assert.equal(harness.fetchCount(), fetchCountAfterFirstGate);
     assert.equal(harness.listFaces().length, expectedCount);
   } finally {
     await harness.cleanup();

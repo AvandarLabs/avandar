@@ -25,10 +25,6 @@ import type {
   FontReadinessState,
 } from "./fontReadiness.types";
 
-type UseDocumentFontReadinessOptions = {
-  needsProductFonts?: boolean;
-};
-
 type PendingHandleRef = { current: PendingFontHandle | undefined };
 
 type PreparedFontRequest = {
@@ -65,16 +61,14 @@ type RemotionContinueEffectOptions = {
 };
 
 function usePreparedFontRequest(
-  options: Readonly<UseDocumentFontReadinessOptions>,
+  needsProductFonts: boolean,
 ): PreparedFontRequest {
   const config = useContext(FontHostContext);
   const documentHost: DocumentFontHost | undefined =
     typeof document === "undefined" ? undefined : document;
-  const assets = VideoFontSet.getHostAssets({
-    loadBundledLegacyFonts: config.loadBundledLegacyFonts,
-  });
+  const assets = VideoFontSet.getHostAssets(config.loadBundledLegacyFonts);
   const shouldWaitProduct = Boolean(
-    config.waitForProductFonts && options.needsProductFonts,
+    config.waitForProductFonts && needsProductFonts,
   );
   const effectiveKey = `${shouldWaitProduct ? "p" : "v"}:${config.loadBundledLegacyFonts ? "b" : "c"}`;
   const isAlreadyLoaded = isHostFontReadinessCached({
@@ -223,9 +217,9 @@ function useRemotionContinueEffect(
  * already holds the set starts in `ready`.
  */
 export function useDocumentFontReadiness(
-  options: Readonly<UseDocumentFontReadinessOptions> = {},
+  needsProductFonts = false,
 ): FontReadinessState {
-  const prepared = usePreparedFontRequest(options);
+  const prepared = usePreparedFontRequest(needsProductFonts);
   const [settled, setSettled] = useState<SettledFontReadiness>(() => {
     return {
       requestKey: prepared.effectiveKey,

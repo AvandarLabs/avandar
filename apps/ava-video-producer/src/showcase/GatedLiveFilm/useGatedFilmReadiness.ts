@@ -55,11 +55,9 @@ export function useGatedFilmReadiness(
 ): GatedFilmReadiness {
   const { film, previewFrames, captions, themeHash, requestKey } = options;
   const { effectiveFilm, fitReport } = useGatedFilmReports(options);
-  const fontReadiness = useDocumentFontReadiness({
-    needsProductFonts: Boolean(
-      film.plan && hasProductShotsInStoryboard(film.plan),
-    ),
-  });
+  const fontReadiness = useDocumentFontReadiness(
+    Boolean(film.plan && hasProductShotsInStoryboard(film.plan)),
+  );
   const isCurrentReady = fitReport.ok && fontReadiness.status === "ready";
   const validKey = `${requestKey ?? ""}:${themeHash ?? ""}:${previewFrames}:${captions}`;
   const rendered = useLastValidFrame({

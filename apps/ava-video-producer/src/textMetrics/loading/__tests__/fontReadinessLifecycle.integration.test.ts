@@ -12,7 +12,7 @@ import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/Video
 import { VideoFontSet } from "../../../videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { areFontAssetsLoadedInDocument } from "../fontCacheHelpers";
 import { waitForProductFontReadiness } from "../waitForProductFontReadiness";
-import { createFontGateHarness } from "./fontReadinessGateTestHarness";
+import { createFontGateHarness } from "./createFontGateHarness";
 import type { FontFaceLike } from "../fontReadiness.types";
 import type { PlayerRef } from "@remotion/player";
 import type { ReactNode, RefObject } from "react";
@@ -63,9 +63,7 @@ function GatedPlayerProbe({
   return createElement("div", null, "mounted-player");
 }
 
-const CURATED_ASSETS = VideoFontSet.getHostAssets({
-  loadBundledLegacyFonts: false,
-});
+const CURATED_ASSETS = VideoFontSet.getHostAssets(false);
 
 test("a browser font error fetches each face once and does not retry on re-renders", async () => {
   const harness = createFontGateHarness();
@@ -131,11 +129,20 @@ test("the Remotion handle stays single across a product-wait toggle and releases
     release = done;
   });
   harness.setFetchBehavior({ gate });
-  const remotion = { mode: "remotion", waitForProductFonts: true } as const;
+  const remotionProductWaitHost = {
+    mode: "remotion",
+    waitForProductFonts: true,
+  } as const;
   try {
-    await harness.renderGate({ ...remotion, needsProductFonts: false });
+    await harness.renderGate({
+      ...remotionProductWaitHost,
+      needsProductFonts: false,
+    });
     assert.equal(harness.getHandles().length, 1);
-    await harness.renderGate({ ...remotion, needsProductFonts: true });
+    await harness.renderGate({
+      ...remotionProductWaitHost,
+      needsProductFonts: true,
+    });
     assert.equal(harness.getHandles().length, 1);
     release();
     await harness.settleUntil(() => {
@@ -155,13 +162,20 @@ test("a ready settlement without the product wait does not mark a product-wait g
       releaseProduct = done;
     }),
   );
-  const browser = { waitForProductFonts: true } as const;
+  const browserProductWaitHost = { waitForProductFonts: true } as const;
   try {
-    await harness.renderGate({ ...browser, needsProductFonts: false });
+    await harness.renderGate({
+      ...browserProductWaitHost,
+      needsProductFonts: false,
+    });
     await harness.settleUntil(() => {
       return harness.container.textContent === "ready-frame";
     });
-    await harness.renderGate({ ...browser, needsProductFonts: true });
+    assert.equal(harness.container.textContent, "ready-frame");
+    await harness.renderGate({
+      ...browserProductWaitHost,
+      needsProductFonts: true,
+    });
     assert.equal(harness.container.textContent, "Loading local fonts...");
     releaseProduct();
     await harness.settleUntil(() => {
@@ -232,7 +246,7 @@ test("waitForProductFontReadiness awaits Figtree Variable separately", async () 
   assert.equal(productLoads, 1);
 });
 
-test("document readiness stays false until every verified face loads into the document", async () => {
+test("document readiness is false while the font set is loading and true once it has loaded", async () => {
   const harness = createFontGateHarness();
   let release = () => {};
   const gate = new Promise<void>((done) => {
