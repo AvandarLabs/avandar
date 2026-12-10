@@ -47,7 +47,7 @@ Recommended serial order when nothing runs in parallel: M1, M10, M2, M3, M4, M5,
 - **Repository rules.** The root `CLAUDE.md`, the app's `AGENTS.md` and `docs/rules/` apply: functions of 45 lines or fewer, the max-lines limit, one component per file, no Lingui in the app, theme tokens instead of literals, red/green TDD.
 - **Licence guard and secrets.** Every executable producer entry point keeps the shared licence guard. Nobody opens, prints, copies or creates `.env.local` or `.env.video-producer.local`.
 - **Rendering and browser tests.** Render concurrency stays at one. End-to-end specs run one at a time, headless, with local timeouts of 45 seconds or less. Never run the whole end-to-end suite.
-- **Conversion gate.** `scripts/textFit/comparePaintMeasured/comparePaintMeasured.mts` stays available until M12. A milestone that changes stock drawing, stock text fit or the stock fit entry point keeps the gate at zero failures for the presets it touches.
+- **Conversion gate.** `scripts/textFit/comparePaintMeasured.mts` stays available until M12. A milestone that changes stock drawing, stock text fit or the stock fit entry point keeps the gate at zero failures for the presets it touches.
 - **Font gates.** After M1, any milestone that changes a font asset, a metric record, the manifest or the generator reruns `fonts:verify`, `fonts:test` and `fonts:oracle`.
 - **Docs travel with code.** A milestone that changes an interface or behaviour described in the app's inventories updates those inventories in the same milestone.
 - **Size is reported.** Each milestone reports its measured line change against the head it started from. Estimates in this roadmap come from reading, not from making the change.
@@ -243,7 +243,7 @@ These are defaults. A milestone's spec may change one when the live code gives a
 
 ## M12: Retire the conversion gate script
 
-- **Outcome:** `scripts/textFit/comparePaintMeasured/comparePaintMeasured.mts` and the documentation of the gate are gone, after every milestone that relies on the gate has integrated and the integrated revision is verified.
+- **Outcome:** `scripts/textFit/comparePaintMeasured.mts` and the documentation of the gate are gone, after every milestone that relies on the gate has integrated and the integrated revision is verified.
 - **Source issues:** Owner decision of 2026-12-08: retire it once the roadmap's implementation works, as the run coordinator's own closing task.
 - **Dependencies:** M1 to M11.
 - **In scope:** Deleting the script and the gate section of `docs/font-system/paint-measured-conversion.md`. Confirming a durable copy of the recorded baselines exists outside the worktree before anything that depends on them is removed.
