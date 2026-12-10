@@ -5,8 +5,9 @@ import {
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
 import { assertMediaScene } from "../assertMediaScene";
-import { TextLayout } from "../layout/TextLayout";
+import { MediaLayout } from "./MediaLayout";
 import type { Rect } from "../layout/SceneGeometry";
+import type { TextLayout } from "../layout/TextLayout";
 import type { MediaSceneProps as Props } from "../scenes.types";
 import type { MediaFigure } from "./MediaFigure/MediaFigure";
 import type { MediaHeader } from "./MediaHeader/MediaHeader";
@@ -40,8 +41,7 @@ export function useMediaSceneState({
   const scene = tokens.color.scene;
   const cardTitle = tokens.text.stage.cardTitle;
   const caption = tokens.text.stage.caption;
-  const captionLineHeight = caption.lineHeight ?? 1;
-  const geometry = _getMediaGeometryFromScene({ input, cardTitle });
+  const geometry = _getMediaGeometryFromScene({ input, text: tokens.text });
   return {
     ...input,
     title: input.title,
@@ -52,7 +52,6 @@ export function useMediaSceneState({
     scene,
     cardTitle,
     caption,
-    captionLineHeight,
     ...geometry,
   };
 }
@@ -65,37 +64,21 @@ type MediaGeometry = {
 /** Fits header copy and the fixed media crop into the authored canvas. */
 function _getMediaGeometryFromScene({
   input,
-  cardTitle,
+  text,
 }: Readonly<{
   input: Readonly<MediaInput>;
-  cardTitle: ReturnType<typeof useVideoTokens>["text"]["stage"]["cardTitle"];
+  text: ReturnType<typeof useVideoTokens>["text"];
 }>): MediaGeometry {
-  const top = input.title || input.kicker ? 92 : 24;
-  const bounds = {
-    x: 24,
-    y: top,
-    width: input.width - 48,
-    height: input.height - top - 24,
-  };
+  const bounds = MediaLayout.getBounds({
+    width: input.width,
+    height: input.height,
+    hasHeading: Boolean(input.title || input.kicker),
+  });
   const heading = input.title
-    ? TextLayout.fitTextLines({
-        lines: [input.title],
-        width: input.width * 0.57,
-        height: 54,
-        requested: 36,
-        minimum: 28,
-        role: cardTitle,
-      })
+    ? MediaLayout.fitTitle({ title: input.title, width: input.width, text })
     : undefined;
   const subtitle = input.kicker
-    ? TextLayout.fitTextLines({
-        lines: [input.kicker],
-        width: input.width * 0.38,
-        height: 54,
-        requested: 24,
-        minimum: 18,
-        role: cardTitle,
-      })
+    ? MediaLayout.fitKicker({ kicker: input.kicker, width: input.width, text })
     : undefined;
   const mediaStyle: CSSProperties = {
     display: "block",

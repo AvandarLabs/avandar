@@ -1,4 +1,4 @@
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
+import { MediaLayout } from "../../scenes/MediaScene/MediaLayout";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -16,10 +16,10 @@ function _evaluateMediaTitle(
   const titleText = shot.props.title;
   return runStageGeometryCheck({
     check: () => {
-      StageSceneGeometryValidation.checkMediaTitle({
+      MediaLayout.fitTitle({
         title: titleText,
         width: plan.width,
-        theme,
+        text: theme.semantic.text,
       });
     },
     spec: {
@@ -45,10 +45,10 @@ function _evaluateMediaKicker(
   const kickerText = shot.props.kicker;
   return runStageGeometryCheck({
     check: () => {
-      StageSceneGeometryValidation.checkMediaKicker({
+      MediaLayout.fitKicker({
         kicker: kickerText,
         width: plan.width,
-        theme,
+        text: theme.semantic.text,
       });
     },
     spec: {
@@ -66,18 +66,24 @@ function _evaluateMediaKicker(
 function _evaluateMediaCallouts(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
-  const { plan, shot, shotIndex, theme, item, scopePath } = options;
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
   if (shot.scene !== "media") {
     return [];
   }
   const { caption } = theme.semantic.text.stage;
+  const mediaBounds = MediaLayout.getBounds({
+    width: plan.width,
+    height: sceneHeight,
+    hasHeading: Boolean(shot.props.title || shot.props.kicker),
+  });
   return (shot.props.callouts ?? []).flatMap((callout, calloutIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkMediaCalloutPill({
+        MediaLayout.fitCalloutPill({
           label: callout.label,
-          boundsWidth: plan.width - 48,
-          theme,
+          boundsWidth: mediaBounds.width,
+          text: theme.semantic.text,
         });
       },
       spec: {
