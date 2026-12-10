@@ -13,6 +13,46 @@ type RunFontDraftFlowOptions = {
   getPayload: () => ExportPayload | undefined;
 };
 
+const CURATED_FACES = [
+  ...["400", "500", "600", "700"].flatMap((weight) => {
+    return [
+      `Avandar Grove|${weight}`,
+      `Avandar Screen|${weight}`,
+      `Avandar Circuit|${weight}`,
+    ];
+  }),
+  "Avandar Symbols|400",
+  "Avandar Control Symbols|400",
+].sort();
+
+async function _listLoadedPlayerFaces(page: Page): Promise<string[]> {
+  const handle = await page.locator("iframe").first().elementHandle();
+  const frame = await handle?.contentFrame();
+  if (!frame) {
+    throw new Error("Expected the live player iframe");
+  }
+  return frame.evaluate(() => {
+    return [...document.fonts]
+      .filter((face) => {
+        return face.status === "loaded";
+      })
+      .map((face) => {
+        return `${face.family.replace(/^['"]|['"]$/g, "")}|${face.weight}`;
+      });
+  });
+}
+
+async function _assertEveryCuratedFaceLoaded(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const loaded = new Set(await _listLoadedPlayerFaces(page));
+      return CURATED_FACES.filter((face) => {
+        return loaded.has(face);
+      });
+    })
+    .toEqual(CURATED_FACES);
+}
+
 async function _selectPrimaryFont({
   page,
   dialog,
@@ -67,13 +107,11 @@ async function _assertFixedFontDraftExport(
     exact: true,
   });
   await expect(download).toBeEnabled({ timeout: 15000 });
+  await _assertEveryCuratedFaceLoaded(page);
   const identityNode = dialog.locator("[data-acknowledged-theme-hash]");
   const acknowledgedHash =
     (await identityNode.getAttribute("data-acknowledged-theme-hash")) ?? "";
-  const acknowledgedFontSignature =
-    (await identityNode.getAttribute("data-acknowledged-font-signature")) ?? "";
   expect(acknowledgedHash.length).toBeGreaterThan(0);
-  expect(acknowledgedFontSignature.length).toBeGreaterThan(0);
   await download.click();
   await expect.poll(getPayload).toBeTruthy();
   const payload = getPayload();
@@ -83,7 +121,6 @@ async function _assertFixedFontDraftExport(
   await DesignTokenDownloads.assertDeliveryMatchesAcknowledgedDraft({
     payload,
     acknowledgedHash,
-    acknowledgedFontSignature,
   });
 }
 

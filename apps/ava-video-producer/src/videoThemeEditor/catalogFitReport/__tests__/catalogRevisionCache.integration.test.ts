@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCachedStockFontSignature } from "../../../showcase/textFit/getCachedStockFontSignature";
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../../ThemeDrafts/ThemeDrafts";
@@ -34,32 +33,4 @@ test("fixtures reuse their preset snapshot within one revision only", () => {
   } finally {
     Object.assign(ThemeDrafts, { toSnapshot: original });
   }
-});
-
-test("font signatures are reused only for matching slot identities and sources", () => {
-  const source = {};
-  let calls = 0;
-  const calculate = () => {
-    return String(++calls);
-  };
-  const slots = [
-    {
-      slotId: "first",
-      tokenPath: "text.data",
-      purpose: undefined,
-      role: { fontId: "inter" },
-    },
-  ];
-  const get = (value: typeof slots, theme: object = source) => {
-    return getCachedStockFontSignature({
-      source: theme,
-      preset: "example",
-      slots: value,
-      calculate,
-    });
-  };
-  assert.equal(get(slots), "1");
-  assert.equal(get(structuredClone(slots)), "1");
-  assert.equal(get([{ ...slots[0], slotId: "other" }]), "2");
-  assert.equal(get(slots, {}), "3");
 });

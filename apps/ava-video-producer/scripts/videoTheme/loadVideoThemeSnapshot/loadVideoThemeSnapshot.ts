@@ -12,7 +12,6 @@ import type { VideoThemePatch } from "../../../src/videoTheme/videoTheme.types";
 type ThemeSnapshotRequest = {
   id: string;
   patch?: VideoThemePatch;
-  expectedTypographySignature?: string;
 };
 
 type LoadThemeSnapshotOptions = {
@@ -61,7 +60,6 @@ export async function loadVideoThemeSnapshot({
     library,
     id: request.id,
     patch,
-    expectedTypographySignature: request.expectedTypographySignature,
   });
   VideoThemeSnapshots.toResolvedTheme({
     snapshot,

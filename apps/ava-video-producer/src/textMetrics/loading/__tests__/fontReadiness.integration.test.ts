@@ -1,12 +1,10 @@
 /**
  * Integration tests for verified local font loading, per-document
- * deduplication, digest verification, retry eviction, and superseded-request
- * gating.
+ * deduplication, digest verification, and retry eviction.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { createFontLoadSequence } from "../createFontLoadSequence";
 import { ensureFontAssets } from "../ensureFontAssets";
 import type { FontAssetDependency } from "../../../videoTheme/typographyDependencies.types";
 import type {
@@ -133,14 +131,6 @@ function _load(
   });
 }
 
-function _makeGate(): { gate: Promise<void>; release: () => void } {
-  let release = () => {};
-  const gate = new Promise<void>((done) => {
-    release = done;
-  });
-  return { gate, release };
-}
-
 function _isFontError(pattern: RegExp): (error: unknown) => boolean {
   return (error) => {
     return (
@@ -227,36 +217,6 @@ test("a SHA-256 digest mismatch rejects without registering bytes", async () => 
   );
   assert.equal(host.constructedFaces.length, 0);
   assert.equal(host.addedFaces.length, 0);
-});
-
-test("a late success for a superseded selection cannot unblock a newer one", async () => {
-  const second = _makeAsset({
-    fontId: "inter",
-    publicPath: "fonts/inter/400.woff2",
-    cssFamily: "Avandar Screen",
-  });
-  const host = _makeHost();
-  const sequence = createFontLoadSequence();
-  const { gate, release } = _makeGate();
-  let accepted: string | undefined;
-  const firstToken = sequence.begin();
-  const firstWork = _load({
-    host,
-    assets: [_makeAsset()],
-    fetchImpl: _makeFetch({ gate }),
-  }).then(() => {
-    if (sequence.isCurrent(firstToken)) {
-      accepted = "first";
-    }
-  });
-  const secondToken = sequence.begin();
-  await _load({ host, assets: [second] });
-  if (sequence.isCurrent(secondToken)) {
-    accepted = "second";
-  }
-  release();
-  await firstWork;
-  assert.equal(accepted, "second");
 });
 
 test("bundled CSS face awaits existing rule without adding a duplicate JS FontFace", async () => {

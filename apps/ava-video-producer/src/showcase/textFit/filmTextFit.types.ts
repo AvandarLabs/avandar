@@ -50,9 +50,7 @@ export type FilmTextFitReport = {
   /** Effective stock frame coverage, even without stock checks. */
   frameCoverage: TextFitFrameCoverage;
   ok: boolean;
-  revision: string;
   item: string;
-  filmFontSignature: string;
   captionBand: number;
   captions: CaptionCueFit[];
   layouts: Record<string, StockTextLayout>;
@@ -65,7 +63,6 @@ export type StockRequestTextFitOptions = {
   frameCoverage?: TextFitFrameCoverage;
   request: StockRequest;
   theme?: VideoThemeSnapshot;
-  revision?: string;
   item?: string;
   overrideIds?: string[];
 };
@@ -76,7 +73,6 @@ export type StoryboardTextFitOptions = {
   frameCoverage?: TextFitFrameCoverage;
   plan: Storyboard;
   theme?: VideoThemeSnapshot;
-  revision?: string;
   showCaptions?: boolean;
   captionOptions?: StoryboardCaptionOptions;
   item?: string;
@@ -88,5 +84,4 @@ export type FilmTextFitOptions = {
   /** Frames the stock checks render. Defaults to sampled. */
   frameCoverage?: TextFitFrameCoverage;
   film: Film;
-  revision?: string;
 };

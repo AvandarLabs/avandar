@@ -13,10 +13,10 @@ import {
   type StockPreviewFrame,
 } from "./advanceStockPreviewFrame";
 import { getStockPreviewFitIdentityFromSnapshot } from "./getStockPreviewFitIdentityFromSnapshot";
+import { makePreviewRequestKeyFromStockRequest } from "./makePreviewRequestKeyFromStockRequest";
 import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { FontReadinessState } from "../../../textMetrics/loading/fontReadiness.types";
-import type { FontDependencies } from "../../../videoTheme/typographyDependencies.types";
 import type {
   VideoThemeLibrary,
   VideoThemeSource,
@@ -34,7 +34,6 @@ export type StockPreviewFitState = {
   isPreviewStale: boolean;
   renderedFrame: StockPreviewFrame | undefined;
   themeHash: string;
-  filmFontSignature: string;
   requestKey: string;
 };
 
@@ -43,7 +42,6 @@ type StockFitContext = {
   outerOverrideIds: string[];
   themeSource: VideoThemeSource;
   themeHash: string;
-  dependencies: FontDependencies;
   hasIssues: boolean;
 };
 
@@ -61,7 +59,6 @@ type FitInputs = Readonly<{
   hasIssues: boolean;
 }>;
 
-const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
 const OTHER_ITEM_OVERRIDES: ThemeDraft["overrides"] = { __other__: {} };
 const MAX_CACHED_FIT_REPORTS = 256;
 const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
@@ -71,19 +68,11 @@ function _getCachedStockFitReport(
     cacheKey: string;
     request: Readonly<StockRequest>;
     snapshot: VideoThemeSnapshot;
-    requestKey: string;
     presetId: string;
     outerOverrideIds: string[];
   }>,
 ): FilmTextFitReport {
-  const {
-    cacheKey,
-    request,
-    snapshot,
-    requestKey,
-    presetId,
-    outerOverrideIds,
-  } = options;
+  const { cacheKey, request, snapshot, presetId, outerOverrideIds } = options;
   const cached = STOCK_FIT_REPORT_CACHE.get(cacheKey);
   if (cached) {
     return cached;
@@ -91,7 +80,6 @@ function _getCachedStockFitReport(
   const report = getStockRequestTextFitReport({
     request,
     theme: snapshot,
-    revision: requestKey,
     item: presetId,
     overrideIds: outerOverrideIds,
   });
@@ -155,11 +143,10 @@ function useScopedFitSnapshot(
 function useStockFitContext(
   options: Readonly<{
     presetId: string;
-    request: Readonly<StockRequest>;
     isDeferred?: boolean;
   }>,
 ): StockFitContext {
-  const { presetId, request, isDeferred = false } = options;
+  const { presetId, isDeferred = false } = options;
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const themePatch = validDraft.patch;
   const itemOverride = validDraft.overrides[presetId];
@@ -181,18 +168,13 @@ function useStockFitContext(
   const activeInputs = isDeferred ? deferredThemeInputs : themeInputs;
   const snapshot = useScopedFitSnapshot({ presetId, inputs: activeInputs });
   const identity = useMemo(() => {
-    return getStockPreviewFitIdentityFromSnapshot({
-      presetId,
-      request,
-      snapshot,
-    });
-  }, [presetId, request, snapshot]);
+    return getStockPreviewFitIdentityFromSnapshot({ presetId, snapshot });
+  }, [presetId, snapshot]);
   return {
     snapshot,
     outerOverrideIds: identity.outerOverrideIds,
     themeSource: identity.themeSource,
     themeHash: identity.themeHash,
-    dependencies: identity.dependencies,
     hasIssues: activeInputs.hasIssues,
   };
 }
@@ -234,7 +216,6 @@ function useStockFitReport(
       cacheKey,
       request,
       snapshot: context.snapshot,
-      requestKey,
       presetId,
       outerOverrideIds: context.outerOverrideIds,
     });
@@ -260,21 +241,22 @@ export function useStockPreviewFitState(
   }>,
 ): StockPreviewFitState {
   const { presetId, request, isDeferred = false } = options;
-  const context = useStockFitContext({ presetId, request, isDeferred });
-  const contentKey = useMemo(() => {
-    return JSON.stringify(request);
-  }, [request]);
-  const requestKey = `${presetId}:${context.themeHash}:${context.dependencies.filmFontSignature}:${contentKey}`;
+  const context = useStockFitContext({ presetId, isDeferred });
+  const requestKey = useMemo(() => {
+    return makePreviewRequestKeyFromStockRequest({
+      presetId,
+      themeHash: context.themeHash,
+      snapshot: context.snapshot,
+      request,
+    });
+  }, [presetId, context.themeHash, context.snapshot, request]);
   const fitReport = useStockFitReport({
     presetId,
     request,
     context,
     requestKey,
   });
-  const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? context.dependencies.assets : EMPTY_FONT_ASSETS,
-    requestKey,
-  });
+  const fontReadiness = useDocumentFontReadiness();
   const isReady =
     !context.hasIssues && fitReport.ok && fontReadiness.status === "ready";
   const frameState = useStockLastValidFrame({
@@ -288,7 +270,6 @@ export function useStockPreviewFitState(
     isPreviewStale: frameState.isPreviewStale,
     renderedFrame: frameState.renderedFrame,
     themeHash: context.themeHash,
-    filmFontSignature: context.dependencies.filmFontSignature,
     requestKey,
   };
 }

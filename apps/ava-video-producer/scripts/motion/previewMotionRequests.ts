@@ -6,7 +6,6 @@ import {
   renderStill,
   selectComposition,
 } from "@remotion/renderer";
-import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
@@ -27,31 +26,19 @@ type PreviewSession = {
   digest: string;
 };
 /** Bundles the stock renderer once into a fresh temporary folder. */
-async function _bundleStockRenderer(
-  options: Readonly<{
-    temporary: string;
-    requests: readonly MotionRequest[];
-  }>,
-): Promise<string> {
-  const publicDir = path.join(options.temporary, "public");
-  const fontAssets = options.requests.flatMap((motionRequest) => {
-    return getFontDependenciesFromStockRequest({
-      request: motionRequest.request,
-      theme: motionRequest.theme,
-    }).assets;
-  });
+async function _bundleStockRenderer(temporary: string): Promise<string> {
+  const publicDir = path.join(temporary, "public");
   await stageSelectedPublicAssets({
     targetDirectory: publicDir,
     fontRoot: ROOT,
     mediaRoot: ROOT,
-    fontAssets,
     mediaAssets: [],
   });
   return bundle({
     webpackOverride: makeWorkspaceWebpackConfigFromConfig,
     entryPoint: path.join(ROOT, "src/stock-entry.tsx"),
     rootDir: ROOT,
-    outDir: path.join(options.temporary, "renderer"),
+    outDir: path.join(temporary, "renderer"),
     publicDir,
   });
 }
@@ -188,14 +175,8 @@ async function _previewRequest({
 export async function previewMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme, sourceHash }) => {
-    assertTextFitReport(
-      getStockRequestTextFitReport({
-        request,
-        theme,
-        revision: sourceHash,
-      }),
-    );
+  requests.forEach(({ request, theme }) => {
+    assertTextFitReport(getStockRequestTextFitReport({ request, theme }));
   });
   await Promise.all(
     requests.map(({ sourceHash }) => {
@@ -207,7 +188,7 @@ export async function previewMotionRequests(
   // directory.
   // react-doctor-disable-next-line server-sequential-independent-await
   const temporary = await makeFreshMotionDirectory("bundle");
-  const serveUrl = await _bundleStockRenderer({ temporary, requests });
+  const serveUrl = await _bundleStockRenderer(temporary);
   // Open the owned browser only after bundling succeeds so a failed bundle
   // cannot leak it.
   // react-doctor-disable-next-line server-sequential-independent-await

@@ -1,4 +1,3 @@
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { getStockRequestTextFitReport } from "./getStockRequestTextFitReport";
 import { getStoryboardTextFitReport } from "./getStoryboardTextFitReport";
 import type {
@@ -8,47 +7,36 @@ import type {
 
 /**
  * Computes the unified pure themed text-fit report for any showcase `Film`
- * using the same themed plan, resolved scopes, normalized stock props, canvas,
- * and font dependency signature as playback and export rendering.
+ * using the same themed plan, resolved scopes, normalized stock props and
+ * canvas as playback and export rendering.
  */
 export function getFilmTextFitReport(
   options: Readonly<FilmTextFitOptions>,
 ): FilmTextFitReport {
-  const { film, revision = "0" } = options;
-  const dependencies = getFontDependenciesFromFilm(film);
+  const { film, frameCoverage } = options;
   if (film.kind === "stock") {
-    return {
-      ...getStockRequestTextFitReport({
-        request: film,
-        theme: film.theme,
-        revision,
-        frameCoverage: options.frameCoverage,
-        item: film.id,
-        overrideIds: [film.id],
-      }),
-      filmFontSignature: dependencies.filmFontSignature,
-    };
+    return getStockRequestTextFitReport({
+      request: film,
+      theme: film.theme,
+      frameCoverage,
+      item: film.id,
+      overrideIds: [film.id],
+    });
   }
   if (film.kind === "storyboard" && film.plan) {
-    return {
-      ...getStoryboardTextFitReport({
-        plan: film.plan,
-        theme: film.theme,
-        revision,
-        frameCoverage: options.frameCoverage,
-        showCaptions: film.showCaptions,
-        item: film.id,
-        overrideIds: [film.id],
-      }),
-      filmFontSignature: dependencies.filmFontSignature,
-    };
+    return getStoryboardTextFitReport({
+      plan: film.plan,
+      theme: film.theme,
+      frameCoverage,
+      showCaptions: film.showCaptions,
+      item: film.id,
+      overrideIds: [film.id],
+    });
   }
   return {
-    frameCoverage: options.frameCoverage ?? "sampled",
+    frameCoverage: frameCoverage ?? "sampled",
     ok: true,
-    revision,
     item: film.id,
-    filmFontSignature: dependencies.filmFontSignature,
     captionBand: 0,
     captions: [],
     layouts: {},

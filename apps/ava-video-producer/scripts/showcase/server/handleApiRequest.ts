@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
 import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";
@@ -75,22 +74,14 @@ async function _startExport({
     rawOptions: filmRequest.options,
   });
   ShowcaseFilms.assertExportable(film);
-  const revision = String(context.getGeneration());
-  assertTextFitReport(
-    getFilmTextFitReport({ frameCoverage: "all", film, revision }),
-  );
-  const fontDependencies = getFontDependenciesFromFilm(film);
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const fingerprint =
     film.kind === "stock"
       ? await ShowcaseFilms.getFingerprintFromFilm(film)
       : undefined;
   const key =
     fingerprint?.configurationHash ??
-    JSON.stringify({
-      generation: context.getGeneration(),
-      filmFontSignature: fontDependencies.filmFontSignature,
-      film,
-    });
+    JSON.stringify({ generation: context.getGeneration(), film });
   _sendJson({
     response,
     status: 202,

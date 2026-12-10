@@ -49,9 +49,6 @@ function _makeDialogDataAttributes(
 ): Record<string, string> {
   return {
     "data-acknowledged-theme-hash": fitState.isReady ? fitState.themeHash : "",
-    "data-acknowledged-font-signature": fitState.isReady
-      ? fitState.filmFontSignature
-      : "",
     "data-acknowledged-request-key": fitState.isReady
       ? fitState.requestKey
       : "",
@@ -81,7 +78,6 @@ function useStockDraftEvaluator(
       const report = getStockRequestTextFitReport({
         request,
         theme: snapshot,
-        revision: "proposed-fix-check",
         item: presetId,
         overrideIds: [presetId],
       });

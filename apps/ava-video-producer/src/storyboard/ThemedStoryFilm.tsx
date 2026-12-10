@@ -1,14 +1,11 @@
 import { useMemo, type ReactNode } from "react";
 import { ContinuityThemePlans } from "../continuity/ContinuityThemePlans/ContinuityThemePlans";
-import {
-  getFontDependenciesFromStoryboard,
-  hasProductShotsInStoryboard,
-} from "../showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../showcase/textFit/assertTextFitReport";
 import { getStoryboardTextFitReport } from "../showcase/textFit/getStoryboardTextFitReport";
 import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { hasProductShotsInStoryboard } from "./hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { StoryFilm } from "./StoryFilm/StoryFilm";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Storyboard } from "./schema/schema";
@@ -29,31 +26,23 @@ export function ThemedStoryFilm({
   theme,
   productScene,
 }: Props): ReactNode {
-  const { themedPlan, dependencies } = useMemo(() => {
+  const themedPlan = useMemo(() => {
     const nextPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
       plan,
       snapshot: theme,
       overrideIds: [plan.id],
     });
-    const nextDependencies = getFontDependenciesFromStoryboard({
-      plan,
-      theme,
-      showCaptions: plan.captions,
-    });
     assertTextFitReport(
       getStoryboardTextFitReport({
         plan,
         theme,
-        revision: nextDependencies.filmFontSignature,
         showCaptions: plan.captions,
       }),
     );
-    return { themedPlan: nextPlan, dependencies: nextDependencies };
+    return nextPlan;
   }, [plan, theme]);
   return (
     <FontReadinessGate
-      assets={dependencies.assets}
-      requestKey={dependencies.filmFontSignature}
       needsProductFonts={
         Boolean(productScene) || hasProductShotsInStoryboard(plan)
       }

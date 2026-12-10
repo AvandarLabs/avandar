@@ -24,17 +24,14 @@ import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types"
 const REV_A: DraftRevisionIdentity = {
   requestKey: "film:r1:hashA:0",
   themeHash: "hashA",
-  filmFontSignature: "sigA",
 };
 const REV_B: DraftRevisionIdentity = {
   requestKey: "film:r2:hashB:0",
   themeHash: "hashB",
-  filmFontSignature: "sigB",
 };
 const REV_B_FIXED: DraftRevisionIdentity = {
   requestKey: "film:r3:hashB2:0",
   themeHash: "hashB2",
-  filmFontSignature: "sigB2",
 };
 
 const COVERAGE_ISSUE: FilmTextFitIssue = {
@@ -59,7 +56,6 @@ function _makeReadyAcknowledgement(
     requestKey: revision.requestKey,
     hash: revision.themeHash,
     issues: [],
-    filmFontSignature: revision.filmFontSignature,
     fitOk: true,
     fontsReady: true,
     ...overrides,
@@ -72,7 +68,6 @@ test("late success from draft A does not hide draft B overflow diagnostic", () =
     acknowledgement: {
       requestKey: REV_B.requestKey,
       issues: [{ path: "", message: "text-fit-failed" }],
-      filmFontSignature: REV_B.filmFontSignature,
       fitIssues: [OVERFLOW_ISSUE],
     },
   });
@@ -84,7 +79,6 @@ test("late success from draft A does not hide draft B overflow diagnostic", () =
     isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B.themeHash,
-    expectedFilmFontSignature: REV_B.filmFontSignature,
     requestKey: REV_B.requestKey,
     isTimedOut: false,
     replies: afterLateA,
@@ -109,7 +103,6 @@ test("late success from draft A labels previous frame stale and blocks download"
     acknowledgement: {
       requestKey: REV_B.requestKey,
       issues: [{ path: "", message: "text-fit-failed" }],
-      filmFontSignature: REV_B.filmFontSignature,
       fitIssues: [OVERFLOW_ISSUE],
     },
   });
@@ -121,7 +114,6 @@ test("late success from draft A labels previous frame stale and blocks download"
     isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B.themeHash,
-    expectedFilmFontSignature: REV_B.filmFontSignature,
     requestKey: REV_B.requestKey,
     isTimedOut: false,
     replies: afterLateA,
@@ -141,7 +133,7 @@ test("coverage failure diagnostic names offending face and unsupported code poin
   assert.match(formatted.detail, /U\+1F680/);
 });
 
-test("download stays disabled until revision, hash, signature, fit, and fonts all match", () => {
+test("download stays disabled until request key, hash, fit, and fonts all match", () => {
   const base: PlayerReplies = {
     id: "film",
     currentRevision: REV_B_FIXED,
@@ -150,7 +142,6 @@ test("download stays disabled until revision, hash, signature, fit, and fonts al
   const incompleteReplies = [
     _makeReadyAcknowledgement(REV_B_FIXED, { requestKey: "film:stale:0" }),
     _makeReadyAcknowledgement(REV_B_FIXED, { hash: "wrongHash" }),
-    _makeReadyAcknowledgement(REV_B_FIXED, { filmFontSignature: "wrongSig" }),
     _makeReadyAcknowledgement(REV_B_FIXED, { fitOk: false }),
     _makeReadyAcknowledgement(REV_B_FIXED, { fontsReady: false }),
   ];
@@ -163,7 +154,6 @@ test("download stays disabled until revision, hash, signature, fit, and fonts al
       isScene: false,
       hasDraftIssues: false,
       expectedHash: REV_B_FIXED.themeHash,
-      expectedFilmFontSignature: REV_B_FIXED.filmFontSignature,
       requestKey: REV_B_FIXED.requestKey,
       isTimedOut: false,
       replies,
@@ -179,7 +169,6 @@ test("download stays disabled until revision, hash, signature, fit, and fonts al
     isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_B_FIXED.themeHash,
-    expectedFilmFontSignature: REV_B_FIXED.filmFontSignature,
     requestKey: REV_B_FIXED.requestKey,
     isTimedOut: false,
     replies: readyReplies,
@@ -189,7 +178,6 @@ test("download stays disabled until revision, hash, signature, fit, and fonts al
   assert.equal(readyState.isPreviewStale, false);
   assert.deepEqual(readyState.acknowledgedIdentity, {
     hash: REV_B_FIXED.themeHash,
-    filmFontSignature: REV_B_FIXED.filmFontSignature,
     requestKey: REV_B_FIXED.requestKey,
   });
 });

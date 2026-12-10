@@ -4,7 +4,6 @@ import {
   makeVideoThemeLibraryFromDocuments,
 } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getExtendsChainFromThemeId } from "../mergeVideoThemeLayers/getExtendsChainFromThemeId/getExtendsChainFromThemeId";
-import { VideoThemeError } from "../VideoThemeError";
 import type {
   ResolvedVideoTheme,
   VideoThemeDocument,
@@ -23,11 +22,6 @@ export type VideoThemeSnapshot = Readonly<{
   themeId: string;
   documents: readonly VideoThemeDocument[];
   patches: readonly VideoThemePatch[];
-  /**
-   * Optional typography dependency signature carried by new requests to catch
-   * stale font assets or metrics on replay. Older snapshots omit this field.
-   */
-  expectedTypographySignature?: string;
 }>;
 /** The built-in default: `classic` with no drafts. */
 export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
@@ -40,33 +34,12 @@ type FromLibraryOptions = {
   library: VideoThemeLibrary;
   themeId: string;
   patches?: readonly VideoThemePatch[];
-  expectedTypographySignature?: string;
 };
-
-function _assertExpectedSignature({
-  expected,
-  actual,
-  path = "typographySignature",
-}: Readonly<{
-  expected: string | undefined;
-  actual: string;
-  path?: string;
-}>): void {
-  if (expected !== undefined && expected !== actual) {
-    throw new VideoThemeError([
-      {
-        path,
-        message: `Stale typography signature (${expected} !== ${actual}). Reload the theme or preview so font assets and metrics match before rendering.`,
-      },
-    ]);
-  }
-}
 
 function _fromLibrary({
   library,
   themeId,
   patches = [],
-  expectedTypographySignature,
 }: Readonly<FromLibraryOptions>): VideoThemeSnapshot {
   const documents = getExtendsChainFromThemeId({
     library,
@@ -74,37 +47,25 @@ function _fromLibrary({
   }).filter((document) => {
     return !BUILT_IN_VIDEO_THEMES.has(document.id);
   });
-  return {
-    themeId,
-    documents,
-    patches,
-    ...(expectedTypographySignature === undefined
-      ? {}
-      : { expectedTypographySignature }),
-  };
+  return { themeId, documents, patches };
 }
 
 type AddPatchesOptions = {
   snapshot: VideoThemeSnapshot;
   patches: readonly VideoThemePatch[];
-  expectedTypographySignature?: string;
 };
 
 function _addPatches({
   snapshot,
   patches,
-  expectedTypographySignature,
 }: Readonly<AddPatchesOptions>): VideoThemeSnapshot {
-  if (patches.length === 0 && expectedTypographySignature === undefined) {
+  if (patches.length === 0) {
     return snapshot;
   }
   return {
     themeId: snapshot.themeId,
     documents: snapshot.documents,
     patches: [...snapshot.patches, ...patches],
-    ...(expectedTypographySignature === undefined
-      ? {}
-      : { expectedTypographySignature }),
   };
 }
 
@@ -140,24 +101,16 @@ function _toSource({
 function _toResolvedTheme({
   snapshot,
   overrideIds,
-  expectedTypographySignature,
 }: Readonly<{
   snapshot: VideoThemeSnapshot | undefined;
   overrideIds: readonly string[];
-  expectedTypographySignature?: string;
 }>): ResolvedVideoTheme {
-  const resolved = makeResolvedVideoThemeFromSource(
+  return makeResolvedVideoThemeFromSource(
     _toSource({
       snapshot,
       overrideIds,
     }),
   );
-  _assertExpectedSignature({
-    expected:
-      expectedTypographySignature ?? snapshot?.expectedTypographySignature,
-    actual: resolved.typographySignature,
-  });
-  return resolved;
 }
 
 /**
@@ -170,10 +123,7 @@ export const VideoThemeSnapshots = {
    * `themes/` on the showcase server, with optional draft patches.
    */
   fromLibrary: _fromLibrary,
-  /**
-   * A snapshot with more draft patches applied after its own. Clears any
-   * inherited `expectedTypographySignature` unless a replacement is supplied.
-   */
+  /** A snapshot with more draft patches applied after its own. */
   addPatches: _addPatches,
   /**
    * The theme source for one item rendered from a snapshot: the snapshot's
@@ -182,10 +132,8 @@ export const VideoThemeSnapshots = {
    */
   toSource: _toSource,
   /**
-   * The resolved theme of one item rendered from a snapshot. Compares any
-   * expected typography signature carried by the request or snapshot and
-   * throws a reload diagnostic on mismatch, while allowing older snapshots
-   * without that field and undefined snapshots (`classic`).
+   * The resolved theme of one item rendered from a snapshot. An undefined
+   * snapshot resolves `classic`.
    */
   toResolvedTheme: _toResolvedTheme,
 };

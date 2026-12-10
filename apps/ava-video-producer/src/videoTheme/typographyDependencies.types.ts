@@ -1,6 +1,6 @@
 /**
- * Mutable domain types describing scoped typography bindings, local font
- * assets, and delivery digests derived from resolved video themes and films.
+ * Mutable domain types describing scoped typography bindings and local font
+ * assets derived from resolved video themes.
  */
 
 /** Rendering feature flags applied to generic measured text runs. */
@@ -55,12 +55,4 @@ export type FontRoleBinding = {
   algorithmVersion: string;
   fontAlgorithmVersion?: string;
   fallbacks?: FontInstanceDigest[];
-};
-
-/** Deterministic scoped font closure derived from a film. */
-export type FontDependencies = {
-  filmFontSignature: string;
-  assets: FontAssetDependency[];
-  bindings: FontRoleBinding[];
-  instanceDigests: FontInstanceDigest[];
 };

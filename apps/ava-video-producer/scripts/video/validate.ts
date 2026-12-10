@@ -21,7 +21,6 @@ type ValidatePlanOptions = {
   plan: Storyboard;
   workspace: string;
   theme?: VideoThemeSnapshot;
-  revision?: string;
   showCaptions?: boolean;
   captionOptions?: StoryboardCaptionOptions;
 };
@@ -35,7 +34,6 @@ export async function validate({
   plan,
   workspace,
   theme,
-  revision = "0",
   showCaptions,
   captionOptions,
 }: Readonly<ValidatePlanOptions>): Promise<FilmTextFitReport> {
@@ -44,7 +42,6 @@ export async function validate({
       frameCoverage: "all",
       plan,
       theme,
-      revision,
       showCaptions,
       captionOptions,
     }),

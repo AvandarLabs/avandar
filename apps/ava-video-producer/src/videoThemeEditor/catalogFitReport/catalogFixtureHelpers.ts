@@ -108,7 +108,7 @@ export function getCatalogFailuresFromFixtures(
 export function makeCatalogFixtureCheck(
   options: Readonly<StockFixtureCheckOptions>,
 ): CatalogFitFixture {
-  const { presetId, fixtureId, input, revision } = options;
+  const { presetId, fixtureId, input } = options;
   const fixture: CatalogFitFixture = {
     id: `${presetId}:${fixtureId}`,
     presetId,
@@ -124,7 +124,6 @@ export function makeCatalogFixtureCheck(
           input,
         } as StockRequest,
         theme: _getFixtureSnapshot(options),
-        revision,
         item: presetId,
         overrideIds: [presetId],
       });

@@ -9,6 +9,7 @@ import {
   makeCompositionThemeStateFromReplies,
   type CompositionThemeState,
 } from "./makeCompositionThemeStateFromReplies";
+import { makeTriggerKeyFromCompositionRequest } from "./makeTriggerKeyFromCompositionRequest";
 import { usePlayerReplies } from "./usePlayerReplies";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -21,7 +22,6 @@ type Options = {
   player: Player;
   snapshot: VideoThemeSnapshot | undefined;
   appearanceKey?: string;
-  expectedFilmFontSignature?: string;
   isScene: boolean;
   hasDraftIssues: boolean;
 };
@@ -73,7 +73,12 @@ function useThemeRequest(
     return _expectedTheme({ snapshotKey, id });
   }, [snapshotKey, id]);
   const [attempt, setAttempt] = useState(0);
-  const triggerKey = JSON.stringify([id, snapshotKey, appearanceKey, attempt]);
+  const triggerKey = makeTriggerKeyFromCompositionRequest({
+    id,
+    snapshot,
+    appearanceKey,
+    attempt,
+  });
   const [revisionState, setRevisionState] = useState(() => {
     return { triggerKey, revision: 1 };
   });
@@ -155,14 +160,12 @@ function useThemeSender({
 export function useCompositionTheme(
   options: Readonly<Options>,
 ): CompositionThemeState {
-  const { id, player, expectedFilmFontSignature, isScene, hasDraftIssues } =
-    options;
+  const { id, player, isScene, hasDraftIssues } = options;
   const { snapshotKey, expectedHash, requestKey, setAttempt } =
     useThemeRequest(options);
   const currentRevision: DraftRevisionIdentity = {
     requestKey: requestKey ?? "",
     themeHash: expectedHash ?? "",
-    filmFontSignature: expectedFilmFontSignature,
   };
   const send = useThemeSender({
     request: { id, key: requestKey },
@@ -184,7 +187,6 @@ export function useCompositionTheme(
     isScene,
     hasDraftIssues,
     expectedHash,
-    expectedFilmFontSignature,
     requestKey,
     isTimedOut: useRequestTimeout(requestKey),
     replies,

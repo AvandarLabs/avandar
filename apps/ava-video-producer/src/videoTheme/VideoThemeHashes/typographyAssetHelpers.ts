@@ -10,7 +10,6 @@ import { VideoThemeError } from "../VideoThemeError";
 import type {
   FontAssetDependency,
   FontInstanceDigest,
-  FontRoleBinding,
 } from "../typographyDependencies.types";
 import type {
   BundledVideoFont,
@@ -58,27 +57,6 @@ export function compareFontAssets(
     compareCanonicalText(left.assetPath, right.assetPath) ||
     compareCanonicalText(left.assetSha256, right.assetSha256) ||
     compareCanonicalText(left.metricsSha256 ?? "", right.metricsSha256 ?? "")
-  );
-}
-
-/** Deterministic sort order for scoped role and stock-slot font bindings. */
-export function compareFontBindings(
-  left: Readonly<FontRoleBinding>,
-  right: Readonly<FontRoleBinding>,
-): number {
-  return (
-    compareCanonicalText(left.scopePath, right.scopePath) ||
-    compareCanonicalText(
-      left.overrideIds.join("\0"),
-      right.overrideIds.join("\0"),
-    ) ||
-    compareCanonicalText(left.rolePath, right.rolePath) ||
-    compareCanonicalText(left.slotId ?? "", right.slotId ?? "") ||
-    compareCanonicalText(left.fontId, right.fontId) ||
-    compareCanonicalText(left.instanceId, right.instanceId) ||
-    left.weight - right.weight ||
-    compareCanonicalText(left.style, right.style) ||
-    compareCanonicalText(left.figures, right.figures)
   );
 }
 

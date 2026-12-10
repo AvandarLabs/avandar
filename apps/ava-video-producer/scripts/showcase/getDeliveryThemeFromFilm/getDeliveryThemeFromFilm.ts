@@ -1,10 +1,11 @@
 import { propEq } from "@avandar/utils";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { DRAFT_THEME_ID } from "../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
+import { VideoFontSet } from "../../../src/videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { makeFontSetDigestFromAssets } from "../makeFontSetDigestFromAssets/makeFontSetDigestFromAssets";
 import type {
   DeliveryThemeMetadata,
   Film,
@@ -18,11 +19,11 @@ function _savedThemeId(snapshot: VideoThemeSnapshot | undefined): string {
         DRAFT_THEME_ID);
 }
 /**
- * The theme and scoped font closure an export rendered, for its
- * `delivery.json`: the saved theme it started from, the top-level resolved
- * hash (which matches the hash the live player acknowledged for the same
- * draft), optional `themeDraft: true`, the deterministic `filmFontSignature`,
- * and sorted `fontInstanceDigests`.
+ * The theme and font set an export rendered with, for its `delivery.json`:
+ * the saved theme it started from, the top-level resolved hash (which matches
+ * the hash the live player acknowledged for the same draft), optional
+ * `themeDraft: true`, and `fontSetDigest`, one digest of every shipped font
+ * file. Staging verifies the same digests against the bytes it copies.
  */
 export function getDeliveryThemeFromFilm(
   film: Readonly<Film>,
@@ -35,12 +36,10 @@ export function getDeliveryThemeFromFilm(
     snapshot: film.theme,
     overrideIds,
   });
-  const dependencies = getFontDependenciesFromFilm(film);
   return {
     themeId: _savedThemeId(film.theme),
     themeHash: resolved.hash,
     ...(hasDraft ? { themeDraft: true as const } : {}),
-    filmFontSignature: dependencies.filmFontSignature,
-    fontInstanceDigests: dependencies.instanceDigests,
+    fontSetDigest: makeFontSetDigestFromAssets(VideoFontSet.assets),
   };
 }

@@ -122,7 +122,6 @@ async function _makeMotionRequestsFromArgs(
         frameCoverage: "all",
         request,
         theme,
-        revision: contracts.sourceHash,
       }),
     );
     return {

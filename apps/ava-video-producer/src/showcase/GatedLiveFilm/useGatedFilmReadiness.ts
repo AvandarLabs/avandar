@@ -1,7 +1,6 @@
 import { useMemo } from "react";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { useDocumentFontReadiness } from "../../textMetrics/loading/useDocumentFontReadiness";
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
-import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { useGateAcknowledgement } from "./useGateAcknowledgement/useGateAcknowledgement";
 import {
@@ -9,7 +8,6 @@ import {
   type ValidFrameSnapshot,
 } from "./useLastValidFrame";
 import type { FontReadinessState } from "../../textMetrics/loading/fontReadiness.types";
-import type { FontDependencies } from "../../videoTheme/typographyDependencies.types";
 import type { Film } from "../showcase.types";
 import type { FilmTextFitReport } from "../textFit/filmTextFit.types";
 
@@ -30,34 +28,22 @@ export type GatedFilmReadiness = {
   rendered: ValidFrameSnapshot | undefined;
 };
 
-const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
-
 function useGatedFilmReports(
   options: Readonly<
-    Pick<
-      GatedFilmReadinessOptions,
-      "film" | "previewFrames" | "captions" | "requestKey"
-    >
+    Pick<GatedFilmReadinessOptions, "film" | "previewFrames" | "captions">
   >,
 ): {
   effectiveFilm: Film;
-  fontDependencies: FontDependencies;
   fitReport: FilmTextFitReport;
 } {
-  const { film, previewFrames, captions, requestKey } = options;
+  const { film, previewFrames, captions } = options;
   const effectiveFilm = useMemo(() => {
     return { ...film, frames: previewFrames, showCaptions: captions };
   }, [film, previewFrames, captions]);
-  const fontDependencies = useMemo(() => {
-    return getFontDependenciesFromFilm(effectiveFilm);
-  }, [effectiveFilm]);
   const fitReport = useMemo(() => {
-    return getFilmTextFitReport({
-      film: effectiveFilm,
-      revision: requestKey ?? fontDependencies.filmFontSignature,
-    });
-  }, [effectiveFilm, requestKey, fontDependencies.filmFontSignature]);
-  return { effectiveFilm, fontDependencies, fitReport };
+    return getFilmTextFitReport({ film: effectiveFilm });
+  }, [effectiveFilm]);
+  return { effectiveFilm, fitReport };
 }
 
 /**
@@ -68,17 +54,12 @@ export function useGatedFilmReadiness(
   options: Readonly<GatedFilmReadinessOptions>,
 ): GatedFilmReadiness {
   const { film, previewFrames, captions, themeHash, requestKey } = options;
-  const { effectiveFilm, fontDependencies, fitReport } =
-    useGatedFilmReports(options);
-  const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? fontDependencies.assets : EMPTY_FONT_ASSETS,
-    requestKey: `${requestKey ?? ""}:${fontDependencies.filmFontSignature}`,
-    needsProductFonts:
-      fitReport.ok &&
-      Boolean(film.plan && hasProductShotsInStoryboard(film.plan)),
-  });
+  const { effectiveFilm, fitReport } = useGatedFilmReports(options);
+  const fontReadiness = useDocumentFontReadiness(
+    Boolean(film.plan && hasProductShotsInStoryboard(film.plan)),
+  );
   const isCurrentReady = fitReport.ok && fontReadiness.status === "ready";
-  const validKey = `${requestKey ?? ""}:${themeHash ?? ""}:${fontDependencies.filmFontSignature}:${previewFrames}:${captions}`;
+  const validKey = `${requestKey ?? ""}:${themeHash ?? ""}:${previewFrames}:${captions}`;
   const rendered = useLastValidFrame({
     isReady: isCurrentReady,
     key: validKey,
@@ -90,7 +71,6 @@ export function useGatedFilmReadiness(
     filmId: film.id,
     themeHash,
     requestKey,
-    filmFontSignature: fontDependencies.filmFontSignature,
     fitOk: fitReport.ok,
     fitIssues: fitReport.issues,
     fontStatus: fontReadiness.status,

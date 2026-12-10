@@ -15,7 +15,6 @@ type PictureRenderOptions = {
   props: string;
   publicDir: string;
   theme?: VideoThemeSnapshot;
-  revision?: string;
 };
 
 async function _readThemeFromPropsFile(
@@ -41,15 +40,10 @@ export async function runPictureRender({
   props,
   publicDir,
   theme,
-  revision,
 }: Readonly<PictureRenderOptions>): Promise<void> {
   const effectiveTheme = theme ?? (await _readThemeFromPropsFile(props));
   assertTextFitReport(
-    getStoryboardTextFitReport({
-      plan,
-      theme: effectiveTheme,
-      revision: revision ?? props,
-    }),
+    getStoryboardTextFitReport({ plan, theme: effectiveTheme }),
   );
   const last = StoryboardTimeline.timeline(plan).at(-1)!;
   const poster = last.startFrame + Math.floor(last.durationInFrames * 0.65);

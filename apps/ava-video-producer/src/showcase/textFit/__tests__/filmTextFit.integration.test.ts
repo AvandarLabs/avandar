@@ -17,27 +17,18 @@ import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import {
-  makeContinuityNestedFilm,
-  makeThemePatch,
-} from "../../__tests__/filmFontDependencies.fixtures";
-import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { GatedFilmStatus } from "../../GatedFilmStatus";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../getStockRequestTextFitReport";
-import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
 import {
-  makeMixedStoryboardFilm,
-  makeMixedStoryboardPlan,
+  makeContinuityNestedFilm,
   makeOverflowingDecisionForkFilm,
   makeStubThemeStore,
+  makeThemePatch,
   OVERFLOW_EXPORT_BODY,
   sendLocalJsonPost,
 } from "./filmTextFit.fixtures";
-import {
-  makeChoiceTestTheme,
-  makeOverrideScopeTestTheme,
-} from "./filmTextFit.themeFixtures";
+import { makeChoiceTestTheme } from "./filmTextFit.themeFixtures";
 import type { Film } from "../../showcase.types";
 
 function _makeStubExportJobs(onStart: () => void): {
@@ -99,7 +90,6 @@ async function _withExportApiServer(
 test("GatedFilmStatus renders an accessible fit alert for an overflowing themed film report", () => {
   const report = getFilmTextFitReport({
     film: makeOverflowingDecisionForkFilm(),
-    revision: "rev-live",
   });
   assert.equal(report.ok, false);
   const markup = renderToStaticMarkup(
@@ -260,7 +250,7 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
       delivery: { width: 1600, height: 840 },
     },
   };
-  const report = getFilmTextFitReport({ film, revision: "cont-1" });
+  const report = getFilmTextFitReport({ film });
   assert.equal(report.ok, false);
   const issue = report.issues[0];
   assert.ok(issue);
@@ -272,57 +262,24 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
   assert.equal(issue.reason, "word-overflow");
 });
 
-test("ShowcaseFilms.load accepts matching theme.expectedTypographySignature at the effective root scope", async () => {
+test("ShowcaseFilms.load rejects a theme option that still sends expectedTypographySignature", async () => {
   const baseline = await ShowcaseFilms.load({ id: "stock-decision-fork" });
-  const expected = VideoThemeSnapshots.toResolvedTheme({
+  const matching = VideoThemeSnapshots.toResolvedTheme({
     snapshot: baseline.theme,
     overrideIds: ["stock-decision-fork"],
   }).typographySignature;
-  const matched = await ShowcaseFilms.load({
-    id: "stock-decision-fork",
-    rawOptions: {
-      theme: { id: "classic", expectedTypographySignature: expected },
-    },
-  });
-  assert.equal(matched.theme?.expectedTypographySignature, expected);
-});
-
-test("ShowcaseFilms.load rejects a stale theme.expectedTypographySignature at the effective root scope", async () => {
   await assert.rejects(
     ShowcaseFilms.load({
       id: "stock-decision-fork",
       rawOptions: {
-        theme: { id: "classic", expectedTypographySignature: "stale-sig" },
+        theme: { id: "classic", expectedTypographySignature: matching },
       },
     }),
-    /Stale typography signature/,
+    /expectedTypographySignature/,
   );
 });
 
-test("getStoryboardTextFitReport hashes filmFontSignature using the supplied overrideIds scope", () => {
-  const theme = makeOverrideScopeTestTheme();
-  const plan = makeMixedStoryboardPlan();
-  const defaultReport = getStoryboardTextFitReport({ plan, theme });
-  const scopedReport = getStoryboardTextFitReport({
-    plan,
-    theme,
-    overrideIds: ["custom-scope-id"],
-  });
-  const film = {
-    ...makeMixedStoryboardFilm({ plan, theme }),
-    id: "custom-scope-id",
-  };
-  assert.equal(
-    scopedReport.filmFontSignature,
-    getFontDependenciesFromFilm(film).filmFontSignature,
-  );
-  assert.notEqual(
-    scopedReport.filmFontSignature,
-    defaultReport.filmFontSignature,
-  );
-});
-
-test("getStockRequestTextFitReport normalizes omitted stock input identically for fit layout and font signature", () => {
+test("getStockRequestTextFitReport normalizes omitted stock input identically for fit layout", () => {
   const theme = makeChoiceTestTheme(11);
   const omittedInputReport = getStockRequestTextFitReport({
     request: { preset: "decision-fork", schemaVersion: 1 },
@@ -337,10 +294,6 @@ test("getStockRequestTextFitReport normalizes omitted stock input identically fo
     theme,
   });
   assert.equal(omittedInputReport.ok, true);
-  assert.equal(
-    omittedInputReport.filmFontSignature,
-    explicitInputReport.filmFontSignature,
-  );
   assert.deepEqual(omittedInputReport.layouts, explicitInputReport.layouts);
 });
 

@@ -3,7 +3,6 @@ import { makeThemePatchesFromTheme } from "../../storyboard/StoryFilm/makeThemeP
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getFontDependenciesFromStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import {
   evaluateContinuityShotTextFit,
   mergeStockFitEvaluations,
@@ -29,14 +28,12 @@ type ShotEvaluationOptions = {
   planSource: VideoThemeSource;
   sceneHeight: number;
   item: string;
-  revision: string;
 };
 
 type ThemedPlanContextOptions = {
   plan: Storyboard;
   theme: StoryboardTextFitOptions["theme"];
   overrideIds: string[];
-  showCaptions: boolean;
 };
 
 type EvaluatePlanShotsOptions = {
@@ -45,13 +42,12 @@ type EvaluatePlanShotsOptions = {
   planSource: VideoThemeSource;
   sceneHeight: number;
   item: string;
-  revision: string;
 };
 
 function _evaluateShot(
   options: Readonly<ShotEvaluationOptions>,
 ): StockFitEvaluation {
-  const { plan, shot, shotIndex, planSource, item, revision } = options;
+  const { plan, shot, shotIndex, planSource, item } = options;
   const shotSource = getScopedVideoThemeSource({
     outer: planSource,
     inner: { patches: makeThemePatchesFromTheme(shot.theme) },
@@ -78,7 +74,6 @@ function _evaluateShot(
     outerSource: shotSource,
     request: shot.props,
     item,
-    revision,
     scopePath: `${scopePath}:stock:${shot.props.preset}`,
     fieldPrefix: ["shots", shotIndex, "props", "input"],
     frameCoverage: options.frameCoverage,
@@ -94,9 +89,8 @@ function _prepareThemedPlanContext(
 ): {
   themedPlan: Storyboard;
   planSource: VideoThemeSource;
-  filmFontSignature: string;
 } {
-  const { plan, theme, overrideIds, showCaptions } = options;
+  const { plan, theme, overrideIds } = options;
   VideoThemeSnapshots.toResolvedTheme({ snapshot: theme, overrideIds });
   const filmSource = VideoThemeSnapshots.toSource({
     snapshot: theme,
@@ -111,13 +105,7 @@ function _prepareThemedPlanContext(
     outer: filmSource,
     inner: { patches: makeThemePatchesFromTheme(themedPlan.theme) },
   });
-  const { filmFontSignature } = getFontDependenciesFromStoryboard({
-    plan,
-    theme,
-    showCaptions,
-    overrideIds,
-  });
-  return { themedPlan, planSource, filmFontSignature };
+  return { themedPlan, planSource };
 }
 
 function _evaluatePlanShots(
@@ -140,14 +128,16 @@ export function getStoryboardTextFitReport(
   const {
     plan,
     theme,
-    revision = "0",
     showCaptions = plan.captions,
     captionOptions,
     item = plan.id,
     overrideIds = [plan.id],
   } = options;
-  const { themedPlan, planSource, filmFontSignature } =
-    _prepareThemedPlanContext({ plan, theme, overrideIds, showCaptions });
+  const { themedPlan, planSource } = _prepareThemedPlanContext({
+    plan,
+    theme,
+    overrideIds,
+  });
   const captionEvaluation = evaluateCaptionsTextFit({
     plan: themedPlan,
     planTheme: makeResolvedVideoThemeFromSource(planSource),
@@ -161,15 +151,12 @@ export function getStoryboardTextFitReport(
     sceneHeight: captionEvaluation.sceneHeight,
     frameCoverage: options.frameCoverage,
     item,
-    revision,
   });
   const issues = [...captionEvaluation.issues, ...shotEvaluation.issues];
   return {
     frameCoverage: options.frameCoverage ?? "sampled",
     ok: issues.length === 0,
-    revision,
     item,
-    filmFontSignature,
     captionBand: captionEvaluation.captionBand,
     captions: captionEvaluation.captions,
     layouts: shotEvaluation.layouts,

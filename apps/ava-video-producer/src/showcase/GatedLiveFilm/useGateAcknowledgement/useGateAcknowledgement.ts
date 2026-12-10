@@ -11,7 +11,6 @@ export type GateAcknowledgementOptions = {
   filmId: string;
   themeHash?: string;
   requestKey?: string;
-  filmFontSignature: string;
   fitOk: boolean;
   fitIssues: FilmTextFitIssue[];
   fontStatus: "loading" | "ready" | "error";
@@ -21,13 +20,12 @@ export type GateAcknowledgementOptions = {
 function _buildGateAcknowledgement(
   options: Readonly<GateAcknowledgementOptions>,
 ): { key: string; message: FilmThemeAcknowledgement } | undefined {
-  const { filmId, themeHash, requestKey, filmFontSignature, fitOk } = options;
+  const { filmId, themeHash, requestKey, fitOk } = options;
   if (!fitOk) {
     return {
-      key: `fit-error:${requestKey ?? ""}:${themeHash ?? ""}:${filmFontSignature}`,
+      key: `fit-error:${requestKey ?? ""}:${themeHash ?? ""}`,
       message: FilmThemeMessages.makeFitErrorFromIssues({
         id: filmId,
-        filmFontSignature,
         fitIssues: options.fitIssues,
         requestKey,
       }),
@@ -35,21 +33,19 @@ function _buildGateAcknowledgement(
   }
   if (options.fontStatus === "error") {
     return {
-      key: `font-error:${requestKey ?? ""}:${themeHash ?? ""}:${filmFontSignature}`,
+      key: `font-error:${requestKey ?? ""}:${themeHash ?? ""}`,
       message: FilmThemeMessages.makeFontLoadErrorFromMessage({
         id: filmId,
-        filmFontSignature,
         requestKey,
       }),
     };
   }
   if (options.fontStatus === "ready" && themeHash !== undefined) {
     return {
-      key: `ready:${requestKey ?? ""}:${themeHash}:${filmFontSignature}`,
+      key: `ready:${requestKey ?? ""}:${themeHash}`,
       message: FilmThemeMessages.makeReadyAcknowledgementFromTheme({
         id: filmId,
         hash: themeHash,
-        filmFontSignature,
         requestKey,
       }),
     };
@@ -64,7 +60,6 @@ function useMemoizedGateAcknowledgement(
     filmId,
     themeHash,
     requestKey,
-    filmFontSignature,
     fitOk,
     fitIssues,
     fontStatus,
@@ -75,7 +70,6 @@ function useMemoizedGateAcknowledgement(
       filmId,
       themeHash,
       requestKey,
-      filmFontSignature,
       fitOk,
       fitIssues,
       fontStatus,
@@ -85,7 +79,6 @@ function useMemoizedGateAcknowledgement(
     filmId,
     themeHash,
     requestKey,
-    filmFontSignature,
     fitOk,
     fitIssues,
     fontStatus,

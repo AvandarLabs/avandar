@@ -1,6 +1,5 @@
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
-import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";
@@ -21,7 +20,7 @@ export const SHOWCASE_STILL_BROWSER_OPTIONS = {
 
 /**
  * Bundles the showcase render entry with one isolated public directory that
- * holds only the selected font assets and media required by `films`. Use it
+ * holds every shipped font file and the media required by `films`. Use it
  * before a batch of `renderStill` calls, for example poster or parity frames.
  */
 export async function bundleShowcaseFilms({
@@ -32,9 +31,6 @@ export async function bundleShowcaseFilms({
   directory: string;
 }>): Promise<string> {
   const publicDir = path.join(directory, "public");
-  const fontAssets = films.flatMap((film) => {
-    return getFontDependenciesFromFilm(film).assets;
-  });
   const mediaAssets = films.flatMap((film) => {
     return film.plan ? getAssetReferencesFromPlan(film.plan) : [];
   });
@@ -42,7 +38,6 @@ export async function bundleShowcaseFilms({
     targetDirectory: publicDir,
     fontRoot: appRoot,
     mediaRoot: appRoot,
-    fontAssets,
     mediaAssets,
   });
   await buildProduct();

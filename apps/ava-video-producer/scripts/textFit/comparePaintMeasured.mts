@@ -315,12 +315,14 @@ function _getReport(options: Readonly<RowOptions>) {
     return getStockRequestTextFitReport({
       request: request as StockRequest,
       theme: snapshot,
-      revision: "gate",
       item: preset,
       overrideIds: [preset],
     });
   } catch {
-    return { ok: false, issues: [{ slotId: "input", reason: "invalid-input" }] };
+    return {
+      ok: false,
+      issues: [{ slotId: "input", reason: "invalid-input" }],
+    };
   }
 }
 

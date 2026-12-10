@@ -1,6 +1,6 @@
 /**
- * Regression tests for monotonic draft revisions (A -> B -> A and nested font
- * signatures), stock stale-frame theme/content isolation, and declared stock
+ * Regression tests for monotonic draft revisions (A -> B -> A), stock
+ * stale-frame theme/content isolation, and declared stock
  * fixture expansion in background catalog fit reporting.
  */
 import assert from "node:assert/strict";
@@ -23,7 +23,6 @@ const BASE_EXPORT_INPUT = {
   hasDraftIssues: false,
   expectedHash: "hashA",
   expectedRequestKey: "film:r3:hashA:0",
-  expectedFilmFontSignature: "sigA",
   requireStrictReadiness: true,
   isTimedOut: false,
 };
@@ -41,17 +40,14 @@ const OVERFLOW_SOURCE_B: VideoThemeSource = {
 const REV_A1 = {
   requestKey: "film:r1:hashA:0",
   themeHash: "hashA",
-  filmFontSignature: "sigA",
 };
 const REV_B = {
   requestKey: "film:r2:hashB:0",
   themeHash: "hashB",
-  filmFontSignature: "sigB",
 };
 const REV_A2 = {
   requestKey: "film:r3:hashA:0",
   themeHash: "hashA",
-  filmFontSignature: "sigA",
 };
 
 function _makeSampleRequest(label: string): StockRequest {
@@ -70,7 +66,6 @@ test("editing A -> B (overflow) -> A requires a fresh monotonic revision reply",
     requestKey: REV_A1.requestKey,
     hash: "hashA",
     issues: [],
-    filmFontSignature: "sigA",
     fitOk: true,
     fontsReady: true,
   };
@@ -101,7 +96,6 @@ test("editing A -> B (overflow) -> A requires a fresh monotonic revision reply",
     isScene: false,
     hasDraftIssues: false,
     expectedHash: REV_A2.themeHash,
-    expectedFilmFontSignature: REV_A2.filmFontSignature,
     requestKey: REV_A2.requestKey,
     isTimedOut: false,
     replies: afterStaleReply,
@@ -119,24 +113,7 @@ test("ThemeExportState ignores stale fitOk=false replies for superseded requests
       hash: "hashA",
       issues: [],
       requestKey: "film:r2:hashB:0",
-      filmFontSignature: "sigB",
       fitOk: false,
-      fontsReady: true,
-    },
-  });
-  assert.deepEqual(result, { kind: "pending" });
-});
-
-test("ThemeExportState keeps download pending when nested font signature differs", () => {
-  const result = ThemeExportState.getThemeExportState({
-    ...BASE_EXPORT_INPUT,
-    expectedFilmFontSignature: "sig-nested-2",
-    acknowledgement: {
-      hash: "hashA",
-      issues: [],
-      requestKey: "film:r3:hashA:0",
-      filmFontSignature: "sig-nested-1",
-      fitOk: true,
       fontsReady: true,
     },
   });

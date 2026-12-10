@@ -65,18 +65,15 @@ type FilmThemeAckResult = {
 type ReadyAcknowledgementOptions = {
   id: string;
   hash: string;
-  filmFontSignature: string;
   requestKey?: string;
 };
 type FitErrorOptions = {
   id: string;
-  filmFontSignature: string;
   fitIssues: readonly FilmTextFitIssue[];
   requestKey?: string;
 };
 type FontLoadErrorOptions = {
   id: string;
-  filmFontSignature: string;
   requestKey?: string;
 };
 
@@ -172,7 +169,6 @@ function _makeReadyAcknowledgementFromTheme(
       type: "film-theme",
       id: options.id,
       hash: options.hash,
-      filmFontSignature: options.filmFontSignature,
       fitOk: true,
       fontsReady: true,
     },
@@ -187,7 +183,6 @@ function _makeFitErrorFromIssues(
     message: {
       type: "film-theme-error",
       id: options.id,
-      filmFontSignature: options.filmFontSignature,
       issues: [{ path: "", message: TEXT_FIT_FAILED }],
       fitIssues: boundFilmTextFitIssues(options.fitIssues),
     },
@@ -202,7 +197,6 @@ function _makeFontLoadErrorFromMessage(
     message: {
       type: "film-theme-error",
       id: options.id,
-      filmFontSignature: options.filmFontSignature,
       issues: [{ path: "", message: FONT_LOAD_FAILED }],
     },
     requestKey: options.requestKey,

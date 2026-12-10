@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { propEq } from "@avandar/utils";
-import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { STOCK_LOOP_FRAMES, STOCK_FPS } from "../../src/stock/stockEntry";
@@ -187,7 +186,6 @@ async function _writeDeliveryRecord(
 async function _stageStockRequestPublicDirectory(
   options: Readonly<{
     directory: string;
-    motionRequest: Readonly<MotionRequest>;
   }>,
 ): Promise<string> {
   const publicDirectory = path.join(options.directory, "public");
@@ -195,10 +193,6 @@ async function _stageStockRequestPublicDirectory(
     targetDirectory: publicDirectory,
     fontRoot: ROOT,
     mediaRoot: ROOT,
-    fontAssets: getFontDependenciesFromStockRequest({
-      request: options.motionRequest.request,
-      theme: options.motionRequest.theme,
-    }).assets,
     mediaAssets: [],
   });
   return publicDirectory;
@@ -228,7 +222,6 @@ async function _renderRequest({
   );
   const publicDirectory = await _stageStockRequestPublicDirectory({
     directory,
-    motionRequest,
   });
   const { video, info } = await _renderAndCheckStock({
     motionRequest,
@@ -255,13 +248,12 @@ async function _renderRequest({
 export async function renderMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme, sourceHash }) => {
+  requests.forEach(({ request, theme }) => {
     assertTextFitReport(
       getStockRequestTextFitReport({
         frameCoverage: "all",
         request,
         theme,
-        revision: sourceHash,
       }),
     );
   });

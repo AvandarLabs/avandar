@@ -2,18 +2,16 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
-import { createFontLoadSequence } from "./createFontLoadSequence";
+import { VideoFontSet } from "../../videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { FontHostContext } from "./FontHostContext";
 import {
   acquireRemotionFontHandle,
   getCurrentFontReadinessState,
-  getEffectiveHostFontAssets,
   isHostFontReadinessCached,
-  loadHostFontDependencies,
+  loadHostFonts,
   releasePendingFontHandle,
   reportHostFontLoadError,
   type PendingFontHandle,
@@ -27,103 +25,88 @@ import type {
   FontReadinessState,
 } from "./fontReadiness.types";
 
-type UseDocumentFontReadinessOptions = {
-  assets: readonly FontAssetDependency[];
-  requestKey: string;
-  needsProductFonts?: boolean;
-};
+type PendingHandleRef = { current: PendingFontHandle | undefined };
 
 type PreparedFontRequest = {
   config: Readonly<FontHostConfig>;
   documentHost: DocumentFontHost | undefined;
-  effectiveAssets: FontAssetDependency[];
+  assets: readonly FontAssetDependency[];
   shouldWaitProduct: boolean;
   effectiveKey: string;
   isAlreadyLoaded: boolean;
 };
 
+type StartFontLoadOptions = {
+  documentHost: DocumentFontHost;
+  assets: readonly FontAssetDependency[];
+  config: Readonly<FontHostConfig>;
+  effectiveKey: string;
+  shouldWaitProduct: boolean;
+  pendingHandleRef: PendingHandleRef;
+  onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
+};
+
 type FontLoadEffectOptions = PreparedFontRequest & {
   isSettledError: boolean;
-  pendingHandleRef: { current: PendingFontHandle | undefined };
+  pendingHandleRef: PendingHandleRef;
   onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
 };
 
 type RemotionContinueEffectOptions = {
+  documentHost: DocumentFontHost | undefined;
   mode: FontHostMode;
   status: FontReadinessState["status"];
   effectiveKey: string;
-  pendingHandleRef: { current: PendingFontHandle | undefined };
+  pendingHandleRef: PendingHandleRef;
 };
 
 function usePreparedFontRequest(
-  options: Readonly<UseDocumentFontReadinessOptions>,
+  needsProductFonts: boolean,
 ): PreparedFontRequest {
   const config = useContext(FontHostContext);
   const documentHost: DocumentFontHost | undefined =
     typeof document === "undefined" ? undefined : document;
-  const effectiveAssets = useMemo(() => {
-    return getEffectiveHostFontAssets({
-      assets: options.assets,
-      loadBundledLegacyFonts: config.loadBundledLegacyFonts,
-    });
-  }, [options.assets, config.loadBundledLegacyFonts]);
+  const assets = VideoFontSet.getHostAssets(config.loadBundledLegacyFonts);
   const shouldWaitProduct = Boolean(
-    config.waitForProductFonts && options.needsProductFonts,
+    config.waitForProductFonts && needsProductFonts,
   );
-  const effectiveKey = `${options.requestKey}:${shouldWaitProduct ? "p" : "v"}:${config.loadBundledLegacyFonts ? "b" : "c"}`;
+  const effectiveKey = `${shouldWaitProduct ? "p" : "v"}:${config.loadBundledLegacyFonts ? "b" : "c"}`;
   const isAlreadyLoaded = isHostFontReadinessCached({
     documentHost,
-    assets: effectiveAssets,
+    assets,
     shouldWaitProduct,
   });
   return {
     config,
     documentHost,
-    effectiveAssets,
+    assets,
     shouldWaitProduct,
     effectiveKey,
     isAlreadyLoaded,
   };
 }
 
-type FontLoadSequence = ReturnType<typeof createFontLoadSequence>;
-
-type StartFontLoadOptions = {
-  documentHost: DocumentFontHost;
-  effectiveAssets: readonly FontAssetDependency[];
-  config: Readonly<FontHostConfig>;
-  effectiveKey: string;
-  shouldWaitProduct: boolean;
-  sequence: FontLoadSequence;
-  pendingHandleRef: { current: PendingFontHandle | undefined };
-  onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
-};
-
+/**
+ * Starts one load and returns its cleanup. A cleared `isActive` flag drops
+ * the settlement of a load whose effect was superseded, for example when
+ * `needsProductFonts` toggles mid-load.
+ */
 function _startFontLoad(options: Readonly<StartFontLoadOptions>): () => void {
-  const {
-    documentHost,
-    effectiveAssets,
+  const { config, effectiveKey, pendingHandleRef, onSettled } = options;
+  let isActive = true;
+  void loadHostFonts({
+    documentHost: options.documentHost,
+    assets: options.assets,
     config,
-    effectiveKey,
-    shouldWaitProduct,
-    sequence,
-    pendingHandleRef,
-    onSettled,
-  } = options;
-  const token = sequence.begin();
-  void loadHostFontDependencies({
-    documentHost,
-    assets: effectiveAssets,
-    config,
-    shouldWaitProduct,
+    shouldWaitProduct: options.shouldWaitProduct,
   }).then(
     () => {
-      if (sequence.isCurrent(token)) {
+      if (isActive) {
         onSettled({ requestKey: effectiveKey, state: { status: "ready" } });
       }
     },
     (error: unknown) => {
-      if (sequence.isCurrent(token)) {
+      if (isActive) {
         reportHostFontLoadError({
           error,
           mode: config.mode,
@@ -135,34 +118,15 @@ function _startFontLoad(options: Readonly<StartFontLoadOptions>): () => void {
     },
   );
   return () => {
-    sequence.cancel();
+    isActive = false;
   };
-}
-
-function useLatestFontLoadInputs(
-  options: Readonly<{
-    effectiveAssets: readonly FontAssetDependency[];
-    config: Readonly<FontHostConfig>;
-  }>,
-): {
-  current: {
-    effectiveAssets: readonly FontAssetDependency[];
-    config: Readonly<FontHostConfig>;
-  };
-} {
-  const { effectiveAssets, config } = options;
-  const latestRef = useRef({ effectiveAssets, config });
-  useEffect(() => {
-    latestRef.current = { effectiveAssets, config };
-  }, [effectiveAssets, config]);
-  return latestRef;
 }
 
 function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
-  const sequenceRef = useRef<FontLoadSequence | undefined>(undefined);
-  const latestRef = useLatestFontLoadInputs(options);
   const {
     documentHost,
+    assets,
+    config,
     effectiveKey,
     isAlreadyLoaded,
     isSettledError,
@@ -170,34 +134,31 @@ function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
     pendingHandleRef,
     onSettled,
   } = options;
-  const { mode } = options.config;
   useEffect(
-    function loadRequiredDocumentFonts() {
+    function loadHostFontSet() {
       if (!documentHost || isAlreadyLoaded || isSettledError) {
         return undefined;
       }
-      sequenceRef.current ??= createFontLoadSequence();
       return _startFontLoad({
         documentHost,
-        effectiveAssets: latestRef.current.effectiveAssets,
-        config: latestRef.current.config,
+        assets,
+        config,
         effectiveKey,
         shouldWaitProduct,
-        sequence: sequenceRef.current,
         pendingHandleRef,
         onSettled,
       });
     },
     [
       documentHost,
+      assets,
+      config,
       effectiveKey,
       isAlreadyLoaded,
       isSettledError,
-      mode,
       shouldWaitProduct,
       pendingHandleRef,
       onSettled,
-      latestRef,
     ],
   );
 }
@@ -206,11 +167,7 @@ const useIsomorphicLayoutEffect =
   typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 function useRemotionContinueEffect(
-  options: Readonly<
-    RemotionContinueEffectOptions & {
-      documentHost: DocumentFontHost | undefined;
-    }
-  >,
+  options: Readonly<RemotionContinueEffectOptions>,
 ): void {
   const { documentHost, mode, status, effectiveKey, pendingHandleRef } =
     options;
@@ -249,18 +206,20 @@ function useRemotionContinueEffect(
 }
 
 /**
- * Loads required local font assets for the active document and gates capture
- * or browser presentation until the current request's verified faces are ready.
+ * Loads the host's font set into the active document and gates capture or
+ * browser presentation until every face is verified and loaded, plus the
+ * product's CSS fonts when `needsProductFonts` is set on a host that waits
+ * for them.
  *
  * In `remotion` host mode it acquires `delayRender`, continues only after the
  * ready subtree commits, and calls `cancelRender` on failure. In `browser`
- * mode it returns loading, ready, or named error state while dropping stale
- * settlements for superseded selections.
+ * mode it returns loading, ready, or named error state. A document that
+ * already holds the set starts in `ready`.
  */
 export function useDocumentFontReadiness(
-  options: Readonly<UseDocumentFontReadinessOptions>,
+  needsProductFonts = false,
 ): FontReadinessState {
-  const prepared = usePreparedFontRequest(options);
+  const prepared = usePreparedFontRequest(needsProductFonts);
   const [settled, setSettled] = useState<SettledFontReadiness>(() => {
     return {
       requestKey: prepared.effectiveKey,

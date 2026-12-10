@@ -16,7 +16,6 @@ export type CompositionThemeState = {
   isPreviewStale: boolean;
   acknowledgedIdentity?: {
     hash: string;
-    filmFontSignature?: string;
     requestKey?: string;
   };
   retry: () => void;
@@ -26,7 +25,6 @@ type MakeCompositionThemeStateOptions = {
   isScene: boolean;
   hasDraftIssues: boolean;
   expectedHash: string | undefined;
-  expectedFilmFontSignature?: string;
   requestKey: string | undefined;
   isTimedOut: boolean;
   replies: PlayerReplies;
@@ -46,7 +44,6 @@ function _buildAcknowledgedIdentityField(
   return {
     acknowledgedIdentity: {
       hash: acknowledgement.hash,
-      filmFontSignature: acknowledgement.filmFontSignature,
       requestKey: acknowledgement.requestKey,
     },
   };
@@ -69,7 +66,6 @@ export function makeCompositionThemeStateFromReplies(
     isScene,
     hasDraftIssues,
     expectedHash: options.expectedHash,
-    expectedFilmFontSignature: options.expectedFilmFontSignature,
     expectedRequestKey: requestKey,
     requireStrictReadiness: true,
     acknowledgement,

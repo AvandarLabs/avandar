@@ -1,10 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 import { ContinuityThemePlans } from "../../continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { FontReadinessGate } from "../../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
-import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { FilmPicture } from "./FilmPicture";
@@ -37,17 +36,11 @@ export function FilmComposition({
         }
       : film;
   }, [film]);
-  const dependencies = useMemo(() => {
-    const computed = getFontDependenciesFromFilm(film);
-    assertTextFitReport(
-      getFilmTextFitReport({ film, revision: computed.filmFontSignature }),
-    );
-    return computed;
+  useMemo(() => {
+    assertTextFitReport(getFilmTextFitReport({ film }));
   }, [film]);
   return (
     <FontReadinessGate
-      assets={dependencies.assets}
-      requestKey={dependencies.filmFontSignature}
       needsProductFonts={Boolean(
         film.plan && hasProductShotsInStoryboard(film.plan),
       )}

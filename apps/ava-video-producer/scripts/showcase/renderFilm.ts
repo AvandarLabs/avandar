@@ -8,7 +8,6 @@ import {
   renderFrames,
 } from "@remotion/renderer";
 import { ContinuityThemePlans } from "../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
-import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../../src/showcase/textFit/getFilmTextFitReport";
 import { buildProduct } from "../buildProduct/buildProduct";
@@ -131,7 +130,6 @@ async function _prepare({
     targetDirectory: publicDir,
     fontRoot: appRoot,
     mediaRoot: appRoot,
-    fontAssets: getFontDependenciesFromFilm(film).assets,
     mediaAssets: film.plan ? getAssetReferencesFromPlan(film.plan) : [],
   });
   await buildProduct();
@@ -327,9 +325,7 @@ export async function renderFilm({
   expectedStockSourceHash?: string;
 }>): Promise<string> {
   const { privateKey } = requireLicense();
-  assertTextFitReport(
-    getFilmTextFitReport({ frameCoverage: "all", film, revision: id }),
-  );
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const stockFingerprint = await _getStockFingerprint({
     film,
     expectedStockSourceHash,
