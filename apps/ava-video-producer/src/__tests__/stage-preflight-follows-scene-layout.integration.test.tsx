@@ -6,7 +6,7 @@
 import "../../scripts/yaml/registerYaml";
 import "../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { AGREEMENT_ROWS } from "./stage-preflight-follows-scene-layout.fixtures";
@@ -19,8 +19,14 @@ const { getStoryboardTextFitReport } =
   await import("../showcase/textFit/getStoryboardTextFitReport");
 const { makeMixedStoryboardPlan } =
   await import("../showcase/textFit/__tests__/filmTextFit.fixtures");
-const { makeStageThemeSnapshot, makeStageThemeSource, renderThemedElement } =
-  await import("../scenes/layout/__tests__/themedStageTestHelpers");
+const {
+  makeStageThemeSnapshot,
+  makeStageThemeSource,
+  makeThemeFromSource,
+  renderThemedElement,
+} = await import("../scenes/layout/__tests__/themedStageTestHelpers");
+const { SCENE_TITLE_FIT, SceneHeaderLayout } =
+  await import("../scenes/SceneShell/SceneHeader/SceneHeaderLayout");
 
 type Shot = Storyboard["shots"][number];
 
@@ -74,6 +80,30 @@ function _getRenderError(check: ShotCheck): string | undefined {
   }
 }
 
+/** Long enough to shrink below the heading's size, short enough for 32 px. */
+const SHRINKING_TITLE =
+  "Quarterly revenue by region, product line, sales channel and customer segment";
+
+const INTER_THEME: ThemeSourceOptions = { fontId: "inter" };
+
+function _overrideForTest<Target extends object, Key extends keyof Target>({
+  context,
+  target,
+  key,
+  value,
+}: Readonly<{
+  context: TestContext;
+  target: Target;
+  key: Key;
+  value: Target[Key];
+}>): void {
+  const original = target[key];
+  target[key] = value;
+  context.after(() => {
+    target[key] = original;
+  });
+}
+
 AGREEMENT_ROWS.forEach((row) => {
   test(`a fitting ${row.fit} passes the report and draws`, () => {
     const check = { shot: row.fitting, theme: row.theme };
@@ -85,4 +115,36 @@ AGREEMENT_ROWS.forEach((row) => {
     assert.equal(_getReportFields(check).includes(row.field), true);
     assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
   });
+});
+
+test("raising the scene title minimum above a heading's fitted size makes the report and the scene refuse it", (context) => {
+  const shot: Shot = {
+    id: "shot-1",
+    scene: "typography",
+    durationInFrames: 90,
+    transitionInFrames: 0,
+    props: { title: SHRINKING_TITLE, lines: ["Hello world"] },
+  };
+  const check = { shot, theme: INTER_THEME };
+  const { text } = makeThemeFromSource(
+    makeStageThemeSource(INTER_THEME),
+  ).semantic;
+  const fitted = SceneHeaderLayout.fitTitle({
+    title: SHRINKING_TITLE,
+    width: 1600,
+    text,
+  });
+  assert.ok(
+    fitted.fontSize < text.stage.sceneHeading.fontSize,
+    "the title must shrink to fit, so the new minimum stays at or below the requested size",
+  );
+  assert.equal(_getReportFields(check).includes("shots.0.props.title"), false);
+  _overrideForTest({
+    context,
+    target: SCENE_TITLE_FIT,
+    key: "minFontSize",
+    value: fitted.fontSize + 1,
+  });
+  assert.equal(_getReportFields(check).includes("shots.0.props.title"), true);
+  assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
 });

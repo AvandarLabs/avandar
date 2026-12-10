@@ -1,5 +1,6 @@
 import { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../scenes/layout/TextLayout";
+import { SceneHeaderLayout } from "../../scenes/SceneShell/SceneHeader/SceneHeaderLayout";
 import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import { evaluateBarOrWindowShot } from "./evaluateBarOrWindowShot";
 import { evaluateGraphFamilyShot } from "./evaluateGraphFamilyShot";
@@ -71,10 +72,10 @@ function _evaluateHeadingIssues(
   }
   return runStageGeometryCheck({
     check: () => {
-      StageSceneGeometryValidation.checkHeading({
+      SceneHeaderLayout.fitTitle({
         title: headingTitle,
         width: plan.width,
-        theme,
+        text: theme.semantic.text,
       });
     },
     spec: {
