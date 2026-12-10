@@ -15,8 +15,21 @@ import type { MantineTheme } from "@mantine/core";
  */
 export type TokenReference = `$${string}`;
 
+/**
+ * Why a theme cannot draw a text role. The editor picks its capability
+ * guidance and one-click fixes from it, never from the message wording.
+ */
+export type VideoThemeIssueReason =
+  | "unmeasured-graphic-font"
+  | "unsupported-curated-style";
+
 /** Where a theme problem is, by token path, and what it is. */
-export type VideoThemeIssue = Readonly<{ path: string; message: string }>;
+export type VideoThemeIssue = Readonly<{
+  path: string;
+  message: string;
+  /** Set on capability issues, the two kinds a role's font can fail on. */
+  reason?: VideoThemeIssueReason;
+}>;
 
 /**
  * Cubic Bezier control points `[x1, y1, x2, y2]`, or a symmetric power curve.

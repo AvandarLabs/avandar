@@ -44,11 +44,35 @@ const SUPPORTED_WEIGHT_REPLACEMENTS = [
   { key: "bold", label: "700 (Bold)", ref: "$atomic.fontWeight.bold" },
 ] as const;
 
-/** Translates a theme capability error into plain what/why/how-to-fix copy. */
+type CapabilityKind = "unmeasured-font" | "weight" | "other";
+
+/**
+ * Sorts an issue by its reason code, then by whether its token path names a
+ * weight field, so rewording a resolver message never changes the guidance
+ * or the one-click fixes.
+ */
+function _getCapabilityKind(issue: Readonly<VideoThemeIssue>): CapabilityKind {
+  if (issue.reason === "unmeasured-graphic-font") {
+    return "unmeasured-font";
+  }
+  if (
+    issue.reason === "unsupported-curated-style" ||
+    issue.path.endsWith(".weight")
+  ) {
+    return "weight";
+  }
+  return "other";
+}
+
+/**
+ * Translates a theme capability error into plain what/why/how-to-fix copy,
+ * chosen by the issue's reason code and token path.
+ */
 export function formatCapabilityDiagnostic(
   issue: Readonly<VideoThemeIssue>,
 ): CapabilityDiagnostic {
-  if (/measured glyph widths/i.test(issue.message)) {
+  const kind = _getCapabilityKind(issue);
+  if (kind === "unmeasured-font") {
     return {
       headline: "This font cannot be used for motion graphics",
       why: "Stage-only fonts do not have measured character widths, so motion graphics cannot place text safely.",
@@ -56,7 +80,7 @@ export function formatCapabilityDiagnostic(
         "Switch to a measured font (such as Figtree Studio, Inter, or Arial) using one of the fixes below.",
     };
   }
-  if (/weight/i.test(issue.message)) {
+  if (kind === "weight") {
     return {
       headline: "This font does not support the chosen weight",
       why: issue.message,
@@ -310,7 +334,7 @@ export function createProposedCapabilityFixesFromIssues(
   const rolePaths = _collectRolePathsFromIssues(issues);
   const candidateInput = { draft, scope, merged: current.merged, rolePaths };
   const isWeightError = issues.some((issue) => {
-    return /weight/i.test(issue.message);
+    return _getCapabilityKind(issue) === "weight";
   });
   const candidates = isWeightError
     ? [
