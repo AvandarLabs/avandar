@@ -2,8 +2,8 @@ import { prop } from "@avandar/utils";
 import { useEffect, useMemo, useState } from "react";
 import { createProposedFitFixesFromIssues } from "../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
 import { copyCatalogFixtureWithId } from "./catalogFixtureHelpers";
-import { selectChangedStockContracts } from "./catalogIncrementalHelpers";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
+import { selectChangedStockContracts } from "./selectChangedStockContracts";
 import { startCatalogFixVerification } from "./startCatalogFixVerification/startCatalogFixVerification";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type {
