@@ -5,8 +5,13 @@ import {
   makeVideoThemeLibraryFromDocuments,
 } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeError } from "../VideoThemeError";
+import { VideoThemeSchemas } from "../VideoThemeSchemas/VideoThemeSchemas";
 import { makeResolvedVideoThemeFromLibrary } from "./makeResolvedVideoThemeFromLibrary";
-import type { VideoThemeDocument, VideoThemePatch } from "../videoTheme.types";
+import type {
+  VideoThemeDocument,
+  VideoThemeLibrary,
+  VideoThemePatch,
+} from "../videoTheme.types";
 
 const LIGHT_GROUND: VideoThemePatch = {
   other: { video: { atomic: { swatch: { ground: "#f8fafc" } } } },
@@ -323,5 +328,70 @@ test("shadow intensity scales the opacity of every shadow", () => {
       theme.components.Cursor.shadow.layers[0]?.alpha,
     ],
     [0.5, 0.5, 0.08],
+  );
+});
+const ONE_FIELD_BODY = {
+  text: { graphic: { body: { lineHeight: "$lineHeights.lg" } } },
+};
+function _makeParsedLibrary(
+  documents: readonly VideoThemeDocument[],
+): VideoThemeLibrary {
+  return makeVideoThemeLibraryFromDocuments(
+    documents.map(VideoThemeSchemas.parseVideoThemeDocument),
+  );
+}
+// Parses a sparse child of a theme that sets a text role and a camera preset to
+// references, then resolves the child and returns its issues.
+function _resolveOverLinkedParent(semantic: object): string {
+  const library = _makeParsedLibrary([
+    _extending({
+      id: "linked",
+      extra: _semantic({
+        text: { graphic: { body: "$text.graphic.heading" } },
+        camera: { presets: { brisk: "$camera.presets.whip" } },
+      }),
+    }),
+    {
+      ..._extending({ id: "child", extra: _semantic(semantic) }),
+      extends: "linked",
+    },
+  ]);
+  return _issuesOf(() => {
+    return makeResolvedVideoThemeFromLibrary({ library, themeId: "child" });
+  });
+}
+test("a theme that states one field of a text role resolves to its parent's role with that field changed", () => {
+  const library = _makeParsedLibrary([
+    _extending({ id: "loose", extra: _semantic(ONE_FIELD_BODY) }),
+  ]);
+  const getBody = (themeId: string) => {
+    return makeResolvedVideoThemeFromLibrary({ library, themeId }).semantic.text
+      .graphic.body;
+  };
+  assert.deepEqual(getBody("loose"), {
+    ...getBody("classic"),
+    lineHeight: 1.35,
+  });
+});
+test("a one-field text role over a parent's reference is refused at resolve time, naming each missing field", () => {
+  assert.equal(
+    _resolveOverLinkedParent(ONE_FIELD_BODY),
+    [
+      "text.graphic.body.family: Missing",
+      "text.graphic.body.size: Missing",
+      "text.graphic.body.weight: Missing",
+      "text.graphic.body.color: Missing",
+    ].join("\n"),
+  );
+});
+test("a one-field camera preset over a parent's reference is refused at resolve time, naming each missing field", () => {
+  assert.equal(
+    _resolveOverLinkedParent({
+      camera: { presets: { brisk: { speed: "$atomic.cameraSpeed.gentle" } } },
+    }),
+    [
+      "camera.presets.brisk.shutter: Missing",
+      "camera.presets.brisk.easing: Missing",
+    ].join("\n"),
   );
 });

@@ -81,12 +81,18 @@ function _fieldSchema({
       ? _union([literal, tokenReferenceSchema])
       : tokenReferenceSchema;
 }
+/**
+ * A composite token: an object of its fields, or a reference. Only a complete
+ * theme must state each required field; a sparse one may state any of them.
+ */
 function _compositeSchema({
   kind,
   tier,
+  isComplete,
 }: Readonly<{
   kind: CompositeTokenKind;
   tier: SchemaTier;
+  isComplete: boolean;
 }>): z.ZodType {
   const spec = COMPOSITE_TOKEN_FIELDS[kind];
   const required = new Set<string>(spec.required);
@@ -97,7 +103,10 @@ function _compositeSchema({
         field,
         tier,
       });
-      return [name, required.has(name) ? schema : schema.optional()];
+      return [
+        name,
+        isComplete && required.has(name) ? schema : schema.optional(),
+      ];
     }),
   );
   return _union([z.strictObject(shape), tokenReferenceSchema]);
@@ -105,9 +114,11 @@ function _compositeSchema({
 function _leafSchema({
   definition,
   tier,
+  isComplete,
 }: Readonly<{
   definition: TokenDefinition;
   tier: SchemaTier;
+  isComplete: boolean;
 }>): z.ZodType {
   const literal = makeValueSchemaFromDefinition(definition);
   if (tier === "mantine" || tier === "atomic") {
@@ -123,6 +134,7 @@ function _leafSchema({
     return _compositeSchema({
       kind: definition.kind,
       tier,
+      isComplete,
     });
   }
   const componentLiteral =
@@ -164,6 +176,7 @@ function _nodeSchema({
     return _leafSchema({
       definition: node,
       tier,
+      isComplete,
     }).meta(_tokenMeta(node));
   }
   return TokenDefinitions.isTokenScale(node)
@@ -172,6 +185,7 @@ function _nodeSchema({
         _leafSchema({
           definition: node.scale,
           tier,
+          isComplete,
         }).meta(_tokenMeta(node.scale)),
       )
     : z.strictObject(
@@ -250,7 +264,11 @@ function _themeShape(isComplete: boolean): Record<string, z.ZodType> {
     components: optional(_componentsSchema(isComplete)),
   };
 }
-/** A sparse fragment: what a per-item override or an unsaved draft holds. */
+/**
+ * A sparse fragment: what a per-item override or an unsaved draft holds. A
+ * composite token in it may state any of its fields, such as only a text
+ * role's `letterSpacing`.
+ */
 export const videoThemePatchSchema = z.strictObject(_themeShape(false));
 function _documentSchema(isComplete: boolean): z.ZodObject<
   {
@@ -279,8 +297,9 @@ const SPARSE_DOCUMENT_SCHEMA = _documentSchema(false);
 const COMPLETE_DOCUMENT_SCHEMA = _documentSchema(true);
 /**
  * A theme file as a schema, for composing into larger messages. It applies
- * the same rule as `parseVideoThemeDocument`: a theme without `extends` must
- * define every token.
+ * the same rule as `parseVideoThemeDocument`: a theme with `extends` may state
+ * one field of a composite token, and a theme without it must define every
+ * token and every required field of each composite.
  */
 export const videoThemeDocumentSchema = SPARSE_DOCUMENT_SCHEMA.superRefine(
   (document, context) => {
@@ -298,8 +317,11 @@ export const videoThemeDocumentSchema = SPARSE_DOCUMENT_SCHEMA.superRefine(
   },
 );
 /**
- * Validates a theme file. A theme that names `extends` may be sparse; a
- * theme without it must define every token, so it can stand alone. Throws a
+ * Validates a theme file. A theme that names `extends` may be sparse, down to
+ * one field of a composite token such as a text role's `lineHeight`. A theme
+ * without it must define every token and every required field of each
+ * composite, so it can stand alone. Resolving refuses a merged theme whose
+ * composite still lacks a required field, naming each missing field. Throws a
  * `ZodError` whose issue paths name the offending tokens. Use it before
  * resolving or saving any theme that did not come from this process.
  */
@@ -313,7 +335,9 @@ function _parseVideoThemeDocument(value: unknown): VideoThemeDocument {
 /**
  * The JSON Schema for theme files, with every token's label, description,
  * unit, surface, and editor control. Served to theme generators such as
- * `/impeccable` so they can write valid themes without reading this code.
+ * `/impeccable` so they can write valid themes without reading this code. It
+ * describes a sparse theme, so every composite field is optional in it, and it
+ * cannot express that a theme without `extends` states each composite in full.
  */
 function _makeJsonSchema(): Record<string, unknown> {
   return z.toJSONSchema(SPARSE_DOCUMENT_SCHEMA);
