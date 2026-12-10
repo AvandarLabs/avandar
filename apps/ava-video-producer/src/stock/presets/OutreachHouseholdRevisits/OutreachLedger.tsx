@@ -6,35 +6,6 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; completed: Input["visits"] };
 /**
- * Event and household totals remain separate from the exclusive final states.
- */
-export function OutreachLedger({
-  input,
-  completed,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const visited = new Set(completed.map(prop("householdId")));
-  const contactedHouseholds = new Set(
-    completed.filter(prop("contacted")).map(prop("householdId")),
-  );
-  const rows = _getLedgerRowsFromVisitCounts({
-    input,
-    completed,
-    visited,
-    contactedHouseholds,
-    tokens,
-  });
-  return _getLedgerFromRows(rows);
-}
-
-/** A displayed household ledger row with an independent visibility rule. */
-type LedgerRow = {
-  label: string;
-  value: number;
-  visible: boolean;
-  color: string;
-};
-/**
  * The ledger preserves separate event counts and exclusive household states.
  */
 function _getLedgerRowsFromVisitCounts({
@@ -81,6 +52,7 @@ function _getLedgerRowsFromVisitCounts({
     return { label, value, visible, color };
   });
 }
+
 /** Both literal values and labels retain their fixed ledger columns. */
 function _getLedgerFromRows(rows: readonly LedgerRow[]): ReactNode {
   return (
@@ -115,6 +87,36 @@ function _getLedgerFromRows(rows: readonly LedgerRow[]): ReactNode {
     </g>
   );
 }
+
+/**
+ * Event and household totals remain separate from the exclusive final states.
+ */
+export function OutreachLedger({
+  input,
+  completed,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const visited = new Set(completed.map(prop("householdId")));
+  const contactedHouseholds = new Set(
+    completed.filter(prop("contacted")).map(prop("householdId")),
+  );
+  const rows = _getLedgerRowsFromVisitCounts({
+    input,
+    completed,
+    visited,
+    contactedHouseholds,
+    tokens,
+  });
+  return _getLedgerFromRows(rows);
+}
+
+/** A displayed household ledger row with an independent visibility rule. */
+type LedgerRow = {
+  label: string;
+  value: number;
+  visible: boolean;
+  color: string;
+};
 
 /** Counts and theme values used to assemble the visible household ledger. */
 type LedgerRowsOptions = Props & {

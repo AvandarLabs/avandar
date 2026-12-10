@@ -8,6 +8,46 @@ import { LockupMark } from "./LockupMark/LockupMark";
 import { LockupWordmark } from "./LockupWordmark/LockupWordmark";
 import type { BrandLockupSceneProps as Props } from "../scenes.types";
 import type { ReactNode } from "react";
+/** Pixel boxes of the mark and wordmark, centred together as one lockup. */
+function _getLockupGeometry({
+  props: { logo, wordmark, cta },
+  width,
+  height,
+}: Readonly<{
+  props: Props;
+  width: number;
+  height: number;
+}>) {
+  const markHeight = logo.height ?? Math.round(height * 0.167);
+  const markWidth = markHeight * (logo.aspectRatio ?? 1);
+  const wordmarkFontSize = markHeight * 0.72;
+  const gap = markHeight * 0.22;
+  const wordmarkWidth = wordmark
+    ? TextLayout.textUnits(wordmark) * wordmarkFontSize * 1.05
+    : 0;
+  const groupWidth = markWidth + (wordmark ? gap + wordmarkWidth : 0);
+  const left = (width - groupWidth) / 2;
+  const centerY = height * (cta ? 0.235 : 0.445);
+  const mark = {
+    x: left,
+    y: centerY - markHeight / 2,
+    width: markWidth,
+    height: markHeight,
+  };
+  return {
+    mark,
+    wordmarkFontSize,
+    wordmark: wordmark
+      ? {
+          x: left + markWidth + gap,
+          y: mark.y,
+          width: wordmarkWidth,
+          height: markHeight,
+        }
+      : undefined,
+  };
+}
+
 /**
  * A brand mark with an optional wordmark, centred on the field, for an
  * opening or closing card. The mark can build through column masks, the
@@ -57,43 +97,4 @@ export function BrandLockupScene(props: Props): ReactNode {
       ) : null}
     </SceneShell>
   );
-}
-/** Pixel boxes of the mark and wordmark, centred together as one lockup. */
-function _getLockupGeometry({
-  props: { logo, wordmark, cta },
-  width,
-  height,
-}: Readonly<{
-  props: Props;
-  width: number;
-  height: number;
-}>) {
-  const markHeight = logo.height ?? Math.round(height * 0.167);
-  const markWidth = markHeight * (logo.aspectRatio ?? 1);
-  const wordmarkFontSize = markHeight * 0.72;
-  const gap = markHeight * 0.22;
-  const wordmarkWidth = wordmark
-    ? TextLayout.textUnits(wordmark) * wordmarkFontSize * 1.05
-    : 0;
-  const groupWidth = markWidth + (wordmark ? gap + wordmarkWidth : 0);
-  const left = (width - groupWidth) / 2;
-  const centerY = height * (cta ? 0.235 : 0.445);
-  const mark = {
-    x: left,
-    y: centerY - markHeight / 2,
-    width: markWidth,
-    height: markHeight,
-  };
-  return {
-    mark,
-    wordmarkFontSize,
-    wordmark: wordmark
-      ? {
-          x: left + markWidth + gap,
-          y: mark.y,
-          width: wordmarkWidth,
-          height: markHeight,
-        }
-      : undefined,
-  };
 }

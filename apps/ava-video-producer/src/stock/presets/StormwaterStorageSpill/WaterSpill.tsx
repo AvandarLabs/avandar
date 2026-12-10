@@ -6,6 +6,25 @@ import type { ReactNode } from "react";
 /** The normalised path length the overflow path draws on along. */
 const DRAW_ON_LENGTH = 1;
 type Props = { input: Input; frame: number };
+/** The water left after infiltration, discharge, and full detention. */
+function _getOverflowVolume(input: Input): number {
+  const remainder =
+    input.event.incomingM3 -
+    (input.event.infiltratedM3 + input.event.dischargedM3);
+  return remainder - Math.min(input.detentionCapacityM3, remainder);
+}
+
+/** The detention lip's height and the crest and outfall on the spill side. */
+function _getCrestGeometry(input: Input) {
+  return {
+    lip:
+      380 -
+      Math.min(input.detentionCapacityM3 / input.event.incomingM3, 1) * 140,
+    crest: input.overflowSide === "left" ? 340 : 620,
+    outside: input.overflowSide === "left" ? 80 : 880,
+  };
+}
+
 /** Excess water traverses a distinct crest only after detention has filled. */
 export function WaterSpill({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -50,21 +69,4 @@ export function WaterSpill({ input, frame }: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-/** The water left after infiltration, discharge, and full detention. */
-function _getOverflowVolume(input: Input): number {
-  const remainder =
-    input.event.incomingM3 -
-    (input.event.infiltratedM3 + input.event.dischargedM3);
-  return remainder - Math.min(input.detentionCapacityM3, remainder);
-}
-/** The detention lip's height and the crest and outfall on the spill side. */
-function _getCrestGeometry(input: Input) {
-  return {
-    lip:
-      380 -
-      Math.min(input.detentionCapacityM3 / input.event.incomingM3, 1) * 140,
-    crest: input.overflowSide === "left" ? 340 : 620,
-    outside: input.overflowSide === "left" ? 80 : 880,
-  };
 }

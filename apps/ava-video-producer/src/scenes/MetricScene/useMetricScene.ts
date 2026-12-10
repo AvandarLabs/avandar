@@ -23,28 +23,6 @@ type ResolvedMetricInput = Props &
       | "countDurationInFrames"
     >
   >;
-/** Keeps metric validation and theme reads in their original order. */
-export function useMetricScene({
-  input,
-}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
-  typeof MetricCard
-> {
-  const { from, countAtFrame, countDurationInFrames } = input;
-
-  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const lineHeights = useVideoTheme().mantine.lineHeights;
-
-  return _makeMetricStateFromScene({
-    input,
-    tokens,
-    motion,
-    scales,
-    lineHeights,
-  });
-}
 /** Fits the metric stack and samples its displayed figure. */
 function _makeMetricStateFromScene({
   input,
@@ -137,6 +115,29 @@ function _getMetricDisplayFromFrame({
       to: value,
     }),
     precision,
+  });
+}
+
+/** Keeps metric validation and theme reads in their original order. */
+export function useMetricScene({
+  input,
+}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
+  typeof MetricCard
+> {
+  const { from, countAtFrame, countDurationInFrames } = input;
+
+  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
+  const tokens = useVideoTokens();
+  const motion = useVideoMotion();
+  const scales = useVideoShapeScales();
+  const lineHeights = useVideoTheme().mantine.lineHeights;
+
+  return _makeMetricStateFromScene({
+    input,
+    tokens,
+    motion,
+    scales,
+    lineHeights,
   });
 }
 

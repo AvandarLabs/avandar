@@ -7,6 +7,8 @@ function _getQuotedEndIndex(
 ): number | undefined {
   const { quote, sql } = options;
   let searchIndex = options.startIndex + 1;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Jumps between quote characters with indexOf */
   while (searchIndex < sql.length) {
     const closingIndex = sql.indexOf(quote, searchIndex);
     if (closingIndex === -1) {
@@ -74,6 +76,8 @@ function _getWordEndIndex(
  */
 export function hasUnsupportedSqlSyntax(sql: string): boolean {
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan with variable-width steps */
   while (index < sql.length) {
     const character = sql[index] ?? "";
     let nextIndex: number | undefined = index + 1;

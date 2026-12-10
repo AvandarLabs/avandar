@@ -12,6 +12,30 @@ import type { ReactNode } from "react";
 type Props = GraphicProps & {
   input: Input;
 };
+/** The worker stepping down to each case in turn. */
+function _getWorkerY({
+  input,
+  frame,
+  motion,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): number {
+  return input.cases.reduce((position, _, index) => {
+    return Motion.mix({
+      t: motion.ramp(
+        frame,
+        39 + index * motion.scaleStagger(9),
+        motion.scale(7),
+        motion.travel.easing,
+      ),
+      from: position,
+      to: 160 + index * 48,
+    });
+  }, 160);
+}
+
 /** A worker contacts the fixed group; only attended people enter the clinic. */
 export function MissedVisitReconnect({
   frame,
@@ -49,27 +73,4 @@ export function MissedVisitReconnect({
       <ReconnectLedger input={input} frame={frame} />
     </g>
   );
-}
-/** The worker stepping down to each case in turn. */
-function _getWorkerY({
-  input,
-  frame,
-  motion,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  motion: VideoMotion;
-}>): number {
-  return input.cases.reduce((position, _, index) => {
-    return Motion.mix({
-      t: motion.ramp(
-        frame,
-        39 + index * motion.scaleStagger(9),
-        motion.scale(7),
-        motion.travel.easing,
-      ),
-      from: position,
-      to: 160 + index * 48,
-    });
-  }, 160);
 }

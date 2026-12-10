@@ -14,6 +14,27 @@ const CLUSTER_AT = 53;
 const CLUSTER_FRAMES = 29;
 const UNFOLD_AT = 99;
 const UNFOLD_FRAMES = 40;
+/** How far the points have contracted into clusters, 0 to 1 and back. */
+function _getGrouping({
+  frame,
+  motion,
+}: Readonly<{ frame: number; motion: VideoMotion }>): number {
+  return frame <= UNFOLD_AT
+    ? motion.ramp(
+        frame,
+        CLUSTER_AT,
+        motion.scale(CLUSTER_FRAMES),
+        motion.travel.easing,
+      )
+    : 1 -
+        motion.ramp(
+          frame,
+          UNFOLD_AT,
+          motion.scale(UNFOLD_FRAMES),
+          motion.travel.easing,
+        );
+}
+
 /**
  * The same supplied points contract into clusters and unfold without jitter.
  */
@@ -56,24 +77,4 @@ export function MapClusterUnfold({
       <ClusterLedger {...{ input, grouping, accent }} />
     </g>
   );
-}
-/** How far the points have contracted into clusters, 0 to 1 and back. */
-function _getGrouping({
-  frame,
-  motion,
-}: Readonly<{ frame: number; motion: VideoMotion }>): number {
-  return frame <= UNFOLD_AT
-    ? motion.ramp(
-        frame,
-        CLUSTER_AT,
-        motion.scale(CLUSTER_FRAMES),
-        motion.travel.easing,
-      )
-    : 1 -
-        motion.ramp(
-          frame,
-          UNFOLD_AT,
-          motion.scale(UNFOLD_FRAMES),
-          motion.travel.easing,
-        );
 }

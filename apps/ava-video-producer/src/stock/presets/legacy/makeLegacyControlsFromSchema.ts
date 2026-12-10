@@ -51,6 +51,25 @@ function _createControl({
       };
 }
 
+function _createControlCopy({
+  id,
+  path,
+}: {
+  id: string;
+  path: string;
+}): ControlCopy {
+  return {
+    path,
+    label: {
+      id: `motionAtlas.${id}.controls.${path || "item"}`,
+      message:
+        path.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => {
+          return letter.toUpperCase();
+        }) || "Value",
+    },
+  };
+}
+
 /** Builds data-only editors from each bounded legacy structural schema. */
 export function makeLegacyControlsFromSchema({
   id,
@@ -120,24 +139,5 @@ function _createCollectionControl({
               schema: itemSchema,
             }),
           ],
-  };
-}
-
-function _createControlCopy({
-  id,
-  path,
-}: {
-  id: string;
-  path: string;
-}): ControlCopy {
-  return {
-    path,
-    label: {
-      id: `motionAtlas.${id}.controls.${path || "item"}`,
-      message:
-        path.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => {
-          return letter.toUpperCase();
-        }) || "Value",
-    },
   };
 }

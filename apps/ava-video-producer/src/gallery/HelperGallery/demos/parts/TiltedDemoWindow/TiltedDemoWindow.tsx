@@ -60,6 +60,26 @@ function _buildTiltTransform({
     `rotateZ(${(rotateZ * tilt).toFixed(3)}deg)`,
   ].join(" ");
 }
+function _buildWindowShadow({
+  tokens,
+  scene,
+  atomic,
+}: Readonly<{
+  tokens: ReturnType<typeof useVideoTokens>;
+  scene: ReturnType<typeof useVideoTokens>["color"]["scene"];
+  atomic: ReturnType<typeof useVideoTheme>["atomic"];
+}>): string {
+  return VideoCssValues.makeBoxShadowFromElevation({
+    layers: tokens.elevation.window.layers,
+    color:
+      scene.shadow ??
+      VideoCssValues.makeColorFromAlpha({
+        color: scene.background,
+        alpha: atomic.opacity["60"],
+      }),
+  });
+}
+
 /**
  * A window placed in its box and posed in the tilted plane, composed the
  * way the tilted window scene composes its own window card: the theme's
@@ -106,24 +126,4 @@ export function TiltedDemoWindow(props: Readonly<Props>): ReactNode {
       </div>
     </>
   );
-}
-
-function _buildWindowShadow({
-  tokens,
-  scene,
-  atomic,
-}: Readonly<{
-  tokens: ReturnType<typeof useVideoTokens>;
-  scene: ReturnType<typeof useVideoTokens>["color"]["scene"];
-  atomic: ReturnType<typeof useVideoTheme>["atomic"];
-}>): string {
-  return VideoCssValues.makeBoxShadowFromElevation({
-    layers: tokens.elevation.window.layers,
-    color:
-      scene.shadow ??
-      VideoCssValues.makeColorFromAlpha({
-        color: scene.background,
-        alpha: atomic.opacity["60"],
-      }),
-  });
 }

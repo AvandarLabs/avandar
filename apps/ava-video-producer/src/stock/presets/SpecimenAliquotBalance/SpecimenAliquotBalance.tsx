@@ -9,6 +9,20 @@ import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 /** Authored sample volumes and explicit frame. */
 export type Props = GraphicProps & { input: Input };
+/** How far an aliquot's transfer has run, 0 to 1, staggered by tube. */
+function _getAliquotFill({
+  frame,
+  index,
+  motion,
+}: Readonly<{ frame: number; index: number; motion: VideoMotion }>): number {
+  return motion.ramp(
+    frame,
+    36 + index * motion.scaleStagger(12),
+    motion.scale(24),
+    motion.entrance.easing,
+  );
+}
+
 /**
  * Splits material into child tubes while retaining a single source identity.
  */
@@ -54,18 +68,5 @@ export function SpecimenAliquotBalance({
         <AliquotEquation input={input} />
       ) : undefined}
     </g>
-  );
-}
-/** How far an aliquot's transfer has run, 0 to 1, staggered by tube. */
-function _getAliquotFill({
-  frame,
-  index,
-  motion,
-}: Readonly<{ frame: number; index: number; motion: VideoMotion }>): number {
-  return motion.ramp(
-    frame,
-    36 + index * motion.scaleStagger(12),
-    motion.scale(24),
-    motion.entrance.easing,
   );
 }

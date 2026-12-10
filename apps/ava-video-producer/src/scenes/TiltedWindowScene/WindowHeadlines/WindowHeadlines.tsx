@@ -15,6 +15,41 @@ type Props = {
   /** The frame the window starts whipping out; the headline fades in place. */
   exitAtFrame?: number;
 };
+/** Fits headline copy and samples its independently staged exit. */
+function _getHeadlineLayoutFromStage({
+  frame,
+  width,
+  height,
+  headline,
+  exitAtFrame,
+  stage,
+}: Readonly<HeadlineLayoutOptions>): {
+  columnWidth: number;
+  fitted: ReturnType<typeof TextLayout.fitTextLines>;
+  exitOpacity: number;
+} {
+  const { motion } = stage;
+  const columnWidth = width * HEADLINE_BOX.width;
+  const fitted = TextLayout.fitTextLines({
+    lines: headline.lines,
+    width: columnWidth,
+    height: height * 0.3,
+    requested: Math.round(height * 0.066),
+    minimum: 32,
+  });
+  const exitOpacity =
+    exitAtFrame === undefined
+      ? 1
+      : 1 -
+        motion.ramp(
+          frame,
+          exitAtFrame + 1,
+          motion.chip,
+          motion.dissolve.easing,
+        );
+  return { columnWidth, fitted, exitOpacity };
+}
+
 /**
  * The headline column beside a tilted window: lines fade in a rise stagger
  * apart, a later headline replaces the earlier one, and on exit the copy
@@ -76,37 +111,3 @@ type HeadlineLayoutOptions = {
   exitAtFrame: number | undefined;
   stage: ReturnType<typeof useWindowStage>;
 };
-/** Fits headline copy and samples its independently staged exit. */
-function _getHeadlineLayoutFromStage({
-  frame,
-  width,
-  height,
-  headline,
-  exitAtFrame,
-  stage,
-}: Readonly<HeadlineLayoutOptions>): {
-  columnWidth: number;
-  fitted: ReturnType<typeof TextLayout.fitTextLines>;
-  exitOpacity: number;
-} {
-  const { motion } = stage;
-  const columnWidth = width * HEADLINE_BOX.width;
-  const fitted = TextLayout.fitTextLines({
-    lines: headline.lines,
-    width: columnWidth,
-    height: height * 0.3,
-    requested: Math.round(height * 0.066),
-    minimum: 32,
-  });
-  const exitOpacity =
-    exitAtFrame === undefined
-      ? 1
-      : 1 -
-        motion.ramp(
-          frame,
-          exitAtFrame + 1,
-          motion.chip,
-          motion.dissolve.easing,
-        );
-  return { columnWidth, fitted, exitOpacity };
-}

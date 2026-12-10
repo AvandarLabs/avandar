@@ -21,30 +21,6 @@ export type CkanImportResource = {
   size: number;
 };
 
-/**
- * The importable resources in a CKAN `package_show` body. Text, JSON, and
- * other formats are left out, because the upload flow cannot sniff them.
- */
-export function ckanImportResources(body: unknown): CkanImportResource[] {
-  const resources = _resourceList(body);
-  return resources.flatMap((resource) => {
-    const parsed = _parseResource(resource);
-    return parsed ? [parsed] : [];
-  });
-}
-
-/** A choice row for a CKAN resource. Choosing it downloads `url`. */
-export function ckanResourceChoice(
-  resource: CkanImportResource,
-): FileUrlChoiceMember {
-  return {
-    path: resource.name,
-    size: resource.size,
-    mediaType: _mediaType(resource),
-    url: resource.url,
-  };
-}
-
 function _resourceList(body: unknown): unknown[] {
   if (body === null || typeof body !== "object") {
     return [];
@@ -72,6 +48,18 @@ function _parseResource(value: unknown): CkanImportResource | undefined {
   return { id, name, format, url, size };
 }
 
+/**
+ * The importable resources in a CKAN `package_show` body. Text, JSON, and
+ * other formats are left out, because the upload flow cannot sniff them.
+ */
+export function ckanImportResources(body: unknown): CkanImportResource[] {
+  const resources = _resourceList(body);
+  return resources.flatMap((resource) => {
+    const parsed = _parseResource(resource);
+    return parsed ? [parsed] : [];
+  });
+}
+
 function _mediaType(resource: CkanImportResource): string {
   const fromName = mediaTypeForFileName(resource.url);
   if (fromName) {
@@ -88,4 +76,16 @@ function _mediaType(resource: CkanImportResource): string {
     return "application/vnd.ms-excel";
   }
   return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+}
+
+/** A choice row for a CKAN resource. Choosing it downloads `url`. */
+export function ckanResourceChoice(
+  resource: CkanImportResource,
+): FileUrlChoiceMember {
+  return {
+    path: resource.name,
+    size: resource.size,
+    mediaType: _mediaType(resource),
+    url: resource.url,
+  };
 }

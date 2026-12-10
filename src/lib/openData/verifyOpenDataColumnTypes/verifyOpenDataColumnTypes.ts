@@ -122,6 +122,28 @@ async function _inferOrReportUnparseable(args: {
 }
 
 /**
+ * Asks for a listing's copy to be built from a sample that held its whole
+ * source. A failure is only logged: adding the listing asks again.
+ */
+async function _requestCopyFromCompleteSample(args: {
+  catalogListingId: DataCatalogListing.Id;
+  accessToken: string;
+  completeSample: Readonly<{ csvText: string; token: string }>;
+}): Promise<void> {
+  try {
+    await requestOpenDataParquetCopy(args.catalogListingId, {
+      accessToken: args.accessToken,
+      completeSample: args.completeSample,
+    });
+  } catch (error) {
+    Logger.warn("Could not build a catalog listing's copy from its sample", {
+      catalogListingId: args.catalogListingId,
+      error,
+    });
+  }
+}
+
+/**
  * Verifies one catalog listing's column types: reads a sample of its source
  * through the open-data edge function, infers each column's name and type
  * with DuckDB in this browser, and sends them back to be written. The edge
@@ -176,28 +198,6 @@ export async function verifyOpenDataColumnTypes(
       catalogListingId,
       accessToken,
       completeSample: { csvText, token },
-    });
-  }
-}
-
-/**
- * Asks for a listing's copy to be built from a sample that held its whole
- * source. A failure is only logged: adding the listing asks again.
- */
-async function _requestCopyFromCompleteSample(args: {
-  catalogListingId: DataCatalogListing.Id;
-  accessToken: string;
-  completeSample: Readonly<{ csvText: string; token: string }>;
-}): Promise<void> {
-  try {
-    await requestOpenDataParquetCopy(args.catalogListingId, {
-      accessToken: args.accessToken,
-      completeSample: args.completeSample,
-    });
-  } catch (error) {
-    Logger.warn("Could not build a catalog listing's copy from its sample", {
-      catalogListingId: args.catalogListingId,
-      error,
     });
   }
 }

@@ -16,16 +16,6 @@ import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/
 import type { ReactNode } from "react";
 
 /**
- * Registers the `_auth/$workspaceSlug/ontology-designer` route and its page
- * component.
- */
-export const Route = createFileRoute(
-  "/_auth/$workspaceSlug/ontology-designer/",
-)({
-  component: OntologyDesignerRoot,
-});
-
-/**
  * The New case type card's action: start a case-design session, then open
  * chat in case design. Without loaded sessions it only opens case design.
  */
@@ -127,3 +117,13 @@ function OntologyDesignerRoot(): ReactNode {
     />
   );
 }
+
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer` route and its page
+ * component.
+ */
+export const Route = createFileRoute(
+  "/_auth/$workspaceSlug/ontology-designer/",
+)({
+  component: OntologyDesignerRoot,
+});

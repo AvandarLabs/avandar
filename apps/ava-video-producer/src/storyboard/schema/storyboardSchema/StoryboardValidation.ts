@@ -86,6 +86,12 @@ function _checkTiltedWindow({
       : "",
   ].filter(Boolean);
 }
+function _areFramesIncreasing(frames: readonly number[]): boolean {
+  return frames.every((value, index) => {
+    return index === 0 || value > frames[index - 1];
+  });
+}
+
 /** Validates authored shot transitions and tilted-window schedules. */
 export const StoryboardValidation = {
   /** Explains why a shot transition cannot render as authored. */
@@ -93,9 +99,3 @@ export const StoryboardValidation = {
   /** Explains why a tilted-window schedule cannot render as authored. */
   checkTiltedWindow: _checkTiltedWindow,
 } as const;
-
-function _areFramesIncreasing(frames: readonly number[]): boolean {
-  return frames.every((value, index) => {
-    return index === 0 || value > frames[index - 1];
-  });
-}

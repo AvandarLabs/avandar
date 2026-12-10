@@ -254,61 +254,11 @@ function _assertBatchTravelSpacing({
   });
 }
 
-/**
- * Protect readable tipping supports and rigid, coordinator-controlled request
- * batches.
- */
-export function registerFundingActionAssertions(render: Render): void {
-  unequalBatchFixtures.forEach(({ id, input }) => {
-    test(`unequal ${id} scoop and hand stay wholly inside the pickup and release corridor`, () => {
-      _assertUnequalScoopBounds({ render, input: inputSchema.parse(input) });
-    });
-    test(`unequal ${id} scoop and hand remain continuous at each handling boundary`, () => {
-      _assertScoopContinuity({ render, input: inputSchema.parse(input) });
-    });
-  });
-  test("tipped donor credits remain supported above the actual tray edge", () => {
-    fixtures.forEach(({ input }) => {
-      const markup = render({ frame: 30, input: input });
-      input.contributions.forEach((_, donorIndex) => {
-        return _assertTippedSupport({ markup, donorIndex });
-      });
-    });
-  });
-  test("the scoop picks up, carries and releases the intact request batch without crossing copy", () => {
-    fixtures.forEach(({ input }) => {
-      input.requests.forEach((request, index) => {
-        return _assertBatchJourney({
-          render,
-          input,
-          requestId: request.id,
-          index,
-        });
-      });
-      Array.from(
-        { length: Math.max(0, Math.ceil((180 - 0) / 1)) },
-        (_, sampleIndex) => {
-          return 0 + sampleIndex * 1;
-        },
-      ).forEach((frame) => {
-        _assertScoopClearance(render({ frame: frame, input: input }));
-      });
-    });
-  });
-}
-
 function _getPoints(path: string): number[][] {
   return [...path.matchAll(/[ML]([^ ]+) ([^ ML]+)/g)].map((match) => {
     return [Number(match[1]), Number(match[2])];
   });
 }
-
-type Journey = {
-  render: Render;
-  input: Input;
-  requestId: string;
-  index: number;
-};
 
 function _getBatchPoints({
   markup,
@@ -385,3 +335,53 @@ function _getAllocatedCount({
       return sum + item.credits;
     }, 0);
 }
+
+/**
+ * Protect readable tipping supports and rigid, coordinator-controlled request
+ * batches.
+ */
+export function registerFundingActionAssertions(render: Render): void {
+  unequalBatchFixtures.forEach(({ id, input }) => {
+    test(`unequal ${id} scoop and hand stay wholly inside the pickup and release corridor`, () => {
+      _assertUnequalScoopBounds({ render, input: inputSchema.parse(input) });
+    });
+    test(`unequal ${id} scoop and hand remain continuous at each handling boundary`, () => {
+      _assertScoopContinuity({ render, input: inputSchema.parse(input) });
+    });
+  });
+  test("tipped donor credits remain supported above the actual tray edge", () => {
+    fixtures.forEach(({ input }) => {
+      const markup = render({ frame: 30, input: input });
+      input.contributions.forEach((_, donorIndex) => {
+        return _assertTippedSupport({ markup, donorIndex });
+      });
+    });
+  });
+  test("the scoop picks up, carries and releases the intact request batch without crossing copy", () => {
+    fixtures.forEach(({ input }) => {
+      input.requests.forEach((request, index) => {
+        return _assertBatchJourney({
+          render,
+          input,
+          requestId: request.id,
+          index,
+        });
+      });
+      Array.from(
+        { length: Math.max(0, Math.ceil((180 - 0) / 1)) },
+        (_, sampleIndex) => {
+          return 0 + sampleIndex * 1;
+        },
+      ).forEach((frame) => {
+        _assertScoopClearance(render({ frame: frame, input: input }));
+      });
+    });
+  });
+}
+
+type Journey = {
+  render: Render;
+  input: Input;
+  requestId: string;
+  index: number;
+};

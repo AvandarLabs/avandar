@@ -11,6 +11,23 @@ type Props = {
   frame: number;
   accent: string;
 };
+/** Installed once the utility seats, deferred once declined, else empty. */
+function _getSocketStatus({
+  input,
+  frame,
+  installation,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  installation: number;
+}>): string {
+  return installation === 1
+    ? input.copy.installed
+    : input.installation.choice === "defer" && frame >= 56
+      ? input.copy.deferred
+      : input.copy.emptySocket;
+}
+
 /** A single utility approaches and enters only the authored install socket. */
 export function UtilitySocket({
   input,
@@ -56,20 +73,4 @@ export function UtilitySocket({
       <LabelSlots labels={[[status, 500, 317, 395, 12, 3]]} />
     </g>
   );
-}
-/** Installed once the utility seats, deferred once declined, else empty. */
-function _getSocketStatus({
-  input,
-  frame,
-  installation,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  installation: number;
-}>): string {
-  return installation === 1
-    ? input.copy.installed
-    : input.installation.choice === "defer" && frame >= 56
-      ? input.copy.deferred
-      : input.copy.emptySocket;
 }

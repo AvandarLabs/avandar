@@ -149,6 +149,45 @@ function _createBuildOptions({
     ],
   };
 }
+function _registerSourceLoaders({
+  builder,
+  imported,
+  getAliases,
+}: Readonly<{
+  builder: PluginBuild;
+  imported: ImportedFiles;
+  getAliases: () => Aliases;
+}>): void {
+  builder.onLoad(
+    { filter: /node-sql-parser[\\/]index\.js$/ },
+    compileSqlParser,
+  );
+  builder.onLoad({ filter: /\.(tsx?|jsx?)$/ }, async (args) => {
+    const compiled = await compileProductSource({
+      args,
+      options: {
+        aliases: getAliases(),
+        imported,
+      },
+    });
+    return compiled && args.path === path.join(ADAPTER_ROOT, "product-entry.ts")
+      ? _watchAdapter(compiled)
+      : compiled;
+  });
+  builder.onLoad({ filter: /\.css$/ }, (args) => {
+    return compileProductCss({
+      args,
+      imported,
+    });
+  });
+  builder.onLoad({ filter: /\.(json|png|svg)$/ }, (args) => {
+    return loadProductAsset({
+      args,
+      imported,
+    });
+  });
+}
+
 /**
  * Compiles the enclosing worktree's Avandar components and the adapters into
  * one ESM bundle with its provenance manifest, without copying product
@@ -192,43 +231,4 @@ if (
     );
   }
   await runBuildProductCommand({ watch: process.argv.includes("--watch") });
-}
-
-function _registerSourceLoaders({
-  builder,
-  imported,
-  getAliases,
-}: Readonly<{
-  builder: PluginBuild;
-  imported: ImportedFiles;
-  getAliases: () => Aliases;
-}>): void {
-  builder.onLoad(
-    { filter: /node-sql-parser[\\/]index\.js$/ },
-    compileSqlParser,
-  );
-  builder.onLoad({ filter: /\.(tsx?|jsx?)$/ }, async (args) => {
-    const compiled = await compileProductSource({
-      args,
-      options: {
-        aliases: getAliases(),
-        imported,
-      },
-    });
-    return compiled && args.path === path.join(ADAPTER_ROOT, "product-entry.ts")
-      ? _watchAdapter(compiled)
-      : compiled;
-  });
-  builder.onLoad({ filter: /\.css$/ }, (args) => {
-    return compileProductCss({
-      args,
-      imported,
-    });
-  });
-  builder.onLoad({ filter: /\.(json|png|svg)$/ }, (args) => {
-    return loadProductAsset({
-      args,
-      imported,
-    });
-  });
 }

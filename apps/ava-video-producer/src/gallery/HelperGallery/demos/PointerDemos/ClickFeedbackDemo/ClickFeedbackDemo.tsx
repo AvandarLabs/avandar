@@ -20,6 +20,32 @@ const PRESS_PATH: CursorKey[] = [
 
 const PRESS_CLICKS = [35, 62];
 
+/** Formats the live readouts displayed by ClickFeedbackDemo. */
+function _getClickReadouts({
+  isDown,
+  frame,
+  cursorMotion,
+}: Readonly<{
+  isDown: boolean;
+  frame: number;
+  cursorMotion: ReturnType<typeof useCursorMotion>;
+}>): DemoReadout[] {
+  return [
+    { name: "downAt", value: String(isDown) },
+    {
+      name: "cursorScale",
+      value: DemoTheme.formatReadout({
+        value: CursorMotionHelpers.cursorScale({
+          frame,
+          clicks: PRESS_CLICKS,
+          motion: cursorMotion,
+        }),
+        digits: 3,
+      }),
+    },
+  ];
+}
+
 /** Renders ClickFeedbackDemo for live helper catalog previews. */
 export function ClickFeedbackDemo({
   frame,
@@ -54,32 +80,6 @@ export function ClickFeedbackDemo({
       />
     </HelperDemoFrame>
   );
-}
-
-/** Formats the live readouts displayed by ClickFeedbackDemo. */
-function _getClickReadouts({
-  isDown,
-  frame,
-  cursorMotion,
-}: Readonly<{
-  isDown: boolean;
-  frame: number;
-  cursorMotion: ReturnType<typeof useCursorMotion>;
-}>): DemoReadout[] {
-  return [
-    { name: "downAt", value: String(isDown) },
-    {
-      name: "cursorScale",
-      value: DemoTheme.formatReadout({
-        value: CursorMotionHelpers.cursorScale({
-          frame,
-          clicks: PRESS_CLICKS,
-          motion: cursorMotion,
-        }),
-        digits: 3,
-      }),
-    },
-  ];
 }
 
 type Props = HelperDemoProps;

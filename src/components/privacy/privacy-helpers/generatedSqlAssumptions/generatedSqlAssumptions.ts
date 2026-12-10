@@ -104,6 +104,8 @@ export function normalizeAssumptionValue(value: string): string {
 export function extractSingleQuotedSqlLiterals(sql: string): string[] {
   const literals: string[] = [];
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that collects each quoted SQL literal */
   while (index < sql.length) {
     if (sql[index] !== "'") {
       index += 1;
@@ -111,6 +113,8 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
     }
     index += 1;
     let value = "";
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Character scan that consumes one quoted literal */
     while (index < sql.length) {
       if (sql[index] === "'") {
         if (sql[index + 1] === "'") {

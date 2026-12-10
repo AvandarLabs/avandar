@@ -76,8 +76,13 @@ assigns instead of declaring, a test without `.length` (`i < count`), and
 `for (;;)`. An index walk whose body assigns or increments its own index
 variable, outside a nested function, is not reported either, since it skips
 or repeats elements. A binding that shadows the index does not count.
+[`avandar/require-imperative-reason`](require-imperative-reason.md) reports
+such a walk instead.
 
-`while` and `do...while` loops are out of scope.
+`while` and `do...while` loops are out of scope here.
+[`avandar/require-imperative-reason`](require-imperative-reason.md) reports
+the `while`, `do...while` and other `for` loops whose test or init reads a
+`.length`.
 
 ## Loops that await or yield on every pass
 

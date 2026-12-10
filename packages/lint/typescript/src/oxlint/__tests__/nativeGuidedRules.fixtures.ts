@@ -181,7 +181,7 @@ function _createIndexScopeFixtures(): GuidedFixture[] {
   ];
 }
 
-/** Builds an index walk whose body writes the index, so it is not reported. */
+/** Builds an index walk that writes its index, so collection-loops skips it. */
 function _createIndexWriteFixture({
   path,
   writeLine,
@@ -199,7 +199,7 @@ function _createIndexWriteFixture({
       ],
       call: "_run([1]);",
     }),
-    codes: [],
+    codes: ["avandar(require-imperative-reason)"],
   };
 }
 

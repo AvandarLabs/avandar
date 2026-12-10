@@ -13,6 +13,16 @@ import type { ReactNode } from "react";
 type Props = { input: Input; frame: number; accent: string };
 const ACTIVITY_CORNER = 45;
 const ACTIVITY_TINT = 0.04;
+function _hasAdaptation({
+  input,
+  kind,
+}: Readonly<{
+  input: Input;
+  kind: Input["adaptations"][number]["kind"];
+}>): boolean {
+  return input.adaptations.some(propEq("kind", kind));
+}
+
 /**
  * Furniture clears the approach before learners enter, with selected changes
  * only.
@@ -58,13 +68,4 @@ export function ClassroomFurniture({
       <ApproachTrace input={input} progress={progress} accent={accent} />
     </g>
   );
-}
-function _hasAdaptation({
-  input,
-  kind,
-}: Readonly<{
-  input: Input;
-  kind: Input["adaptations"][number]["kind"];
-}>): boolean {
-  return input.adaptations.some(propEq("kind", kind));
 }

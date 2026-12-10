@@ -28,6 +28,51 @@ type ObservationSlotArgs = Readonly<{
   index: number;
   motion: VideoMotion;
 }>;
+/** The sentence glyph where a fragment's content starts. */
+function _findFragmentOrigin({
+  input,
+  fragment,
+}: Readonly<{
+  input: Input;
+  fragment: Input["fragments"][number];
+}>) {
+  const fragmentIndex = input.fragments.indexOf(fragment),
+    start =
+      input.fragments.slice(0, fragmentIndex).reduce((total, item) => {
+        return total + item.text.length;
+      }, 0) + fragment.contentStart;
+  return getSentenceGlyphsFromInput(input).find((glyph) => {
+    return glyph.end > start;
+  })!;
+}
+
+/** The fragment's overall travel, its alignment, and its descent, 0 to 1. */
+function _getTravelPhases({
+  frame,
+  departure,
+  motion,
+}: Readonly<{
+  frame: number;
+  departure: number;
+  motion: VideoMotion;
+}>) {
+  return {
+    progress: motion.ramp(frame, departure, motion.whip, motion.travel.easing),
+    alignment: motion.ramp(
+      frame,
+      departure,
+      motion.scale(3),
+      motion.travel.easing,
+    ),
+    descent: motion.ramp(
+      frame,
+      departure + 3,
+      motion.scale(5),
+      motion.travel.easing,
+    ),
+  };
+}
+
 /**
  * Exact derived text travels through a clear rail before its destination
  * column.
@@ -72,48 +117,5 @@ export function getObservationSlotFromFrame({
     value: fragment.text
       .slice(fragment.contentStart, fragment.contentEnd)
       .trim(),
-  };
-}
-/** The sentence glyph where a fragment's content starts. */
-function _findFragmentOrigin({
-  input,
-  fragment,
-}: Readonly<{
-  input: Input;
-  fragment: Input["fragments"][number];
-}>) {
-  const fragmentIndex = input.fragments.indexOf(fragment),
-    start =
-      input.fragments.slice(0, fragmentIndex).reduce((total, item) => {
-        return total + item.text.length;
-      }, 0) + fragment.contentStart;
-  return getSentenceGlyphsFromInput(input).find((glyph) => {
-    return glyph.end > start;
-  })!;
-}
-/** The fragment's overall travel, its alignment, and its descent, 0 to 1. */
-function _getTravelPhases({
-  frame,
-  departure,
-  motion,
-}: Readonly<{
-  frame: number;
-  departure: number;
-  motion: VideoMotion;
-}>) {
-  return {
-    progress: motion.ramp(frame, departure, motion.whip, motion.travel.easing),
-    alignment: motion.ramp(
-      frame,
-      departure,
-      motion.scale(3),
-      motion.travel.easing,
-    ),
-    descent: motion.ramp(
-      frame,
-      departure + 3,
-      motion.scale(5),
-      motion.travel.easing,
-    ),
   };
 }

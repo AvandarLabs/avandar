@@ -3,6 +3,10 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
+function MainAppRootLayout() {
+  return <Outlet />;
+}
+
 /** Applies the authenticated layout and access checks. */
 export const Route = createFileRoute("/_auth")({
   component: MainAppRootLayout,
@@ -54,7 +58,3 @@ export const Route = createFileRoute("/_auth")({
     }
   },
 });
-
-function MainAppRootLayout() {
-  return <Outlet />;
-}

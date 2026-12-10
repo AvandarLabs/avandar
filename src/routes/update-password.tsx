@@ -7,20 +7,6 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 
-/** Shows the password update form for eligible sessions. */
-export const Route = createFileRoute("/update-password")({
-  component: UpdatePasswordPage,
-  validateSearch: z.object({
-    redirect: z.string().optional().catch("/"),
-  }),
-  beforeLoad: async () => {
-    const session = await AuthClient.getCurrentSession();
-    if (!session?.user) {
-      throw redirect({ to: "/signin" });
-    }
-  },
-});
-
 function useUpdatePasswordMutation(redirectTarget: string | undefined) {
   const router = useRouter();
   const { t } = useLingui();
@@ -91,6 +77,20 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
 
   return { form, onFormSubmit, isPasswordUpdatePending };
 }
+
+/** Shows the password update form for eligible sessions. */
+export const Route = createFileRoute("/update-password")({
+  component: UpdatePasswordPage,
+  validateSearch: z.object({
+    redirect: z.string().optional().catch("/"),
+  }),
+  beforeLoad: async () => {
+    const session = await AuthClient.getCurrentSession();
+    if (!session?.user) {
+      throw redirect({ to: "/signin" });
+    }
+  },
+});
 
 function UpdatePasswordPage() {
   const { user } = Route.useRouteContext();

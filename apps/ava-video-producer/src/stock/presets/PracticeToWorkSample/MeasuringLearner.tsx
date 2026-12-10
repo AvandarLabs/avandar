@@ -13,49 +13,6 @@ type Props = {
   accent: string;
 };
 /**
- * One learner physically holds a ruler and repeats a pencil marking gesture.
- */
-export function MeasuringLearner({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, isApplication, rulerY, origin, pencilX } = _getMeasuringPose({
-    input,
-    frame,
-    motion,
-  });
-  const isMeasuring =
-    (frame >= 24 && frame <= 54) || (frame >= 82 && frame <= 112);
-  return (
-    <g data-practice-learner="one">
-      <PersonGlyph x={x} y={235} size={44} color={accent} />
-      <FitText
-        text={input.learnerLabel}
-        x={x}
-        y={188}
-        width={320}
-        fontSize={14}
-        maxLines={2}
-        anchor="middle"
-        breakLongWords
-        normalizeWhitespace
-      />
-      <MeasuringTools
-        input={input}
-        isMeasuring={isMeasuring}
-        isApplication={isApplication}
-        x={x}
-        origin={origin}
-        rulerY={rulerY}
-        pencilX={pencilX}
-        accent={accent}
-      />
-    </g>
-  );
-}
-/**
  * The learner moves from practice to application; at each, the ruler lowers
  * and the pencil marks the measured length from the ruler's origin.
  */
@@ -98,4 +55,48 @@ function _getMeasuringPose({
     origin,
     pencilX: origin + input.task.value * 12 * progress,
   };
+}
+
+/**
+ * One learner physically holds a ruler and repeats a pencil marking gesture.
+ */
+export function MeasuringLearner({
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { x, isApplication, rulerY, origin, pencilX } = _getMeasuringPose({
+    input,
+    frame,
+    motion,
+  });
+  const isMeasuring =
+    (frame >= 24 && frame <= 54) || (frame >= 82 && frame <= 112);
+  return (
+    <g data-practice-learner="one">
+      <PersonGlyph x={x} y={235} size={44} color={accent} />
+      <FitText
+        text={input.learnerLabel}
+        x={x}
+        y={188}
+        width={320}
+        fontSize={14}
+        maxLines={2}
+        anchor="middle"
+        breakLongWords
+        normalizeWhitespace
+      />
+      <MeasuringTools
+        input={input}
+        isMeasuring={isMeasuring}
+        isApplication={isApplication}
+        x={x}
+        origin={origin}
+        rulerY={rulerY}
+        pencilX={pencilX}
+        accent={accent}
+      />
+    </g>
+  );
 }

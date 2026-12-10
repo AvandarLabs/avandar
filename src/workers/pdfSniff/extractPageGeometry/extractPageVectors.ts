@@ -272,6 +272,8 @@ function _walkConstructPath(options: PathWalkOptions): void {
     buffer: _emptyBuffer(),
   };
 
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Each operator consumes a variable number of operands */
   while (state.index < pathData.length) {
     const op = pathData[state.index];
     state.index += 1;

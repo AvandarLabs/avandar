@@ -6,47 +6,6 @@ import type { Input } from "./OutreachHouseholdRevisits.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; completed: Input["visits"]; accent: string };
-/**
- * Supplied map centers stay fixed; indexed label rows reserve complete copy.
- */
-export function HouseholdMap({
-  input,
-  completed,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return (
-    <g>
-      {input.households.map((household, index) => {
-        return _getHouseholdFromInputAndVisits({
-          input,
-          completed,
-          accent,
-          household,
-          index,
-          tokens,
-          scales,
-        });
-      })}
-    </g>
-  );
-}
-
-/** A household's fixed placement and observed visit state. */
-type HouseholdPlacement = {
-  household: Input["households"][number];
-  index: number;
-  x: number;
-  y: number;
-  events: Input["visits"];
-  state: string;
-  color: string;
-  input: Input;
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-};
 /** A keyed household combines its original map shape, labels, and stamps. */
 function _getHouseholdFromInputAndVisits({
   input,
@@ -82,6 +41,7 @@ function _getHouseholdFromInputAndVisits({
     </g>
   );
 }
+
 /** The connector and outlined home preserve fixed authored map centers. */
 function _getHouseholdOutlineFromPlacement({
   household,
@@ -123,6 +83,7 @@ function _getHouseholdOutlineFromPlacement({
     </>
   );
 }
+
 /** Indexed map labels retain their complete authored household copy. */
 function _getHouseholdLabelsFromPlacement({
   household,
@@ -166,6 +127,7 @@ function _getHouseholdLabelsFromPlacement({
     </>
   );
 }
+
 /** Optional visit marks retain the event order and contact-specific fill. */
 function _getVisitStampsFromPlacement({
   input,
@@ -192,13 +154,6 @@ function _getVisitStampsFromPlacement({
     : undefined;
 }
 
-/** Authored household, visit, and theme inputs for one map placement. */
-type HouseholdVisitOptions = Props & {
-  household: Input["households"][number];
-  index: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-};
 /** Fixed map centers and contact states derived from the completed visits. */
 function _makeHouseholdPlacementFromVisits({
   input,
@@ -237,3 +192,53 @@ function _makeHouseholdPlacementFromVisits({
     scales,
   };
 }
+
+/**
+ * Supplied map centers stay fixed; indexed label rows reserve complete copy.
+ */
+export function HouseholdMap({
+  input,
+  completed,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return (
+    <g>
+      {input.households.map((household, index) => {
+        return _getHouseholdFromInputAndVisits({
+          input,
+          completed,
+          accent,
+          household,
+          index,
+          tokens,
+          scales,
+        });
+      })}
+    </g>
+  );
+}
+
+/** A household's fixed placement and observed visit state. */
+type HouseholdPlacement = {
+  household: Input["households"][number];
+  index: number;
+  x: number;
+  y: number;
+  events: Input["visits"];
+  state: string;
+  color: string;
+  input: Input;
+  accent: string;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+};
+
+/** Authored household, visit, and theme inputs for one map placement. */
+type HouseholdVisitOptions = Props & {
+  household: Input["households"][number];
+  index: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+};

@@ -195,6 +195,35 @@ export async function seedOpenDataListingCopy(
   return listingId;
 }
 
+/** Deletes the workspace datasets that were added from the listings. */
+async function _deleteDatasetsAddedFromListings(
+  admin: AdminClient,
+  listingIds: readonly string[],
+): Promise<void> {
+  const { data: sources, error: sourcesError } = await admin
+    .from("datasets__open_data")
+    .select("dataset_id")
+    .in("catalog_listing_id", listingIds);
+  if (sourcesError) {
+    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
+  }
+  if (sources.length === 0) {
+    return;
+  }
+  const { error } = await admin
+    .from("datasets")
+    .delete()
+    .in(
+      "id",
+      sources.map((source) => {
+        return source.dataset_id;
+      }),
+    );
+  if (error) {
+    throw new Error(`e2e dataset delete: ${error.message}`);
+  }
+}
+
 /**
  * Deletes every listing filed under `pipelineName`, the datasets added from
  * them, and their copies in Storage. Deleting a listing deletes its
@@ -230,34 +259,5 @@ export async function deleteOpenDataListingCopies(
     .in("id", listingIds);
   if (error) {
     throw new Error(`e2e listing delete: ${error.message}`);
-  }
-}
-
-/** Deletes the workspace datasets that were added from the listings. */
-async function _deleteDatasetsAddedFromListings(
-  admin: AdminClient,
-  listingIds: readonly string[],
-): Promise<void> {
-  const { data: sources, error: sourcesError } = await admin
-    .from("datasets__open_data")
-    .select("dataset_id")
-    .in("catalog_listing_id", listingIds);
-  if (sourcesError) {
-    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
-  }
-  if (sources.length === 0) {
-    return;
-  }
-  const { error } = await admin
-    .from("datasets")
-    .delete()
-    .in(
-      "id",
-      sources.map((source) => {
-        return source.dataset_id;
-      }),
-    );
-  if (error) {
-    throw new Error(`e2e dataset delete: ${error.message}`);
   }
 }

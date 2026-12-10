@@ -29,6 +29,24 @@ function _frames({
 }: Readonly<{ motion: VideoMotion; name: DemoDurationName }>): number {
   return name === "press" ? motion.press.duration : motion[name];
 }
+/** Formats the live readouts displayed by DurationDemo. */
+function _getDurationReadouts({
+  length,
+  elapsed,
+}: Readonly<{
+  length: number;
+  elapsed: number;
+}>): DemoReadout[] {
+  return [
+    {
+      name: "frames",
+      value: DemoTheme.formatReadout({ value: length, digits: 1 }),
+    },
+    { name: "ms", value: String(Math.round((length / 30) * 1000)) },
+    { name: "elapsed", value: `${elapsed}f` },
+  ];
+}
+
 /**
  * Every `DUR` step on one timeline at the video theme's lengths and tempo,
  * shortest first, with `token` highlighted.
@@ -73,22 +91,4 @@ export function createDurationDemo(
     );
   }
   return DurationDemo;
-}
-
-/** Formats the live readouts displayed by DurationDemo. */
-function _getDurationReadouts({
-  length,
-  elapsed,
-}: Readonly<{
-  length: number;
-  elapsed: number;
-}>): DemoReadout[] {
-  return [
-    {
-      name: "frames",
-      value: DemoTheme.formatReadout({ value: length, digits: 1 }),
-    },
-    { name: "ms", value: String(Math.round((length / 30) * 1000)) },
-    { name: "elapsed", value: `${elapsed}f` },
-  ];
 }

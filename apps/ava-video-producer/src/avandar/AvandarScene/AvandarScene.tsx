@@ -32,6 +32,62 @@ type MeasuredBeat = {
   x: number;
   y: number;
 };
+/** Selects measured feature beats and preserves authored typing holds. */
+function _getMeasuredBeatsFromFeature({
+  feature,
+  mode,
+}: Readonly<Pick<Props, "feature" | "mode">>): CursorBeat[] {
+  const offset = mode === "query" ? 290 : mode === "chart" ? 570 : 0;
+  const byFeature: Partial<Record<string, MeasuredBeat[]>> = targets;
+  return (byFeature[feature] ?? [])
+    .filter((b) => {
+      return (
+        mode === "full" ||
+        (mode === "filter" && b.frame < 300) ||
+        (mode === "query" && b.frame >= 300 && b.frame < 620) ||
+        (mode === "chart" && b.frame >= 620)
+      );
+    })
+    .map((b): CursorBeat => {
+      return {
+        ...b,
+        frame: b.frame - offset,
+        holdUntil: (TEXT_HOLDS[b.target] ?? 0) - offset,
+        cursor:
+          b.target in TEXT_HOLDS
+            ? "text"
+            : b.action === "click"
+              ? "pointer"
+              : "default",
+      };
+    });
+}
+
+/** Derives held pointer keys and click frames from measured beats. */
+function _getCursorTimelineFromBeats({
+  beats,
+  width,
+  height,
+}: Readonly<{ beats: CursorBeat[]; width: number; height: number }>): {
+  keys: ReturnType<typeof measuredPath>;
+  clicks: number[];
+} {
+  const keys = beats.length
+    ? measuredPath({
+        beats,
+        width,
+        height,
+      })
+    : [{ at: 0, x: 0, y: 0 }];
+  const clicks = beats
+    .filter((b) => {
+      return b.action === "click" || b.action === "select";
+    })
+    .map(prop("frame"));
+
+  return { keys, clicks };
+}
+
 /**
  * Pointer paths use measured rendered targets, with a hold through each click.
  */
@@ -81,57 +137,3 @@ export function AvandarScene({
 }
 
 type CursorBeat = MeasuredBeat & { holdUntil: number; cursor: CursorKind };
-/** Selects measured feature beats and preserves authored typing holds. */
-function _getMeasuredBeatsFromFeature({
-  feature,
-  mode,
-}: Readonly<Pick<Props, "feature" | "mode">>): CursorBeat[] {
-  const offset = mode === "query" ? 290 : mode === "chart" ? 570 : 0;
-  const byFeature: Partial<Record<string, MeasuredBeat[]>> = targets;
-  return (byFeature[feature] ?? [])
-    .filter((b) => {
-      return (
-        mode === "full" ||
-        (mode === "filter" && b.frame < 300) ||
-        (mode === "query" && b.frame >= 300 && b.frame < 620) ||
-        (mode === "chart" && b.frame >= 620)
-      );
-    })
-    .map((b): CursorBeat => {
-      return {
-        ...b,
-        frame: b.frame - offset,
-        holdUntil: (TEXT_HOLDS[b.target] ?? 0) - offset,
-        cursor:
-          b.target in TEXT_HOLDS
-            ? "text"
-            : b.action === "click"
-              ? "pointer"
-              : "default",
-      };
-    });
-}
-/** Derives held pointer keys and click frames from measured beats. */
-function _getCursorTimelineFromBeats({
-  beats,
-  width,
-  height,
-}: Readonly<{ beats: CursorBeat[]; width: number; height: number }>): {
-  keys: ReturnType<typeof measuredPath>;
-  clicks: number[];
-} {
-  const keys = beats.length
-    ? measuredPath({
-        beats,
-        width,
-        height,
-      })
-    : [{ at: 0, x: 0, y: 0 }];
-  const clicks = beats
-    .filter((b) => {
-      return b.action === "click" || b.action === "select";
-    })
-    .map(prop("frame"));
-
-  return { keys, clicks };
-}

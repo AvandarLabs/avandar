@@ -9,17 +9,6 @@ import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 
-/** Handles requests for a password reset link. */
-export const Route = createFileRoute("/forgot-password")({
-  component: ForgotPasswordPage,
-  beforeLoad: async () => {
-    const session = await AuthClient.getCurrentSession();
-    if (session?.user) {
-      throw redirect({ to: "/" });
-    }
-  },
-});
-
 function useForgotPasswordForm(isOnline: boolean) {
   const { t } = useLingui();
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
@@ -110,3 +99,14 @@ function ForgotPasswordPage() {
     </AuthLayout>
   );
 }
+
+/** Handles requests for a password reset link. */
+export const Route = createFileRoute("/forgot-password")({
+  component: ForgotPasswordPage,
+  beforeLoad: async () => {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user) {
+      throw redirect({ to: "/" });
+    }
+  },
+});

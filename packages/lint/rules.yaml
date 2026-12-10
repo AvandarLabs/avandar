@@ -476,7 +476,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Same-file dependency order violates exceptions
+    boundary: "`avandar/helper-declaration-order`: a module-private function or `const` function helper declared below the first export that uses it, directly or through helpers, in a file whose export is named after it or that has one value export; files with several exports and none named after them, and mutual recursion, exempt"
   - id: avlint-ts-023
     slug: function-declaration-style-outside-safe-fix-shapes
     title: Function declaration style outside safe-fix shapes
@@ -521,7 +521,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`as unknown as` or `as any as`"
+    boundary: "`avandar/no-double-assertion` on `as unknown as` and `<T><unknown>`; `as any as` is reported once by native `typescript/no-explicit-any`; off in the root config until the existing violations are cleared, so it remains fallback"
   - id: avlint-ts-027
     slug: string-unions-instead-of-string-enums
     title: String unions instead of string enums
@@ -532,7 +532,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: String-only enum declaration
+    boundary: "`avandar/prefer-string-union` on enums whose members all have string values; numeric, mixed, empty and ambient enums exempt"
   - id: avlint-ts-028
     slug: prefer-undefined-over-null
     title: Prefer `undefined` over `null`
@@ -554,7 +554,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: Eligible inline object type has at least four properties
+    boundary: "`avandar/name-large-inline-object-type` on object type literals with four or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt; off in the root config until the existing violations are cleared, so it remains fallback"
   - id: avlint-ts-030
     slug: explicit-module-boundary-types
     title: Explicit module-boundary types
@@ -589,7 +589,7 @@ rules:
       - 4
       - 5
     owner: lint
-    boundary: Closed positional/options-object shapes
+    boundary: "Current-file `avandar/function-signature-shape`: two or more positional parameters, or one parameter wrapping a single value, on a function only this file calls; an inline object parameter named with an `options` synonym; a one-use alias for a one-to-three-property parameter type; exported signatures need call-site evidence from other files; off in the root config until the existing violations are cleared, so it remains fallback"
   - id: avlint-common-009
     slug: imperative-collection-loops-require-a-reason
     title: Imperative collection loops require a reason
@@ -600,7 +600,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: "TS/JS `avandar/collection-loops`; exempt: loops whose body, `for` test or `for` update holds an `await`, `yield` or `await using` outside nested functions, `for await` and `for (await using … of …)` loops, `while` and `do` loops, and `for` loops other than a zero-based unit-step `i < X.length` walk that does not write its index; `avandar/early-exit-loops` also reports `for...of` loops and index walks whose only body is `const` declarations and one `if` returning the item, index or a boolean, followed by the matching not-found `return`, and nested `i + 1` pair walks, which `find`, `findIndex`, `some`, `every` or nested `findIndex` express; other languages remain fallback"
+    boundary: "TS/JS `avandar/collection-loops`; exempt: loops whose body, `for` test or `for` update holds an `await`, `yield` or `await using` outside nested functions, `for await` and `for (await using … of …)` loops, `while` and `do` loops, and `for` loops other than a zero-based unit-step `i < X.length` walk that does not write its index; `avandar/early-exit-loops` also reports `for...of` loops and index walks whose only body is `const` declarations and one `if` returning the item, index or a boolean, followed by the matching not-found `return`, and nested `i + 1` pair walks, which `find`, `findIndex`, `some`, `every` or nested `findIndex` express; `avandar/require-imperative-reason` reports the `while`, `do...while` and other `for` loops whose test or `for` init reads a `.length`, including index walks that write their own index, with the same per-pass exemption; other languages remain fallback"
   - id: avlint-ts-033
     slug: one-component-per-file-and-no-jsx-only-render-helper
     title: One component per file and no JSX-only render helper
