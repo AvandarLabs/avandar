@@ -159,17 +159,3 @@ export type TextLayout = {
   height: number;
   algorithmVersion: string;
 };
-
-/**
- * Advisory envelope across precisely the supplied styles, including failures.
- */
-export type TextEnvelope = {
-  /** False means one or more styles lack reliable complete geometry. */
-  complete: boolean;
-  bounds: TextBounds;
-  width: number;
-  height: number;
-  maxLines: number;
-  layouts: Array<{ styleIndex: number; layout: TextLayout }>;
-  failures: Array<{ styleIndex: number; issues: TextIssue[] }>;
-};
