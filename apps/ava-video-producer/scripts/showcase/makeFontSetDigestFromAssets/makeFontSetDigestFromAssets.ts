@@ -12,7 +12,7 @@ import type { FontAssetDependency } from "../../../src/videoTheme/typographyDepe
  * whole shipped font set whatever order the assets arrive in. Delivery
  * metadata records it.
  */
-export function buildFontSetDigestFromAssets(
+export function makeFontSetDigestFromAssets(
   assets: readonly FontAssetDependency[],
 ): string {
   const digests = assets

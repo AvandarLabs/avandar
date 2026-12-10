@@ -5,7 +5,7 @@ import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { buildFontSetDigestFromAssets } from "../buildFontSetDigestFromAssets/buildFontSetDigestFromAssets";
+import { makeFontSetDigestFromAssets } from "../makeFontSetDigestFromAssets/makeFontSetDigestFromAssets";
 import type {
   DeliveryThemeMetadata,
   Film,
@@ -40,6 +40,6 @@ export function getDeliveryThemeFromFilm(
     themeId: _savedThemeId(film.theme),
     themeHash: resolved.hash,
     ...(hasDraft ? { themeDraft: true as const } : {}),
-    fontSetDigest: buildFontSetDigestFromAssets(VideoFontSet.assets),
+    fontSetDigest: makeFontSetDigestFromAssets(VideoFontSet.assets),
   };
 }

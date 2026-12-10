@@ -16,8 +16,8 @@ import {
 import { VideoFontSet } from "../../../src/videoTheme/videoFontRegistry/VideoFontSet/VideoFontSet";
 import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { PipelineTestFixtures } from "../../../tests/PipelineTestFixtures";
-import { buildFontSetDigestFromAssets } from "../buildFontSetDigestFromAssets/buildFontSetDigestFromAssets";
 import { createThemeStore } from "../createThemeStore/createThemeStore";
+import { makeFontSetDigestFromAssets } from "../makeFontSetDigestFromAssets/makeFontSetDigestFromAssets";
 import { getDeliveryThemeFromFilm } from "./getDeliveryThemeFromFilm";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
@@ -54,7 +54,7 @@ function _makeStockFilm(
   };
 }
 
-const FONT_SET_DIGEST = buildFontSetDigestFromAssets(VideoFontSet.assets);
+const FONT_SET_DIGEST = makeFontSetDigestFromAssets(VideoFontSet.assets);
 
 function _makeStoryboardFilm(): Film {
   const plan = PipelineTestFixtures.fixture();

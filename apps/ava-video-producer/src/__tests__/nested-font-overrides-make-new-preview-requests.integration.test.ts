@@ -5,26 +5,29 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ThemeExportState } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
-import { advanceCompositionRequestRevision } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/advanceCompositionRequestRevision";
-import { buildCompositionTriggerKey } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/buildCompositionTriggerKey";
-import { buildStockPreviewRequestKey } from "../../gallery/MotionGallery/PreviewDialog/buildStockPreviewRequestKey";
-import { getStockPreviewFitIdentityFromSnapshot } from "../../gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
+import { ThemeExportState } from "../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
+import { advanceCompositionRequestRevision } from "../continuity/gallery/CompositionViewer/useCompositionTheme/advanceCompositionRequestRevision";
+import { makeTriggerKeyFromCompositionRequest } from "../continuity/gallery/CompositionViewer/useCompositionTheme/makeTriggerKeyFromCompositionRequest";
+import { getStockPreviewFitIdentityFromSnapshot } from "../gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
+import { makePreviewRequestKeyFromStockRequest } from "../gallery/MotionGallery/PreviewDialog/makePreviewRequestKeyFromStockRequest";
 import {
   makeMixedStoryboardFilm,
   makeMixedStoryboardPlan,
   OVERFLOW_FORK_INPUT,
-} from "../../showcase/textFit/__tests__/filmTextFit.fixtures";
-import { getFilmTextFitReport } from "../../showcase/textFit/getFilmTextFitReport";
-import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
-import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+} from "../showcase/textFit/__tests__/filmTextFit.fixtures";
+import { getFilmTextFitReport } from "../showcase/textFit/getFilmTextFitReport";
+import { getStockRequestTextFitReport } from "../showcase/textFit/getStockRequestTextFitReport";
+import { makeVideoThemeLibraryFromDocuments } from "../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
-} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
-import type { StockRequest } from "../../stock/contracts/StockContract.types";
-import type { VideoThemeDocument } from "../../videoTheme/videoTheme.types";
+} from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  EMPTY_THEME_DRAFT,
+  ThemeDrafts,
+} from "../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import type { StockRequest } from "../stock/contracts/StockContract.types";
+import type { VideoThemeDocument } from "../videoTheme/videoTheme.types";
 
 type GraphicRole = {
   family: string;
@@ -38,9 +41,12 @@ const THEME_ID = "nested-font-override";
 const FONT_WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 
 function _makeRole(
-  weight: keyof typeof FONT_WEIGHTS,
-  size: number | string,
+  options: Readonly<{
+    weight: keyof typeof FONT_WEIGHTS;
+    size: number | string;
+  }>,
 ): GraphicRole {
+  const { weight, size } = options;
   return {
     family: "$atomic.fontFamily.primary",
     size,
@@ -49,12 +55,9 @@ function _makeRole(
   };
 }
 
-const BOLD_CHOICE: GraphicOverride = {
-  choice: _makeRole("bold", "$fontSizes.lg"),
-};
 const OVERFLOWING_CHOICE: GraphicOverride = {
-  choice: _makeRole("medium", 28),
-  data: _makeRole("regular", 28),
+  choice: _makeRole({ weight: "medium", size: 28 }),
+  data: _makeRole({ weight: "regular", size: 28 }),
 };
 
 function _makeDocument(override?: GraphicOverride): VideoThemeDocument {
@@ -103,11 +106,13 @@ function _getRootHash(
 test("a nested preset font override keeps the root hash but makes a new composition request", () => {
   const { id } = makeMixedStoryboardPlan();
   const base = _makeSnapshot();
-  const overridden = _makeSnapshot(BOLD_CHOICE);
+  const overridden = _makeSnapshot({
+    choice: _makeRole({ weight: "bold", size: "$fontSizes.lg" }),
+  });
   const hash = _getRootHash({ snapshot: base, id });
   assert.equal(_getRootHash({ snapshot: overridden, id }), hash);
-  const first = {
-    triggerKey: buildCompositionTriggerKey({
+  const baseRevisionState = {
+    triggerKey: makeTriggerKeyFromCompositionRequest({
       id,
       snapshot: base,
       appearanceKey: "",
@@ -115,18 +120,18 @@ test("a nested preset font override keeps the root hash but makes a new composit
     }),
     revision: 1,
   };
-  const second = advanceCompositionRequestRevision({
-    current: first,
-    triggerKey: buildCompositionTriggerKey({
+  const overriddenRevisionState = advanceCompositionRequestRevision({
+    current: baseRevisionState,
+    triggerKey: makeTriggerKeyFromCompositionRequest({
       id,
       snapshot: overridden,
       appearanceKey: "",
       attempt: 0,
     }),
   });
-  assert.equal(second.revision, 2);
-  const staleKey = `${id}:r${first.revision}:${hash}:0`;
-  const currentKey = `${id}:r${second.revision}:${hash}:0`;
+  assert.equal(overriddenRevisionState.revision, 2);
+  const staleKey = `${id}:r${baseRevisionState.revision}:${hash}:0`;
+  const currentKey = `${id}:r${overriddenRevisionState.revision}:${hash}:0`;
   const stateFor = (requestKey: string) => {
     return ThemeExportState.getThemeExportState({
       isScene: false,
@@ -194,7 +199,7 @@ function _makeStockPreviewCheck(override?: GraphicOverride): {
   });
   return {
     themeHash: identity.themeHash,
-    requestKey: buildStockPreviewRequestKey({
+    requestKey: makePreviewRequestKeyFromStockRequest({
       presetId: "decision-fork",
       themeHash: identity.themeHash,
       snapshot,

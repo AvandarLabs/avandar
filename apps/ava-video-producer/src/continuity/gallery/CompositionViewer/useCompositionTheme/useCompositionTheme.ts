@@ -5,11 +5,11 @@ import {
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { advanceCompositionRequestRevision } from "./advanceCompositionRequestRevision";
-import { buildCompositionTriggerKey } from "./buildCompositionTriggerKey";
 import {
   makeCompositionThemeStateFromReplies,
   type CompositionThemeState,
 } from "./makeCompositionThemeStateFromReplies";
+import { makeTriggerKeyFromCompositionRequest } from "./makeTriggerKeyFromCompositionRequest";
 import { usePlayerReplies } from "./usePlayerReplies";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -73,7 +73,7 @@ function useThemeRequest(
     return _expectedTheme({ snapshotKey, id });
   }, [snapshotKey, id]);
   const [attempt, setAttempt] = useState(0);
-  const triggerKey = buildCompositionTriggerKey({
+  const triggerKey = makeTriggerKeyFromCompositionRequest({
     id,
     snapshot,
     appearanceKey,

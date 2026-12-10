@@ -12,8 +12,8 @@ import {
   advanceStockPreviewFrame,
   type StockPreviewFrame,
 } from "./advanceStockPreviewFrame";
-import { buildStockPreviewRequestKey } from "./buildStockPreviewRequestKey";
 import { getStockPreviewFitIdentityFromSnapshot } from "./getStockPreviewFitIdentityFromSnapshot";
+import { makePreviewRequestKeyFromStockRequest } from "./makePreviewRequestKeyFromStockRequest";
 import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { FontReadinessState } from "../../../textMetrics/loading/fontReadiness.types";
@@ -243,7 +243,7 @@ export function useStockPreviewFitState(
   const { presetId, request, isDeferred = false } = options;
   const context = useStockFitContext({ presetId, isDeferred });
   const requestKey = useMemo(() => {
-    return buildStockPreviewRequestKey({
+    return makePreviewRequestKeyFromStockRequest({
       presetId,
       themeHash: context.themeHash,
       snapshot: context.snapshot,

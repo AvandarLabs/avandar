@@ -2,20 +2,22 @@ import { VideoThemeHashes } from "../../../videoTheme/VideoThemeHashes/VideoThem
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
+type Options = {
+  presetId: string;
+  themeHash: string;
+  snapshot: VideoThemeSnapshot;
+  request: Readonly<StockRequest>;
+};
+
 /**
  * The identity of one stock preview check: preset, outer-scope theme hash, a
  * digest of the whole fit snapshot and the request. The snapshot digest
  * changes when a saved per-preset override changes, which the outer-scope
- * hash does not see, so the fit report cache, font readiness and the last
- * valid frame never reuse a result from before that edit.
+ * hash does not see, so the fit report cache and the last valid frame never
+ * reuse a result from before that edit.
  */
-export function buildStockPreviewRequestKey(
-  options: Readonly<{
-    presetId: string;
-    themeHash: string;
-    snapshot: VideoThemeSnapshot;
-    request: Readonly<StockRequest>;
-  }>,
+export function makePreviewRequestKeyFromStockRequest(
+  options: Readonly<Options>,
 ): string {
   const { presetId, themeHash, snapshot, request } = options;
   const snapshotDigest = VideoThemeHashes.fromContent(snapshot);
