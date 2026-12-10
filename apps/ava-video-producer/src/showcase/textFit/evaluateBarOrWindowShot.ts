@@ -1,3 +1,4 @@
+import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
 import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
@@ -12,20 +13,19 @@ function _evaluateBarComparisonShot(
   if (shot.scene !== "bar-comparison") {
     return [];
   }
-  const panelWidth = StageSceneGeometryValidation.getBarPanelWidth({
+  const { panelWidth } = BarComparisonLayout.getPanelColumns({
     boundsWidth: bounds.width,
     panelCount: shot.props.panels.length,
   });
   const { heroFigure } = theme.semantic.text.stage;
   return shot.props.panels.flatMap((panel, panelIndex) => {
-    const heroText = StageSceneGeometryValidation.formatBarPanelHero(panel);
+    const heroText = BarComparisonLayout.getHeroText(panel);
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkBarComparisonPanel({
+        BarComparisonLayout.fitHero({
           heroText,
-          panelWidth,
-          boundsHeight: bounds.height,
-          theme,
+          rect: { width: panelWidth, height: bounds.height },
+          text: theme.semantic.text,
         });
       },
       spec: {
