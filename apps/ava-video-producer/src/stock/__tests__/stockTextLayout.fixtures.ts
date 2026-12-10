@@ -132,7 +132,6 @@ export function getGraphemeRangesFromLayout(
 export function getReportFromSlots(
   options: Readonly<{
     item: string;
-    revision: string | number;
     slots: readonly TextSlot[];
   }>,
 ): TextFitReport {
@@ -140,5 +139,5 @@ export function getReportFromSlots(
   options.slots.forEach((slot) => {
     collector.report(slot);
   });
-  return collector.toReport(options.revision);
+  return collector.toReport();
 }

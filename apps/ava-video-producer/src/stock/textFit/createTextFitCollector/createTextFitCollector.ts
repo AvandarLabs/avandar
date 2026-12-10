@@ -101,10 +101,9 @@ export function createTextFitCollector(
     setFrame: (nextFrame) => {
       frame = nextFrame;
     },
-    toReport: (revision) => {
+    toReport: () => {
       return {
         item,
-        revision,
         ok: issues.size === 0,
         layouts: Object.fromEntries(layouts),
         issues: [...issues.values()],

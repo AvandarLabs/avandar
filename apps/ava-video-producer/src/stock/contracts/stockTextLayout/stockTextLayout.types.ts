@@ -168,12 +168,11 @@ export type StockTextLayoutResult =
   | Readonly<{ ok: false; issues: readonly TextSlotIssue[] }>;
 
 /**
- * Content revision and declared-slot results for Node preflight. An empty
- * slot list explicitly represents text-free content, not catalog coverage.
+ * Declared-slot results for Node preflight. An empty slot list explicitly
+ * represents text-free content, not catalog coverage.
  */
 export type TextFitReport = Readonly<{
   item: string;
-  revision: string | number;
   ok: boolean;
   layouts: Readonly<Record<string, StockTextLayout>>;
   issues: readonly TextSlotIssue[];

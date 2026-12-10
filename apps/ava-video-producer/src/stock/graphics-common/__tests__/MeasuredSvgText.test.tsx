@@ -62,7 +62,7 @@ function _getAdvance(letterSpacing: number): number {
     children: _wrap(element, props),
   });
   _assertClassicUnchanged(element, props);
-  const layout = collector.toReport(0).layouts.sample;
+  const layout = collector.toReport().layouts.sample;
   assert.equal(layout?.profile, "generic");
   assert.equal(layout.layout.lines[0]?.run.tracking, letterSpacing);
   return layout.layout.lines[0]?.run.advance ?? NaN;
@@ -123,7 +123,7 @@ test("translated native text outside the canvas reports its authored field", () 
     children: _wrap(element, props),
   });
   assert.doesNotMatch(markup, /<text\b/u);
-  const [issue] = collector.toReport(0).issues;
+  const [issue] = collector.toReport().issues;
   assert.equal(issue?.slotId, FIT.slotId);
   assert.deepEqual(issue?.fieldPath, FIT.fieldPath);
 });

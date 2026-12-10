@@ -108,7 +108,7 @@ Object.entries(ALIASED_PRIMITIVES).forEach(([name, node]) => {
       getTextFitInsideOwnBounds,
     );
     _draw({ node, source: CURATED, mode: true, collector });
-    const issue = collector.toReport(0).issues[0];
+    const issue = collector.toReport().issues[0];
     assert.equal(issue?.slotId, FIT.slotId);
     assert.equal(issue.reason, "word-overflow");
     assert.deepEqual(issue.fieldPath, FIT.fieldPath);
@@ -172,7 +172,7 @@ test("paint-measured FitText keeps the original Classic wrapping detail alongsid
     getTextFitInsideOwnBounds,
   );
   _draw({ node: CLASSIC_FIT_TEXT, source: CLASSIC, mode: true, collector });
-  const issue = collector.toReport(0).issues[0];
+  const issue = collector.toReport().issues[0];
   assert.equal(issue?.message, CLASSIC_WRAP_DETAIL);
   assert.throws(
     () => {
