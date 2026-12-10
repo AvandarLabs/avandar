@@ -45,7 +45,7 @@ test("wrapped overflow is recorded and leaves nothing to paint", () => {
     measureSlotForPaint({ collector, slot: _wrappedSlot(1) }),
     undefined,
   );
-  const report = collector.toReport("wrapped");
+  const report = collector.toReport();
   assert.equal(report.ok, false);
   assert.equal(report.issues[0]?.slotId, "label");
   assert.equal(report.issues[0]?.reason, "line-overflow");

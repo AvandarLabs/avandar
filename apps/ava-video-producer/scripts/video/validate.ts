@@ -1,10 +1,7 @@
 import { promiseMapSequential } from "@avandar/utils";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryboardTextFitReport";
-import {
-  makeStoryboardSchemaFromOptions,
-  type StoryboardCaptionOptions,
-} from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import { makeStoryboardSchemaFromOptions } from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
 import {
   VideoThemeSnapshots,
   type VideoThemeSnapshot,
@@ -22,7 +19,6 @@ type ValidatePlanOptions = {
   workspace: string;
   theme?: VideoThemeSnapshot;
   showCaptions?: boolean;
-  captionOptions?: StoryboardCaptionOptions;
 };
 
 /**
@@ -35,7 +31,6 @@ export async function validate({
   workspace,
   theme,
   showCaptions,
-  captionOptions,
 }: Readonly<ValidatePlanOptions>): Promise<FilmTextFitReport> {
   const report = assertTextFitReport(
     getStoryboardTextFitReport({
@@ -43,7 +38,6 @@ export async function validate({
       plan,
       theme,
       showCaptions,
-      captionOptions,
     }),
   );
   makeStoryboardSchemaFromOptions({
@@ -51,7 +45,6 @@ export async function validate({
       snapshot: theme,
       overrideIds: [plan.id],
     }),
-    captionOptions,
   }).parse(plan);
   // Reject the first unsafe asset before probing any media.
   await promiseMapSequential(

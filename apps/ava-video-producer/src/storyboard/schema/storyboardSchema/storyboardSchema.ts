@@ -17,8 +17,8 @@ export type Storyboard = z.infer<typeof storyboardSchema>;
 export type Shot = Storyboard["shots"][number];
 
 /**
- * Builds a storyboard validator bound to an effective resolved theme and
- * render caption options, or Classic validation when options are omitted.
+ * Builds a storyboard validator bound to an effective resolved theme, or
+ * Classic validation when options are omitted.
  */
 export function makeStoryboardSchemaFromOptions(
   options?: Readonly<StoryboardValidationOptions>,
@@ -28,7 +28,7 @@ export function makeStoryboardSchemaFromOptions(
   });
 }
 
-/** Parses and validates a storyboard in its effective theme and options. */
+/** Parses and validates a storyboard in its effective theme. */
 export function parseStoryboard({
   input,
   ...options
@@ -36,7 +36,7 @@ export function parseStoryboard({
   return makeStoryboardSchemaFromOptions(options).parse(input);
 }
 
-/** Safely validates a storyboard in its effective theme and caption options. */
+/** Safely validates a storyboard in its effective theme. */
 export function safeParseStoryboard({
   input,
   ...options
@@ -47,7 +47,4 @@ export function safeParseStoryboard({
 }
 
 export { storyboardStructureSchema };
-export type {
-  StoryboardCaptionOptions,
-  StoryboardValidationOptions,
-} from "./validateStoryboard/storyboardValidation.types";
+export type { StoryboardValidationOptions } from "./validateStoryboard/storyboardValidation.types";

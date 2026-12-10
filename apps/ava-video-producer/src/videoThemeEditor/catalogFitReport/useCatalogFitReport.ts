@@ -1,12 +1,6 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { isBuiltInThemeDraft } from "../isBuiltInThemeDraft/isBuiltInThemeDraft";
-import { getCatalogFailuresFromFixtures } from "./catalogFixtureHelpers";
-import {
-  buildIncrementalCatalogSnapshot,
-  getChangedOverrideItemIds,
-  selectChangedStockContracts,
-} from "./catalogIncrementalHelpers";
 import { createCatalogWorkerRunner } from "./createCatalogWorkerRunner/createCatalogWorkerRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
@@ -23,37 +17,12 @@ type CatalogFitReportOptions = {
   hasCapabilityIssues: boolean;
 };
 
-type RevisionInfo = Readonly<{
-  revision: string;
-  themeBaseKey: string;
-}>;
-
-type CompletedCatalogRun = Readonly<{
-  themeBaseKey: string;
-  overrides: ThemeDraft["overrides"];
-  snapshot: CatalogFitSnapshot;
-}>;
-
-type ActiveRunMeta = {
-  themeBaseKey: string;
-  overrides: ThemeDraft["overrides"];
-};
-
-type CatalogCheckPassOptions = {
+type ScheduleCatalogCheckOptions = {
   runner: CatalogFitRunner;
-  completedRef: { current: CompletedCatalogRun | undefined };
-  activeRunMetaRef: { current: ActiveRunMeta | undefined };
-  revisionInfo: RevisionInfo;
+  revision: string;
   library: VideoThemeLibrary;
   themeId: string;
   draft: ThemeDraft;
-  onSnapshot: (nextSnapshot: CatalogFitSnapshot) => void;
-};
-
-type ScheduleCatalogCheckOptions = Omit<
-  CatalogCheckPassOptions,
-  "onSnapshot"
-> & {
   setSnapshot: (snapshot: CatalogFitSnapshot) => void;
 };
 
@@ -70,9 +39,14 @@ const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   isComplete: true,
 };
 
-function _buildRevisionInfo(
+/**
+ * The revision a pass is keyed by: the theme, its resolved hash, whether it is
+ * an edited built-in theme, and every item override. Undefined when the draft
+ * has capability issues or does not resolve, so no pass starts.
+ */
+function _buildRevision(
   options: Readonly<CatalogFitReportOptions>,
-): RevisionInfo | undefined {
+): string | undefined {
   if (options.hasCapabilityIssues) {
     return undefined;
   }
@@ -89,129 +63,21 @@ function _buildRevisionInfo(
     themeId: options.themeId,
     draft: options.draft,
   });
-  const themeBaseKey = `${options.themeId}:${result.theme.hash}:${isBuiltInDraft ? "1" : "0"}`;
-  const overrideKeys = Object.keys(options.draft.overrides).sort();
-  const overridesPayload = overrideKeys.map((itemId) => {
-    return [itemId, options.draft.overrides[itemId]];
-  });
-  return {
-    themeBaseKey,
-    revision: `${themeBaseKey}:${JSON.stringify(overridesPayload)}`,
-  };
+  const overridesPayload = Object.keys(options.draft.overrides)
+    .sort()
+    .map((itemId) => {
+      return [itemId, options.draft.overrides[itemId]];
+    });
+  return `${options.themeId}:${result.theme.hash}:${isBuiltInDraft ? "1" : "0"}:${JSON.stringify(overridesPayload)}`;
 }
 
-function _tryIncrementalSnapshot(
-  options: Readonly<{
-    completed: CompletedCatalogRun | undefined;
-    revisionInfo: RevisionInfo;
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-  }>,
-): CatalogFitSnapshot | undefined {
-  const { completed, revisionInfo, library, themeId, draft } = options;
-  if (
-    !completed ||
-    !completed.snapshot.isComplete ||
-    completed.themeBaseKey !== revisionInfo.themeBaseKey
-  ) {
-    return undefined;
-  }
-  const changedIds = getChangedOverrideItemIds({
-    previousOverrides: completed.overrides,
-    nextOverrides: draft.overrides,
-  });
-  if (changedIds.length === 0) {
-    return { ...completed.snapshot, revision: revisionInfo.revision };
-  }
-  const contracts = selectChangedStockContracts(changedIds);
-  if (!contracts) {
-    return undefined;
-  }
-  const fixtures = makeCatalogFitFixturesFromContracts({
-    library,
-    themeId,
-    draft,
-    revision: revisionInfo.revision,
-    excludeLegacyScriptStressFixtures: true,
-    contracts,
-  });
-  return buildIncrementalCatalogSnapshot({
-    previousSnapshot: completed.snapshot,
-    updatedPresetIds: changedIds,
-    updatedFailures: getCatalogFailuresFromFixtures(fixtures),
-    revision: revisionInfo.revision,
-  });
-}
-
-function _runCatalogCheckPass({
-  runner,
-  completedRef,
-  activeRunMetaRef,
-  revisionInfo,
-  library,
-  themeId,
-  draft,
-  onSnapshot,
-}: Readonly<CatalogCheckPassOptions>): void {
-  const meta = {
-    themeBaseKey: revisionInfo.themeBaseKey,
-    overrides: draft.overrides,
-  };
-  const incremental =
-    typeof Worker !== "undefined"
-      ? undefined
-      : _tryIncrementalSnapshot({
-          completed: completedRef.current,
-          revisionInfo,
-          library,
-          themeId,
-          draft,
-        });
-  if (incremental) {
-    completedRef.current = { ...meta, snapshot: incremental };
-    onSnapshot(incremental);
-    return;
-  }
-  activeRunMetaRef.current = meta;
-  const initialSnapshot = runner.start({
-    revision: revisionInfo.revision,
-    fixtures: makeCatalogFitFixturesFromContracts({
-      library,
-      themeId,
-      draft,
-      revision: revisionInfo.revision,
-      excludeLegacyScriptStressFixtures: true,
-    }),
-  });
-  if (initialSnapshot.isComplete) {
-    completedRef.current = { ...meta, snapshot: initialSnapshot };
-  }
-  onSnapshot(initialSnapshot);
-}
-
-/**
- * Creates the runner the hook keeps in a ref. Each update it reports is
- * recorded as the completed run once it finishes, then pushed to the hook's
- * state.
- */
+/** Creates the runner the hook keeps in a ref. Every update goes to state. */
 function _createSnapshotRunner(
-  options: Readonly<{
-    completedRef: { current: CompletedCatalogRun | undefined };
-    activeRunMetaRef: { current: ActiveRunMeta | undefined };
-    setSnapshot: (snapshot: CatalogFitSnapshot) => void;
-  }>,
+  setSnapshot: (snapshot: CatalogFitSnapshot) => void,
 ): CatalogFitRunner {
-  const { completedRef, activeRunMetaRef, setSnapshot } = options;
   return createCatalogWorkerRunner({
     chunkSize: 3,
     onUpdate: (updated) => {
-      if (updated.isComplete && activeRunMetaRef.current) {
-        completedRef.current = {
-          ...activeRunMetaRef.current,
-          snapshot: { ...updated },
-        };
-      }
       startTransition(() => {
         setSnapshot({ ...updated });
       });
@@ -220,36 +86,26 @@ function _createSnapshotRunner(
 }
 
 /**
- * Schedules one check pass after the debounce delay. Returns the cleanup that
- * cancels the pending pass and stops the runner.
+ * Starts one pass over every built-in example after the debounce delay.
+ * Returns the cleanup that cancels the pending pass and stops the runner.
  */
 function _scheduleCatalogCheckPass(
   options: Readonly<ScheduleCatalogCheckOptions>,
 ): () => void {
-  const {
-    runner,
-    completedRef,
-    activeRunMetaRef,
-    revisionInfo,
-    library,
-    themeId,
-    draft,
-    setSnapshot,
-  } = options;
+  const { runner, revision, library, themeId, draft, setSnapshot } = options;
   const timerId = window.setTimeout(() => {
-    _runCatalogCheckPass({
-      runner,
-      completedRef,
-      activeRunMetaRef,
-      revisionInfo,
-      library,
-      themeId,
-      draft,
-      onSnapshot: (nextSnapshot) => {
-        startTransition(() => {
-          setSnapshot(nextSnapshot);
-        });
-      },
+    const initialSnapshot = runner.start({
+      revision,
+      fixtures: makeCatalogFitFixturesFromContracts({
+        library,
+        themeId,
+        draft,
+        revision,
+        excludeLegacyScriptStressFixtures: true,
+      }),
+    });
+    startTransition(() => {
+      setSnapshot(initialSnapshot);
     });
   }, CATALOG_CHECK_DEBOUNCE_MS);
   return () => {
@@ -259,47 +115,39 @@ function _scheduleCatalogCheckPass(
 }
 
 /**
- * Schedules debounced, non-blocking background text-fit checks across shipped
- * motions with effective per-item overrides. When only a single item's
- * override changes, re-checks only that item's fixtures and merges the result.
+ * Runs debounced background text-fit checks of every built-in example under
+ * the draft's effective overrides, restarted from scratch on each change.
+ * `MotionWorkspace` reads it for the Atlas catalog summary and error list.
  */
 export function useCatalogFitReport(
   options: Readonly<CatalogFitReportOptions>,
 ): CatalogFitSnapshot {
   const { library, themeId, draft, hasCapabilityIssues } = options;
-  const revisionInfo = useMemo(() => {
-    return _buildRevisionInfo({ library, themeId, draft, hasCapabilityIssues });
+  const revision = useMemo(() => {
+    return _buildRevision({ library, themeId, draft, hasCapabilityIssues });
   }, [library, themeId, draft, hasCapabilityIssues]);
   const [snapshot, setSnapshot] = useState<CatalogFitSnapshot>(IDLE_SNAPSHOT);
   const runnerRef = useRef<CatalogFitRunner | undefined>(undefined);
-  const completedRef = useRef<CompletedCatalogRun | undefined>(undefined);
-  const activeRunMetaRef = useRef<ActiveRunMeta | undefined>(undefined);
   useEffect(
     function runCatalogFitChecks() {
-      runnerRef.current ??= _createSnapshotRunner({
-        completedRef,
-        activeRunMetaRef,
-        setSnapshot,
-      });
+      runnerRef.current ??= _createSnapshotRunner(setSnapshot);
       const runner = runnerRef.current;
       runner.cancel();
-      if (!revisionInfo) {
+      if (revision === undefined) {
         return;
       }
       return _scheduleCatalogCheckPass({
         runner,
-        completedRef,
-        activeRunMetaRef,
-        revisionInfo,
+        revision,
         library,
         themeId,
         draft,
         setSnapshot,
       });
     },
-    [revisionInfo, library, themeId, draft],
+    [revision, library, themeId, draft],
   );
-  return revisionInfo && snapshot.revision === revisionInfo.revision
+  return revision !== undefined && snapshot.revision === revision
     ? snapshot
     : IDLE_SNAPSHOT;
 }

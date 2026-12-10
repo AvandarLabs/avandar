@@ -2,7 +2,6 @@ import { ContinuityTimeline } from "../../../../continuity/ContinuityTimeline/Co
 import { getSafeSceneHeight } from "./getSafeSceneHeight";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
@@ -13,7 +12,6 @@ type ValidateContinuityShotOptions = {
   shot: Extract<StoryboardShot, { scene: "continuity" }>;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
   sceneHeight?: number;
 };
 
@@ -23,11 +21,9 @@ export function validateContinuityShot({
   shot,
   issue,
   theme,
-  captionOptions,
   sceneHeight,
 }: Readonly<ValidateContinuityShotOptions>): void {
-  const stageHeight =
-    sceneHeight ?? getSafeSceneHeight({ plan, theme, captionOptions });
+  const stageHeight = sceneHeight ?? getSafeSceneHeight({ plan, theme });
   if (
     stageHeight !== undefined &&
     (plan.width !== 1600 || stageHeight !== 840)

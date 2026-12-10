@@ -53,14 +53,12 @@ type Options = {
   frames?: readonly number[];
   /** Defaults to sampled. An explicit frames list wins. */
   frameCoverage?: TextFitFrameCoverage;
-  revision?: string | number;
   /** Receives the collector so a caller can read per-frame diagnostics. */
   onCollector?: (collector: TextFitCollector) => void;
 };
 
 type InvalidReportOptions = {
   preset: StockRequest["preset"];
-  revision: string | number;
   issues: ReadonlyArray<{ path: PropertyKey[] }>;
 };
 
@@ -80,12 +78,10 @@ type RenderFramesOptions = {
 
 function _getInvalidReport({
   preset,
-  revision,
   issues,
 }: Readonly<InvalidReportOptions>): TextFitReport {
   return {
     item: preset,
-    revision,
     ok: false,
     layouts: {},
     issues: issues.map((issue) => {
@@ -182,7 +178,7 @@ function _getRenderSource({
 export function getRenderedTextFitReport(
   options: Readonly<Options>,
 ): TextFitReport {
-  const { request, revision = "0", onSlot, onCollector } = options;
+  const { request, onSlot, onCollector } = options;
   const contract = stockContracts[request.preset];
   const parsed = contract.inputSchema.safeParse(
     request.input === undefined ? contract.defaultInput : request.input,
@@ -195,7 +191,6 @@ export function getRenderedTextFitReport(
   if (!parsed.success) {
     return _getInvalidReport({
       preset: request.preset,
-      revision,
       issues: parsed.error.issues,
     });
   }
@@ -212,7 +207,7 @@ export function getRenderedTextFitReport(
     collector,
   });
   return _withRenderFailure({
-    report: collector.toReport(revision),
+    report: collector.toReport(),
     preset: request.preset,
     failures,
   });

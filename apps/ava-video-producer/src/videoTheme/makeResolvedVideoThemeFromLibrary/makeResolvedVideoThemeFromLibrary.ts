@@ -1,4 +1,4 @@
-import { makeObjectFromEntries, omit } from "@avandar/utils";
+import { makeObjectFromEntries, omit, prop, propEq } from "@avandar/utils";
 import {
   DEFAULT_THEME,
   mergeMantineTheme,
@@ -84,6 +84,7 @@ function _getRoleIssues({
       {
         path,
         message: `Graphic text needs a font with measured glyph widths, such as Arial or Courier New. ${font.label} has none.`,
+        reason: "unmeasured-graphic-font",
       },
     ];
   }
@@ -96,16 +97,13 @@ function _getRoleIssues({
     return [];
   }
   const weights = CuratedFontInstances.all
-    .filter((instance) => {
-      return instance.fontId === style.fontId;
-    })
-    .map((instance) => {
-      return instance.font.weight;
-    });
+    .filter(propEq("fontId", style.fontId))
+    .map(prop("font.weight"));
   return result.issues.map((issue) => {
     return {
       path,
       message: `${font.label}: ${issue.reason} (${issue.field ?? "font"}). Select a normal instance at weight ${weights.join(", ")} and normal or admitted tabular figures.`,
+      reason: "unsupported-curated-style",
     };
   });
 }

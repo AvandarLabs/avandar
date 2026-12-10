@@ -12,7 +12,6 @@ import { validateTitleShot } from "./validateTitleShot";
 import { validateTypographyShot } from "./validateTypographyShot";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
@@ -23,7 +22,6 @@ type ShotValidationOptions = {
   shot: StoryboardShot;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
   sceneHeight?: number;
 };
 
@@ -32,10 +30,9 @@ function _checkScene({
   shot: sourceShot,
   issue,
   theme,
-  captionOptions,
   sceneHeight,
 }: Readonly<ShotValidationOptions>): void {
-  const shared = { plan, issue, theme, captionOptions, sceneHeight };
+  const shared = { plan, issue, theme, sceneHeight };
   match(sourceShot)
     .with({ scene: "continuity" }, (shot) => {
       validateContinuityShot({ ...shared, shot });
@@ -76,7 +73,6 @@ export function validateStoryboardShot({
   shot,
   issue,
   theme,
-  captionOptions,
   sceneHeight,
 }: Readonly<ShotValidationOptions>): void {
   if (shot.transitionInFrames >= shot.durationInFrames) {
@@ -96,7 +92,7 @@ export function validateStoryboardShot({
   ) {
     issue(`${shot.id}: the exit must start inside the shot`);
   }
-  _checkScene({ plan, shot, issue, theme, captionOptions, sceneHeight });
+  _checkScene({ plan, shot, issue, theme, sceneHeight });
   validateStageShotGeometry({
     plan,
     shot,

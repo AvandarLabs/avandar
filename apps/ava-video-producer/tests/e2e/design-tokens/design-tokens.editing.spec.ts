@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   ACCENT_TOKEN,
+  expectCatalogSummaryCoversEveryExample,
   openFirstMotionTokens,
   openSharedObjectHandoffTokens,
   setEssentialColor,
@@ -94,6 +95,27 @@ test("an item override changes only that item, and its reset clears it", async (
       color: "#00ff00",
     }),
   ).toHaveCount(0);
+});
+
+test("after an item override, the Atlas catalog summary reports a finished check of every built-in example", async ({
+  page,
+}) => {
+  const dialog = await openFirstMotionTokens(page);
+  await dialog.getByText("This motion only", { exact: true }).click();
+  await setEssentialColor({
+    dialog,
+    token: ACCENT_TOKEN,
+    color: "#00ff00",
+  });
+  // The edited card shows the override once the draft has rendered, so the
+  // summary below can only come from a pass over the edited draft.
+  await expect(
+    strokesIn({
+      scope: page.locator(".motion-card").first(),
+      color: "#00ff00",
+    }).first(),
+  ).toBeAttached();
+  await expectCatalogSummaryCoversEveryExample(page);
 });
 
 test("a draft survives a reload", async ({ page }) => {

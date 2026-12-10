@@ -83,7 +83,6 @@ export function CaptionOverlay(options: Props): ReactNode {
     theme,
     fontSize: options.fontSize,
     bottom: options.bottom,
-    borderWidth: options.borderWidth,
   });
   return (
     <div

@@ -1,3 +1,5 @@
+import { matchLiteral } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { DraftThemeResolution } from "../../DraftThemeResolution/DraftThemeResolution";
 import { isRecord } from "../../isRecord";
@@ -44,32 +46,55 @@ const SUPPORTED_WEIGHT_REPLACEMENTS = [
   { key: "bold", label: "700 (Bold)", ref: "$atomic.fontWeight.bold" },
 ] as const;
 
-/** Translates a theme capability error into plain what/why/how-to-fix copy. */
+type CapabilityKind = "unmeasured-font" | "weight" | "other";
+
+/**
+ * Sorts an issue by its reason code, then by whether its token path names a
+ * weight field, so rewording a resolver message never changes the guidance
+ * or the one-click fixes.
+ */
+function _getCapabilityKind(issue: Readonly<VideoThemeIssue>): CapabilityKind {
+  return match(issue.reason)
+    .returnType<CapabilityKind>()
+    .with("unmeasured-graphic-font", () => {
+      return "unmeasured-font";
+    })
+    .with("unsupported-curated-style", () => {
+      return "weight";
+    })
+    .with(undefined, () => {
+      return issue.path.endsWith(".weight") ? "weight" : "other";
+    })
+    .exhaustive();
+}
+
+/**
+ * Translates a theme capability error into plain what/why/how-to-fix copy,
+ * chosen by the issue's reason code and token path.
+ */
 export function formatCapabilityDiagnostic(
   issue: Readonly<VideoThemeIssue>,
 ): CapabilityDiagnostic {
-  if (/measured glyph widths/i.test(issue.message)) {
-    return {
+  return matchLiteral(_getCapabilityKind(issue), {
+    "unmeasured-font": {
       headline: "This font cannot be used for motion graphics",
       why: "Stage-only fonts do not have measured character widths, so motion graphics cannot place text safely.",
       howToFix:
         "Switch to a measured font (such as Figtree Studio, Inter, or Arial) using one of the fixes below.",
-    };
-  }
-  if (/weight/i.test(issue.message)) {
-    return {
+    },
+    weight: {
       headline: "This font does not support the chosen weight",
       why: issue.message,
       howToFix:
         "Switch to a supported weight (400, 500, 600, or 700) or pick another font below.",
-    };
-  }
-  return {
-    headline: "A font or theme setting cannot be used here",
-    why: issue.message,
-    howToFix:
-      "Adjust the highlighted setting in Design tokens or apply a suggested fix below.",
-  };
+    },
+    other: {
+      headline: "A font or theme setting cannot be used here",
+      why: issue.message,
+      howToFix:
+        "Adjust the highlighted setting in Design tokens or apply a suggested fix below.",
+    },
+  });
 }
 
 /**
@@ -310,7 +335,7 @@ export function createProposedCapabilityFixesFromIssues(
   const rolePaths = _collectRolePathsFromIssues(issues);
   const candidateInput = { draft, scope, merged: current.merged, rolePaths };
   const isWeightError = issues.some((issue) => {
-    return /weight/i.test(issue.message);
+    return _getCapabilityKind(issue) === "weight";
   });
   const candidates = isWeightError
     ? [

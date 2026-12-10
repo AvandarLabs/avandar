@@ -56,7 +56,6 @@ test("classic overflow reports retain conservative required widths and exact err
   const slot = createWrappedLayoutSlot({ role, text: "WW", width: 20 });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 9,
     slots: [slot],
   });
   assert.equal(report.ok, false);
@@ -75,7 +74,6 @@ test("classic line overflow reports preserve the measured line requirement", () 
   const slot = createWrappedLayoutSlot({ role, text: "one two", width: 32 });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 10,
     slots: [slot],
   });
   assert.equal(report.ok, false);
@@ -88,7 +86,6 @@ test("nonfinite authored baselines fail before geometry can reach SVG", () => {
   const slot = createWrappedLayoutSlot({ y: NaN });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 11,
     slots: [slot],
   });
   assert.equal(report.ok, false);
@@ -108,12 +105,10 @@ test("single-line classic slots accept authored sizes outside fitted steps", () 
     const slot = createSingleLineLayoutSlot(fontSize, role);
     const passing = getReportFromSlots({
       item: slot.item,
-      revision: 12,
       slots: [{ ...slot, width: requiredWidth }],
     });
     const failing = getReportFromSlots({
       item: slot.item,
-      revision: 12,
       slots: [{ ...slot, width: requiredWidth - 1 }],
     });
     assert.equal(passing.ok, true);
@@ -138,7 +133,6 @@ test("single-line classic Courier budgets use the actual role instead of a mono 
   });
   const report = getReportFromSlots({
     item: courier.item,
-    revision: 13,
     slots: [{ ...courier, width: 41 }],
   });
   assert.equal(report.ok, false);
@@ -146,7 +140,6 @@ test("single-line classic Courier budgets use the actual role instead of a mono 
   assert.equal(
     getReportFromSlots({
       item: system.item,
-      revision: 13,
       slots: [{ ...system, width: 35 }],
     }).ok,
     true,
@@ -161,7 +154,6 @@ test("generic single-line slots retain full measured runs without wrapping or sh
     );
     const passing = getReportFromSlots({
       item: slot.item,
-      revision: 14,
       slots: [slot],
     });
     assert.equal(passing.ok, true);
@@ -174,7 +166,6 @@ test("generic single-line slots retain full measured runs without wrapping or sh
     assert.equal(measured.layout.lines.length, 1);
     const failing = getReportFromSlots({
       item: slot.item,
-      revision: 14,
       slots: [{ ...slot, width: measured.layout.width - 1 }],
     });
     assert.equal(failing.ok, false);
@@ -190,7 +181,6 @@ test("single-line slots reject authored paragraph breaks in both profiles", () =
     const slot = createSingleLineLayoutSlot(22, role);
     const report = getReportFromSlots({
       item: slot.item,
-      revision: 15,
       slots: [{ ...slot, text: "W\ni" }],
     });
     assert.equal(report.ok, false);
@@ -206,7 +196,6 @@ test("empty single-line slots reserve zero dimensions in both profiles", () => {
     const slot = { ...createSingleLineLayoutSlot(22, role), text: "" };
     const report = getReportFromSlots({
       item: slot.item,
-      revision: 16,
       slots: [slot],
     });
     assert.equal(report.ok, true);

@@ -117,7 +117,6 @@ function _validateAllShots({
       shot,
       issue,
       theme: shotTheme,
-      captionOptions: options?.captionOptions,
       sceneHeight,
     });
   });
@@ -158,18 +157,9 @@ export function validateStoryboard(
     return context.addIssue({ code: "custom", message });
   };
   const planTheme = _getEffectivePlanTheme({ plan, options });
-  const sceneHeight = getSafeSceneHeight({
-    plan,
-    theme: planTheme,
-    captionOptions: options?.captionOptions,
-  });
+  const sceneHeight = getSafeSceneHeight({ plan, theme: planTheme });
   _checkUniquePlanIds({ plan, issue });
-  validateStoryboardDimensions({
-    plan,
-    issue,
-    theme: planTheme,
-    captionOptions: options?.captionOptions,
-  });
+  validateStoryboardDimensions({ plan, issue, theme: planTheme });
   const { starts, totalFrames } = _validateAllShots({
     plan,
     planTheme,

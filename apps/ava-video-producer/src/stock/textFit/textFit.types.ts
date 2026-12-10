@@ -68,5 +68,5 @@ export type TextFitCollector = {
   report: (slot: TextSlot) => StockTextLayoutResult;
   /** Issue frames keyed `slotId|reason`, in sampled order. */
   getIssueFrames: () => ReadonlyMap<string, readonly number[]>;
-  toReport: (revision: string | number) => TextFitReport;
+  toReport: () => TextFitReport;
 };

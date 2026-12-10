@@ -26,14 +26,13 @@ export type SystemVideoFont = Readonly<{
 /** One family a video theme may name. */
 export type VideoFont = BundledVideoFont | SystemVideoFont | CuratedVideoFont;
 
-/** Exact measured families held internally until their browser admission. */
+/** A curated family, its instances generated and measured from one font. */
 export type CuratedVideoFont = Readonly<{
   label: string;
   source: "curated";
   face: string;
   stack: string;
   measured: true;
-  admitted: boolean;
 }>;
 
 /**
@@ -41,36 +40,28 @@ export type CuratedVideoFont = Readonly<{
  * never as free text, so a render can always load what a theme asks for.
  * Curated geometry is validated against exact generated instances. Legacy
  * `measured` flags retain the graphic eligibility of compatibility faces.
- * Internal families stay out of picker and legacy loading helpers.
  */
 export const VIDEO_FONT_REGISTRY = registry as Readonly<
   Record<VideoFontId, VideoFont>
 >;
 
-/** Authored schema ids, including internal measured faces. */
-export const VIDEO_FONT_SCHEMA_IDS: readonly VideoFontId[] =
-  objectKeys(registry);
-
-/** Admitted picker choices. Internal measured families are not advertised. */
-export const VIDEO_FONT_IDS: readonly VideoFontId[] =
-  VIDEO_FONT_SCHEMA_IDS.filter((id) => {
-    const font = VIDEO_FONT_REGISTRY[id];
-    return font.source !== "curated" || font.admitted;
-  });
+/**
+ * Every registered font id, in registry order. The theme schema's font enum
+ * and the font picker list these, so a theme can name any family here.
+ */
+export const VIDEO_FONT_IDS: readonly VideoFontId[] = objectKeys(registry);
 
 /** CSS stacks of every registered font, for Mantine's font keys. */
-export const VIDEO_FONT_STACKS: readonly string[] = VIDEO_FONT_SCHEMA_IDS.map(
-  (id) => {
-    return VIDEO_FONT_REGISTRY[id].stack;
-  },
-);
+export const VIDEO_FONT_STACKS: readonly string[] = VIDEO_FONT_IDS.map((id) => {
+  return VIDEO_FONT_REGISTRY[id].stack;
+});
 
 function _isVideoFontId(value: string): value is VideoFontId {
   return Object.hasOwn(VIDEO_FONT_REGISTRY, value);
 }
 
 function _getVideoFontIdFromStack(stack: string): VideoFontId | undefined {
-  return VIDEO_FONT_SCHEMA_IDS.find((id) => {
+  return VIDEO_FONT_IDS.find((id) => {
     return VIDEO_FONT_REGISTRY[id].stack === stack;
   });
 }

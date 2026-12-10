@@ -1,5 +1,7 @@
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The `themes` folder the theme-file tests write into and clean up. */
@@ -138,4 +140,51 @@ export async function assertSavedThemeFile({
   await expect(dialog.getByRole("combobox", { name: "Theme" })).toHaveValue(
     label,
   );
+}
+
+const CATALOG_EXAMPLE_COUNT_SCRIPT = [
+  'import { makeCatalogFitFixturesFromContracts } from "./src/videoThemeEditor/catalogFitReport/makeCatalogFitFixturesFromContracts.ts";',
+  'import { makeVideoThemeLibraryFromDocuments } from "./src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments.ts";',
+  'import { EMPTY_THEME_DRAFT } from "./src/videoThemeEditor/ThemeDrafts/ThemeDrafts.ts";',
+  'const fixtures = makeCatalogFitFixturesFromContracts({ library: makeVideoThemeLibraryFromDocuments([]), themeId: "classic", draft: EMPTY_THEME_DRAFT, revision: "count", excludeLegacyScriptStressFixtures: true });',
+  "process.stdout.write(String(fixtures.length));",
+].join("\n");
+
+/**
+ * How many built-in examples the Atlas catalog checks: every stock default and
+ * declared fixture it can measure. Fixtures build their checks lazily, so this
+ * counts them without measuring anything.
+ */
+async function _countCatalogExamples(): Promise<number> {
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--import",
+      "./scripts/yaml/registerYaml.ts",
+      "--input-type=module",
+      "-e",
+      CATALOG_EXAMPLE_COUNT_SCRIPT,
+    ],
+    { cwd: process.cwd() },
+  );
+  return Number(stdout);
+}
+
+/**
+ * Waits for the Atlas catalog summary to report a finished pass over every
+ * built-in example, such as after a theme or item edit in a motion modal.
+ */
+export async function expectCatalogSummaryCoversEveryExample(
+  page: Page,
+): Promise<void> {
+  const total = await _countCatalogExamples();
+  expect(total).toBeGreaterThan(0);
+  const summary = new RegExp(
+    `^(All ${total} built-in animation examples fit|Built-in animation examples: \\d+ of ${total} fit)`,
+  );
+  await expect(page.getByText(summary).first()).toBeAttached({
+    timeout: 30000,
+  });
 }

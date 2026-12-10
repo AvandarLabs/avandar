@@ -8,7 +8,6 @@ import { makeResolvedVideoThemeFromLibrary } from "../../../../videoTheme/makeRe
 import { makeVideoThemeLibraryFromDocuments } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   VIDEO_FONT_IDS,
-  VIDEO_FONT_SCHEMA_IDS,
   VideoFonts,
 } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../../../../videoTheme/VideoThemeError";
@@ -126,7 +125,6 @@ test("schemas and admitted picker include the three curated studio families", ()
     "inter",
     "jetbrainsMono",
   ]);
-  assert.deepEqual(VIDEO_FONT_SCHEMA_IDS, VIDEO_FONT_IDS);
   const schema = JSON.stringify(VideoThemeSchemas.makeJsonSchema());
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((fontId) => {
     assert.ok(schema.includes(`"${fontId}"`));

@@ -186,11 +186,11 @@ function _loadStockFilm({
   contracts: StockContractGeneration;
   options: FilmOptions;
 }>): Film {
-  const { STOCK_FPS, stockRequestStructureSchema } = contracts;
+  const { STOCK_FPS, stockRequestSchema } = contracts;
   const film: Film = _freezeSnapshot({
     ...base,
     kind: "stock",
-    ...stockRequestStructureSchema.parse({
+    ...stockRequestSchema.parse({
       preset: stock.id,
       ...excludeUndefinedShallow(omit(options, ["captions", "theme"])),
     }),

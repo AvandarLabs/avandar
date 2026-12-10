@@ -1,7 +1,6 @@
 import { prop } from "@avandar/utils";
 import { CaptionLayout } from "../../scenes/layout/CaptionLayout";
 import type { Storyboard } from "../../storyboard/schema/schema";
-import type { StoryboardCaptionOptions } from "../../storyboard/schema/storyboardSchema/storyboardSchema";
 import type {
   ResolvedTypeStyle,
   ResolvedVideoTheme,
@@ -20,7 +19,6 @@ type EvaluateCaptionsOptions = {
   planTheme: ResolvedVideoTheme;
   item: string;
   showCaptions: boolean;
-  captionOptions?: StoryboardCaptionOptions;
 };
 
 type CueFitOptions = {
@@ -180,7 +178,7 @@ function _evaluateAllCues(options: Readonly<EvaluateAllCuesOptions>): {
 export function evaluateCaptionsTextFit(
   options: Readonly<EvaluateCaptionsOptions>,
 ): CaptionFitEvaluation {
-  const { plan, planTheme, item, showCaptions, captionOptions } = options;
+  const { plan, planTheme, item, showCaptions } = options;
   if (!plan.captions || plan.narration.length === 0) {
     return {
       captionBand: 0,
@@ -191,7 +189,6 @@ export function evaluateCaptionsTextFit(
   }
   const effectiveCaption = CaptionLayout.getCaptionOptionsFromTheme({
     theme: planTheme,
-    ...captionOptions,
   });
   const captionRole =
     effectiveCaption.role ?? planTheme.semantic.text.stage.caption;

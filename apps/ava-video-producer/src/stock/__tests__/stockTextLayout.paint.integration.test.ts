@@ -49,7 +49,6 @@ test("the same slot passes Figtree and reports JetBrains word width with its ide
   const slot = createWrappedLayoutSlot();
   const narrow = getReportFromSlots({
     item: slot.item,
-    revision: "edit-7",
     slots: [slot],
   });
   const monoRole = makeResolvedVideoThemeFromSource(
@@ -57,11 +56,9 @@ test("the same slot passes Figtree and reports JetBrains word width with its ide
   ).semantic.text.graphic.data;
   const wide = getReportFromSlots({
     item: slot.item,
-    revision: "edit-7",
     slots: [{ ...slot, role: { ...monoRole, lineHeight: 1.5 } }],
   });
   assert.equal(narrow.ok, true);
-  assert.equal(narrow.revision, "edit-7");
   assert.equal(wide.ok, false);
   const issue = wide.issues.find(propEq("reason", "word-overflow"));
   assert.ok(issue);
@@ -86,7 +83,6 @@ test("report and fitted adapter retain identical wrapped lines and original NFC 
   });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 4,
     slots: [slot],
   });
   assert.equal(report.ok, true);
@@ -125,7 +121,6 @@ test("generic SVG spans use measured anchor offsets and authored first baselines
   });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 2,
     slots: [slot],
   });
   assert.equal(report.ok, true);
@@ -205,7 +200,6 @@ test("generic coverage issues preserve authored codepoint and source ranges", ()
   const slot = createWrappedLayoutSlot({ text: "A界" });
   const report = getReportFromSlots({
     item: slot.item,
-    revision: 3,
     slots: [slot],
   });
   assert.equal(report.ok, false);
@@ -218,10 +212,12 @@ test("generic coverage issues preserve authored codepoint and source ranges", ()
 });
 
 test("a report with no reported slots is successful and text-free", () => {
-  assert.deepEqual(
-    getReportFromSlots({ item: "text-free", revision: 7, slots: [] }),
-    { item: "text-free", revision: 7, ok: true, layouts: {}, issues: [] },
-  );
+  assert.deepEqual(getReportFromSlots({ item: "text-free", slots: [] }), {
+    item: "text-free",
+    ok: true,
+    layouts: {},
+    issues: [],
+  });
 });
 
 test("label slot failures retain a producer's stable field identity", () => {
@@ -248,7 +244,6 @@ test("normal and tabular SVG spans preserve primary and fallback source weights"
     const slot = createWrappedLayoutSlot({ role, text: "1→✓", width: 100 });
     const report = getReportFromSlots({
       item: slot.item,
-      revision: 8,
       slots: [slot],
     });
     assert.equal(report.ok, true);

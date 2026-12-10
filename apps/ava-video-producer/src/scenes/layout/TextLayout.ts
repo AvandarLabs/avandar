@@ -19,9 +19,6 @@ import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
 import type { TextRun } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 
-/** Vertical centering mode for a measured text run inside a box or pill. */
-export type StageBaselineMode = "cap-centered" | "ink-centered" | "line-box";
-
 type WrapTextOptions = {
   text: string;
   maxWidth: number;
@@ -131,21 +128,6 @@ function _measureTextWidth({
   return run ? run.bounds.width : _textUnits(text) * fontSize * classicScale;
 }
 
-function _getBaselineOffset({
-  run,
-  mode,
-}: Readonly<{ run: Readonly<TextRun>; mode: StageBaselineMode }>): number {
-  if (mode === "cap-centered") {
-    return run.capHeight / 2;
-  }
-  if (mode === "ink-centered") {
-    return run.inkBounds
-      ? -(run.inkBounds.yMin + run.inkBounds.yMax) / 2
-      : (run.ascender - run.descender) / 2;
-  }
-  return (run.lineHeight - run.ascender - run.descender) / 2 + run.ascender;
-}
-
 function _fitTextLines({
   lines,
   width,
@@ -205,8 +187,10 @@ export const TextLayout = {
   measureTextRun: _measureTextRun,
   /** Measures exact curated run width or delegates to classic units. */
   measureTextWidth: _measureTextWidth,
-  /** Computes baseline offset for cap, ink, or line-box centering. */
-  getBaselineOffset: _getBaselineOffset,
+  /** The cap-centered baseline offset of a measured run in a box or pill. */
+  getBaselineOffset: (run: Readonly<TextRun>): number => {
+    return run.capHeight / 2;
+  },
   /** Returns wrapped lines and a font size that fit the scene text box. */
   fitTextLines: _fitTextLines,
   /** Computes worst-case counter width and height across a range. */

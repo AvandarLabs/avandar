@@ -111,7 +111,7 @@ async function _makeMotionRequestsFromArgs(
       )
     : undefined;
   return args.entries.map((entry) => {
-    const request = contracts.stockRequestStructureSchema.parse(
+    const request = contracts.stockRequestSchema.parse(
       args.inputFile ? supplied : { preset: entry.id },
     );
     if (request.preset !== entry.id) {

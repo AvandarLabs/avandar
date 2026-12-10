@@ -3,7 +3,7 @@ import { getTextStyleFromTypeStyle } from "../../../../src/textMetrics/theme/get
 import { CuratedFontInstances } from "../../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import {
   VIDEO_FONT_REGISTRY,
-  VIDEO_FONT_SCHEMA_IDS,
+  VIDEO_FONT_IDS,
 } from "../../../../src/videoTheme/videoFontRegistry/VideoFonts";
 import type { TextStyle } from "../../../../src/textMetrics/textMetrics.types";
 import type { ResolvedVideoTheme } from "../../../../src/videoTheme/videoTheme.types";
@@ -79,7 +79,7 @@ function _findCuratedFontId(fontFamily: string): string | undefined {
   if (instance) {
     return instance.fontId;
   }
-  return VIDEO_FONT_SCHEMA_IDS.find((id) => {
+  return VIDEO_FONT_IDS.find((id) => {
     const entry = VIDEO_FONT_REGISTRY[id];
     return (
       entry.source === "curated" &&

@@ -27,8 +27,6 @@ export const TEXT_METRICS_LIMITS = {
   textLength: 32768,
   graphemes: 8192,
   maxLines: 256,
-  sizes: 256,
-  styles: 256,
   cacheEntries: 128,
   cacheKeyLength: 262144,
 };

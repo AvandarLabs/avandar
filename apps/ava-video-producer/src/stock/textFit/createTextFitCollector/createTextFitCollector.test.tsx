@@ -35,8 +35,8 @@ test("a shape painted after text does not change its fit", () => {
     ),
     collector: shapeCollector,
   });
-  const labelReport = labelCollector.toReport("r");
-  const shapeReport = shapeCollector.toReport("r");
+  const labelReport = labelCollector.toReport();
+  const shapeReport = shapeCollector.toReport();
   assert.ok(labelReport.layouts.label);
   assert.ok(shapeReport.layouts.label);
   assert.match(markup, /<rect\b/);
@@ -59,7 +59,7 @@ test("Text reports a too-wide line to the collector and does not throw", () => {
     ),
     collector,
   });
-  const report = collector.toReport("r");
+  const report = collector.toReport();
   assert.equal(report.ok, false);
   assert.equal(report.issues[0].slotId, "label");
   assert.equal(report.issues[0].item, "demo");
@@ -78,7 +78,7 @@ test("Text passes when its fit width holds the measured run", () => {
     ),
     collector,
   });
-  const report = collector.toReport("r");
+  const report = collector.toReport();
   assert.equal(report.ok, true);
   assert.ok(report.layouts.label);
 });
@@ -111,7 +111,7 @@ test("the same slot sampled at several frames is reported once with its frames",
       collector,
     });
   });
-  const report = collector.toReport("r");
+  const report = collector.toReport();
   assert.equal(report.issues.length, 1);
   assert.deepEqual(
     collector.getIssueFrames().get("label|word-overflow"),
