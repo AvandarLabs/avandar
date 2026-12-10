@@ -1,6 +1,7 @@
 /**
- * Verifies themed storyboard preflight checks, heroFigure line-height parity,
- * curated normal figure rendering, and stage subcomponent CSS presentation.
+ * Verifies that a themed storyboard parse leaves stage text fit to the text
+ * fit report, heroFigure line-height parity, curated normal figure rendering,
+ * the race counter's curated sizing, and stage subcomponent CSS presentation.
  */
 import "../../../../scripts/yaml/registerYaml";
 import "../../../../tests/helpers/registerRemotionTestHooks";
@@ -14,8 +15,11 @@ const { GraphScene } = await import("../../GraphScene/GraphScene");
 const { MetricScene } = await import("../../MetricScene/MetricScene");
 const { TiltedWindowScene } =
   await import("../../TiltedWindowScene/TiltedWindowScene");
-const { parseStoryboard, storyboardSchema } =
-  await import("../../../storyboard/schema/schema");
+const {
+  makeStoryboardSchemaFromOptions,
+  safeParseStoryboard,
+  storyboardSchema,
+} = await import("../../../storyboard/schema/schema");
 const {
   getCounterFontSizeFromMarkup,
   makeRaceColumnFixture,
@@ -37,83 +41,29 @@ test("standalone storyboardSchema accepts Classic plans without a theme", () => 
   );
 });
 
-test("preflight rejects tilted-window headlines wider than HEADLINE_BOX", () => {
-  const shot = {
-    id: "win-1",
-    scene: "tilted-window",
-    durationInFrames: 90,
-    transitionInFrames: 0,
-    props: {
-      windows: [{ kind: "image", src: "media/example.png" }],
-      headlines: [
-        { atFrame: 0, lines: ["SupercalifragilisticexpialidociousToken"] },
-      ],
-    },
-  };
-  assert.throws(() => {
-    return parseStoryboard({
-      input: makeStoryboardPlanFixture({ shots: [shot], narration: [] }),
-      theme: INTER_THEME,
-    });
-  }, /win-1:/);
-});
-
-test("preflight accepts fitting stock shot headings and rejects overflowing ones", () => {
-  const base = {
-    id: "stock-1",
-    scene: "stock",
-    durationInFrames: 90,
-    transitionInFrames: 0,
-  };
-  assert.ok(
-    parseStoryboard({
-      input: makeStoryboardPlanFixture({
-        shots: [
-          { ...base, props: { preset: "word-reveal", title: "Overview" } },
-        ],
-        narration: [],
-      }),
-      theme: INTER_THEME,
-    }),
+test("a themed storyboard parse accepts a plan whose only fault is an overlong stage heading", () => {
+  const plan = makeStoryboardPlanFixture({
+    shots: [
+      {
+        id: "shot-1",
+        scene: "typography",
+        durationInFrames: 90,
+        transitionInFrames: 0,
+        props: { title: "W".repeat(70), lines: ["Hello world"] },
+      },
+    ],
+    narration: [],
+  });
+  assert.equal(
+    safeParseStoryboard({ input: plan, theme: INTER_THEME }).success,
+    true,
   );
-  assert.throws(() => {
-    return parseStoryboard({
-      input: makeStoryboardPlanFixture({
-        shots: [
-          { ...base, props: { preset: "word-reveal", title: "W".repeat(70) } },
-        ],
-        narration: [],
-      }),
-      theme: INTER_THEME,
-    });
-  }, /stock-1:/);
-});
-
-test("BarComparison preflight rejects tight heroFigure lineHeight on multiline hero copy", () => {
-  const tightTheme = makeThemeFromSource(
-    makeStageThemeSource({ fontId: "inter", heroLineHeight: 1 }),
+  assert.equal(
+    makeStoryboardSchemaFromOptions({
+      themeSource: makeStageThemeSource({ fontId: "inter" }),
+    }).safeParse(plan).success,
+    true,
   );
-  const barShot = {
-    id: "bar-1",
-    scene: "bar-comparison",
-    durationInFrames: 90,
-    transitionInFrames: 0,
-    props: {
-      panels: [
-        {
-          value: 12345,
-          unit: " ms avg",
-          rows: [{ label: "Alpha", value: 42 }],
-        },
-      ],
-    },
-  };
-  assert.throws(() => {
-    return parseStoryboard({
-      input: makeStoryboardPlanFixture({ shots: [barShot], narration: [] }),
-      theme: tightTheme,
-    });
-  }, /bar-1:/);
 });
 
 test("BarPanel reserves taller authored heroFigure lineHeight instead of overriding to 1.22", () => {

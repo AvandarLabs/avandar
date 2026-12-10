@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makePairShot } from "../../../__tests__/stage-preflight-follows-scene-layout.fixtures";
 import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
 import { makeMixedStoryboardPlan } from "./filmTextFit.fixtures";
@@ -15,6 +16,8 @@ import type { Storyboard } from "../../../storyboard/schema/schema";
 // Loaded after the hooks register, as the themed stage tests load it.
 const { makeStageThemeSnapshot } =
   await import("../../../scenes/layout/__tests__/themedStageTestHelpers");
+const { storyboardStructureSchema } =
+  await import("../../../storyboard/schema/schema");
 
 function _makePlanWithShot(shot: Storyboard["shots"][number]): Storyboard {
   const base = makeMixedStoryboardPlan();
@@ -26,6 +29,25 @@ function _makePlanWithShot(shot: Storyboard["shots"][number]): Storyboard {
     shots: [shot],
   };
 }
+
+function _parsePlanWithShot(
+  shot: Readonly<Record<string, unknown>>,
+): Storyboard {
+  return storyboardStructureSchema.parse({
+    ...makeMixedStoryboardPlan(),
+    id: "stage-attribution-moved",
+    captions: false,
+    narration: [],
+    shots: [shot],
+  });
+}
+
+const STOCK_SHOT = {
+  id: "stock-1",
+  scene: "stock",
+  durationInFrames: 90,
+  transitionInFrames: 0,
+};
 
 test("graph edge labels attribute failures to edges.0.label and text.stage.sceneBody", () => {
   const edgeLabel = "Unsupported \u2603 edge";
@@ -160,4 +182,77 @@ test("a fitting race counter reports no counter issue under Classic or a curated
       [],
     );
   });
+});
+
+test("the report refuses a tilted-window headline wider than HEADLINE_BOX at headlines.0.lines", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _parsePlanWithShot({
+      id: "win-1",
+      scene: "tilted-window",
+      durationInFrames: 90,
+      transitionInFrames: 0,
+      props: {
+        windows: [{ kind: "image", src: "media/example.png" }],
+        headlines: [
+          { atFrame: 0, lines: ["SupercalifragilisticexpialidociousToken"] },
+        ],
+      },
+    }),
+    theme: makeStageThemeSnapshot({ fontId: "inter" }),
+  });
+  const issue = report.issues.find(
+    propEq("field", "shots.0.props.headlines.0.lines"),
+  );
+  assert.equal(issue?.slotId, "tilted-window.headline.0");
+});
+
+test("the report accepts a fitting stock shot heading", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _parsePlanWithShot({
+      ...STOCK_SHOT,
+      props: { preset: "word-reveal", title: "Overview" },
+    }),
+    theme: makeStageThemeSnapshot({ fontId: "inter" }),
+  });
+  assert.equal(
+    report.issues.some(propEq("field", "shots.0.props.title")),
+    false,
+  );
+});
+
+test("the report refuses an overflowing stock shot heading at props.title", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _parsePlanWithShot({
+      ...STOCK_SHOT,
+      props: { preset: "word-reveal", title: "W".repeat(70) },
+    }),
+    theme: makeStageThemeSnapshot({ fontId: "inter" }),
+  });
+  const issue = report.issues.find(propEq("field", "shots.0.props.title"));
+  assert.equal(issue?.slotId, "heading");
+});
+
+test("the report refuses multiline hero copy under a tight heroFigure lineHeight at panels.0.value", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _parsePlanWithShot({
+      id: "bar-1",
+      scene: "bar-comparison",
+      durationInFrames: 90,
+      transitionInFrames: 0,
+      props: {
+        panels: [
+          {
+            value: 12345,
+            unit: " ms avg",
+            rows: [{ label: "Alpha", value: 42 }],
+          },
+        ],
+      },
+    }),
+    theme: makeStageThemeSnapshot({ fontId: "inter", heroLineHeight: 1 }),
+  });
+  const issue = report.issues.find(
+    propEq("field", "shots.0.props.panels.0.value"),
+  );
+  assert.equal(issue?.slotId, "bar-comparison.panel.0");
 });

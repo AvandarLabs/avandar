@@ -1,7 +1,6 @@
 import { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../scenes/layout/TextLayout";
 import { SceneHeaderLayout } from "../../scenes/SceneShell/SceneHeader/SceneHeaderLayout";
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import { evaluateBarOrWindowShot } from "./evaluateBarOrWindowShot";
 import { evaluateGraphFamilyShot } from "./evaluateGraphFamilyShot";
 import { evaluateMediaShot } from "./evaluateMediaShot";
@@ -23,6 +22,37 @@ type EvaluateStageShotOptions = {
   item: string;
   scopePath: string;
 };
+
+/** Scene kinds that render the shared shell heading band. */
+const SCENE_SHELL_SCENES = new Set([
+  "graph",
+  "flowchart",
+  "metric",
+  "typography",
+  "bar-comparison",
+  "brand-lockup",
+  "stock",
+]);
+
+/** Extracts optional string heading fields from any storyboard shot. */
+function _getShotHeadingProps(
+  shot: Readonly<EvaluateStageShotOptions["shot"]>,
+): {
+  title?: string;
+  kicker?: string;
+} {
+  const { props } = shot;
+  return {
+    title:
+      "title" in props && typeof props.title === "string"
+        ? props.title
+        : undefined,
+    kicker:
+      "kicker" in props && typeof props.kicker === "string"
+        ? props.kicker
+        : undefined,
+  };
+}
 
 function _evaluateTitleShot(
   options: Readonly<StageBodyCheckOptions>,
@@ -64,10 +94,7 @@ function _evaluateHeadingIssues(
 ): FilmTextFitIssue[] {
   const { plan, shot, shotIndex, theme, item, scopePath, headingTitle } =
     options;
-  if (
-    !StageSceneGeometryValidation.SCENE_SHELL_SCENES.has(shot.scene) ||
-    !headingTitle
-  ) {
+  if (!SCENE_SHELL_SCENES.has(shot.scene) || !headingTitle) {
     return [];
   }
   return runStageGeometryCheck({
@@ -91,8 +118,10 @@ function _evaluateHeadingIssues(
 }
 
 /**
- * Evaluates stage heading and body geometry for one storyboard shot in its
+ * Evaluates stage heading and body text fit for one storyboard shot in its
  * effective scoped theme, reporting structured slot and token diagnostics.
+ * It is the only stage text check: each check calls the layout function its
+ * scene draws with, such as `SceneHeaderLayout.fitTitle` for the heading.
  */
 export function evaluateStageShotTextFit(
   options: Readonly<EvaluateStageShotOptions>,
@@ -101,7 +130,7 @@ export function evaluateStageShotTextFit(
   if (plan.width < 960 || sceneHeight < 640) {
     return [];
   }
-  const headingProps = StageSceneGeometryValidation.getShotHeadingProps(shot);
+  const headingProps = _getShotHeadingProps(shot);
   const headingIssues = _evaluateHeadingIssues({
     ...options,
     headingTitle: headingProps.title,
