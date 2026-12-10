@@ -1,4 +1,5 @@
 import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
+import { TiltedWindowLayout } from "../../scenes/TiltedWindowScene/TiltedWindowLayout";
 import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
@@ -53,11 +54,11 @@ function _evaluateTiltedHeadlines(
   return (shot.props.headlines ?? []).flatMap((headline, headlineIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkTiltedHeadline({
+        TiltedWindowLayout.fitHeadline({
           lines: headline.lines,
           width: plan.width,
           height: sceneHeight,
-          theme,
+          text: theme.semantic.text,
         });
       },
       spec: {

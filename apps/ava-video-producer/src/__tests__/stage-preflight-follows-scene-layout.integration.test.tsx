@@ -9,7 +9,10 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
-import { AGREEMENT_ROWS } from "./stage-preflight-follows-scene-layout.fixtures";
+import {
+  AGREEMENT_ROWS,
+  makeWindowShot,
+} from "./stage-preflight-follows-scene-layout.fixtures";
 import type { ThemeSourceOptions } from "../scenes/layout/__tests__/themedStageTestHelpers";
 import type { Storyboard } from "../storyboard/schema/schema";
 
@@ -27,6 +30,7 @@ const {
 } = await import("../scenes/layout/__tests__/themedStageTestHelpers");
 const { SCENE_TITLE_FIT, SceneHeaderLayout } =
   await import("../scenes/SceneShell/SceneHeader/SceneHeaderLayout");
+const { HEADLINE_BOX } = await import("../scenes/TiltedWindowScene/windowTilt");
 
 type Shot = Storyboard["shots"][number];
 
@@ -146,5 +150,19 @@ test("raising the scene title minimum above a heading's fitted size makes the re
     value: fitted.fontSize + 1,
   });
   assert.equal(_getReportFields(check).includes("shots.0.props.title"), true);
+  assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
+});
+
+test("narrowing HEADLINE_BOX makes the report and the scene refuse a headline both accepted", (context) => {
+  const check = { shot: makeWindowShot("Ship faster"), theme: INTER_THEME };
+  const field = "shots.0.props.headlines.0.lines";
+  assert.equal(_getReportFields(check).includes(field), false);
+  _overrideForTest({
+    context,
+    target: HEADLINE_BOX,
+    key: "width",
+    value: 0.02,
+  });
+  assert.equal(_getReportFields(check).includes(field), true);
   assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
 });
