@@ -19,7 +19,7 @@ Inspect the preview before the render command. A generated preview manifest prov
 
 | Command | Behavior | Principal output |
 | --- | --- | --- |
-| `validate` | Checks that every shot's and caption's text fits on every frame under `--theme <id>` (default `classic`), parses the strict schema in that theme, resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
+| `validate` | Checks with the themed text fit report that every shot's and caption's text fits on every frame under `--theme <id>` (default `classic`), parses the strict schema in that theme (the caption band, the 1600 × 840 continuity stage and transition timing; text fit comes only from the report), resolves every asset under `public/`, probes visual/audio streams and checks media timing | Console validation summary |
 | `plan` | Exports the same narration and timeline used by the composition | `out/<id>/plan/` |
 | `preview` | Renders meaningful absolute frames from the complete composition, including incoming/outgoing transition frames | `out/<id>/preview/` |
 | `render` | Requires a matching complete preview, invokes the existing renderer and mandatory frame gate, then assembles audio | `out/<id>/render/final.mp4` |
