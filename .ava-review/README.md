@@ -3,7 +3,9 @@
 `pdf-profile.json` formats the walkthrough PDFs that the review skills render
 in this repository: a logo header, a page label, a watermark, a footer,
 page margins, and a rights notice. The page label sits at the top right
-(`pages 1 of N`). The document title sits at the bottom right of the footer. It applies only when `git config user.email` ends in
+(`1 of N`). The document title sits on one line at the bottom right of the
+footer. It may reach the footer's midpoint, and a longer title ends with an
+ellipsis. It applies only when `git config user.email` ends in
 `@avandarlabs.com`. Everyone else gets the plain PDF.
 
 The profile contract is documented in

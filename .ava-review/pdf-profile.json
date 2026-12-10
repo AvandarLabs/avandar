@@ -9,7 +9,7 @@
     "opacity": 1
   },
   "headerText": {
-    "template": "${right}<font color=\"#94A4B8\">pages ${pageNum} of ${totalPages}</font>",
+    "template": "${right}<font color=\"#94A4B8\">${pageNum} of ${totalPages}</font>",
     "x": 66,
     "y": 746,
     "width": 480,

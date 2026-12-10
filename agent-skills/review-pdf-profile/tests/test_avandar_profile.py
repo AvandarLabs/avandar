@@ -38,7 +38,7 @@ class AvandarProfileTests(unittest.TestCase):
             [
                 f"--header={assets / 'header.png'}",
                 "--header-x", "235.5", "--header-y", "730", "--header-width", "141", "--header-opacity", "1",
-                '--header-text=${right}<font color="#94A4B8">pages ${pageNum} of ${totalPages}</font>',
+                '--header-text=${right}<font color="#94A4B8">${pageNum} of ${totalPages}</font>',
                 "--header-text-x", "66", "--header-text-y", "746", "--header-text-width", "480", "--header-text-opacity", "1",
                 f"--watermark={assets / 'watermark.png'}",
                 "--watermark-x", "72", "--watermark-y", "72", "--watermark-width", "318.75", "--watermark-opacity", "1",
