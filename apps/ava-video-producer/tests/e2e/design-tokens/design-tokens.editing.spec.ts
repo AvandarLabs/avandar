@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   ACCENT_TOKEN,
+  expectCatalogSummaryCoversEveryExample,
   openFirstMotionTokens,
   openSharedObjectHandoffTokens,
   setEssentialColor,
@@ -87,6 +88,7 @@ test("an item override changes only that item, and its reset clears it", async (
       color: "#00ff00",
     }),
   ).toHaveCount(0);
+  await expectCatalogSummaryCoversEveryExample(page);
   await dialog.getByRole("button", { name: "Reset Accent" }).first().click();
   await expect(
     strokesIn({
