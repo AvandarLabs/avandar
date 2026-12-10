@@ -3,6 +3,7 @@
  * text-fit evaluators with exact slot and token-path attribution.
  */
 import { TextLayout } from "../../scenes/layout/TextLayout";
+import { TypographyLayout } from "../../scenes/TypographyScene/TypographyLayout";
 import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import type { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import type { Storyboard } from "../../storyboard/schema/schema";
@@ -173,7 +174,14 @@ function _evaluateTypographyShot(
   const isCaption = shot.props.size === "caption";
   return runStageGeometryCheck({
     check: () => {
-      StageSceneGeometryValidation.checkTypography({ shot, bounds, theme });
+      TypographyLayout.fitLines({
+        lines: shot.props.lines,
+        size: shot.props.size,
+        fontSize: shot.props.fontSize,
+        icon: shot.props.icon,
+        bounds,
+        text: theme.semantic.text,
+      });
     },
     spec: {
       item,
