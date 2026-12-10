@@ -281,7 +281,7 @@ This strand checks the theme editor's side of the change: whether a theme it sav
 
 This section shows where a text role<sup>G19</sup> is edited and what saving an edit writes. The theme editor opens from the Motion Atlas<sup>G11</sup>: each item's card has an **Explore** button that opens the item, and the item's **Design tokens** tab holds the editor.
 
-![The Motion Atlas page with Inter Studio selected, showing the Avandar / Motion Atlas header, the Motions tab, the collection list on the left, and the first motion card, Connected entities, with its Explore link at the bottom of the card](walkthrough-assets/motion-atlas.png)
+![The Motion Atlas page with Inter Studio selected, showing the Avandar / Motion Atlas header, the Motions tab, the collection list on the left, and the first motion card, Connected entities, with its Explore link at the bottom of the card](2026-12-10_font-system-m11-studio-themes-assets/motion-atlas.png)
 
 > *The Motion Atlas<sup>G11</sup>, where every editor session starts from an item's card.*
 >
@@ -295,7 +295,7 @@ This section shows where a text role<sup>G19</sup> is edited and what saving an 
 
 The editor lists each token as a row, and shows a text role<sup>G19</sup> as one group of field controls built from the merged theme<sup>G10</sup> rather than the file:
 
-![The Design tokens panel of a Motion Atlas item with Inter Studio (built-in) selected, the search field holding Graphic body, the Styles tab selected, the Type group expanded, and the Graphic body text role at the top of it](walkthrough-assets/design-tokens-panel-2.png)
+![The Design tokens panel of a Motion Atlas item with Inter Studio (built-in) selected, the search field holding Graphic body, the Styles tab selected, the Type group expanded, and the Graphic body text role at the top of it](2026-12-10_font-system-m11-studio-themes-assets/design-tokens-panel-2.png)
 
 > *Where the theme editor shows a text role<sup>G19</sup>: Inter Studio is selected and the list is narrowed to that one role.*
 >
@@ -312,7 +312,7 @@ The editor lists each token as a row, and shows a text role<sup>G19</sup> as one
 
 Under `inter-studio`, whose file now states only `family` for `text.graphic.body`, that group shows every field with the value it inherits:
 
-![The Graphic body field group with Inter Studio selected. Font reads Font face primary · Inter, Size reads Font size 2xl · 20 px, and Weight reads Font weight regular · 400](walkthrough-assets/graphic-body-inter-studio-2.png)
+![The Graphic body field group with Inter Studio selected. Font reads Font face primary · Inter, Size reads Font size 2xl · 20 px, and Weight reads Font weight regular · 400](2026-12-10_font-system-m11-studio-themes-assets/graphic-body-inter-studio-2.png)
 
 > *The **Graphic body** text role<sup>G19</sup> under Inter Studio. The theme file states only the font. Size and weight show `classic`'s values because the controls read the merged theme<sup>G10</sup>, and so does **Colour**, further down the same group (Text, #edf7f4).*
 >
@@ -338,7 +338,7 @@ Changing one control (`CompositeField`), or the code behind the editor's suggest
 
 The editor stores each unsaved draft<sup>G6</sup> in the browser with the hash of the theme file text it was made against, built-in files included. The trim in §7 changes both Studio files' text, so a viewer who had unsaved edits to `figtree-studio` or `inter-studio` before the update sees the existing notice when they next open the editor:
 
-![The yellow notice titled This theme changed on disk, explaining that the theme file changed after editing started, with the buttons Keep my edits, Discard my edits and Reload from file](walkthrough-assets/changed-on-disk-notice.png)
+![The yellow notice titled This theme changed on disk, explaining that the theme file changed after editing started, with the buttons Keep my edits, Discard my edits and Reload from file](2026-12-10_font-system-m11-studio-themes-assets/changed-on-disk-notice.png)
 
 > *The notice, reproduced by storing an `inter-studio` draft<sup>G6</sup> against a file hash that no longer matches. **Keep my edits** is safe after this branch, because the theme the edits apply to resolves<sup>G13</sup> exactly as before (§7.3).*
 
