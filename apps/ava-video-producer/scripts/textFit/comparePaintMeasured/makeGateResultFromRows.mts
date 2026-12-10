@@ -3,8 +3,8 @@ import type { GateResult, GateRow } from "./comparePaintMeasured.types.mts";
 
 type RowCheckOptions = {
   result: GateResult;
-  before: Readonly<GateRow>;
-  after: Readonly<GateRow>;
+  baselineRow: Readonly<GateRow>;
+  currentRow: Readonly<GateRow>;
 };
 
 function _isSameList(
@@ -15,56 +15,62 @@ function _isSameList(
 }
 
 /** Adds one row's verdict change, if any, to the list it belongs in. */
-function _checkVerdict(options: Readonly<RowCheckOptions>): void {
-  const { result, before, after } = options;
-  const isComparable = !(before.isInvalid && after.isInvalid);
-  if (!isComparable || before.isOk === after.isOk) {
+function _addVerdictChange(options: Readonly<RowCheckOptions>): void {
+  const { result, baselineRow, currentRow } = options;
+  const isComparable = !(baselineRow.isInvalid && currentRow.isInvalid);
+  if (!isComparable || baselineRow.isOk === currentRow.isOk) {
     return;
   }
-  if (after.themeId === "classic") {
-    result.classicVerdict.push(after.key);
+  if (currentRow.themeId === "classic") {
+    result.classicVerdict.push(currentRow.key);
     return;
   }
-  if (after.stressId !== NO_STRESS) {
+  if (currentRow.stressId !== NO_STRESS) {
     result.stressChanged.push({
-      key: after.key,
-      before: before.issues,
-      after: after.issues,
+      key: currentRow.key,
+      before: baselineRow.issues,
+      after: currentRow.issues,
     });
     return;
   }
-  if (before.isOk) {
-    result.curatedStricter.push(after.key);
+  if (baselineRow.isOk) {
+    result.curatedStricter.push(currentRow.key);
     return;
   }
   result.curatedLoosened.push({
-    key: after.key,
-    baselineIssues: before.issues,
+    key: currentRow.key,
+    baselineIssues: baselineRow.issues,
   });
 }
 
 /** Adds one row's markup, position and drawing failures to the result. */
-function _checkDrawing(options: Readonly<RowCheckOptions>): void {
-  const { result, before, after } = options;
-  const isClassic = after.themeId === "classic";
+function _addDrawingFailures(options: Readonly<RowCheckOptions>): void {
+  const { result, baselineRow, currentRow } = options;
+  const isClassic = currentRow.themeId === "classic";
   if (
     isClassic &&
-    !_isSameList({ left: before.frameHashes, right: after.frameHashes })
+    !_isSameList({
+      left: baselineRow.frameHashes,
+      right: currentRow.frameHashes,
+    })
   ) {
-    result.classicMarkup.push(after.key);
+    result.classicMarkup.push(currentRow.key);
   }
-  const hasBothDrawn = !before.hasDrawThrown && !after.hasDrawThrown;
+  const hasBothDrawn = !baselineRow.hasDrawThrown && !currentRow.hasDrawThrown;
   if (
     hasBothDrawn &&
-    !_isSameList({ left: before.textPositions, right: after.textPositions })
+    !_isSameList({
+      left: baselineRow.textPositions,
+      right: currentRow.textPositions,
+    })
   ) {
-    result.curatedPositions.push(after.key);
+    result.curatedPositions.push(currentRow.key);
   }
-  if (!after.isInvalid && !after.isOk && !after.hasDrawThrown) {
-    result.drawsFailingInput.push(after.key);
+  if (!currentRow.isInvalid && !currentRow.isOk && !currentRow.hasDrawThrown) {
+    result.drawsFailingInput.push(currentRow.key);
   }
-  if (after.isOk && after.hasDrawThrown) {
-    result.throwsOnPassingInput.push(after.key);
+  if (currentRow.isOk && currentRow.hasDrawThrown) {
+    result.throwsOnPassingInput.push(currentRow.key);
   }
 }
 
@@ -72,6 +78,7 @@ function _checkDrawing(options: Readonly<RowCheckOptions>): void {
  * Compares the rows computed now with the recorded baseline rows, matched by
  * key, and lists each row that breaks a gate or changed its verdict. A
  * baseline row with no current row counts as a classic verdict change.
+ * Called by the `comparePaintMeasured` script outside `MODE=baseline`.
  */
 export function makeGateResultFromRows(
   options: Readonly<{
@@ -95,14 +102,14 @@ export function makeGateResultFromRows(
       return [row.key, row] as const;
     }),
   );
-  baseline.forEach((before) => {
-    const after = currentByKey.get(before.key);
-    if (!after) {
-      result.classicVerdict.push(`${before.key} (missing now)`);
+  baseline.forEach((baselineRow) => {
+    const currentRow = currentByKey.get(baselineRow.key);
+    if (!currentRow) {
+      result.classicVerdict.push(`${baselineRow.key} (missing now)`);
       return;
     }
-    _checkVerdict({ result, before, after });
-    _checkDrawing({ result, before, after });
+    _addVerdictChange({ result, baselineRow, currentRow });
+    _addDrawingFailures({ result, baselineRow, currentRow });
   });
   return result;
 }

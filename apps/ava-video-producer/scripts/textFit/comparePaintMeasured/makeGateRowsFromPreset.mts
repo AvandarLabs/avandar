@@ -23,7 +23,7 @@ type RowOptions = {
   stressId: string;
   snapshot: unknown;
   source: unknown;
-  item: GateInput;
+  gateInput: GateInput;
 };
 
 type ThemeRowsOptions = {
@@ -36,7 +36,6 @@ type ThemeRowsOptions = {
 /** The stress id of a row evaluated under its theme as authored. */
 export const NO_STRESS = "";
 
-const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
 const ALL_FRAMES = Array.from({ length: 180 }, (_unused, index) => {
   return index;
 });
@@ -68,8 +67,10 @@ function _buildHash(text: string): string {
 function _buildTextPositions(markup: string): string {
   const texts = [...markup.matchAll(TEXT_ELEMENT)].map((match) => {
     const attributes = POSITION_ATTRIBUTES.map((name) => {
-      const found = match[2].match(new RegExp(`\\b${name}="([^"]*)"`, "u"));
-      return found?.[1] ?? "";
+      const attributeMatch = match[2].match(
+        new RegExp(`\\b${name}="([^"]*)"`, "u"),
+      );
+      return attributeMatch?.[1] ?? "";
     });
     return [match[1], ...attributes, match[3]].join("|");
   });
@@ -144,7 +145,7 @@ const THEME_STRESSES: readonly ThemeStress[] = [
 ];
 
 function _getFramesForRow(options: Readonly<RowOptions>): readonly number[] {
-  if (!options.item.isShipped || options.stressId !== NO_STRESS) {
+  if (!options.gateInput.isShipped || options.stressId !== NO_STRESS) {
     return SAMPLED_FRAMES;
   }
   return options.themeId === "classic" ? ALL_FRAMES : POSITION_FRAMES;
@@ -152,8 +153,8 @@ function _getFramesForRow(options: Readonly<RowOptions>): readonly number[] {
 
 /** The fit report for a row. An input whose report throws counts as invalid. */
 function _getReport(options: Readonly<RowOptions>) {
-  const { preset, snapshot, item } = options;
-  const request = { preset, schemaVersion: 1, input: item.input };
+  const { preset, snapshot, gateInput } = options;
+  const request = { preset, schemaVersion: 1, input: gateInput.input };
   try {
     return GateRuntime.getStockRequestTextFitReport({
       request: request as StockRequest,
@@ -170,7 +171,7 @@ function _getReport(options: Readonly<RowOptions>) {
 }
 
 function _getRow(options: Readonly<RowOptions>): GateRow {
-  const { preset, themeId, stressId, source, item } = options;
+  const { preset, themeId, stressId, source, gateInput } = options;
   const isStressed = stressId !== NO_STRESS;
   const themeKey = isStressed ? `${themeId}+${stressId}` : themeId;
   const report = _getReport(options);
@@ -179,32 +180,32 @@ function _getRow(options: Readonly<RowOptions>): GateRow {
       return `${issue.slotId.replace(/^stock:[^:]+::/u, "")}|${issue.reason}`;
     },
   );
-  const drawn = _drawFrames({
+  const frameDrawing = _drawFrames({
     preset,
-    input: item.input,
+    input: gateInput.input,
     source,
     frames: _getFramesForRow(options),
   });
   const isClassic = themeId === "classic";
   return {
-    key: `${themeKey}|${item.inputId}`,
+    key: `${themeKey}|${gateInput.inputId}`,
     themeId,
     stressId,
-    inputId: item.inputId,
-    isShipped: item.isShipped,
+    inputId: gateInput.inputId,
+    isShipped: gateInput.isShipped,
     isInvalid: issues.some((issue) => {
       return issue.endsWith("|invalid-input");
     }),
     isOk: report.ok,
     issues: [...new Set(issues)].sort(),
-    hasDrawThrown: drawn.hasDrawThrown,
+    hasDrawThrown: frameDrawing.hasDrawThrown,
     frameHashes:
-      item.isShipped && isClassic && !isStressed
-        ? drawn.markups.map(_buildHash)
+      gateInput.isShipped && isClassic && !isStressed
+        ? frameDrawing.markups.map(_buildHash)
         : [],
     textPositions:
-      item.isShipped && !isClassic && !isStressed
-        ? drawn.markups.map(_buildTextPositions)
+      gateInput.isShipped && !isClassic && !isStressed
+        ? frameDrawing.markups.map(_buildTextPositions)
         : [],
   };
 }
@@ -221,28 +222,31 @@ function _getThemeRows(options: Readonly<ThemeRowsOptions>): GateRow[] {
     snapshot,
     overrideIds: [preset],
   });
-  return inputs.map((item) => {
+  return inputs.map((gateInput) => {
     return _getRow({
       preset,
       themeId,
       stressId: stress?.stressId ?? NO_STRESS,
       snapshot,
       source,
-      item,
+      gateInput,
     });
   });
 }
 
 /**
- * Every gate row for one preset: each input under each built-in theme as
- * authored, plus the default input under each stressed copy of each theme.
- * A row records the fit verdict, whether drawing throws, the classic markup
- * hash of each frame and where text sits under the curated themes.
+ * Every gate row for one preset: each input under the classic,
+ * figtree-studio and inter-studio themes as authored, plus the default input
+ * under each stressed copy of those themes. A row records the fit verdict,
+ * whether drawing throws, the classic markup hash of each frame and where
+ * text sits under the curated themes. Called by the `comparePaintMeasured`
+ * script, which records the rows as the preset's baseline or compares them
+ * with it.
  */
 export function makeGateRowsFromPreset(preset: StockPresetId): GateRow[] {
   const inputs = makeGateInputsFromPreset(preset);
   const defaultInput = inputs.slice(0, 1);
-  return THEME_IDS.flatMap((themeId) => {
+  return ["classic", "figtree-studio", "inter-studio"].flatMap((themeId) => {
     return [
       ..._getThemeRows({ preset, themeId, stress: undefined, inputs }),
       ...THEME_STRESSES.flatMap((stress) => {
