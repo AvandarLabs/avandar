@@ -71,7 +71,7 @@ function _buildRevision(
   return `${options.themeId}:${result.theme.hash}:${isBuiltInDraft ? "1" : "0"}:${JSON.stringify(overridesPayload)}`;
 }
 
-/** Creates the runner the hook keeps in a ref; every update goes to state. */
+/** Creates the runner the hook keeps in a ref. Every update goes to state. */
 function _createSnapshotRunner(
   setSnapshot: (snapshot: CatalogFitSnapshot) => void,
 ): CatalogFitRunner {

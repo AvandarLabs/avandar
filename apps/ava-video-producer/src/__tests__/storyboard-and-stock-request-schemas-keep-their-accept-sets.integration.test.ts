@@ -23,12 +23,6 @@ import {
 } from "./storyboard-and-stock-request-schemas.fixtures";
 import type { z } from "zod";
 
-function _isAtOrUnder(path: string, expected: string): boolean {
-  return (
-    expected === "" || path === expected || path.startsWith(`${expected}.`)
-  );
-}
-
 function _assertRefused(
   options: Readonly<{ schema: z.ZodType; refused: RejectedSchemaCase }>,
 ): void {
@@ -36,8 +30,11 @@ function _assertRefused(
   const result = schema.safeParse(refused.input);
   assert.equal(result.success, false, refused.name);
   const isReported = (result.error?.issues ?? []).some((issue) => {
+    const issuePath = issue.path.map(String).join(".");
     return (
-      _isAtOrUnder(issue.path.map(String).join("."), refused.path) &&
+      (refused.path === "" ||
+        issuePath === refused.path ||
+        issuePath.startsWith(`${refused.path}.`)) &&
       (refused.message === undefined || issue.message === refused.message)
     );
   });
@@ -88,6 +85,9 @@ test("every shipped storyboard parses, including its stock and continuity shots"
       .map(prop("file")),
     [],
   );
+});
+
+test("a storyboard whose stock shot sets a heading and an explicit input parses", () => {
   assert.equal(
     storyboardSchema.safeParse(ACCEPTED_STOCK_SHOT_PLAN).success,
     true,

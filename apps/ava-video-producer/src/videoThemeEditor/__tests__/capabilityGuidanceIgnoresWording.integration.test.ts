@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { pickProps, prop } from "@avandar/utils";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import {
@@ -24,7 +24,6 @@ const LIBRARY = makeVideoThemeLibraryFromDocuments([]);
 const THEME_SCOPE = { kind: "theme" } as const;
 const UNMEASURED_FONT_HEADLINE = "This font cannot be used for motion graphics";
 const WEIGHT_HEADLINE = "This font does not support the chosen weight";
-const GENERIC_HEADLINE = "A font or theme setting cannot be used here";
 const WEIGHT_FIX_IDS = [
   "capability-weight-regular",
   "capability-weight-semibold",
@@ -37,13 +36,6 @@ type GuidanceCase = Readonly<{
   draft: ThemeDraft;
   headline: string;
   fixIds: readonly string[];
-}>;
-
-type Guidance = Readonly<{
-  diagnostics: ReadonlyArray<
-    Readonly<{ headline: string; howToFix: string; why?: string }>
-  >;
-  fixes: ReadonlyArray<Readonly<{ id: string; title: string }>>;
 }>;
 
 function _setTokens(
@@ -59,7 +51,7 @@ function _setTokens(
   }, EMPTY_THEME_DRAFT);
 }
 
-function _makeLabelRole(weight: unknown): Readonly<Record<string, unknown>> {
+function _makeLabelRole(weight: unknown): Record<string, unknown> {
   return {
     family: "$atomic.fontFamily.primary",
     size: "$fontSizes.xl",
@@ -121,7 +113,7 @@ const CASES: readonly GuidanceCase[] = [
     name: "a non-numeric atomic weight keeps the generic guidance and no fixes",
     themeId: "figtree-studio",
     draft: _setTokens([["atomic.fontWeight.regular", "heavy"]]),
-    headline: GENERIC_HEADLINE,
+    headline: "A font or theme setting cannot be used here",
     fixIds: [],
   },
 ];
@@ -132,12 +124,15 @@ function _getGuidance(
     draft: ThemeDraft;
     issues: readonly VideoThemeIssue[];
   }>,
-): Guidance {
+): {
+  diagnostics: Array<{ headline: string; howToFix: string; why?: string }>;
+  fixes: Array<{ id: string; title: string }>;
+} {
   const { themeId, draft, issues } = options;
   return {
     diagnostics: issues.map((issue) => {
       const { headline, why, howToFix } = formatCapabilityDiagnostic(issue);
-      // Only the unmeasured-font copy has a fixed `why`; the others show the
+      // Only the unmeasured-font copy has a fixed `why`. The others show the
       // resolver's message as their detail line.
       return headline === UNMEASURED_FONT_HEADLINE
         ? { headline, why, howToFix }
@@ -149,9 +144,7 @@ function _getGuidance(
       draft,
       scope: THEME_SCOPE,
       issues,
-    }).map((fix) => {
-      return { id: fix.id, title: fix.title };
-    }),
+    }).map(pickProps(["id", "title"])),
   };
 }
 

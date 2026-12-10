@@ -142,8 +142,6 @@ export async function assertSavedThemeFile({
   );
 }
 
-const execFileAsync = promisify(execFile);
-
 const CATALOG_EXAMPLE_COUNT_SCRIPT = [
   'import { makeCatalogFitFixturesFromContracts } from "./src/videoThemeEditor/catalogFitReport/makeCatalogFitFixturesFromContracts.ts";',
   'import { makeVideoThemeLibraryFromDocuments } from "./src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments.ts";',
@@ -158,7 +156,7 @@ const CATALOG_EXAMPLE_COUNT_SCRIPT = [
  * counts them without measuring anything.
  */
 async function _countCatalogExamples(): Promise<number> {
-  const { stdout } = await execFileAsync(
+  const { stdout } = await promisify(execFile)(
     process.execPath,
     [
       "--import",

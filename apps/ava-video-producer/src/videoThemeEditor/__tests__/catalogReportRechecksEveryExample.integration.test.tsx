@@ -20,6 +20,8 @@ import {
   type ThemeEditScope,
 } from "../ThemeDrafts/ThemeDrafts";
 
+type Props = { draft: ThemeDraft };
+
 const globals = globalThis as typeof globalThis & {
   catalogPassStarts?: string[][];
 };
@@ -41,7 +43,7 @@ const RECORDING_RUNNER_SOURCE = `
   }`;
 
 const hooks = registerHooks({
-  load(url, context, nextLoad) {
+  load: (url, context, nextLoad) => {
     return url.includes("/createCatalogWorkerRunner.")
       ? {
           format: "module",
@@ -71,11 +73,11 @@ const FIRST_DRAFT: ThemeDraft = ThemeDrafts.setTokenInDraft({
   value: MINT_ACCENT,
 });
 
-function CatalogReportProbe(props: Readonly<{ draft: ThemeDraft }>): ReactNode {
+function CatalogReportProbe({ draft }: Readonly<Props>): ReactNode {
   useCatalogFitReport({
     library: LIBRARY,
     themeId: "classic",
-    draft: props.draft,
+    draft,
     hasCapabilityIssues: false,
   });
   return null;

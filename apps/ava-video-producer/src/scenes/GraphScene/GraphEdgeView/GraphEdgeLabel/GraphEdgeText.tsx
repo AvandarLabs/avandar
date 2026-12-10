@@ -35,7 +35,7 @@ export function GraphEdgeText({
   }
   return (
     <text
-      y={TextLayout.getBaselineOffset({ run })}
+      y={TextLayout.getBaselineOffset(run)}
       fill={color}
       fontSize={fontSizePx}
       textAnchor="middle"

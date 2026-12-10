@@ -1,3 +1,4 @@
+import { excludeUndefinedShallow } from "@avandar/utils";
 import { z } from "zod";
 import {
   stockRequestEnvelopeSchema,
@@ -61,10 +62,6 @@ export const stockShotSchema: StockShotSchema = z.strictObject({
         });
         return z.NEVER;
       }
-      return {
-        ...result.data,
-        ...(title === undefined ? {} : { title }),
-        ...(kicker === undefined ? {} : { kicker }),
-      };
+      return { ...result.data, ...excludeUndefinedShallow({ title, kicker }) };
     }),
 });

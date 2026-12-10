@@ -16,8 +16,15 @@ import type { MantineTheme } from "@mantine/core";
 export type TokenReference = `$${string}`;
 
 /**
- * Why a theme cannot draw a text role. The editor picks its capability
- * guidance and one-click fixes from it, never from the message wording.
+ * Why a theme cannot draw a text role, set by the theme resolver's font check
+ * on each text role. The editor picks its capability guidance and one-click
+ * fixes from it, never from the message wording.
+ *
+ * - `unmeasured-graphic-font`: a graphic role uses a font without measured
+ *   glyph widths, so motion graphics cannot place its text.
+ * - `unsupported-curated-style`: the role asks a curated font for something
+ *   its generated instances do not have, such as a weight, a style or tabular
+ *   figures.
  */
 export type VideoThemeIssueReason =
   | "unmeasured-graphic-font"

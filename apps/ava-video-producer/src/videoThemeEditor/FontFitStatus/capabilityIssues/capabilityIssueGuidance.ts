@@ -1,3 +1,5 @@
+import { matchLiteral } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { DraftThemeResolution } from "../../DraftThemeResolution/DraftThemeResolution";
 import { isRecord } from "../../isRecord";
@@ -52,16 +54,18 @@ type CapabilityKind = "unmeasured-font" | "weight" | "other";
  * or the one-click fixes.
  */
 function _getCapabilityKind(issue: Readonly<VideoThemeIssue>): CapabilityKind {
-  if (issue.reason === "unmeasured-graphic-font") {
-    return "unmeasured-font";
-  }
-  if (
-    issue.reason === "unsupported-curated-style" ||
-    issue.path.endsWith(".weight")
-  ) {
-    return "weight";
-  }
-  return "other";
+  return match(issue.reason)
+    .returnType<CapabilityKind>()
+    .with("unmeasured-graphic-font", () => {
+      return "unmeasured-font";
+    })
+    .with("unsupported-curated-style", () => {
+      return "weight";
+    })
+    .with(undefined, () => {
+      return issue.path.endsWith(".weight") ? "weight" : "other";
+    })
+    .exhaustive();
 }
 
 /**
@@ -71,29 +75,26 @@ function _getCapabilityKind(issue: Readonly<VideoThemeIssue>): CapabilityKind {
 export function formatCapabilityDiagnostic(
   issue: Readonly<VideoThemeIssue>,
 ): CapabilityDiagnostic {
-  const kind = _getCapabilityKind(issue);
-  if (kind === "unmeasured-font") {
-    return {
+  return matchLiteral(_getCapabilityKind(issue), {
+    "unmeasured-font": {
       headline: "This font cannot be used for motion graphics",
       why: "Stage-only fonts do not have measured character widths, so motion graphics cannot place text safely.",
       howToFix:
         "Switch to a measured font (such as Figtree Studio, Inter, or Arial) using one of the fixes below.",
-    };
-  }
-  if (kind === "weight") {
-    return {
+    },
+    weight: {
       headline: "This font does not support the chosen weight",
       why: issue.message,
       howToFix:
         "Switch to a supported weight (400, 500, 600, or 700) or pick another font below.",
-    };
-  }
-  return {
-    headline: "A font or theme setting cannot be used here",
-    why: issue.message,
-    howToFix:
-      "Adjust the highlighted setting in Design tokens or apply a suggested fix below.",
-  };
+    },
+    other: {
+      headline: "A font or theme setting cannot be used here",
+      why: issue.message,
+      howToFix:
+        "Adjust the highlighted setting in Design tokens or apply a suggested fix below.",
+    },
+  });
 }
 
 /**

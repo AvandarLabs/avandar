@@ -1,4 +1,4 @@
-import { makeObjectFromEntries, omit } from "@avandar/utils";
+import { makeObjectFromEntries, omit, prop, propEq } from "@avandar/utils";
 import {
   DEFAULT_THEME,
   mergeMantineTheme,
@@ -12,10 +12,7 @@ import { mergeVideoThemeLayers } from "../mergeVideoThemeLayers/mergeVideoThemeL
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
 import { VideoCssValues } from "../VideoCssValues/VideoCssValues";
 import { CuratedFontInstances } from "../videoFontRegistry/CuratedFontInstances";
-import {
-  VIDEO_FONT_REGISTRY,
-  type VideoFontId,
-} from "../videoFontRegistry/VideoFonts";
+import { VIDEO_FONT_REGISTRY } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
 import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/getRoleDependenciesFromResolvedTiers";
 import { VideoThemeHashes } from "../VideoThemeHashes/VideoThemeHashes";
@@ -68,16 +65,6 @@ function _findTypefaceIssues(
       return style ? _getRoleIssues({ path, definition, style }) : [];
     });
 }
-/** The weights of a curated font's instances, in registry order. */
-function _listCuratedWeights(fontId: VideoFontId): number[] {
-  return CuratedFontInstances.all
-    .filter((instance) => {
-      return instance.fontId === fontId;
-    })
-    .map((instance) => {
-      return instance.font.weight;
-    });
-}
 function _getRoleIssues({
   path,
   definition,
@@ -109,7 +96,9 @@ function _getRoleIssues({
   if (result.ok) {
     return [];
   }
-  const weights = _listCuratedWeights(style.fontId);
+  const weights = CuratedFontInstances.all
+    .filter(propEq("fontId", style.fontId))
+    .map(prop("font.weight"));
   return result.issues.map((issue) => {
     return {
       path,

@@ -120,10 +120,7 @@ test("cap-centered pills use capHeight/2 for baseline offset", () => {
   const role = FIGTREE_THEME.semantic.text.stage.sceneBody;
   const capRun = TextLayout.measureTextRun({ text: "API", fontSize: 20, role });
   assert.ok(capRun);
-  assert.equal(
-    TextLayout.getBaselineOffset({ run: capRun }),
-    capRun.capHeight / 2,
-  );
+  assert.equal(TextLayout.getBaselineOffset(capRun), capRun.capHeight / 2);
 });
 
 test("GraphEdgeLabel renders curated cap-centered SVG without central baseline", () => {

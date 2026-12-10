@@ -1,10 +1,11 @@
-import { prop } from "@avandar/utils";
+import { pick, prop } from "@avandar/utils";
 import { useEffect, useMemo, useState } from "react";
+import { stockContracts } from "../../stock/registry/stockContracts";
 import { createProposedFitFixesFromIssues } from "../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
 import { copyCatalogFixtureWithId } from "./catalogFixtureHelpers";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
-import { selectChangedStockContracts } from "./selectChangedStockContracts";
 import { startCatalogFixVerification } from "./startCatalogFixVerification/startCatalogFixVerification";
+import type { StockPresetId } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type {
   CreateProposedFitFixesOptions,
@@ -74,12 +75,16 @@ function _createCandidateFixes(
 
 function _buildCandidateFixtures(options: Readonly<CandidateFixturesOptions>) {
   const { library, themeId, report, candidates } = options;
-  const contracts = selectChangedStockContracts([
-    ...new Set(report.failedExamples.map(prop("presetId"))),
-  ]);
-  if (!contracts) {
+  const presetIds = [...new Set(report.failedExamples.map(prop("presetId")))];
+  if (
+    presetIds.length === 0 ||
+    !presetIds.every((presetId): presetId is StockPresetId => {
+      return presetId in stockContracts;
+    })
+  ) {
     return undefined;
   }
+  const contracts = pick(stockContracts, presetIds);
   const failedIds = new Set(report.failedIds);
   return candidates.flatMap((candidate, index) => {
     return makeCatalogFitFixturesFromContracts({

@@ -128,12 +128,6 @@ function _measureTextWidth({
   return run ? run.bounds.width : _textUnits(text) * fontSize * classicScale;
 }
 
-function _getBaselineOffset({
-  run,
-}: Readonly<{ run: Readonly<TextRun> }>): number {
-  return run.capHeight / 2;
-}
-
 function _fitTextLines({
   lines,
   width,
@@ -194,7 +188,9 @@ export const TextLayout = {
   /** Measures exact curated run width or delegates to classic units. */
   measureTextWidth: _measureTextWidth,
   /** The cap-centered baseline offset of a measured run in a box or pill. */
-  getBaselineOffset: _getBaselineOffset,
+  getBaselineOffset: (run: Readonly<TextRun>): number => {
+    return run.capHeight / 2;
+  },
   /** Returns wrapped lines and a font size that fit the scene text box. */
   fitTextLines: _fitTextLines,
   /** Computes worst-case counter width and height across a range. */

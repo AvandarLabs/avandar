@@ -5,32 +5,31 @@
  * refusal is reported at or under.
  */
 import fs from "node:fs";
+import { prop, propEq, setValue, type UnknownObject } from "@avandar/utils";
 import { DECISION_FORK_DENSE_INPUT } from "../stock/presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../stock/registry/stockContracts";
 
 /** A case a schema must refuse, with the path its issue is at or under. */
-export type RejectedSchemaCase = Readonly<{
+export type RejectedSchemaCase = {
   name: string;
   input: unknown;
   path: string;
   message?: string;
-}>;
+};
 
 /** One stock request built from a shipped preset example. */
-export type ShippedStockRequest = Readonly<{ preset: string; input?: unknown }>;
+export type ShippedStockRequest = { preset: string; input?: unknown };
 
 /** A shipped storyboard file and its raw JSON. */
-export type ShippedStoryboard = Readonly<{ file: string; raw: StoryboardJson }>;
+export type ShippedStoryboard = { file: string; raw: StoryboardJson };
 
-type StoryboardJson = Readonly<{
-  shots: ReadonlyArray<
-    Readonly<{
-      scene: string;
-      props: Readonly<Record<string, unknown>> &
-        Readonly<{ beats?: ReadonlyArray<Readonly<{ id: string }>> }>;
-    }>
-  >;
-}>;
+type StoryboardShotJson = {
+  scene: string;
+  props: Record<string, unknown> & { beats?: Array<{ id: string }> };
+};
+
+/** Raw storyboard JSON. A storyboard has at least one shot. */
+type StoryboardJson = { shots: [StoryboardShotJson, ...StoryboardShotJson[]] };
 
 type ContractExamples = Readonly<{
   fixtures: ReadonlyArray<Readonly<{ input: unknown }>>;
@@ -40,33 +39,11 @@ type ContractExamples = Readonly<{
 const CONTRACT_EXAMPLES: ReadonlyArray<readonly [string, ContractExamples]> =
   Object.entries(stockContracts);
 const STORYBOARD_ROOT = new URL("../../storyboards/", import.meta.url);
-const STORYBOARD_FOLDERS = ["", "explainers/", "vocabulary/"] as const;
 const OCCLUSION_WIPE = "explainers/study-occlusion-wipe.json";
 const CONTROLS_AND_MEANING = "explainers/study-controls-and-meaning.json";
 
 function _readStoryboard(file: string): StoryboardJson {
-  return JSON.parse(
-    fs.readFileSync(new URL(file, STORYBOARD_ROOT), "utf8"),
-  ) as StoryboardJson;
-}
-
-/** Returns a copy of `value` with the value at `path` set to `replacement`. */
-function _replaceAtPath(
-  value: unknown,
-  path: ReadonlyArray<string | number>,
-  replacement: unknown,
-): unknown {
-  if (path.length === 0) {
-    return replacement;
-  }
-  const [key, ...rest] = path;
-  if (Array.isArray(value)) {
-    return value.map((item, index) => {
-      return index === key ? _replaceAtPath(item, rest, replacement) : item;
-    });
-  }
-  const record = value as Readonly<Record<string, unknown>>;
-  return { ...record, [key]: _replaceAtPath(record[key], rest, replacement) };
+  return JSON.parse(fs.readFileSync(new URL(file, STORYBOARD_ROOT), "utf8"));
 }
 
 function _makePlan(shots: readonly unknown[]): Record<string, unknown> {
@@ -89,8 +66,8 @@ function _makeStockShot(props: Readonly<Record<string, unknown>>): unknown {
   return { id: "motion", scene: "stock", durationInFrames: 180, props };
 }
 
-function _getFirstBeatId(storyboard: StoryboardJson): string {
-  return storyboard.shots[0]?.props.beats?.[0]?.id ?? "";
+function _getFirstBeatId(storyboard: Readonly<StoryboardJson>): string {
+  return storyboard.shots[0].props.beats?.[0]?.id ?? "";
 }
 
 /** Every preset default, declared fixture and binding example, as requests. */
@@ -183,7 +160,7 @@ export const REJECTED_STOCK_REQUESTS: readonly RejectedSchemaCase[] = [
 
 /** Every storyboard under `storyboards/`, `explainers/` and `vocabulary/`. */
 export function listShippedStoryboards(): ShippedStoryboard[] {
-  return STORYBOARD_FOLDERS.flatMap((folder) => {
+  return ["", "explainers/", "vocabulary/"].flatMap((folder) => {
     return fs
       .readdirSync(new URL(folder, STORYBOARD_ROOT))
       .filter((name) => {
@@ -200,17 +177,14 @@ export function listShippedStoryboards(): ShippedStoryboard[] {
 /** The props of every continuity shot in the shipped storyboards. */
 export function listShippedContinuityProps(): unknown[] {
   return listShippedStoryboards().flatMap(({ raw }) => {
-    return raw.shots
-      .filter((shot) => {
-        return shot.scene === "continuity";
-      })
-      .map((shot) => {
-        return shot.props;
-      });
+    return raw.shots.filter(propEq("scene", "continuity")).map(prop("props"));
   });
 }
 
-/** A stock shot with a heading and an explicit input. */
+/**
+ * A storyboard plan with one stock shot that has a heading and an explicit
+ * input, which the storyboard schema must accept.
+ */
 export const ACCEPTED_STOCK_SHOT_PLAN: Record<string, unknown> = _makePlan([
   _makeStockShot({
     preset: "decision-fork",
@@ -262,59 +236,34 @@ function _listRejectedStockShotPlans(): RejectedSchemaCase[] {
 }
 
 function _listRejectedContinuityInputPlans(): RejectedSchemaCase[] {
-  const occlusion = _readStoryboard(OCCLUSION_WIPE);
+  const occlusion: UnknownObject = _readStoryboard(OCCLUSION_WIPE);
+  const controls: UnknownObject = _readStoryboard(CONTROLS_AND_MEANING);
+  const promptPath = "shots.0.props.beats.1.content.request.input.prompt";
+  const joinTypePath =
+    "shots.0.props.beats.0.content.diagrams.0.request.input.joinType";
   return [
     {
       name: "continuity stock beat with an invalid input field",
-      input: _replaceAtPath(
-        occlusion,
-        [
-          "shots",
-          0,
-          "props",
-          "beats",
-          1,
-          "content",
-          "request",
-          "input",
-          "prompt",
-        ],
-        "",
-      ),
-      path: "shots.0.props.beats.1.content.request.input.prompt",
+      input: setValue(occlusion, promptPath, ""),
+      path: promptPath,
     },
     {
       name: "continuity composite diagram with an invalid input field",
-      input: _replaceAtPath(
-        _readStoryboard(CONTROLS_AND_MEANING),
-        [
-          "shots",
-          0,
-          "props",
-          "beats",
-          0,
-          "content",
-          "diagrams",
-          0,
-          "request",
-          "input",
-          "joinType",
-        ],
-        123,
-      ),
-      path: "shots.0.props.beats.0.content.diagrams.0.request.input.joinType",
+      input: setValue(controls, joinTypePath, 123),
+      path: joinTypePath,
     },
   ];
 }
 
 function _listRejectedContinuityShotPlans(): RejectedSchemaCase[] {
   const occlusion = _readStoryboard(OCCLUSION_WIPE);
+  const occlusionJson: UnknownObject = occlusion;
   return [
     {
       name: "continuity shot with duplicate beat ids",
-      input: _replaceAtPath(
-        occlusion,
-        ["shots", 0, "props", "beats", 1, "id"],
+      input: setValue(
+        occlusionJson,
+        "shots.0.props.beats.1.id",
         _getFirstBeatId(occlusion),
       ),
       path: "shots.0.props",
@@ -322,11 +271,7 @@ function _listRejectedContinuityShotPlans(): RejectedSchemaCase[] {
     },
     {
       name: "continuity shot that authors an accent",
-      input: _replaceAtPath(
-        occlusion,
-        ["shots", 0, "props", "accent"],
-        "#ff0000",
-      ),
+      input: setValue(occlusionJson, "shots.0.props.accent", "#ff0000"),
       path: "shots.0.props.accent",
     },
   ];
@@ -356,34 +301,31 @@ export function listRejectedStoryboards(): RejectedSchemaCase[] {
 /** Continuity props the continuity schema must refuse on its own. */
 export function listRejectedContinuityProps(): RejectedSchemaCase[] {
   const occlusion = _readStoryboard(OCCLUSION_WIPE);
-  const occlusionProps = occlusion.shots[0]?.props;
-  const controlsProps = _readStoryboard(CONTROLS_AND_MEANING).shots[0]?.props;
+  const occlusionProps: UnknownObject = occlusion.shots[0].props;
+  const controlsProps: UnknownObject =
+    _readStoryboard(CONTROLS_AND_MEANING).shots[0].props;
   return [
     {
       name: "stock beat with an invalid input field",
-      input: _replaceAtPath(
+      input: setValue(
         occlusionProps,
-        ["beats", 1, "content", "request", "input", "prompt"],
+        "beats.1.content.request.input.prompt",
         "",
       ),
       path: "beats.1.content.request.input",
     },
     {
       name: "composite diagram with an invalid input field",
-      input: _replaceAtPath(
+      input: setValue(
         controlsProps,
-        ["beats", 0, "content", "diagrams", 0, "request", "input", "joinType"],
+        "beats.0.content.diagrams.0.request.input.joinType",
         123,
       ),
       path: "beats.0.content.diagrams.0.request.input",
     },
     {
       name: "duplicate beat ids",
-      input: _replaceAtPath(
-        occlusionProps,
-        ["beats", 1, "id"],
-        _getFirstBeatId(occlusion),
-      ),
+      input: setValue(occlusionProps, "beats.1.id", _getFirstBeatId(occlusion)),
       path: "",
       message: "Beat IDs must be unique",
     },
