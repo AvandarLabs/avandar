@@ -11,6 +11,8 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import {
   AGREEMENT_ROWS,
+  COUNTER_FIELD,
+  makePairShot,
   makeWindowShot,
 } from "./stage-preflight-follows-scene-layout.fixtures";
 import type { ThemeSourceOptions } from "../scenes/layout/__tests__/themedStageTestHelpers";
@@ -23,6 +25,7 @@ const { getStoryboardTextFitReport } =
 const { makeMixedStoryboardPlan } =
   await import("../showcase/textFit/__tests__/filmTextFit.fixtures");
 const {
+  getCounterFontSizeFromMarkup,
   makeStageThemeSnapshot,
   makeStageThemeSource,
   makeThemeFromSource,
@@ -31,6 +34,8 @@ const {
 const { SCENE_TITLE_FIT, SceneHeaderLayout } =
   await import("../scenes/SceneShell/SceneHeader/SceneHeaderLayout");
 const { HEADLINE_BOX } = await import("../scenes/TiltedWindowScene/windowTilt");
+const { RACE_COUNTER_FIT, TiltedWindowLayout } =
+  await import("../scenes/TiltedWindowScene/TiltedWindowLayout");
 
 type Shot = Storyboard["shots"][number];
 
@@ -165,4 +170,81 @@ test("narrowing HEADLINE_BOX makes the report and the scene refuse a headline bo
   });
   assert.equal(_getReportFields(check).includes(field), true);
   assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
+});
+
+/** Every proof plan is 1000 px tall with captions off. */
+const SCENE_HEIGHT = 1000;
+
+function _getLeftCounterFontSize(
+  check: ShotCheck & Readonly<{ counterText: string }>,
+): number | undefined {
+  return getCounterFontSizeFromMarkup({
+    markup: _renderShot(check),
+    counterText: check.counterText,
+  });
+}
+
+function _getSmallestCounterSize(): number {
+  const targetSize = SCENE_HEIGHT * RACE_COUNTER_FIT.heightFraction;
+  return Math.max(
+    RACE_COUNTER_FIT.minFontSize,
+    Math.floor(targetSize * RACE_COUNTER_FIT.minSizeFraction),
+  );
+}
+
+test("a fitting race counter passes the report and draws above its smallest size", () => {
+  const check = { shot: makePairShot({ to: 10 }), theme: INTER_THEME };
+  assert.equal(_getReportFields(check).includes(COUNTER_FIELD), false);
+  assert.notEqual(
+    _getLeftCounterFontSize({ ...check, counterText: "10.0" }),
+    _getSmallestCounterSize(),
+  );
+});
+
+test("a race counter no size fits is refused at its field and drawn at its smallest size", () => {
+  const check = {
+    shot: makePairShot({ to: 1e20, precision: 3 }),
+    theme: INTER_THEME,
+  };
+  assert.equal(_getReportFields(check).includes(COUNTER_FIELD), true);
+  assert.equal(
+    _getLeftCounterFontSize({
+      ...check,
+      counterText: "100,000,000,000,000,000,000.000",
+    }),
+    _getSmallestCounterSize(),
+  );
+});
+
+test("raising the race counter minimum above a counter's fitted size makes the report refuse it and the scene draw it at that minimum", (context) => {
+  const counter = { from: 0, to: 1234567890, precision: 1 };
+  const check = { shot: makePairShot(counter), theme: INTER_THEME };
+  const { text } = makeThemeFromSource(
+    makeStageThemeSource(INTER_THEME),
+  ).semantic;
+  const sizing = TiltedWindowLayout.fitCounter({
+    counter,
+    side: 0,
+    width: 1600,
+    height: SCENE_HEIGHT,
+    text,
+  });
+  assert.ok(
+    sizing.fits &&
+      sizing.fontSize < SCENE_HEIGHT * RACE_COUNTER_FIT.heightFraction,
+    "the counter must shrink to fit, so the new minimum stays below its target",
+  );
+  assert.equal(_getReportFields(check).includes(COUNTER_FIELD), false);
+  const raisedMinimum = sizing.fontSize + 1;
+  _overrideForTest({
+    context,
+    target: RACE_COUNTER_FIT,
+    key: "minFontSize",
+    value: raisedMinimum,
+  });
+  assert.equal(_getReportFields(check).includes(COUNTER_FIELD), true);
+  assert.equal(
+    _getLeftCounterFontSize({ ...check, counterText: "1,234,567,890.0" }),
+    raisedMinimum,
+  );
 });

@@ -17,6 +17,7 @@ const { TiltedWindowScene } =
 const { parseStoryboard, storyboardSchema } =
   await import("../../../storyboard/schema/schema");
 const {
+  getCounterFontSizeFromMarkup,
   makeRaceColumnFixture,
   makeStageThemeSource,
   makeStoryboardPlanFixture,
@@ -162,6 +163,38 @@ test("RaceCounter honors curated normal figures without forced tabular-nums", ()
   });
   assert.ok(raceMarkup.includes("font-variant-numeric:normal"));
   assert.ok(!raceMarkup.includes("font-variant-numeric:tabular-nums"));
+});
+
+test("RaceCounter draws a counter no size fits at its smallest size on curated themes", () => {
+  const markup = renderThemedElement({
+    source: makeStageThemeSource({ fontId: "inter" }),
+    children: createElement(TiltedWindowScene, {
+      frame: 30,
+      height: 1000,
+      layout: "pair",
+      pair: [
+        {
+          ...makeRaceColumnFixture({ label: "Left", to: 1e20 }),
+          counter: {
+            from: 0,
+            to: 1e20,
+            precision: 3,
+            startFrame: 0,
+            endFrame: 30,
+          },
+        },
+        makeRaceColumnFixture({ label: "Right", to: 20 }),
+      ],
+    }),
+  });
+  // A 1000 px scene targets 100 px; the smallest size is max(24, 100 / 2).
+  assert.equal(
+    getCounterFontSizeFromMarkup({
+      markup,
+      counterText: "100,000,000,000,000,000,000.000",
+    }),
+    50,
+  );
 });
 
 test("MetricScene unit and detail emit StageTheme presentation on curated themes", () => {

@@ -2,11 +2,11 @@ import { Motion } from "../../../motion";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { TextLayout } from "../../layout/TextLayout";
 import { StageTheme } from "../../StageTheme/StageTheme";
+import { TiltedWindowLayout } from "../TiltedWindowLayout";
 import { type WindowStage } from "../WindowMotion/WindowMotion.types";
-import { PAIR_BOXES } from "../windowTilt";
 import { RaceStatsShared } from "./RaceStatsShared/RaceStatsShared";
 import { type StatLineProps } from "./RaceStatsShared/RaceStatsShared.types";
-import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
+import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 import type { RaceColumn } from "../../scenes.types";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -20,36 +20,28 @@ type Props = StatLineProps &
 function _getCounterSizing({
   counter,
   line,
-  role,
+  text,
 }: Readonly<{
   counter: RaceColumn["counter"];
   line: StatLineProps;
-  role: Readonly<ResolvedTypeStyle>;
+  text: ResolvedVideoSemantic["text"];
 }>): { fontSize: number; stageStyle: CSSProperties } {
-  const targetSize = line.height * 0.1;
-  const isCurated = Boolean(
-    TextLayout.measureTextRun({ text: "0", fontSize: targetSize, role }),
-  );
+  const { fontSize, isCurated } = TiltedWindowLayout.fitCounter({
+    counter,
+    side: line.side,
+    width: line.width,
+    height: line.height,
+    text,
+  });
   if (!isCurated) {
-    return { fontSize: targetSize, stageStyle: {} };
+    return { fontSize, stageStyle: {} };
   }
-  const fittedSize =
-    TextLayout.fitCounterRange({
-      from: counter.from ?? 0,
-      to: counter.to,
-      precision: counter.precision ?? 1,
-      unit: counter.unit,
-      width: PAIR_BOXES[line.side].width * line.width,
-      maxFontSize: targetSize,
-      minFontSize: Math.max(24, Math.floor(targetSize * 0.5)),
-      role,
-    })?.fontSize ?? targetSize;
   return {
-    fontSize: fittedSize,
+    fontSize,
     stageStyle: StageTheme.getStageTextStyle({
-      role,
+      role: text.stage.windowHeadline,
       fields: ["fontFamily"],
-      sizePx: fittedSize,
+      sizePx: fontSize,
     }),
   };
 }
@@ -90,7 +82,7 @@ export function RaceCounter({
   const { fontSize, stageStyle } = _getCounterSizing({
     counter,
     line,
-    role: tokens.text.stage.windowHeadline,
+    text: tokens.text,
   });
   const { elapsed, done } = RaceStatsShared.getCounterProgress({
     frame,

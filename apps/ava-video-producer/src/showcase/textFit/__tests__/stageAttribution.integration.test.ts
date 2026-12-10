@@ -1,13 +1,20 @@
 /**
  * Integration tests verifying per-field and per-role attribution for
- * multi-field stage scenes (graph edges, media callouts, and metric subfields).
+ * multi-field stage scenes (graph edges, media callouts, metric subfields and
+ * race counters).
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makePairShot } from "../../../__tests__/stage-preflight-follows-scene-layout.fixtures";
 import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
 import { makeMixedStoryboardPlan } from "./filmTextFit.fixtures";
 import { makeChoiceTestTheme } from "./filmTextFit.themeFixtures";
+import "../../../../tests/helpers/registerRemotionTestHooks";
 import type { Storyboard } from "../../../storyboard/schema/schema";
+
+// Loaded after the hooks register, as the themed stage tests load it.
+const { makeStageThemeSnapshot } =
+  await import("../../../scenes/layout/__tests__/themedStageTestHelpers");
 
 function _makePlanWithShot(shot: Storyboard["shots"][number]): Storyboard {
   const base = makeMixedStoryboardPlan();
@@ -103,4 +110,54 @@ test("metric labels attribute label overflow to props.label and text.stage.capti
   assert.equal(report.issues[0].slotId, "metric.label");
   assert.equal(report.issues[0].tokenPath, "text.stage.caption");
   assert.equal(report.issues[0].offendingText, labelText);
+});
+
+function _getCounterIssues(
+  report: ReturnType<typeof getStoryboardTextFitReport>,
+): ReturnType<typeof getStoryboardTextFitReport>["issues"] {
+  return report.issues.filter((issue) => {
+    return issue.slotId.startsWith("tilted-window.pair.");
+  });
+}
+
+test("a race counter no size fits is refused at pair.0.counter under a curated theme", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _makePlanWithShot(makePairShot({ to: 1e20, precision: 3 })),
+    theme: makeStageThemeSnapshot({ fontId: "inter" }),
+  });
+  const counterIssues = _getCounterIssues(report);
+  assert.deepEqual(
+    counterIssues.map((issue) => {
+      return [issue.field, issue.slotId, issue.tokenPath, issue.reason];
+    }),
+    [
+      [
+        "shots.0.props.pair.0.counter",
+        "tilted-window.pair.0",
+        "text.stage.windowHeadline",
+        "stage-fit",
+      ],
+    ],
+  );
+  assert.match(
+    counterIssues[0].message,
+    /^Counter cannot fit legibly in its window/,
+  );
+});
+
+test("Classic reports no counter issue for a race counter no size fits", () => {
+  const report = getStoryboardTextFitReport({
+    plan: _makePlanWithShot(makePairShot({ to: 1e20, precision: 3 })),
+  });
+  assert.deepEqual(_getCounterIssues(report), []);
+});
+
+test("a fitting race counter reports no counter issue under Classic or a curated theme", () => {
+  const plan = _makePlanWithShot(makePairShot({ to: 10 }));
+  [undefined, makeStageThemeSnapshot({ fontId: "inter" })].forEach((theme) => {
+    assert.deepEqual(
+      _getCounterIssues(getStoryboardTextFitReport({ plan, theme })),
+      [],
+    );
+  });
 });

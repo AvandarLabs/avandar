@@ -270,3 +270,32 @@ export const AGREEMENT_ROWS: readonly AgreementRow[] = [
     failing: _makeGraphShot("Unsupported ☃ edge"),
   },
 ];
+
+/** The report field of the left race counter. */
+export const COUNTER_FIELD = "shots.0.props.pair.0.counter";
+
+/** A race pair whose left counter runs to `leftCounter`, for counter cases. */
+export function makePairShot(
+  leftCounter: Readonly<{ to: number; precision?: number }>,
+): Shot {
+  const window = { kind: "image", src: "media/a.png" } as const;
+  return {
+    ...SHOT,
+    scene: "tilted-window",
+    props: {
+      layout: "pair",
+      pair: [
+        {
+          label: "Left",
+          window,
+          counter: { from: 0, startFrame: 0, endFrame: 30, ...leftCounter },
+        },
+        {
+          label: "Right",
+          window,
+          counter: { from: 0, to: 20, startFrame: 0, endFrame: 30 },
+        },
+      ],
+    },
+  };
+}

@@ -81,10 +81,21 @@ function _evaluateTiltedHeadlines(
   });
 }
 
+function _assertCounterFits(
+  options: Parameters<typeof TiltedWindowLayout.fitCounter>[0],
+): void {
+  if (!TiltedWindowLayout.fitCounter(options).fits) {
+    throw new Error(
+      "Counter cannot fit legibly in its window; shorten the range, reduce the precision or shorten the unit",
+    );
+  }
+}
+
 function _evaluateTiltedPairs(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
-  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
   if (shot.scene !== "tilted-window") {
     return [];
   }
@@ -92,10 +103,12 @@ function _evaluateTiltedPairs(
   return (shot.props.pair ?? []).flatMap((column, columnIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkTiltedPair({
+        _assertCounterFits({
           counter: column.counter,
+          side: columnIndex,
+          width: plan.width,
           height: sceneHeight,
-          theme,
+          text: theme.semantic.text,
         });
       },
       spec: {

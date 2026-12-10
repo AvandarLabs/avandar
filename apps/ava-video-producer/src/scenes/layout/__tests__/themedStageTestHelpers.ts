@@ -240,3 +240,19 @@ export function renderThemedElement({
     createElement(VideoThemeProvider, { source, children }),
   );
 }
+
+/**
+ * Reads the pixel `font-size` of the element whose text starts with
+ * `counterText` in rendered markup, for race counter tests that check the
+ * size a counter is drawn at. Undefined when no element shows that text.
+ */
+export function getCounterFontSizeFromMarkup({
+  markup,
+  counterText,
+}: Readonly<{ markup: string; counterText: string }>): number | undefined {
+  const escapedText = counterText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`font-size:([\\d.]+)px[^>]*>${escapedText}`).exec(
+    markup,
+  );
+  return match ? Number(match[1]) : undefined;
+}
