@@ -82,8 +82,9 @@ function _fieldSchema({
       : tokenReferenceSchema;
 }
 /**
- * A composite token: an object of its fields, or a reference. Only a complete
- * theme must state each required field; a sparse one may state any of them.
+ * Builds the schema `_leafSchema` uses for a composite token: an object of
+ * its fields, or a token reference. A complete theme must state each required
+ * field. A sparse one may state any of them.
  */
 function _compositeSchema({
   kind,
