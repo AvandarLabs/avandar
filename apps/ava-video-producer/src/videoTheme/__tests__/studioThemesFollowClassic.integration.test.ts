@@ -4,21 +4,18 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getValueAtPath } from "../../getValueAtPath";
-import { makeResolvedVideoThemeFromLibrary } from "../../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
-import { BUILT_IN_VIDEO_THEMES } from "../../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { mergeVideoThemePatches } from "../../mergeVideoThemeLayers/mergeVideoThemePatches/mergeVideoThemePatches";
+import { isPlainObject, makeObject, objectValuesMap } from "@avandar/utils";
+import { getValueAtPath } from "../getValueAtPath";
+import { makeResolvedVideoThemeFromLibrary } from "../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
+import { BUILT_IN_VIDEO_THEMES } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { mergeVideoThemePatches } from "../mergeVideoThemeLayers/mergeVideoThemePatches/mergeVideoThemePatches";
 import type {
   ResolvedTypeStyle,
   VideoThemeDocument,
   VideoThemeLibrary,
-} from "../../videoTheme.types";
+} from "../videoTheme.types";
 
-type RoleFields = Readonly<Record<string, string>>;
-
-const STUDIO_THEME_IDS = ["figtree-studio", "inter-studio"] as const;
 const TEXT_GROUPS = ["graphic", "stage"] as const;
-const COMPARED_FIELDS = ["fontSize", "fontWeight", "color"] as const;
 // Two valid references per field. A moved role takes the one it does not
 // hold, so every role moves and stays valid.
 const FIELD_MOVES = [
@@ -27,19 +24,11 @@ const FIELD_MOVES = [
   ["color", "$color.accent", "$color.highlight"],
 ] as const;
 
-function _moveRole(role: RoleFields): RoleFields {
+function _moveRole(role: unknown): Record<string, string> {
   return Object.fromEntries(
     FIELD_MOVES.map(([field, first, second]) => {
-      return [field, role[field] === first ? second : first];
-    }),
-  );
-}
-function _moveRoles(
-  roles: Readonly<Record<string, RoleFields>>,
-): Readonly<Record<string, RoleFields>> {
-  return Object.fromEntries(
-    Object.entries(roles).map(([name, role]) => {
-      return [name, _moveRole(role)];
+      const heldReference = getValueAtPath({ source: role, path: [field] });
+      return [field, heldReference === first ? second : first];
     }),
   );
 }
@@ -48,15 +37,16 @@ function _moveRoles(
 function _makeLibraryWithMovedClassic(): VideoThemeLibrary {
   const classic = BUILT_IN_VIDEO_THEMES.get("classic");
   assert.ok(classic);
-  const text = Object.fromEntries(
-    TEXT_GROUPS.map((group) => {
+  const text = makeObject(TEXT_GROUPS, {
+    valueFn: (group) => {
       const roles = getValueAtPath({
         source: classic,
         path: ["other", "video", "semantic", "text", group],
-      }) as Readonly<Record<string, RoleFields>>;
-      return [group, _moveRoles(roles)];
-    }),
-  );
+      });
+      assert.ok(isPlainObject(roles));
+      return objectValuesMap(roles, _moveRole);
+    },
+  });
   const moved: VideoThemeDocument = {
     ...classic,
     other: mergeVideoThemePatches(
@@ -69,32 +59,37 @@ function _makeLibraryWithMovedClassic(): VideoThemeLibrary {
     ["classic", moved],
   ]);
 }
-// Each Studio text role field that does not equal the same `classic` field.
+// The resolved size, weight or colour of each Studio text role that does not
+// equal the same `classic` role's, as `<themeId> text.<group>.<role>.<field>`.
 function _listFieldsThatDifferFromClassic(
   library: VideoThemeLibrary,
 ): string[] {
-  const classic = makeResolvedVideoThemeFromLibrary({
+  const classicText = makeResolvedVideoThemeFromLibrary({
     library,
     themeId: "classic",
   }).semantic.text;
-  return STUDIO_THEME_IDS.flatMap((themeId) => {
-    const studio = makeResolvedVideoThemeFromLibrary({ library, themeId })
+  return ["figtree-studio", "inter-studio"].flatMap((themeId) => {
+    const studioText = makeResolvedVideoThemeFromLibrary({ library, themeId })
       .semantic.text;
     return TEXT_GROUPS.flatMap((group) => {
-      const studioRoles: Readonly<Record<string, ResolvedTypeStyle>> =
-        studio[group];
-      return Object.entries(classic[group]).flatMap(([name, classicRole]) => {
-        return COMPARED_FIELDS.filter((field) => {
-          return studioRoles[name]?.[field] !== classicRole[field];
-        }).map((field) => {
-          return `${themeId} text.${group}.${name}.${field}`;
-        });
-      });
+      const studioRoles: Record<string, ResolvedTypeStyle> = studioText[group];
+      return Object.entries(classicText[group]).flatMap(
+        ([name, classicRole]) => {
+          return (["fontSize", "fontWeight", "color"] as const)
+            .filter((field) => {
+              return studioRoles[name]?.[field] !== classicRole[field];
+            })
+            .map((field) => {
+              return `${themeId} text.${group}.${name}.${field}`;
+            });
+        },
+      );
     });
   });
 }
 
 test("both Studio themes take every text role's size, weight and colour from classic", () => {
+  assert.deepEqual(_listFieldsThatDifferFromClassic(BUILT_IN_VIDEO_THEMES), []);
   assert.deepEqual(
     _listFieldsThatDifferFromClassic(_makeLibraryWithMovedClassic()),
     [],
