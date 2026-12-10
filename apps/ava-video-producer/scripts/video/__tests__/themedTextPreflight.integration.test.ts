@@ -27,6 +27,7 @@ import { renderMotionRequests } from "../../motion/renderMotionRequests";
 import { makeCaptionFilesFromRequest } from "../../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
 import { renderFilm } from "../../showcase/renderFilm";
 import { ShowcaseFilms } from "../../showcase/ShowcaseFilms/ShowcaseFilms";
+import { loadVideoThemeSnapshot } from "../../videoTheme/loadVideoThemeSnapshot/loadVideoThemeSnapshot";
 import { preview } from "../preview/preview";
 import { runPictureRender } from "../render/runPictureRender";
 import { validate } from "../validate";
@@ -271,4 +272,38 @@ test("showcase server independently rejects overflowing draft patches with TextF
   });
   assert.equal(error.report.item, "stock-decision-fork");
   assert.equal(error.issues[0].tokenPath, "text.graphic.choice");
+});
+
+test("CLI validate reports an overlong stage heading under a Studio theme at shots.0.props.title", async () => {
+  const plan: Storyboard = {
+    ...makeMixedStoryboardPlan(),
+    id: "heading-preflight-fixture",
+    captions: false,
+    narration: [],
+    shots: [
+      {
+        id: "shot-heading",
+        scene: "typography",
+        durationInFrames: 90,
+        transitionInFrames: 0,
+        props: { title: "W".repeat(70), lines: ["Hello world"] },
+      },
+    ],
+  };
+  const theme = await loadVideoThemeSnapshot({
+    request: { id: "inter-studio" },
+  });
+  const error = await _capturePreflightError(() => {
+    return validate({ plan, workspace: "/nonexistent", theme });
+  });
+  assert.deepEqual(_pickDiagnostic(error.issues[0]), {
+    item: "heading-preflight-fixture",
+    field: "shots.0.props.title",
+    slotId: "heading",
+    tokenPath: "text.stage.sceneHeading",
+  });
+  assert.match(
+    error.message,
+    /heading-preflight-fixture: shots\.0\.props\.title \(heading, text\.stage\.sceneHeading\): Text cannot fit legibly/,
+  );
 });

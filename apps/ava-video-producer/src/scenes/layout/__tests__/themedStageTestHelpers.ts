@@ -4,13 +4,22 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+  type VideoThemeSnapshot,
+} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type {
   ResolvedVideoTheme,
   VideoThemePatch,
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 
-type ThemeSourceOptions = {
+/**
+ * Stage role overrides `makeStageThemeSource` and `makeStageThemeSnapshot`
+ * apply to Classic, such as a curated face or a tight hero line height.
+ */
+export type ThemeSourceOptions = {
   fontId?: "figtreeStudio" | "inter";
   letterSpacing?: number;
   captionSize?: number;
@@ -94,6 +103,21 @@ export function makeStageThemeSource(
     ...DEFAULT_VIDEO_THEME_SOURCE,
     scope: { overrideIds: [], patches: [_buildStagePatch(options)] },
   };
+}
+
+/**
+ * Builds a Classic `VideoThemeSnapshot` carrying the same stage role patch as
+ * `makeStageThemeSource`, so a text fit report test and a scene render see
+ * one theme: pass the snapshot to `getStoryboardTextFitReport` and the source
+ * to `renderThemedElement`.
+ */
+export function makeStageThemeSnapshot(
+  options: Readonly<ThemeSourceOptions> = {},
+): VideoThemeSnapshot {
+  return VideoThemeSnapshots.addPatches({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    patches: [_buildStagePatch(options)],
+  });
 }
 
 /** Builds a resolved `ResolvedVideoTheme` from a test theme source. */
