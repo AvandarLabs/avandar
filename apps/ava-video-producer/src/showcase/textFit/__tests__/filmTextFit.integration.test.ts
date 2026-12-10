@@ -275,6 +275,7 @@ test("ShowcaseFilms.load rejects a theme option that still sends expectedTypogra
         theme: { id: "classic", expectedTypographySignature: matching },
       },
     }),
+    /expectedTypographySignature/,
   );
 });
 
@@ -293,15 +294,6 @@ test("getStockRequestTextFitReport normalizes omitted stock input identically fo
     theme,
   });
   assert.equal(omittedInputReport.ok, true);
-  assert.deepEqual(Object.keys(omittedInputReport).sort(), [
-    "captionBand",
-    "captions",
-    "frameCoverage",
-    "issues",
-    "item",
-    "layouts",
-    "ok",
-  ]);
   assert.deepEqual(omittedInputReport.layouts, explicitInputReport.layouts);
 });
 

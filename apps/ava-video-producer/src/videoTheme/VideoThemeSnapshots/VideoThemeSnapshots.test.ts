@@ -81,7 +81,7 @@ test("adding no patches returns the same snapshot", () => {
   );
 });
 
-test("an older snapshot resolves legacy font ids", () => {
+test("an avandar snapshot with no documents or patches resolves the legacy figtree and arial font ids", () => {
   const legacySnapshot = {
     themeId: "avandar",
     documents: [],

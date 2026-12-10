@@ -310,7 +310,7 @@ test("FilmThemeMessages.parseVideoThemeSnapshot rejects the removed expectedTypo
       patches: [],
       expectedTypographySignature: "sig-123",
     });
-  });
+  }, /expectedTypographySignature/);
 });
 
 test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknowledgements and rejects mismatched ids", () => {
