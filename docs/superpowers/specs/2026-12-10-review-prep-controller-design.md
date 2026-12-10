@@ -77,7 +77,7 @@ nearest comparison. The port is worth building. The effort defaults in
 | D7 | Retries | At most 3 attempts per role in a row: the tier route, a retry with the failure added to the brief, then one escalation. At most 14 dispatches per round. Then stop and report. |
 | D8 | Inline fallback | Refused in a controller round unless the user's own words in the conversation authorize it. A frontend that cannot spawn subagents stops the round and says so. |
 | D9 | Style check | Stays the last pass before publishing. At most one scoped confirmation per round, only when the draft changed after it. Anything the confirmation still reports goes in the report as open. The reviser checks the draft against the plan before the style check, so the style check's plan check rarely fails. |
-| D10 | Record of the round | A small `scripts/dispatch-record.py` that enforces D4, D7, D8, and D9, snapshots and restores the draft around every dispatch, and prints the report's dispatch table. It keeps no routing table, usage, or cost. |
+| D10 | Record of the round | A small `scripts/dispatch-record/dispatch-record.py` that enforces D4, D7, D8, and D9, snapshots and restores the draft around every dispatch, and prints the report's dispatch table. It keeps no routing table, usage, or cost. |
 | D11 | Publishing | Mechanical, by the controller, after the last pass: copy the linked captures, save, render. It touches image links only. |
 | D12 | Scope of the change | `review-prep` only. No file in another skill changes. |
 
@@ -342,7 +342,7 @@ from the last style run's preview count, labeled as the preview's.
 | --- | --- |
 | `contracts/orchestration.md` | New. The controller contract: boundary, roles and tiers, briefs, captures across roles, decisions and ids, failures and acceptance, inline refusal, the record |
 | `roles/author.md`, `roles/reviser.md`, `roles/thread-writer.md` | New role briefs |
-| `scripts/dispatch-record.py`, `scripts/tests/test_dispatch_record.py` | New |
+| `scripts/dispatch-record/` (`dispatch-record.py` and its `dispatch_rules.py` and `draft_sections.py` modules), `scripts/tests/test_dispatch_record.py` | New |
 | `scripts/tests/test_controller_contract.py` | New. The contract's tables agree with the script, every brief exists, no pass addresses a "parent" (as a word), independent readers never receive the intent brief, and no skill file names a model (product names allowed) |
 | `SKILL.md` | The Read table splits Prepare into a walkthrough-writing row, which reads the contract instead of the authoring contracts, and an inline row; it names `roles/`; "steps 2 to 12" becomes the controller round |
 | `modes/prepare.md`, `modes/walkthrough.md` | The walkthrough-writing path becomes dispatches, decisions, the scoped confirmation, publishing, and the thread writer |

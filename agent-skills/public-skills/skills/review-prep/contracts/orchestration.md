@@ -121,7 +121,7 @@ directory lives there:
 Begin the round once:
 
 ```bash
-python3 <skill-dir>/scripts/dispatch-record.py begin --record <scratch>/dispatch-record.json \
+python3 <skill-dir>/scripts/dispatch-record/dispatch-record.py begin --record <scratch>/dispatch-record.json \
   --mode <prepare|walkthrough> --draft <scratch>/walkthrough.md
 ```
 
@@ -309,7 +309,7 @@ pass that edited the draft, and a style confirmation that is not owed or has
 already run. End the report's dispatch section with its output:
 
 ```bash
-python3 <skill-dir>/scripts/dispatch-record.py summary --record <scratch>/dispatch-record.json
+python3 <skill-dir>/scripts/dispatch-record/dispatch-record.py summary --record <scratch>/dispatch-record.json
 ```
 
 It is the report's account of models and settings. Do not restate it in

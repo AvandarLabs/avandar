@@ -12,16 +12,20 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SKILL_DIR = SCRIPTS_DIR.parent
+DISPATCH_RECORD_DIR = SCRIPTS_DIR / "dispatch-record"
 
 
 def _load(module_name: str, file_name: str):
-    spec = importlib.util.spec_from_file_location(module_name, SCRIPTS_DIR / file_name)
+    spec = importlib.util.spec_from_file_location(module_name, DISPATCH_RECORD_DIR / file_name)
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
     spec.loader.exec_module(module)
     return module
 
 
+# The script imports these two siblings by name, so they load first.
+dispatch_rules = _load("dispatch_rules", "dispatch_rules.py")
+draft_sections = _load("draft_sections", "draft_sections.py")
 dispatch_record = _load("dispatch_record", "dispatch-record.py")
 
 DRAFT = "# Title\n\n## 1. Purpose\n\nWhy.\n\n## 2. Shape\n\nHow.\n"
@@ -40,44 +44,46 @@ class RecordCase(unittest.TestCase):
         self._temp_dir.cleanup()
 
     def run_cli(self, *args: str) -> tuple[int, str, str]:
-        out, err = io.StringIO(), io.StringIO()
-        code = dispatch_record.main(["dispatch-record.py", *args], stdout=out, stderr=err)
-        return code, out.getvalue(), err.getvalue()
+        stdout, stderr = io.StringIO(), io.StringIO()
+        code = dispatch_record.main(["dispatch-record.py", *args], stdout=stdout, stderr=stderr)
+        return code, stdout.getvalue(), stderr.getvalue()
 
     def begin(self, mode: str = "prepare") -> None:
-        code, _, err = self.run_cli("begin", "--record", str(self.record), "--mode", mode, "--draft", str(self.draft))
-        self.assertEqual(code, 0, err)
+        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", mode, "--draft", str(self.draft))
+        self.assertEqual(code, 0, stderr)
 
-    def start(self, role: str, *extra: str) -> dict:
-        code, out, err = self.run_cli("start", "--record", str(self.record), "--role", role, *extra)
-        self.assertEqual(code, 0, err)
-        return json.loads(out)
+    def start(self, role: str, *extra_args: str) -> dict:
+        code, stdout, stderr = self.run_cli("start", "--record", str(self.record), "--role", role, *extra_args)
+        self.assertEqual(code, 0, stderr)
+        return json.loads(stdout)
 
-    def refuse_start(self, role: str, *extra: str) -> str:
-        code, out, err = self.run_cli("start", "--record", str(self.record), "--role", role, *extra)
-        self.assertEqual(code, 1, out + err)
-        return err
+    def refuse_start(self, role: str, *extra_args: str) -> str:
+        code, stdout, stderr = self.run_cli("start", "--record", str(self.record), "--role", role, *extra_args)
+        self.assertEqual(code, 1, stdout + stderr)
+        return stderr
 
-    def finish(self, dispatch_id: str, outcome: str = "done", agent_id: str | None = None, *extra: str) -> tuple[int, dict, str]:
-        agent = ["--agent-id", agent_id if agent_id is not None else f"agent-{dispatch_id}"]
-        code, out, err = self.run_cli("finish", "--record", str(self.record), "--id", dispatch_id, "--outcome", outcome, *agent, *extra)
-        return code, (json.loads(out) if out.strip() else {}), err
+    def finish(self, dispatch_id: str, outcome: str = "done", agent_id: str | None = None, *extra_args: str) -> tuple[int, dict, str]:
+        agent_args = ["--agent-id", agent_id if agent_id is not None else f"agent-{dispatch_id}"]
+        code, stdout, stderr = self.run_cli("finish", "--record", str(self.record), "--id", dispatch_id, "--outcome", outcome, *agent_args, *extra_args)
+        return code, (json.loads(stdout) if stdout.strip() else {}), stderr
 
     def run_role(self, role: str, *, edit: str | None = None, outcome: str = "done") -> dict:
         started = self.start(role)
         if edit is not None:
             self.draft.write_text(edit, encoding="utf-8")
-        code, _, err = self.finish(started["id"], outcome)
-        self.assertEqual(code, 0, err)
+        code, _, stderr = self.finish(started["id"], outcome)
+        self.assertEqual(code, 0, stderr)
         return started
 
     def summary(self) -> str:
-        code, out, err = self.run_cli("summary", "--record", str(self.record))
-        self.assertEqual(code, 0, err)
-        return out
+        code, stdout, stderr = self.run_cli("summary", "--record", str(self.record))
+        self.assertEqual(code, 0, stderr)
+        return stdout
 
     def run_passes_to_style(self) -> None:
-        """Author writes the draft, then every pass up to and including the style check."""
+        """Begin the round and have the author write the draft, then run
+        every pass up to and including the style check.
+        """
         self.begin()
         self.run_role("author", edit=DRAFT)
         self.run_role("background", edit=DRAFT + "\n## 3. Background\n\nModules.\n")
@@ -97,9 +103,9 @@ class BeginTests(RecordCase):
 
     def test_a_second_begin_on_the_same_record_is_refused(self) -> None:
         self.begin()
-        code, _, err = self.run_cli("begin", "--record", str(self.record), "--mode", "prepare", "--draft", str(self.draft))
+        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", "prepare", "--draft", str(self.draft))
         self.assertEqual(code, 1)
-        self.assertIn("already exists", err)
+        self.assertIn("already exists", stderr)
 
     def test_start_without_a_record_is_refused(self) -> None:
         self.assertIn("begin", self.refuse_start("author"))
@@ -108,15 +114,12 @@ class BeginTests(RecordCase):
 class StartTests(RecordCase):
     def test_start_prints_the_route_tier_and_an_existing_brief(self) -> None:
         self.begin()
-        for role, tier in dispatch_record.ROLES.items():
-            with self.subTest(role=role):
-                brief = SKILL_DIR / tier[1]
-                self.assertTrue(brief.is_file(), brief)
         started = self.start("author")
         self.assertEqual((started["id"], started["role"], started["tier"]), ("d1", "author", "author"))
         self.assertEqual((started["attempt"], started["route"]), (1, "tier"))
         self.assertTrue(Path(started["brief"]).is_absolute())
         self.assertEqual(Path(started["brief"]), SKILL_DIR / "roles" / "author.md")
+        self.assertTrue(Path(started["brief"]).is_file())
 
     def test_an_unknown_role_is_a_usage_error(self) -> None:
         self.begin()
@@ -169,14 +172,15 @@ class RetryTests(RecordCase):
     def test_a_success_resets_the_ladder(self) -> None:
         self.begin()
         self.run_role("reviser", outcome="blocked")
-        self.run_role("reviser")
+        retry = self.run_role("reviser")
+        self.assertEqual((retry["attempt"], retry["route"]), (2, "retry"))
         self.assertEqual(self.start("reviser")["attempt"], 1)
 
     def test_the_round_stops_at_its_dispatch_cap(self) -> None:
         self.begin()
-        for _ in range(dispatch_record.MAX_DISPATCHES):
+        for _ in range(dispatch_rules.MAX_DISPATCHES):
             self.run_role("reviser")
-        self.assertIn(str(dispatch_record.MAX_DISPATCHES), self.refuse_start("reviser"))
+        self.assertIn(str(dispatch_rules.MAX_DISPATCHES), self.refuse_start("reviser"))
 
 
 class SnapshotTests(RecordCase):
@@ -214,13 +218,14 @@ class AgentTests(RecordCase):
     def test_a_reused_agent_closes_the_dispatch_as_failed_so_a_retry_can_start(self) -> None:
         self.begin()
         self.draft.write_text(DRAFT, encoding="utf-8")
-        first = self.start("reviser")
-        self.finish(first["id"], agent_id="same")
-        second = self.start("reviser")
+        first_dispatch = self.start("reviser")
+        self.finish(first_dispatch["id"], agent_id="same")
+        second_dispatch = self.start("reviser")
         self.draft.write_text("edited by a reused agent\n", encoding="utf-8")
-        code, _, err = self.finish(second["id"], agent_id="same")
+        code, result, stderr = self.finish(second_dispatch["id"], agent_id="same")
         self.assertEqual(code, 1)
-        self.assertIn("reused", err)
+        self.assertEqual(result["outcome"], "failed")
+        self.assertIn("reused", stderr)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), DRAFT)
         self.assertEqual(self.start("reviser")["attempt"], 2)
 
@@ -228,24 +233,24 @@ class AgentTests(RecordCase):
         self.begin()
         for _ in range(2):
             started = self.start("reviser")
-            code, _, err = self.finish(started["id"], agent_id=started["id"])
-            self.assertEqual(code, 0, err)
+            code, _, stderr = self.finish(started["id"], agent_id=started["id"])
+            self.assertEqual(code, 0, stderr)
 
     def test_a_subagent_dispatch_needs_an_agent_id(self) -> None:
         self.begin()
         started = self.start("reviser")
-        code, _, err = self.run_cli("finish", "--record", str(self.record), "--id", started["id"], "--outcome", "done")
+        code, _, stderr = self.run_cli("finish", "--record", str(self.record), "--id", started["id"], "--outcome", "done")
         self.assertEqual(code, 1)
-        self.assertIn("--agent-id", err)
+        self.assertIn("--agent-id", stderr)
         self.assertIn("still open", self.refuse_start("reviser"))
 
     def test_finishing_a_dispatch_that_is_not_open_is_refused(self) -> None:
         self.begin()
         started = self.start("reviser")
         self.finish(started["id"])
-        code, _, err = self.finish(started["id"], agent_id="other")
+        code, _, stderr = self.finish(started["id"], agent_id="other")
         self.assertEqual(code, 1)
-        self.assertIn("not open", err)
+        self.assertIn("not open", stderr)
 
 
 class ClarityGuardTests(RecordCase):
@@ -255,9 +260,10 @@ class ClarityGuardTests(RecordCase):
         self.run_role("background")
         started = self.start("clarity")
         self.draft.write_text("rewritten\n", encoding="utf-8")
-        code, _, err = self.finish(started["id"])
+        code, result, stderr = self.finish(started["id"])
         self.assertEqual(code, 1)
-        self.assertIn("clarity", err)
+        self.assertEqual(result["outcome"], "failed")
+        self.assertIn("clarity", stderr)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), DRAFT)
         self.assertEqual(self.start("clarity")["attempt"], 2)
 
@@ -284,8 +290,8 @@ class ConfirmationTests(RecordCase):
     def test_a_failed_confirmation_can_be_retried(self) -> None:
         self.run_passes_to_style()
         self.run_role("reviser", edit=self.draft.read_text(encoding="utf-8").replace("Why.", "Why, restated."))
-        first = self.start("style")
-        self.finish(first["id"], "failed")
+        first_confirmation = self.start("style")
+        self.finish(first_confirmation["id"], "failed")
         retry = self.start("style")
         self.assertTrue(retry["confirmation"])
         self.assertEqual(retry["attempt"], 2)
@@ -299,47 +305,57 @@ class ConfirmationTests(RecordCase):
 
 
 class InlineTests(RecordCase):
-    def test_inline_work_needs_the_users_words_and_is_reported(self) -> None:
+    def test_an_inline_dispatch_finishes_without_an_agent_id(self) -> None:
         self.begin()
         started = self.start("author", "--inline-authorization", "Write it yourself, no subagents.")
         self.assertTrue(started["inline"])
-        code, out, err = self.run_cli("finish", "--record", str(self.record), "--id", started["id"], "--outcome", "done")
-        self.assertEqual(code, 0, out + err)
+        code, stdout, stderr = self.run_cli("finish", "--record", str(self.record), "--id", started["id"], "--outcome", "done")
+        self.assertEqual(code, 0, stdout + stderr)
+
+    def test_the_summary_quotes_the_users_inline_authorization(self) -> None:
+        self.begin()
+        self.start("author", "--inline-authorization", "Write it yourself, no subagents.")
         self.assertIn('"Write it yourself, no subagents."', self.summary())
 
-    def test_an_empty_authorization_is_a_usage_error(self) -> None:
+    def test_an_empty_or_blank_authorization_is_a_usage_error(self) -> None:
         self.begin()
-        code, _, _ = self.run_cli("start", "--record", str(self.record), "--role", "author", "--inline-authorization", "  ")
-        self.assertEqual(code, 2)
+        for words in ("", "  "):
+            with self.subTest(words=words):
+                code, _, _ = self.run_cli("start", "--record", str(self.record), "--role", "author", "--inline-authorization", words)
+                self.assertEqual(code, 2)
 
 
 class SummaryTests(RecordCase):
     def test_the_summary_tables_every_dispatch_with_its_outcome(self) -> None:
-        self.run_passes_to_style()
-        self.run_role("thread-writer")
+        self.begin()
+        self.run_role("author", outcome="failed")
+        self.run_role("author", outcome="blocked")
+        self.run_role("author", edit=DRAFT)
+        self.start("reviser")
         summary = self.summary()
+        rows = [line.split("|") for line in summary.splitlines() if line.startswith("| d")]
         self.assertIn("| Dispatch | Role | Tier | Attempt | Launched with | Outcome | Note |", summary)
-        self.assertEqual(summary.count("| done |"), 7)
-        self.assertIn("7 of 14 dispatches", summary)
+        self.assertEqual({cells[1].strip(): cells[6].strip() for cells in rows}, {"d1": "failed", "d2": "blocked", "d3": "done", "d4": "open"})
+        self.assertIn("4 of 14 dispatches", summary)
 
 
 class ChangedSectionsTests(unittest.TestCase):
     def test_headings_inside_fences_are_not_sections(self) -> None:
-        before = "# T\n\n## 1. A\n\nx\n\n```text\n## not a heading\n```\n\n## 2. B\n\ny\n"
-        after = before.replace("```text\n## not a heading", "```text\n## not a heading, edited")
-        self.assertEqual(dispatch_record.changed_sections(before, after), ["1. A"])
+        old_draft = "# T\n\n## 1. A\n\nx\n\n```text\n## not a heading\n```\n\n## 2. B\n\ny\n"
+        new_draft = old_draft.replace("```text\n## not a heading", "```text\n## not a heading, edited")
+        self.assertEqual(draft_sections.get_changed_sections_from_drafts(old_draft, new_draft), ["1. A"])
 
     def test_a_new_or_renamed_heading_counts_as_changed(self) -> None:
-        before = "# T\n\n## 1. A\n\nx\n"
-        after = "# T\n\n## 1. A renamed\n\nx\n\n## 2. New\n\nz\n"
-        self.assertEqual(dispatch_record.changed_sections(before, after), ["1. A renamed", "2. New"])
+        old_draft = "# T\n\n## 1. A\n\nx\n"
+        new_draft = "# T\n\n## 1. A renamed\n\nx\n\n## 2. New\n\nz\n"
+        self.assertEqual(draft_sections.get_changed_sections_from_drafts(old_draft, new_draft), ["1. A renamed", "2. New"])
 
 
 class HelpTests(RecordCase):
     def test_help_exits_zero(self) -> None:
-        code, out, _ = self.run_cli("--help")
+        code, stdout, _ = self.run_cli("--help")
         self.assertEqual(code, 0)
-        self.assertIn("begin", out)
+        self.assertIn("begin", stdout)
 
 
 if __name__ == "__main__":

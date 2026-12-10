@@ -7,20 +7,24 @@ and the brief's absolute path, and snapshots the walkthrough draft beside the
 record. `finish` restores that snapshot when the dispatch failed. The record
 refuses what the orchestration contract forbids: a second open dispatch, a
 fourth attempt in a row, a round past its dispatch cap, a pass before its
-predecessor, a reused agent, a clarity pass that edited the draft, and a style
-confirmation that is not owed or has already run.
+predecessor, and a style confirmation that is not owed or has already run.
+`finish` forces a failure for a reused agent, and for a clarity pass that
+reports `done` after editing the draft: it records `failed` in place of the
+reported outcome, and restores the draft.
 
 Usage:
-  python3 dispatch-record.py begin --record <file> --mode prepare|walkthrough --draft <file>
+  python3 dispatch-record.py begin --record <file>
+      --mode prepare|walkthrough --draft <file>
   python3 dispatch-record.py start --record <file> --role <role>
-      [--launch-model M] [--launch-effort E] [--inline-authorization "<the user's words>"]
-  python3 dispatch-record.py finish --record <file> --id <id> --outcome done|blocked|failed
-      [--agent-id <id>] [--note <text>]
+      [--launch-model M] [--launch-effort E]
+      [--inline-authorization "<the user's words>"]
+  python3 dispatch-record.py finish --record <file> --id <id>
+      --outcome done|blocked|failed [--agent-id <id>] [--note <text>]
   python3 dispatch-record.py summary --record <file>
 
-`start` and `finish` print one JSON object on stdout, and `summary` prints
-markdown. Exit 0 on success, 1 on a refusal or an unreadable record, 2 on a
-usage error.
+`begin`, `start`, and `finish` print one JSON object on stdout, and `summary`
+prints markdown. Exit 0 on success, 1 on a refusal, an unreadable record, or
+a forced failure, and 2 on a usage error.
 """
 
 from __future__ import annotations
@@ -29,47 +33,21 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, NoReturn, TextIO
 
+from dispatch_rules import MAX_DISPATCHES, ROLES, ROUTES, RefusalError, check_can_start
+from draft_sections import get_changed_sections_from_drafts
+
 PROGRAM_NAME = "dispatch-record.py"
-SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_DIR = Path(__file__).resolve().parents[2]
 RECORD_VERSION = 1
-MAX_ATTEMPTS = 3
-MAX_DISPATCHES = 14
-ROUTES = ("tier", "retry", "escalation")
 OUTCOMES = ("done", "blocked", "failed")
 MODES = ("prepare", "walkthrough")
 STYLE_DONE_COPY = "style-done.md"
-
-# Each role's tier and the brief file, relative to the skill directory.
-ROLES: dict[str, tuple[str, str]] = {
-    "author": ("author", "roles/author.md"),
-    "background": ("author", "walkthrough/pass-background.md"),
-    "clarity": ("reader", "walkthrough/pass-clarity.md"),
-    "reviser": ("author", "roles/reviser.md"),
-    "content-review": ("verifier", "walkthrough/pass-content-review.md"),
-    "style": ("reader", "walkthrough/pass-style-check.md"),
-    "thread-writer": ("author", "roles/thread-writer.md"),
-}
-
-# A pass may start only after the role it follows has finished `done`, and,
-# where a second role is named, after a `done` of that second role. The
-# content review checks the first reviser's rewrites, so it waits for a
-# reviser that finished after the clarity pass.
-PREDECESSORS: dict[str, tuple[str, str | None]] = {
-    "background": ("author", None),
-    "clarity": ("background", None),
-    "content-review": ("reviser", "clarity"),
-    "style": ("content-review", None),
-}
-
-HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
-FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 EXAMPLES = """roles:
   author, background, clarity, reviser, content-review, style, thread-writer
 
@@ -83,14 +61,6 @@ examples:
 
 class UsageError(Exception):
     """A command line the parser rejects."""
-
-
-class Refusal(Exception):
-    """A dispatch the orchestration contract forbids, or an unreadable record."""
-
-    def __init__(self, message: str, remedy: str) -> None:
-        super().__init__(message)
-        self.remedy = remedy
 
 
 class _Parser(argparse.ArgumentParser):
@@ -117,125 +87,59 @@ def hash_file(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
 
-def split_sections(text: str) -> list[tuple[str, str]]:
-    """Return (heading, body) pairs in order, ignoring headings inside fences."""
-    sections: list[tuple[str, list[str]]] = [("", [])]
-    fence: str | None = None
-    for line in text.splitlines():
-        fence_match = FENCE_RE.match(line)
-        if fence_match:
-            marker = fence_match.group(1)
-            fence = marker if fence is None else (None if marker[0] == fence[0] and len(marker) >= len(fence) else fence)
-        heading = HEADING_RE.match(line) if fence is None and not fence_match else None
-        if heading:
-            sections.append((heading.group(1), []))
-        else:
-            sections[-1][1].append(line)
-    return [(heading, "\n".join(lines).strip()) for heading, lines in sections]
-
-
-def changed_sections(before: str, after: str) -> list[str]:
-    """Return the headings in `after` whose section is new or differs from `before`."""
-    earlier = dict(split_sections(before))
-    return [heading for heading, body in split_sections(after) if heading and earlier.get(heading) != body]
-
-
 def load_record(path: Path) -> dict[str, Any]:
     """Read the round's record, refusing a missing or unreadable one."""
     if not path.is_file():
-        raise Refusal(f"No record at {path}.", f"Run python3 {PROGRAM_NAME} begin first.")
+        raise RefusalError(f"No record at {path}.", f"Run python3 {PROGRAM_NAME} begin first.")
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise Refusal(f"Cannot read the record {path}: {exc}.", "Start a new round in a new scratch directory.") from exc
+    except (OSError, json.JSONDecodeError) as error:
+        raise RefusalError(f"Cannot read the record {path}: {error}.", "Start a new round in a new scratch directory.") from error
     if record.get("version") != RECORD_VERSION:
-        raise Refusal(f"The record {path} has an unknown version.", "Start a new round in a new scratch directory.")
+        raise RefusalError(f"The record {path} has an unknown version.", "Start a new round in a new scratch directory.")
     return record
 
 
 def save_record(path: Path, record: dict[str, Any]) -> None:
-    """Write the record through a sibling temporary file and rename it into place."""
+    """Save the record atomically, so an interrupted write never leaves a
+    truncated record behind.
+    """
     temp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     temp_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     os.replace(temp_path, path)
 
 
-def open_dispatch(record: dict[str, Any]) -> dict[str, Any] | None:
-    """Return the dispatch that has started and not finished, if any."""
-    return next((entry for entry in record["dispatches"] if entry["outcome"] is None), None)
-
-
-def attempt_for(record: dict[str, Any], role: str) -> int:
-    """Return this role's attempt number: its failures since its last success, plus one."""
-    failures = 0
-    for entry in reversed(record["dispatches"]):
-        if entry["role"] != role:
-            continue
-        if entry["outcome"] == "done":
-            break
-        failures += 1
-    return failures + 1
-
-
 def has_done(record: dict[str, Any], role: str, *, confirmation: bool | None = None) -> bool:
-    """Return whether a dispatch of this role finished `done`, optionally of one kind."""
+    """Return whether a dispatch of this role finished `done`, optionally of
+    one kind.
+    """
     return any(
         entry["role"] == role and entry["outcome"] == "done" and (confirmation is None or entry["confirmation"] == confirmation)
         for entry in record["dispatches"]
     )
 
 
-def last_done_index(record: dict[str, Any], role: str) -> int:
-    """Return the position of this role's last `done` dispatch, or -1."""
-    positions = [index for index, entry in enumerate(record["dispatches"]) if entry["role"] == role and entry["outcome"] == "done"]
-    return positions[-1] if positions else -1
-
-
-def predecessor_missing(record: dict[str, Any], role: str) -> str | None:
-    """Return what a pass still waits for, or None when it may start."""
-    if role not in PREDECESSORS:
-        return None
-    predecessor, after = PREDECESSORS[role]
-    floor = last_done_index(record, after) if after else -1
-    if after and floor < 0:
-        return f"a {after} dispatch that finished done"
-    if last_done_index(record, predecessor) <= floor:
-        return f"a {predecessor} dispatch that finished done" + (f" after the {after} pass" if after else "")
-    return None
-
-
-def check_can_start(record: dict[str, Any], role: str) -> int:
-    """Refuse a start the contract forbids; return the attempt number."""
-    running = open_dispatch(record)
-    if running:
-        raise Refusal(f"Dispatch {running['id']} ({running['role']}) is still open.", "Finish it with its outcome before starting another.")
-    if len(record["dispatches"]) >= MAX_DISPATCHES:
-        raise Refusal(f"The round has reached its cap of {MAX_DISPATCHES} dispatches.", "Stop the round and report what failed and the user's choices.")
-    attempt = attempt_for(record, role)
-    if attempt > MAX_ATTEMPTS:
-        raise Refusal(f"The {role} role has failed {MAX_ATTEMPTS} times in a row.", "Stop this phase and report what failed and the user's choices.")
-    missing = predecessor_missing(record, role)
-    if missing:
-        raise Refusal(f"The {role} pass needs {missing}.", "Run that dispatch first.")
-    return attempt
-
-
 def confirmation_sections(record: dict[str, Any], record_path: Path) -> list[str] | None:
-    """Return None for a first style check, or the changed sections a confirmation covers."""
+    """Return None for a first style check, or the changed sections a
+    confirmation covers. Refuse a confirmation that already ran, or one that
+    an unchanged draft does not owe.
+    """
     if not has_done(record, "style"):
         return None
     if has_done(record, "style", confirmation=True):
-        raise Refusal("A style confirmation already ran in this round.", "Report anything still open instead of running another.")
+        raise RefusalError("A style confirmation already ran in this round.", "Report anything still open instead of running another.")
     draft = Path(record["draft"])
     if hash_file(draft) == record.get("styleDoneHash"):
-        raise Refusal("The draft has not changed since the style check.", "No confirmation is owed. Publish the walkthrough.")
-    before = (record_path.parent / STYLE_DONE_COPY).read_text(encoding="utf-8")
-    after = draft.read_text(encoding="utf-8") if draft.is_file() else ""
-    return changed_sections(before, after)
+        raise RefusalError("The draft has not changed since the style check.", "No confirmation is owed. Publish the walkthrough.")
+    style_done_text = (record_path.parent / STYLE_DONE_COPY).read_text(encoding="utf-8")
+    draft_text = draft.read_text(encoding="utf-8") if draft.is_file() else ""
+    return get_changed_sections_from_drafts(style_done_text, draft_text)
 
 
 def snapshot_draft(record: dict[str, Any], record_path: Path, dispatch_id: str) -> str | None:
-    """Copy the draft beside the record and return the copy's path, or None without a draft."""
+    """Copy the draft beside the record and return the copy's path, or None
+    without a draft.
+    """
     draft = Path(record["draft"])
     if not draft.is_file():
         return None
@@ -245,7 +149,9 @@ def snapshot_draft(record: dict[str, Any], record_path: Path, dispatch_id: str) 
 
 
 def restore_draft(record: dict[str, Any], entry: dict[str, Any]) -> bool:
-    """Put the draft back as it was when the dispatch started; return whether it changed."""
+    """Put the draft back as it was when the dispatch started; return
+    whether it changed.
+    """
     draft = Path(record["draft"])
     if hash_file(draft) == entry["startHash"]:
         return False
@@ -257,7 +163,9 @@ def restore_draft(record: dict[str, Any], entry: dict[str, Any]) -> bool:
 
 
 def start(args: argparse.Namespace) -> dict[str, Any]:
-    """Open a dispatch for one role and return what the controller launches with."""
+    """Open a dispatch for one role and return what the controller launches
+    with.
+    """
     record_path = Path(args.record)
     record = load_record(record_path)
     attempt = check_can_start(record, args.role)
@@ -290,18 +198,20 @@ def start(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def find_open(record: dict[str, Any], dispatch_id: str) -> dict[str, Any]:
-    """Return the named dispatch, refusing one that is unknown or already finished."""
+    """Return the named dispatch, refusing one that is unknown or already
+    finished.
+    """
     entry = next((item for item in record["dispatches"] if item["id"] == dispatch_id), None)
     if entry is None or entry["outcome"] is not None:
-        raise Refusal(f"Dispatch {dispatch_id} is not open.", f"Run python3 {PROGRAM_NAME} summary to see the open dispatch.")
+        raise RefusalError(f"Dispatch {dispatch_id} is not open.", f"Run python3 {PROGRAM_NAME} summary to see the open dispatch.")
     return entry
 
 
 def forced_failure(record: dict[str, Any], entry: dict[str, Any], agent_id: str | None, outcome: str) -> str | None:
     """Return why a reported outcome must be recorded as a failure, or None."""
     is_inline = entry["inlineAuthorization"] is not None
-    used = {item["agentId"] for item in record["dispatches"] if item is not entry and item["inlineAuthorization"] is None}
-    if not is_inline and agent_id in used:
+    used_agent_ids = {item["agentId"] for item in record["dispatches"] if item is not entry and item["inlineAuthorization"] is None}
+    if not is_inline and agent_id in used_agent_ids:
         return f"reused agent {agent_id}: every dispatch needs a fresh subagent"
     changed = hash_file(Path(record["draft"])) != entry["startHash"]
     if entry["role"] == "clarity" and outcome == "done" and changed:
@@ -310,7 +220,9 @@ def forced_failure(record: dict[str, Any], entry: dict[str, Any], agent_id: str 
 
 
 def record_style_done(record: dict[str, Any], record_path: Path, entry: dict[str, Any]) -> None:
-    """Keep the draft as the style check left it, for the confirmation's comparison."""
+    """Keep the draft as the style check left it, for the confirmation's
+    comparison.
+    """
     if entry["role"] != "style" or entry["confirmation"]:
         return
     record["styleDoneHash"] = hash_file(Path(record["draft"]))
@@ -318,12 +230,14 @@ def record_style_done(record: dict[str, Any], record_path: Path, entry: dict[str
 
 
 def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
-    """Close the open dispatch; return the result and the reason for a forced failure."""
+    """Close the open dispatch; return the result and the reason for a
+    forced failure.
+    """
     record_path = Path(args.record)
     record = load_record(record_path)
     entry = find_open(record, args.id)
     if entry["inlineAuthorization"] is None and not args.agent_id:
-        raise Refusal("A subagent dispatch needs --agent-id.", "Pass the launcher's agent id, or the dispatch id when it gives none.")
+        raise RefusalError("A subagent dispatch needs --agent-id.", "Pass the launcher's agent id, or the dispatch id when it gives none.")
     reason = forced_failure(record, entry, args.agent_id, args.outcome)
     outcome = "failed" if reason else args.outcome
     restored = restore_draft(record, entry) if outcome != "done" else False
@@ -337,7 +251,9 @@ def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
 
 
 def confirmation_status(record: dict[str, Any]) -> str:
-    """Return whether the round's style confirmation ran, is owed, or is not needed."""
+    """Return whether the round's style confirmation ran, is owed, or is not
+    needed, or that no style check has finished yet.
+    """
     if not has_done(record, "style"):
         return "no style check finished"
     if has_done(record, "style", confirmation=True):
@@ -352,28 +268,36 @@ def launch_label(entry: dict[str, Any]) -> str:
     return f"{entry['launchModel'] or 'session model'}, {entry['launchEffort'] or 'launcher default'}"
 
 
+def summary_row(entry: dict[str, Any]) -> str:
+    """Return one dispatch's row of the summary's dispatch table."""
+    role = f"{entry['role']} (confirmation)" if entry["confirmation"] else entry["role"]
+    attempt = f"{entry['attempt']} ({entry['route']})"
+    note = entry["note"].replace("|", "\\|")
+    return f"| {entry['id']} | {role} | {entry['tier']} | {attempt} | {launch_label(entry)} | {entry['outcome'] or 'open'} | {note} |"
+
+
 def summary(record: dict[str, Any]) -> str:
     """Return the dispatch table and the round's closing lines as markdown."""
+    inline_lines = [f'Inline work the user authorized: "{entry["inlineAuthorization"]}"' for entry in record["dispatches"] if entry["inlineAuthorization"] is not None]
     lines = [
         "| Dispatch | Role | Tier | Attempt | Launched with | Outcome | Note |",
         "| --- | --- | --- | --- | --- | --- | --- |",
+        *(summary_row(entry) for entry in record["dispatches"]),
+        "",
+        f"{len(record['dispatches'])} of {MAX_DISPATCHES} dispatches. Style confirmation: {confirmation_status(record)}.",
+        *inline_lines,
+        "Launch settings are as requested; the runtime confirmed no model.",
     ]
-    for entry in record["dispatches"]:
-        role = f"{entry['role']} (confirmation)" if entry["confirmation"] else entry["role"]
-        attempt = f"{entry['attempt']} ({entry['route']})"
-        note = entry["note"].replace("|", "\\|")
-        lines.append(f"| {entry['id']} | {role} | {entry['tier']} | {attempt} | {launch_label(entry)} | {entry['outcome'] or 'open'} | {note} |")
-    lines += ["", f"{len(record['dispatches'])} of {MAX_DISPATCHES} dispatches. Style confirmation: {confirmation_status(record)}."]
-    lines += [f'Inline work the user authorized: "{entry["inlineAuthorization"]}"' for entry in record["dispatches"] if entry["inlineAuthorization"] is not None]
-    lines.append("Launch settings are as requested; the runtime confirmed no model.")
     return "\n".join(lines) + "\n"
 
 
 def begin(args: argparse.Namespace) -> dict[str, Any]:
-    """Create an empty record for one round, refusing to reuse an existing one."""
+    """Create an empty record for one round, refusing to reuse an existing
+    one.
+    """
     record_path = Path(args.record)
     if record_path.exists():
-        raise Refusal(f"A record already exists at {record_path}.", "Use a new scratch directory for each round.")
+        raise RefusalError(f"A record already exists at {record_path}.", "Use a new scratch directory for each round.")
     record = {"version": RECORD_VERSION, "mode": args.mode, "draft": str(Path(args.draft).absolute()), "dispatches": []}
     save_record(record_path, record)
     return {"record": str(record_path), "mode": args.mode, "draft": record["draft"]}
@@ -388,23 +312,23 @@ def build_parser() -> _Parser:
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    record_option_parser = argparse.ArgumentParser(add_help=False)
+    record_option_parser.add_argument("--record", required=True, metavar="<file>", help="the round's record, in the scratch directory")
     commands = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
-    begin_parser = commands.add_parser("begin", help="create the round's record")
+    begin_parser = commands.add_parser("begin", parents=[record_option_parser], help="create the round's record")
     begin_parser.add_argument("--mode", required=True, choices=MODES)
     begin_parser.add_argument("--draft", required=True, metavar="<file>", help="the scratch walkthrough draft")
-    start_parser = commands.add_parser("start", help="open a dispatch and print its route")
+    start_parser = commands.add_parser("start", parents=[record_option_parser], help="open a dispatch and print its route")
     start_parser.add_argument("--role", required=True, choices=tuple(ROLES))
     start_parser.add_argument("--launch-model", metavar="<model>", help="the model passed to the launcher, or inherit")
     start_parser.add_argument("--launch-effort", metavar="<effort>", help="the effort passed to the launcher")
     start_parser.add_argument("--inline-authorization", metavar="<words>", help="the user's own words authorizing inline work")
-    finish_parser = commands.add_parser("finish", help="close the open dispatch")
+    finish_parser = commands.add_parser("finish", parents=[record_option_parser], help="close the open dispatch")
     finish_parser.add_argument("--id", required=True, metavar="<id>")
     finish_parser.add_argument("--outcome", required=True, choices=OUTCOMES)
     finish_parser.add_argument("--agent-id", metavar="<id>", help="the launcher's agent id, or the dispatch id")
     finish_parser.add_argument("--note", metavar="<text>", help="why a dispatch failed")
-    commands.add_parser("summary", help="print the dispatch table")
-    for sub in commands.choices.values():
-        sub.add_argument("--record", required=True, metavar="<file>", help="the round's record, in the scratch directory")
+    commands.add_parser("summary", parents=[record_option_parser], help="print the dispatch table")
     return parser
 
 
@@ -437,13 +361,13 @@ def main(argv: Sequence[str], *, stdout: TextIO | None = None, stderr: TextIO | 
         args = parser.parse_args(list(argv[1:]))
         if getattr(args, "inline_authorization", None) is not None and not args.inline_authorization.strip():
             raise UsageError("--inline-authorization needs the user's own words.")
-    except UsageError as exc:
-        emit_error(err, str(exc), f"Run python3 {PROGRAM_NAME} --help for usage.")
+    except UsageError as error:
+        emit_error(err, str(error), f"Run python3 {PROGRAM_NAME} --help for usage.")
         return 2
     try:
         return run_command(args, out, err)
-    except Refusal as exc:
-        emit_error(err, str(exc), exc.remedy)
+    except RefusalError as error:
+        emit_error(err, str(error), error.remedy)
         return 1
 
 
