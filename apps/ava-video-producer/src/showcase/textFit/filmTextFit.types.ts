@@ -6,7 +6,6 @@ import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { StockTextLayout } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitFrameCoverage } from "../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import type { Storyboard } from "../../storyboard/schema/schema";
-import type { StoryboardCaptionOptions } from "../../storyboard/schema/storyboardSchema/storyboardSchema";
 import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Film } from "../showcase.types";
 import type { FILM_TEXT_FIT_REASONS } from "./filmTextFit.constants";
@@ -74,7 +73,6 @@ export type StoryboardTextFitOptions = {
   plan: Storyboard;
   theme?: VideoThemeSnapshot;
   showCaptions?: boolean;
-  captionOptions?: StoryboardCaptionOptions;
   item?: string;
   overrideIds?: string[];
 };

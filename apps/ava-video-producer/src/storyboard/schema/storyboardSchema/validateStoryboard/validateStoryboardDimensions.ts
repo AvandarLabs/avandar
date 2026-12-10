@@ -1,7 +1,6 @@
 import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
 } from "./storyboardValidation.types";
@@ -10,14 +9,12 @@ type StoryboardDimensionsOptions = {
   plan: Readonly<StoryboardPlan>;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
 };
 
 function _checkCaptionBandSpace({
   plan,
   issue,
   theme,
-  captionOptions,
 }: Readonly<StoryboardDimensionsOptions>): void {
   try {
     const band = CaptionLayout.captionBand({
@@ -25,7 +22,6 @@ function _checkCaptionBandSpace({
       width: plan.width,
       height: plan.height,
       theme,
-      ...captionOptions,
     });
     if (plan.height - band < 640) {
       issue(
@@ -46,7 +42,6 @@ export function validateStoryboardDimensions({
   plan,
   issue,
   theme,
-  captionOptions,
 }: Readonly<StoryboardDimensionsOptions>): void {
   const dims = [
     plan.width,
@@ -62,7 +57,7 @@ export function validateStoryboardDimensions({
     issue("Canvas and delivery dimensions must be even");
   }
   if (plan.captions && plan.narration.length) {
-    _checkCaptionBandSpace({ plan, issue, theme, captionOptions });
+    _checkCaptionBandSpace({ plan, issue, theme });
   }
   if (plan.width * plan.delivery.height !== plan.height * plan.delivery.width) {
     issue("Delivery and canvas aspect ratios must match");

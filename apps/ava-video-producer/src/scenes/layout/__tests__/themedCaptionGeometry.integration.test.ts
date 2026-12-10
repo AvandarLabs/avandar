@@ -108,11 +108,7 @@ test("captionBand equals max(160, tallest cue) across order and theme overrides"
 
 test("CaptionOverlay renders exact themed box height, border, and wrapped lines", () => {
   const theme = makeThemeFromSource(INTER_LOCKSTEP_SOURCE);
-  const plan = parseStoryboard({
-    input: makeStoryboardPlanFixture(),
-    theme,
-    captionOptions: { bottom: 64 },
-  });
+  const plan = parseStoryboard({ input: makeStoryboardPlanFixture(), theme });
   const expected = CaptionLayout.captionGeometry({
     text: LONG_CUE,
     width: plan.width,
@@ -141,38 +137,24 @@ test("CaptionOverlay renders exact themed box height, border, and wrapped lines"
 
 test("Node validator, StoryFilmShared, and StoryFilmPicture share safe and box heights", () => {
   const theme = makeThemeFromSource(INTER_LOCKSTEP_SOURCE);
-  const captionOptions = { bottom: 64 };
-  const plan = parseStoryboard({
-    input: makeStoryboardPlanFixture(),
-    theme,
-    captionOptions,
-  });
+  const plan = parseStoryboard({ input: makeStoryboardPlanFixture(), theme });
   const band = CaptionLayout.captionBand({
     cues: plan.narration,
     width: plan.width,
     height: plan.height,
     theme,
-    ...captionOptions,
   });
   const expected = CaptionLayout.captionGeometry({
     text: LONG_CUE,
     width: plan.width,
     height: plan.height,
     theme,
-    ...captionOptions,
   });
-  const sceneHeight = StoryFilmShared.getSceneHeight(plan, {
-    theme,
-    ...captionOptions,
-  });
+  const sceneHeight = StoryFilmShared.getSceneHeight(plan, { theme });
   assert.equal(sceneHeight, plan.height - band);
   const filmMarkup = renderThemedElement({
     source: INTER_LOCKSTEP_SOURCE,
-    children: createElement(StoryFilmPicture, {
-      plan,
-      frame: 45,
-      captionOptions,
-    }),
+    children: createElement(StoryFilmPicture, { plan, frame: 45 }),
   });
   assert.ok(filmMarkup.includes(`height:${sceneHeight}px`));
   assert.ok(filmMarkup.includes(`height:${expected.boxHeight}px`));

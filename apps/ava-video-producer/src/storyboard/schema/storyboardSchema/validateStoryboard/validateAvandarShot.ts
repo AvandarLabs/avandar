@@ -1,7 +1,6 @@
 import { getSafeSceneHeight } from "./getSafeSceneHeight";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
@@ -12,7 +11,6 @@ type ValidateAvandarShotOptions = {
   shot: Extract<StoryboardShot, { scene: "avandar" }>;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
   sceneHeight?: number;
 };
 
@@ -22,11 +20,9 @@ export function validateAvandarShot({
   shot,
   issue,
   theme,
-  captionOptions,
   sceneHeight,
 }: Readonly<ValidateAvandarShotOptions>): void {
-  const stageHeight =
-    sceneHeight ?? getSafeSceneHeight({ plan, theme, captionOptions });
+  const stageHeight = sceneHeight ?? getSafeSceneHeight({ plan, theme });
   if (
     stageHeight !== undefined &&
     (plan.width !== 1600 || stageHeight !== 840)

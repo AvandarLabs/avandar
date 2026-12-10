@@ -14,16 +14,8 @@ export type StoryboardShot = StoryboardPlan["shots"][number];
 /** Reports one validation message in its authored check order. */
 export type StoryboardIssue = (message: string) => void;
 
-/** Render-time caption overrides shared with StoryFilm and CaptionOverlay. */
-export type StoryboardCaptionOptions = {
-  fontSize?: number;
-  bottom?: number;
-  borderWidth?: number;
-};
-
-/** Scoped theme and render options threaded into storyboard validators. */
+/** The scoped theme threaded into storyboard validators. */
 export type StoryboardValidationOptions = {
   theme?: Readonly<ResolvedVideoTheme>;
   themeSource?: VideoThemeSource;
-  captionOptions?: Readonly<StoryboardCaptionOptions>;
 };

@@ -13,7 +13,6 @@ export function StoryFilm({
   plan: propsPlan,
   productScene: propsProductScene,
   showCaptions: propsShowCaptions,
-  captionOptions: propsCaptionOptions,
 }: Props): ReactNode {
   const frame = useCurrentFrame();
   return (
@@ -22,7 +21,6 @@ export function StoryFilm({
         plan: propsPlan,
         productScene: propsProductScene,
         showCaptions: propsShowCaptions,
-        captionOptions: propsCaptionOptions,
       }}
       frame={frame}
     />

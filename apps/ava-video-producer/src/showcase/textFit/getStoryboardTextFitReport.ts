@@ -129,7 +129,6 @@ export function getStoryboardTextFitReport(
     plan,
     theme,
     showCaptions = plan.captions,
-    captionOptions,
     item = plan.id,
     overrideIds = [plan.id],
   } = options;
@@ -143,7 +142,6 @@ export function getStoryboardTextFitReport(
     planTheme: makeResolvedVideoThemeFromSource(planSource),
     item,
     showCaptions,
-    captionOptions,
   });
   const shotEvaluation = _evaluatePlanShots({
     plan: themedPlan,

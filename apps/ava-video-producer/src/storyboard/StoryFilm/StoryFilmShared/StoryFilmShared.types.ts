@@ -2,19 +2,11 @@ import { type Storyboard } from "../../schema/schema";
 import { type ProductSceneRenderer } from "../ShotView";
 import type { CSSProperties } from "react";
 
-/** Optional render-time caption overrides shared by reservation and drawing. */
-export type StoryFilmCaptionOptions = {
-  fontSize?: number;
-  bottom?: number;
-  borderWidth?: number;
-};
-
 /** Inputs shared by the StoryFilm visuals. */
 export type Props = {
   plan: Storyboard;
   productScene?: ProductSceneRenderer;
   showCaptions?: boolean;
-  captionOptions?: Readonly<StoryFilmCaptionOptions>;
 };
 
 /** Inputs shared by the StoryFilm shot layers. */

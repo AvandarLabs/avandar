@@ -5,7 +5,6 @@ export { shotSchema } from "./shotSchema";
 export type {
   Shot,
   Storyboard,
-  StoryboardCaptionOptions,
   StoryboardValidationOptions,
 } from "./storyboardSchema/storyboardSchema";
 export {

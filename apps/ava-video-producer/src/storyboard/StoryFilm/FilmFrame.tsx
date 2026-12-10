@@ -20,7 +20,6 @@ export function FilmFrame({
   plan,
   productScene,
   showCaptions = true,
-  captionOptions,
   frame,
 }: Readonly<Props>): ReactNode {
   const theme = useVideoTheme();
@@ -28,10 +27,7 @@ export function FilmFrame({
   const tokens = useVideoTokens();
   const state = StoryFilmShared.getShotLayersAtFrame({ plan, frame, motion });
   const loopOut = StoryFilmShared.getLoopOutOpacity({ plan, frame, motion });
-  const height = StoryFilmShared.getSceneHeight(plan, {
-    theme,
-    ...captionOptions,
-  });
+  const height = StoryFilmShared.getSceneHeight(plan, { theme });
   return (
     <AbsoluteFill style={{ background: tokens.color.scene.ground }}>
       <AbsoluteFill style={{ opacity: loopOut }}>
@@ -40,11 +36,7 @@ export function FilmFrame({
           common={{ width: plan.width, height, productScene }}
         />
         {plan.captions && showCaptions ? (
-          <_FilmCaptions
-            plan={plan}
-            frame={frame}
-            captionOptions={captionOptions}
-          />
+          <_FilmCaptions plan={plan} frame={frame} />
         ) : null}
       </AbsoluteFill>
     </AbsoluteFill>

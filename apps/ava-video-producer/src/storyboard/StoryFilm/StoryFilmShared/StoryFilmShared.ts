@@ -7,12 +7,9 @@ import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 
 const OUTGOING_BLUR_ID = "story-film-outgoing-blur";
 
-/** Theme and caption override options for computing the safe scene height. */
+/** The theme the safe scene height reserves the caption band in. */
 export type SceneHeightOptions = {
   theme?: Readonly<ResolvedVideoTheme>;
-  fontSize?: number;
-  bottom?: number;
-  borderWidth?: number;
 };
 
 function _findShotsAtFrame({
@@ -88,9 +85,6 @@ function _getSceneHeight(
           width: plan.width,
           height: plan.height,
           theme: options?.theme,
-          fontSize: options?.fontSize,
-          bottom: options?.bottom,
-          borderWidth: options?.borderWidth,
         })
       : 0)
   );
