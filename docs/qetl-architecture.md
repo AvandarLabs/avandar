@@ -366,12 +366,15 @@ live, so two partial projections never have to be joined back together.
 **Known deviation.** The relation-cache design required raw SQL to need
 `"all"` columns, because the analyzer cannot tell which relation a bare column
 belongs to; projection could then only fail wide. The built
-`getNeededColumnsFromQuery` instead guesses columns from SQL tokens, and the
-confirmed failures in section 13 (an alias without `AS`, a typed literal, a
-multi-dataset statement) come from that guessing. Restoring the fail-wide
-guarantee, by returning `"all"` whenever attribution is ambiguous, is roadmap
-item P0.9 in
-Avandar's Linear roadmap.
+`getNeededColumnsFromQuery` instead reads columns from SQL tokens, and fails
+wide wherever that reading could pin a name to the wrong dataset. A statement
+that names two or more datasets needs `"all"` from each of them as soon as it
+uses a name not qualified by a dataset id. Only a relation's own table name
+(a dataset id or `concept_<id>` in `FROM` or `JOIN`), a concept view's
+qualified columns and an `ORDER BY` reference to a select-list alias are
+exempt. A
+statement with a `NATURAL` join needs `"all"` from every dataset it names. The
+guesses that remain are single-dataset ones, listed in section 13.
 
 ## 7. DuckDB coordination rules
 
@@ -698,7 +701,7 @@ Mediator tests use `createInMemoryRelationCache` instead of Dexie.
 does not call `projectParquetBlob`. No e2e test views a public dashboard while
 signed out.
 
-## 13. Known limitations and open gaps (as of 2026-10-09)
+## 13. Known limitations and open gaps (as of 2026-11-30)
 
 Status labels: **verified** means reproduced by running code; **by reading**
 means traced through the source but not run.
@@ -711,8 +714,8 @@ means traced through the source but not run.
 | Every workspace query locks every workspace dataset, so top-level queries in one workspace serialize across tabs | by reading | `WorkspaceQuerySession.ts`, `queryRunner.ts` |
 | Public sessions cannot plan or build concepts, so `concept_<uuid>` fails as a missing table unless a workspace query in the same tab left that view behind (step 14's public checks cover dataset relations only); they depend on the out-of-band preload in `useEnsurePublishedDashboardDatasets` and cannot acquire | by reading | `PublicQuerySession.ts`, `duckDbRawQuery.ts` |
 | A nested virtual-dataset query that names a concept its outer query did not plan is refused for an insufficient lease | documented in code | `_getLeaseNames` in `queryRunner.ts` |
-| Column inference attributes a table alias written without `AS` and a typed literal's keyword (`TIMESTAMP`, `DATE`, `INTERVAL`) as columns. When the dataset has a column the query does not name and no `"all"` copy is cached, the projection fails with a binder error, unless the keyword happens to equal a column name (`DATE` over a `date` column succeeds with a duplicate `date_1`) | verified | `getNeededColumnsFromQuery.ts`, `getParquetColumnNamesFromNeeded.ts` |
-| In a multi-dataset statement that qualifies some names, unqualified names are not attributed, so the projection can drop a needed column | verified | `getNeededColumnsFromQuery.ts` |
+| In a single-dataset statement, column inference collects a table alias written without `AS` and a typed literal's keyword (`TIMESTAMP`, `DATE`, `INTERVAL`) as column names. The load keeps only requested names that are real columns of the Parquet file, matched without regard to case, so such a name no longer fails the query. When it equals a real column's name (`DATE` over a `date` column), that column is loaded too: wider than needed, but correct | by reading | `getNeededColumnsFromQuery.ts`, `projectParquetBlob.ts` |
+| A statement that names two or more datasets and uses any name not qualified by a dataset id (a bare column, a table alias, a CTE name, a struct field chain, a dataset id used as a whole row), or any statement with a `NATURAL` join, loads every column of every dataset it names. Correct, but wider than needed | verified | `getNeededColumnsFromQuery.ts` |
 | The analyzer refuses `EXTRACT(part FROM column)` as `uninspectable-source` | verified | `duckDbSqlSources.ts` |
 | A CKAN resource in Parquet format is wrapped in an untyped Blob and fails `registerParquetFile` when the query needs all columns; the bad entry is cached first. Latent: in-repo registrations are CSV and XLSX | by reading | `DatasetParquetWrapper.ts` |
 | The sidecar is never cleared; a stale narrow entry can make a public query reload a snapshot table and then fail the ownership check | by reading | `QueryableRelationColumns.ts` |
