@@ -25,11 +25,14 @@ written below as `<skill-dir>`.
 | Every mode | `python3` 3.10 or later, and `git` | `python3 --version` and `git --version` |
 | Walkthrough mode, and Prepare when the walkthrough or its PDF is missing | `markdown-to-pdf` on `PATH` | `command -v markdown-to-pdf` |
 | Walkthrough captures | Browser automation, optional | None |
+| Any round that writes a walkthrough | A launcher that can start fresh subagents | None |
 
 When a required tool is missing, stop before writing anything and give the
 exact remediation: install Python 3.10 or later, or install `markdown-to-pdf`
-and confirm `command -v markdown-to-pdf` succeeds. POSIX only (macOS and
-Linux).
+and confirm `command -v markdown-to-pdf` succeeds. A round that writes a
+walkthrough and cannot start subagents stops and says so, per
+[No inline fallback](contracts/orchestration.md#no-inline-fallback). POSIX
+only (macOS and Linux).
 
 ## Select a mode
 
@@ -52,12 +55,15 @@ Once the mode is selected, read every file in its row, in full, before acting.
 A file points to another's rules rather than repeating them, so a skipped file
 is a skipped rule. A link to a file outside the row, such as a review pass's
 file, names a rule another phase applies: follow it when a step tells you to
-read that file, not before.
+read that file, not before. In a round that writes a walkthrough, the
+authoring contracts are the subagents' to read, not yours: each role's brief
+lists them.
 
 | Mode | Read |
 | --- | --- |
-| Prepare | [`modes/prepare.md`](modes/prepare.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/guide.md`](contracts/guide.md), [`contracts/explainers.md`](contracts/explainers.md), [`contracts/reporting.md`](contracts/reporting.md), [`contracts/prose.md`](contracts/prose.md), and [`modes/walkthrough.md`](modes/walkthrough.md) when no walkthrough exists |
-| Walkthrough | [`modes/walkthrough.md`](modes/walkthrough.md), which names the `walkthrough/` files each step reads, [`contracts/artifacts.md`](contracts/artifacts.md), and [`contracts/reporting.md`](contracts/reporting.md) |
+| Prepare, walkthrough exists | [`modes/prepare.md`](modes/prepare.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/guide.md`](contracts/guide.md), [`contracts/explainers.md`](contracts/explainers.md), [`contracts/reporting.md`](contracts/reporting.md), [`contracts/prose.md`](contracts/prose.md) |
+| Prepare, no walkthrough yet | [`modes/prepare.md`](modes/prepare.md), [`contracts/orchestration.md`](contracts/orchestration.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md), [`modes/walkthrough.md`](modes/walkthrough.md) |
+| Walkthrough | [`modes/walkthrough.md`](modes/walkthrough.md), [`contracts/orchestration.md`](contracts/orchestration.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Guide | [`modes/guide.md`](modes/guide.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/guide.md`](contracts/guide.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Summary | [`modes/summary.md`](modes/summary.md), [`contracts/artifacts.md`](contracts/artifacts.md), [`contracts/reporting.md`](contracts/reporting.md) |
 | Cleanup | [`modes/cleanup.md`](modes/cleanup.md), [`contracts/reporting.md`](contracts/reporting.md) |
@@ -67,14 +73,18 @@ SKILL.md        mode selection, prerequisites, when a walkthrough is written
 modes/          one procedure per mode
 contracts/      the review directory and its files, the guide and viewed
                 state, explainer threads, chat reports, the optional PDF
-                profile, and the prose rules every artifact follows
+                profile, the prose rules every artifact follows, and the
+                controller and its subagents
+roles/          the briefs of the author, reviser, and thread writer
+                subagents
 walkthrough/    the walkthrough's contract, one file per part, and one file
                 per review pass for the subagent that runs it
 references/     a worked pipeline explanation and worked screenshot examples
 scripts/        the review store helper, the artifact writer, the guide
                 renderer, the summary printer, the PDF renderer, the
-                changed-unit lister, the blast radius counter, and the
-                glossary marker, each with its tests in scripts/tests/
+                changed-unit lister, the blast radius counter, the
+                glossary marker, and the dispatch record, each with its
+                tests in scripts/tests/
 ```
 
 ## When a walkthrough is written
@@ -82,9 +92,9 @@ scripts/        the review store helper, the artifact writer, the guide
 A walkthrough is written by default, once, and changed only on request:
 
 - **No walkthrough yet:** Prepare writes one, after the guide, summary, and
-  test plan, by running steps 2 to 12 of
-  [Walkthrough](modes/walkthrough.md). Guide, Summary, and Cleanup never
-  write one.
+  test plan, as a controller round, per
+  [Writing the walkthrough](modes/prepare.md#writing-the-walkthrough). Guide,
+  Summary, and Cleanup never write one.
 - **A walkthrough exists:** only Walkthrough mode changes it, and Walkthrough
   mode is selected only by an explicit request. No other mode regenerates or
   edits it, even after a code change has made it stale, because producing one

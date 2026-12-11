@@ -1,0 +1,316 @@
+# The controller and its subagents
+
+A round that writes a walkthrough is a **controller round**: Walkthrough mode,
+and a Prepare that finds no walkthrough. In it the active session is the
+controller. It resolves paths, runs the skill's scripts, dispatches
+subagents, decides on what they report, publishes, and reports. Subagents
+write every artifact, apply every accepted decision, and run every review
+pass.
+
+Writing a walkthrough means reading the diff, the code around it, and every
+draft. Done in the session, all of that stays in its context, and every later
+turn resends it. A fresh subagent pays only for the work in front of it, and
+its context ends with its dispatch.
+
+Contents:
+
+- [What the controller does and never does](#what-the-controller-does-and-never-does)
+- [Roles](#roles)
+- [Running a dispatch](#running-a-dispatch)
+- [What each role is told](#what-each-role-is-told)
+- [Captures across roles](#captures-across-roles)
+- [Deciding on a result](#deciding-on-a-result)
+- [Acceptance checks](#acceptance-checks)
+- [When a dispatch fails](#when-a-dispatch-fails)
+- [No inline fallback](#no-inline-fallback)
+- [The record](#the-record)
+
+## What the controller does and never does
+
+The controller never writes or edits the prose of an artifact: the guide, the
+summary, the test plan, the walkthrough plan, the walkthrough, or an
+explainer thread. It never reads the diff, the draft, or a published
+artifact in full. It does these itself, because each is deterministic or is
+its own judgment:
+
+| Inline operation | Examples |
+| --- | --- |
+| Resolve | `review_store.py resolve-dir`, the scratch directory and the paths in it |
+| Decide what is stale | `guide check-coverage`, whether each artifact exists |
+| Run the skill's scripts | `dispatch-record.py`, `mark-glossary-terms.py`, `list-changed-units.py`, `save-artifact.py`, `render-pdf.py`, `review-summary.py` |
+| Write dispatch inputs | The intent brief and the decision files |
+| Decide | Accept, correct, reject, or restore each reported item |
+| Publish | Copy the linked captures, save the draft, render the PDF, per step 12 of [Walkthrough](../modes/walkthrough.md) |
+| Clean up | Stop an app a role reported leaving running |
+| Report | The navigation summary, the walkthrough report, the dispatch table |
+
+Read a subagent's return and its report file, never the artifact it wrote.
+Reading the few lines of the draft or the code that a disputed decision turns
+on is fine; reading a whole file to be sure is the cost this contract
+removes.
+
+**Keep turns few.** Aim for two per dispatch: one shell command that runs the
+last role's acceptance check, records it, and starts the next dispatch, then
+the launch. Wait for a subagent with the launcher's own blocking call or
+completion notice, never with a polling loop.
+
+## Roles
+
+| Role | Tier | Brief | Writes |
+| --- | --- | --- | --- |
+| `author` | author | `roles/author.md` | The guide, summary, and test plan it is asked for, initial viewed state, the plan, captures, and the draft |
+| `background` | author | `walkthrough/pass-background.md` | The Background technical context section |
+| `clarity` | reader | `walkthrough/pass-clarity.md` | Nothing. Proposals and glossary rows in its report |
+| `reviser` | author | `roles/reviser.md` | The controller's decisions, captures, the glossary, the plan check |
+| `content-review` | verifier | `walkthrough/pass-content-review.md` | Accuracy corrections, each with its evidence |
+| `style` | reader | `walkthrough/pass-style-check.md` | Style-only edits |
+| `thread-writer` | author | `roles/thread-writer.md` | Explainer threads, and a correction to a walkthrough this round wrote |
+
+**Every dispatch is a fresh subagent.** Never continue an earlier subagent,
+and never give one subagent two roles. The four passes exist because a
+reader who did not choose the words sees what the author cannot, and a
+reused subagent is not that reader.
+
+A tier says what the role needs, not which model runs it:
+
+| Tier | What the work needs | Model | Effort | Escalation |
+| --- | --- | --- | --- | --- |
+| author | Reads unfamiliar code and writes prose that a later pass checks, or that adds a claim after the content review | The session's own | `high` | One step up |
+| reader | Follows a written procedure on prose and changes no claim | The session's own, or a cheaper model the user's rules name for this tier | `high` | One step up |
+| verifier | The factual gate: finds what the draft says that the code does not | The session's own | One step above `high` | One step up |
+
+- **Precedence.** An instruction the user gave in this conversation comes
+  first, then a routing the user's own rule files define for these roles or
+  tiers, then the table above. A policy written for another workflow's roles,
+  such as the implementers and reviewers of a plan, does not apply. Never
+  swap in a stronger model on your own judgment.
+- **The effort scale is the launcher's own.** A step is one level on it,
+  capped at its top. When you can see the session's own effort and it is
+  lower than the table's, use the session's. Where the launcher encodes
+  effort in the model's id, the same model's variant at that effort counts as
+  setting the effort, not as another model.
+- **A launcher without a setting** launches with what it has. Pass what you
+  actually used to `dispatch-record.py start` as `--launch-model` and
+  `--launch-effort`, leaving out a setting the launcher does not have, and
+  record a model you did not choose as `inherit`. Without an effort setting,
+  or on a scale that tops out at `high`, the content review runs at the
+  author's effort and an escalation is only a fresh attempt: say so in the
+  report.
+- **Never claim a model the runtime did not confirm.** A launch setting is a
+  request, and the report says "requested", not "ran on".
+
+## Running a dispatch
+
+Make one scratch directory outside the repository for the round: the
+session's scratch directory where the tool provides one, otherwise a new
+`mktemp -d` directory. Everything the round keeps outside the review
+directory lives there:
+
+```text
+<scratch>/
+  dispatch-record.json  the round's record, with each dispatch's snapshot beside it
+  intent.md             the intent brief
+  plan.md               the walkthrough plan
+  walkthrough.md        the draft
+  walkthrough-assets/   the draft's captures
+  app-notes.md          how to start the app and reach each captured state
+  decisions-<n>.md      the decision files
+  <id>-<role>.md        each dispatch's report
+```
+
+Begin the round once:
+
+```bash
+python3 <skill-dir>/scripts/dispatch-record/dispatch-record.py begin --record <scratch>/dispatch-record.json \
+  --mode <prepare|walkthrough> --draft <scratch>/walkthrough.md
+```
+
+Then, for each dispatch:
+
+1. **Start.** `dispatch-record.py start --record <record> --role <role>`
+   prints the dispatch id, the tier, the attempt, the route (`tier`, `retry`,
+   or `escalation`), the brief's absolute path, and the snapshot of the draft
+   it took. A refusal, exit 1, is a stop condition, never something to work
+   around.
+2. **Launch** a native subagent on the tier's model and effort for that
+   route, with the brief below.
+3. **Finish.** Run the role's [acceptance check](#acceptance-checks), then
+   `dispatch-record.py finish --record <record> --id <id> --outcome <done|blocked|failed> --agent-id <agent>`,
+   where `<agent>` is the id the launcher gave the subagent, or the dispatch
+   id where it gives none. Give a failure's reason with `--note`. A failed or
+   blocked outcome puts the draft back as it was when the dispatch started.
+
+**The brief** is short, because the brief file carries the rules:
+
+```text
+You are the <role> for one review-prep round. Read <brief path> in full
+first, with every file it lists under "Read first". It states what you may
+change and what you return. Do not go beyond it.
+
+- Repository root: <absolute path>
+- Skill directory: <absolute path>
+- Branch and comparison: <branch> vs <comparison>
+- Review directory: <reviewDir>
+- Scratch directory, outside the repository: <absolute path>
+- Walkthrough draft: <scratch>/walkthrough.md
+- Report file: <scratch>/<id>-<role>.md
+- <the role's inputs, from the table in "What each role is told">
+
+Return at most 25 lines: STATUS (DONE or BLOCKED), what you wrote, the
+counts your brief asks for, each item the controller must decide with its
+id, and the report file's path. Details go in the report file.
+```
+
+A retry adds the failure and the context the last attempt lacked to the same
+brief. It never adds a hint about what to find.
+
+## What each role is told
+
+The **intent brief** is what only the controller has: what this session knows
+about the change that the code does not say. Write it once, before the first
+dispatch, in at most 40 lines in `<scratch>/intent.md`, labeled as unverified
+session knowledge: what the change is for in product terms, each decision
+made with the alternative rejected and why, what was deliberately left out,
+and what the user wants a reviewer to look at. When the session knows nothing
+beyond the code, say so in the author's brief in place of the path.
+
+| Role | Receives, beyond the common brief | Never receives |
+| --- | --- | --- |
+| `author` | The intent brief, which artifacts to write, whether a guide existed when the round started, and whether a walkthrough is being regenerated | |
+| `background`, `clarity`, `content-review` | Nothing more | The intent brief, the plan, another role's report |
+| `style` | The plan. On a confirmation, the sections that changed | The intent brief, another role's report |
+| `reviser` | The decision file, the report it refers to, the plan, the intent brief, the app notes, and for `restore` rows the pre-content-review snapshot | |
+| `thread-writer` | The intent brief, and whether this round wrote the walkthrough | |
+
+The "never receives" column protects the independent readers. A content
+reviewer that has read the author's intent checks the draft against the
+intent instead of the code. Never add a summary of an earlier pass, a hint
+about what to look for, or wider authority to a pass's brief. What the user
+asked reviewers to look at goes into the intent brief, for the author, and
+into your own decisions, never to an independent reader.
+
+## Captures across roles
+
+The author takes the first captures. When more may be owed, it leaves the app
+running and writes `app-notes.md`: the command that starts the app, its
+address, the process to stop, and how to reach each captured state (the
+seeded user, the clicks). A reviser that owes a capture reuses the running
+app, or starts it from the notes when it no longer answers, and reports
+whether it left it running. A capture is saved under a file name not already
+in the published `walkthrough-assets/`, so publishing never has to rename it.
+After publishing, stop the process the notes name.
+
+## Deciding on a result
+
+Deciding is the controller's work and cannot be delegated. Read the report,
+then write one row per reported item into a new decision file:
+
+```markdown
+| Id | Decision | Instruction | Reason |
+| --- | --- | --- | --- |
+| P3 | accept | | |
+| P4 | correct | Keep "per workspace": the limit is not global | The proposal dropped the scope |
+| P7 | reject | | The original is the claim the change exists to make |
+| Q2 | correct | Add to Open questions: why the retry stops at three | Neither the code nor the intent brief says |
+| R2 | restore | | The correction contradicts the measured result |
+```
+
+- **Ids** are the ones the passes give: `B` for a background unit left out,
+  `P`, `H`, `Q`, and `U` for the clarity pass's proposals, heading changes,
+  questions, and UI elements it could not picture, `R` for a content review
+  change, and `S` for a style check item outside its remit.
+- **`accept`** applies the item as reported. **`correct`** states what must be
+  true and leaves the wording to the reviser. **`reject`** drops it.
+  **`restore`** puts back, word for word, the pre-pass text of a change the
+  content review made.
+- **`B`:** accept a left-out unit back in when it is on the plan's
+  Prerequisites list the author returned, or a later section depends on it.
+- **`P` and `H`:** accept a rewrite that keeps the claim, correct one you know
+  is imprecise, and reject one that changes what the change was for. The
+  reviser checks every `[adds fact]` against the code.
+- **`Q`:** accept when the code or the intent brief answers it, and the
+  reviser writes the answer. When neither does, correct it into an Open
+  question, because a rationale the code does not hold is never invented.
+- **`U` and `S`:** accept a missing capture or a missing plan answer unless
+  the capture is genuinely blocked.
+- **`R`:** read every change and its evidence. The subagent read the code more
+  recently, you know what the change was for, and neither alone is a good
+  judge of a disputed claim.
+
+A rejection is a normal outcome, and an item accepted without reading it
+defeats the pass that produced it. Where a decision turns on the code, read
+the few lines it turns on, or reject the item as unverified. Do not start a
+review of your own. The reviser applies the file, and the controller applies
+nothing. A row the reviser returns as `not applied` is decided again, into the
+next reviser's decision file. A row the last reviser could not apply goes into
+the report as open.
+
+## Acceptance checks
+
+A check that fails makes the outcome `failed`, whatever the subagent said.
+
+| Role | Check before `finish --outcome done` |
+| --- | --- |
+| `author` | Only what its brief asked for: `guide check-coverage` passes for a guide, `summary.md` and `test-plan.md` exist when asked, every file in the guide's generated group has a viewed entry when no guide existed at the round's start (a group with no files passes), the plan exists, and the draft exists with a first non-blank line starting with `# ` |
+| `background` | The record shows the draft changed, and the report lists the units included and the units left out, each left-out unit with a `B` id and a reason |
+| `clarity` | The record shows the draft unchanged, which `finish` enforces, and the report has its five parts with ids |
+| `reviser` | `mark-glossary-terms.py <draft> --check` passes, and the report gives a result for every decision id |
+| `content-review` | Every reported change has an `R` id, the text before and after, and its evidence |
+| `style` | `mark-glossary-terms.py <draft> --check` passes, and the report gives the preview's page count and path |
+| `thread-writer` | Every unit `list-changed-units.py <comparison> --threads <reviewDir>/threads.json` still lists is named in the report with its exemption, and `mark-glossary-terms.py <draft> --check` passes when it changed the draft |
+
+## When a dispatch fails
+
+A dispatch fails when the subagent returns `BLOCKED`, crashes, returns nothing
+usable, or fails its acceptance check. Record it with `finish`, which restores
+the draft from the dispatch's snapshot, and take the next attempt:
+
+| Attempt | What changes |
+| --- | --- |
+| 1 | The tier's route |
+| 2 | A fresh subagent on the same route, with the failure and the missing context added to the brief |
+| 3 | A fresh subagent one effort step up, with the same additions |
+| After 3 | `start` refuses. Stop the phase |
+
+Each role gets at most 3 attempts in a row, and a round at most 14 dispatches.
+At either limit, stop and tell the user what failed, the evidence, and their
+choices: name a model to retry with, authorize inline work, or finish the
+round without that phase. When the stop comes after the style check finished,
+publish the draft as it stands, because every failed dispatch was restored and
+every finished one passed its check, and name in the report the sections no
+style run has seen. A phase left out is named in the report, for example
+"the walkthrough has not been style-checked".
+
+## No inline fallback
+
+Never do a role's work because dispatching was inconvenient. Inline work is
+recorded only with `start --inline-authorization "<the user's own words>"`,
+and only the user's words in this conversation authorize it. A brief that says
+to run without stopping for prompts does not.
+
+| Thought | What to do |
+| --- | --- |
+| "The diff is tiny, writing it myself is faster" | Dispatch. A small unit is a cheap dispatch |
+| "It failed twice, I can see the fix" | Run attempt 3, then stop and report |
+| "The launcher has no model or effort option" | Launch with what it has and record what you passed |
+| "This tool cannot spawn subagents" | Stop. Say the walkthrough round needs subagents, and work inline only if the user authorizes it |
+| "It is only three accepted edits" | Put them in a decision file. The reviser applies them |
+| "I know why that decision was made, I will add the sentence" | Put it in the intent brief or a `correct` row |
+| "I will read the whole draft to be sure" | Read the report. Read specific lines only for a disputed item |
+| "A stronger model would do this better" | Use the route. A different model comes from the user |
+
+## The record
+
+`dispatch-record.py` keeps the round's record in the scratch directory. It
+refuses a second open dispatch, a fourth attempt in a row, a fifteenth
+dispatch, a pass before its predecessor (the content review waits for a
+reviser that finished after the clarity pass), a reused agent id, a clarity
+pass that edited the draft, and a style confirmation that is not owed or has
+already run. End the report's dispatch section with its output:
+
+```bash
+python3 <skill-dir>/scripts/dispatch-record/dispatch-record.py summary --record <scratch>/dispatch-record.json
+```
+
+It is the report's account of models and settings. Do not restate it in
+prose.

@@ -4,29 +4,36 @@ The default mode: prepare the diff for its reviewer, as the diff's author. The
 guide goes up first, because a reviewer reads it first. Explainer threads come
 after the walkthrough, because they cite its sections.
 
+A Prepare that finds no walkthrough writes one, and is then a controller
+round: follow [Writing the walkthrough](#writing-the-walkthrough) after step
+2. Any other Prepare runs every step below in this session.
+
 1. **Resolve the review** per
    [Resolving the review](../contracts/artifacts.md#resolving-the-review).
-   Then read whatever already exists in `reviewDir`: `guide.json`, the threads
-   (`python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads list`),
-   `summary.md`, `test-plan.md`, and `walkthrough.md`.
 2. **Decide what is stale.**
    - The guide is current when `guide.json` and `guide.md` exist and
      `python3 <skill-dir>/scripts/review_store.py --comparison <comparison> guide check-coverage <reviewDir>/guide.json`
-     passes. A current guide skips step 4, and step 5 then writes only files
+     passes. A current guide skips step 5, and step 6 then writes only files
      that are absent.
+   - When `walkthrough.md` does not exist, confirm
+     `command -v markdown-to-pdf` succeeds, then follow
+     [Writing the walkthrough](#writing-the-walkthrough) instead of steps 3
+     to 9.
    - Units are uncovered when
      `python3 <skill-dir>/scripts/list-changed-units.py <comparison> --threads <reviewDir>/threads.json`
      lists any core unit, per
      [Coverage](../contracts/explainers.md#coverage).
-   - When the guide is current, `summary.md`, `test-plan.md`, and
-     `walkthrough.md` all exist, and no core unit is uncovered, the review is
-     current. Rewrite nothing: if
+   - When the guide is current, `summary.md` and `test-plan.md` exist, and no
+     core unit is uncovered, the review is current. Rewrite nothing: if
      `<reviewDir>/pdfs/<pdfName>` is missing, render it with
      `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>`,
      then send the navigation summary and stop.
-3. **Inspect the diff** for the comparison, per
+3. **Read what already exists** in `reviewDir`: `guide.json`, the threads
+   (`python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads list`),
+   `summary.md`, `test-plan.md`, and `walkthrough.md`.
+4. **Inspect the diff** for the comparison, per
    [Comparison semantics](../contracts/artifacts.md#comparison-semantics).
-4. **Write the guide** per
+5. **Write the guide** per
    [Grouping the diff](../contracts/guide.md#grouping-the-diff), saving it
    through `save-artifact.py`, which also writes `guide.md`:
 
@@ -40,24 +47,47 @@ after the walkthrough, because they cite its sections.
      generated group `VIEWED` with
      `python3 <skill-dir>/scripts/review_store.py --comparison <comparison> viewed set <path> VIEWED`,
      skipping any file that already has a `viewed.json` entry.
-5. **Write the summary and test plan** through `save-artifact.py` when they
+6. **Write the summary and test plan** through `save-artifact.py` when they
    are absent, per
    [Summary and test plan](../contracts/guide.md#summary-and-test-plan). When
    they exist, rewrite either one only when the regenerated guide shows its
    content is stale.
-6. **Write the walkthrough when missing.** When `walkthrough.md` does not
-   exist, confirm `command -v markdown-to-pdf` succeeds, then run steps 2 to
-   12 of [Walkthrough](walkthrough.md), which end by rendering the PDF. When
-   it exists, leave it untouched, per
+7. **Leave the walkthrough untouched,** per
    [When a walkthrough is written](../SKILL.md#when-a-walkthrough-is-written),
    and render `<reviewDir>/pdfs/<pdfName>` only if the PDF is missing. When
-   step 4 regenerated the guide because the diff changed, say in one line of
+   step 5 regenerated the guide because the diff changed, say in one line of
    the report that the walkthrough may be stale and that an explicit
    walkthrough request regenerates it.
-7. **Write explainer threads** per
+8. **Write explainer threads** per
    [Explainer threads](../contracts/explainers.md#explainer-threads),
    appending threads only for core units that are still uncovered.
-8. **Report** per [Prepare report](../contracts/reporting.md#prepare-report).
+9. **Report** per [Prepare report](../contracts/reporting.md#prepare-report).
+
+## Writing the walkthrough
+
+A controller round, per
+[`contracts/orchestration.md`](../contracts/orchestration.md): the session
+writes none of the artifacts.
+
+1. **Begin.** Make the scratch directory, begin the round with
+   `--mode prepare`, and write the intent brief, per
+   [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
+   [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
+2. **Dispatch the author,** per [`roles/author.md`](../roles/author.md). Ask
+   it for the guide when step 2 found it stale or absent, for `summary.md` and
+   `test-plan.md` when absent, and to judge an existing one against a guide
+   it regenerated. Tell it whether a guide existed when the round started.
+   The same dispatch writes the plan, the captures, and the draft, by steps 2
+   to 8 of [Walkthrough](walkthrough.md).
+3. **Run steps 9 to 12 of [Walkthrough](walkthrough.md):** the four review
+   passes, each in its own subagent, your decision on each result, the style
+   confirmation when one is owed, and publishing.
+4. **Dispatch the thread writer,** per
+   [`roles/thread-writer.md`](../roles/thread-writer.md), telling it that
+   this round wrote the walkthrough. When the record shows it changed the
+   draft, publish the draft again and render the PDF, per step 12 of
+   [Walkthrough](walkthrough.md).
+5. **Report** per [Prepare report](../contracts/reporting.md#prepare-report).
 
 Prepare never edits source files, commits, pushes, or answers human comments.
 When the summary shows threads awaiting an agent response, the report says so
