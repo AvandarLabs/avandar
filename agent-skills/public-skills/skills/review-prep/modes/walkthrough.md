@@ -63,6 +63,7 @@ is written to:
 7. Write the draft in a scratch file outside the repository. Keep all
    revisions and preview renders in scratch through the review passes.
    Write the draft in the form the plan chose, opening with the
+   [prepared-date line](../walkthrough/structure.md#prepared-date) and then the
    [Blast radius](../walkthrough/structure.md#blast-radius) callout under the
    title, and including Purpose per [Purpose](../walkthrough/purpose.md) and
    Appendix A. Manual testing per [Manual testing](../walkthrough/manual-testing.md), each
@@ -138,7 +139,11 @@ is written to:
     and copy the referenced images into the returned directory. Reuse a
     published image only when its bytes match. Give each new or changed
     image a fresh filename, update its relative link in the draft, and
-    verify each link has a complete image at its destination. Then publish
+    verify each link has a complete image at its destination. Immediately
+    before the save below, replace the prepared-date line with a fresh run of
+    `python3 <skill-dir>/scripts/prepared-date.py`. That date is the local
+    calendar day of this run, month day and year only, with no time of day.
+    Then publish
     the final marked draft through
     `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`.
     After that succeeds, run

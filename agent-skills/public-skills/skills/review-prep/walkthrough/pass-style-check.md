@@ -203,8 +203,11 @@ own draft.
    [Glossary](glossary.md). No Background row runs past two sentences, per
    [Background technical context](background-context.md). Both tables
    and the whole of Manual testing sit inside a `<small>` wrapper. The
-   [Blast radius](structure.md#blast-radius) callout sits between the title
-   and section 1, exactly as `scripts/blast-radius.py` prints it. Every Manual testing step is runnable as
+   prepared-date line is the first non-blank line after the title, in the
+   form `scripts/prepared-date.py` prints: month, day, and year, and no time
+   of day. The
+   [Blast radius](structure.md#blast-radius) callout sits after that line
+   and before section 1, exactly as `scripts/blast-radius.py` prints it. Every Manual testing step is runnable as
    written, setup comes first, and each fixed defect has its before-and-after,
    per [Manual testing](manual-testing.md).
 

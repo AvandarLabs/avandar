@@ -60,7 +60,7 @@ $XDG_STATE_HOME/ava-review/<repo-key>/<branch-key>/<scope-key>/
 | `guide.md` | `scripts/save-artifact.py`, rendered from `guide.json` by `scripts/render-guide.py` | Never written directly. [The rendered guide](guide.md#the-rendered-guide) |
 | `summary.md` | `scripts/save-artifact.py` | One to three lines, each starting with `- `, and nothing else. Each bullet is one high-level sentence, with no file inventories or test steps. |
 | `test-plan.md` | `scripts/save-artifact.py` | A numbered list of concrete manual steps with exact paths, clicks, and commands. Commands go in fenced blocks, and literals to copy go in isolated blocks. At least one line starts with a number, a period, and a space. |
-| `walkthrough.md` | `scripts/save-artifact.py` publishes the final draft after all review passes finish in scratch | [The walkthrough contract](../walkthrough/structure.md). The first non-blank line starts with `# `. |
+| `walkthrough.md` | `scripts/save-artifact.py` publishes the final draft after all review passes finish in scratch | [The walkthrough contract](../walkthrough/structure.md). The first non-blank line starts with `# `. The next non-blank line is the prepared-date line. |
 | `walkthrough-assets/` | Copy approved scratch captures into the directory `scripts/save-artifact.py --assets-dir` prints | Linked relatively from `walkthrough.md` as `walkthrough-assets/<name>.png` |
 | `pdfs/<pdfName>` | `scripts/render-pdf.py` | `markdown-to-pdf --compact` output, formatted by the repository's [PDF profile](pdf-profile.md) when one applies, replaced atomically |
 | `threads.json` | The helper (`threads create`) | This skill writes `explainer` threads only, per [Explainer threads](explainers.md#explainer-threads) |

@@ -24,6 +24,7 @@ and its companion PDF as local files.
 Contents:
 
 - [The walkthrough stands alone](#the-walkthrough-stands-alone)
+- [Prepared date](#prepared-date)
 - [Blast radius](#blast-radius)
 - [Sections](#sections)
 - [The short form](#the-short-form)
@@ -58,10 +59,37 @@ mentions them, never sends the reader to them, and never says what it leaves
 to them. References run one way: a thread may cite a walkthrough section, and
 no section cites a thread.
 
+## Prepared date
+
+Every walkthrough, in either form, names the day it was prepared on the first
+line after its H1 title and before the Blast radius callout. That day is the
+local calendar day this walkthrough run finishes: the day the script below is
+run, immediately before publish. The line carries the month, the day, and the
+year, and no time of day. Do not take it from git, from the diff, or from an
+older copy of the walkthrough. The line is smaller than the body, and it keeps
+the body's space under it, so it sits with the title and stays clear of the
+callout. Generate it, never type it:
+
+```bash
+python3 <skill-dir>/scripts/prepared-date.py
+```
+
+Paste the script's output as its own line. It prints the local calendar date
+inside an inline `<small>`, which `markdown-to-pdf` sets two points under the
+body size:
+
+```markdown
+<small>Prepared December 11, 2026</small>
+```
+
+A blank line follows it, then the Blast radius callout. The line takes no
+heading and nothing cites it. GitHub strips `<small>`, so the same words read
+there at ordinary size.
+
 ## Blast radius
 
-Every walkthrough, in either form, opens with a Blast radius callout on the
-line after its H1 title and before section 1: the table alone, with no heading
+Every walkthrough, in either form, places a Blast radius callout after the
+prepared-date line and before section 1: the table alone, with no heading
 or label. It tells the reader how big the change is before they read a word of
 it. Generate it, never type it:
 
@@ -281,6 +309,7 @@ the walkthrough stands alone.
 A change whose plan has nothing that needs a section of its own still gets a
 walkthrough: the short form, which has only the sections such a change needs,
 numbered 1 to 3. It opens with the same
+[prepared-date line](#prepared-date) and the same
 [Blast radius](#blast-radius) callout.
 
 1. **Purpose:** the problem paragraph, then the diff summary, per

@@ -214,6 +214,48 @@ def prepare_guide(source_text: str, paths: Mapping[str, str], repo: str | None, 
     return guide
 
 
+_MONTH_NUMBERS = {
+    "January": 1,
+    "February": 2,
+    "March": 3,
+    "April": 4,
+    "May": 5,
+    "June": 6,
+    "July": 7,
+    "August": 8,
+    "September": 9,
+    "October": 10,
+    "November": 11,
+    "December": 12,
+}
+_PREPARED_DATE_RE = re.compile(r"^<small>Prepared ([A-Z][a-z]+) ([1-9][0-9]?), ([0-9]{4})</small>$")
+
+
+def is_prepared_date_line(line: str) -> bool:
+    """True when line is the prepared-date line, with a real calendar day."""
+    match = _PREPARED_DATE_RE.fullmatch(line)
+    if match is None:
+        return False
+    month, day, year = match.groups()
+    try:
+        datetime(int(year), _MONTH_NUMBERS[month], int(day))
+    except (KeyError, ValueError):
+        return False
+    return True
+
+
+def check_walkthrough(lines: list[str]) -> None:
+    """Require an H1 and the prepared-date line as the next non-blank line."""
+    content = [line for line in lines if line.strip()]
+    if not content or not content[0].startswith("# "):
+        raise ArtifactError("walkthrough.md must open with its '# ' title line.", "Start the walkthrough with its H1 title and save again.")
+    if len(content) < 2 or not is_prepared_date_line(content[1]):
+        raise ArtifactError(
+            "walkthrough.md must place its prepared-date line directly under the title.",
+            "Run scripts/prepared-date.py and paste its line as the first line under the H1, then save again.",
+        )
+
+
 def check_markdown(artifact: str, text: str) -> None:
     """Raise ArtifactError when a markdown artifact breaks its structural rule."""
     lines = text.rstrip("\n").split("\n") if text.strip() else []
@@ -230,9 +272,7 @@ def check_markdown(artifact: str, text: str) -> None:
                 "Write the plan as a numbered list of concrete manual steps and save again.",
             )
     elif artifact == "walkthrough.md":
-        first_line = next((line for line in lines if line.strip()), "")
-        if not first_line.startswith("# "):
-            raise ArtifactError("walkthrough.md must open with its '# ' title line.", "Start the walkthrough with its H1 title and save again.")
+        check_walkthrough(lines)
 
 
 def load_render_guide() -> ModuleType:
