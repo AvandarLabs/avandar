@@ -1,6 +1,6 @@
 # Video themes
 
-Every visual and animation value a motion or composition draws comes from a video theme: colours, type, strokes, corners, shadows, glows, sketch, layout, motion timing, and camera. Themes are JSON files in `themes/`. Change a look by changing a theme, never by adding a literal to a renderer. The terms are defined in [the video producer nomenclature](../../../docs/video-producer-nomenclature.md#design-tokens).
+Every visual and animation value a motion or composition draws comes from a video theme: colours, type, strokes, corners, shadows, glows, sketch, layout, motion timing, and camera. Themes are JSON files in `themes/`. Change a look by changing a theme, never by adding a literal to a renderer. The terms are defined in [the video producer nomenclature](../../../docs/nomenclature/video-producer-nomenclature.md#design-tokens).
 
 ## Tiers
 

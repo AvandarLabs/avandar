@@ -9,7 +9,7 @@
 # A drive's fields override these shared ones, key by key. A drive's
 # organizationLabels replace these whole.
 #
-# See docs/measles-demo/catalog-field-mapping-design.md.
+# See docs/archive/catalog-field-mapping-design.md.
 
 organizationLabels:
   1: City

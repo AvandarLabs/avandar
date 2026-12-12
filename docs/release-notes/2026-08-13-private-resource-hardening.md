@@ -32,5 +32,5 @@ until someone else owns them. The Members tab now says so and links to the
 reassignment screen.
 
 **Number of resources affected in your workspace:** <fill in from the
-pre-deploy query in docs/superpowers/specs/2026-08-13-private-resource-permissions-hardening-design.md
-§6.2>
+pre-deploy query in the private-resource permissions design, section 6.2.
+That spec has been pruned from the archive; recover it from git history.>

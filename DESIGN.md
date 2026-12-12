@@ -122,7 +122,7 @@ Density is comfortable-compact. Motion is short and physical, never a choreograp
 
 **Confirmed rejections.** Generic enterprise admin (leftover "entity" jargon, info Callouts used as empty states, raw object dumps as detail pages). A second product living inside the first (a view that does not sit on the slate the rest of the app uses). Loud SaaS (gradient text, glass cards, hero metrics, numbered section eyebrows). Warm cream and sand "AI default" palettes: this system is cool blue-gray plus one blue.
 
-Region names (slate, sidebar, gutter, chat aside, docked drawer) and the z-index tiers that keep them stacked are defined in [`docs/app-shell-nomenclature.md`](docs/app-shell-nomenclature.md). Use those words here and in code. "Slate" is the raised view and never a color; the shell's dark blue-gray is not "slate".
+Region names (slate, sidebar, gutter, chat aside, docked drawer) and the z-index tiers that keep them stacked are defined in [`docs/nomenclature/app-shell-nomenclature.md`](docs/nomenclature/app-shell-nomenclature.md). Use those words here and in code. "Slate" is the raised view and never a color; the shell's dark blue-gray is not "slate".
 
 ## Colors
 

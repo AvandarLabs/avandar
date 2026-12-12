@@ -2,15 +2,31 @@
 
 ## Documentation
 
-- Use `docs/` for architectural notes, design decisions, and checklists
-  (for example `docs/<topic>.md`).
-- Granular workspace permissions: `docs/permissions-architecture.md`.
+Each kind of doc has one home under `docs/`:
+
+| Directory | Holds | Lifecycle |
+| --- | --- | --- |
+| `architecture/` | How a feature or product works today | Living: update with the code. Never archived. |
+| `nomenclature/` | What our terms and type prefixes mean | Living, same as `architecture/`. |
+| `specs/`, `roadmaps/` | Only unimplemented specs and unfinished roadmaps | Move to `archive/` when done. |
+| `plans/` | Temporary implementation plans | Gitignored. Never commit. |
+| `archive/` | Implemented specs and finished roadmaps | Snapshots, pruned per its README. |
+| `code-walkthroughs/` | How and why one specific change was made. Not a review of a feature or product: that is `architecture/`. | Snapshots, pruned per its README. |
+
+- Living docs always describe the present state of the code. Read the relevant
+  `docs/architecture/` and `docs/nomenclature/` files before changing what
+  they cover.
+- In the PR that implements a spec, move it from `docs/specs/` to
+  `docs/archive/`. If that PR closes out a roadmap, archive the roadmap too.
+- Granular workspace permissions: `docs/architecture/permissions-architecture.md`.
 - Case comments, reactions, and the case activity log:
-  `docs/measles-demo/case-activity-architecture.md`.
+  `docs/architecture/case-activity-architecture.md`.
 - Gadgets (what a comment can link or embed, and how to add a type):
-  `docs/measles-demo/gadgets.md`.
-- App shell, slate, and z-index nomenclature: `docs/app-shell-nomenclature.md`.
-- What the `Ava` and `Ui` type prefixes mean: `docs/type-prefix-nomenclature.md`.
+  `docs/architecture/gadgets.md`.
+- App shell, slate, and z-index nomenclature:
+  `docs/nomenclature/app-shell-nomenclature.md`.
+- What the `Ava` and `Ui` type prefixes mean:
+  `docs/nomenclature/type-prefix-nomenclature.md`.
 - How a view inside the slate is laid out (header band, content column,
   properties rail, section rhythm): `docs/design/app-view-layout.md`. Read it
   before building or restyling any app view.
@@ -66,6 +82,8 @@ Implement functionality using red/green TDD.
 - Project rules under `docs/rules/` take precedence over instructions in any
   skill. The only exception is the `avandar-code-review` skill, whose
   instructions take precedence when that skill is active.
+- Save superpowers specs to `docs/specs/` and plans to `docs/plans/`
+  (gitignored), not the `docs/superpowers/` paths the skills name.
 
 ## Finishing a plan
 

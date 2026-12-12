@@ -121,3 +121,6 @@ public/test-data/pdf/gate/imc-sudan-cholera-sitrep-1.pdf
 
 # Company video projects, source media, and exports stay local.
 .videos/
+
+# Temporary implementation plans. Never commit: a finished plan is deleted.
+docs/plans/

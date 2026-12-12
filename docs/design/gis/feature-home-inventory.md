@@ -1,7 +1,6 @@
 # GIS feature-to-home inventory
 
-Every feature from the GIS design spec
-(`docs/superpowers/specs/2026-08-12-gis-avamap-design.md`) §10, plus the
+Every feature from the GIS design spec's section 10, plus the
 annotation layer §9 adds, mapped to the UI surface that owns it. "Wave" matches
 the spec's landing order. A feature with no home is a design gap, and §5 lists
 the ones that remain.
@@ -278,10 +277,10 @@ centre stack, and "Add to dashboard" sits in the export sheet's footer.
 
 | Feature | Why unplaced | Decision needed |
 | --- | --- | --- |
-| Isochrone travel-time access | It needs an external routing service, and the spec marks it a Wave E stretch item. It is shaped like a tool (draw a start point) but its output is a polygon layer that must be styleable and savable, so it is shaped like a layer too. | Resolved for point input by "Add a place" (`docs/measles-demo/workflow-b-map-features-design.md` §4.4): a tool-cluster tool whose input is a point the user places writes rows into a dataset and makes sure a layer shows that dataset, rather than becoming a geo-binding type. The tool arms `MapToolMode` `{ type: "place" }`, and one map click, typed coordinates, or an address result sets the point. An isochrone follows the same shape: a tool that takes a placed point and writes a polygon layer, as Buffer writes one from a layer. |
+| Isochrone travel-time access | It needs an external routing service, and the spec marks it a Wave E stretch item. It is shaped like a tool (draw a start point) but its output is a polygon layer that must be styleable and savable, so it is shaped like a layer too. | Resolved for point input by "Add a place" (`docs/archive/workflow-b-map-features-design.md` §4.4): a tool-cluster tool whose input is a point the user places writes rows into a dataset and makes sure a layer shows that dataset, rather than becoming a geo-binding type. The tool arms `MapToolMode` `{ type: "place" }`, and one map click, typed coordinates, or an address result sets the point. An isochrone follows the same shape: a tool that takes a placed point and writes a polygon layer, as Buffer writes one from a layer. |
 
-Open questions that are not placement questions live in
-`docs/superpowers/specs/2026-08-12-gis-shell-design.md` §11.
+Open questions that are not placement questions lived in the GIS shell
+design, which has been pruned from the archive.
 
 ---
 

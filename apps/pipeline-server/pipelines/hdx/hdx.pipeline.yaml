@@ -2,7 +2,7 @@
 # metadata. Read once per run by `run.ts`. Every mapping reads the raw
 # package; each of its resource listings shares the result. See
 # socrata.pipeline.yaml for the mapping kinds, and
-# docs/measles-demo/catalog-field-mapping-design.md.
+# docs/archive/catalog-field-mapping-design.md.
 
 # Level 2 is where the data comes from (`dataset_source`), not a part of the
 # publishing organization: HDX has no deeper organization levels.
