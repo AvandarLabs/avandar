@@ -18,7 +18,7 @@ function _getPanelColumns({
   return { gap, panelWidth };
 }
 
-function _getHeroText(
+function _getHeroTextFromPanel(
   panel: Readonly<Pick<BarComparisonPanel, "value" | "precision" | "unit">>,
 ): string {
   return `${TextLayout.formatMetric({
@@ -55,7 +55,7 @@ export const BarComparisonLayout = {
   /** Splits the content width into the panel columns and their gap. */
   getPanelColumns: _getPanelColumns,
   /** The hero a panel draws: its value at its precision, then its unit. */
-  getHeroText: _getHeroText,
+  getHeroTextFromPanel: _getHeroTextFromPanel,
   /** Fits a panel's hero figure into the top of its panel. */
   fitHero: _fitHero,
 };

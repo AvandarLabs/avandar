@@ -1,10 +1,12 @@
 /*
- * The stage text fit report and the stage scenes share one layout. For every
- * shared fit, the report accepts what the scene draws and names the field of
- * what the scene cannot draw, and a scene constant moves both verdicts.
+ * The stage text fit report and the stage scenes share one layout. For each
+ * fit in `AGREEMENT_ROWS`, the report accepts what the scene draws and names
+ * the field of what the scene cannot draw. A race counter no size fits is
+ * refused and drawn at its smallest size, and a scene constant moves both
+ * verdicts.
  */
-import "../../scripts/yaml/registerYaml";
-import "../../tests/helpers/registerRemotionTestHooks";
+import "../../../scripts/yaml/registerYaml";
+import "../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { prop } from "@avandar/utils";
@@ -15,31 +17,37 @@ import {
   makePairShot,
   makeWindowShot,
 } from "./stage-preflight-follows-scene-layout.fixtures";
-import type { ThemeSourceOptions } from "../scenes/layout/__tests__/themedStageTestHelpers";
-import type { Storyboard } from "../storyboard/schema/schema";
+import type { Shot, Storyboard } from "../../storyboard/schema/schema";
+import type { ThemeSourceOptions } from "../themedStageTestHelpers";
 
 // Loaded after the hooks register, so scenes get the test Remotion.
-const { ShotView } = await import("../storyboard/StoryFilm/ShotView");
+const { ShotView } = await import("../../storyboard/StoryFilm/ShotView");
 const { getStoryboardTextFitReport } =
-  await import("../showcase/textFit/getStoryboardTextFitReport");
+  await import("../../showcase/textFit/getStoryboardTextFitReport");
 const { makeMixedStoryboardPlan } =
-  await import("../showcase/textFit/__tests__/filmTextFit.fixtures");
+  await import("../../showcase/textFit/__tests__/filmTextFit.fixtures");
 const {
   getCounterFontSizeFromMarkup,
   makeStageThemeSnapshot,
   makeStageThemeSource,
   makeThemeFromSource,
   renderThemedElement,
-} = await import("../scenes/layout/__tests__/themedStageTestHelpers");
+} = await import("../themedStageTestHelpers");
 const { SCENE_TITLE_FIT, SceneHeaderLayout } =
-  await import("../scenes/SceneShell/SceneHeader/SceneHeaderLayout");
-const { HEADLINE_BOX } = await import("../scenes/TiltedWindowScene/windowTilt");
+  await import("../../scenes/SceneShell/SceneHeader/SceneHeaderLayout");
+const { HEADLINE_BOX } =
+  await import("../../scenes/TiltedWindowScene/windowTilt");
 const { RACE_COUNTER_FIT, TiltedWindowLayout } =
-  await import("../scenes/TiltedWindowScene/TiltedWindowLayout");
+  await import("../../scenes/TiltedWindowScene/TiltedWindowLayout");
 
-type Shot = Storyboard["shots"][number];
+type ShotCheck = { shot: Shot; theme: ThemeSourceOptions };
 
-type ShotCheck = Readonly<{ shot: Shot; theme: ThemeSourceOptions }>;
+type TestOverride<Target extends object, Key extends keyof Target> = {
+  context: TestContext;
+  target: Target;
+  key: Key;
+  value: Target[Key];
+};
 
 /** Every fixture's timing holds this frame, so each scene draws its text. */
 const FRAME = 30;
@@ -57,7 +65,7 @@ function _makePlanWithShot(shot: Shot): Storyboard {
   };
 }
 
-function _getReportFields({ shot, theme }: ShotCheck): string[] {
+function _getReportFields({ shot, theme }: Readonly<ShotCheck>): string[] {
   const report = getStoryboardTextFitReport({
     plan: _makePlanWithShot(shot),
     theme: makeStageThemeSnapshot(theme),
@@ -65,7 +73,7 @@ function _getReportFields({ shot, theme }: ShotCheck): string[] {
   return report.issues.map(prop("field"));
 }
 
-function _renderShot({ shot, theme }: ShotCheck): string {
+function _renderShot({ shot, theme }: Readonly<ShotCheck>): string {
   const plan = _makePlanWithShot(shot);
   Object.assign(globalThis, { __testFrame: FRAME });
   // Captions are off, so the report checks the scene at the plan's height.
@@ -80,7 +88,7 @@ function _renderShot({ shot, theme }: ShotCheck): string {
   });
 }
 
-function _getRenderError(check: ShotCheck): string | undefined {
+function _getRenderError(check: Readonly<ShotCheck>): string | undefined {
   try {
     _renderShot(check);
     return undefined;
@@ -100,12 +108,7 @@ function _overrideForTest<Target extends object, Key extends keyof Target>({
   target,
   key,
   value,
-}: Readonly<{
-  context: TestContext;
-  target: Target;
-  key: Key;
-  value: Target[Key];
-}>): void {
+}: Readonly<TestOverride<Target, Key>>): void {
   const original = target[key];
   target[key] = value;
   context.after(() => {
@@ -148,6 +151,7 @@ test("raising the scene title minimum above a heading's fitted size makes the re
     "the title must shrink to fit, so the new minimum stays at or below the requested size",
   );
   assert.equal(_getReportFields(check).includes("shots.0.props.title"), false);
+  assert.equal(_getRenderError(check), undefined);
   _overrideForTest({
     context,
     target: SCENE_TITLE_FIT,
@@ -162,6 +166,7 @@ test("narrowing HEADLINE_BOX makes the report and the scene refuse a headline bo
   const check = { shot: makeWindowShot("Ship faster"), theme: INTER_THEME };
   const field = "shots.0.props.headlines.0.lines";
   assert.equal(_getReportFields(check).includes(field), false);
+  assert.equal(_getRenderError(check), undefined);
   _overrideForTest({
     context,
     target: HEADLINE_BOX,
@@ -172,11 +177,11 @@ test("narrowing HEADLINE_BOX makes the report and the scene refuse a headline bo
   assert.match(_getRenderError(check) ?? "", CANNOT_DRAW);
 });
 
-/** Every proof plan is 1000 px tall with captions off. */
+/** Every plan `_makePlanWithShot` builds is 1000 px tall with captions off. */
 const SCENE_HEIGHT = 1000;
 
 function _getLeftCounterFontSize(
-  check: ShotCheck & Readonly<{ counterText: string }>,
+  check: Readonly<ShotCheck & { counterText: string }>,
 ): number | undefined {
   return getCounterFontSizeFromMarkup({
     markup: _renderShot(check),
@@ -195,9 +200,10 @@ function _getSmallestCounterSize(): number {
 test("a fitting race counter passes the report and draws above its smallest size", () => {
   const check = { shot: makePairShot({ to: 10 }), theme: INTER_THEME };
   assert.equal(_getReportFields(check).includes(COUNTER_FIELD), false);
-  assert.notEqual(
-    _getLeftCounterFontSize({ ...check, counterText: "10.0" }),
-    _getSmallestCounterSize(),
+  const fontSize = _getLeftCounterFontSize({ ...check, counterText: "10.0" });
+  assert.ok(
+    fontSize !== undefined && fontSize > _getSmallestCounterSize(),
+    "the fitting counter must be drawn above its smallest size",
   );
 });
 

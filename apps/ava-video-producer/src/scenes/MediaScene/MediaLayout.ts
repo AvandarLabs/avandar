@@ -2,16 +2,9 @@ import { TextLayout, type FittedTextLines } from "../layout/TextLayout";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type { Rect } from "../layout/SceneGeometry";
 
-type HeaderFitOptions = Readonly<{
+type HeaderFitOptions = {
   width: number;
   text: ResolvedVideoSemantic["text"];
-}>;
-
-/** A callout pill's width, height and fitted label. */
-type CalloutPillFit = {
-  labelWidth: number;
-  labelHeight: number;
-  label: FittedTextLines;
 };
 
 function _getBounds({
@@ -27,7 +20,7 @@ function _fitTitle({
   title,
   width,
   text,
-}: HeaderFitOptions & Readonly<{ title: string }>): FittedTextLines {
+}: Readonly<HeaderFitOptions & { title: string }>): FittedTextLines {
   return TextLayout.fitTextLines({
     lines: [title],
     width: width * 0.57,
@@ -42,7 +35,7 @@ function _fitKicker({
   kicker,
   width,
   text,
-}: HeaderFitOptions & Readonly<{ kicker: string }>): FittedTextLines {
+}: Readonly<HeaderFitOptions & { kicker: string }>): FittedTextLines {
   return TextLayout.fitTextLines({
     lines: [kicker],
     width: width * 0.38,
@@ -61,7 +54,7 @@ function _fitCalloutPill({
   label: string;
   boundsWidth: number;
   text: ResolvedVideoSemantic["text"];
-}>): CalloutPillFit {
+}>): { labelWidth: number; labelHeight: number; label: FittedTextLines } {
   const caption = text.stage.caption;
   const captionLineHeight = caption.lineHeight ?? 1;
   const rawWidth =
@@ -102,6 +95,9 @@ export const MediaLayout = {
   fitTitle: _fitTitle,
   /** Fits the header kicker into the upper kicker width. */
   fitKicker: _fitKicker,
-  /** Sizes a callout pill to its label and fits the label inside it. */
+  /**
+   * Sizes a callout pill to its label and fits the label inside it, returning
+   * the pill's width, height and fitted label.
+   */
   fitCalloutPill: _fitCalloutPill,
 };

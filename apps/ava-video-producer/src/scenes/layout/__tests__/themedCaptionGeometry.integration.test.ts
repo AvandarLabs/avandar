@@ -31,7 +31,7 @@ const {
   makeStoryboardPlanFixture,
   makeThemeFromSource,
   renderThemedElement,
-} = await import("./themedStageTestHelpers");
+} = await import("../../../__tests__/themedStageTestHelpers");
 
 const INTER_LOCKSTEP_SOURCE = makeStageThemeSource({
   fontId: "inter",

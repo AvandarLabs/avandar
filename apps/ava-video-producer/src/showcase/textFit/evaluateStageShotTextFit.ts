@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../scenes/layout/TextLayout";
 import { SceneHeaderLayout } from "../../scenes/SceneShell/SceneHeader/SceneHeaderLayout";
@@ -23,16 +24,25 @@ type EvaluateStageShotOptions = {
   scopePath: string;
 };
 
-/** Scene kinds that render the shared shell heading band. */
-const SCENE_SHELL_SCENES = new Set([
-  "graph",
-  "flowchart",
-  "metric",
-  "typography",
-  "bar-comparison",
-  "brand-lockup",
-  "stock",
-]);
+/** Whether a scene kind draws the shared shell heading band. */
+function _hasShellHeading(
+  scene: EvaluateStageShotOptions["shot"]["scene"],
+): boolean {
+  return matchLiteral(scene, {
+    graph: true,
+    flowchart: true,
+    metric: true,
+    typography: true,
+    "bar-comparison": true,
+    "brand-lockup": true,
+    stock: true,
+    continuity: false,
+    avandar: false,
+    title: false,
+    media: false,
+    "tilted-window": false,
+  });
+}
 
 /** Extracts optional string heading fields from any storyboard shot. */
 function _getShotHeadingProps(
@@ -94,7 +104,7 @@ function _evaluateHeadingIssues(
 ): FilmTextFitIssue[] {
   const { plan, shot, shotIndex, theme, item, scopePath, headingTitle } =
     options;
-  if (!SCENE_SHELL_SCENES.has(shot.scene) || !headingTitle) {
+  if (!_hasShellHeading(shot.scene) || !headingTitle) {
     return [];
   }
   return runStageGeometryCheck({
@@ -120,8 +130,9 @@ function _evaluateHeadingIssues(
 /**
  * Evaluates stage heading and body text fit for one storyboard shot in its
  * effective scoped theme, reporting structured slot and token diagnostics.
- * It is the only stage text check: each check calls the layout function its
- * scene draws with, such as `SceneHeaderLayout.fitTitle` for the heading.
+ * It is the only stage text check. An issue means the shot's scene cannot
+ * draw that text legibly, except on a title shot, whose name and kicker get
+ * only a glyph check against their roles.
  */
 export function evaluateStageShotTextFit(
   options: Readonly<EvaluateStageShotOptions>,

@@ -1,12 +1,12 @@
 /**
- * Integration tests verifying per-field and per-role attribution for
- * multi-field stage scenes (graph edges, media callouts, metric subfields and
- * race counters).
+ * Integration tests verifying per-field and per-role attribution for stage
+ * scenes: graph edges, media callouts, metric subfields, race counters,
+ * tilted-window headlines, stock shot headings and bar comparison heroes.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
-import { makePairShot } from "../../../__tests__/stage-preflight-follows-scene-layout.fixtures";
+import { makePairShot } from "../../../__tests__/stage-preflight-follows-scene-layout/stage-preflight-follows-scene-layout.fixtures";
 import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
 import { makeMixedStoryboardPlan } from "./filmTextFit.fixtures";
 import { makeChoiceTestTheme } from "./filmTextFit.themeFixtures";
@@ -15,7 +15,7 @@ import type { Storyboard } from "../../../storyboard/schema/schema";
 
 // Loaded after the hooks register, as the themed stage tests load it.
 const { makeStageThemeSnapshot } =
-  await import("../../../scenes/layout/__tests__/themedStageTestHelpers");
+  await import("../../../__tests__/themedStageTestHelpers");
 const { storyboardStructureSchema } =
   await import("../../../storyboard/schema/schema");
 

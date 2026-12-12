@@ -1,3 +1,4 @@
+import { assert } from "@avandar/utils";
 import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
 import { BrandLockupLayout } from "../../scenes/BrandLockupScene/BrandLockupLayout";
 import { TiltedWindowLayout } from "../../scenes/TiltedWindowScene/TiltedWindowLayout";
@@ -20,7 +21,7 @@ function _evaluateBarComparisonShot(
   });
   const { heroFigure } = theme.semantic.text.stage;
   return shot.props.panels.flatMap((panel, panelIndex) => {
-    const heroText = BarComparisonLayout.getHeroText(panel);
+    const heroText = BarComparisonLayout.getHeroTextFromPanel(panel);
     return runStageGeometryCheck({
       check: () => {
         BarComparisonLayout.fitHero({
@@ -81,16 +82,6 @@ function _evaluateTiltedHeadlines(
   });
 }
 
-function _assertCounterFits(
-  options: Parameters<typeof TiltedWindowLayout.fitCounter>[0],
-): void {
-  if (!TiltedWindowLayout.fitCounter(options).fits) {
-    throw new Error(
-      "Counter cannot fit legibly in its window; shorten the range, reduce the precision or shorten the unit",
-    );
-  }
-}
-
 function _evaluateTiltedPairs(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
@@ -103,13 +94,16 @@ function _evaluateTiltedPairs(
   return (shot.props.pair ?? []).flatMap((column, columnIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        _assertCounterFits({
-          counter: column.counter,
-          side: columnIndex,
-          width: plan.width,
-          height: sceneHeight,
-          text: theme.semantic.text,
-        });
+        assert(
+          TiltedWindowLayout.fitCounter({
+            counter: column.counter,
+            side: columnIndex,
+            width: plan.width,
+            height: sceneHeight,
+            text: theme.semantic.text,
+          }).fits,
+          "Counter cannot fit legibly in its window; shorten the range, reduce the precision or shorten the unit",
+        );
       },
       spec: {
         item,

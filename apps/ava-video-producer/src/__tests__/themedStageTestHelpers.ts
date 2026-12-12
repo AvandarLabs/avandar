@@ -1,19 +1,19 @@
 import fs from "node:fs";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { makeResolvedVideoThemeFromSource } from "../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DEFAULT_VIDEO_THEME_SOURCE } from "../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
   CLASSIC_VIDEO_THEME_SNAPSHOT,
   VideoThemeSnapshots,
   type VideoThemeSnapshot,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+} from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type {
   ResolvedVideoTheme,
   VideoThemePatch,
   VideoThemeSource,
-} from "../../../videoTheme/videoTheme.types";
+} from "../videoTheme/videoTheme.types";
 
 /**
  * Stage role overrides `makeStageThemeSource` and `makeStageThemeSnapshot`
@@ -186,7 +186,7 @@ export function loadContinuityStoryboardFixture(): {
   const rawPlan = JSON.parse(
     fs.readFileSync(
       new URL(
-        "../../../../storyboards/explainers/study-shared-object-handoff.json",
+        "../../storyboards/explainers/study-shared-object-handoff.json",
         import.meta.url,
       ),
       "utf8",

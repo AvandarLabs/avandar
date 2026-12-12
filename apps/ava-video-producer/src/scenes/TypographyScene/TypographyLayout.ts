@@ -1,6 +1,16 @@
 import { TextLayout, type FittedTextLines } from "../layout/TextLayout";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type { Rect } from "../layout/SceneGeometry";
+import type { TypographySceneProps } from "../scenes.types";
+
+type TypographyLinesOptions = {
+  lines: readonly string[];
+  size: TypographySceneProps["size"];
+  fontSize: number | undefined;
+  icon: Readonly<{ size?: number }> | undefined;
+  bounds: Readonly<Pick<Rect, "width" | "height">>;
+  text: ResolvedVideoSemantic["text"];
+};
 
 /** Largest font size a `caption` typography shot uses. */
 const CAPTION_FONT_SIZE = 28;
@@ -9,38 +19,28 @@ const CAPTION_MIN_FONT_SIZE = 18;
 /** Default icon height above the lines, in pixels. */
 const ICON_SIZE = 160;
 
-/** The fitted lines, the icon height they leave room for, and the size. */
-type TypographyLinesFit = {
-  fitted: FittedTextLines;
-  iconSize: number;
-  isCaption: boolean;
-};
-
 function _fitLines({
   lines,
   size,
-  fontSize,
+  fontSize = 92,
   icon,
   bounds,
   text,
-}: Readonly<{
-  lines: string[];
-  size: "display" | "caption" | undefined;
-  fontSize: number | undefined;
-  icon: Readonly<{ size?: number }> | undefined;
-  bounds: Readonly<Pick<Rect, "width" | "height">>;
-  text: ResolvedVideoSemantic["text"];
-}>): TypographyLinesFit {
+}: Readonly<TypographyLinesOptions>): {
+  fitted: FittedTextLines;
+  iconSize: number;
+  isCaption: boolean;
+} {
   const iconSize = icon ? (icon.size ?? ICON_SIZE) : 0;
   const isCaption = size === "caption";
   const role = isCaption
     ? text.stage.sceneBody
     : { ...text.stage.sceneHeading, lineHeight: undefined };
   const fitted = TextLayout.fitTextLines({
-    lines,
+    lines: [...lines],
     width: bounds.width,
     height: bounds.height - 56 - (icon ? iconSize + 48 : 0),
-    requested: isCaption ? CAPTION_FONT_SIZE : (fontSize ?? 92),
+    requested: isCaption ? CAPTION_FONT_SIZE : fontSize,
     minimum: isCaption ? CAPTION_MIN_FONT_SIZE : undefined,
     role,
   });
@@ -53,6 +53,10 @@ function _fitLines({
  * statement drawn is the one its preflight accepted.
  */
 export const TypographyLayout = {
-  /** Fits the lines into the bounds left under the icon, if any. */
+  /**
+   * Fits the lines into the bounds left under the icon, if any, and returns
+   * them with the icon height they leave room for and whether the shot is a
+   * caption.
+   */
   fitLines: _fitLines,
 };

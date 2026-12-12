@@ -1,21 +1,16 @@
 /*
  * Shots for `stage-preflight-follows-scene-layout`: a fitting and a failing
- * input for every stage text fit the report shares with a scene, the report
- * field an issue for it names, and the stage theme the row runs under.
+ * input for each stage text fit the report shares with a scene, except the
+ * graph and flowchart node box, with the report field an issue for it names
+ * and the stage theme the row runs under.
  */
-import type { ThemeSourceOptions } from "../scenes/layout/__tests__/themedStageTestHelpers";
-import type { Storyboard } from "../storyboard/schema/schema";
-
-type Shot = Storyboard["shots"][number];
+import type { BarComparisonPanel } from "../../scenes/scenes.types";
+import type { Shot } from "../../storyboard/schema/schema";
+import type { ThemeSourceOptions } from "../themedStageTestHelpers";
 
 type MediaProps = Extract<Shot, { scene: "media" }>["props"];
 
-type BarPanelProps = Extract<
-  Shot,
-  { scene: "bar-comparison" }
->["props"]["panels"][number];
-
-/** One shared fit's fitting and failing input, as the proof test runs them. */
+/** One row of `AGREEMENT_ROWS`: a shared fit's fitting and failing input. */
 export type AgreementRow = Readonly<{
   /** The shared fit, as it reads in a test name. */
   fit: string;
@@ -61,7 +56,7 @@ function _makeCallout(
 
 /** Two panels, so the first panel's hero fits into half the width. */
 function _makeBarShot(
-  hero: Readonly<Pick<BarPanelProps, "value" | "precision" | "unit">>,
+  hero: Readonly<Pick<BarComparisonPanel, "value" | "precision" | "unit">>,
 ): Shot {
   const rows = [{ label: "Alpha", value: 42 }];
   return {
@@ -103,8 +98,10 @@ export function makeWindowShot(line: string): Shot {
 }
 
 /**
- * Every shared stage fit the scene refuses by throwing. The race counter is
- * not here: its scene draws a counter that cannot fit at its smallest size.
+ * Every shared stage fit the scene refuses by throwing, except the graph and
+ * flowchart node box (`GraphLayout.graphNodeRect`), which has no row. The race
+ * counter is not here either: its scene draws a counter that cannot fit at its
+ * smallest size.
  */
 export const AGREEMENT_ROWS: readonly AgreementRow[] = [
   {

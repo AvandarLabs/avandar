@@ -70,7 +70,7 @@ function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
     motion,
   });
   const hero = BarComparisonLayout.fitHero({
-    heroText: BarComparisonLayout.getHeroText(panel),
+    heroText: BarComparisonLayout.getHeroTextFromPanel(panel),
     rect,
     text: theme.semantic.text,
   });

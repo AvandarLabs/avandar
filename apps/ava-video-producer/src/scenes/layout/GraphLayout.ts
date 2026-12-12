@@ -294,9 +294,9 @@ export const GraphLayout = {
   nodeHighlight: _nodeHighlight,
   edgeHighlight: _edgeHighlight,
   /**
-   * The width of an edge's label pill, or 0 for an unlabelled edge.
-   * `GraphEdgeView` draws the pill at this width and the stage text fit
-   * report runs it as the edge label check.
+   * The width of an edge's label pill, or 0 for an unlabelled edge. Use it
+   * wherever the pill is sized, for example to draw an edge label or to check
+   * before a render that its glyphs can be measured.
    */
   getEdgeLabelWidth: _getEdgeLabelWidth,
 };

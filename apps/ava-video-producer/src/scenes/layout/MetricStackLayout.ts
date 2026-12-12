@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { fitCounterRange } from "./fitCounterRange";
 import { formatStageMetric } from "./formatStageMetric";
@@ -102,6 +103,11 @@ type StepMetricInputs = Pick<
   "step" | "contentWidth" | "from" | "value" | "precision" | "unit" | "roles"
 >;
 
+type MetricCopyOptions = Pick<
+  MetricStepOptions,
+  "step" | "contentWidth" | "label" | "detail" | "roles" | "fitLines"
+>;
+
 const METRIC_STEPS = Array.from({ length: 25 }, (_, step) => {
   return step;
 });
@@ -121,6 +127,10 @@ function _isCuratedRole(
 
 function _chooseStep(large: number, small: number, step: number): number {
   return Math.round(large + ((small - large) * step) / 24);
+}
+
+function _buildMetricContentWidth(width: number): number {
+  return width - METRIC_PADDING_X * 2 - 2;
 }
 
 function _getClassicMetricSizes(
@@ -207,11 +217,6 @@ function _getMetricSizesFromStep(
     : undefined;
 }
 
-type MetricCopyOptions = Pick<
-  MetricStepOptions,
-  "step" | "contentWidth" | "label" | "detail" | "roles" | "fitLines"
->;
-
 function _fitMetricLabel(
   options: Readonly<MetricCopyOptions>,
 ): FittedTextLines {
@@ -286,17 +291,13 @@ function _getMetricStackFromStep(
     : undefined;
 }
 
-/**
- * Fits a metric card's label, counter range, optional unit, and detail stack
- * inside the authored canvas bounds.
- */
-export function fitMetricStack(
+function _fitContent(
   options: Readonly<FitMetricContentOptions & { fitLines: FitLinesCallback }>,
 ): MetricContentFit {
   const { width, height, from = 0, precision = 0 } = options;
   SceneGeometry.assertFinite({ value: width, name: "metric width" });
   SceneGeometry.assertFinite({ value: height, name: "metric height" });
-  const contentWidth = width - METRIC_PADDING_X * 2 - 2;
+  const contentWidth = _buildMetricContentWidth(width);
   let fitted: MetricContentFit | undefined;
   METRIC_STEPS.some((step) => {
     fitted = _getMetricStackFromStep({
@@ -317,22 +318,41 @@ export function fitMetricStack(
   return fitted;
 }
 
-/**
- * Fits the metric label or detail alone at the stack's most lenient step and
- * content width, through the same fit the stack uses, and throws when it
- * cannot fit. Use it to name the field to shorten when the whole stack does
- * not fit, for example in a text fit diagnostic. Undefined for an absent
- * detail.
- */
-export function fitMetricCopyField(
+function _fitCopyField(
   options: Readonly<FitMetricCopyFieldOptions & { fitLines: FitLinesCallback }>,
 ): FittedTextLines | undefined {
   const copyOptions = {
     ...options,
     step: METRIC_STEPS[METRIC_STEPS.length - 1],
-    contentWidth: options.width - METRIC_PADDING_X * 2 - 2,
+    contentWidth: _buildMetricContentWidth(options.width),
   };
-  return options.field === "label"
-    ? _fitMetricLabel(copyOptions)
-    : _fitMetricDetail(copyOptions);
+  return matchLiteral(options.field, {
+    label: () => {
+      return _fitMetricLabel(copyOptions);
+    },
+    detail: () => {
+      return _fitMetricDetail(copyOptions);
+    },
+  });
 }
+
+/**
+ * Fits a metric card's stack: its label, counter range with optional unit,
+ * and detail. Use it wherever a metric card is sized, for example to draw the
+ * card or to name the copy to shorten when the card does not fit.
+ */
+export const MetricStackLayout = {
+  /**
+   * Fits a metric card's label, counter range, optional unit, and detail
+   * stack inside the authored canvas bounds.
+   */
+  fitContent: _fitContent,
+  /**
+   * Fits the metric label or detail alone at the stack's most lenient step
+   * and content width, through the same fit the stack uses, and throws when
+   * it cannot fit. Use it to name the field to shorten when the whole stack
+   * does not fit, for example in a text fit diagnostic. Undefined for an
+   * absent detail.
+   */
+  fitCopyField: _fitCopyField,
+};

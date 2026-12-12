@@ -33,16 +33,15 @@ function _getCounterSizing({
     height: line.height,
     text,
   });
-  if (!isCurated) {
-    return { fontSize, stageStyle: {} };
-  }
   return {
     fontSize,
-    stageStyle: StageTheme.getStageTextStyle({
-      role: text.stage.windowHeadline,
-      fields: ["fontFamily"],
-      sizePx: fontSize,
-    }),
+    stageStyle: isCurated
+      ? StageTheme.getStageTextStyle({
+          role: text.stage.windowHeadline,
+          fields: ["fontFamily"],
+          sizePx: fontSize,
+        })
+      : {},
   };
 }
 

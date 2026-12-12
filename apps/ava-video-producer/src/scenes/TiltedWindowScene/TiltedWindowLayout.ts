@@ -18,26 +18,31 @@ export const RACE_COUNTER_FIT = {
   minSizeFraction: 0.5,
 };
 
-/**
- * The size a race counter draws at. `isCurated` is false under Classic, where
- * the counter is never fitted. `fits` is false when no size from the target
- * down to the smallest one holds the whole range in the counter's window.
- */
-type CounterFit = { fontSize: number; isCurated: boolean; fits: boolean };
+type HeadlineFitOptions = {
+  lines: readonly string[];
+  width: number;
+  height: number;
+  text: ResolvedVideoSemantic["text"];
+};
+
+type CounterFitOptions = {
+  counter: Readonly<
+    Pick<RaceColumn["counter"], "from" | "to" | "precision" | "unit">
+  >;
+  side: number;
+  width: number;
+  height: number;
+  text: ResolvedVideoSemantic["text"];
+};
 
 function _fitHeadline({
   lines,
   width,
   height,
   text,
-}: Readonly<{
-  lines: string[];
-  width: number;
-  height: number;
-  text: ResolvedVideoSemantic["text"];
-}>): FittedTextLines {
+}: Readonly<HeadlineFitOptions>): FittedTextLines {
   return TextLayout.fitTextLines({
-    lines,
+    lines: [...lines],
     width: width * HEADLINE_BOX.width,
     height: height * 0.3,
     requested: Math.round(height * 0.066),
@@ -52,15 +57,11 @@ function _fitCounter({
   width,
   height,
   text,
-}: Readonly<{
-  counter: Readonly<
-    Pick<RaceColumn["counter"], "from" | "to" | "precision" | "unit">
-  >;
-  side: number;
-  width: number;
-  height: number;
-  text: ResolvedVideoSemantic["text"];
-}>): CounterFit {
+}: Readonly<CounterFitOptions>): {
+  fontSize: number;
+  isCurated: boolean;
+  fits: boolean;
+} {
   const role = text.stage.windowHeadline;
   const targetSize = height * RACE_COUNTER_FIT.heightFraction;
   const isCurated = Boolean(
@@ -99,7 +100,10 @@ export const TiltedWindowLayout = {
   fitHeadline: _fitHeadline,
   /**
    * Sizes a race counter over its whole range in its window, from its target
-   * size down to its smallest, and says whether any size fits.
+   * size down to its smallest, and says whether any size fits. `isCurated` is
+   * false under Classic, where the counter is never fitted. `fits` is false
+   * when no size from the target down to the smallest one holds the whole
+   * range in the counter's window.
    */
   fitCounter: _fitCounter,
 };

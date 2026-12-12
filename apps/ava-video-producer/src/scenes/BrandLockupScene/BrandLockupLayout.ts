@@ -1,19 +1,10 @@
 import { TextLayout } from "../layout/TextLayout";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
+import type { Rect } from "../layout/SceneGeometry";
+import type { BrandLockupSceneProps } from "../scenes.types";
 
-type LockupBox = { x: number; y: number; width: number; height: number };
-
-/** Pixel boxes of the mark and wordmark, and the wordmark's font size. */
-type LockupGeometry = {
-  mark: LockupBox;
-  wordmarkFontSize: number;
-  wordmark: LockupBox | undefined;
-};
-
-type LockupGeometryOptions = {
-  logo: Readonly<{ height?: number; aspectRatio?: number }>;
-  wordmark?: string | undefined;
-  cta?: object | undefined;
+type LockupGeometryOptions = Pick<BrandLockupSceneProps, "wordmark" | "cta"> & {
+  logo: Readonly<Pick<BrandLockupSceneProps["logo"], "height" | "aspectRatio">>;
   width: number;
   height: number;
   text: ResolvedVideoSemantic["text"];
@@ -26,7 +17,11 @@ function _getGeometry({
   width,
   height,
   text,
-}: Readonly<LockupGeometryOptions>): LockupGeometry {
+}: Readonly<LockupGeometryOptions>): {
+  mark: Rect;
+  wordmarkFontSize: number;
+  wordmark: Rect | undefined;
+} {
   const wordmarkRole = text.stage.wordmark;
   const markHeight = logo.height ?? Math.round(height * 0.167);
   const markWidth = markHeight * (logo.aspectRatio ?? 1);
@@ -62,6 +57,9 @@ function _getGeometry({
  * is measured once, the way it is drawn.
  */
 export const BrandLockupLayout = {
-  /** Pixel boxes of the mark and wordmark, centred together as one lockup. */
+  /**
+   * Pixel boxes of the mark and wordmark, centred together as one lockup, and
+   * the wordmark's font size.
+   */
   getGeometry: _getGeometry,
 };

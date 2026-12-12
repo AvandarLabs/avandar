@@ -27,7 +27,7 @@ const {
   makeStoryboardPlanFixture,
   makeThemeFromSource,
   renderThemedElement,
-} = await import("./themedStageTestHelpers");
+} = await import("../../../__tests__/themedStageTestHelpers");
 
 const INTER_THEME = makeThemeFromSource(
   makeStageThemeSource({ fontId: "inter" }),
@@ -137,7 +137,7 @@ test("RaceCounter draws a counter no size fits at its smallest size on curated t
       ],
     }),
   });
-  // A 1000 px scene targets 100 px; the smallest size is max(24, 100 / 2).
+  // A 1000 px scene targets 100 px. Its smallest size is max(24, 100 / 2).
   assert.equal(
     getCounterFontSizeFromMarkup({
       markup,
