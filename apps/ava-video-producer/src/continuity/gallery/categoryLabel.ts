@@ -1,7 +1,8 @@
 /**
  * Display names for the catalog's film and study categories. A
  * "reenactment" is real Avandar UI performed programmatically from fixture
- * state, never a recording; see `docs/video-producer-nomenclature.md`.
+ * state, never a recording. See
+ * `docs/nomenclature/video-producer-nomenclature.md`.
  */
 const CATEGORY_LABELS: Record<string, string> = {
   "motion-motion": "Motion to motion",

@@ -22,7 +22,7 @@ no Supabase credentials.
   `rpc_data_catalog_listings__request_parquet_cache`, which the caller runs
   first. The server builds one copy at a time, records the copy or the
   failure on the listing, and deletes the copy it replaced. See
-  `docs/measles-demo/odc-parquet-cache-spec.md`.
+  `docs/archive/odc-parquet-cache-spec.md`.
 
 ## Environment variables
 
@@ -76,7 +76,7 @@ than stopping it. While it does, `ava pipeline run` prints warnings such as
 Only the 8th transient failure in a row fails a crawl, and its checkpoint
 still holds every page it finished, so `--incremental` continues from
 there. See
-[`etl-adaptive-write-throttle.md`](../../docs/measles-demo/etl-adaptive-write-throttle.md).
+[`etl-adaptive-write-throttle.md`](../../docs/archive/etl-adaptive-write-throttle.md).
 
 A scope is a slice of a drive that is crawled and resumed on its own: `hdx`
 has `format:csv`, `format:parquet`, and `format:other` (every other
@@ -144,7 +144,7 @@ a constant (`value`), or a script under the pipeline's `mappers/` directory
 base name (`socrataDomains.ts` exports `socrataDomains`), and a script that
 throws nulls only its own field for that record and logs a warning. The full
 shape is in
-[`catalog-field-mapping-design.md`](../../docs/measles-demo/catalog-field-mapping-design.md).
+[`catalog-field-mapping-design.md`](../../docs/archive/catalog-field-mapping-design.md).
 
 `pipelines/etl.config.yaml` still holds what every pipeline shares: the
 formats no pipeline's listings can be added in. A pipeline's own overrides of
@@ -251,7 +251,7 @@ Deploy with:
 pnpm deploy:pipeline-server
 ```
 
-`docs/measles-demo/pipeline-server-fly-runbook.md` walks through creating the
+`docs/architecture/pipeline-server-fly-runbook.md` walks through creating the
 app, its volume, and its secrets.
 
 Deploy order for crawl scopes (`pipeline_scope_checkpoints`): run the

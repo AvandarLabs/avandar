@@ -165,7 +165,7 @@ One tier per layer, all declared in `Theme.ts`. Never write a bare number.
 The slate tier is bounded on both sides: above the shell so the slate drop
 shadow is not clipped at the sidebar edge, and below 200 so Mantine's own
 overlay defaults still cover it. `Theme.test.ts` asserts both. See
-[`docs/app-shell-nomenclature.md`](../../../docs/app-shell-nomenclature.md).
+[`docs/nomenclature/app-shell-nomenclature.md`](../../../docs/nomenclature/app-shell-nomenclature.md).
 
 In CSS modules, read the tiers as variables: `--mantine-z-index-app-slate`,
 `--mantine-z-index-app-chrome`, `--mantine-z-index-floating-panel`,

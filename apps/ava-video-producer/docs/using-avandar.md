@@ -14,7 +14,7 @@ Source-audited on 14 October 2026 against the enclosing Avandar worktree. Produc
 | Browser | Headless Playwright MCP, using the product's canonical local seed user. Credentials are referenced by `TEST_USER_EMAIL`, `TEST_USER_PASSWORD`, `TEST_WORKSPACE_SLUG` in `seed/SeedData.ts`; do not paste credentials into documentation or captures | Product `AGENTS.md` |
 | AI features | Chat and AI-assisted PDF extraction require the local Edge Functions and configured provider access. Import, manual query and chart preparation can be rehearsed separately | `scripts/startAvandar.sh`, `src/components/ChatPanel/`, PDF import source |
 | Maps | Browser WebGL, basemap network access, and DuckDB spatial extension for geometry operations. Wait for actual rendered map data before capturing | `src/views/GisApp/useDuckDbSpatialAvailability.ts`, `useRequestSpatialExtension/` |
-| Permissions | Account must have the relevant app access and resource permissions. An absent menu is not proof a feature does not exist | `src/routes/_auth/$workspaceSlug/`, `docs/permissions-architecture.md` |
+| Permissions | Account must have the relevant app access and resource permissions. An absent menu is not proof a feature does not exist | `src/routes/_auth/$workspaceSlug/`, `docs/architecture/permissions-architecture.md` |
 
 Do not run `pnpm dev` blindly to inspect an already running app. `scripts/startAvandar.sh` stops prior processes and kills listeners on its configured Vite port, copies the edge environment file, and starts multiple services. For an authorized frontend-only session against an existing local stack, `pnpm exec vite --host 127.0.0.1 --port <unused-port> --strictPort` avoids that orchestration. The product may need matching origin configuration for external OAuth, so use an already configured `localhost` origin when demonstrating Sheets.
 
@@ -88,7 +88,7 @@ The generated data provides these checkable answers:
 | Distinct cases with at least one visit? | 221 across 297 visits |
 | Missing weekly reporting? | West Marsh, 31 August and 7 September; count cells are blank |
 
-Sources: `src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm.tsx`, `SqlQueryView/SqlQueryView.tsx`, `DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx`, `tests/e2e/excel-multi-sheet-import.spec.ts`, `docs/qetl-architecture.md`, `docs/dashboards-and-visualizations-inventory.md`.
+Sources: `src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm.tsx`, `SqlQueryView/SqlQueryView.tsx`, `DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx`, `tests/e2e/excel-multi-sheet-import.spec.ts`, `docs/architecture/qetl-architecture.md`, `docs/dashboards-and-visualizations-inventory.md`.
 
 Use explicit `AS` aliases and qualified fields in multi-source SQL. The QETL architecture audit documents projection edge cases involving unqualified columns, aliases without `AS`, typed date literals and `EXTRACT`. Use simple literal string dates or the manual filters until the selected query is rehearsed. Do not represent the local cache as continuous synchronization or automatic data freshness.
 
@@ -104,7 +104,7 @@ The current editor supports DataViz and content blocks, filtering, chart setting
 
 Public and internal viewers have different permission and snapshot paths. The QETL audit documents anonymous loading and concept-relation gaps. A successful owner preview does not establish public viewer functionality. Rehearse a signed-out viewer separately before making a public-sharing claim, and do not publish as part of ordinary recording preparation.
 
-Sources: `src/views/DataExplorerApp/SaveToDashboardModal/`, `src/views/DashboardApp/DashboardEditorView/`, `src/views/DashboardApp/DashboardShareModal/`, `tests/e2e/save-to-dashboard.spec.ts`, `tests/e2e/save-to-dashboard-renders-in-editor.spec.ts`, `docs/superpowers/specs/2026-08-13-private-dashboards-design.md`.
+Sources: `src/views/DataExplorerApp/SaveToDashboardModal/`, `src/views/DashboardApp/DashboardEditorView/`, `src/views/DashboardApp/DashboardShareModal/`, `tests/e2e/save-to-dashboard.spec.ts`, `tests/e2e/save-to-dashboard-renders-in-editor.spec.ts`.
 
 ## Create a dataset-backed case type and browse records
 
@@ -120,7 +120,7 @@ The safe story is **one record assembled from related source rows**. It does not
 
 Known limitations from the current architecture audit materially affect rehearsal: Sync upserts fresh record IDs, resets `status`/`assigned_to`, and does not remove missing keys. Missing labels can fail sync after partial writes. Manual-entry fields have no value storage and can break record details. The records list has pagination/order limitations; this bundle stays under 500 records. A record's imported `referral_status` is an attribute read from CSV, separate from Avandar's own stored status column. Do not repeatedly sync a case type to show preserved history. If record details fail, capture the failure as evidence and narrow the story instead of reconstructing a successful panel in Remotion.
 
-Sources: `src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx`, `ConceptCreatorView/DatasetColumnAttributesBlock/index.tsx`, its `IdentifierBlock/` and `DatasetColumnMappingCreator.tsx`, `ConceptMetaView/CaseTypeActions.tsx`, `ConceptMetaView/generateIndividuals/index.ts`, `src/views/IndividualManagerApp/SingleIndividualView/index.tsx`, `docs/ontology-architecture.md` sections 5, 6, 9 and 16.
+Sources: `src/views/OntologyDesignerApp/ConceptCreatorView/index.tsx`, `ConceptCreatorView/DatasetColumnAttributesBlock/index.tsx`, its `IdentifierBlock/` and `DatasetColumnMappingCreator.tsx`, `ConceptMetaView/CaseTypeActions.tsx`, `ConceptMetaView/generateIndividuals/index.ts`, `src/views/IndividualManagerApp/SingleIndividualView/index.tsx`, `docs/architecture/ontology-architecture.md` sections 5, 6, 9 and 16.
 
 ## Make a map
 

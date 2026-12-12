@@ -21,7 +21,7 @@ const SECURITY_REGEX = /\b(RLS|polic(?:y|ies)|anon|security definer|grant)/i;
 const DATA_REGEX = /supabase\/(?:migrations|schemas)|\bmigration|\bsync\b/i;
 
 /** Repo-relative path of the feature log consumed by the draft builder. */
-export const FEATURE_LOG_PATH = "docs/measles-demo/pr-feature-log.md";
+export const FEATURE_LOG_PATH = "docs/reviews/pr-feature-log.md";
 
 const REPO_URL = "https://github.com/AvandarLabs/avandar";
 

@@ -15,12 +15,12 @@ first uses one of its commands or views one of its charts. The small plugin
 host and one installations request load for every workspace.
 
 Design background:
-`docs/superpowers/specs/2026-11-06-plugin-ecosystem-design.md`,
-`docs/superpowers/specs/2026-11-06-plugins-1a-core-commands-design.md`,
-`docs/superpowers/specs/2026-11-07-plugins-1b-viz-types-design.md`, and
-`docs/superpowers/specs/2026-11-11-plugins-1d-data-slots-design.md`. Package
+`docs/specs/2026-11-06-plugin-ecosystem-design.md`,
+`docs/archive/2026-11-06-plugins-1a-core-commands-design.md`,
+`docs/archive/2026-11-07-plugins-1b-viz-types-design.md`, and
+`docs/archive/2026-11-11-plugins-1d-data-slots-design.md`. Package
 exports: the READMEs of `@avandar/plugin-manifest`, `@avandar/plugin-sdk`, and
-`@avandar/plugin-ui` (see `docs/avandar-packages.md`).
+`@avandar/plugin-ui` (see `docs/architecture/avandar-packages.md`).
 
 ## 1. Create the plugin
 
