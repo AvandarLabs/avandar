@@ -2,7 +2,7 @@
   align-items: center;
   background: none;
   border: 0;
-  color: var(--mantine-color-neutral-3);
+  color: var(--mantine-color-neutral-palette-3);
   cursor: grab;
   display: flex;
   justify-content: center;

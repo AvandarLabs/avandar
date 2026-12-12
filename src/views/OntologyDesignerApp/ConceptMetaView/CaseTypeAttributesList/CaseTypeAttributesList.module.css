@@ -14,7 +14,7 @@
 }
 
 .source {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
   max-width: 10rem;

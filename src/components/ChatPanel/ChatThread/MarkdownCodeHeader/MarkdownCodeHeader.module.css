@@ -6,7 +6,7 @@
  */
 .markdownCodeHeaderRoot {
   align-items: center;
-  background: var(--mantine-color-neutral-9);
+  background: var(--mantine-color-neutral-palette-9);
   border: 1px solid var(--chat-code-border);
   border-bottom: none;
   border-radius: var(--mantine-radius-sm) var(--mantine-radius-sm) 0 0;

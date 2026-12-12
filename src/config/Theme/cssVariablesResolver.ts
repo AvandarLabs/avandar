@@ -1,3 +1,4 @@
+import { deepMerge, v9CssVariablesResolver } from "@mantine/core";
 import { AnimationTheme } from "./AnimationTheme/AnimationTheme";
 import { OverlayTheme } from "./OverlayTheme";
 import type { CSSVariablesResolver, MantineTheme } from "@mantine/core";
@@ -95,13 +96,19 @@ function _buildSurfaceCssVariables(
   };
 }
 
-/** Resolves application CSS variables from the active Mantine theme. */
+/**
+ * Resolves application CSS variables from the active Mantine theme.
+ *
+ * Mantine's semantic variables (surfaces, dimmed text, borders) come from
+ * `v9CssVariablesResolver`, so the app keeps its Mantine v9 look on v10. The
+ * app's own variables are merged on top of them.
+ */
 export const cssVariablesResolver: CSSVariablesResolver = (
   theme: MantineTheme,
 ) => {
-  return {
+  return deepMerge(v9CssVariablesResolver(theme), {
     variables: _buildSharedCssVariables(theme),
     light: _buildSurfaceCssVariables(theme, "light"),
     dark: _buildSurfaceCssVariables(theme, "dark"),
-  };
+  });
 };

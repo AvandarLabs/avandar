@@ -37,7 +37,7 @@ type SplitSource = {
 };
 
 /** The Other series is neutral, so it reads as the rest, not a category. */
-const OTHER_SERIES_COLOR = "var(--mantine-color-neutral-5)";
+const OTHER_SERIES_COLOR = "var(--mantine-color-neutral-palette-5)";
 
 function _isXYVizConfig(config: AvaVizConfig.T): config is XYVizConfig {
   return (

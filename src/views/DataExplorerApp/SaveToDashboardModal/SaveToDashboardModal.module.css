@@ -1,6 +1,6 @@
 .list {
   background-color: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-neutral-2);
+  border: 1px solid var(--mantine-color-neutral-palette-2);
   border-radius: var(--mantine-radius-sm);
   max-height: 360px;
   overflow-y: auto;
@@ -8,7 +8,7 @@
 
 .row {
   align-items: center;
-  border-bottom: 1px solid var(--mantine-color-neutral-1);
+  border-bottom: 1px solid var(--mantine-color-neutral-palette-1);
   cursor: pointer;
   display: flex;
   gap: var(--mantine-spacing-sm);
@@ -22,7 +22,7 @@
 }
 
 .row:hover {
-  background-color: var(--mantine-color-neutral-0);
+  background-color: var(--mantine-color-neutral-palette-0);
 }
 
 .row:focus-visible {
@@ -39,7 +39,7 @@
 }
 
 .rowIcon {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   flex-shrink: 0;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .rowMeta {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   flex-shrink: 0;
   font-size: var(--mantine-font-size-xs);
 }

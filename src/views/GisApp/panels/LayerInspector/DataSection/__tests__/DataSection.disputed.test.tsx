@@ -235,7 +235,7 @@ describe("DisputedStatusControls", () => {
     _render({ layer, onLayerChange });
 
     fireEvent.click(
-      screen.getByRole("textbox", { name: "Undetermined values" }),
+      screen.getByRole("combobox", { name: "Undetermined values" }),
     );
     fireEvent.click(
       screen.getByRole("option", { name: "Disputed", hidden: true }),

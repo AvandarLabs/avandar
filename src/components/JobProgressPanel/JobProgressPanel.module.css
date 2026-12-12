@@ -12,7 +12,8 @@
 
 .jobProgressIndicator {
   background: var(--mantine-color-white);
-  border: 1px solid var(--ava-border-default, var(--mantine-color-neutral-2));
+  border: 1px solid
+    var(--ava-border-default, var(--mantine-color-neutral-palette-2));
   border-radius: var(--mantine-radius-md);
   box-shadow: var(--mantine-shadow-md);
   max-width: 360px;
@@ -29,14 +30,14 @@
 }
 
 .jobProgressLabel {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .jobProgressDetail {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   line-height: 1.35;
   margin-top: var(--mantine-spacing-xs);
 }

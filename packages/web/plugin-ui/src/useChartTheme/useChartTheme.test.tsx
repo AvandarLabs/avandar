@@ -1,4 +1,4 @@
-import { createTheme, MantineProvider } from "@mantine/core";
+import { createTheme, MantineProvider, V9_DEFAULT_COLORS } from "@mantine/core";
 import { useChartTheme } from "@plugin-ui/useChartTheme/useChartTheme";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -18,14 +18,26 @@ const CUSTOM_BLUE: MantineColorsTuple = [
   "#0040b4",
 ];
 
+// Mantine 10 defaults to oklch colors. The v9 palette keeps these tests on the
+// hex values the chart theme is checked against.
+const V9_THEME = createTheme({ colors: V9_DEFAULT_COLORS });
+
 const CUSTOM_THEME = createTheme({ colors: { blue: CUSTOM_BLUE } });
 
 function _lightWrapper({ children }: { children: ReactNode }): ReactNode {
-  return <MantineProvider forceColorScheme="light">{children}</MantineProvider>;
+  return (
+    <MantineProvider theme={V9_THEME} forceColorScheme="light">
+      {children}
+    </MantineProvider>
+  );
 }
 
 function _darkWrapper({ children }: { children: ReactNode }): ReactNode {
-  return <MantineProvider forceColorScheme="dark">{children}</MantineProvider>;
+  return (
+    <MantineProvider theme={V9_THEME} forceColorScheme="dark">
+      {children}
+    </MantineProvider>
+  );
 }
 
 function _customThemeWrapper({ children }: { children: ReactNode }): ReactNode {

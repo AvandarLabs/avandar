@@ -18,7 +18,6 @@ export function RegistrationFields({
   return (
     <>
       <TextInput
-        key={registrationForm.key("email")}
         label={t`Email`}
         name="email"
         type="email"
@@ -31,7 +30,6 @@ export function RegistrationFields({
         }}
       />
       <PasswordInput
-        key={registrationForm.key("password")}
         label={t`Password`}
         name="password"
         type="password"
@@ -39,7 +37,6 @@ export function RegistrationFields({
         {...registrationForm.getInputProps("password")}
       />
       <PasswordInput
-        key={registrationForm.key("confirmPassword")}
         label={t`Confirm Password`}
         name="confirmPassword"
         type="password"

@@ -14,6 +14,10 @@ export function cssVar(name: string): string {
 type ColorVarError =
   "ERROR: This is not a valid Mantine color variable. Try using a dot separator instead of a dash.";
 
+function _toPaletteVarName(colorName: string): string {
+  return colorName === "neutral" ? "neutral-palette" : colorName;
+}
+
 /**
  * Returns a string that references a Mantine color variable.
  *
@@ -21,7 +25,11 @@ type ColorVarError =
  * mantineColorVar('primary.8'); // "var(--mantine-color-primary-8)"
  * @example
  * // no shade specified defaults to 6
- * mantineColorVar('neutral'); // "var(--mantine-color-neutral-6)"
+ * mantineColorVar('primary'); // "var(--mantine-color-primary-6)"
+ * @example
+ * // `neutral` resolves to the theme palette, because Mantine reserves
+ * // `--mantine-color-neutral-*` for its own semantic neutral scale.
+ * mantineColorVar('neutral.2'); // "var(--mantine-color-neutral-palette-2)"
  *
  * @param {string} color - The theme color to reference.
  * @returns {string} The Mantine color var string that references the color.
@@ -29,11 +37,8 @@ type ColorVarError =
 export function mantineColorVar<const T extends string>(
   color: T extends `${string}-${number}` ? ColorVarError : T,
 ): string {
-  if (color.includes(".")) {
-    const [colorName, shade] = color.split(".");
-    return `var(--mantine-color-${colorName}-${shade})`;
-  }
-  return `var(--mantine-color-${color}-6)`;
+  const [colorName = color, shade = "6"] = color.split(".");
+  return `var(--mantine-color-${_toPaletteVarName(colorName)}-${shade})`;
 }
 
 /**

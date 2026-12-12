@@ -118,6 +118,7 @@ export function useDatasetImportValidation(
   const [isFormErrorSummaryVisible, setIsFormErrorSummaryVisible] =
     useState(false);
   const form = useForm<DatasetImportFormValues>({
+    mode: "controlled",
     initialValues: { name: initialDatasetName, description: "" },
     validateInputOnChange: true,
     validate: {

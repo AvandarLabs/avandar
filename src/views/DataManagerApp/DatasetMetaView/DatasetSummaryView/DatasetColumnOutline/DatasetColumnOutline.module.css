@@ -1,5 +1,5 @@
 .datasetColumnOutlineSummaryLine {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -20,13 +20,13 @@
 }
 
 .datasetColumnOutlineLinkName {
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   flex: 1;
   min-width: 0;
 }
 
 .datasetColumnOutlineLinkType {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
   flex-shrink: 0;
 }
 

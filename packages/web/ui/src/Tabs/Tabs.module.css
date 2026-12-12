@@ -19,7 +19,7 @@
 
 .tab {
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-weight: 500;
   position: relative;
   transition: var(--ava-transition-colors);
@@ -27,7 +27,7 @@
 }
 
 :global([data-mantine-color-scheme="dark"]) .tab {
-  color: var(--mantine-color-neutral-3);
+  color: var(--mantine-color-neutral-palette-3);
 }
 
 /**
@@ -50,34 +50,34 @@
 .tab:hover:not([data-active])::before {
   background-color: color-mix(
     in srgb,
-    var(--mantine-color-neutral-9) 6%,
+    var(--mantine-color-neutral-palette-9) 6%,
     transparent
   );
 }
 
 .tab:hover:not([data-active]) {
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
 }
 
 .tab[data-active] {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 :global([data-mantine-color-scheme="dark"])
   .tab:hover:not([data-active])::before {
   background-color: color-mix(
     in srgb,
-    var(--mantine-color-neutral-0) 8%,
+    var(--mantine-color-neutral-palette-0) 8%,
     transparent
   );
 }
 
 :global([data-mantine-color-scheme="dark"]) .tab:hover:not([data-active]) {
-  color: var(--mantine-color-neutral-1);
+  color: var(--mantine-color-neutral-palette-1);
 }
 
 :global([data-mantine-color-scheme="dark"]) .tab[data-active] {
-  color: var(--mantine-color-neutral-0);
+  color: var(--mantine-color-neutral-palette-0);
 }
 
 /*

@@ -50,7 +50,7 @@
 
 /* The pane is neutral.0, so the hover takes neutral.1 to show at all. */
 .layoutStubRow:hover {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
 }
 
 .layoutStubRow[aria-selected="true"] {

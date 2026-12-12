@@ -44,7 +44,11 @@ function _filterUpdatedWithinOptions(
   search: string,
 ): Array<ComboboxParsedItem<CatalogUpdatedWithin>> {
   return filterAndRankByTokenSearch(options, search, (option) => {
-    return "group" in option ? option.group : option.label;
+    if ("group" in option) {
+      // Mantine types group labels as any node. These groups are plain text.
+      return typeof option.group === "string" ? option.group : "";
+    }
+    return option.label;
   });
 }
 

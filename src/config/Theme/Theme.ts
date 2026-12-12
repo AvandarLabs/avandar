@@ -2,6 +2,7 @@ import {
   createTheme,
   DEFAULT_THEME,
   defaultVariantColorsResolver,
+  V9_DEFAULT_COLORS,
 } from "@mantine/core";
 import {
   AVANDAR_BLUE_SHADES,
@@ -80,6 +81,9 @@ export const Theme = createTheme({
   scale: 1,
   fontFamily: "Figtree, sans-serif",
   primaryShade: { light: PRIMARY_COLOR_LIGHT_SHADE, dark: 8 },
+  // Mantine v10 turns contrast correction on by default. The app's palettes
+  // were tuned without it, so it stays off.
+  autoContrast: false,
   primaryColor: "primary",
   defaultRadius: "sm",
   respectReducedMotion: true,
@@ -90,7 +94,9 @@ export const Theme = createTheme({
 
   components: THEME_COMPONENTS,
 
-  colors: THEME_COLOR_SHADES,
+  // The v9 built-in palettes (gray, red, and the rest) keep the app's look on
+  // Mantine v10, whose own defaults are OKLCH palettes with different shades.
+  colors: { ...V9_DEFAULT_COLORS, ...THEME_COLOR_SHADES },
 
   breakpoints: {
     xs: "36em",

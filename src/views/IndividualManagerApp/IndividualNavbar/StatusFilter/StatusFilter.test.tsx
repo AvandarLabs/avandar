@@ -45,7 +45,9 @@ describe("StatusFilter", () => {
     );
 
     fireEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Confirmed" }));
+    fireEvent.click(
+      await screen.findByRole("option", { hidden: true, name: "Confirmed" }),
+    );
 
     expect(onChange).toHaveBeenCalledWith([CONFIRMED.id]);
   });
