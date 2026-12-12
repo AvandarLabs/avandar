@@ -1,5 +1,16 @@
 # @avandar/logger
 
+## 0.6.0
+
+### Minor Changes
+
+- feat: Added comment and documentation lint rules ([#355](https://github.com/AvandarLabs/avandar/issues/355))
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @avandar/modules@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

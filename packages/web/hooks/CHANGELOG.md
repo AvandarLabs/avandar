@@ -1,5 +1,11 @@
 # @avandar/hooks
 
+## 0.6.0
+
+### Minor Changes
+
+- feat: Added comment and documentation lint rules ([#355](https://github.com/AvandarLabs/avandar/issues/355))
+
 ## 0.5.0
 
 ### Patch Changes

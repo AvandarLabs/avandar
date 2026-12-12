@@ -1,5 +1,20 @@
 # @avandar/etl
 
+## 0.6.0
+
+### Minor Changes
+
+- feat: Added comment and documentation lint rules ([#355](https://github.com/AvandarLabs/avandar/issues/355))
+
+- feat: Oxlint TypeScript guided lints ([#358](https://github.com/AvandarLabs/avandar/issues/358))
+
+### Patch Changes
+
+- docs: rehome living docs, specs, and the archive ([#361](https://github.com/AvandarLabs/avandar/issues/361))
+
+- Updated dependencies []:
+  - @avandar/utils@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
