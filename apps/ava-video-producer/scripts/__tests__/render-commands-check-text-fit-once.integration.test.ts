@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
+import { readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { stockRenderers } from "../../src/stock/registry/stockRenderers/stockRenderers";
 import { createRealTempDirectory } from "../../tests/createRealTempDirectory";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { runMotionCommand } from "../motion/runMotionCommand";
 import { runVideoCommand } from "../video/runVideoCommand";
 import type { StockRequest } from "../../src/stock/contracts/StockContract.types";
 
@@ -122,6 +123,13 @@ function _countMetricCounterFrames(context: TestContext): { frames: number } {
   return counter;
 }
 
+/** Lists a directory's entries, or none when it does not exist. */
+async function _listDirectory(directory: string): Promise<string[]> {
+  return readdir(directory).catch(() => {
+    return [];
+  });
+}
+
 test("video render stops at an overflowing field before staging", async (context) => {
   const directory = await _useInertLicense(context);
   const { filename, id } = await _writeStockPlan({
@@ -163,4 +171,17 @@ test("video render checks each stock frame once before requiring preview proof",
     /Run preview before render/,
   );
   assert.equal(counter.frames, 180);
+});
+
+test("motion render stops at an overflowing field before staging", async (context) => {
+  const directory = await _useInertLicense(context);
+  const inputFile = path.join(directory, "word-reveal-request.json");
+  await writeFile(inputFile, JSON.stringify(OVERFLOW_REQUEST));
+  const stageParent = path.join(APP_ROOT, "out/motion/render/word-reveal");
+  const stagedBefore = await _listDirectory(stageParent);
+  await assert.rejects(
+    runMotionCommand(["render", "word-reveal", "--input", inputFile]),
+    _isWordOverflowAt("input.words.0.word"),
+  );
+  assert.deepEqual(await _listDirectory(stageParent), stagedBefore);
 });
