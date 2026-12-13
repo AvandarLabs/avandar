@@ -1,7 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
-import { getStoryboardTextFitReport } from "../../../src/showcase/textFit/getStoryboardTextFitReport";
 import { MediaHelpers } from "../../lib/MediaHelpers/MediaHelpers";
 import { requireMatchingPreview } from "../../lib/planHelpers/requireMatchingPreview";
 import { assertFingerprintUnchanged } from "../assertFingerprintUnchanged";
@@ -55,11 +53,12 @@ async function _renderPicture({
     directory,
     workspace,
   });
-  await runPictureRender({ plan, directory, props, publicDir, theme });
+  await runPictureRender({ plan, directory, props, publicDir });
 }
 /**
  * Delegate picture creation to the original JPEG, encode and mandatory gate
- * path.
+ * path. `runPictureCommand` passes a plan whose text fit `validate` has
+ * already checked on every frame under the same theme snapshot.
  */
 export async function render({
   plan,
@@ -67,7 +66,6 @@ export async function render({
   workspace,
   theme,
 }: Readonly<RenderParameters>): Promise<string> {
-  assertTextFitReport(getStoryboardTextFitReport({ plan, theme }));
   const fingerprint = await fingerprintThemedPlan({
     plan,
     filename,

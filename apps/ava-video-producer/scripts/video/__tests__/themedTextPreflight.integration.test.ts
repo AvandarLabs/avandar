@@ -1,7 +1,7 @@
 /**
- * Cross-entry-point preflight tests proving CLI validation, preview, direct
- * rendering, stock motion rendering, showcase export preparation, and caption
- * requests share one fit report and never trust client validity flags.
+ * Cross-entry-point preflight tests proving CLI validation, stock motion
+ * rendering, showcase export preparation, and caption requests share one fit
+ * report and never trust client validity flags.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -27,8 +27,6 @@ import { renderMotionRequests } from "../../motion/renderMotionRequests";
 import { makeCaptionFilesFromRequest } from "../../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
 import { renderFilm } from "../../showcase/renderFilm";
 import { ShowcaseFilms } from "../../showcase/ShowcaseFilms/ShowcaseFilms";
-import { preview } from "../preview/preview";
-import { runPictureRender } from "../render/runPictureRender";
 import { validate } from "../validate";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { FilmTextFitIssue } from "../../../src/showcase/textFit/filmTextFit.types";
@@ -86,29 +84,12 @@ function _makeFailingEntryActions(
       return validate({ plan, workspace: "/nonexistent", theme });
     },
     () => {
-      return preview({
-        plan,
-        filename: "/none.json",
-        workspace: "/none",
-        theme,
-      });
-    },
-    () => {
-      return runPictureRender({
-        plan,
-        directory: "/none",
-        props: "/none.json",
-        publicDir: "/none",
-        theme,
-      });
-    },
-    () => {
       return renderFilm({ film, id: "preflight-block", progress: () => {} });
     },
   ];
 }
 
-test("CLI validate, preview, direct render, showcase render, and caption requests report the same overflowing nested slot before rendering", async () => {
+test("CLI validate, showcase render and caption requests report the same overflowing nested slot before rendering", async () => {
   const plan = makeMixedStoryboardPlan();
   const theme = makeChoiceTestTheme(28);
   const film = makeMixedStoryboardFilm({ plan, theme });

@@ -1,7 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
-import { getStoryboardTextFitReport } from "../../../src/showcase/textFit/getStoryboardTextFitReport";
 import { assertFingerprintUnchanged } from "../assertFingerprintUnchanged";
 import { fingerprintThemedPlan } from "../fingerprintThemedPlan";
 import { freshStage } from "../freshStage";
@@ -61,14 +59,17 @@ async function _writePreviewPage({
     { flag: "wx" },
   );
 }
-/** Render actual composition frames with one reusable headless browser. */
+/**
+ * Render actual composition frames with one reusable headless browser.
+ * `runPictureCommand` passes a plan whose text fit `validate` has already
+ * checked on every frame under the same theme snapshot.
+ */
 export async function preview({
   plan,
   filename,
   workspace,
   theme,
 }: Readonly<PreviewParameters>): Promise<string> {
-  assertTextFitReport(getStoryboardTextFitReport({ plan, theme }));
   const fingerprint = await fingerprintThemedPlan({
     plan,
     filename,

@@ -103,32 +103,22 @@ async function _runValidatedCommand({
   Readonly<{
     command: "validate" | "plan" | "preview" | "render";
   }>): Promise<void> {
-  const theme =
-    command === "validate" || command === "preview" || command === "render"
-      ? await loadVideoThemeSnapshot({
-          request: { id: options.theme ?? "classic" },
-        })
-      : undefined;
-  await validate({
-    plan,
-    workspace,
-    theme,
-  });
   await match(command)
-    .with("validate", () => {
-      console.log(makeValidationSummaryFromStoryboard(plan));
-    })
     .with("plan", async () => {
-      console.log(
-        "Plan artifacts:",
-        await exportPlan({
-          plan,
-          workspace,
-        }),
-      );
+      await validate({ plan, workspace });
+      console.log("Plan artifacts:", await exportPlan({ plan, workspace }));
     })
-    .with("preview", "render", () => {
-      return runPictureCommand({ options, plan, workspace });
+    .with("validate", "preview", "render", async (themedCommand) => {
+      // One snapshot serves the command's only text fit check and its picture.
+      const theme = await loadVideoThemeSnapshot({
+        request: { id: options.theme ?? "classic" },
+      });
+      await validate({ plan, workspace, theme });
+      if (themedCommand === "validate") {
+        console.log(makeValidationSummaryFromStoryboard(plan));
+        return;
+      }
+      await runPictureCommand({ options, plan, theme, workspace });
     })
     .exhaustive();
 }
