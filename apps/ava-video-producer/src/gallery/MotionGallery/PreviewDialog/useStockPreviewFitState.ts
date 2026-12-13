@@ -63,9 +63,10 @@ const OTHER_ITEM_OVERRIDES: ThemeDraft["overrides"] = { __other__: {} };
 const MAX_CACHED_FIT_REPORTS = 256;
 /**
  * Fit reports by preset, theme, snapshot content and request, so the cards,
- * the preview dialog and a theme the user returns to reuse one check. The
- * stock fit cache cannot answer these: each hook instance builds its own
- * snapshot object.
+ * the preview dialog and a theme the user returns to usually reuse one check
+ * (the map is emptied at `MAX_CACHED_FIT_REPORTS` entries). The per-source
+ * cache in `getStockFitFromParsedRequest` cannot answer these: each hook
+ * instance builds its own snapshot object.
  */
 const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
 
