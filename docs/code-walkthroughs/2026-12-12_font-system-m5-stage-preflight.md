@@ -62,7 +62,7 @@ Paths in the prose are relative to `apps/ava-video-producer/`, the root of the t
 
 This section is the mental model the strands below fill in. The stage preflight<sup>G32</sup> is the themed<sup>G34</sup> text fit report, `getStoryboardTextFitReport`. For each shot<sup>G24</sup> it works out the theme the shot is drawn in, the film's theme with the shot's own overrides, and the scene height<sup>G21</sup> left above the caption band<sup>G2</sup>, then runs one check per piece of stage text<sup>G28</sup> and records an issue<sup>G9</sup> with the field's path, such as `shots.0.props.title`, when a check throws. After this change every one of those checks except the title card's<sup>G36</sup> (§4.5) runs code the shot's scene also draws with: the same layout function<sup>G11</sup>, or, when the report names the metric card field to shorten, the card's own label and detail fits (§5). The functions live in one layout module beside each scene, such as `SceneHeaderLayout.ts` beside `SceneHeader.tsx`, and the report imports them. No scene imports the report.
 
-![A 1600 by 1000 frame of a captioned film: a heading and two statement lines in the scene area, and below them a darker strip, ringed, holding the caption Avandar focuses on teams with limited resources.](walkthrough-assets/caption-band.png)
+![A 1600 by 1000 frame of a captioned film: a heading and two statement lines in the scene area, and below them a darker strip, ringed, holding the caption Avandar focuses on teams with limited resources.](2026-12-12_font-system-m5-stage-preflight-assets/caption-band.png)
 
 > *A captioned film under Classic<sup>G3</sup>. The ringed strip is the caption band<sup>G2</sup>, and the scene draws in the 1600 by 840 area above it.*
 
@@ -217,7 +217,7 @@ The table maps each piece of stage text<sup>G28</sup> to the function its scene 
 
 Graph and flowchart node boxes are not in the table because they needed no new layout function<sup>G11</sup>: the scene and its check already both called `GraphLayout.graphNodeRect`, which the check now calls directly instead of through the deleted copy module.
 
-![A metric scene frame: the scene heading Rows ready to explore and its kicker above a card whose label reads Rows imported this week, whose value reads 18,240 and whose detail reads Fictional demonstration data](walkthrough-assets/heading-and-metric-card.png)
+![A metric scene frame: the scene heading Rows ready to explore and its kicker above a card whose label reads Rows imported this week, whose value reads 18,240 and whose detail reads Fictional demonstration data](2026-12-12_font-system-m5-stage-preflight-assets/heading-and-metric-card.png)
 
 > *A metric shot<sup>G24</sup> under Classic<sup>G3</sup>. The heading band<sup>G7</sup> above the card is drawn by `SceneHeader`, which the shared scene shell renders when a scene passes it a title or kicker<sup>G10</sup>.*
 >
@@ -231,7 +231,7 @@ Graph and flowchart node boxes are not in the table because they needed no new l
 > | **D** | The metric card's value, which counts up to its final number. |
 > | **E** | The metric card's detail line. |
 
-![Three frames: a bar comparison panel whose large figure reads 86 percent, a tilted window shot whose headline reads See where it lands, and a race between two windows whose counters read 9.4s and 11.7s](walkthrough-assets/hero-headline-counter.png)
+![Three frames: a bar comparison panel whose large figure reads 86 percent, a tilted window shot whose headline reads See where it lands, and a race between two windows whose counters read 9.4s and 11.7s](2026-12-12_font-system-m5-stage-preflight-assets/hero-headline-counter.png)
 
 > *A bar comparison panel, a tilted window<sup>G35</sup> shot<sup>G24</sup>, and a race<sup>G18</sup> between two windows, each under Classic<sup>G3</sup>.*
 >
@@ -243,7 +243,7 @@ Graph and flowchart node boxes are not in the table because they needed no new l
 > | **G** | The window headline, in the column beside the tilted window<sup>G35</sup>. |
 > | **H** | A race counter<sup>G19</sup>. It counts up under its window and, under a Studio theme<sup>G30</sup>, must fit the window's column, 41.2% of the canvas width. |
 
-![Three frames: typography lines reading Model cases, visits and facilities together; a brand lockup whose wordmark reads Avandar beside the logo; and a graph edge whose label reads publishes](walkthrough-assets/lines-wordmark-edge-label.png)
+![Three frames: typography lines reading Model cases, visits and facilities together; a brand lockup whose wordmark reads Avandar beside the logo; and a graph edge whose label reads publishes](2026-12-12_font-system-m5-stage-preflight-assets/lines-wordmark-edge-label.png)
 
 > *A typography shot<sup>G38</sup>, a brand lockup<sup>G1</sup> and a graph edge, each under Classic<sup>G3</sup>.*
 >
@@ -255,7 +255,7 @@ Graph and flowchart node boxes are not in the table because they needed no new l
 > | **J** | The brand lockup's<sup>G1</sup> wordmark, sized from the logo's height. |
 > | **K** | A graph edge's label, drawn in a pill whose width is the label's measured width plus 24 px. |
 
-![A media shot: the title Explore the query results at the top left, the kicker Fictional demonstration data at the top right, a framed product screenshot below them, and a callout label reading Filter applied above a highlighted region of the screenshot](walkthrough-assets/media-title-kicker-callout.png)
+![A media shot: the title Explore the query results at the top left, the kicker Fictional demonstration data at the top right, a framed product screenshot below them, and a callout label reading Filter applied above a highlighted region of the screenshot](2026-12-12_font-system-m5-stage-preflight-assets/media-title-kicker-callout.png)
 
 > *A media shot<sup>G13</sup> under Classic<sup>G3</sup>, rendered for this document from a one-shot<sup>G24</sup> plan<sup>G16</sup>, because no shipped storyboard has a media shot.*
 >
@@ -294,7 +294,7 @@ A shared function<sup>G11</sup> takes the whole text token group<sup>G33</sup>, 
 
 The brand lockup's<sup>G1</sup> wordmark and the graph edge labels had checks that measured the text and discarded the result, so they confirmed only that the curated face<sup>G5</sup> has every character. They now call the scene's own measurement, `BrandLockupLayout.getGeometry` and `GraphLayout.getEdgeLabelWidth`, and still discard the result: a missing character makes the measurement throw, the report<sup>G32</sup> names the field, and the scene would throw on the same character. Neither compares a width with the canvas, because that would refuse plans<sup>G16</sup> that render today. The title card<sup>G36</sup> has no layout to share: it styles its `name` and `kicker` in their roles<sup>G20</sup> and measures nothing, so its check keeps measuring each in its role, for characters only.
 
-![A title card frame: the name Find a useful comparison in large type, a short rule, and the kicker Avandar Data Explorer · fictional data under it](walkthrough-assets/title-card.png)
+![A title card frame: the name Find a useful comparison in large type, a short rule, and the kicker Avandar Data Explorer · fictional data under it](2026-12-12_font-system-m5-stage-preflight-assets/title-card.png)
 
 > *A title card<sup>G36</sup> under Classic<sup>G3</sup>, rendered for this document from a one-shot<sup>G24</sup> plan<sup>G16</sup>. Its text gets only a glyph check<sup>G6</sup>.*
 >
