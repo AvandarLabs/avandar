@@ -7,7 +7,10 @@ import {
   getTextFitFramesFromCoverage,
 } from "./getRenderedTextFitReport";
 import type { StockRequest } from "../../contracts/StockContract.types";
-import type { StockTextLayoutResult } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextLayoutResult,
+  TextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitCollector } from "../textFit.types";
 
 const REQUEST = {
@@ -28,6 +31,12 @@ const OVERFLOW_REQUEST = {
 type SlotReports = {
   reports: number;
   results: Set<StockTextLayoutResult>;
+};
+
+/** A slot the drawing reported, with the result object its report returned. */
+type ReportedSlot = {
+  slot: TextSlot;
+  result: StockTextLayoutResult;
 };
 
 function _getRenderedFrames(
@@ -107,6 +116,55 @@ function _getFailingFrames(request: StockRequest): {
   return { collector: collectors[0], failingFrames };
 }
 
+/**
+ * Runs one all-frame check and returns every slot report in drawing order,
+ * with the collector so a caller can report more slots to the same memo.
+ */
+function _getReportedSlots(request: StockRequest): {
+  collector: TextFitCollector | undefined;
+  reportedSlots: ReportedSlot[];
+} {
+  const reportedSlots: ReportedSlot[] = [];
+  const collectors: TextFitCollector[] = [];
+  getRenderedTextFitReport({
+    request,
+    frameCoverage: "all",
+    onCollector: (collector) => {
+      collectors.push(collector);
+      const report = collector.report;
+      collector.report = (slot) => {
+        const result = report(slot);
+        reportedSlots.push({ slot, result });
+        return result;
+      };
+    },
+  });
+  return { collector: collectors[0], reportedSlots };
+}
+
+/**
+ * Groups each result by slot id, then by text. The first result seen for a
+ * text is kept.
+ */
+function _getResultsByTextBySlotId(
+  reportedSlots: readonly ReportedSlot[],
+): Map<string, Map<string, StockTextLayoutResult>> {
+  const resultsByTextBySlotId = new Map<
+    string,
+    Map<string, StockTextLayoutResult>
+  >();
+  reportedSlots.forEach(({ slot, result }) => {
+    const resultsByText =
+      resultsByTextBySlotId.get(slot.slotId) ??
+      new Map<string, StockTextLayoutResult>();
+    if (!resultsByText.has(slot.text)) {
+      resultsByText.set(slot.text, result);
+    }
+    resultsByTextBySlotId.set(slot.slotId, resultsByText);
+  });
+  return resultsByTextBySlotId;
+}
+
 test("sampled coverage is the default nineteen frames", () => {
   const expected = [
     ...Array.from({ length: 18 }, (_, frame) => {
@@ -158,4 +216,25 @@ test("a repeated overflowing slot records its issue on every frame that draws it
     collector.getIssueFrames().get("words.0.word|word-overflow"),
     failingFrames,
   );
+});
+
+test("slots sharing a slot id but differing in text or in one number get distinct results", () => {
+  const { collector, reportedSlots } = _getReportedSlots(REQUEST);
+  const textResultsPerSlotId = [
+    ..._getResultsByTextBySlotId(reportedSlots).values(),
+  ];
+  assert.ok(
+    textResultsPerSlotId.some((resultsByText) => {
+      return resultsByText.size > 1;
+    }),
+    "some slot id is drawn with more than one text",
+  );
+  textResultsPerSlotId.forEach((resultsByText) => {
+    assert.equal(new Set(resultsByText.values()).size, resultsByText.size);
+  });
+  const first = reportedSlots[0];
+  assert.ok(collector);
+  assert.ok(first);
+  const widerSlot = { ...first.slot, fontSize: first.slot.fontSize + 1 };
+  assert.notStrictEqual(collector.report(widerSlot), first.result);
 });
