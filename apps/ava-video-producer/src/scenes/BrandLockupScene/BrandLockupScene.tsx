@@ -3,8 +3,8 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
-import { TextLayout } from "../layout/TextLayout";
 import { SceneShell } from "../SceneShell/SceneShell";
+import { BrandLockupLayout } from "./BrandLockupLayout";
 import { BrandLockupMotion } from "./BrandLockupMotion/BrandLockupMotion";
 import { LockupCta } from "./LockupCta/LockupCta";
 import { LockupMark } from "./LockupMark/LockupMark";
@@ -28,11 +28,11 @@ export function BrandLockupScene(props: Props): ReactNode {
     props: {},
   });
   const buildMotion = { motion, columnStagger };
-  const geometry = _getLockupGeometry({
-    props,
+  const geometry = BrandLockupLayout.getGeometry({
+    ...props,
     width,
     height,
-    wordmarkRole: tokens.text.stage.wordmark,
+    text: tokens.text,
   });
   const wordmarkAt =
     props.wordmarkAtFrame ??
@@ -62,53 +62,4 @@ export function BrandLockupScene(props: Props): ReactNode {
       ) : null}
     </SceneShell>
   );
-}
-type LockupBox = { x: number; y: number; width: number; height: number };
-
-type LockupGeometry = {
-  mark: LockupBox;
-  wordmarkFontSize: number;
-  wordmark: LockupBox | undefined;
-};
-
-type LockupGeometryOptions = {
-  props: Props;
-  width: number;
-  height: number;
-  wordmarkRole: ReturnType<typeof useVideoTokens>["text"]["stage"]["wordmark"];
-};
-
-/** Pixel boxes of the mark and wordmark, centred together as one lockup. */
-function _getLockupGeometry({
-  props: { logo, wordmark, cta },
-  width,
-  height,
-  wordmarkRole,
-}: Readonly<LockupGeometryOptions>): LockupGeometry {
-  const markHeight = logo.height ?? Math.round(height * 0.167);
-  const markWidth = markHeight * (logo.aspectRatio ?? 1);
-  const wordmarkFontSize = markHeight * 0.72;
-  const gap = markHeight * 0.22;
-  const wordmarkWidth = wordmark
-    ? TextLayout.measureTextWidth({
-        text: wordmark,
-        fontSize: wordmarkFontSize,
-        role: wordmarkRole,
-        defaultLineHeight: 1,
-        classicScale: 1.05,
-      })
-    : 0;
-  const groupWidth = markWidth + (wordmark ? gap + wordmarkWidth : 0);
-  const left = (width - groupWidth) / 2;
-  const top = height * (cta ? 0.235 : 0.445) - markHeight / 2;
-  const mark = { x: left, y: top, width: markWidth, height: markHeight };
-  const wordmarkBox = wordmark
-    ? {
-        x: left + markWidth + gap,
-        y: top,
-        width: wordmarkWidth,
-        height: markHeight,
-      }
-    : undefined;
-  return { mark, wordmarkFontSize, wordmark: wordmarkBox };
 }

@@ -18,7 +18,10 @@ export type Shot = Storyboard["shots"][number];
 
 /**
  * Builds a storyboard validator bound to an effective resolved theme, or
- * Classic validation when options are omitted.
+ * Classic validation when options are omitted. The bound theme drives the
+ * caption band, the 1600 by 840 continuity stage and transition timing.
+ * Stage and caption text fit are checked by `getStoryboardTextFitReport`,
+ * which every caller that binds a theme runs first.
  */
 export function makeStoryboardSchemaFromOptions(
   options?: Readonly<StoryboardValidationOptions>,
@@ -28,7 +31,10 @@ export function makeStoryboardSchemaFromOptions(
   });
 }
 
-/** Parses and validates a storyboard in its effective theme. */
+/**
+ * Parses and validates a storyboard in its effective theme. Stage text fit is
+ * not checked here: `getStoryboardTextFitReport` reports it per field.
+ */
 export function parseStoryboard({
   input,
   ...options

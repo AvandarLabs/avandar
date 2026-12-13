@@ -27,6 +27,7 @@ import { renderMotionRequests } from "../../motion/renderMotionRequests";
 import { makeCaptionFilesFromRequest } from "../../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
 import { renderFilm } from "../../showcase/renderFilm";
 import { ShowcaseFilms } from "../../showcase/ShowcaseFilms/ShowcaseFilms";
+import { loadVideoThemeSnapshot } from "../../videoTheme/loadVideoThemeSnapshot/loadVideoThemeSnapshot";
 import { preview } from "../preview/preview";
 import { runPictureRender } from "../render/runPictureRender";
 import { validate } from "../validate";
@@ -271,4 +272,91 @@ test("showcase server independently rejects overflowing draft patches with TextF
   });
   assert.equal(error.report.item, "stock-decision-fork");
   assert.equal(error.issues[0].tokenPath, "text.graphic.choice");
+});
+
+test("CLI validate reports an overlong stage heading under a Studio theme at shots.0.props.title", async () => {
+  const plan: Storyboard = {
+    ...makeMixedStoryboardPlan(),
+    id: "heading-preflight-fixture",
+    captions: false,
+    narration: [],
+    shots: [
+      {
+        id: "shot-heading",
+        scene: "typography",
+        durationInFrames: 90,
+        transitionInFrames: 0,
+        props: { title: "W".repeat(70), lines: ["Hello world"] },
+      },
+    ],
+  };
+  const theme = await loadVideoThemeSnapshot({
+    request: { id: "inter-studio" },
+  });
+  const error = await _capturePreflightError(() => {
+    return validate({ plan, workspace: "/nonexistent", theme });
+  });
+  assert.deepEqual(_pickDiagnostic(error.issues[0]), {
+    item: "heading-preflight-fixture",
+    field: "shots.0.props.title",
+    slotId: "heading",
+    tokenPath: "text.stage.sceneHeading",
+  });
+  assert.match(
+    error.message,
+    /heading-preflight-fixture: shots\.0\.props\.title \(heading, text\.stage\.sceneHeading\): Text cannot fit legibly/,
+  );
+});
+
+test("CLI validate refuses a race counter no size fits under a Studio theme at its own field", async () => {
+  const window = { kind: "image", src: "media/a.png" } as const;
+  const plan: Storyboard = {
+    ...makeMixedStoryboardPlan(),
+    id: "counter-preflight-fixture",
+    captions: false,
+    narration: [],
+    shots: [
+      {
+        id: "shot-pair",
+        scene: "tilted-window",
+        durationInFrames: 90,
+        transitionInFrames: 0,
+        props: {
+          layout: "pair",
+          pair: [
+            {
+              label: "Left",
+              window,
+              counter: {
+                from: 0,
+                to: 1e20,
+                precision: 3,
+                startFrame: 0,
+                endFrame: 30,
+              },
+            },
+            {
+              label: "Right",
+              window,
+              counter: { from: 0, to: 20, startFrame: 0, endFrame: 30 },
+            },
+          ],
+        },
+      },
+    ],
+  };
+  const theme = await loadVideoThemeSnapshot({
+    request: { id: "inter-studio" },
+  });
+  const error = await _capturePreflightError(() => {
+    return validate({ plan, workspace: "/nonexistent", theme });
+  });
+  assert.deepEqual(error.issues.map(_pickDiagnostic), [
+    {
+      item: "counter-preflight-fixture",
+      field: "shots.0.props.pair.0.counter",
+      slotId: "tilted-window.pair.0",
+      tokenPath: "text.stage.windowHeadline",
+    },
+  ]);
 });

@@ -1,5 +1,4 @@
 import { GraphLayout } from "../../layout/GraphLayout";
-import { TextLayout } from "../../layout/TextLayout";
 import { GraphEdgeArtwork } from "./GraphEdgeArtwork/GraphEdgeArtwork";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import type { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
@@ -47,13 +46,11 @@ function _getEdgeGeometry({
     offset: edge.offset ?? 0,
   });
   const path = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-  const labelWidth = edge.label
-    ? TextLayout.measureTextWidth({
-        text: edge.label,
-        fontSize: Number.parseFloat(fontSizes.xl),
-        role: tokens.text.stage.sceneBody,
-      }) + 24
-    : 0;
+  const labelWidth = GraphLayout.getEdgeLabelWidth({
+    label: edge.label,
+    fontSizes,
+    text: tokens.text,
+  });
 
   return { start, end, path, labelWidth };
 }

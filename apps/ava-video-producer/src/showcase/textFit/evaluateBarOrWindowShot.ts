@@ -1,4 +1,7 @@
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
+import { assert } from "@avandar/utils";
+import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
+import { BrandLockupLayout } from "../../scenes/BrandLockupScene/BrandLockupLayout";
+import { TiltedWindowLayout } from "../../scenes/TiltedWindowScene/TiltedWindowLayout";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -12,20 +15,19 @@ function _evaluateBarComparisonShot(
   if (shot.scene !== "bar-comparison") {
     return [];
   }
-  const panelWidth = StageSceneGeometryValidation.getBarPanelWidth({
+  const { panelWidth } = BarComparisonLayout.getPanelColumns({
     boundsWidth: bounds.width,
     panelCount: shot.props.panels.length,
   });
   const { heroFigure } = theme.semantic.text.stage;
   return shot.props.panels.flatMap((panel, panelIndex) => {
-    const heroText = StageSceneGeometryValidation.formatBarPanelHero(panel);
+    const heroText = BarComparisonLayout.getHeroTextFromPanel(panel);
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkBarComparisonPanel({
+        BarComparisonLayout.fitHero({
           heroText,
-          panelWidth,
-          boundsHeight: bounds.height,
-          theme,
+          rect: { width: panelWidth, height: bounds.height },
+          text: theme.semantic.text,
         });
       },
       spec: {
@@ -53,11 +55,11 @@ function _evaluateTiltedHeadlines(
   return (shot.props.headlines ?? []).flatMap((headline, headlineIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkTiltedHeadline({
+        TiltedWindowLayout.fitHeadline({
           lines: headline.lines,
           width: plan.width,
           height: sceneHeight,
-          theme,
+          text: theme.semantic.text,
         });
       },
       spec: {
@@ -83,7 +85,8 @@ function _evaluateTiltedHeadlines(
 function _evaluateTiltedPairs(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
-  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
   if (shot.scene !== "tilted-window") {
     return [];
   }
@@ -91,11 +94,16 @@ function _evaluateTiltedPairs(
   return (shot.props.pair ?? []).flatMap((column, columnIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkTiltedPair({
-          counter: column.counter,
-          height: sceneHeight,
-          theme,
-        });
+        assert(
+          TiltedWindowLayout.fitCounter({
+            counter: column.counter,
+            side: columnIndex,
+            width: plan.width,
+            height: sceneHeight,
+            text: theme.semantic.text,
+          }).fits,
+          "Counter cannot fit legibly in its window; shorten the range, reduce the precision or shorten the unit",
+        );
       },
       spec: {
         item,
@@ -123,17 +131,20 @@ function _evaluateTiltedPairs(
 export function evaluateBarOrWindowShot(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
-  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
   if (shot.scene === "brand-lockup" && shot.props.wordmark) {
     const wordmarkRole = theme.semantic.text.stage.wordmark;
     const wordmarkText = shot.props.wordmark;
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkBrandWordmark({
+        BrandLockupLayout.getGeometry({
+          logo: shot.props.logo,
           wordmark: wordmarkText,
-          logoHeight: shot.props.logo.height,
+          cta: shot.props.cta,
+          width: plan.width,
           height: sceneHeight,
-          theme,
+          text: theme.semantic.text,
         });
       },
       spec: {

@@ -6,7 +6,6 @@ import { validateContinuityShot } from "./validateContinuityShot";
 import { validateFlowchartShot } from "./validateFlowchartShot";
 import { validateGraphShot } from "./validateGraphShot";
 import { validateMediaShot } from "./validateMediaShot";
-import { validateStageShotGeometry } from "./validateStageShotGeometry";
 import { validateTiltedWindowShot } from "./validateTiltedWindowShot";
 import { validateTitleShot } from "./validateTitleShot";
 import { validateTypographyShot } from "./validateTypographyShot";
@@ -93,11 +92,4 @@ export function validateStoryboardShot({
     issue(`${shot.id}: the exit must start inside the shot`);
   }
   _checkScene({ plan, shot, issue, theme, sceneHeight });
-  validateStageShotGeometry({
-    plan,
-    shot,
-    sceneHeight,
-    theme,
-    issue,
-  });
 }

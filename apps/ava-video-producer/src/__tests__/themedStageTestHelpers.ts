@@ -1,16 +1,25 @@
 import fs from "node:fs";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { makeResolvedVideoThemeFromSource } from "../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DEFAULT_VIDEO_THEME_SOURCE } from "../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+  type VideoThemeSnapshot,
+} from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type {
   ResolvedVideoTheme,
   VideoThemePatch,
   VideoThemeSource,
-} from "../../../videoTheme/videoTheme.types";
+} from "../videoTheme/videoTheme.types";
 
-type ThemeSourceOptions = {
+/**
+ * Stage role overrides `makeStageThemeSource` and `makeStageThemeSnapshot`
+ * apply to Classic, such as a curated face or a tight hero line height.
+ */
+export type ThemeSourceOptions = {
   fontId?: "figtreeStudio" | "inter";
   letterSpacing?: number;
   captionSize?: number;
@@ -96,6 +105,21 @@ export function makeStageThemeSource(
   };
 }
 
+/**
+ * Builds a Classic `VideoThemeSnapshot` carrying the same stage role patch as
+ * `makeStageThemeSource`, so a text fit report test and a scene render see
+ * one theme: pass the snapshot to `getStoryboardTextFitReport` and the source
+ * to `renderThemedElement`.
+ */
+export function makeStageThemeSnapshot(
+  options: Readonly<ThemeSourceOptions> = {},
+): VideoThemeSnapshot {
+  return VideoThemeSnapshots.addPatches({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    patches: [_buildStagePatch(options)],
+  });
+}
+
 /** Builds a resolved `ResolvedVideoTheme` from a test theme source. */
 export function makeThemeFromSource(
   source: VideoThemeSource,
@@ -162,7 +186,7 @@ export function loadContinuityStoryboardFixture(): {
   const rawPlan = JSON.parse(
     fs.readFileSync(
       new URL(
-        "../../../../storyboards/explainers/study-shared-object-handoff.json",
+        "../../storyboards/explainers/study-shared-object-handoff.json",
         import.meta.url,
       ),
       "utf8",
@@ -215,4 +239,20 @@ export function renderThemedElement({
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, { source, children }),
   );
+}
+
+/**
+ * Reads the pixel `font-size` of the element whose text starts with
+ * `counterText` in rendered markup, for race counter tests that check the
+ * size a counter is drawn at. Undefined when no element shows that text.
+ */
+export function getCounterFontSizeFromMarkup({
+  markup,
+  counterText,
+}: Readonly<{ markup: string; counterText: string }>): number | undefined {
+  const escapedText = counterText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`font-size:([\\d.]+)px[^>]*>${escapedText}`).exec(
+    markup,
+  );
+  return match ? Number(match[1]) : undefined;
 }
