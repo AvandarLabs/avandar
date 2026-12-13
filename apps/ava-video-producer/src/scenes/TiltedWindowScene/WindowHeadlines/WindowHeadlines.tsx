@@ -1,9 +1,10 @@
 import { useVideoTheme } from "../../../videoTheme/videoThemeHelpers";
-import { TextLayout } from "../../layout/TextLayout";
+import { TiltedWindowLayout } from "../TiltedWindowLayout";
 import { useWindowStage } from "../useWindowStage";
 import { WindowMotion } from "../WindowMotion/WindowMotion";
 import { HEADLINE_BOX } from "../windowTilt";
 import { WindowHeadlineColumn } from "./WindowHeadlineColumn/WindowHeadlineColumn";
+import type { TextLayout } from "../../layout/TextLayout";
 import type { WindowHeadline } from "../../scenes.types";
 import type { ReactNode } from "react";
 
@@ -45,7 +46,7 @@ export function WindowHeadlines({
     headline,
     exitAtFrame,
     stage,
-    role: theme.semantic.text.stage.windowHeadline,
+    text: theme.semantic.text,
   });
   return (
     <WindowHeadlineColumn
@@ -70,9 +71,7 @@ type HeadlineLayoutOptions = {
   headline: WindowHeadline;
   exitAtFrame: number | undefined;
   stage: ReturnType<typeof useWindowStage>;
-  role: ReturnType<
-    typeof useVideoTheme
-  >["semantic"]["text"]["stage"]["windowHeadline"];
+  text: ReturnType<typeof useVideoTheme>["semantic"]["text"];
 };
 /** Fits headline copy and samples its independently staged exit. */
 function _getHeadlineLayoutFromStage({
@@ -82,7 +81,7 @@ function _getHeadlineLayoutFromStage({
   headline,
   exitAtFrame,
   stage,
-  role,
+  text,
 }: Readonly<HeadlineLayoutOptions>): {
   columnWidth: number;
   fitted: ReturnType<typeof TextLayout.fitTextLines>;
@@ -90,13 +89,11 @@ function _getHeadlineLayoutFromStage({
 } {
   const { motion } = stage;
   const columnWidth = width * HEADLINE_BOX.width;
-  const fitted = TextLayout.fitTextLines({
+  const fitted = TiltedWindowLayout.fitHeadline({
     lines: headline.lines,
-    width: columnWidth,
-    height: height * 0.3,
-    requested: Math.round(height * 0.066),
-    minimum: 32,
-    role,
+    width,
+    height,
+    text,
   });
   const exitOpacity =
     exitAtFrame === undefined

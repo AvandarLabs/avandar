@@ -4,19 +4,14 @@ import {
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
-import { TextLayout } from "../layout/TextLayout";
 import { SceneShell } from "../SceneShell/SceneShell";
 import { TextReveal } from "../TextReveal/TextReveal";
 import { TypographyContent } from "./TypographyContent/TypographyContent";
+import { TypographyLayout } from "./TypographyLayout";
 import type { Rect } from "../layout/SceneGeometry";
+import type { TextLayout } from "../layout/TextLayout";
 import type { TypographySceneProps as Props } from "../scenes.types";
 import type { ReactNode } from "react";
-/** Largest font size a `caption` typography shot uses. */
-const CAPTION_FONT_SIZE = 28;
-/** Smallest font size a `caption` may shrink to while fitting. */
-const CAPTION_MIN_FONT_SIZE = 18;
-/** Default icon height above the lines, in pixels. */
-const ICON_SIZE = 160;
 /**
  * Headline copy for a statement shot: lines revealed word by word through
  * masks, or line by line (fade, left-to-right wipe, or cut), optionally
@@ -116,7 +111,7 @@ type TypographyInput = Props &
       | "size"
     >
   >;
-type TypographyLayout = {
+type TypographySceneLayout = {
   bounds: Rect;
   iconSize: number;
   isCaption: boolean;
@@ -135,24 +130,19 @@ function _getTypographyLayoutFromScene({
   input: TypographyInput;
   motion: ReturnType<typeof useVideoMotion>;
   tokens: ReturnType<typeof useVideoTokens>;
-}>): TypographyLayout {
+}>): TypographySceneLayout {
   const bounds = SceneGeometry.sceneBounds({
     width: input.width,
     height: input.height,
     hasHeading: Boolean(input.title || input.kicker),
   });
-  const iconSize = input.icon ? (input.icon.size ?? ICON_SIZE) : 0;
-  const isCaption = input.size === "caption";
-  const role = isCaption
-    ? tokens.text.stage.sceneBody
-    : { ...tokens.text.stage.sceneHeading, lineHeight: undefined };
-  const fitted = TextLayout.fitTextLines({
+  const { fitted, iconSize, isCaption } = TypographyLayout.fitLines({
     lines: input.lines,
-    width: bounds.width,
-    height: bounds.height - 56 - (input.icon ? iconSize + 48 : 0),
-    requested: isCaption ? CAPTION_FONT_SIZE : (input.fontSize ?? 92),
-    minimum: isCaption ? CAPTION_MIN_FONT_SIZE : undefined,
-    role,
+    size: input.size,
+    fontSize: input.fontSize,
+    icon: input.icon,
+    bounds,
+    text: tokens.text,
   });
   const { iconAt = input.revealAtFrame, linesAt } =
     TextReveal.getTypographyRevealFrames({

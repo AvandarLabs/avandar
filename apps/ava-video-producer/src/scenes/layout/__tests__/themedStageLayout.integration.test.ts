@@ -16,7 +16,7 @@ const { StageTheme } = await import("../../StageTheme/StageTheme");
 const { GraphLayout } = await import("../GraphLayout");
 const { TextLayout } = await import("../TextLayout");
 const { makeStageThemeSource, makeThemeFromSource } =
-  await import("./themedStageTestHelpers");
+  await import("../../../__tests__/themedStageTestHelpers");
 
 const INTER_NORMAL_THEME = makeThemeFromSource(
   makeStageThemeSource({ fontId: "inter", figures: "normal" }),

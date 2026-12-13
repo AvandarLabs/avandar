@@ -1,5 +1,4 @@
 import { GraphLayout } from "../../scenes/layout/GraphLayout";
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -21,7 +20,11 @@ function _evaluateGraphNodes(
   return nodes.flatMap((node, nodeIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkGraphNode({ node, bounds, theme });
+        GraphLayout.graphNodeRect({
+          node,
+          bounds,
+          roles: { label: cardTitle, detail: cardTitle },
+        });
       },
       spec: {
         item,
@@ -60,9 +63,10 @@ function _evaluateGraphEdges(
     }
     return runStageGeometryCheck({
       check: () => {
-        StageSceneGeometryValidation.checkGraphEdge({
+        GraphLayout.getEdgeLabelWidth({
           label: labelText,
-          theme,
+          fontSizes: theme.mantine.fontSizes,
+          text: theme.semantic.text,
         });
       },
       spec: {

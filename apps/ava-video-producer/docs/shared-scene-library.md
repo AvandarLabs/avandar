@@ -75,6 +75,18 @@ and the scenes' exported motion helpers, has a live preview in the Motion
 Atlas **Helpers** section (`motion.html?section=helpers`); see
 [Helpers in the Motion Atlas](motion-vocabulary.md#helpers-in-the-motion-atlas).
 
+Each stage scene's text fit lives in a layout module beside the scene:
+[SceneHeaderLayout](../src/scenes/SceneShell/SceneHeader/SceneHeaderLayout.ts) for the
+shared heading, [BarComparisonLayout](../src/scenes/BarComparisonScene/BarComparisonLayout.ts),
+[TypographyLayout](../src/scenes/TypographyScene/TypographyLayout.ts),
+[MediaLayout](../src/scenes/MediaScene/MediaLayout.ts),
+[TiltedWindowLayout](../src/scenes/TiltedWindowScene/TiltedWindowLayout.ts),
+[BrandLockupLayout](../src/scenes/BrandLockupScene/BrandLockupLayout.ts),
+[MetricLayout](../src/scenes/MetricScene/MetricLayout.ts), and
+[GraphLayout](../src/scenes/layout/GraphLayout.ts) for graphs and flowcharts. The scene
+draws with it and the stage text fit preflight calls the same function, so change a fit
+there, never in the preflight.
+
 The [shot vocabulary study](../storyboards/shot-vocabulary.json) (1920 × 1080)
 exercises every new scene and transition with curated fictional screenshots.
 It plays in Productions and as a Motion Atlas sample film. The Atlas

@@ -8,14 +8,15 @@ import {
   fitGenericTextLines,
   type FittedTextLines,
 } from "./fitGenericTextLines";
-import {
-  fitMetricStack,
-  type FitMetricContentOptions,
-  type MetricContentFit,
-} from "./fitMetricStack";
 import { formatStageMetric } from "./formatStageMetric";
 import { getCounterRangeEnvelope } from "./getCounterRangeEnvelope";
 import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
+import {
+  MetricStackLayout,
+  type FitMetricContentOptions,
+  type FitMetricCopyFieldOptions,
+  type MetricContentFit,
+} from "./MetricStackLayout";
 import type { TextRun } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 
@@ -168,11 +169,15 @@ function _fitTextLines({
 function _fitMetricContent(
   options: Readonly<FitMetricContentOptions>,
 ): MetricContentFit {
-  return fitMetricStack({ ...options, fitLines: _fitTextLines });
+  return MetricStackLayout.fitContent({ ...options, fitLines: _fitTextLines });
 }
 
 export type { FittedTextLines } from "./fitGenericTextLines";
-export type { MetricContentFit, MetricTextRoles } from "./fitMetricStack";
+export type {
+  FitMetricCopyFieldOptions,
+  MetricContentFit,
+  MetricTextRoles,
+} from "./MetricStackLayout";
 export type { CounterRangeEnvelope } from "./getCounterRangeEnvelope";
 
 /** Fits metric, counter, pill, and paragraph text within scene bounds. */
@@ -199,4 +204,13 @@ export const TextLayout = {
   fitCounterRange,
   /** Fits the metric stack once, including its full counter range. */
   fitMetricContent: _fitMetricContent,
+  /** Fits the metric label or detail alone at the stack's last step. */
+  fitMetricCopyField: (
+    options: Readonly<FitMetricCopyFieldOptions>,
+  ): FittedTextLines | undefined => {
+    return MetricStackLayout.fitCopyField({
+      ...options,
+      fitLines: _fitTextLines,
+    });
+  },
 };

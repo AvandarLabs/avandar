@@ -5,6 +5,7 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
 import { SceneShell } from "../SceneShell/SceneShell";
+import { BarComparisonLayout } from "./BarComparisonLayout";
 import { BarComparisonMotion } from "./BarComparisonMotion/BarComparisonMotion";
 import { BarFootnote } from "./BarFootnote/BarFootnote";
 import { BarPanelList } from "./BarPanelList/BarPanelList";
@@ -18,8 +19,6 @@ import type { ReactNode } from "react";
 
 type Props = BarComparisonSceneProps;
 
-/** Gap between two panels, as a fraction of the content width. */
-const PANEL_GAP = 0.06;
 /** Default fractional frames between erased elements inside one panel. */
 const ERASE_STAGGER = 0.1;
 /**
@@ -102,8 +101,10 @@ function _getBarPanelLayoutFromScene({
     height,
     hasHeading: Boolean(title || kicker),
   });
-  const gap = bounds.width * PANEL_GAP;
-  const panelWidth = (bounds.width - gap * (panels.length - 1)) / panels.length;
+  const { gap, panelWidth } = BarComparisonLayout.getPanelColumns({
+    boundsWidth: bounds.width,
+    panelCount: panels.length,
+  });
   const eraseStarts = props.exit
     ? BarComparisonMotion.getEraseStartFrames({
         atFrame: props.exit.atFrame,

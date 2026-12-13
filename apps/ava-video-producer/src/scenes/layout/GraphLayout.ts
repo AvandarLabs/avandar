@@ -4,7 +4,10 @@ import { type Point, type Rect } from "./SceneGeometry";
 import { TextLayout } from "./TextLayout";
 import { validateGraphScene } from "./validateGraphScene";
 import type { VideoMotion } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
+import type {
+  ResolvedTypeStyle,
+  ResolvedVideoSemantic,
+} from "../../videoTheme/videoTheme.types";
 import type {
   FlowStep,
   GraphEdge,
@@ -261,6 +264,24 @@ function _edgeHighlight({
   return amount;
 }
 
+function _getEdgeLabelWidth({
+  label,
+  fontSizes,
+  text,
+}: Readonly<{
+  label: string | undefined;
+  fontSizes: Readonly<{ xl: string }>;
+  text: ResolvedVideoSemantic["text"];
+}>): number {
+  return label
+    ? TextLayout.measureTextWidth({
+        text: label,
+        fontSize: Number.parseFloat(fontSizes.xl),
+        role: text.stage.sceneBody,
+      }) + 24
+    : 0;
+}
+
 /** Positions graph nodes, edges, packets, and highlights for diagram scenes. */
 export const GraphLayout = {
   validateGraph: validateGraphScene,
@@ -272,4 +293,10 @@ export const GraphLayout = {
   flowNodes: _flowNodes,
   nodeHighlight: _nodeHighlight,
   edgeHighlight: _edgeHighlight,
+  /**
+   * The width of an edge's label pill, or 0 for an unlabelled edge. Use it
+   * wherever the pill is sized, for example to draw an edge label or to check
+   * before a render that its glyphs can be measured.
+   */
+  getEdgeLabelWidth: _getEdgeLabelWidth,
 };
