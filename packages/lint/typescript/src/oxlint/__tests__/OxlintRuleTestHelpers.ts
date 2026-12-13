@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { beforeAll, expect, it } from "vitest";
 import plugin from "../index";
+import { runProcess } from "./runProcess";
 
 /**
  * A file linted with one Avandar rule and the reports it must get, each
@@ -27,7 +27,8 @@ export type RuleLintResult = {
   sourcesAfterFix: Map<string, string>;
 };
 
-type OxlintJsonOutput = {
+/** Oxlint's JSON report. A parse error's diagnostic has no `code`. */
+export type OxlintJsonOutput = {
   diagnostics: Array<{
     code?: string;
     filename: string;
@@ -39,18 +40,29 @@ type OxlintJsonOutput = {
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
-function _runOxlint(
-  options: Readonly<{
-    directory: string;
-    args: readonly string[];
-    fileCount: number;
-  }>,
-): OxlintJsonOutput {
-  const result = spawnSync(
-    join(ROOT, "node_modules/.bin/oxlint"),
-    ["--config", ".oxlintrc.json", "--format", "json", ...options.args, "."],
-    { cwd: options.directory, encoding: "utf8" },
-  );
+/**
+ * Lints every file under `directory` once with `directory`'s
+ * `.oxlintrc.json` and every fix applied, and fails unless oxlint ran
+ * cleanly over exactly `fileCount` files. Oxlint reports each diagnostic it
+ * did not fix, so when no fixture may change, the output is the full report.
+ */
+export async function runOxlintWithFixes(
+  options: Readonly<{ directory: string; fileCount: number }>,
+): Promise<OxlintJsonOutput> {
+  const result = await runProcess({
+    command: join(ROOT, "node_modules/.bin/oxlint"),
+    args: [
+      "--config",
+      ".oxlintrc.json",
+      "--format",
+      "json",
+      "--fix",
+      "--fix-suggestions",
+      "--fix-dangerously",
+      ".",
+    ],
+    cwd: options.directory,
+  });
   expect(result.error, result.stderr).toBeUndefined();
   expect(result.stderr).toBe("");
   const output: OxlintJsonOutput = JSON.parse(result.stdout);
@@ -106,20 +118,24 @@ function _writeFixtures(
 }
 
 /**
- * Lints fixtures with the `oxlint` binary and only one rule of the Avandar
- * plugin enabled, then lints them again with every fix applied. Use it to
- * test a rule against Oxlint's own TypeScript parser and scope analysis,
- * which ESLint's default parser cannot read. A parse error or a crash in the
- * rule fails the run.
+ * Lints fixtures with the `oxlint` binary, only one rule of the Avandar
+ * plugin enabled, and every fix applied. Use it to test a rule against
+ * Oxlint's own TypeScript parser and scope analysis, which ESLint's default
+ * parser cannot read. A parse error or a crash in the rule fails the run.
+ *
+ * `reportsByPath` holds only the reports oxlint did not fix, so a caller
+ * must also check that `sourcesAfterFix` keeps each fixture's source.
  */
-export function lintFixturesWithRule(
+export async function lintFixturesWithRule(
   options: Readonly<{ ruleName: string; fixtures: readonly RuleFixture[] }>,
-): RuleLintResult {
+): Promise<RuleLintResult> {
   const directory = mkdtempSync(join(tmpdir(), `${options.ruleName}-`));
   try {
     _writeFixtures({ directory, ...options });
-    const fileCount = options.fixtures.length;
-    const output = _runOxlint({ directory, args: [], fileCount });
+    const output = await runOxlintWithFixes({
+      directory,
+      fileCount: options.fixtures.length,
+    });
     // A parse error or a rule that throws comes back as a diagnostic without
     // the rule's code, so only the rule's own reports may appear.
     expect(
@@ -127,11 +143,6 @@ export function lintFixturesWithRule(
         return diagnostic.code !== `avandar(${options.ruleName})`;
       }),
     ).toEqual([]);
-    _runOxlint({
-      directory,
-      args: ["--fix", "--fix-suggestions", "--fix-dangerously"],
-      fileCount,
-    });
     return {
       reportsByPath: _getReportsByPath(output),
       sourcesAfterFix: new Map(
@@ -161,8 +172,8 @@ export function describeRuleFixtures(
   }>,
 ): void {
   let result: RuleLintResult | undefined;
-  beforeAll(() => {
-    result = lintFixturesWithRule(options);
+  beforeAll(async () => {
+    result = await lintFixturesWithRule(options);
   });
   it.each(options.fixtures)(
     "reports exactly the expected lines in $path",

@@ -1,13 +1,23 @@
 import { expect, it } from "vitest";
-import { getCommentDiagnostics } from "./CommentRuleTestHelpers";
+import { lintCommentCases } from "./lintCommentCases";
+import type { CommentCase } from "./lintCommentCases";
+
+const COMMENT_DASHES_CASE: CommentCase = {
+  source: "// First — second — third\nconst text = '—';\n/* Third — fourth */",
+  filename: "sample.js",
+};
+const NON_COMMENT_DASHES_CASE: CommentCase = {
+  filename: "sample.jsx",
+  source: "const view = <div title='—'>—{`—`}{/—/.source}</div>; // A - B",
+};
+
+const readDiagnostics = lintCommentCases({
+  ruleName: "no-comment-em-dash",
+  cases: [COMMENT_DASHES_CASE, NON_COMMENT_DASHES_CASE],
+});
 
 it("reports once per comment token that contains U+2014", () => {
-  const diagnostics = getCommentDiagnostics({
-    ruleName: "no-comment-em-dash",
-    source:
-      "// First — second — third\nconst text = '—';\n/* Third — fourth */",
-    filename: "sample.js",
-  });
+  const diagnostics = readDiagnostics(COMMENT_DASHES_CASE);
   expect(
     diagnostics.map(({ code, message, labels }) => {
       return [code, labels[0]?.span.line, message];
@@ -26,10 +36,6 @@ it("reports once per comment token that contains U+2014", () => {
 });
 
 it("leaves strings, templates, regular expressions and JSX text alone", () => {
-  const diagnostics = getCommentDiagnostics({
-    ruleName: "no-comment-em-dash",
-    filename: "sample.jsx",
-    source: "const view = <div title='—'>—{`—`}{/—/.source}</div>; // A - B",
-  });
+  const diagnostics = readDiagnostics(NON_COMMENT_DASHES_CASE);
   expect(diagnostics).toEqual([]);
 });
