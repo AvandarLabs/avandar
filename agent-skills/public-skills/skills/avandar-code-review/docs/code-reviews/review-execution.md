@@ -14,11 +14,38 @@ Priorities, in order:
    large diff loses rules in the middle of its context. Giving each
    sub-agent one focused checklist against only the relevant slice keeps
    every rule under full attention, so fewer rules are forgotten.
-2. **Review latency is second.** Fanned-out phases run concurrently, so
-   wall-clock time is the slowest single lane, not the sum of all lanes.
-3. **Token usage is a distant third.** This model re-sends diff slices to
-   several agents and adds a verify pass, so it spends more tokens. That
-   trade is acceptable: it buys both accuracy and speed.
+2. **Token cost and latency are real constraints.** Fanned-out phases run
+   concurrently, so wall-clock time is the slowest single lane, not the
+   sum of all lanes. But every sub-agent re-reads its input and writes its
+   own output, so spend tokens only where they buy accuracy:
+   - pass each lane only its diff slice and its own checklist, never the
+     whole branch or other lanes' checklists (only the
+     `common-and-general` lane gets every reviewable file);
+   - batch verification per lane (see Stage 2) instead of one verifier
+     per finding;
+   - pick each sub-agent's model and effort explicitly (see **Subagent
+     model and effort**), never by inheritance.
+
+### Subagent model and effort
+
+Every internal sub-agent dispatch (find, verify, and any apply helper)
+MUST pass an explicit model and effort. Never let a lane inherit the
+parent's settings: the parent may be running a high-cost model at max
+effort, and every lane would silently multiply that cost.
+
+Resolve the settings in this order:
+
+1. **The harness picks models itself** (for example GitHub Copilot auto
+   mode): omit the model and effort parameters entirely.
+2. **The `super-wrapper` router is installed:** run it once per lane type
+   and use its output:
+   `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role review-lane --json`.
+   Find, verify, and apply lanes all use the `review-lane` role.
+3. **Otherwise, use these defaults.** Claude Code: `model="sonnet"`,
+   `effort="medium"` for every lane. Other frontends: that frontend's
+   mid-tier model at medium effort.
+
+Never use max effort for any internal sub-agent.
 
 ### When To Fan Out
 
@@ -125,11 +152,13 @@ into the `focused-*` lanes instead, because the point of those packs is
 to apply one subset in isolation. Each lane reads its full file slice as
 context but applies only its own rule lens.
 
-#### Stage 2: Verify (parallel, adversarial)
+#### Stage 2: Verify (parallel, adversarial, batched)
 
-Parallel finding maximizes recall, which raises false positives. For every
-finding from Stage 1, spawn an adversarial verifier whose job is to
-**refute** the finding, not confirm it. Each verifier checks:
+Parallel finding maximizes recall, which raises false positives. For each
+find lane that returned findings, spawn ONE adversarial verifier that
+receives all of that lane's findings, plus the same diff slice and
+checklist the lane had. Its job is to **refute** each finding, not
+confirm it. For every finding it checks:
 
 - Is the flagged line actually a `+` line in the diff? Context and `-`
   lines are out of scope and must be dropped.
@@ -142,10 +171,16 @@ finding from Stage 1, spawn an adversarial verifier whose job is to
   the type checker? Settle it by the compiler's output, never by reading
   the code: a clean type check confirms the finding.
 
-Default to refuted when uncertain. A finding survives only if the verifier
-cannot refute it. For high-severity findings, use three verifiers with
-distinct lenses (scope, rule-applicability, exception) and drop the
-finding if a majority refute it.
+It returns one verdict per finding, refuted or survived, with a one-line
+reason. Default to refuted when uncertainty remains. A finding survives
+only if the verifier cannot refute it.
+
+High-severity findings that survive their lane verifier still get three
+distinct lenses: scope, rule-applicability, and exception. Spawn at most
+one verifier per lens for the whole review, so at most three in total,
+each receiving every surviving high-severity finding from every lane.
+Never spawn three verifiers per finding. Drop a high-severity finding if
+a majority of the three lens verdicts refute it.
 
 #### Stage 3: Merge (serial, orchestrator)
 

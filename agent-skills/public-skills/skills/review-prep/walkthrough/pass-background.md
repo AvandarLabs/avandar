@@ -8,7 +8,9 @@ worked in this code, the author no longer sees which modules a newcomer has
 never heard of.
 
 The parent dispatches it with the walkthrough's path, the branch and
-comparison, and this file's path.
+comparison, and this file's path. For a small diff the parent skips the
+dispatch and follows the steps below itself, per
+[Pass tiers](../modes/walkthrough.md#pass-tiers).
 
 **Read first,** each file whole, before writing anything:
 [`background-context.md`](background-context.md), the contract for the
