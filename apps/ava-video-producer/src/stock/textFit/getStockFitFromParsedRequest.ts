@@ -13,6 +13,12 @@ type Options = {
 type Fit = { report: TextFitReport };
 type CacheEntry = { key: string; fit: Fit };
 
+/**
+ * The last check per theme source and coverage. It answers a stock film's
+ * second check where a composition or job re-checks the film its entry
+ * point has just checked: `FilmComposition` after `useGatedFilmReadiness`
+ * in the live player, and `renderFilm` after the showcase export request.
+ */
 const LAST_RENDER = new WeakMap<
   VideoThemeSource,
   Partial<Record<TextFitFrameCoverage, CacheEntry>>
