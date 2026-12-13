@@ -38,7 +38,7 @@ Assets use paths relative to `public/`, for example `captures/demo/chart.png` or
 
 Validation checks:
 
-- Every shot's and caption's text fits under the chosen theme on every frame. A failure stops the command before any media is probed and lists the item, field, slot and theme token of each issue. `preview` and `render` run the same checks first and also take `--theme`. `plan` runs them under `classic`.
+- Every shot's and caption's text fits under the chosen theme on every frame. A failure stops the command before any media is probed and lists the item, field, slot and theme token of each issue. `preview` and `render` run the same checks once, before they stage anything, and also take `--theme`. `plan` runs them under `classic`.
 - Media shots have a visual stream. Video duration covers the requested trim and shot duration.
 - Per-cue audio fits its cue. A full narration track fits the film and covers the aligned cue range.
 - Sound effects contain audio and finish within the film.

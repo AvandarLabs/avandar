@@ -9,6 +9,7 @@ import { TextFitCollectorContext } from "../useTextFitCollector";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../contracts/StockContract.types";
 import type {
+  StockTextLayoutResult,
   TextFitReport,
   TextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -171,9 +172,26 @@ function _getRenderSource({
 }
 
 /**
+ * Keys a slot for the per-check measurement memo by its JSON. NaN, Infinity
+ * and -0, which JSON writes as null or 0, stay distinct, so two slots share
+ * a key only when every value the measurement reads is equal.
+ */
+function _buildSlotKey(slot: TextSlot): string {
+  return JSON.stringify(slot, (_key, value: unknown) => {
+    const isUnstableNumber =
+      typeof value === "number" &&
+      (!Number.isFinite(value) || Object.is(value, -0));
+    return isUnstableNumber
+      ? { number: Object.is(value, -0) ? "-0" : String(value) }
+      : value;
+  });
+}
+
+/**
  * Measures a stock graphic by rendering its selected frames to static markup.
- * A drawing exception adds an invalid-input issue if collection found no
- * fit issues.
+ * Each distinct slot is measured once per call, however many frames draw it,
+ * and its later reports return that same result. A drawing exception adds an
+ * invalid-input issue if collection found no fit issues.
  */
 export function getRenderedTextFitReport(
   options: Readonly<Options>,
@@ -183,9 +201,14 @@ export function getRenderedTextFitReport(
   const parsed = contract.inputSchema.safeParse(
     request.input === undefined ? contract.defaultInput : request.input,
   );
+  // Frames repeat most slots, and equal keys mean equal measurement input.
+  const measuredSlots = new Map<string, StockTextLayoutResult>();
   const collector = createTextFitCollector(request.preset, (slot) => {
     onSlot?.(slot);
-    return getTextFitInsideOwnBounds(slot);
+    const key = _buildSlotKey(slot);
+    const measured = measuredSlots.get(key) ?? getTextFitInsideOwnBounds(slot);
+    measuredSlots.set(key, measured);
+    return measured;
   });
   onCollector?.(collector);
   if (!parsed.success) {
