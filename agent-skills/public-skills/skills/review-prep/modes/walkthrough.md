@@ -262,12 +262,17 @@ Resolve the settings in this order:
    `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role <role> --json`.
    The role is `review-lane` for the background context, clarity, and style
    check passes, and `review-content` for the content review pass.
-3. **Otherwise, use these defaults.** Claude Code: `model="sonnet"`,
-   `effort="medium"` for the background context, clarity, and style check
-   passes; `model="opus"`, `effort="high"` for the content review pass. Other
-   frontends: that frontend's mid-tier model at medium effort for the
-   non-content passes, and the review agent's own model at high effort for
-   the content review pass.
+3. **Otherwise, use these defaults** (the background context, clarity, and
+   style check passes take the first column):
+
+| Frontend | Lanes and non-content passes | Content review pass |
+| --- | --- | --- |
+| Claude Code | `model="sonnet"`, `effort="medium"` | `model="opus"`, `effort="high"` |
+| Codex | `model="gpt-6.1-terra"`, `reasoning_effort="medium"` | `model="gpt-6.2-sol"`, `reasoning_effort="high"` |
+| Cursor | `grok-4.7[reasoning_effort=high,fast=false]` | `grok-4.7[reasoning_effort=xhigh,fast=false]` |
+| Antigravity | `gemini-4-neon-medium` | `gemini-4-neon-high` |
+| Muse Code | Muse Wonder Full, `high` | Muse Wonder Full, `high` |
+| Any other | that frontend's mid-tier model, medium effort | the review agent's own model, high effort |
 
 Never use max effort for any pass.
 

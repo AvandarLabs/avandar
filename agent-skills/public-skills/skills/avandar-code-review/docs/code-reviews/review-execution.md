@@ -41,9 +41,16 @@ Resolve the settings in this order:
    and use its output:
    `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role review-lane --json`.
    Find, verify, and apply lanes all use the `review-lane` role.
-3. **Otherwise, use these defaults.** Claude Code: `model="sonnet"`,
-   `effort="medium"` for every lane. Other frontends: that frontend's
-   mid-tier model at medium effort.
+3. **Otherwise, use these defaults** (the "Lanes" column for every lane):
+
+| Frontend | Lanes and non-content passes | Content review pass |
+| --- | --- | --- |
+| Claude Code | `model="sonnet"`, `effort="medium"` | `model="opus"`, `effort="high"` |
+| Codex | `model="gpt-6.1-terra"`, `reasoning_effort="medium"` | `model="gpt-6.2-sol"`, `reasoning_effort="high"` |
+| Cursor | `grok-4.7[reasoning_effort=high,fast=false]` | `grok-4.7[reasoning_effort=xhigh,fast=false]` |
+| Antigravity | `gemini-4-neon-medium` | `gemini-4-neon-high` |
+| Muse Code | Muse Wonder Full, `high` | Muse Wonder Full, `high` |
+| Any other | that frontend's mid-tier model, medium effort | the review agent's own model, high effort |
 
 Never use max effort for any internal sub-agent.
 
