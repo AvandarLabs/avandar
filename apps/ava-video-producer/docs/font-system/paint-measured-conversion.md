@@ -20,7 +20,7 @@ Every stock preset checks its text where it paints it. Preflight renders the gra
 - Native SVG text that Classic never bounded (fractions, counts, marks) stays unbounded under Classic, in preflight as well as in drawing.
 - Animated text (counters, typed text) lists every state it can take in `envelopeTexts`.
 - A drawing site that needs the measured run (a caret, an underline, a grid of cells) gets it from `measureSlotForPaint` (`src/stock/textFit/measureSlotForPaint.ts`), which takes single-line and wrapped slots, or paints through `MeasuredSvgText` (`src/stock/graphics-common/MeasuredSvgText.tsx`).
-- Preflight renders 19 sampled frames while a film is edited and every frame of the loop when a film is validated or exported (`frameCoverage` in `src/stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport.tsx`). Drawing refuses the same runs on every frame it draws.
+- Preflight renders 19 sampled frames while a film is edited and every frame of the loop when a film is validated or exported (`frameCoverage` in `src/stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport.tsx`). One check measures each distinct text run once, however many frames paint it. Drawing refuses the same runs on every frame it draws.
 - Neighbouring shapes are not checked.
 
 ## The gate
