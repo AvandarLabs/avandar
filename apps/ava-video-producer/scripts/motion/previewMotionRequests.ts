@@ -6,8 +6,6 @@ import {
   renderStill,
   selectComposition,
 } from "@remotion/renderer";
-import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
-import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
@@ -170,14 +168,12 @@ async function _previewRequest({
 /**
  * Previews every request: sample stills, a contact sheet, and a manifest for
  * each, under `out/motion/preview/`. Use it to inspect presets before they
- * are rendered.
+ * are rendered. Expects requests from `MotionRequests.fromArgs`, which has
+ * checked the text fit of every frame of each.
  */
 export async function previewMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme }) => {
-    assertTextFitReport(getStockRequestTextFitReport({ request, theme }));
-  });
   await Promise.all(
     requests.map(({ sourceHash }) => {
       return StockFingerprintModule.verifySources({ root: ROOT, sourceHash });

@@ -11,7 +11,6 @@ import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryb
 import { TextFitPreflightError } from "../../src/showcase/textFit/TextFitPreflightError";
 import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { stockRenderers } from "../../src/stock/registry/stockRenderers/stockRenderers";
-import { renderMotionRequests } from "../motion/renderMotionRequests";
 import { MotionRequests } from "../MotionRequests/MotionRequests";
 import { renderFilm } from "../showcase/renderFilm";
 import { onApiRequest } from "../showcase/server/handleApiRequest";
@@ -102,23 +101,6 @@ test("motion request resolution rejects before returning a request", async (cont
     MotionRequests.fromArgs({
       args: MotionRequests.parseArgs(["render", "metric-counter"]),
     }),
-    _assertAllFrameFailure,
-  );
-});
-
-test("motion rendering rejects before checking previews or starting a render", async (context) => {
-  const requests = await MotionRequests.fromArgs({
-    args: MotionRequests.parseArgs(["render", "metric-counter"]),
-  });
-  _installFrameFailure(context);
-  const freshRequests = requests.map((item) => {
-    return {
-      ...item,
-      theme: { ...item.theme },
-    };
-  });
-  await assert.rejects(
-    renderMotionRequests(freshRequests),
     _assertAllFrameFailure,
   );
 });

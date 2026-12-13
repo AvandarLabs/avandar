@@ -16,7 +16,10 @@ import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { stockRenderers } from "../../src/stock/registry/stockRenderers/stockRenderers";
 import { createRealTempDirectory } from "../../tests/createRealTempDirectory";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { previewMotionRequests } from "../motion/previewMotionRequests";
+import { renderMotionRequests } from "../motion/renderMotionRequests";
 import { runMotionCommand } from "../motion/runMotionCommand";
+import { MotionRequests } from "../MotionRequests/MotionRequests";
 import { runVideoCommand } from "../video/runVideoCommand";
 import type { StockRequest } from "../../src/stock/contracts/StockContract.types";
 
@@ -125,9 +128,16 @@ function _countMetricCounterFrames(context: TestContext): { frames: number } {
 
 /** Lists a directory's entries, or none when it does not exist. */
 async function _listDirectory(directory: string): Promise<string[]> {
-  return readdir(directory).catch(() => {
+  try {
+    return await readdir(directory);
+  } catch (error) {
+    if (
+      !(error instanceof Error && "code" in error && error.code === "ENOENT")
+    ) {
+      throw error;
+    }
     return [];
-  });
+  }
 }
 
 test("video render stops at an overflowing field before staging", async (context) => {
@@ -184,4 +194,49 @@ test("motion render stops at an overflowing field before staging", async (contex
     _isWordOverflowAt("input.words.0.word"),
   );
   assert.deepEqual(await _listDirectory(stageParent), stagedBefore);
+});
+
+test("motion preview renders no stock frame after its entry check", async (context) => {
+  const counter = _countMetricCounterFrames(context);
+  const requests = await MotionRequests.fromArgs({
+    args: MotionRequests.parseArgs(["preview", "metric-counter"]),
+  });
+  assert.equal(counter.frames, 180);
+  counter.frames = 0;
+  // A stale source hash stops the preview at its first step after the entry
+  // check, before anything is staged.
+  await assert.rejects(
+    previewMotionRequests(
+      requests.map((motionRequest) => {
+        return { ...motionRequest, sourceHash: "stale" };
+      }),
+    ),
+    /Stock renderer changed during preview or render/,
+  );
+  assert.equal(counter.frames, 0);
+});
+
+test("motion render renders no stock frame after its entry check", async (context) => {
+  const counter = _countMetricCounterFrames(context);
+  const requests = await MotionRequests.fromArgs({
+    args: MotionRequests.parseArgs(["render", "metric-counter"]),
+  });
+  assert.equal(counter.frames, 180);
+  counter.frames = 0;
+  // A copied theme keeps the stock fit cache from answering a repeat check,
+  // and a stale source hash stops the render at its first step after the
+  // entry check, before anything is staged.
+  await assert.rejects(
+    renderMotionRequests(
+      requests.map((motionRequest) => {
+        return {
+          ...motionRequest,
+          sourceHash: "stale",
+          theme: { ...motionRequest.theme },
+        };
+      }),
+    ),
+    /Stock sources changed during request resolution/,
+  );
+  assert.equal(counter.frames, 0);
 });

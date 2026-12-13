@@ -1,7 +1,7 @@
 /**
- * Cross-entry-point preflight tests proving CLI validation, stock motion
- * rendering, showcase export preparation, and caption requests share one fit
- * report and never trust client validity flags.
+ * Cross-entry-point preflight tests proving CLI validation, showcase export
+ * preparation, and caption requests share one fit report and never trust
+ * client validity flags.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -12,18 +12,15 @@ import {
   makeMixedStoryboardFilm,
   makeMixedStoryboardPlan,
   OVERFLOW_EXPORT_BODY,
-  OVERFLOW_FORK_INPUT,
 } from "../../../src/showcase/textFit/__tests__/filmTextFit.fixtures";
 import {
   makeChoiceTestTheme,
   makeCompactCaptionTestTheme,
 } from "../../../src/showcase/textFit/__tests__/filmTextFit.themeFixtures";
 import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
-import { getStockRequestTextFitReport } from "../../../src/showcase/textFit/getStockRequestTextFitReport";
 import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";
 import { storyboardSchema } from "../../../src/storyboard/schema/storyboardSchema/storyboardSchema";
 import { readPlanStructure } from "../../lib/planHelpers/planHelpers";
-import { renderMotionRequests } from "../../motion/renderMotionRequests";
 import { makeCaptionFilesFromRequest } from "../../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
 import { renderFilm } from "../../showcase/renderFilm";
 import { ShowcaseFilms } from "../../showcase/ShowcaseFilms/ShowcaseFilms";
@@ -32,7 +29,6 @@ import type { Film } from "../../../src/showcase/showcase.types";
 import type { FilmTextFitIssue } from "../../../src/showcase/textFit/filmTextFit.types";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import type { MotionRequest } from "../../MotionRequests/MotionRequests";
 
 const OVERFLOWING_CHOICE_PATCH =
   // Fixture JSON body is known to contain options.theme.patch.
@@ -149,36 +145,6 @@ test("under a fitting theme, validate, film report, and caption request return i
     captionResult.fitReport.layouts[slotKey],
   );
   assert.match(captionResult.files.transcript, /concise narration line/);
-});
-
-test("standalone stock render preflight rejects an overflowing request before staging or rendering", async () => {
-  const theme = makeChoiceTestTheme(28);
-  const request: MotionRequest["request"] = {
-    preset: "decision-fork",
-    schemaVersion: 1,
-    input: OVERFLOW_FORK_INPUT,
-  };
-  const directReport = getStockRequestTextFitReport({ request, theme });
-  const renderError = await _capturePreflightError(() => {
-    return renderMotionRequests([
-      {
-        // Preflight only reads entry id and loopFrames before rejecting; the
-        // remaining registry fields are never reached on this early error path.
-        entry: {
-          id: "decision-fork",
-          loopFrames: 180,
-        } as MotionRequest["entry"],
-        request,
-        sourceHash: "rev-stock",
-        theme,
-      },
-    ]);
-  });
-  assert.equal(directReport.ok, false);
-  assert.deepEqual(
-    _pickDiagnostic(renderError.issues[0]),
-    _pickDiagnostic(directReport.issues[0]),
-  );
 });
 
 test("structural plan loading and themed validate accept copy fitting a narrower curated theme without an Arial gate", async () => {

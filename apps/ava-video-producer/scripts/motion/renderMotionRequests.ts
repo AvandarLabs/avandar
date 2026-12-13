@@ -1,8 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { propEq } from "@avandar/utils";
-import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
-import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { STOCK_LOOP_FRAMES, STOCK_FPS } from "../../src/stock/stockEntry";
 import { VideoThemeSnapshots } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getSha256FromFile } from "../lib/getSha256FromFile";
@@ -244,19 +242,12 @@ async function _renderRequest({
 /**
  * Renders, gates, and delivers every request one at a time under
  * `out/motion/deliveries/`, after checking that each has a current preview.
+ * Expects requests from `MotionRequests.fromArgs`, which has checked the
+ * text fit of every frame of each.
  */
 export async function renderMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
-  requests.forEach(({ request, theme }) => {
-    assertTextFitReport(
-      getStockRequestTextFitReport({
-        frameCoverage: "all",
-        request,
-        theme,
-      }),
-    );
-  });
   const digest = await StockFingerprintModule.getSourceHashFromRoot(ROOT);
   // Check the whole selection before spending time on a partial batch.
   await Promise.all(
