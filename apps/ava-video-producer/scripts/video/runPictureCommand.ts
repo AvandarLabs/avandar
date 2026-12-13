@@ -14,10 +14,10 @@ type PictureCommandOptions = {
 
 /**
  * Runs `preview` or `render`, the two commands that draw a picture, under the
- * theme snapshot `runVideoCommand` validated the plan in, so the command's
- * one text fit check and its picture share a theme. Its camera preset can
- * lengthen beats, so the stills, the audio mix, and the gates use the themed
- * plan. The composition themes it again, which changes nothing.
+ * theme snapshot `runVideoCommand` validated the plan in, so the entry text
+ * fit check in `validate()` and the picture share a theme. Its camera preset
+ * can lengthen beats, so the stills, the audio mix, and the gates use the
+ * themed plan. The composition themes it again, which changes nothing.
  */
 export async function runPictureCommand({
   options,

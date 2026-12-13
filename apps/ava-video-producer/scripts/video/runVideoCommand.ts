@@ -109,16 +109,20 @@ async function _runValidatedCommand({
       console.log("Plan artifacts:", await exportPlan({ plan, workspace }));
     })
     .with("validate", "preview", "render", async (themedCommand) => {
-      // One snapshot serves the command's only text fit check and its picture.
+      // One snapshot serves the entry text fit check in `validate()` and the
+      // picture.
       const theme = await loadVideoThemeSnapshot({
         request: { id: options.theme ?? "classic" },
       });
       await validate({ plan, workspace, theme });
-      if (themedCommand === "validate") {
-        console.log(makeValidationSummaryFromStoryboard(plan));
-        return;
-      }
-      await runPictureCommand({ options, plan, theme, workspace });
+      await match(themedCommand)
+        .with("validate", () => {
+          console.log(makeValidationSummaryFromStoryboard(plan));
+        })
+        .with("preview", "render", () => {
+          return runPictureCommand({ options, plan, theme, workspace });
+        })
+        .exhaustive();
     })
     .exhaustive();
 }

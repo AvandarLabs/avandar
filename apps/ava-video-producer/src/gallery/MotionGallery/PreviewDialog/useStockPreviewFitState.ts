@@ -66,7 +66,9 @@ const MAX_CACHED_FIT_REPORTS = 256;
  * the preview dialog and a theme the user returns to usually reuse one check
  * (the map is emptied at `MAX_CACHED_FIT_REPORTS` entries). The per-source
  * cache in `getStockFitFromParsedRequest` cannot answer these: each hook
- * instance builds its own snapshot object.
+ * instance builds its own snapshot object, and builds a new one whenever the
+ * theme changes, so neither another card, the preview dialog, nor a
+ * returned-to theme reaches the same theme source.
  */
 const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
 

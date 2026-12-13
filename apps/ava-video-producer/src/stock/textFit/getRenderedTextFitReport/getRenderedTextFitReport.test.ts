@@ -1,6 +1,7 @@
 /** Coverage schedules and per-check measurement of rendered stock text fit. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { constant, makeBucketMap, makeMap, prop } from "@avandar/utils";
 import { stockContracts } from "../../registry/stockContracts";
 import {
   getRenderedTextFitReport,
@@ -28,15 +29,14 @@ const OVERFLOW_REQUEST = {
   },
 } satisfies StockRequest;
 
-type SlotReports = {
-  reports: number;
-  results: Set<StockTextLayoutResult>;
-};
-
-/** A slot the drawing reported, with the result object its report returned. */
+/**
+ * A slot the drawing reported, with the result object its report returned
+ * and the frame it was drawn on.
+ */
 type ReportedSlot = {
   slot: TextSlot;
   result: StockTextLayoutResult;
+  frame: number;
 };
 
 function _getRenderedFrames(
@@ -58,65 +58,6 @@ function _getRenderedFrames(
 }
 
 /**
- * Runs one all-frame check and returns, for each distinct slot the drawing
- * reported, how often it was reported and every result object handed back.
- */
-function _getReportsBySlot(request: StockRequest): SlotReports[] {
-  const reportsBySlot = new Map<string, SlotReports>();
-  getRenderedTextFitReport({
-    request,
-    frameCoverage: "all",
-    onCollector: (collector) => {
-      const report = collector.report;
-      collector.report = (slot) => {
-        const result = report(slot);
-        const key = JSON.stringify(slot);
-        const known = reportsBySlot.get(key);
-        reportsBySlot.set(key, {
-          reports: (known?.reports ?? 0) + 1,
-          results: new Set([...(known?.results ?? []), result]),
-        });
-        return result;
-      };
-    },
-  });
-  return [...reportsBySlot.values()];
-}
-
-/**
- * Runs one all-frame check and returns its collector with the frames on
- * which the drawing reported a failing slot.
- */
-function _getFailingFrames(request: StockRequest): {
-  collector: TextFitCollector | undefined;
-  failingFrames: number[];
-} {
-  const failingFrames: number[] = [];
-  const collectors: TextFitCollector[] = [];
-  getRenderedTextFitReport({
-    request,
-    frameCoverage: "all",
-    onCollector: (collector) => {
-      collectors.push(collector);
-      const { report, setFrame } = collector;
-      let frame = 0;
-      collector.setFrame = (nextFrame) => {
-        frame = nextFrame;
-        setFrame(nextFrame);
-      };
-      collector.report = (slot) => {
-        const result = report(slot);
-        if (!result.ok && !failingFrames.includes(frame)) {
-          failingFrames.push(frame);
-        }
-        return result;
-      };
-    },
-  });
-  return { collector: collectors[0], failingFrames };
-}
-
-/**
  * Runs one all-frame check and returns every slot report in drawing order,
  * with the collector so a caller can report more slots to the same memo.
  */
@@ -131,38 +72,20 @@ function _getReportedSlots(request: StockRequest): {
     frameCoverage: "all",
     onCollector: (collector) => {
       collectors.push(collector);
-      const report = collector.report;
+      const { report, setFrame } = collector;
+      let frame = 0;
+      collector.setFrame = (nextFrame) => {
+        frame = nextFrame;
+        setFrame(nextFrame);
+      };
       collector.report = (slot) => {
         const result = report(slot);
-        reportedSlots.push({ slot, result });
+        reportedSlots.push({ slot, result, frame });
         return result;
       };
     },
   });
   return { collector: collectors[0], reportedSlots };
-}
-
-/**
- * Groups each result by slot id, then by text. The first result seen for a
- * text is kept.
- */
-function _getResultsByTextBySlotId(
-  reportedSlots: readonly ReportedSlot[],
-): Map<string, Map<string, StockTextLayoutResult>> {
-  const resultsByTextBySlotId = new Map<
-    string,
-    Map<string, StockTextLayoutResult>
-  >();
-  reportedSlots.forEach(({ slot, result }) => {
-    const resultsByText =
-      resultsByTextBySlotId.get(slot.slotId) ??
-      new Map<string, StockTextLayoutResult>();
-    if (!resultsByText.has(slot.text)) {
-      resultsByText.set(slot.text, result);
-    }
-    resultsByTextBySlotId.set(slot.slotId, resultsByText);
-  });
-  return resultsByTextBySlotId;
 }
 
 test("sampled coverage is the default nineteen frames", () => {
@@ -191,25 +114,40 @@ test("all coverage renders every frame of the loop once, in order", () => {
 });
 
 test("one check measures each distinct slot once across its frames", () => {
-  const slots = _getReportsBySlot(REQUEST);
+  const { reportedSlots } = _getReportedSlots(REQUEST);
+  const resultsPerSlot = [
+    ...makeBucketMap(reportedSlots, {
+      keyFn: ({ slot }) => {
+        return JSON.stringify(slot);
+      },
+      valueKey: "result",
+    }).values(),
+  ];
   assert.ok(
-    slots.some((slot) => {
-      return slot.reports > 1;
+    resultsPerSlot.some((results) => {
+      return results.length > 1;
     }),
     "some slot is reported on more than one frame",
   );
   assert.deepEqual(
-    slots.map((slot) => {
-      return slot.results.size;
+    resultsPerSlot.map((results) => {
+      return new Set(results).size;
     }),
-    slots.map(() => {
-      return 1;
-    }),
+    resultsPerSlot.map(constant(1)),
   );
 });
 
 test("a repeated overflowing slot records its issue on every frame that draws it", () => {
-  const { collector, failingFrames } = _getFailingFrames(OVERFLOW_REQUEST);
+  const { collector, reportedSlots } = _getReportedSlots(OVERFLOW_REQUEST);
+  const failingFrames = [
+    ...new Set(
+      reportedSlots
+        .filter(({ result }) => {
+          return !result.ok;
+        })
+        .map(prop("frame")),
+    ),
+  ];
   assert.ok(collector);
   assert.ok(failingFrames.length > 1);
   assert.deepEqual(
@@ -221,8 +159,19 @@ test("a repeated overflowing slot records its issue on every frame that draws it
 test("slots sharing a slot id but differing in text or in one number get distinct results", () => {
   const { collector, reportedSlots } = _getReportedSlots(REQUEST);
   const textResultsPerSlotId = [
-    ..._getResultsByTextBySlotId(reportedSlots).values(),
-  ];
+    ...makeBucketMap(reportedSlots, {
+      keyFn: ({ slot }) => {
+        return slot.slotId;
+      },
+    }).values(),
+  ].map((slotReports) => {
+    return makeMap(slotReports, {
+      keyFn: ({ slot }) => {
+        return slot.text;
+      },
+      valueKey: "result",
+    });
+  });
   assert.ok(
     textResultsPerSlotId.some((resultsByText) => {
       return resultsByText.size > 1;

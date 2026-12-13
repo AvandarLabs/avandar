@@ -178,13 +178,12 @@ function _getRenderSource({
  */
 function _buildSlotKey(slot: TextSlot): string {
   return JSON.stringify(slot, (_key, value: unknown) => {
-    if (
-      typeof value !== "number" ||
-      (Number.isFinite(value) && !Object.is(value, -0))
-    ) {
-      return value;
-    }
-    return { number: Object.is(value, -0) ? "-0" : String(value) };
+    const isUnstableNumber =
+      typeof value === "number" &&
+      (!Number.isFinite(value) || Object.is(value, -0));
+    return isUnstableNumber
+      ? { number: Object.is(value, -0) ? "-0" : String(value) }
+      : value;
   });
 }
 

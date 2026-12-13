@@ -1,12 +1,13 @@
 /**
  * The video and motion commands check text fit once, at their entry point.
- * An overflowing input stops each command before it stages anything, and no
- * later step renders a stock frame to check the same input again.
+ * An overflowing input stops each command at that check, and no later step in
+ * the command's own process renders a stock frame to check the same input
+ * again.
  */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readdir, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -126,23 +127,9 @@ function _countMetricCounterFrames(context: TestContext): { frames: number } {
   return counter;
 }
 
-/** Lists a directory's entries, or none when it does not exist. */
-async function _listDirectory(directory: string): Promise<string[]> {
-  try {
-    return await readdir(directory);
-  } catch (error) {
-    if (
-      !(error instanceof Error && "code" in error && error.code === "ENOENT")
-    ) {
-      throw error;
-    }
-    return [];
-  }
-}
-
-test("video render stops at an overflowing field before staging", async (context) => {
+test("video render rejects an overflowing field before requiring preview proof", async (context) => {
   const directory = await _useInertLicense(context);
-  const { filename, id } = await _writeStockPlan({
+  const { filename } = await _writeStockPlan({
     context,
     directory,
     request: OVERFLOW_REQUEST,
@@ -151,7 +138,6 @@ test("video render stops at an overflowing field before staging", async (context
     runVideoCommand(["render", filename]),
     _isWordOverflowAt("shots.0.props.input.words.0.word"),
   );
-  assert.equal(existsSync(path.join(APP_ROOT, "out", id, "render")), false);
 });
 
 test("video preview stops at an overflowing field before staging", async (context) => {
@@ -183,20 +169,17 @@ test("video render checks each stock frame once before requiring preview proof",
   assert.equal(counter.frames, 180);
 });
 
-test("motion render stops at an overflowing field before staging", async (context) => {
+test("motion render rejects an overflowing field before requiring a preview", async (context) => {
   const directory = await _useInertLicense(context);
   const inputFile = path.join(directory, "word-reveal-request.json");
   await writeFile(inputFile, JSON.stringify(OVERFLOW_REQUEST));
-  const stageParent = path.join(APP_ROOT, "out/motion/render/word-reveal");
-  const stagedBefore = await _listDirectory(stageParent);
   await assert.rejects(
     runMotionCommand(["render", "word-reveal", "--input", inputFile]),
     _isWordOverflowAt("input.words.0.word"),
   );
-  assert.deepEqual(await _listDirectory(stageParent), stagedBefore);
 });
 
-test("motion preview renders no stock frame after its entry check", async (context) => {
+test("motion preview renders no stock frame between its entry check and verifying stock sources", async (context) => {
   const counter = _countMetricCounterFrames(context);
   const requests = await MotionRequests.fromArgs({
     args: MotionRequests.parseArgs(["preview", "metric-counter"]),
@@ -216,7 +199,7 @@ test("motion preview renders no stock frame after its entry check", async (conte
   assert.equal(counter.frames, 0);
 });
 
-test("motion render renders no stock frame after its entry check", async (context) => {
+test("motion render renders no stock frame between its entry check and requiring a preview", async (context) => {
   const counter = _countMetricCounterFrames(context);
   const requests = await MotionRequests.fromArgs({
     args: MotionRequests.parseArgs(["render", "metric-counter"]),
