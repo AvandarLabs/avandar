@@ -12,6 +12,22 @@ type Props = {
   frame: number;
   accent: string;
 };
+function _getSummaryOrigin(
+  frame: number,
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+) {
+  const peeling = motion.ramp(
+    frame,
+    40,
+    motion.scale(64),
+    motion.travel.easing,
+  );
+  return {
+    x: Motion.mix({ t: peeling, from: 100, to: 64 }),
+    y: Motion.mix({ t: peeling, from: 160, to: 96 }),
+  };
+}
+
 /** Lift the statement while keeping its citation aligned to the sheet edge. */
 export function ProvenanceSummary({
   input,
@@ -53,20 +69,4 @@ export function ProvenanceSummary({
       />
     </g>
   );
-}
-
-function _getSummaryOrigin(
-  frame: number,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-) {
-  const peeling = motion.ramp(
-    frame,
-    40,
-    motion.scale(64),
-    motion.travel.easing,
-  );
-  return {
-    x: Motion.mix({ t: peeling, from: 100, to: 64 }),
-    y: Motion.mix({ t: peeling, from: 160, to: 96 }),
-  };
 }

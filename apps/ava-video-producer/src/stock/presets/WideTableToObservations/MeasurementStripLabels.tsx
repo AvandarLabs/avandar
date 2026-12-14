@@ -152,39 +152,6 @@ type StripCopyProps = Pick<Props, "scene" | "subjectIndex" | "measureIndex"> & {
   stripId: string;
 };
 
-/** Key copies and values keep their lanes as the observation card moves. */
-export function MeasurementStripLabels(props: Readonly<Props>): ReactNode {
-  const { scene, showSourceGuides, subjectIndex, measureIndex } = props;
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, y, progress } = scene;
-  const bounds = {
-    x: x + 0.5,
-    y: y - 21.5,
-    width: scene.width - 1,
-    height: 75,
-  };
-  const stripId = `strips.${subjectIndex}.${measureIndex}`;
-  const copyProps = { scene, subjectIndex, measureIndex, bounds, stripId };
-  return (
-    <g>
-      {showSourceGuides ? (
-        <LabelSlots
-          fits={[
-            { slotId: `${stripId}.guide`, fieldPath: ["showSourceGuides"] },
-          ]}
-          labels={[
-            [`${subjectIndex + 1}/${measureIndex + 1}`, x - 30, y, 28, 12, 1],
-          ]}
-        />
-      ) : undefined}
-      <LabelSlots {..._getStripValueLabels(copyProps)} />
-      <g opacity={motion.ramp(progress, LABEL_REVEAL_AT, LABEL_REVEAL_SPAN)}>
-        <LabelSlots {..._getStripMeasureLabels(copyProps)} />
-      </g>
-    </g>
-  );
-}
-
 function _getStripValueLabels({
   scene,
   subjectIndex,
@@ -234,4 +201,37 @@ function _getStripMeasureLabels({
     ],
     labels: _getMeasureLabelSlots({ x, y, progress, measure }),
   };
+}
+
+/** Key copies and values keep their lanes as the observation card moves. */
+export function MeasurementStripLabels(props: Readonly<Props>): ReactNode {
+  const { scene, showSourceGuides, subjectIndex, measureIndex } = props;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { x, y, progress } = scene;
+  const bounds = {
+    x: x + 0.5,
+    y: y - 21.5,
+    width: scene.width - 1,
+    height: 75,
+  };
+  const stripId = `strips.${subjectIndex}.${measureIndex}`;
+  const copyProps = { scene, subjectIndex, measureIndex, bounds, stripId };
+  return (
+    <g>
+      {showSourceGuides ? (
+        <LabelSlots
+          fits={[
+            { slotId: `${stripId}.guide`, fieldPath: ["showSourceGuides"] },
+          ]}
+          labels={[
+            [`${subjectIndex + 1}/${measureIndex + 1}`, x - 30, y, 28, 12, 1],
+          ]}
+        />
+      ) : undefined}
+      <LabelSlots {..._getStripValueLabels(copyProps)} />
+      <g opacity={motion.ramp(progress, LABEL_REVEAL_AT, LABEL_REVEAL_SPAN)}>
+        <LabelSlots {..._getStripMeasureLabels(copyProps)} />
+      </g>
+    </g>
+  );
 }

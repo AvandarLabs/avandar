@@ -4,6 +4,18 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { ReleaseOrdinalText } from "../ReleaseOrdinalText";
 import { type RegisterEntryProps as Props } from "./RepairRegisterShared.types";
 import type { ReactNode } from "react";
+
+function _getRegisterFits(
+  index: number,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return ["label", "owner", "dueLabel"].map((field) => {
+    return {
+      slotId: `issues.${index}.register.${field}`,
+      fieldPath: ["issues", index, field],
+    };
+  });
+}
+
 /** The follow-up's register entry: its port, number, owner, and due date. */
 export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -49,15 +61,4 @@ export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
       />
     </>
   );
-}
-
-function _getRegisterFits(
-  index: number,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return ["label", "owner", "dueLabel"].map((field) => {
-    return {
-      slotId: `issues.${index}.register.${field}`,
-      fieldPath: ["issues", index, field],
-    };
-  });
 }

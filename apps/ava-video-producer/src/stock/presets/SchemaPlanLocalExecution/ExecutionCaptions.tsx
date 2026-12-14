@@ -14,6 +14,29 @@ function _getOutboundBoundaryLabels({
     : [];
 }
 
+function _getCaptionFits(phaseField: "before" | "after") {
+  return [
+    {
+      slotId: "boundaryLabels.local",
+      fieldPath: ["boundaryLabels", "local"],
+    },
+    {
+      slotId: "boundaryLabels.remote",
+      fieldPath: ["boundaryLabels", "remote"],
+    },
+    { slotId: "copy.context", fieldPath: ["copy", "context"] },
+    { slotId: `copy.${phaseField}`, fieldPath: ["copy", phaseField] },
+    {
+      slotId: "boundaryLabels.outbound",
+      fieldPath: ["boundaryLabels", "outbound"],
+    },
+    {
+      slotId: "boundaryLabels.inbound",
+      fieldPath: ["boundaryLabels", "inbound"],
+    },
+  ];
+}
+
 /**
  * Authored boundary and phase copy preserves the actual planning distinction.
  */
@@ -46,27 +69,4 @@ export function ExecutionCaptions({
       ]}
     />
   );
-}
-
-function _getCaptionFits(phaseField: "before" | "after") {
-  return [
-    {
-      slotId: "boundaryLabels.local",
-      fieldPath: ["boundaryLabels", "local"],
-    },
-    {
-      slotId: "boundaryLabels.remote",
-      fieldPath: ["boundaryLabels", "remote"],
-    },
-    { slotId: "copy.context", fieldPath: ["copy", "context"] },
-    { slotId: `copy.${phaseField}`, fieldPath: ["copy", phaseField] },
-    {
-      slotId: "boundaryLabels.outbound",
-      fieldPath: ["boundaryLabels", "outbound"],
-    },
-    {
-      slotId: "boundaryLabels.inbound",
-      fieldPath: ["boundaryLabels", "inbound"],
-    },
-  ];
 }

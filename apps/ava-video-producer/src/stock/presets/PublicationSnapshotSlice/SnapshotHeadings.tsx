@@ -22,6 +22,18 @@ const METADATA_FITS = [
   },
 ];
 
+function _createPublicationLabelFits(
+  container: TextFitContainer,
+): TextFitHint[] {
+  return [
+    {
+      slotId: "publication.label",
+      fieldPath: ["publication", "label"],
+      container,
+    },
+  ];
+}
+
 /** Frozen snapshot metadata stays separate from the mutable source table. */
 export function SnapshotHeadings({ input, frame }: Readonly<Props>): ReactNode {
   const container = usePublishedSnapshotBox();
@@ -67,16 +79,4 @@ export function SnapshotHeadings({ input, frame }: Readonly<Props>): ReactNode {
       </g>
     </g>
   );
-}
-
-function _createPublicationLabelFits(
-  container: TextFitContainer,
-): TextFitHint[] {
-  return [
-    {
-      slotId: "publication.label",
-      fieldPath: ["publication", "label"],
-      container,
-    },
-  ];
 }

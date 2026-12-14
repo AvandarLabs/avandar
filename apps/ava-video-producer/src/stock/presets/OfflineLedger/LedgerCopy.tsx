@@ -6,6 +6,21 @@ import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
+function _createCaptions(frame: number, input: Input) {
+  const connection = frame < 36 ? "connected" : "offline";
+  return [
+    { key: connection, text: input.copy[connection], y: 65 },
+    { key: "surfaceLabel", text: input.surfaceLabel, y: 146 },
+    ...(frame >= 44
+      ? [{ key: "storage", text: input.copy.storage, y: 514 }]
+      : []),
+    ...(frame >= 108
+      ? [{ key: "retained", text: input.copy.retained, y: 546 }]
+      : []),
+    { key: "example", text: input.copy.example, y: 580 },
+  ];
+}
+
 /** Captions change with connectivity while the completed work remains. */
 export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -44,19 +59,4 @@ export function LedgerCopy({ frame, input }: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _createCaptions(frame: number, input: Input) {
-  const connection = frame < 36 ? "connected" : "offline";
-  return [
-    { key: connection, text: input.copy[connection], y: 65 },
-    { key: "surfaceLabel", text: input.surfaceLabel, y: 146 },
-    ...(frame >= 44
-      ? [{ key: "storage", text: input.copy.storage, y: 514 }]
-      : []),
-    ...(frame >= 108
-      ? [{ key: "retained", text: input.copy.retained, y: 546 }]
-      : []),
-    { key: "example", text: input.copy.example, y: 580 },
-  ];
 }

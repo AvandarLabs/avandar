@@ -3,6 +3,23 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { HistogramOrdinal } from "./HistogramOrdinal";
 import { type CaseProps as Props } from "./HistogramSegmentsShared.types";
 import type { ReactNode } from "react";
+
+function _getFillOpacity({
+  isInvestigated,
+  frame,
+  motion,
+  initial,
+  dimmed,
+}: Readonly<FillOpacityOptions>): number {
+  return isInvestigated
+    ? Motion.mix({
+        t: motion.ramp(frame, 36, motion.scale(48)),
+        from: initial,
+        to: 1,
+      })
+    : dimmed;
+}
+
 /** One case's numbered segment, lit once its investigation is linked. */
 export function HistogramCase({
   position: { record, index, histogramX, histogramY, isInvestigated },
@@ -56,19 +73,3 @@ type FillOpacityOptions = {
   initial: number;
   dimmed: number;
 };
-
-function _getFillOpacity({
-  isInvestigated,
-  frame,
-  motion,
-  initial,
-  dimmed,
-}: Readonly<FillOpacityOptions>): number {
-  return isInvestigated
-    ? Motion.mix({
-        t: motion.ramp(frame, 36, motion.scale(48)),
-        from: initial,
-        to: 1,
-      })
-    : dimmed;
-}

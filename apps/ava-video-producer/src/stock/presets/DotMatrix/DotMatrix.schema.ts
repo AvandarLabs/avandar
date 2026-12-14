@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
+function _isCohortValid(
+  input: Readonly<{
+    groups: ReadonlyArray<Readonly<{ value: number }>>;
+  }>,
+): boolean {
+  const total = input.groups.reduce((sum, group) => {
+    return sum + group.value;
+  }, 0);
+  return total >= 1 && total <= 100;
+}
+
 /** Structural cohort input and its authored group-sum constraint. */
 export const dotMatrixInputSchema = z
   .strictObject({
@@ -31,14 +42,3 @@ export const dotMatrixInputSchema = z
 
 /** Schema-inferred content supplied to the renderer. */
 export type DotMatrixInput = z.output<typeof dotMatrixInputSchema>;
-
-function _isCohortValid(
-  input: Readonly<{
-    groups: ReadonlyArray<Readonly<{ value: number }>>;
-  }>,
-): boolean {
-  const total = input.groups.reduce((sum, group) => {
-    return sum + group.value;
-  }, 0);
-  return total >= 1 && total <= 100;
-}

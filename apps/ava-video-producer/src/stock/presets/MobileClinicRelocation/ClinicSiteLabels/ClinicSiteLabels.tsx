@@ -9,6 +9,13 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   sites: Input["sites"];
 };
+function _getSiteFit(index: number) {
+  return {
+    slotId: `sites.${index}.label`,
+    fieldPath: ["sites", index, "label"],
+  };
+}
+
 /** Connects each authored site to its local route position. */
 export function ClinicSiteLabels({
   accent,
@@ -52,11 +59,4 @@ export function ClinicSiteLabels({
       })}
     </>
   );
-}
-
-function _getSiteFit(index: number) {
-  return {
-    slotId: `sites.${index}.label`,
-    fieldPath: ["sites", index, "label"],
-  };
 }

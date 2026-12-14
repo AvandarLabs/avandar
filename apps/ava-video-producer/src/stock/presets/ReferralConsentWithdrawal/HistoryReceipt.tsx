@@ -24,6 +24,20 @@ function _getReceiptContainer(index: number, radius: number): TextFitContainer {
   };
 }
 
+function _getReceiptFits(
+  index: number,
+  container: TextFitContainer,
+): TextFitHint[] {
+  // The shared Classic path keeps its historical receipt admission.
+  return ["recipient", "dateLabel", "summary"].map((field) => {
+    return {
+      slotId: `priorRecords.${index}.${field}`,
+      fieldPath: ["priorRecords", index, field],
+      container,
+    };
+  });
+}
+
 /** Paints one of SharingHistory's preserved prior receipts. */
 export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -53,18 +67,4 @@ export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getReceiptFits(
-  index: number,
-  container: TextFitContainer,
-): TextFitHint[] {
-  // The shared Classic path keeps its historical receipt admission.
-  return ["recipient", "dateLabel", "summary"].map((field) => {
-    return {
-      slotId: `priorRecords.${index}.${field}`,
-      fieldPath: ["priorRecords", index, field],
-      container,
-    };
-  });
 }

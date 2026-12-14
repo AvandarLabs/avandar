@@ -31,6 +31,31 @@ function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
   return { containers, bounds };
 }
 
+function _createResponseLabels(
+  input: Input,
+  accent: string,
+  textColor: string,
+) {
+  return [
+    {
+      fieldPath: ["response", "label"],
+      text: input.response.label,
+      y: 354,
+      maxLines: 1,
+      color: accent,
+    },
+    ...input.response.lines.map((text, index) => {
+      return {
+        fieldPath: ["response", "lines", index],
+        text,
+        y: 378 + index * 34,
+        maxLines: 2,
+        color: textColor,
+      };
+    }),
+  ];
+}
+
 /**
  * Response lines are literal authored content whose quantity owns the writing
  * strokes.
@@ -63,29 +88,4 @@ export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
           })}
     </g>
   );
-}
-
-function _createResponseLabels(
-  input: Input,
-  accent: string,
-  textColor: string,
-) {
-  return [
-    {
-      fieldPath: ["response", "label"],
-      text: input.response.label,
-      y: 354,
-      maxLines: 1,
-      color: accent,
-    },
-    ...input.response.lines.map((text, index) => {
-      return {
-        fieldPath: ["response", "lines", index],
-        text,
-        y: 378 + index * 34,
-        maxLines: 2,
-        color: textColor,
-      };
-    }),
-  ];
 }

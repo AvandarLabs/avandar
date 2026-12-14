@@ -6,6 +6,22 @@ import type { ReactNode } from "react";
 
 type Props = { row: CoordinateRowSourceSharedProps["row"]; y: number };
 
+function _getRowKeyFit(index: number, y: number, strokeWidth: number) {
+  const container = {
+    left: 441,
+    top: y - 9,
+    width: 18,
+    height: 18,
+    radius: 9,
+    stroke: strokeWidth / 2,
+  };
+  return {
+    slotId: `rows.${index}.key`,
+    fieldPath: ["rows", index, "id"],
+    container,
+  };
+}
+
 /** The row's number in a ring at the head of its line. */
 export function RowKey({ row, y }: Readonly<Props>): ReactNode {
   const { color, stroke, sketch, text } = GraphicThemeHooks.useGraphicTokens();
@@ -42,20 +58,4 @@ export function RowKey({ row, y }: Readonly<Props>): ReactNode {
       </MeasuredSvgText>
     </>
   );
-}
-
-function _getRowKeyFit(index: number, y: number, strokeWidth: number) {
-  const container = {
-    left: 441,
-    top: y - 9,
-    width: 18,
-    height: 18,
-    radius: 9,
-    stroke: strokeWidth / 2,
-  };
-  return {
-    slotId: `rows.${index}.key`,
-    fieldPath: ["rows", index, "id"],
-    container,
-  };
 }

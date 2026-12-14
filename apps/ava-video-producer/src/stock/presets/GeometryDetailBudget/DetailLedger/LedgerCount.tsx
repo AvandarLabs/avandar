@@ -17,6 +17,37 @@ type Props = {
   "data-kept-count"?: number;
   "data-removed-count"?: number;
 };
+function _getCountSlot(
+  theme: ResolvedVideoTheme,
+  {
+    y,
+    count,
+    total,
+    kind,
+  }: Readonly<Pick<Props, "y" | "count" | "total" | "kind">>,
+): SingleLineTextSlot {
+  const range = getChartCounterRange({ theme, to: total });
+  const envelopeTexts = Array.from(
+    { length: range.maximum - range.minimum + 1 },
+    (_, index) => {
+      return String(range.minimum + index);
+    },
+  );
+  return getStockRawSlot(theme, {
+    item: "geometry-detail-budget",
+    slotId: `vertices.${kind}`,
+    fieldPath: ["vertices"],
+    text: String(count),
+    x: 880,
+    y,
+    width: 960,
+    anchor: "end",
+    roleName: "question",
+    inheritedFamily: true,
+    envelopeTexts,
+  });
+}
+
 /** One right-aligned count in the ledger, carrying its own data attribute. */
 export function LedgerCount({
   y,
@@ -50,35 +81,4 @@ export function LedgerCount({
       {detailCount}
     </text>
   );
-}
-
-function _getCountSlot(
-  theme: ResolvedVideoTheme,
-  {
-    y,
-    count,
-    total,
-    kind,
-  }: Readonly<Pick<Props, "y" | "count" | "total" | "kind">>,
-): SingleLineTextSlot {
-  const range = getChartCounterRange({ theme, to: total });
-  const envelopeTexts = Array.from(
-    { length: range.maximum - range.minimum + 1 },
-    (_, index) => {
-      return String(range.minimum + index);
-    },
-  );
-  return getStockRawSlot(theme, {
-    item: "geometry-detail-budget",
-    slotId: `vertices.${kind}`,
-    fieldPath: ["vertices"],
-    text: String(count),
-    x: 880,
-    y,
-    width: 960,
-    anchor: "end",
-    roleName: "question",
-    inheritedFamily: true,
-    envelopeTexts,
-  });
 }

@@ -12,6 +12,27 @@ const ROUTES = [
   { route: "residue", x: 730, y: 160, width: 210 },
   { route: "replacement", x: 50, y: 170, width: 300 },
 ] as const;
+function _getMaterialCaptions(
+  input: Input,
+): ReadonlyArray<ComponentProps<typeof SceneLabel>> {
+  return [
+    {
+      fit: { slotId: "copy.returned", fieldPath: ["copy", "returned"] },
+      text: input.copy.returned,
+      x: 50,
+      y: 70,
+      width: 270,
+    },
+    {
+      fit: { slotId: "copy.output", fieldPath: ["copy", "output"] },
+      text: input.copy.output,
+      x: 420,
+      y: 70,
+      width: 280,
+    },
+  ];
+}
+
 /**
  * Stable captions and route swatches remain above the complete handling path.
  */
@@ -46,25 +67,4 @@ export function MaterialCaptions({ input }: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getMaterialCaptions(
-  input: Input,
-): ReadonlyArray<ComponentProps<typeof SceneLabel>> {
-  return [
-    {
-      fit: { slotId: "copy.returned", fieldPath: ["copy", "returned"] },
-      text: input.copy.returned,
-      x: 50,
-      y: 70,
-      width: 270,
-    },
-    {
-      fit: { slotId: "copy.output", fieldPath: ["copy", "output"] },
-      text: input.copy.output,
-      x: 420,
-      y: 70,
-      width: 280,
-    },
-  ];
 }

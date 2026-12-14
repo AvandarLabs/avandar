@@ -12,6 +12,33 @@ type Props = {
   input: Input;
   accent: string;
 };
+function _createRecordIdFits(
+  index: number,
+  container: TextFitHint["container"],
+): TextFitHint[] {
+  return [
+    {
+      slotId: `records.${index}.id`,
+      fieldPath: ["records", index, "id"],
+      container,
+    },
+  ];
+}
+
+function _createCategoryFits(
+  index: number,
+  categoryIndex: number,
+  container: TextFitHint["container"],
+): TextFitHint[] {
+  return [
+    {
+      slotId: `records.${index}.categoryLabel`,
+      fieldPath: ["categories", categoryIndex, "label"],
+      container,
+    },
+  ];
+}
+
 /** Original record identity and category stay together in a fixed strip row. */
 export function RetainedRecord(props: Readonly<Props>): ReactNode {
   const { record, index, input, accent } = props;
@@ -55,31 +82,4 @@ export function RetainedRecord(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _createRecordIdFits(
-  index: number,
-  container: TextFitHint["container"],
-): TextFitHint[] {
-  return [
-    {
-      slotId: `records.${index}.id`,
-      fieldPath: ["records", index, "id"],
-      container,
-    },
-  ];
-}
-
-function _createCategoryFits(
-  index: number,
-  categoryIndex: number,
-  container: TextFitHint["container"],
-): TextFitHint[] {
-  return [
-    {
-      slotId: `records.${index}.categoryLabel`,
-      fieldPath: ["categories", categoryIndex, "label"],
-      container,
-    },
-  ];
 }

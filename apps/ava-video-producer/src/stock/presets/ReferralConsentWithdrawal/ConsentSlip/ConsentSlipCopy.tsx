@@ -18,33 +18,6 @@ type Props = Pick<
 type Label = ComponentProps<typeof LabelSlots>["labels"][number];
 type Status = "withdrawn" | "permitted";
 
-/** Renders the fixed consent slip labels as the paper turns around them. */
-export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
-  const status = props.turn > 0.5 ? "withdrawn" : "permitted";
-  const container = _getSettledContainer(props);
-  useWithdrawnSlipWitness(props, container);
-  return (
-    <g opacity={Math.abs(2 * props.turn - 1)}>
-      <LabelSlots
-        fits={[
-          _getPermissionFit(props.index, "recipient", container),
-          _getStatusFit(props.index, status, container),
-        ]}
-        labels={[
-          [props.permission.recipient, 58, props.y + 18, 440, 12, 1],
-          _getStatusLabel(props, status),
-        ]}
-      />
-      {props.input.showPurpose ? (
-        <LabelSlots
-          fits={[_getPermissionFit(props.index, "purpose", container)]}
-          labels={[[props.permission.purpose, 58, props.y + 49, 440, 12, 1]]}
-        />
-      ) : undefined}
-    </g>
-  );
-}
-
 function useWithdrawnSlipWitness(
   props: Readonly<Props>,
   container: TextFitContainer,
@@ -139,4 +112,31 @@ function _hasWithdrawnFrame(
       }) > 0.5
     );
   });
+}
+
+/** Renders the fixed consent slip labels as the paper turns around them. */
+export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
+  const status = props.turn > 0.5 ? "withdrawn" : "permitted";
+  const container = _getSettledContainer(props);
+  useWithdrawnSlipWitness(props, container);
+  return (
+    <g opacity={Math.abs(2 * props.turn - 1)}>
+      <LabelSlots
+        fits={[
+          _getPermissionFit(props.index, "recipient", container),
+          _getStatusFit(props.index, status, container),
+        ]}
+        labels={[
+          [props.permission.recipient, 58, props.y + 18, 440, 12, 1],
+          _getStatusLabel(props, status),
+        ]}
+      />
+      {props.input.showPurpose ? (
+        <LabelSlots
+          fits={[_getPermissionFit(props.index, "purpose", container)]}
+          labels={[[props.permission.purpose, 58, props.y + 49, 440, 12, 1]]}
+        />
+      ) : undefined}
+    </g>
+  );
 }

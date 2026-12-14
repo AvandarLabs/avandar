@@ -16,6 +16,22 @@ type Props = {
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
+function _getCellBounds({
+  x,
+  y,
+  gridStroke,
+}: Readonly<Pick<Props, "x" | "y" | "gridStroke">>) {
+  if (gridStroke === undefined) {
+    return undefined;
+  }
+  return {
+    x: x - 10 + gridStroke,
+    y: y - 17 + gridStroke,
+    width: 168 - 2 * gridStroke,
+    height: 44 - 2 * gridStroke,
+  };
+}
+
 /** Exact raw cells wrap once at eight whole graphemes without adding data. */
 export function CacheCell(props: Readonly<Props>): ReactNode {
   const { value, columnId, rowIndex, columnIndex, table, x, y } = props;
@@ -57,20 +73,4 @@ export function CacheCell(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getCellBounds({
-  x,
-  y,
-  gridStroke,
-}: Readonly<Pick<Props, "x" | "y" | "gridStroke">>) {
-  if (gridStroke === undefined) {
-    return undefined;
-  }
-  return {
-    x: x - 10 + gridStroke,
-    y: y - 17 + gridStroke,
-    width: 168 - 2 * gridStroke,
-    height: 44 - 2 * gridStroke,
-  };
 }

@@ -16,15 +16,6 @@ type Props = Parameters<typeof getReferralLaneStateFromFrame>[0] & {
   state: State;
 };
 
-/** Paints a referral lane's status and registers its short-lived captions. */
-export function ReferralStateCaption(options: Readonly<Props>): ReactNode {
-  const collector = useTextFitCollector();
-  if (collector && options.frame === 0) {
-    _reportReachableStates(collector, options);
-  }
-  return <FitText {..._getCaption(options, options.state)} />;
-}
-
 function _getCaption(
   options: Readonly<Props>,
   state: State,
@@ -73,4 +64,13 @@ function _reportReachableStates(
       }),
     );
   });
+}
+
+/** Paints a referral lane's status and registers its short-lived captions. */
+export function ReferralStateCaption(options: Readonly<Props>): ReactNode {
+  const collector = useTextFitCollector();
+  if (collector && options.frame === 0) {
+    _reportReachableStates(collector, options);
+  }
+  return <FitText {..._getCaption(options, options.state)} />;
 }

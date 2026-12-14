@@ -19,6 +19,18 @@ type Props = {
   frame: number;
   container: TextFitContainer;
 };
+function _createLineFit(
+  index: number,
+  revisionIndex: number,
+  container: TextFitContainer,
+) {
+  return {
+    slotId: `current.content.${index}`,
+    fieldPath: ["revisions", revisionIndex, "content", index],
+    container,
+  };
+}
+
 /** Positional line slots replace current text and clear change notches. */
 export function RevisionCurrentLines(props: Readonly<Props>): ReactNode {
   const { input, content, previous, selected, frame, container } = props;
@@ -58,16 +70,4 @@ export function RevisionCurrentLines(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _createLineFit(
-  index: number,
-  revisionIndex: number,
-  container: TextFitContainer,
-) {
-  return {
-    slotId: `current.content.${index}`,
-    fieldPath: ["revisions", revisionIndex, "content", index],
-    container,
-  };
 }

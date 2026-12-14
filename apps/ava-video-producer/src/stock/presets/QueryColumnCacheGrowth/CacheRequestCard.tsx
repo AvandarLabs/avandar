@@ -12,6 +12,24 @@ type Props = {
   accent: string;
 };
 
+function _getRequestFits(index: number, radius: number, stroke: number) {
+  const container = {
+    left: 60 + index * 440,
+    top: 54,
+    width: 400,
+    height: 124,
+    radius: radius,
+    stroke: stroke,
+  };
+  return [
+    {
+      slotId: `requests.${index}.label`,
+      fieldPath: ["requests", index, "label"],
+      container,
+    },
+  ];
+}
+
 /** Paints the request label within its coverage card. */
 export function CacheRequestCard(props: Readonly<Props>): ReactNode {
   const { request, index, frame, accent } = props;
@@ -53,22 +71,4 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getRequestFits(index: number, radius: number, stroke: number) {
-  const container = {
-    left: 60 + index * 440,
-    top: 54,
-    width: 400,
-    height: 124,
-    radius: radius,
-    stroke: stroke,
-  };
-  return [
-    {
-      slotId: `requests.${index}.label`,
-      fieldPath: ["requests", index, "label"],
-      container,
-    },
-  ];
 }

@@ -55,6 +55,15 @@ function _buildExpectedSpans(
   });
 }
 
+function _decode(value: string): string {
+  return value
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
 /** Checks report lines, positions and font sources against generic SVG. */
 export function assertGeospatialSlotPaint(
   measured: StockTextLayout,
@@ -66,12 +75,4 @@ export function assertGeospatialSlotPaint(
   const spans = _extractPaintedSpans(markup, slotId);
   const expected = _buildExpectedSpans(measured, pose);
   assert.deepEqual(spans, expected, slotId);
-}
-function _decode(value: string): string {
-  return value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
 }

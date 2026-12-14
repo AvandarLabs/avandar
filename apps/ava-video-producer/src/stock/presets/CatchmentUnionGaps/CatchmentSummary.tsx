@@ -5,6 +5,23 @@ import type { ReactNode } from "react";
 /** Inputs for CatchmentSummary. */
 type Props = { input: Input; accent: string };
 
+function _getSummaryFits(measure: Input["measure"]) {
+  return [
+    { slotId: "copy.context", fieldPath: ["copy", "context"] },
+    { slotId: "copy.covered", fieldPath: ["copy", "covered"] },
+    { slotId: "copy.uncovered", fieldPath: ["copy", "uncovered"] },
+    { slotId: "copy.total", fieldPath: ["copy", "total"] },
+    { slotId: "summary.coveredCount", fieldPath: ["households"] },
+    { slotId: "summary.uncoveredCount", fieldPath: ["households"] },
+    { slotId: "summary.denominatorCount", fieldPath: ["households"] },
+    {
+      slotId: `copy.${measure}`,
+      fieldPath: ["copy", measure],
+    },
+    { slotId: "copy.overlap", fieldPath: ["copy", "overlap"] },
+  ];
+}
+
 /** Unique union membership and its complete denominator use the chosen unit. */
 export function CatchmentSummary({ input }: Readonly<Props>): ReactNode {
   const denominator = input.households.reduce((sum, home) => {
@@ -42,21 +59,4 @@ export function CatchmentSummary({ input }: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getSummaryFits(measure: Input["measure"]) {
-  return [
-    { slotId: "copy.context", fieldPath: ["copy", "context"] },
-    { slotId: "copy.covered", fieldPath: ["copy", "covered"] },
-    { slotId: "copy.uncovered", fieldPath: ["copy", "uncovered"] },
-    { slotId: "copy.total", fieldPath: ["copy", "total"] },
-    { slotId: "summary.coveredCount", fieldPath: ["households"] },
-    { slotId: "summary.uncoveredCount", fieldPath: ["households"] },
-    { slotId: "summary.denominatorCount", fieldPath: ["households"] },
-    {
-      slotId: `copy.${measure}`,
-      fieldPath: ["copy", measure],
-    },
-    { slotId: "copy.overlap", fieldPath: ["copy", "overlap"] },
-  ];
 }

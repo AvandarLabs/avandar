@@ -14,6 +14,34 @@ type Props = {
   accent: string;
   isProposal?: boolean;
 };
+function useBookingLabelFits(
+  props: Readonly<Props>,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  const { commitmentIndex, x, y, width, height, isProposal } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(5);
+  const stroke = scales.stroke(tokens.stroke.default) / 2;
+  const isRough = Boolean(tokens.sketch.box.roughness);
+  return [
+    {
+      slotId: `commitments.${commitmentIndex}.${isProposal ? "proposalLabel" : "label"}`,
+      fieldPath: ["commitments", commitmentIndex, "label"],
+      container: isProposal
+        ? undefined
+        : {
+            left: x,
+            top: y,
+            width,
+            height,
+            radius,
+            stroke,
+          },
+      unsupportedGeometry: !isProposal && isRough ? "rough-pill" : undefined,
+    },
+  ];
+}
+
 /**
  * A connected caption keeps a travelling proposal clear of fixed commitments.
  */
@@ -49,32 +77,4 @@ export function PlannerBookingLabel(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function useBookingLabelFits(
-  props: Readonly<Props>,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  const { commitmentIndex, x, y, width, height, isProposal } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const radius = scales.corner(5);
-  const stroke = scales.stroke(tokens.stroke.default) / 2;
-  const isRough = Boolean(tokens.sketch.box.roughness);
-  return [
-    {
-      slotId: `commitments.${commitmentIndex}.${isProposal ? "proposalLabel" : "label"}`,
-      fieldPath: ["commitments", commitmentIndex, "label"],
-      container: isProposal
-        ? undefined
-        : {
-            left: x,
-            top: y,
-            width,
-            height,
-            radius,
-            stroke,
-          },
-      unsupportedGeometry: !isProposal && isRough ? "rough-pill" : undefined,
-    },
-  ];
 }

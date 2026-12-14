@@ -7,6 +7,26 @@ import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; folioX: number; opening: number; frame: number };
+function _createCoverFit(
+  index: number,
+  cover: { x: number; y: number; width: number; height: number; rx: number },
+  geometry: ReturnType<typeof useTransferLabelGeometry>,
+): TextFitHint {
+  return {
+    ...geometry,
+    slotId: `artifacts.${index}.cover.label`,
+    fieldPath: ["artifacts", index, "label"],
+    container: {
+      left: cover.x,
+      top: cover.y,
+      width: cover.width,
+      height: cover.height,
+      radius: cover.rx,
+      stroke: 0.5,
+    },
+  };
+}
+
 /**
  * The closed cover hides usable contents while retaining the exterior manifest.
  */
@@ -52,24 +72,4 @@ export function FolioCover({
         : undefined}
     </g>
   );
-}
-
-function _createCoverFit(
-  index: number,
-  cover: { x: number; y: number; width: number; height: number; rx: number },
-  geometry: ReturnType<typeof useTransferLabelGeometry>,
-): TextFitHint {
-  return {
-    ...geometry,
-    slotId: `artifacts.${index}.cover.label`,
-    fieldPath: ["artifacts", index, "label"],
-    container: {
-      left: cover.x,
-      top: cover.y,
-      width: cover.width,
-      height: cover.height,
-      radius: cover.rx,
-      stroke: 0.5,
-    },
-  };
 }

@@ -6,6 +6,23 @@ import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; y: number; accent: string };
+function _createUtilityLabelFits(
+  container: TextFitHint["container"],
+): TextFitHint[] {
+  return [
+    {
+      slotId: "utility.label",
+      fieldPath: ["utility", "label"],
+      container,
+    },
+    {
+      slotId: "utility.operationLabel",
+      fieldPath: ["utility", "operationLabel"],
+      container,
+    },
+  ];
+}
+
 /** A single named count utility with a fixed operation. */
 export function UtilityModule({
   input,
@@ -45,21 +62,4 @@ export function UtilityModule({
       />
     </g>
   );
-}
-
-function _createUtilityLabelFits(
-  container: TextFitHint["container"],
-): TextFitHint[] {
-  return [
-    {
-      slotId: "utility.label",
-      fieldPath: ["utility", "label"],
-      container,
-    },
-    {
-      slotId: "utility.operationLabel",
-      fieldPath: ["utility", "operationLabel"],
-      container,
-    },
-  ];
 }

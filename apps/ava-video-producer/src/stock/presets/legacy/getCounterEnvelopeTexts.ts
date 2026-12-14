@@ -20,68 +20,6 @@ export function buildChartCounterText(
 ): string {
   return `${grouped ? value.toLocaleString("en-US") : String(value)}${unit}`;
 }
-/**
- * Formatter witnesses over a signed interval containing zero, at most seven
- * digits. The interval may conservatively bound correlated motion phases.
- * With context-free glyph advances, each continuation depends on a prefix only
- * through its advance and four ink edges. Both advance extrema are retained:
- * negative tracking can move later ink left. Tightness enforces the upper
- * bound.
- * Group separators are inserted at their actual fixed positions for each
- * length.
- */
-export function getCounterEnvelopeTexts({
-  maximum,
-  minimum = 0,
-  hasNegativeZero = false,
-  unit = "",
-  grouped = false,
-  slot,
-}: Readonly<{
-  maximum: number;
-  minimum?: number;
-  hasNegativeZero?: boolean;
-  unit?: string;
-  grouped?: boolean;
-  slot: SingleLineTextSlot;
-}>): readonly string[] | undefined {
-  if ((slot.anchor ?? "start") !== "start") {
-    throw new Error("Chart counter envelopes require a start anchor");
-  }
-  const resolved = getTextStyleFromTypeStyle({
-    role: slot.role,
-    sizePx: slot.fontSize,
-    defaultLineHeight: 1.3,
-  });
-  if (!resolved.ok || resolved.value.profile === "classic") {
-    return undefined;
-  }
-  if (
-    ![minimum, maximum].every(Number.isSafeInteger) ||
-    minimum > 0 ||
-    maximum < 0 ||
-    Math.max(-minimum, maximum) > 9999999
-  ) {
-    throw new Error(`${slot.item}/${slot.slotId}: invalid-input counterRange`);
-  }
-  return _getCachedWitnesses({
-    minimum,
-    maximum,
-    hasNegativeZero,
-    unit,
-    grouped,
-    slot,
-    style: resolved.value,
-  });
-}
-type WitnessOptions = Readonly<{
-  minimum: number;
-  maximum: number;
-  hasNegativeZero: boolean;
-  unit: string;
-  grouped: boolean;
-  style: TextStyle;
-}>;
 function _getCachedWitnesses(
   options: WitnessOptions & Readonly<{ slot: SingleLineTextSlot }>,
 ): readonly string[] {
@@ -184,6 +122,7 @@ function _getLengthCandidates(
     [{ digits: sign, text: sign, tight: true }],
   );
 }
+
 function _getScores(run: TextRun): readonly number[] {
   return [
     -run.advance,
@@ -194,10 +133,7 @@ function _getScores(run: TextRun): readonly number[] {
     run.inkBounds?.yMax ?? 0,
   ];
 }
-type MeasuredCandidate = {
-  candidate: Candidate;
-  run: ReturnType<typeof getTextRunFromText>;
-};
+
 function _pickObjectiveWinner(
   measured: readonly MeasuredCandidate[],
   objective: number,
@@ -214,6 +150,7 @@ function _pickObjectiveWinner(
       : best;
   }, undefined)?.candidate;
 }
+
 function _retainExtrema(
   candidates: readonly Candidate[],
   style: TextStyle,
@@ -269,3 +206,71 @@ function _getFormattedWitnesses(
     ),
   ];
 }
+
+/**
+ * Formatter witnesses over a signed interval containing zero, at most seven
+ * digits. The interval may conservatively bound correlated motion phases.
+ * With context-free glyph advances, each continuation depends on a prefix only
+ * through its advance and four ink edges. Both advance extrema are retained:
+ * negative tracking can move later ink left. Tightness enforces the upper
+ * bound.
+ * Group separators are inserted at their actual fixed positions for each
+ * length.
+ */
+export function getCounterEnvelopeTexts({
+  maximum,
+  minimum = 0,
+  hasNegativeZero = false,
+  unit = "",
+  grouped = false,
+  slot,
+}: Readonly<{
+  maximum: number;
+  minimum?: number;
+  hasNegativeZero?: boolean;
+  unit?: string;
+  grouped?: boolean;
+  slot: SingleLineTextSlot;
+}>): readonly string[] | undefined {
+  if ((slot.anchor ?? "start") !== "start") {
+    throw new Error("Chart counter envelopes require a start anchor");
+  }
+  const resolved = getTextStyleFromTypeStyle({
+    role: slot.role,
+    sizePx: slot.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  if (!resolved.ok || resolved.value.profile === "classic") {
+    return undefined;
+  }
+  if (
+    ![minimum, maximum].every(Number.isSafeInteger) ||
+    minimum > 0 ||
+    maximum < 0 ||
+    Math.max(-minimum, maximum) > 9999999
+  ) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input counterRange`);
+  }
+  return _getCachedWitnesses({
+    minimum,
+    maximum,
+    hasNegativeZero,
+    unit,
+    grouped,
+    slot,
+    style: resolved.value,
+  });
+}
+type WitnessOptions = Readonly<{
+  minimum: number;
+  maximum: number;
+  hasNegativeZero: boolean;
+  unit: string;
+  grouped: boolean;
+  style: TextStyle;
+}>;
+
+type MeasuredCandidate = {
+  candidate: Candidate;
+  run: ReturnType<typeof getTextRunFromText>;
+};

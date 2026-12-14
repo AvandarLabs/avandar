@@ -6,16 +6,6 @@ import type { ReactNode } from "react";
 /** Inputs for HabitatCaptions. */
 type Props = { input: Input };
 
-/** Visible plan status and qualifications stay tied to authored content. */
-export function HabitatCaptions({ input }: Readonly<Props>): ReactNode {
-  const labels = _createHabitatCaptions(input);
-  return (
-    <g>
-      <HabitatCaptionSlots labels={labels} />
-    </g>
-  );
-}
-
 function _createHabitatCaptions(input: Input) {
   const { copy, corridor, decision } = input;
   return [
@@ -47,4 +37,14 @@ function _createCaption(
   [x, y, width, maxLines]: readonly [number, number, number, number],
 ) {
   return { fieldPath, text, x, y, width, maxLines };
+}
+
+/** Visible plan status and qualifications stay tied to authored content. */
+export function HabitatCaptions({ input }: Readonly<Props>): ReactNode {
+  const labels = _createHabitatCaptions(input);
+  return (
+    <g>
+      <HabitatCaptionSlots labels={labels} />
+    </g>
+  );
 }

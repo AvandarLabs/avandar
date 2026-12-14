@@ -41,18 +41,6 @@ export function getChartCounterRange({
     hasNegativeZero: minimum < 0,
   };
 }
-/** Conservative output hull of an effective themed motion curve. */
-export function getChartMotionProgressBounds(
-  theme: ResolvedVideoTheme,
-  kind: "reveal" | "travel" | "entrance",
-): Interval {
-  const motion = theme.semantic.motion;
-  const easing =
-    motion.easingProfile === "authored"
-      ? motion[kind].easing
-      : motion.easingProfiles[motion.easingProfile];
-  return _getEasingBounds(easing);
-}
 function _getEasingBounds(easing: EasingValue | undefined): Interval {
   if (!easing) {
     return { minimum: NaN, maximum: NaN };
@@ -64,4 +52,17 @@ function _getEasingBounds(easing: EasingValue | undefined): Interval {
   }
   const values = [0, 1, easing[1], easing[3]];
   return { minimum: Math.min(...values), maximum: Math.max(...values) };
+}
+
+/** Conservative output hull of an effective themed motion curve. */
+export function getChartMotionProgressBounds(
+  theme: ResolvedVideoTheme,
+  kind: "reveal" | "travel" | "entrance",
+): Interval {
+  const motion = theme.semantic.motion;
+  const easing =
+    motion.easingProfile === "authored"
+      ? motion[kind].easing
+      : motion.easingProfiles[motion.easingProfile];
+  return _getEasingBounds(easing);
 }

@@ -9,6 +9,22 @@ type Props = {
   frame: number;
   accent: string;
 };
+function _getTokenFit(row: Props["row"], strokeWidth: number) {
+  const container = {
+    left: row.x - 9,
+    top: row.y - 9,
+    width: 18,
+    height: 18,
+    radius: 9,
+    stroke: strokeWidth / 2,
+  };
+  return {
+    slotId: `rows.${row.index}.token`,
+    fieldPath: ["rows", row.index, "id"],
+    container,
+  };
+}
+
 /** Coincident copies yield to the indexed representative and source keys. */
 export function TriageRowToken({
   row,
@@ -44,20 +60,4 @@ export function TriageRowToken({
       </Text>
     </g>
   );
-}
-
-function _getTokenFit(row: Props["row"], strokeWidth: number) {
-  const container = {
-    left: row.x - 9,
-    top: row.y - 9,
-    width: 18,
-    height: 18,
-    radius: 9,
-    stroke: strokeWidth / 2,
-  };
-  return {
-    slotId: `rows.${row.index}.token`,
-    fieldPath: ["rows", row.index, "id"],
-    container,
-  };
 }

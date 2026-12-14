@@ -11,26 +11,6 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
-export function GisLabels({
-  input,
-  frame,
-  selectedQuantity,
-  totalQuantity,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = _getCaptionSlots(input, tokens);
-  return (
-    <g>
-      <GisCaptionSlots slots={slots} />
-      <GisTally {...{ input, frame, selectedQuantity, totalQuantity }} />
-    </g>
-  );
-}
-
 function _getCaptionSlots(
   input: Readonly<Input>,
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
@@ -72,4 +52,24 @@ function _getCaptionSlots(
       ];
     }),
   ];
+}
+
+/**
+ * Authored labels occupy fixed slots with complete text at every accepted
+ * bound.
+ */
+export function GisLabels({
+  input,
+  frame,
+  selectedQuantity,
+  totalQuantity,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const slots = _getCaptionSlots(input, tokens);
+  return (
+    <g>
+      <GisCaptionSlots slots={slots} />
+      <GisTally {...{ input, frame, selectedQuantity, totalQuantity }} />
+    </g>
+  );
 }

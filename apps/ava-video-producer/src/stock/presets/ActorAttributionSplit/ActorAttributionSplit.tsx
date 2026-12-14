@@ -23,6 +23,23 @@ const LEDGER = { x: 555, y: 110, width: 360, height: 365 };
 /** Frame-driven account-attribution scene. */
 export type Props = GraphicProps & { input: Input };
 
+function _getLedgerContainer(
+  radius: number,
+  dataFontId: VideoFontId,
+): TextFitContainer | undefined {
+  if (VIDEO_FONT_REGISTRY[dataFontId].source !== "curated") {
+    return undefined;
+  }
+  return {
+    left: LEDGER.x,
+    top: LEDGER.y,
+    width: LEDGER.width,
+    height: LEDGER.height,
+    radius,
+    stroke: 0.5, // Half the ledger's implicit one-unit stroke.
+  };
+}
+
 /** Keeps historical shared-account records intact after account separation. */
 export function ActorAttributionSplit({
   frame,
@@ -68,21 +85,4 @@ export function ActorAttributionSplit({
       })}
     </g>
   );
-}
-
-function _getLedgerContainer(
-  radius: number,
-  dataFontId: VideoFontId,
-): TextFitContainer | undefined {
-  if (VIDEO_FONT_REGISTRY[dataFontId].source !== "curated") {
-    return undefined;
-  }
-  return {
-    left: LEDGER.x,
-    top: LEDGER.y,
-    width: LEDGER.width,
-    height: LEDGER.height,
-    radius,
-    stroke: 0.5, // Half the ledger's implicit one-unit stroke.
-  };
 }

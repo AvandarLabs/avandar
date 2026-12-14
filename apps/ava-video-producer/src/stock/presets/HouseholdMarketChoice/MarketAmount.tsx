@@ -16,6 +16,19 @@ type Props = {
   canvasOffset?: { x: number; y: number };
 };
 
+function _getCanvasBounds(
+  localBounds: Props["localBounds"],
+  canvasOffset: Props["canvasOffset"],
+): StockTextRectangle | undefined {
+  return localBounds && canvasOffset
+    ? {
+        ...localBounds,
+        x: localBounds.x + canvasOffset.x,
+        y: localBounds.y + canvasOffset.y,
+      }
+    : localBounds;
+}
+
 /** Fits a market amount with its numeric style at the current SVG pose. */
 export function MarketAmount(props: Readonly<Props>): ReactNode {
   const { children, canvasOffset, fit, localBounds } = props;
@@ -61,17 +74,4 @@ export function MarketAmount(props: Readonly<Props>): ReactNode {
       {slot.text}
     </GenericText>
   );
-}
-
-function _getCanvasBounds(
-  localBounds: Props["localBounds"],
-  canvasOffset: Props["canvasOffset"],
-): StockTextRectangle | undefined {
-  return localBounds && canvasOffset
-    ? {
-        ...localBounds,
-        x: localBounds.x + canvasOffset.x,
-        y: localBounds.y + canvasOffset.y,
-      }
-    : localBounds;
 }

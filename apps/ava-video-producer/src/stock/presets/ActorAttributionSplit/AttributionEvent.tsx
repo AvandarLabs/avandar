@@ -112,6 +112,17 @@ function _getEventStamp({
     visible,
   };
 }
+function _getLedgerLabelFit(
+  index: number,
+  ledger: TextFitContainer | undefined,
+): TextFitHint {
+  return {
+    slotId: `events.${index}.label`,
+    fieldPath: ["events", index, "label"],
+    container: ledger,
+  };
+}
+
 /** One authored action leaves a permanent stamp with its recorded account. */
 export function AttributionEvent(props: Readonly<Props>): ReactNode {
   const { frame, input, event, index, accent, ledger } = props;
@@ -151,15 +162,4 @@ export function AttributionEvent(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getLedgerLabelFit(
-  index: number,
-  ledger: TextFitContainer | undefined,
-): TextFitHint {
-  return {
-    slotId: `events.${index}.label`,
-    fieldPath: ["events", index, "label"],
-    container: ledger,
-  };
 }

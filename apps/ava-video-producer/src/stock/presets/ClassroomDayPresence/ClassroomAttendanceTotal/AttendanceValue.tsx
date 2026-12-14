@@ -9,6 +9,23 @@ import type { ReactNode } from "react";
 
 type Props = { state: string; x: number; value: number; input: Input };
 
+function _formatTotal(total: number, state: string, count: number): string {
+  return state === "present" ? `${total} / ${count}` : String(total);
+}
+
+function _getDayTotals(input: Input, state: string): string[] {
+  const count = input.learners.length;
+  return input.days.map((day) => {
+    const total =
+      state === "roster"
+        ? count
+        : day.records.filter((record) => {
+            return record.state === state;
+          }).length;
+    return _formatTotal(total, state, count);
+  });
+}
+
 /** Paints the current attendance total and measures the totals for each day. */
 export function AttendanceValue({
   state,
@@ -45,21 +62,4 @@ export function AttendanceValue({
   ) : (
     <GenericFitText fitted={measured} color={role.color} slotId={slot.slotId} />
   );
-}
-
-function _formatTotal(total: number, state: string, count: number): string {
-  return state === "present" ? `${total} / ${count}` : String(total);
-}
-
-function _getDayTotals(input: Input, state: string): string[] {
-  const count = input.learners.length;
-  return input.days.map((day) => {
-    const total =
-      state === "roster"
-        ? count
-        : day.records.filter((record) => {
-            return record.state === state;
-          }).length;
-    return _formatTotal(total, state, count);
-  });
 }

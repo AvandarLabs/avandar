@@ -14,6 +14,18 @@ type Props = {
   columnWidth: number;
   offset: number;
 };
+function _getTallyLabelFit(
+  project: Props["project"],
+  index: number,
+): TextFitHint {
+  return project
+    ? {
+        slotId: `projects.${index}.label`,
+        fieldPath: ["projects", index, "label"],
+      }
+    : { slotId: "labels.abstained", fieldPath: ["labels", "abstained"] };
+}
+
 /** A project or abstention count describes preferences without a winner. */
 export function ProjectTally(props: Readonly<Props>): ReactNode {
   const { input, project, index, columnWidth, offset } = props;
@@ -54,16 +66,4 @@ export function ProjectTally(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getTallyLabelFit(
-  project: Props["project"],
-  index: number,
-): TextFitHint {
-  return project
-    ? {
-        slotId: `projects.${index}.label`,
-        fieldPath: ["projects", index, "label"],
-      }
-    : { slotId: "labels.abstained", fieldPath: ["labels", "abstained"] };
 }

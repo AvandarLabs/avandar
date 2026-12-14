@@ -14,6 +14,13 @@ type Props = {
   gapEmphasis: Input["gapEmphasis"];
   covered: boolean;
 };
+function _getHouseholdLabelFit(index: number) {
+  return {
+    slotId: `households.${index}.label`,
+    fieldPath: ["households", index, "label"],
+  };
+}
+
 /**
  * One fixed anchor and one clear keyed glyph belong to each supplied household.
  */
@@ -57,11 +64,4 @@ export function HouseholdRecord(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getHouseholdLabelFit(index: number) {
-  return {
-    slotId: `households.${index}.label`,
-    fieldPath: ["households", index, "label"],
-  };
 }

@@ -11,6 +11,21 @@ type Props = {
   frame: number;
   accent: string;
 };
+function _getKeyFit(index: number, bounds: StockTextRectangle, radius: number) {
+  return {
+    slotId: `cases.${index}.key`,
+    fieldPath: ["cases", index],
+    container: {
+      left: bounds.x,
+      top: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      radius,
+      stroke: 0.5,
+    },
+  };
+}
+
 /** Stable numeric keys match map records to their histogram units. */
 export function CaseKey({
   position,
@@ -48,19 +63,4 @@ export function CaseKey({
       </MeasuredSvgText>
     </g>
   );
-}
-
-function _getKeyFit(index: number, bounds: StockTextRectangle, radius: number) {
-  return {
-    slotId: `cases.${index}.key`,
-    fieldPath: ["cases", index],
-    container: {
-      left: bounds.x,
-      top: bounds.y,
-      width: bounds.width,
-      height: bounds.height,
-      radius,
-      stroke: 0.5,
-    },
-  };
 }

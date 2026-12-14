@@ -15,6 +15,23 @@ type Slot = [
   maxLines: number,
   color?: string,
 ];
+function _getFits(input: Input, phaseField: "before" | "after") {
+  return [
+    { slotId: "activity.label", fieldPath: ["activity", "label"] },
+    {
+      slotId: `phaseLabels.${phaseField}`,
+      fieldPath: ["phaseLabels", phaseField],
+    },
+    { slotId: "caption", fieldPath: ["caption"] },
+    ...input.adaptations.map((_adaptation, index) => {
+      return {
+        slotId: `adaptations.${index}.label`,
+        fieldPath: ["adaptations", index, "label"],
+      };
+    }),
+  ];
+}
+
 /**
  * Authored labels occupy fixed slots with complete text at every accepted
  * bound.
@@ -62,21 +79,4 @@ export function ClassroomLabels({ input, frame }: Readonly<Props>): ReactNode {
       <ClassroomRoster input={input} />
     </g>
   );
-}
-
-function _getFits(input: Input, phaseField: "before" | "after") {
-  return [
-    { slotId: "activity.label", fieldPath: ["activity", "label"] },
-    {
-      slotId: `phaseLabels.${phaseField}`,
-      fieldPath: ["phaseLabels", phaseField],
-    },
-    { slotId: "caption", fieldPath: ["caption"] },
-    ...input.adaptations.map((_adaptation, index) => {
-      return {
-        slotId: `adaptations.${index}.label`,
-        fieldPath: ["adaptations", index, "label"],
-      };
-    }),
-  ];
 }

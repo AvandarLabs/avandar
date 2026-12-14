@@ -5,6 +5,14 @@ import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; balance: number; total: number; accent: string };
+function _getBalanceFit(availableCredits: number, total: number) {
+  return {
+    slotId: "balance.value",
+    fieldPath: ["availableCredits"],
+    envelopeTexts: [String(availableCredits), String(availableCredits - total)],
+  };
+}
+
 /** The household keeps the exact unspent demo credits beside its label. */
 export function MarketBalance(props: Readonly<Props>): ReactNode {
   const { input, balance, total, accent } = props;
@@ -44,12 +52,4 @@ export function MarketBalance(props: Readonly<Props>): ReactNode {
       </MarketAmount>
     </g>
   );
-}
-
-function _getBalanceFit(availableCredits: number, total: number) {
-  return {
-    slotId: "balance.value",
-    fieldPath: ["availableCredits"],
-    envelopeTexts: [String(availableCredits), String(availableCredits - total)],
-  };
 }

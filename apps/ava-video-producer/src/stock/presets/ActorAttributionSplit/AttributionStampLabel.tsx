@@ -21,30 +21,6 @@ type Props = Omit<
     fontSizePx: FitTextSize;
   };
 
-/** Measures translated copy on the canvas and paints it in local space. */
-export function AttributionStampLabel(props: Readonly<Props>): ReactNode {
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getStampSlot(props, role);
-  const measured = measureSlotForPaint({ collector, slot });
-  const positionedSlot = { ...slot, x: props.x, y: props.y };
-  const fill = props.color ?? role.color;
-  const text =
-    measured?.profile === "classic" ? (
-      <ClassicFitText
-        fitted={{ ...measured, slot: positionedSlot }}
-        color={fill}
-      />
-    ) : measured ? (
-      <GenericFitText
-        fitted={{ ...measured, slot: positionedSlot }}
-        color={fill}
-        slotId={props.slotId}
-      />
-    ) : null;
-  return <g>{text}</g>;
-}
-
 function _getStampSlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
   const { canvasOffset, localContainer, slotId, fieldPath, fontSizePx } = props;
   return getWrappedSlotFromHint({
@@ -67,4 +43,28 @@ function _getStampSlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
       },
     },
   });
+}
+
+/** Measures translated copy on the canvas and paints it in local space. */
+export function AttributionStampLabel(props: Readonly<Props>): ReactNode {
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const slot = _getStampSlot(props, role);
+  const measured = measureSlotForPaint({ collector, slot });
+  const positionedSlot = { ...slot, x: props.x, y: props.y };
+  const fill = props.color ?? role.color;
+  const text =
+    measured?.profile === "classic" ? (
+      <ClassicFitText
+        fitted={{ ...measured, slot: positionedSlot }}
+        color={fill}
+      />
+    ) : measured ? (
+      <GenericFitText
+        fitted={{ ...measured, slot: positionedSlot }}
+        color={fill}
+        slotId={props.slotId}
+      />
+    ) : null;
+  return <g>{text}</g>;
 }

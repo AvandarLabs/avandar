@@ -18,6 +18,22 @@ type Props = Pick<
   fitMargins: number;
 };
 
+function _getPaperContainer(
+  offset: Props["offset"],
+  fitMargins: number,
+  radius: number,
+): TextFitContainer {
+  const { x, y, width, height } = getReportPagePaper(fitMargins);
+  return {
+    left: offset.x + x,
+    top: offset.y + y,
+    width,
+    height,
+    radius,
+    stroke: 0.5,
+  };
+}
+
 /** Measures ReportPageCopy on the canvas and paints inside its page group. */
 export function ReportSectionLabel({
   fieldPath,
@@ -61,20 +77,4 @@ export function ReportSectionLabel({
       slotId={slotId}
     />
   );
-}
-
-function _getPaperContainer(
-  offset: Props["offset"],
-  fitMargins: number,
-  radius: number,
-): TextFitContainer {
-  const { x, y, width, height } = getReportPagePaper(fitMargins);
-  return {
-    left: offset.x + x,
-    top: offset.y + y,
-    width,
-    height,
-    radius,
-    stroke: 0.5,
-  };
 }

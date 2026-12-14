@@ -8,6 +8,38 @@ import type { ReactNode } from "react";
 
 /** Inputs for HabitatLandBalance. */
 type Props = { frame: number; accent: string; input: Input };
+function _createLandBalanceTerms({
+  input,
+  habitat,
+  afterHabitat,
+  other,
+  afterOther,
+}: Readonly<{
+  input: Input;
+  habitat: number;
+  afterHabitat: number;
+  other: number;
+  afterOther: number;
+}>) {
+  return [
+    {
+      field: "habitat" as const,
+      label: input.copy.habitat,
+      value: `${habitat} → ${afterHabitat}`,
+    },
+    {
+      field: "otherLand" as const,
+      label: input.copy.otherLand,
+      value: `${other} → ${afterOther}`,
+    },
+    {
+      field: "areaUnit" as const,
+      label: input.copy.areaUnit,
+      value: String(input.landBoundaryHa),
+    },
+  ];
+}
+
 /**
  * The corridor reclassifies existing other land inside the unchanged
  * denominator.
@@ -55,36 +87,4 @@ export function HabitatLandBalance({
       <HabitatLandBalanceTerms terms={terms} />
     </g>
   );
-}
-
-function _createLandBalanceTerms({
-  input,
-  habitat,
-  afterHabitat,
-  other,
-  afterOther,
-}: Readonly<{
-  input: Input;
-  habitat: number;
-  afterHabitat: number;
-  other: number;
-  afterOther: number;
-}>) {
-  return [
-    {
-      field: "habitat" as const,
-      label: input.copy.habitat,
-      value: `${habitat} → ${afterHabitat}`,
-    },
-    {
-      field: "otherLand" as const,
-      label: input.copy.otherLand,
-      value: `${other} → ${afterOther}`,
-    },
-    {
-      field: "areaUnit" as const,
-      label: input.copy.areaUnit,
-      value: String(input.landBoundaryHa),
-    },
-  ];
 }

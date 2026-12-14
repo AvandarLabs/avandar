@@ -5,34 +5,6 @@ import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
-/** Supplied state legends keep pending and acknowledged meanings explicit. */
-export function JournalCopy({ frame, input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  if (!input.showLabels) {
-    return undefined;
-  }
-  const captions = _createCaptions(frame, input);
-  return (
-    <g>
-      {captions.map(({ field, text, x, y, width }) => {
-        return (
-          <FitText
-            key={y + x}
-            {...{ text, x, y, width }}
-            fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
-            fontSize={14}
-            maxLines={y === 182 ? 3 : 2}
-            anchor="middle"
-            normalizeWhitespace
-            breakLongWords
-            color={tokens.color.textMuted}
-          />
-        );
-      })}
-    </g>
-  );
-}
-
 function _createCaptions(frame: number, input: Input) {
   const connectedField = frame < OPEN_CUE ? "disconnected" : "reconnected";
   return [
@@ -61,4 +33,32 @@ function _createCaptions(frame: number, input: Input) {
     },
     { field: "example", text: input.copy.example, x: 480, y: 576, width: 700 },
   ];
+}
+
+/** Supplied state legends keep pending and acknowledged meanings explicit. */
+export function JournalCopy({ frame, input }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  if (!input.showLabels) {
+    return undefined;
+  }
+  const captions = _createCaptions(frame, input);
+  return (
+    <g>
+      {captions.map(({ field, text, x, y, width }) => {
+        return (
+          <FitText
+            key={y + x}
+            {...{ text, x, y, width }}
+            fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
+            fontSize={14}
+            maxLines={y === 182 ? 3 : 2}
+            anchor="middle"
+            normalizeWhitespace
+            breakLongWords
+            color={tokens.color.textMuted}
+          />
+        );
+      })}
+    </g>
+  );
 }

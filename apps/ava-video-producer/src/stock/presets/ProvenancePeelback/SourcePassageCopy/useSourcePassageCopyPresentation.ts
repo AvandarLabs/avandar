@@ -23,6 +23,27 @@ type Presentation = {
   excerpt: LabelProps;
 };
 
+function _withSourceCopyFit(
+  label: LabelProps,
+  sheet: SourceCopySheet,
+  role: ResolvedTypeStyle,
+): LabelProps {
+  const wrapping = { breakLongWords: true, normalizeWhitespace: true };
+  const slot = getWrappedSlotFromHint({
+    ...label,
+    ...wrapping,
+    item: "provenance-peelback",
+    role,
+    tokenPath: "text.graphic.data",
+    hint: label.fit,
+  });
+  return {
+    ...label,
+    ...wrapping,
+    fit: { ...label.fit, bounds: getSourceCopyBounds(sheet, slot) },
+  };
+}
+
 /** Supplies the labels SourcePassageCopy paints inside one source sheet. */
 export function useSourcePassageCopyPresentation(
   options: Readonly<Options>,
@@ -67,25 +88,4 @@ export function useSourcePassageCopyPresentation(
     maxLines: 8,
   });
   return { headings: showLocators ? [title, locator] : [title], excerpt };
-}
-
-function _withSourceCopyFit(
-  label: LabelProps,
-  sheet: SourceCopySheet,
-  role: ResolvedTypeStyle,
-): LabelProps {
-  const wrapping = { breakLongWords: true, normalizeWhitespace: true };
-  const slot = getWrappedSlotFromHint({
-    ...label,
-    ...wrapping,
-    item: "provenance-peelback",
-    role,
-    tokenPath: "text.graphic.data",
-    hint: label.fit,
-  });
-  return {
-    ...label,
-    ...wrapping,
-    fit: { ...label.fit, bounds: getSourceCopyBounds(sheet, slot) },
-  };
 }

@@ -17,6 +17,31 @@ type Options = {
   text: string;
 };
 
+function _getFigureHint(theme: ResolvedVideoTheme): TextFitHint {
+  const inset =
+    (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
+  return {
+    slotId: "value",
+    fieldPath: ["value"],
+    width: 624,
+    classicReference: { fontId: "arial", fontSize: 103 },
+    container: {
+      left: METRIC_PANEL.x,
+      top: METRIC_PANEL.y,
+      width: METRIC_PANEL.width,
+      height: METRIC_PANEL.height,
+      radius: theme.components.Panel.radius * theme.semantic.corner.scale,
+      stroke: inset,
+    },
+    bounds: {
+      x: METRIC_PANEL.x + inset,
+      y: METRIC_PANEL.y + inset,
+      width: METRIC_PANEL.width - 2 * inset,
+      height: METRIC_PANEL.height - 2 * inset,
+    },
+  };
+}
+
 /** Bounds the counter's formatted animation states inside its panel. */
 export function getMetricFigureFit(options: Readonly<Options>): TextFitHint {
   const { input, theme, x, y, size, text } = options;
@@ -54,30 +79,5 @@ export function getMetricFigureFit(options: Readonly<Options>): TextFitHint {
       grouped: true,
       slot,
     }),
-  };
-}
-
-function _getFigureHint(theme: ResolvedVideoTheme): TextFitHint {
-  const inset =
-    (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
-  return {
-    slotId: "value",
-    fieldPath: ["value"],
-    width: 624,
-    classicReference: { fontId: "arial", fontSize: 103 },
-    container: {
-      left: METRIC_PANEL.x,
-      top: METRIC_PANEL.y,
-      width: METRIC_PANEL.width,
-      height: METRIC_PANEL.height,
-      radius: theme.components.Panel.radius * theme.semantic.corner.scale,
-      stroke: inset,
-    },
-    bounds: {
-      x: METRIC_PANEL.x + inset,
-      y: METRIC_PANEL.y + inset,
-      width: METRIC_PANEL.width - 2 * inset,
-      height: METRIC_PANEL.height - 2 * inset,
-    },
   };
 }

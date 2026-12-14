@@ -13,6 +13,15 @@ type Props = {
   accent: string;
   opacity?: number;
 };
+function _getRowContainer({
+  x,
+  y,
+  radius,
+  stroke,
+}: Readonly<RowContainerOptions>) {
+  return { left: x - 8, top: y - 18, width: 332, height: 32, radius, stroke };
+}
+
 /** A stable authored row identity and signed value travel together. */
 export function PushdownRow(props: Readonly<Props>): ReactNode {
   const { row, x, y, source, rowIndex, accent, opacity = 1 } = props;
@@ -61,11 +70,3 @@ type RowContainerOptions = {
   radius: number;
   stroke: number;
 };
-function _getRowContainer({
-  x,
-  y,
-  radius,
-  stroke,
-}: Readonly<RowContainerOptions>) {
-  return { left: x - 8, top: y - 18, width: 332, height: 32, radius, stroke };
-}

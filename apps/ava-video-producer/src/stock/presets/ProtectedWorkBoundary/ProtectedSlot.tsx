@@ -13,6 +13,17 @@ type Props = {
   accent: string;
   id: string;
 };
+function _createLabelFits(
+  index: number,
+  field: "label" | "kind" | "workLabel",
+  bounds: { x: number; y: number; width: number; height: number },
+  kind?: Input["slots"][number]["kind"],
+): TextFitHint[] {
+  const fieldPath =
+    kind === undefined ? ["slots", index, field] : ["labels", kind];
+  return [{ slotId: `slots.${index}.${field}`, fieldPath, bounds }];
+}
+
 /** Equal unchanged schedule blocks retain kinds, names and work commitments. */
 export function ProtectedSlot(props: Readonly<Props>): ReactNode {
   const { slot, index, frame, input, accent, id } = props;
@@ -54,15 +65,4 @@ export function ProtectedSlot(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _createLabelFits(
-  index: number,
-  field: "label" | "kind" | "workLabel",
-  bounds: { x: number; y: number; width: number; height: number },
-  kind?: Input["slots"][number]["kind"],
-): TextFitHint[] {
-  const fieldPath =
-    kind === undefined ? ["slots", index, field] : ["labels", kind];
-  return [{ slotId: `slots.${index}.${field}`, fieldPath, bounds }];
 }

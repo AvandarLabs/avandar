@@ -17,48 +17,6 @@ type Props = {
   row: Input["leftRows"][number];
   index: number;
 };
-/**
- * One source row retains its original data while joining or entering context.
- */
-export function JoinRow(props: Readonly<Props>): ReactNode {
-  const { input, accent, side, row, index } = props;
-  const {
-    x,
-    y,
-    height,
-    isContext,
-    progress,
-    source,
-    container,
-    visibility,
-    scales,
-    tokens,
-  } = useJoinRowPresentation(props);
-  if (visibility.isHidden) {
-    return undefined;
-  }
-  return (
-    <g opacity={visibility.opacity}>
-      <JoinRowSurface
-        {...{ side, isContext, row, x, y, height, scales, tokens }}
-        accent={accent}
-      />
-      {visibility.showKey ? (
-        <JoinKeyCell
-          value={row.key}
-          {...{ x, y, side, accent, source, index }}
-        />
-      ) : undefined}
-      <JoinRowLiteralValue
-        {...{ row, x, y, isContext, source, index, container }}
-      />
-      <JoinRowMissingPartner
-        {...{ visibility, row, y, input, progress, index }}
-      />
-    </g>
-  );
-}
-
 function _createRowContainer(
   x: number,
   y: number,
@@ -110,4 +68,46 @@ function useJoinRowPresentation({
     scales,
     tokens,
   };
+}
+
+/**
+ * One source row retains its original data while joining or entering context.
+ */
+export function JoinRow(props: Readonly<Props>): ReactNode {
+  const { input, accent, side, row, index } = props;
+  const {
+    x,
+    y,
+    height,
+    isContext,
+    progress,
+    source,
+    container,
+    visibility,
+    scales,
+    tokens,
+  } = useJoinRowPresentation(props);
+  if (visibility.isHidden) {
+    return undefined;
+  }
+  return (
+    <g opacity={visibility.opacity}>
+      <JoinRowSurface
+        {...{ side, isContext, row, x, y, height, scales, tokens }}
+        accent={accent}
+      />
+      {visibility.showKey ? (
+        <JoinKeyCell
+          value={row.key}
+          {...{ x, y, side, accent, source, index }}
+        />
+      ) : undefined}
+      <JoinRowLiteralValue
+        {...{ row, x, y, isContext, source, index, container }}
+      />
+      <JoinRowMissingPartner
+        {...{ visibility, row, y, input, progress, index }}
+      />
+    </g>
+  );
 }

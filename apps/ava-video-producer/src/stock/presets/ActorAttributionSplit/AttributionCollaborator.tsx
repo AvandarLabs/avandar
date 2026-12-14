@@ -13,6 +13,13 @@ type Props = {
   separation: number;
   accent: string;
 };
+function _getNameFit(index: number) {
+  return {
+    slotId: `collaborators.${index}.label`,
+    fieldPath: ["collaborators", index, "label"],
+  };
+}
+
 /** A fictional actor retains its identity beside its assigned account stamp. */
 export function AttributionCollaborator(props: Readonly<Props>): ReactNode {
   const { person, index, input, separation, accent } = props;
@@ -55,11 +62,4 @@ export function AttributionCollaborator(props: Readonly<Props>): ReactNode {
       </g>
     </g>
   );
-}
-
-function _getNameFit(index: number) {
-  return {
-    slotId: `collaborators.${index}.label`,
-    fieldPath: ["collaborators", index, "label"],
-  };
 }

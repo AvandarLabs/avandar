@@ -17,46 +17,6 @@ type Props = {
   progress: number;
   gapEmphasis: Input["gapEmphasis"];
 };
-/** Keyed house silhouettes use outline or hatched gap emphasis. */
-export function HouseholdGlyph(props: Readonly<Props>): ReactNode {
-  const { householdId, index, railY, color, covered, progress, gapEmphasis } =
-    props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return (
-    <g>
-      <SketchedShape
-        shape={{ kind: "path", d: `M630 ${railY - 1} l8 -7 l8 7 v10 h-16 Z` }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.surface}
-        stroke={color}
-      />
-      <MeasuredSvgText
-        role="data"
-        fit={_getHouseNumberFit(railY, index, tokens.text.graphic.data)}
-      >
-        <text
-          x={638}
-          y={railY + 6}
-          fontFamily={tokens.text.graphic.data.fontFamily}
-          fontWeight={tokens.text.graphic.data.fontWeight}
-          fontSize={tokens.text.graphic.data.fontSize}
-          textAnchor="middle"
-          fill={tokens.color.text}
-        >
-          {index + 1}
-        </text>
-      </MeasuredSvgText>
-      <GapEmphasis
-        householdId={householdId}
-        railY={railY}
-        covered={covered}
-        progress={progress}
-        gapEmphasis={gapEmphasis}
-      />
-    </g>
-  );
-}
-
 function _getHouseNumberFit(
   railY: number,
   index: number,
@@ -111,4 +71,44 @@ function _getHouseNumberBounds({
     width: 2 * halfWidth,
     height: railY + 8.5 - top,
   };
+}
+
+/** Keyed house silhouettes use outline or hatched gap emphasis. */
+export function HouseholdGlyph(props: Readonly<Props>): ReactNode {
+  const { householdId, index, railY, color, covered, progress, gapEmphasis } =
+    props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  return (
+    <g>
+      <SketchedShape
+        shape={{ kind: "path", d: `M630 ${railY - 1} l8 -7 l8 7 v10 h-16 Z` }}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={color}
+      />
+      <MeasuredSvgText
+        role="data"
+        fit={_getHouseNumberFit(railY, index, tokens.text.graphic.data)}
+      >
+        <text
+          x={638}
+          y={railY + 6}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+          textAnchor="middle"
+          fill={tokens.color.text}
+        >
+          {index + 1}
+        </text>
+      </MeasuredSvgText>
+      <GapEmphasis
+        householdId={householdId}
+        railY={railY}
+        covered={covered}
+        progress={progress}
+        gapEmphasis={gapEmphasis}
+      />
+    </g>
+  );
 }

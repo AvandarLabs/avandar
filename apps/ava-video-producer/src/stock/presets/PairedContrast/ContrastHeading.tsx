@@ -9,6 +9,39 @@ type Props = {
   frame: number;
   input: Input;
 };
+function _getHeadings({
+  frame,
+  input,
+  color,
+  motion,
+}: Readonly<HeadingOptions>) {
+  return [
+    {
+      field: "question",
+      text: input.question,
+      y: 56,
+      fontSize: 24 as const,
+      maxLines: 3,
+      color: color.text,
+      opacity: Motion.ramp({
+        frame,
+        at: 18,
+        dur: motion.hero,
+        easing: motion.reveal.easing,
+      }),
+    },
+    {
+      field: "comparisonLabel",
+      text: input.comparisonLabel,
+      y: 572,
+      fontSize: 16 as const,
+      maxLines: 2,
+      color: color.textMuted,
+      opacity: motion.reveal(frame, 108),
+    },
+  ];
+}
+
 /** The same question and caption frame both alternatives. */
 export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -43,36 +76,3 @@ type HeadingOptions = Props & {
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
-
-function _getHeadings({
-  frame,
-  input,
-  color,
-  motion,
-}: Readonly<HeadingOptions>) {
-  return [
-    {
-      field: "question",
-      text: input.question,
-      y: 56,
-      fontSize: 24 as const,
-      maxLines: 3,
-      color: color.text,
-      opacity: Motion.ramp({
-        frame,
-        at: 18,
-        dur: motion.hero,
-        easing: motion.reveal.easing,
-      }),
-    },
-    {
-      field: "comparisonLabel",
-      text: input.comparisonLabel,
-      y: 572,
-      fontSize: 16 as const,
-      maxLines: 2,
-      color: color.textMuted,
-      opacity: motion.reveal(frame, 108),
-    },
-  ];
-}

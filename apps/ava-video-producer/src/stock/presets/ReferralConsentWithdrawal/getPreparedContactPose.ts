@@ -55,6 +55,22 @@ export function getPreparedContactPose({
   };
 }
 
+function _getTranslationExtrema(poses: readonly ContactPose[]): ContactPose[] {
+  const axes = ["x", "y"] as const;
+  const extrema = axes.flatMap((axis) => {
+    return poses.reduce(
+      ([lowest, highest], pose) => {
+        return [
+          pose[axis] < lowest[axis] ? pose : lowest,
+          pose[axis] > highest[axis] ? pose : highest,
+        ];
+      },
+      [poses[0], poses[0]],
+    );
+  });
+  return [...new Set(extrema)];
+}
+
 /**
  * Supplies ContactCard with the real poses that can reach a canvas edge for
  * each reachable caption. The text and the rounded box translate together.
@@ -83,20 +99,4 @@ export function getContactStatusWitnesses(
     });
     return _getTranslationExtrema(poses);
   });
-}
-
-function _getTranslationExtrema(poses: readonly ContactPose[]): ContactPose[] {
-  const axes = ["x", "y"] as const;
-  const extrema = axes.flatMap((axis) => {
-    return poses.reduce(
-      ([lowest, highest], pose) => {
-        return [
-          pose[axis] < lowest[axis] ? pose : lowest,
-          pose[axis] > highest[axis] ? pose : highest,
-        ];
-      },
-      [poses[0], poses[0]],
-    );
-  });
-  return [...new Set(extrema)];
 }

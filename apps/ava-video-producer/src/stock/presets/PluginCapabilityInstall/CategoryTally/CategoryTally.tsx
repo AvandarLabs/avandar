@@ -16,6 +16,19 @@ type Props = {
   accent: string;
   hasTallies: boolean;
 };
+function _createCategoryLabelFits(index: number): TextFitHint[] {
+  return [
+    {
+      slotId: `categories.${index}.label`,
+      fieldPath: ["categories", index, "label"],
+    },
+  ];
+}
+
+function _createCountFits(index: number): TextFitHint[] {
+  return [{ slotId: `categories.${index}.count`, fieldPath: ["records"] }];
+}
+
 /** Category membership derives bars and one visible mark for each source ID. */
 export function CategoryTally(props: Readonly<Props>): ReactNode {
   const { input, category, index, frame, accent, hasTallies } = props;
@@ -56,17 +69,4 @@ export function CategoryTally(props: Readonly<Props>): ReactNode {
       ) : null}
     </g>
   );
-}
-
-function _createCategoryLabelFits(index: number): TextFitHint[] {
-  return [
-    {
-      slotId: `categories.${index}.label`,
-      fieldPath: ["categories", index, "label"],
-    },
-  ];
-}
-
-function _createCountFits(index: number): TextFitHint[] {
-  return [{ slotId: `categories.${index}.count`, fieldPath: ["records"] }];
 }

@@ -34,6 +34,26 @@ export function getCodeTextSlot({
   };
 }
 
+function _getWindowBounds(theme: ResolvedVideoTheme): StockTextRectangle {
+  const inset =
+    (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
+  const left = Math.max(
+    135 + theme.components.CodeWindow.dotRadius,
+    70 + inset,
+  );
+  const right = 890 - inset;
+  return {
+    x: left,
+    y: 111 + inset,
+    width: right - left,
+    height:
+      53 -
+      inset -
+      (theme.components.CodeWindow.dividerWidth * theme.semantic.stroke.scale) /
+        2,
+  };
+}
+
 /** Window title geometry, including panel and traffic-light clearance. */
 export function getCodeWindowTitleSlot({
   item,
@@ -63,24 +83,4 @@ export function getCodeWindowTitleSlot({
         ? "rough-pill"
         : undefined,
   });
-}
-
-function _getWindowBounds(theme: ResolvedVideoTheme): StockTextRectangle {
-  const inset =
-    (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
-  const left = Math.max(
-    135 + theme.components.CodeWindow.dotRadius,
-    70 + inset,
-  );
-  const right = 890 - inset;
-  return {
-    x: left,
-    y: 111 + inset,
-    width: right - left,
-    height:
-      53 -
-      inset -
-      (theme.components.CodeWindow.dividerWidth * theme.semantic.stroke.scale) /
-        2,
-  };
 }

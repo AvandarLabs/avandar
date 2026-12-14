@@ -17,6 +17,25 @@ type Props = {
   parcelIndex: number;
 };
 
+function _getOrdinalContainer({
+  box,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  box: { x: number; y: number; width: number; height: number };
+  radius: number;
+  strokeWidth: number;
+}>) {
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius,
+    stroke: strokeWidth / 2,
+  };
+}
+
 /** Renders the parcel with authored geometry. */
 export function CargoParcelBody({
   parcel,
@@ -59,23 +78,4 @@ export function CargoParcelBody({
       />
     </g>
   );
-}
-
-function _getOrdinalContainer({
-  box,
-  radius,
-  strokeWidth,
-}: Readonly<{
-  box: { x: number; y: number; width: number; height: number };
-  radius: number;
-  strokeWidth: number;
-}>) {
-  return {
-    left: box.x,
-    top: box.y,
-    width: box.width,
-    height: box.height,
-    radius,
-    stroke: strokeWidth / 2,
-  };
 }

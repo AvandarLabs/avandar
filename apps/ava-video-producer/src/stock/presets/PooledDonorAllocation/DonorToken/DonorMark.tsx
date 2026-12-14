@@ -13,6 +13,35 @@ type Props = Pick<
   "token" | "tokens" | "radius" | "strokeWidth"
 >;
 
+function _getMarkSlot(
+  { token, tokens, radius, strokeWidth }: Readonly<Props>,
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
+) {
+  return withContainer({
+    slot: getLiteralDataTextSlot({
+      theme,
+      item: "pooled-donor-allocation",
+      slotId: `tokens.${token.donorIndex}.${token.unitIndex}.mark`,
+      fieldPath: ["contributions", token.donorIndex, "mark"],
+      text: token.donor.mark,
+      x: token.x + MARK_BASELINE.x,
+      y: token.y + MARK_BASELINE.y,
+      width: 2 * radius,
+      unsupportedGeometry: tokens.sketch.shape.roughness
+        ? "rough-shape"
+        : undefined,
+    }),
+    container: {
+      left: token.x - radius,
+      top: token.y - radius,
+      width: 2 * radius,
+      height: 2 * radius,
+      radius,
+      stroke: strokeWidth / 2,
+    },
+  });
+}
+
 /** Measures the donor mark inside its token at the current translation. */
 export function DonorMark({
   token,
@@ -45,32 +74,3 @@ export function DonorMark({
 }
 
 const MARK_BASELINE = { x: -12, y: 3 };
-
-function _getMarkSlot(
-  { token, tokens, radius, strokeWidth }: Readonly<Props>,
-  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
-) {
-  return withContainer({
-    slot: getLiteralDataTextSlot({
-      theme,
-      item: "pooled-donor-allocation",
-      slotId: `tokens.${token.donorIndex}.${token.unitIndex}.mark`,
-      fieldPath: ["contributions", token.donorIndex, "mark"],
-      text: token.donor.mark,
-      x: token.x + MARK_BASELINE.x,
-      y: token.y + MARK_BASELINE.y,
-      width: 2 * radius,
-      unsupportedGeometry: tokens.sketch.shape.roughness
-        ? "rough-shape"
-        : undefined,
-    }),
-    container: {
-      left: token.x - radius,
-      top: token.y - radius,
-      width: 2 * radius,
-      height: 2 * radius,
-      radius,
-      stroke: strokeWidth / 2,
-    },
-  });
-}

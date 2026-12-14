@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
+function _areStatesOrdered(
+  input: Readonly<{
+    states: ReadonlyArray<Readonly<{ at: number }>>;
+  }>,
+): boolean {
+  return input.states.every((state, index) => {
+    return !index || state.at >= input.states[index - 1].at + 12;
+  });
+}
+
 /** Structural content for the stock renderer. */
 export const statusCycleInputSchema = z
   .strictObject({
@@ -28,13 +38,3 @@ export const statusCycleInputSchema = z
 
 /** Schema-inferred content supplied to the renderer. */
 export type StatusCycleInput = z.output<typeof statusCycleInputSchema>;
-
-function _areStatesOrdered(
-  input: Readonly<{
-    states: ReadonlyArray<Readonly<{ at: number }>>;
-  }>,
-): boolean {
-  return input.states.every((state, index) => {
-    return !index || state.at >= input.states[index - 1].at + 12;
-  });
-}

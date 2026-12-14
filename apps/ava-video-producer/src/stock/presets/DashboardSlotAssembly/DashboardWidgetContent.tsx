@@ -19,6 +19,22 @@ const TEXT: { breakLongWords: boolean; normalizeWhitespace: boolean } = {
   breakLongWords: true,
   normalizeWhitespace: true,
 };
+function useLineStyle({
+  widget,
+  width,
+  x,
+  bodyLines,
+}: Readonly<Pick<Props, "widget" | "width" | "x" | "bodyLines">>) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  return {
+    x: x + (widget.kind === "list" ? 22 : 12),
+    width: width - (widget.kind === "list" ? 34 : 24),
+    fontSize: widget.kind === "value" ? (16 as const) : (12 as const),
+    maxLines: widget.kind === "value" ? 4 : bodyLines,
+    color: widget.kind === "note" ? tokens.color.textMuted : tokens.color.text,
+  };
+}
+
 /** Widget kind selects a stable typographic treatment without merging lines. */
 export function DashboardWidgetContent({
   widget,
@@ -62,20 +78,4 @@ export function DashboardWidgetContent({
       })}
     </g>
   );
-}
-
-function useLineStyle({
-  widget,
-  width,
-  x,
-  bodyLines,
-}: Readonly<Pick<Props, "widget" | "width" | "x" | "bodyLines">>) {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return {
-    x: x + (widget.kind === "list" ? 22 : 12),
-    width: width - (widget.kind === "list" ? 34 : 24),
-    fontSize: widget.kind === "value" ? (16 as const) : (12 as const),
-    maxLines: widget.kind === "value" ? 4 : bodyLines,
-    color: widget.kind === "note" ? tokens.color.textMuted : tokens.color.text,
-  };
 }

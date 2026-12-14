@@ -9,6 +9,17 @@ type Props = {
   y: number;
 };
 
+function _getStationInputFits(
+  index: number,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: `tests.${index}.inputLabel`,
+      fieldPath: ["tests", index, "inputLabel"],
+    },
+  ];
+}
+
 /** Paints the station's captions and optional input label. */
 export function StationCaptions({
   item,
@@ -50,15 +61,4 @@ export function StationCaptions({
       ) : undefined}
     </>
   );
-}
-
-function _getStationInputFits(
-  index: number,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: `tests.${index}.inputLabel`,
-      fieldPath: ["tests", index, "inputLabel"],
-    },
-  ];
 }

@@ -8,6 +8,24 @@ import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+function _getGridTokenFit(
+  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number],
+  strokeWidth: number,
+): TextFitHint {
+  return {
+    slotId: `points.${point.index}.token`,
+    fieldPath: ["points", point.index],
+    container: {
+      left: point.x - 8.5,
+      top: point.y - 8.5,
+      width: 17,
+      height: 17,
+      radius: 8.5,
+      stroke: strokeWidth / 2,
+    },
+  };
+}
+
 /** Moving count tokens are painted above cell shading and ledger outlines. */
 export function GridTokens(props: Readonly<Props>): ReactNode {
   const { input, frame, accent } = props;
@@ -46,22 +64,4 @@ export function GridTokens(props: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getGridTokenFit(
-  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number],
-  strokeWidth: number,
-): TextFitHint {
-  return {
-    slotId: `points.${point.index}.token`,
-    fieldPath: ["points", point.index],
-    container: {
-      left: point.x - 8.5,
-      top: point.y - 8.5,
-      width: 17,
-      height: 17,
-      radius: 8.5,
-      stroke: strokeWidth / 2,
-    },
-  };
 }

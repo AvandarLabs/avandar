@@ -14,34 +14,6 @@ import type { ReactNode } from "react";
 
 type Props = ForkLabelProps & { fontSize: number; lineGap: number };
 
-/** Wraps curated fork text while preserving its spaces and first baseline. */
-export function MeasuredForkLabel(props: Readonly<Props>): ReactNode {
-  const { role = "choice", fit } = props;
-  const collector = useTextFitCollector();
-  const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
-  const filter = GraphicThemeHooks.useGraphicFilter(`text.graphic.${role}`);
-  const slot = _getForkSlot({ ...props, roleStyle });
-  const measured = collector?.report(slot) ?? getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    if (collector) {
-      return null;
-    }
-    throw new Error(buildSlotIssuesMessage(measured.issues));
-  }
-  const fitted = measured.value;
-  if (fitted.profile !== "generic") {
-    throw new Error("Measured fork labels require a curated role.");
-  }
-  return _paintFork({
-    ...props,
-    fitted,
-    roleStyle,
-    filter,
-    slotId: fit?.slotId,
-  });
-}
-type ForkSlotOptions = Omit<Props, "fill"> & { roleStyle: ResolvedTypeStyle };
-
 function _getForkSlot({
   text,
   x,
@@ -81,13 +53,6 @@ function _getForkSlot({
   return container ? withContainer({ slot, container }) : slot;
 }
 
-type PaintOptions = Pick<Props, "text" | "x" | "y" | "fill"> & {
-  fitted: StockTextLayout & { profile: "generic" };
-  roleStyle: ResolvedTypeStyle;
-  slotId?: string;
-  filter?: string;
-};
-
 function _paintFork({
   fitted,
   roleStyle,
@@ -122,3 +87,38 @@ function _paintFork({
     </g>
   );
 }
+
+/** Wraps curated fork text while preserving its spaces and first baseline. */
+export function MeasuredForkLabel(props: Readonly<Props>): ReactNode {
+  const { role = "choice", fit } = props;
+  const collector = useTextFitCollector();
+  const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
+  const filter = GraphicThemeHooks.useGraphicFilter(`text.graphic.${role}`);
+  const slot = _getForkSlot({ ...props, roleStyle });
+  const measured = collector?.report(slot) ?? getStockTextLayoutFromSlot(slot);
+  if (!measured.ok) {
+    if (collector) {
+      return null;
+    }
+    throw new Error(buildSlotIssuesMessage(measured.issues));
+  }
+  const fitted = measured.value;
+  if (fitted.profile !== "generic") {
+    throw new Error("Measured fork labels require a curated role.");
+  }
+  return _paintFork({
+    ...props,
+    fitted,
+    roleStyle,
+    filter,
+    slotId: fit?.slotId,
+  });
+}
+type ForkSlotOptions = Omit<Props, "fill"> & { roleStyle: ResolvedTypeStyle };
+
+type PaintOptions = Pick<Props, "text" | "x" | "y" | "fill"> & {
+  fitted: StockTextLayout & { profile: "generic" };
+  roleStyle: ResolvedTypeStyle;
+  slotId?: string;
+  filter?: string;
+};

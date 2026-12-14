@@ -22,31 +22,6 @@ type Props = Omit<
     fontSizePx: FitTextSize;
   };
 
-/** Measures translated copy on the canvas and paints it in local space. */
-export function TrayFitText(props: Readonly<Props>): ReactNode {
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getTraySlot(props, role);
-  const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  const positionedSlot = { ...slot, x: props.x, y: props.y };
-  const fill = props.color ?? role.color;
-  return measured.profile === "classic" ? (
-    <ClassicFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
-    />
-  ) : (
-    <GenericFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
-      slotId={props.slotId}
-    />
-  );
-}
-
 function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
   const { canvasOffset, localContainer, slotId, fieldPath, fontSizePx } = props;
   // Classic keeps its authored wrapping policy with the original line spacing.
@@ -74,4 +49,29 @@ function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
       },
     },
   });
+}
+
+/** Measures translated copy on the canvas and paints it in local space. */
+export function TrayFitText(props: Readonly<Props>): ReactNode {
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const slot = _getTraySlot(props, role);
+  const measured = measureSlotForPaint({ collector, slot });
+  if (!measured) {
+    return null;
+  }
+  const positionedSlot = { ...slot, x: props.x, y: props.y };
+  const fill = props.color ?? role.color;
+  return measured.profile === "classic" ? (
+    <ClassicFitText
+      fitted={{ ...measured, slot: positionedSlot }}
+      color={fill}
+    />
+  ) : (
+    <GenericFitText
+      fitted={{ ...measured, slot: positionedSlot }}
+      color={fill}
+      slotId={props.slotId}
+    />
+  );
 }

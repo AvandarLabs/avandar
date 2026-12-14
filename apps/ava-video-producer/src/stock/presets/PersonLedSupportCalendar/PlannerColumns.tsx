@@ -6,6 +6,21 @@ import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; board: TextFitContainer };
+function _getDayLabelFits(
+  column: number,
+  board: TextFitContainer,
+  isRough: boolean,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: `days.${column}.label`,
+      fieldPath: ["days", column, "label"],
+      container: board,
+      unsupportedGeometry: isRough ? "rough-pill" : undefined,
+    },
+  ];
+}
+
 /** Day headings remain outside the participant's handling corridor. */
 export function PlannerColumns({ input, board }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -47,19 +62,4 @@ export function PlannerColumns({ input, board }: Readonly<Props>): ReactNode {
       })}
     </g>
   );
-}
-
-function _getDayLabelFits(
-  column: number,
-  board: TextFitContainer,
-  isRough: boolean,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: `days.${column}.label`,
-      fieldPath: ["days", column, "label"],
-      container: board,
-      unsupportedGeometry: isRough ? "rough-pill" : undefined,
-    },
-  ];
 }

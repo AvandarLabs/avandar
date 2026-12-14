@@ -16,6 +16,13 @@ type Props = {
   isRows: boolean;
   accent: string;
 };
+function _getPaperContainer(
+  { x, y, width, height }: Props["geometry"],
+  radius: number,
+): TextFitContainer {
+  return { left: x, top: y, width, height, radius, stroke: 0.5 };
+}
+
 /** A paper carries its identity through marking, casting and unfolding. */
 export function BallotPaper(props: Readonly<Props>): ReactNode {
   const { ballot, index, frame, geometry, isRows, accent } = props;
@@ -57,11 +64,4 @@ export function BallotPaper(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getPaperContainer(
-  { x, y, width, height }: Props["geometry"],
-  radius: number,
-): TextFitContainer {
-  return { left: x, top: y, width, height, radius, stroke: 0.5 };
 }

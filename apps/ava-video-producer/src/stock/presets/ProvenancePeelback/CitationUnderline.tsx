@@ -12,6 +12,26 @@ type Props = {
   frame: number;
   accent: string;
 };
+function _getFirstLineWidth(fitted: StockTextLayout): number {
+  if (fitted.profile === "classic") {
+    return Math.min(
+      fitted.slot.width,
+      getConservativeWidthFromText({
+        text: fitted.lines[0] ?? "",
+        fontSize: fitted.slot.fontSize,
+      }),
+    );
+  }
+  const firstLine = fitted.layout.lines[0];
+  return firstLine?.run.graphemes.length
+    ? getTextBoundsFromRun({
+        run: firstLine.run,
+        anchor: "start",
+        baseline: fitted.slot.y,
+      }).xMax
+    : 0;
+}
+
 /** Underline only the selected source's first actual excerpt line. */
 export function CitationUnderline({
   source,
@@ -34,24 +54,4 @@ export function CitationUnderline({
       opacity={motion.ramp(frame, 82, motion.scale(22))}
     />
   );
-}
-
-function _getFirstLineWidth(fitted: StockTextLayout): number {
-  if (fitted.profile === "classic") {
-    return Math.min(
-      fitted.slot.width,
-      getConservativeWidthFromText({
-        text: fitted.lines[0] ?? "",
-        fontSize: fitted.slot.fontSize,
-      }),
-    );
-  }
-  const firstLine = fitted.layout.lines[0];
-  return firstLine?.run.graphemes.length
-    ? getTextBoundsFromRun({
-        run: firstLine.run,
-        anchor: "start",
-        baseline: fitted.slot.y,
-      }).xMax
-    : 0;
 }

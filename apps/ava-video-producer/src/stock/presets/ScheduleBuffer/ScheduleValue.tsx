@@ -39,6 +39,9 @@ function _measureScheduleValue({
     return measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } });
   }
   let fitted: StockTextLayout | undefined;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Strides through the witnesses one envelope limit at a time and stops at
+     the first batch that does not fit */
   for (
     let start = 0;
     start < envelopeTexts.length;

@@ -27,30 +27,6 @@ function useCartridgeEnclosures(input: Input, y: number) {
   return isSeated ? [cartridge, device, socket] : [cartridge, device];
 }
 
-/** Model identity and optional detail sit on the resident cartridge face. */
-export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const containers = useCartridgeEnclosures(input, y);
-  if (!input.showLabels) {
-    return <CartridgePlaceholder y={y} />;
-  }
-  const labels = _createCartridgeLabels(input, y, tokens.color);
-  return (
-    <g>
-      {labels.map(({ field, ...label }) => {
-        return (
-          <PocketFitText
-            key={label.x}
-            {...label}
-            fieldPath={["model", field]}
-            containers={containers}
-          />
-        );
-      })}
-    </g>
-  );
-}
-
 function _createCartridgeLabels(
   input: Input,
   y: number,
@@ -78,4 +54,28 @@ function _createCartridgeLabels(
       color: color.textMuted,
     },
   ];
+}
+
+/** Model identity and optional detail sit on the resident cartridge face. */
+export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const containers = useCartridgeEnclosures(input, y);
+  if (!input.showLabels) {
+    return <CartridgePlaceholder y={y} />;
+  }
+  const labels = _createCartridgeLabels(input, y, tokens.color);
+  return (
+    <g>
+      {labels.map(({ field, ...label }) => {
+        return (
+          <PocketFitText
+            key={label.x}
+            {...label}
+            fieldPath={["model", field]}
+            containers={containers}
+          />
+        );
+      })}
+    </g>
+  );
 }

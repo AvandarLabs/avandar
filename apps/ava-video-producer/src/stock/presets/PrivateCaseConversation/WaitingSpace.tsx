@@ -8,6 +8,20 @@ import type { Input } from "./PrivateCaseConversation.schema";
 import type { ReactNode } from "react";
 /** Inputs for WaitingSpace. */
 type Props = { input: Input; opacity: number };
+function _getWaitingFits(container: TextFitContainer | undefined) {
+  return [
+    {
+      slotId: "roomLabels.waiting",
+      fieldPath: ["roomLabels", "waiting"],
+      container,
+    },
+    {
+      slotId: "copy.acknowledgement",
+      fieldPath: ["copy", "acknowledgement"],
+    },
+  ];
+}
+
 /** Nearby waiting furniture and acknowledgement form the optional inset. */
 export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -43,18 +57,4 @@ export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getWaitingFits(container: TextFitContainer | undefined) {
-  return [
-    {
-      slotId: "roomLabels.waiting",
-      fieldPath: ["roomLabels", "waiting"],
-      container,
-    },
-    {
-      slotId: "copy.acknowledgement",
-      fieldPath: ["copy", "acknowledgement"],
-    },
-  ];
 }

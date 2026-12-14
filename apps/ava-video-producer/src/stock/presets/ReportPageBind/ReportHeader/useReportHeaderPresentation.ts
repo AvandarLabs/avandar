@@ -21,41 +21,6 @@ type Presentation = {
   labels: Array<ComponentProps<typeof FitText>>;
 };
 
-/**
- * Returns report heading text slots, page position, and margins for
- * `ReportHeader`.
- */
-export function useReportHeaderPresentation(
-  props: Readonly<Options>,
-): Presentation {
-  const { input, frame, accent } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const pose = getReportPageGeometryFromInputAndFrame({
-    motion,
-    input,
-    frame,
-    index: 0,
-  });
-  const { x, y, margins } = pose;
-  const labels = _getHeaderLabels({
-    input,
-    x,
-    y,
-    accent,
-    muted: tokens.color.textMuted,
-    fitMargins: getReportFitMargins(pose),
-  });
-  return { frame, motion, x, y, margins, labels };
-}
-
-type HeaderLabelOptions = Pick<Options, "input" | "accent"> & {
-  x: number;
-  y: number;
-  muted: string;
-  fitMargins: number;
-};
-
 function _getHeaderLabels(
   options: Readonly<HeaderLabelOptions>,
 ): Array<ComponentProps<typeof FitText>> {
@@ -99,3 +64,38 @@ function _getHeaderLabels(
     },
   ] satisfies Array<ComponentProps<typeof FitText>>;
 }
+
+/**
+ * Returns report heading text slots, page position, and margins for
+ * `ReportHeader`.
+ */
+export function useReportHeaderPresentation(
+  props: Readonly<Options>,
+): Presentation {
+  const { input, frame, accent } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const pose = getReportPageGeometryFromInputAndFrame({
+    motion,
+    input,
+    frame,
+    index: 0,
+  });
+  const { x, y, margins } = pose;
+  const labels = _getHeaderLabels({
+    input,
+    x,
+    y,
+    accent,
+    muted: tokens.color.textMuted,
+    fitMargins: getReportFitMargins(pose),
+  });
+  return { frame, motion, x, y, margins, labels };
+}
+
+type HeaderLabelOptions = Pick<Options, "input" | "accent"> & {
+  x: number;
+  y: number;
+  muted: string;
+  fitMargins: number;
+};

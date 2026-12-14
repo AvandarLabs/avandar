@@ -16,6 +16,31 @@ type Props = {
   height: number;
   isFocused: boolean;
 };
+function _getFocusContainer(
+  {
+    x,
+    columnWidth,
+    height,
+  }: Readonly<Pick<Props, "columnWidth" | "height"> & { x: number }>,
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
+  stroke: number,
+): TextFitContainer {
+  const box = getCapabilityColumnFocusBox({
+    x,
+    width: columnWidth,
+    tableHeight: height,
+    radius: scales.corner(CAPABILITY_FOCUS_CORNER),
+  });
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius: box.rx,
+    stroke: scales.stroke(stroke) / 2,
+  };
+}
+
 /** One option heading aligns with its table column. */
 export function CapabilityColumn({
   option,
@@ -60,29 +85,4 @@ export function CapabilityColumn({
       />
     </g>
   );
-}
-
-function _getFocusContainer(
-  {
-    x,
-    columnWidth,
-    height,
-  }: Readonly<Pick<Props, "columnWidth" | "height"> & { x: number }>,
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
-  stroke: number,
-): TextFitContainer {
-  const box = getCapabilityColumnFocusBox({
-    x,
-    width: columnWidth,
-    tableHeight: height,
-    radius: scales.corner(CAPABILITY_FOCUS_CORNER),
-  });
-  return {
-    left: box.x,
-    top: box.y,
-    width: box.width,
-    height: box.height,
-    radius: box.rx,
-    stroke: scales.stroke(stroke) / 2,
-  };
 }

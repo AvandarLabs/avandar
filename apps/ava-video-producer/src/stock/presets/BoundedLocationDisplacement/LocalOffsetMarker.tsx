@@ -53,6 +53,14 @@ function _getOffsetGeometry({
   };
   return { progress, source, displaced, vector };
 }
+function _getIndexFit(index: number, bounds: StockTextRectangle) {
+  return {
+    slotId: `locations.${index}.localIndex`,
+    fieldPath: ["locations", index],
+    bounds,
+  };
+}
+
 /** Bounded vector and source identity remain inside the retained local map. */
 export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
   const { location, index, mapInterior, showOriginal, frame, accent } = props;
@@ -97,12 +105,4 @@ export function LocalOffsetMarker(props: Readonly<Props>): ReactNode {
       </Text>
     </g>
   );
-}
-
-function _getIndexFit(index: number, bounds: StockTextRectangle) {
-  return {
-    slotId: `locations.${index}.localIndex`,
-    fieldPath: ["locations", index],
-    bounds,
-  };
 }

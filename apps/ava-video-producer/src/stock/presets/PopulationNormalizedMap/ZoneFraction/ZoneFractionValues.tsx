@@ -7,6 +7,13 @@ type Props = Pick<
   ReturnType<typeof useZoneFractionPresentation>,
   "zone" | "input" | "frame" | "tokens" | "motion" | "y"
 > & { index: number };
+function _getFractionFit(index: number, field: "records" | "population") {
+  return {
+    slotId: `zones.${index}.${field}`,
+    fieldPath: ["zones", index, field],
+  };
+}
+
 /** Render the zone fraction values. */
 export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
   const { index } = props;
@@ -46,11 +53,4 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getFractionFit(index: number, field: "records" | "population") {
-  return {
-    slotId: `zones.${index}.${field}`,
-    fieldPath: ["zones", index, field],
-  };
 }

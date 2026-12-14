@@ -11,6 +11,19 @@ type Props = {
   index: number;
 };
 
+function _getFlagFit(index: number, canvasOffset: Props["canvasOffset"]) {
+  return {
+    slotId: `learners.${index}.flag`,
+    fieldPath: ["learners", index, "predictionDistance"],
+    bounds: {
+      x: canvasOffset.x + 0.5,
+      y: canvasOffset.y - 23.5,
+      width: 25,
+      height: 20,
+    },
+  };
+}
+
 /** Checks the pennant ordinal at the translated pose and paints locally. */
 export function FlagOrdinal(props: Readonly<Props>): ReactNode {
   const { canvasOffset, index } = props;
@@ -50,17 +63,4 @@ export function FlagOrdinal(props: Readonly<Props>): ReactNode {
       slotId={slot.slotId}
     />
   );
-}
-
-function _getFlagFit(index: number, canvasOffset: Props["canvasOffset"]) {
-  return {
-    slotId: `learners.${index}.flag`,
-    fieldPath: ["learners", index, "predictionDistance"],
-    bounds: {
-      x: canvasOffset.x + 0.5,
-      y: canvasOffset.y - 23.5,
-      width: 25,
-      height: 20,
-    },
-  };
 }

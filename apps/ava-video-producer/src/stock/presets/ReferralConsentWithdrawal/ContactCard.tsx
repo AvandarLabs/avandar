@@ -23,30 +23,6 @@ type Props = {
 };
 type Label = ComponentProps<typeof LabelSlots>["labels"][number];
 
-/** A prepared or held card never depicts a completed contact. */
-export function ContactCard(props: Readonly<Props>): ReactNode {
-  const { contact, pose, color } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = _getCardContainer(pose, scales.corner(5));
-  const copy = useContactCardCopy(props, container);
-  return (
-    <g data-contact={contact.id} data-state={pose.isHeld ? "held" : "prepared"}>
-      <StockRect
-        data-contact-card={contact.id}
-        x={container.left}
-        y={container.top}
-        width={container.width}
-        height={container.height}
-        rx={container.radius}
-        fill={tokens.color.surface}
-        stroke={color}
-      />
-      <LabelSlots {...copy} />
-    </g>
-  );
-}
-
 function useContactCardCopy(
   { contact, pose, labels, witnesses, index }: Readonly<Props>,
   container: TextFitContainer,
@@ -104,15 +80,6 @@ function _getCardContainer(
   return { left: x, top: y, width: 350, height: 100, radius, stroke: 0.5 };
 }
 
-type StatusWitnessOptions = {
-  collector: TextFitCollector;
-  role: ResolvedTypeStyle;
-  witness: ContactPose;
-  labels: Input["labels"];
-  index: number;
-  radius: number;
-};
-
 function _reportStatusWitness({
   collector,
   role,
@@ -146,3 +113,36 @@ function _reportStatusWitness({
     }),
   );
 }
+
+/** A prepared or held card never depicts a completed contact. */
+export function ContactCard(props: Readonly<Props>): ReactNode {
+  const { contact, pose, color } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = _getCardContainer(pose, scales.corner(5));
+  const copy = useContactCardCopy(props, container);
+  return (
+    <g data-contact={contact.id} data-state={pose.isHeld ? "held" : "prepared"}>
+      <StockRect
+        data-contact-card={contact.id}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
+        fill={tokens.color.surface}
+        stroke={color}
+      />
+      <LabelSlots {...copy} />
+    </g>
+  );
+}
+
+type StatusWitnessOptions = {
+  collector: TextFitCollector;
+  role: ResolvedTypeStyle;
+  witness: ContactPose;
+  labels: Input["labels"];
+  index: number;
+  radius: number;
+};

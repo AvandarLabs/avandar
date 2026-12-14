@@ -27,6 +27,57 @@ function _getCellFromFieldId({
   }
   return cell;
 }
+function useCellStripLabels({
+  cellIndex,
+  blockIndex,
+  fieldIndex,
+  field,
+  value,
+  x,
+  y,
+  width,
+  missingLabel,
+}: Readonly<CellStripLabelsProps>): ComponentProps<typeof LabelSlots> {
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container: TextFitContainer = _getCellContainer(
+    x,
+    y,
+    width,
+    scales.corner(5),
+  );
+  const valuePath =
+    value === null
+      ? ["missingLabel"]
+      : ["blocks", blockIndex, "cells", cellIndex, "text"];
+  return {
+    fits: [
+      {
+        slotId: `cells.${blockIndex}.${fieldIndex}.field`,
+        fieldPath: ["fields", fieldIndex, "label"],
+        container,
+      },
+      {
+        slotId: `cells.${blockIndex}.${fieldIndex}.value`,
+        fieldPath: valuePath,
+        container,
+      },
+    ],
+    labels: [
+      [field.label, x + 10, y - 30, width - 20, 12, 3],
+      [value ?? missingLabel, x + 10, y + 25, width - 20, 12, 3],
+    ],
+  };
+}
+
+function _getCellContainer(
+  x: number,
+  y: number,
+  width: number,
+  radius: number,
+): TextFitContainer {
+  return { left: x, top: y - 44, width, height: 108, radius, stroke: 0.5 };
+}
+
 /** Field identity travels with its value as block stacks become table rows. */
 export function BlockCellStrip(props: Readonly<Props>): ReactNode {
   const { input, frame, accent, blockIndex, fieldIndex } = props;
@@ -81,54 +132,3 @@ type CellStripLabelsProps = Pick<Props, "blockIndex" | "fieldIndex"> & {
   width: number;
   missingLabel: string;
 };
-
-function useCellStripLabels({
-  cellIndex,
-  blockIndex,
-  fieldIndex,
-  field,
-  value,
-  x,
-  y,
-  width,
-  missingLabel,
-}: Readonly<CellStripLabelsProps>): ComponentProps<typeof LabelSlots> {
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container: TextFitContainer = _getCellContainer(
-    x,
-    y,
-    width,
-    scales.corner(5),
-  );
-  const valuePath =
-    value === null
-      ? ["missingLabel"]
-      : ["blocks", blockIndex, "cells", cellIndex, "text"];
-  return {
-    fits: [
-      {
-        slotId: `cells.${blockIndex}.${fieldIndex}.field`,
-        fieldPath: ["fields", fieldIndex, "label"],
-        container,
-      },
-      {
-        slotId: `cells.${blockIndex}.${fieldIndex}.value`,
-        fieldPath: valuePath,
-        container,
-      },
-    ],
-    labels: [
-      [field.label, x + 10, y - 30, width - 20, 12, 3],
-      [value ?? missingLabel, x + 10, y + 25, width - 20, 12, 3],
-    ],
-  };
-}
-
-function _getCellContainer(
-  x: number,
-  y: number,
-  width: number,
-  radius: number,
-): TextFitContainer {
-  return { left: x, top: y - 44, width, height: 108, radius, stroke: 0.5 };
-}

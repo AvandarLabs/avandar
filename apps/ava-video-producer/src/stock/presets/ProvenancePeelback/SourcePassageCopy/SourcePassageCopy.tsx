@@ -17,6 +17,20 @@ type Props = {
   frame: number;
   sheet: SourceCopySheet;
 };
+function _paintSelectedExcerpt(
+  fitted: ReturnType<typeof useMeasuredCitationExcerpt>,
+): ReactNode {
+  if (!fitted) {
+    return null;
+  }
+  const color = fitted.slot.role.color;
+  return fitted.profile === "classic" ? (
+    <ClassicFitText fitted={fitted} color={color} />
+  ) : (
+    <GenericFitText fitted={fitted} color={color} slotId={fitted.slot.slotId} />
+  );
+}
+
 /** Source text stays upright even when its background sheet fans out. */
 export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
   const { headings, excerpt } = useSourcePassageCopyPresentation(props);
@@ -43,19 +57,5 @@ export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
         />
       ) : undefined}
     </>
-  );
-}
-
-function _paintSelectedExcerpt(
-  fitted: ReturnType<typeof useMeasuredCitationExcerpt>,
-): ReactNode {
-  if (!fitted) {
-    return null;
-  }
-  const color = fitted.slot.role.color;
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={color} slotId={fitted.slot.slotId} />
   );
 }

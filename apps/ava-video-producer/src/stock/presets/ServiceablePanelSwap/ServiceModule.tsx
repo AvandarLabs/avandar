@@ -17,6 +17,29 @@ type Props = {
   isRemoved?: boolean;
   accent: string;
 };
+function _getModuleContainer(
+  x: number,
+  y: number,
+  radius: number,
+  strokeWidth: number,
+): TextFitContainer {
+  return {
+    left: x,
+    top: y,
+    width: 136,
+    height: 128,
+    radius,
+    stroke: strokeWidth / 2,
+  };
+}
+
+function _getModuleFit(
+  fieldPath: Props["fieldPath"],
+  container: TextFitContainer,
+): TextFitHint {
+  return { slotId: fieldPath.join("."), fieldPath, container };
+}
+
 /**
  * A complete module keeps its original identity and readable label in transit.
  */
@@ -62,27 +85,4 @@ export function ServiceModule(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getModuleContainer(
-  x: number,
-  y: number,
-  radius: number,
-  strokeWidth: number,
-): TextFitContainer {
-  return {
-    left: x,
-    top: y,
-    width: 136,
-    height: 128,
-    radius,
-    stroke: strokeWidth / 2,
-  };
-}
-
-function _getModuleFit(
-  fieldPath: Props["fieldPath"],
-  container: TextFitContainer,
-): TextFitHint {
-  return { slotId: fieldPath.join("."), fieldPath, container };
 }

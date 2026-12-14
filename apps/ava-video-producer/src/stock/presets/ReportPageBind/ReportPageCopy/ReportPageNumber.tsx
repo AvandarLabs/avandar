@@ -4,6 +4,19 @@ import { getReportPagePaper } from "../reportPaperGeometry";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
+function _getPageNumberFit(
+  index: number,
+  fitMargins: number,
+  radius: number,
+): TextFitHint {
+  const { x, y, width, height } = getReportPagePaper(fitMargins);
+  return {
+    slotId: `sections.${index}.pageNumber`,
+    fieldPath: ["showPageNumbers"],
+    container: { left: x, top: y, width, height, radius, stroke: 0.5 },
+  };
+}
+
 /** Paints ReportPageCopy's ordinal and measures it in canvas coordinates. */
 export function ReportPageNumber({
   index,
@@ -46,17 +59,4 @@ export function ReportPageNumber({
       </text>
     </MeasuredSvgText>
   );
-}
-
-function _getPageNumberFit(
-  index: number,
-  fitMargins: number,
-  radius: number,
-): TextFitHint {
-  const { x, y, width, height } = getReportPagePaper(fitMargins);
-  return {
-    slotId: `sections.${index}.pageNumber`,
-    fieldPath: ["showPageNumbers"],
-    container: { left: x, top: y, width, height, radius, stroke: 0.5 },
-  };
 }

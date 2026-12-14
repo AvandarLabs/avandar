@@ -44,6 +44,15 @@ function _getLeakCaptions({
   return { observation, phase } as const;
 }
 
+function _getSetupLabels(
+  input: Readonly<Input>,
+): React.ComponentProps<typeof LabelSlots>["labels"] {
+  return [
+    [input.fixtureLabel, 340, 145, 320, 18, 3],
+    [input.workerLabel, 60, 475, 250, 16, 4],
+  ];
+}
+
 /**
  * Containment, source repair and observed retest remain separate physical
  * beats.
@@ -88,13 +97,4 @@ export function RecurringLeakPrevention(props: Readonly<Props>): ReactNode {
       </g>
     </g>
   );
-}
-
-function _getSetupLabels(
-  input: Readonly<Input>,
-): React.ComponentProps<typeof LabelSlots>["labels"] {
-  return [
-    [input.fixtureLabel, 340, 145, 320, 18, 3],
-    [input.workerLabel, 60, 475, 250, 16, 4],
-  ];
 }

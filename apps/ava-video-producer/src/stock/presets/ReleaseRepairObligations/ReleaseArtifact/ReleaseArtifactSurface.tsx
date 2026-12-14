@@ -20,6 +20,26 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _getHeaderFits(
+  container: ReturnType<typeof getReleasePage>["container"],
+  unsupportedGeometry: "rough-pill" | undefined,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: "artifact.label",
+      fieldPath: ["artifact", "label"],
+      container,
+      unsupportedGeometry,
+    },
+    {
+      slotId: "labels.limitations",
+      fieldPath: ["labels", "limitations"],
+      container,
+      unsupportedGeometry,
+    },
+  ];
+}
+
 /** Renders the release artifact surface in authored paint order. */
 export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
   const { rect, radius, strokeWidth, container } = getReleasePage(options);
@@ -59,24 +79,4 @@ export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
       />
     </>
   );
-}
-
-function _getHeaderFits(
-  container: ReturnType<typeof getReleasePage>["container"],
-  unsupportedGeometry: "rough-pill" | undefined,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: "artifact.label",
-      fieldPath: ["artifact", "label"],
-      container,
-      unsupportedGeometry,
-    },
-    {
-      slotId: "labels.limitations",
-      fieldPath: ["labels", "limitations"],
-      container,
-      unsupportedGeometry,
-    },
-  ];
 }

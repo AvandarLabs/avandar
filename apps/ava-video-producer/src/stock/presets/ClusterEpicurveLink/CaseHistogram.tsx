@@ -7,6 +7,13 @@ import type { Input } from "./ClusterEpicurveLink.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+function _getBinOrdinalFit(index: number, binCount: number) {
+  return {
+    slotId: `histogram.bins.${index}`,
+    fieldPath: index === binCount ? ["copy", "unknown"] : ["timeBins", index],
+  };
+}
+
 /**
  * The complete ordered histogram retains a distinct unknown-time compartment.
  */
@@ -52,11 +59,4 @@ export function CaseHistogram(props: Readonly<Props>): ReactNode {
       <HistogramLabels input={input} />
     </g>
   );
-}
-
-function _getBinOrdinalFit(index: number, binCount: number) {
-  return {
-    slotId: `histogram.bins.${index}`,
-    fieldPath: index === binCount ? ["copy", "unknown"] : ["timeBins", index],
-  };
 }

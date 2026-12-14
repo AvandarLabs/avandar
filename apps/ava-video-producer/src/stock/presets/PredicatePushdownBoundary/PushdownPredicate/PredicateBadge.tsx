@@ -10,6 +10,18 @@ type Props = Readonly<{
   input: Input;
   accent: string;
 }>;
+function _getBadgeFits(container: TextFitContainer) {
+  return [
+    { slotId: "metric.label", fieldPath: ["metric", "label"], container },
+    {
+      slotId: "predicate.comparison",
+      fieldPath: ["predicate", "threshold"],
+      container,
+    },
+    { slotId: "metric.unit", fieldPath: ["metric", "unit"], container },
+  ];
+}
+
 /** The predicate's outlined badge: its metric, comparison, and unit. */
 export function PredicateBadge({ x, input, accent }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
@@ -55,16 +67,4 @@ export function PredicateBadge({ x, input, accent }: Props): ReactNode {
       />
     </>
   );
-}
-
-function _getBadgeFits(container: TextFitContainer) {
-  return [
-    { slotId: "metric.label", fieldPath: ["metric", "label"], container },
-    {
-      slotId: "predicate.comparison",
-      fieldPath: ["predicate", "threshold"],
-      container,
-    },
-    { slotId: "metric.unit", fieldPath: ["metric", "unit"], container },
-  ];
 }

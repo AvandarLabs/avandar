@@ -11,6 +11,30 @@ import type { Input } from "./SharedJigPreparation.schema";
 import type { ComponentProps, ReactNode } from "react";
 /** Inputs for SharedJigPreparation. */
 type Props = GraphicProps & { input: Input };
+function _getJigCaptions({
+  input,
+  action,
+}: Readonly<
+  Pick<
+    ReturnType<typeof useSharedJigPreparationPresentation>,
+    "input" | "action"
+  >
+>): ComponentProps<typeof LabelSlots> {
+  return {
+    fits: [
+      {
+        slotId: `labels.${action}`,
+        fieldPath: ["labels", action],
+      },
+      { slotId: "labels.example", fieldPath: ["labels", "example"] },
+    ],
+    labels: [
+      [input.labels[action], 48, 66, 864, 24, 2],
+      [input.labels.example, 48, 24, 864, 14, 1],
+    ],
+  };
+}
+
 /** One prepared guide is physically shared in collection order and retained. */
 export function SharedJigPreparation(props: Readonly<Props>): ReactNode {
   const presentation = useSharedJigPreparationPresentation(props);
@@ -47,28 +71,4 @@ export function SharedJigPreparation(props: Readonly<Props>): ReactNode {
       ) : undefined}
     </g>
   );
-}
-
-function _getJigCaptions({
-  input,
-  action,
-}: Readonly<
-  Pick<
-    ReturnType<typeof useSharedJigPreparationPresentation>,
-    "input" | "action"
-  >
->): ComponentProps<typeof LabelSlots> {
-  return {
-    fits: [
-      {
-        slotId: `labels.${action}`,
-        fieldPath: ["labels", action],
-      },
-      { slotId: "labels.example", fieldPath: ["labels", "example"] },
-    ],
-    labels: [
-      [input.labels[action], 48, 66, 864, 24, 2],
-      [input.labels.example, 48, 24, 864, 14, 1],
-    ],
-  };
 }

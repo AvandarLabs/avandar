@@ -5,6 +5,18 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { GapPointer } from "./GapPointer";
 import { type Props } from "./PaymentTrayShared.types";
 import type { ReactNode } from "react";
+
+function _getTrayLabelFits(
+  index: number,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: `payments.${index}.label`,
+      fieldPath: ["payments", index, "label"],
+    },
+  ];
+}
+
 /**
  * The participant points to a stated position that originally lacked a token.
  */
@@ -50,15 +62,4 @@ export function PaymentTray({
       ) : undefined}
     </g>
   );
-}
-
-function _getTrayLabelFits(
-  index: number,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: `payments.${index}.label`,
-      fieldPath: ["payments", index, "label"],
-    },
-  ];
 }

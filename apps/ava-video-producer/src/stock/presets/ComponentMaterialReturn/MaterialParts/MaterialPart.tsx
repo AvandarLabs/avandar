@@ -14,6 +14,20 @@ type Props = {
   point: Readonly<{ x: number; y: number }>;
 };
 
+function _getOrdinalContainer(
+  point: Props["point"],
+  radius: number,
+): TextFitContainer {
+  return {
+    left: point.x,
+    top: point.y,
+    width: 24,
+    height: 24,
+    radius,
+    stroke: 0.5,
+  };
+}
+
 /** One numbered part, tinted by the route it takes. */
 export function MaterialPart(props: Readonly<Props>): ReactNode {
   const { item, index, point, fieldPath } = props;
@@ -58,18 +72,4 @@ export function MaterialPart(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-
-function _getOrdinalContainer(
-  point: Props["point"],
-  radius: number,
-): TextFitContainer {
-  return {
-    left: point.x,
-    top: point.y,
-    width: 24,
-    height: 24,
-    radius,
-    stroke: 0.5,
-  };
 }

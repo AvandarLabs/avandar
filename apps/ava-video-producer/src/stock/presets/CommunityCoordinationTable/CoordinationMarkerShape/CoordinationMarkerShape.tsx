@@ -17,6 +17,25 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _getMarkerContainer({
+  box,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  box: { x: number; y: number; width: number; height: number };
+  radius: number;
+  strokeWidth: number;
+}>) {
+  return {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius,
+    stroke: strokeWidth / 2,
+  };
+}
+
 /** Renders the outline with authored geometry. */
 export function CoordinationMarkerShape(props: Readonly<Props>): ReactNode {
   const { input, index, x, y, tokens, color, scales } = props;
@@ -57,23 +76,4 @@ export function CoordinationMarkerShape(props: Readonly<Props>): ReactNode {
       />
     </>
   );
-}
-
-function _getMarkerContainer({
-  box,
-  radius,
-  strokeWidth,
-}: Readonly<{
-  box: { x: number; y: number; width: number; height: number };
-  radius: number;
-  strokeWidth: number;
-}>) {
-  return {
-    left: box.x,
-    top: box.y,
-    width: box.width,
-    height: box.height,
-    radius,
-    stroke: strokeWidth / 2,
-  };
 }

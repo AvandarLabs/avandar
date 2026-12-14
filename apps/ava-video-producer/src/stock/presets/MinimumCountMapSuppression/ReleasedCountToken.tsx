@@ -13,60 +13,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Only permitted numeric copies travel between the local and released maps. */
-export function ReleasedCountToken({
-  cell,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const { x, y } = makeCountCopyPositionFromFrame({
-    motion,
-    frame,
-    index: cell.index,
-  });
-  const radius = GraphicThemeHooks.useGraphicShapeScales().corner(
-    tokens.corner.cell,
-  );
-  const opacity = motion.ramp(
-    frame,
-    106 + cell.index * motion.scaleStagger(2),
-    motion.press.duration,
-  );
-  const fit = _getArrivalFit({ cell, x, y, radius, theme });
-  return (
-    <MeasuredSvgText
-      role="value"
-      fit={fit}
-      nativePresentation={{ "aria-label": String(cell.value), opacity }}
-    >
-      <text
-        data-released-count={cell.value}
-        aria-label={String(cell.value)}
-        x={x}
-        y={y}
-        fontFamily={tokens.text.graphic.value.fontFamily}
-        fontWeight={tokens.text.graphic.value.fontWeight}
-        fontSize={tokens.text.graphic.value.fontSize}
-        fill={accent}
-        textAnchor="middle"
-        opacity={opacity}
-      >
-        {cell.value}
-      </text>
-    </MeasuredSvgText>
-  );
-}
-
-type Arrival = Pick<Props, "cell"> & {
-  x: number;
-  y: number;
-  radius: number;
-  theme: ResolvedVideoTheme;
-};
-
 function _getArrivalFit({
   cell,
   x,
@@ -134,3 +80,57 @@ function _getZeroRingBounds(
     height: innerRadius * 2,
   };
 }
+
+/** Only permitted numeric copies travel between the local and released maps. */
+export function ReleasedCountToken({
+  cell,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { x, y } = makeCountCopyPositionFromFrame({
+    motion,
+    frame,
+    index: cell.index,
+  });
+  const radius = GraphicThemeHooks.useGraphicShapeScales().corner(
+    tokens.corner.cell,
+  );
+  const opacity = motion.ramp(
+    frame,
+    106 + cell.index * motion.scaleStagger(2),
+    motion.press.duration,
+  );
+  const fit = _getArrivalFit({ cell, x, y, radius, theme });
+  return (
+    <MeasuredSvgText
+      role="value"
+      fit={fit}
+      nativePresentation={{ "aria-label": String(cell.value), opacity }}
+    >
+      <text
+        data-released-count={cell.value}
+        aria-label={String(cell.value)}
+        x={x}
+        y={y}
+        fontFamily={tokens.text.graphic.value.fontFamily}
+        fontWeight={tokens.text.graphic.value.fontWeight}
+        fontSize={tokens.text.graphic.value.fontSize}
+        fill={accent}
+        textAnchor="middle"
+        opacity={opacity}
+      >
+        {cell.value}
+      </text>
+    </MeasuredSvgText>
+  );
+}
+
+type Arrival = Pick<Props, "cell"> & {
+  x: number;
+  y: number;
+  radius: number;
+  theme: ResolvedVideoTheme;
+};

@@ -19,6 +19,19 @@ type Props = Pick<
   container?: TextFitContainer;
 };
 
+function _toCanvasContainer(
+  container: Props["container"],
+  offset: Props["canvasOffset"],
+): TextFitContainer | undefined {
+  return (
+    container && {
+      ...container,
+      left: container.left + offset.x,
+      top: container.top + offset.y,
+    }
+  );
+}
+
 /** Measures wrapped text at its painted canvas pose and paints it locally. */
 export function TeacherLearningCoverFitText({
   slotId,
@@ -61,18 +74,5 @@ export function TeacherLearningCoverFitText({
       color={color ?? role.color}
       slotId={slotId}
     />
-  );
-}
-
-function _toCanvasContainer(
-  container: Props["container"],
-  offset: Props["canvasOffset"],
-): TextFitContainer | undefined {
-  return (
-    container && {
-      ...container,
-      left: container.left + offset.x,
-      top: container.top + offset.y,
-    }
   );
 }

@@ -11,28 +11,6 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
-export function GisTally({
-  input,
-  frame,
-  selectedQuantity,
-  totalQuantity,
-}: Readonly<Props>): ReactNode {
-  const slots = _getTallySlots(input, selectedQuantity, totalQuantity);
-  return (
-    <g
-      opacity={frame >= 108 ? 1 : 0}
-      data-selected-quantity={selectedQuantity}
-      data-total-quantity={totalQuantity}
-    >
-      <GisCaptionSlots slots={slots} />
-    </g>
-  );
-}
-
 function _getTallySlots(
   input: Readonly<Input>,
   selectedQuantity: number,
@@ -76,4 +54,26 @@ function _getTallySlots(
       { slotId: `copy.${input.measure}`, fieldPath: ["copy", input.measure] },
     ],
   ];
+}
+
+/**
+ * Authored labels occupy fixed slots with complete text at every accepted
+ * bound.
+ */
+export function GisTally({
+  input,
+  frame,
+  selectedQuantity,
+  totalQuantity,
+}: Readonly<Props>): ReactNode {
+  const slots = _getTallySlots(input, selectedQuantity, totalQuantity);
+  return (
+    <g
+      opacity={frame >= 108 ? 1 : 0}
+      data-selected-quantity={selectedQuantity}
+      data-total-quantity={totalQuantity}
+    >
+      <GisCaptionSlots slots={slots} />
+    </g>
+  );
 }

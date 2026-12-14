@@ -81,6 +81,21 @@ function _getRehearsalPointerState({
   return { computed, pointerX, baselineX, y, color };
 }
 
+function _getOutputValueTexts(
+  output: Props["output"],
+  sourceValues: readonly number[],
+) {
+  return sourceValues.map((sourceValue) => {
+    return String(
+      evaluateAffineRule({
+        source: sourceValue,
+        multiplier: output.multiplier,
+        offset: output.offset,
+      }),
+    );
+  });
+}
+
 /**
  * A pointer follows its direct affine rule with a coupling only when
  * dependent.
@@ -132,18 +147,3 @@ export function RehearsalOutput({
 export type RehearsalOutputGetRehearsalPointerStateValue = ReturnType<
   typeof _getRehearsalPointerState
 >;
-
-function _getOutputValueTexts(
-  output: Props["output"],
-  sourceValues: readonly number[],
-) {
-  return sourceValues.map((sourceValue) => {
-    return String(
-      evaluateAffineRule({
-        source: sourceValue,
-        multiplier: output.multiplier,
-        offset: output.offset,
-      }),
-    );
-  });
-}

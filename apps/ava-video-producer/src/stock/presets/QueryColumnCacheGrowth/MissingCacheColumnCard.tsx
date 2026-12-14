@@ -11,6 +11,28 @@ type Props = {
   columnIndex: number;
 };
 
+function _getMissingColumnFits(
+  index: number,
+  columnIndex: number,
+  stroke: number,
+) {
+  const container = {
+    left: 60 + index * 168,
+    top: 191,
+    width: 158,
+    height: 60,
+    radius: 0,
+    stroke: stroke,
+  };
+  return [
+    {
+      slotId: `missingColumns.${columnIndex}.label`,
+      fieldPath: ["columns", columnIndex, "label"],
+      container,
+    },
+  ];
+}
+
 /** Paints a missing-column label in its outlined request card. */
 export function MissingCacheColumnCard({
   column,
@@ -54,26 +76,4 @@ export function MissingCacheColumnCard({
       />
     </g>
   );
-}
-
-function _getMissingColumnFits(
-  index: number,
-  columnIndex: number,
-  stroke: number,
-) {
-  const container = {
-    left: 60 + index * 168,
-    top: 191,
-    width: 158,
-    height: 60,
-    radius: 0,
-    stroke: stroke,
-  };
-  return [
-    {
-      slotId: `missingColumns.${columnIndex}.label`,
-      fieldPath: ["columns", columnIndex, "label"],
-      container,
-    },
-  ];
 }

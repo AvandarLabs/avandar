@@ -23,6 +23,17 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
+function _getOutboundContainer(pose: Props["pose"], radius: number) {
+  return {
+    left: pose.x,
+    top: pose.y,
+    width: 280,
+    height: 186,
+    radius,
+    stroke: 0.5,
+  };
+}
+
 /** Renders the question and column labels in authored paint order. */
 export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
   const radius = options.scales.corner(options.tokens.corner.cell);
@@ -65,15 +76,4 @@ export function QuestionAndColumnLabels(options: Readonly<Props>): ReactNode {
       </g>
     </>
   );
-}
-
-function _getOutboundContainer(pose: Props["pose"], radius: number) {
-  return {
-    left: pose.x,
-    top: pose.y,
-    width: 280,
-    height: 186,
-    radius,
-    stroke: 0.5,
-  };
 }

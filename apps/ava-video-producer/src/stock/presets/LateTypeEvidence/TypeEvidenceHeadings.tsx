@@ -17,6 +17,17 @@ const HEADING_FITS = [
   { slotId: "labels.rows", fieldPath: ["labels", "rows"] },
 ];
 
+function _getPolicyFits(
+  isWidened: boolean,
+): Parameters<typeof LabelSlots>[0]["fits"] {
+  return [
+    {
+      slotId: isWidened ? "labels.text" : "labels.review",
+      fieldPath: ["labels", isWidened ? "text" : "review"],
+    },
+  ];
+}
+
 /**
  * Column captions retain provisional source context and explicit policy state.
  */
@@ -63,15 +74,4 @@ export function TypeEvidenceHeadings({
       </Text>
     </g>
   );
-}
-
-function _getPolicyFits(
-  isWidened: boolean,
-): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: isWidened ? "labels.text" : "labels.review",
-      fieldPath: ["labels", isWidened ? "text" : "review"],
-    },
-  ];
 }
