@@ -176,7 +176,7 @@ function _makeFixtures(options) {
     {
       key: "dynamic-import",
       relativePath: `plugins/${pluginFolder}/src/dynamic-import.ts`,
-      code: `export const loaded = import("lodash");\n`,
+      code: `/** Loads lodash. */\nexport const loaded = import("lodash");\n`,
     },
   ];
 }
