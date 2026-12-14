@@ -31,18 +31,25 @@ not read them:
   screenshots.
 - [`walkthrough/code-and-citations.md`](../walkthrough/code-and-citations.md):
   code excerpts, multi-step algorithms and pipelines, and citations.
+- In the small pass tier only, the three files for the sections no pass
+  writes in that pass tier:
+  [`walkthrough/background-context.md`](../walkthrough/background-context.md),
+  [`walkthrough/pass-background.md`](../walkthrough/pass-background.md), and
+  [`walkthrough/glossary.md`](../walkthrough/glossary.md).
 
 1. **Controller.** Resolve the review per
    [Resolving the review](../contracts/artifacts.md#resolving-the-review). No
    guide is required: a walkthrough can be the first file written for a
    comparison. Confirm `command -v markdown-to-pdf` succeeds before
    dispatching anything; when it fails, stop and tell the user to install
-   `markdown-to-pdf` and confirm `command -v markdown-to-pdf` succeeds. Make
-   the scratch directory, begin the round, and write the intent brief, per
+   `markdown-to-pdf` and confirm `command -v markdown-to-pdf` succeeds. Pick
+   the pass tier, per [Pass tiers](#pass-tiers). Make the scratch directory,
+   begin the round with that pass tier, and write the intent brief, per
    [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
    [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
    Then dispatch the author for steps 2 to 8, saying whether a walkthrough is
-   being regenerated. In this mode it writes no guide, summary, or test plan.
+   being regenerated and which pass tier the round runs. In this mode it
+   writes no guide, summary, or test plan.
 2. Start from what the review directory already holds, then go past it.
    `guide.json`, the review threads, `summary.md`, `test-plan.md`, and the
    current `walkthrough.md` when one is being regenerated are optional
@@ -75,17 +82,26 @@ not read them:
    to Questions for the reviewer).
 7. Write the draft at the draft path the brief names, in the form the plan
    chose, opening with the
+   [prepared-date line](../walkthrough/structure.md#prepared-date) and then the
    [Blast radius](../walkthrough/structure.md#blast-radius) callout under the
    title, and including Purpose per [Purpose](../walkthrough/purpose.md) and
    Appendix A. Manual testing per [Manual testing](../walkthrough/manual-testing.md), each
    appendix after its page-break line per
    [Sections](../walkthrough/structure.md#sections) or
    [The short form](../walkthrough/structure.md#the-short-form), with the
-   plan's strands in the plan's order. Write the
+   plan's strands in the plan's order. In the full pass tier, write the
    Background technical context heading and `## Appendix B. Glossary` with a one-line
-   placeholder each, so section numbers are final from the first draft; the
-   next two passes fill them, and when regenerating they replace the old
-   content of both rather than edit it. When regenerating, keep each section's
+   placeholder each, so section numbers are final from the first draft;
+   steps 9 and 10 fill them, and when regenerating they replace the old
+   content of both rather than edit it. In the small pass tier, write both
+   sections yourself, per [Pass tiers](#pass-tiers): Background technical
+   context by the three steps of
+   [`walkthrough/pass-background.md`](../walkthrough/pass-background.md) and
+   the contract in
+   [`walkthrough/background-context.md`](../walkthrough/background-context.md),
+   and Appendix B per [`walkthrough/glossary.md`](../walkthrough/glossary.md),
+   then run `python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>`.
+   When regenerating, keep each section's
    number where its content still fits, because earlier explainer threads cite
    those numbers; where the current section order forces a renumber, make it
    and return the old and new number of every section whose number changed.
@@ -103,20 +119,23 @@ not read them:
    screenshot, under the same file name. A capture skipped for any reason short of a block, per
    [Screenshots](../walkthrough/figures.md#screenshots), is a capture still
    owed.
-9. **Background context pass.** Dispatch it per
+9. **Background context pass,** full pass tier only. Dispatch it per
    [Dispatching a review pass](#dispatching-a-review-pass) with
    [`walkthrough/pass-background.md`](../walkthrough/pass-background.md). It
    writes the section and reports the units it included and the ones it left
    out, with reasons. Judge the cut against the Prerequisites list the author
    returned: a needed unit left out becomes an `accept` row in the decision
    file step 10 writes.
-10. **Clarity pass.** Dispatch it per
+10. **Clarity pass,** full pass tier only. Dispatch it per
     [Dispatching a review pass](#dispatching-a-review-pass) with
     [`walkthrough/pass-clarity.md`](../walkthrough/pass-clarity.md). It edits
     nothing, and reports proposals, heading renames and moves, questions, the
     UI elements it could not picture, and the glossary rows. Decide on every
     item and dispatch the reviser, per
-    [Applying the clarity pass](#applying-the-clarity-pass).
+    [Applying the clarity pass](#applying-the-clarity-pass). In the small pass
+    tier the author already wrote both sections in step 7, so dispatch
+    neither pass and go straight to step 11. `dispatch-record.py start`
+    refuses a background or clarity dispatch in a small-tier round.
 11. **Content review.** Dispatch it per
     [Dispatching a review pass](#dispatching-a-review-pass) with
     [`walkthrough/pass-content-review.md`](../walkthrough/pass-content-review.md).
@@ -152,7 +171,10 @@ not read them:
     image only when its bytes match. An image whose name is already published
     with other bytes gets a fresh name: copy it under that name and change
     only its link in the draft. Verify each link has a complete image at its
-    destination. Then publish the draft through
+    destination. Immediately before the save below, refresh the prepared-date
+    line with `python3 <skill-dir>/scripts/prepared-date.py --update <draft-path>`,
+    which rewrites only that line to the local calendar day of this run:
+    month, day, and year, with no time of day. Then publish the draft through
     `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`.
     After that succeeds, run
     `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>` to
@@ -166,12 +188,14 @@ not read them:
     summary line of
     `python3 <skill-dir>/scripts/list-changed-units.py <comparison>`,
     which counts the diff's changed units, files, and lines without tests or
-    generated files. Then report the section count (from
-    `grep -c '^## ' <draft-path>`), which units the background context pass
-    included, what the clarity pass proposed and what you rejected, what the
-    content review changed and what you rejected, what the style check
-    changed, the captures added and any left out as blocked, any section the
-    deletion test shortened or removed, and any phase that did not complete.
+    generated files. Then report the pass tier and the passes it ran, the
+    section count (from `grep -c '^## ' <draft-path>`), which units the
+    background context pass (or the author, in the small pass tier) included,
+    what the clarity pass proposed and what you rejected (full pass tier
+    only), what the content review changed and what you rejected, what the
+    style check changed and whether its confirmation ran, the captures added
+    and any left out as blocked, any section the deletion test shortened or
+    removed, and any phase that did not complete.
     When a regeneration changed the number of a section that an existing
     explainer thread cites, list those threads by thread ID: match each old
     number as `§<number>` not followed by a digit or by a period and a digit
@@ -191,20 +215,23 @@ not read them:
 Contents:
 
 - [Review passes](#review-passes)
+- [Pass tiers](#pass-tiers)
 - [Dispatching a review pass](#dispatching-a-review-pass)
 - [Applying the clarity pass](#applying-the-clarity-pass)
 - [The style confirmation](#the-style-confirmation)
 
 ## Review passes
 
-A drafted walkthrough goes through four review passes, each dispatched to its
-own subagent, one at a time and in this order. Each pass reads the document the
-previous one left, and each is done by a reader who did not choose the words.
+A drafted walkthrough of a normal or large diff goes through four review
+passes, each dispatched to its own subagent, one at a time and in this order. A
+small diff runs only passes 3 and 4, per [Pass tiers](#pass-tiers). Each pass
+reads the document the previous one left, and each is done by a reader who did
+not choose the words.
 
 | Order | Pass | Question it answers | What it changes |
 | --- | --- | --- | --- |
-| 1 | Background context | What code does a reader need to know to follow this change? | Writes the Background technical context section |
-| 2 | Clarity | Can an engineer new to this code follow it? | Nothing. It reports proposals and the glossary; the controller decides and a reviser applies them |
+| 1 | Background context (full pass tier only) | What code does a reader need to know to follow this change? | Writes the Background technical context section |
+| 2 | Clarity (full pass tier only) | Can an engineer new to this code follow it? | Nothing. It reports proposals and the glossary; the controller decides and a reviser applies them |
 | 3 | Content review | Is every claim true of the code? | Edits claims, reporting each change with its evidence. A reviser restores any the controller rejects |
 | 4 | Style check | Does the document meet the walkthrough contract? | Edits style only. Always last |
 
@@ -215,11 +242,35 @@ heading polished to state a claim that turns out to be false is worse than the
 vague heading it replaced, and because a sentence cut as a tell may have been
 the only place a caveat was recorded.
 
+## Pass tiers
+
+Every pass re-reads the whole diff, so the number of passes scales the cost of
+a walkthrough. Read the summary line of
+`python3 <skill-dir>/scripts/list-changed-units.py <comparison>`, which counts
+files and changed lines without tests, lockfiles, or generated files.
+
+| Pass tier | When | Passes |
+| --- | --- | --- |
+| Small | Fewer than 400 changed lines (added plus removed) across fewer than 12 files, by that summary line | 3. Content review, then 4. Style check |
+| Full | Anything else | All four, in order |
+
+The controller picks the pass tier in step 1 from that one summary line,
+which is a script's count, not a reading of the diff, and passes it to
+`dispatch-record.py begin` as `--pass-tier small` or `--pass-tier full`. In
+the small pass tier the author writes Background technical context and
+Appendix B. Glossary itself, per step 7, so the walkthrough keeps every
+section its contract requires. The content review then checks those sections
+against the code as it would check a pass's output. A pass tier is not a
+routing [tier](../contracts/orchestration.md#roles): it decides which passes
+run, not which model runs them.
+
 ## Dispatching a review pass
 
 Dispatch each pass to a fresh subagent, one at a time, per
 [Running a dispatch](../contracts/orchestration.md#running-a-dispatch), which
-sets the tier, the record, and the brief. Its role's inputs are:
+sets the record and the brief, on the model and effort
+[Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort)
+gives the pass. Its role's inputs are:
 
 - the branch and comparison the walkthrough describes, so it can read the diff
   itself rather than trusting the prose,

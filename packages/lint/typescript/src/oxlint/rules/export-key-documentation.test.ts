@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
-import { getCommentDiagnostics } from "./CommentRuleTestHelpers";
+import { lintCommentCases } from "./lintCommentCases";
 
-it.each([
+const UNDOCUMENTED_KEYS: ReadonlyArray<
+  readonly [label: string, source: string, names: readonly string[]]
+> = [
   [
     "bare data and method keys",
     "export const Store = { count: 1, read() {} };",
@@ -47,26 +49,10 @@ it.each([
     "namespace Other { export interface Reader { /** Reads. */ read(): void } }\ninterface Reader { read(): void }\nexport const Store: Reader = { read() {} };",
     ["read"],
   ],
-])("reports an undocumented exported key for %s", (_label, source, names) => {
-  const diagnostics = getCommentDiagnostics({
-    ruleName: "export-key-documentation",
-    source,
-  });
-  expect(
-    diagnostics.map(({ code, message }) => {
-      return [code, message];
-    }),
-  ).toEqual(
-    names.map((name) => {
-      return [
-        "avandar(export-key-documentation)",
-        expect.stringContaining(`\`${name}\` lacks attached documentation`),
-      ];
-    }),
-  );
-});
-
-it.each([
+];
+const ACCEPTED_SOURCES: ReadonlyArray<
+  readonly [label: string, source: string]
+> = [
   [
     "attached key documentation",
     "export const Store = { /** Reads. */ read() {} };",
@@ -103,22 +89,66 @@ it.each([
     "one accessor owns the property docs",
     "export const Store = { /** Value. */ get count() { return 1; }, set count(value) {} };",
   ],
-])("accepts %s", (_label, source) => {
-  expect(
-    getCommentDiagnostics({ ruleName: "export-key-documentation", source }),
-  ).toEqual([]);
+];
+const UNRELATED_TYPE_TOKEN_SOURCE: string = [
+  "type Reader = { /** Reads. */ read(): void };",
+  "/** Exposes the reader with statistics. */",
+  "export const Store = { read() {}, count: 1 } satisfies Reader;",
+].join("\n");
+const DESTRUCTURED_EXPORT_SOURCE: string =
+  "export const { count, total: size, ...rest } = { count: 1, total: 2 };";
+const EXTERNAL_CONTRACT_DECLARATIONS: readonly string[] = [
+  "import type { Reader } from 'reader'; type Alias = Reader;",
+  "import type { Reader } from 'reader'; interface Alias extends Reader {}",
+  "import type { Reader } from 'reader'; type Alias = Reader & Record<string, unknown>;",
+];
+
+function _buildExternalContractSource(declarations: string): string {
+  return `${declarations}\nexport const Store: Alias = { read() {} };`;
+}
+
+const readDiagnostics = lintCommentCases({
+  ruleName: "export-key-documentation",
+  cases: [
+    ...UNDOCUMENTED_KEYS.map(([, source]) => {
+      return { source };
+    }),
+    ...ACCEPTED_SOURCES.map(([, source]) => {
+      return { source };
+    }),
+    { source: UNRELATED_TYPE_TOKEN_SOURCE },
+    { source: DESTRUCTURED_EXPORT_SOURCE },
+    ...EXTERNAL_CONTRACT_DECLARATIONS.map((declarations) => {
+      return { source: _buildExternalContractSource(declarations) };
+    }),
+  ],
+});
+
+it.each(UNDOCUMENTED_KEYS)(
+  "reports an undocumented exported key for %s",
+  (_label, source, names) => {
+    const diagnostics = readDiagnostics({ source });
+    expect(
+      diagnostics.map(({ code, message }) => {
+        return [code, message];
+      }),
+    ).toEqual(
+      names.map((name) => {
+        return [
+          "avandar(export-key-documentation)",
+          expect.stringContaining(`\`${name}\` lacks attached documentation`),
+        ];
+      }),
+    );
+  },
+);
+
+it.each(ACCEPTED_SOURCES)("accepts %s", (_label, source) => {
+  expect(readDiagnostics({ source })).toEqual([]);
 });
 
 it("reports keys outside a local contract even when a token names an unrelated type", () => {
-  const source = [
-    "type Reader = { /** Reads. */ read(): void };",
-    "/** Exposes the reader with statistics. */",
-    "export const Store = { read() {}, count: 1 } satisfies Reader;",
-  ].join("\n");
-  const diagnostics = getCommentDiagnostics({
-    ruleName: "export-key-documentation",
-    source,
-  });
+  const diagnostics = readDiagnostics({ source: UNRELATED_TYPE_TOKEN_SOURCE });
   expect(
     diagnostics.map(({ message }) => {
       return message;
@@ -127,23 +157,14 @@ it("reports keys outside a local contract even when a token names an unrelated t
 });
 
 it("ignores the source object of a destructured export", () => {
-  const source =
-    "export const { count, total: size, ...rest } = { count: 1, total: 2 };";
-  expect(
-    getCommentDiagnostics({ ruleName: "export-key-documentation", source }),
-  ).toEqual([]);
+  expect(readDiagnostics({ source: DESTRUCTURED_EXPORT_SOURCE })).toEqual([]);
 });
 
-it.each([
-  "import type { Reader } from 'reader'; type Alias = Reader;",
-  "import type { Reader } from 'reader'; interface Alias extends Reader {}",
-  "import type { Reader } from 'reader'; type Alias = Reader & Record<string, unknown>;",
-])(
+it.each(EXTERNAL_CONTRACT_DECLARATIONS)(
   "defers keys whose owning contract is external through %s",
   (declarations) => {
-    const source = `${declarations}\nexport const Store: Alias = { read() {} };`;
     expect(
-      getCommentDiagnostics({ ruleName: "export-key-documentation", source }),
+      readDiagnostics({ source: _buildExternalContractSource(declarations) }),
     ).toEqual([]);
   },
 );

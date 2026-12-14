@@ -3,8 +3,8 @@
 The reviser applies the controller's decisions to the walkthrough draft. The
 controller decides what changes, per
 [Deciding on a result](../contracts/orchestration.md#deciding-on-a-result),
-and the reviser writes the words. It is dispatched after the clarity pass,
-and again only when a later decision needs applying: a content review change
+and the reviser writes the words. In the full pass tier it is dispatched
+after the clarity pass, and in either pass tier again only when a later decision needs applying: a content review change
 the controller rejected, or an item the style check reported as outside its
 remit.
 

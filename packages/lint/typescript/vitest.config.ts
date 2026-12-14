@@ -1,13 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-/**
- * Runs package tests in the Node environment.
- *
- * The integration tests spawn `oxlint` once or more per case, and a busy CI
- * runner can push a case past Vitest's 5 second default. The raised timeout
- * is a stopgap: once those tests fit the default again, remove it so the
- * default keeps flagging tests that are too slow.
- */
+/** Runs package tests in the Node environment. */
 export default defineConfig({
-  test: { environment: "node", passWithNoTests: true, testTimeout: 30_000 },
+  test: { environment: "node", passWithNoTests: true },
 });

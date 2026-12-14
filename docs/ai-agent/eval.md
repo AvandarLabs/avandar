@@ -117,7 +117,7 @@ context (P01, P02, P05).
   inside D10's cost range.
 
 Then, on 2026-11-09, personal values in page SQL became placeholders
-(D39, [phase-1a-redaction.md](specs/phase-1a-redaction.md)), archived under
+(D39, [phase-1a-redaction.md](../archive/phase-1a-redaction.md)), archived under
 the `phase-1a-redaction` label. P07 shows a dashboard chart of Kings County
 deaths in 2022, with `Admin2` treated as personal, so the model reads
 `"Admin2" = '<value 1>'` and must keep it when asked for the chart by week.
@@ -197,7 +197,7 @@ case's id. Runs archived under the `phase-1a-fixes` label.
 
 ### Phase 1B
 
-Runs on 2026-11-09 for attachable context (D41, [phase-1b.md](specs/phase-1b.md)),
+Runs on 2026-11-09 for attachable context (D41, [phase-1b.md](../archive/phase-1b.md)),
 archived under the `phase-1b` label. The agent ran with prompt v3, which reads
 the `<attached>` and `<mentioned>` blocks. The mention questions M01 to M06 are
 described under "Questions and ground truth".
@@ -321,7 +321,7 @@ passed through as `'9'`). E01 to E03 ask about it; D01 to D04 run beside it.
 ### Phase 1D
 
 Runs for dashboard actions from anywhere (D44,
-[phase-1d.md](specs/phase-1d.md)), archived under the `phase-1d` label. The
+[phase-1d.md](../archive/phase-1d.md)), archived under the `phase-1d` label. The
 dashboard questions D01 to D09 are described under "Questions and ground
 truth". Today's chat set the bar first, on 2026-11-11, before the agent's
 dashboard tool was built.
@@ -883,7 +883,7 @@ escalation unless the row says offline.
 ### Phase 1E
 
 Runs for Try again and parity in the agent (D45,
-[phase-1e.md](specs/phase-1e.md)), archived under the `phase-1e` label.
+[phase-1e.md](../archive/phase-1e.md)), archived under the `phase-1e` label.
 The Try again questions T01 to T06 are described under "Questions and
 ground truth". Today's chat set the bar first, on 2026-11-19, before the
 agent side was built. It ran with its `retryContext`, on

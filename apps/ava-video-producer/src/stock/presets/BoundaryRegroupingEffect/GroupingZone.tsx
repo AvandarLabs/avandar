@@ -8,6 +8,25 @@ type Props = {
   zone: ReturnType<typeof getGroupingFromCells>[number];
   accent: string;
 };
+/** The zone key on its first cell and by its summary, then the summary. */
+function _buildZoneLabels({
+  zone,
+  cell,
+}: Readonly<{
+  zone: Props["zone"];
+  cell: Props["zone"]["cells"][number];
+}>): ComponentProps<typeof LabelSlots>["labels"] {
+  const summaryY = 160 + zone.zoneIndex * 108;
+  const keyLabel = String(zone.zoneIndex + 1);
+  return [
+    [keyLabel, 66 + cell.column * 120, 154 + cell.row * 110, 16, 12, 1],
+    [keyLabel, 480, summaryY, 24, 14, 1],
+    [zone.label, 520, summaryY, 370, 14, 2],
+    [`${zone.records} / ${zone.population}`, 520, summaryY + 44, 370, 16, 1],
+    [String(zone.value), 520, summaryY + 71, 370, 18, 1],
+  ];
+}
+
 /** Matching visible keys attach each arithmetic summary to its zone seam. */
 export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -39,22 +58,4 @@ export function GroupingZone({ zone, accent }: Readonly<Props>): ReactNode {
       <LabelSlots labels={_buildZoneLabels({ zone, cell })} />
     </g>
   );
-}
-/** The zone key on its first cell and by its summary, then the summary. */
-function _buildZoneLabels({
-  zone,
-  cell,
-}: Readonly<{
-  zone: Props["zone"];
-  cell: Props["zone"]["cells"][number];
-}>): ComponentProps<typeof LabelSlots>["labels"] {
-  const summaryY = 160 + zone.zoneIndex * 108;
-  const keyLabel = String(zone.zoneIndex + 1);
-  return [
-    [keyLabel, 66 + cell.column * 120, 154 + cell.row * 110, 16, 12, 1],
-    [keyLabel, 480, summaryY, 24, 14, 1],
-    [zone.label, 520, summaryY, 370, 14, 2],
-    [`${zone.records} / ${zone.population}`, 520, summaryY + 44, 370, 16, 1],
-    [String(zone.value), 520, summaryY + 71, 370, 18, 1],
-  ];
 }

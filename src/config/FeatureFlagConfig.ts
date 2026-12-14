@@ -4,10 +4,11 @@ import type { Registry } from "@avandar/utils";
  * Feature flags are used to enable or disable certain features in the app.
  * They are defined in the .env file and are separated by semicolons.
  *
- * **NOTE**: we use an enum here instead of a string literal union so that
- * we can document each flag individually.
+ * **NOTE**: each flag is a key of this `as const` object, rather than a bare
+ * member of a string literal union, so that each flag carries its own
+ * documentation. The `FeatureFlag` type is the union of the flag values.
  */
-export enum FeatureFlag {
+export const FeatureFlag = {
   /**
    * Disable self-registration.
    * When this is on, the registration page will display a message telling
@@ -18,20 +19,20 @@ export enum FeatureFlag {
    * go to your Supabase auth settings and disable allowing new users
    * to sign up.
    */
-  DisableSelfRegistration = "disable-self-registration",
+  DisableSelfRegistration: "disable-self-registration",
 
   /**
    * Disable manually entered attributes. Users are not allowed to manually
    * change the values of concept attributes. This will be removed once the
    * feature is ready.
    */
-  DisableManualData = "disable-manual-data",
+  DisableManualData: "disable-manual-data",
 
   /** Disable the Geo Explorer feature. */
-  DisableGeoExplorer = "disable-geo-explorer",
+  DisableGeoExplorer: "disable-geo-explorer",
 
   /** Disable the Profile Manager feature. */
-  DisableProfileManager = "disable-profile-manager",
+  DisableProfileManager: "disable-profile-manager",
 
   /**
    * Enable the in-app user feedback widget (Featurebase).
@@ -40,7 +41,7 @@ export enum FeatureFlag {
    * disabled. Enable this only if you want to allow users to submit feedback.
    * This requires a Featurebase account and organization setup.
    */
-  EnableUserFeedback = "enable-user-feedback",
+  EnableUserFeedback: "enable-user-feedback",
 
   /**
    * Disable the DuckDB-WASM spatial extension.
@@ -53,7 +54,7 @@ export enum FeatureFlag {
    * paths keep working, at the cost of any geo queries that rely on
    * spatial functions.
    */
-  DisableDuckDbSpatial = "disable-duckdb-spatial",
+  DisableDuckDbSpatial: "disable-duckdb-spatial",
 
   /**
    * Show the Isochrone map tool in the GIS cluster.
@@ -62,8 +63,11 @@ export enum FeatureFlag {
    * feature is implemented. Off by default so the toolbar only shows tools
    * that work.
    */
-  EnableGisIsochrone = "enable-gis-isochrone",
-}
+  EnableGisIsochrone: "enable-gis-isochrone",
+} as const;
+
+/** One of the values of `FeatureFlag`. */
+export type FeatureFlag = (typeof FeatureFlag)[keyof typeof FeatureFlag];
 
 /** Feature flag config available to config callers. */
 export const FeatureFlagConfig = {

@@ -22,6 +22,43 @@ type Props = BarComparisonSceneProps;
 const PANEL_GAP = 0.06;
 /** Default fractional frames between erased elements inside one panel. */
 const ERASE_STAGGER = 0.1;
+function _countPanelElements(panel: BarComparisonPanel): number {
+  return 1 + (panel.caption ? 1 : 0) + panel.rows.length * 3;
+}
+
+/** Measures the panel columns and keeps erase scheduling independent. */
+function _getBarPanelLayoutFromScene({
+  panels,
+  props,
+  width,
+  height,
+  title,
+  kicker,
+  motion,
+}: Readonly<PanelLayoutOptions>): {
+  bounds: Rect;
+  gap: number;
+  panelWidth: number;
+  eraseStarts: number[][] | undefined;
+} {
+  const bounds = SceneGeometry.sceneBounds({
+    width,
+    height,
+    hasHeading: Boolean(title || kicker),
+  });
+  const gap = bounds.width * PANEL_GAP;
+  const panelWidth = (bounds.width - gap * (panels.length - 1)) / panels.length;
+  const eraseStarts = props.exit
+    ? BarComparisonMotion.getEraseStartFrames({
+        atFrame: props.exit.atFrame,
+        elementCounts: panels.map(_countPanelElements),
+        staggerFrames: props.exit.staggerFrames ?? ERASE_STAGGER,
+        panelStaggerFrames: motion.stagger.list,
+      })
+    : undefined;
+  return { bounds, gap, panelWidth, eraseStarts };
+}
+
 /**
  * One or two hero numbers, each over a short ranked bar chart, for an
  * editorial comparison such as two benchmark results side by side. Panels
@@ -70,9 +107,6 @@ export function BarComparisonScene({
     </SceneShell>
   );
 }
-function _countPanelElements(panel: BarComparisonPanel): number {
-  return 1 + (panel.caption ? 1 : 0) + panel.rows.length * 3;
-}
 
 type PanelLayoutOptions = {
   panels: Props["panels"];
@@ -83,35 +117,3 @@ type PanelLayoutOptions = {
   kicker: Props["kicker"];
   motion: VideoMotion;
 };
-/** Measures the panel columns and keeps erase scheduling independent. */
-function _getBarPanelLayoutFromScene({
-  panels,
-  props,
-  width,
-  height,
-  title,
-  kicker,
-  motion,
-}: Readonly<PanelLayoutOptions>): {
-  bounds: Rect;
-  gap: number;
-  panelWidth: number;
-  eraseStarts: number[][] | undefined;
-} {
-  const bounds = SceneGeometry.sceneBounds({
-    width,
-    height,
-    hasHeading: Boolean(title || kicker),
-  });
-  const gap = bounds.width * PANEL_GAP;
-  const panelWidth = (bounds.width - gap * (panels.length - 1)) / panels.length;
-  const eraseStarts = props.exit
-    ? BarComparisonMotion.getEraseStartFrames({
-        atFrame: props.exit.atFrame,
-        elementCounts: panels.map(_countPanelElements),
-        staggerFrames: props.exit.staggerFrames ?? ERASE_STAGGER,
-        panelStaggerFrames: motion.stagger.list,
-      })
-    : undefined;
-  return { bounds, gap, panelWidth, eraseStarts };
-}

@@ -15,26 +15,6 @@ import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
-// TODO(jpsyx): move this to some shared utility file.
-/** Loads the sign-in form and its route checks. */
-export const Route = createFileRoute("/signin")({
-  component: SignInPage,
-  validateSearch: z.object({
-    redirect: z.string().optional().catch("/"),
-  }),
-  beforeLoad: async ({ search }) => {
-    const session = await AuthClient.getCurrentSession();
-    if (session?.user) {
-      // if we're already authenticated and there's a valid redirect,
-      // let's go to it
-      if (search.redirect && isValidRedirectPath(search.redirect)) {
-        throw redirect({ to: search.redirect });
-      }
-      throw redirect({ to: "/" });
-    }
-  },
-});
-
 function useSignInForm(redirectTarget: string | undefined) {
   const router = useRouter();
   const navigate = useNavigate();
@@ -69,6 +49,26 @@ function useSignInForm(redirectTarget: string | undefined) {
 
   return { form, onFormSubmit, isSignInPending };
 }
+
+// TODO(jpsyx): move this to some shared utility file.
+/** Loads the sign-in form and its route checks. */
+export const Route = createFileRoute("/signin")({
+  component: SignInPage,
+  validateSearch: z.object({
+    redirect: z.string().optional().catch("/"),
+  }),
+  beforeLoad: async ({ search }) => {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user) {
+      // if we're already authenticated and there's a valid redirect,
+      // let's go to it
+      if (search.redirect && isValidRedirectPath(search.redirect)) {
+        throw redirect({ to: search.redirect });
+      }
+      throw redirect({ to: "/" });
+    }
+  },
+});
 
 function SignInPage() {
   const searchParams = Route.useSearch();

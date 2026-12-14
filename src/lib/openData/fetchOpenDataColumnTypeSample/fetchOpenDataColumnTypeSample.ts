@@ -199,6 +199,23 @@ async function _readSampleWithRetries(
   }
 }
 
+async function _readAndRememberSample(
+  catalogListingId: DataCatalogListing.Id,
+  options: SampleReadOptions,
+): Promise<OpenDataColumnTypeSample> {
+  const accessToken = options.accessToken ?? (await readOpenDataAccessToken());
+  const sample = await _readSampleWithRetries(
+    catalogListingId,
+    accessToken,
+    options.sleep ?? _sleep,
+  );
+  rememberedSamples.set(catalogListingId, {
+    sample,
+    rememberUntilMs: Date.now() + SAMPLE_REUSE_MS,
+  });
+  return sample;
+}
+
 /**
  * Reads the start of an API-backed CSV listing's data through the open-data
  * edge function: the first rows of a Socrata export, or the first megabytes
@@ -236,21 +253,4 @@ export async function fetchOpenDataColumnTypeSample(
       samplesInFlight.delete(catalogListingId);
     }
   }
-}
-
-async function _readAndRememberSample(
-  catalogListingId: DataCatalogListing.Id,
-  options: SampleReadOptions,
-): Promise<OpenDataColumnTypeSample> {
-  const accessToken = options.accessToken ?? (await readOpenDataAccessToken());
-  const sample = await _readSampleWithRetries(
-    catalogListingId,
-    accessToken,
-    options.sleep ?? _sleep,
-  );
-  rememberedSamples.set(catalogListingId, {
-    sample,
-    rememberUntilMs: Date.now() + SAMPLE_REUSE_MS,
-  });
-  return sample;
 }

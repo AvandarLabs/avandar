@@ -7,14 +7,14 @@ and the brief's absolute path, and snapshots the walkthrough draft beside the
 record. `finish` restores that snapshot when the dispatch failed. The record
 refuses what the orchestration contract forbids: a second open dispatch, a
 fourth attempt in a row, a round past its dispatch cap, a pass before its
-predecessor, and a style confirmation that is not owed or has already run.
+predecessor, a pass the round's pass tier skips, and a style confirmation that is not owed or has already run.
 `finish` forces a failure for a reused agent, and for a clarity pass that
 reports `done` after editing the draft: it records `failed` in place of the
 reported outcome, and restores the draft.
 
 Usage:
   python3 dispatch-record.py begin --record <file>
-      --mode prepare|walkthrough --draft <file>
+      --mode prepare|walkthrough --pass-tier small|full --draft <file>
   python3 dispatch-record.py start --record <file> --role <role>
       [--launch-model M] [--launch-effort E]
       [--inline-authorization "<the user's words>"]
@@ -39,12 +39,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, NoReturn, TextIO
 
-from dispatch_rules import MAX_DISPATCHES, ROLES, ROUTES, RefusalError, check_can_start
+from dispatch_rules import MAX_DISPATCHES, PASS_TIERS, ROLES, ROUTES, RefusalError, check_can_start
 from draft_sections import get_changed_sections_from_drafts
 
 PROGRAM_NAME = "dispatch-record.py"
 SKILL_DIR = Path(__file__).resolve().parents[2]
-RECORD_VERSION = 1
+RECORD_VERSION = 2
 OUTCOMES = ("done", "blocked", "failed")
 MODES = ("prepare", "walkthrough")
 STYLE_DONE_COPY = "style-done.md"
@@ -52,7 +52,7 @@ EXAMPLES = """roles:
   author, background, clarity, reviser, content-review, style, thread-writer
 
 examples:
-  python3 dispatch-record.py begin --record /tmp/round/dispatch-record.json --mode prepare --draft /tmp/round/walkthrough.md
+  python3 dispatch-record.py begin --record /tmp/round/dispatch-record.json --mode prepare --pass-tier full --draft /tmp/round/walkthrough.md
   python3 dispatch-record.py start --record /tmp/round/dispatch-record.json --role author --launch-effort high
   python3 dispatch-record.py finish --record /tmp/round/dispatch-record.json --id d1 --outcome done --agent-id a1b2c3
   python3 dispatch-record.py summary --record /tmp/round/dispatch-record.json
@@ -284,7 +284,7 @@ def summary(record: dict[str, Any]) -> str:
         "| --- | --- | --- | --- | --- | --- | --- |",
         *(summary_row(entry) for entry in record["dispatches"]),
         "",
-        f"{len(record['dispatches'])} of {MAX_DISPATCHES} dispatches. Style confirmation: {confirmation_status(record)}.",
+        f"Pass tier: {record['passTier']}. {len(record['dispatches'])} of {MAX_DISPATCHES} dispatches. Style confirmation: {confirmation_status(record)}.",
         *inline_lines,
         "Launch settings are as requested; the runtime confirmed no model.",
     ]
@@ -298,9 +298,9 @@ def begin(args: argparse.Namespace) -> dict[str, Any]:
     record_path = Path(args.record)
     if record_path.exists():
         raise RefusalError(f"A record already exists at {record_path}.", "Use a new scratch directory for each round.")
-    record = {"version": RECORD_VERSION, "mode": args.mode, "draft": str(Path(args.draft).absolute()), "dispatches": []}
+    record = {"version": RECORD_VERSION, "mode": args.mode, "passTier": args.pass_tier, "draft": str(Path(args.draft).absolute()), "dispatches": []}
     save_record(record_path, record)
-    return {"record": str(record_path), "mode": args.mode, "draft": record["draft"]}
+    return {"record": str(record_path), "mode": args.mode, "passTier": args.pass_tier, "draft": record["draft"]}
 
 
 def build_parser() -> _Parser:
@@ -317,6 +317,7 @@ def build_parser() -> _Parser:
     commands = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
     begin_parser = commands.add_parser("begin", parents=[record_option_parser], help="create the round's record")
     begin_parser.add_argument("--mode", required=True, choices=MODES)
+    begin_parser.add_argument("--pass-tier", required=True, choices=PASS_TIERS, help="small skips the background and clarity passes")
     begin_parser.add_argument("--draft", required=True, metavar="<file>", help="the scratch walkthrough draft")
     start_parser = commands.add_parser("start", parents=[record_option_parser], help="open a dispatch and print its route")
     start_parser.add_argument("--role", required=True, choices=tuple(ROLES))

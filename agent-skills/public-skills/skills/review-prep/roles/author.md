@@ -51,7 +51,10 @@ It works in this order, because a reviewer waits on the guide first:
    [Captures across roles](../contracts/orchestration.md#captures-across-roles),
    leaving the app running and writing the app notes when a later role may
    owe one. When the brief says a walkthrough is being regenerated, follow
-   step 7's rules for keeping section numbers.
+   step 7's rules for keeping section numbers. When the brief names the
+   small pass tier, also write Background technical context and Appendix B.
+   Glossary and mark the glossary terms, per step 7, because no background
+   or clarity pass follows.
 
 It writes its details to the report file and returns:
 
@@ -60,6 +63,8 @@ It writes its details to the report file and returns:
   count, and the plan's path,
 - the plan's Prerequisites answer as a list of modules, which the controller
   checks the background pass's cut against,
+- in the small pass tier, the units Background technical context includes
+  and the ones it left out, with reasons, and the glossary's term count,
 - every plan answer it cut, with the reason,
 - the captures it took, any it left out as blocked, and whether it left the
   app running,

@@ -183,6 +183,8 @@ function _assembleQuantityRun(
   let factor = 1;
   let unit = _headUnit(head.text);
 
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Walks from a start index and stops at the first non-continuation */
   for (
     let candidateIndex = startIndex;
     candidateIndex < scanOrder.length;

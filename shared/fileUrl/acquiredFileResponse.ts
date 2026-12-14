@@ -8,6 +8,19 @@ const FORBIDDEN = 403;
 const PAYLOAD_TOO_LARGE = 413;
 const BAD_GATEWAY = 502;
 
+function _statusFor(reason: FileUrlFailureReason): number {
+  if (reason === "too-large") {
+    return PAYLOAD_TOO_LARGE;
+  }
+  if (reason === "private-address" || reason === "not-public") {
+    return FORBIDDEN;
+  }
+  if (reason === "unreachable") {
+    return BAD_GATEWAY;
+  }
+  return BAD_REQUEST;
+}
+
 /**
  * The HTTP response for one pasted-link download. A single file is the raw
  * bytes. A choice or a refusal is JSON, so the upload page can show it
@@ -35,17 +48,4 @@ export function acquiredFileResponse(acquired: AcquiredPastedFile): Response {
     status,
     headers: { "Content-Type": "application/json" },
   });
-}
-
-function _statusFor(reason: FileUrlFailureReason): number {
-  if (reason === "too-large") {
-    return PAYLOAD_TOO_LARGE;
-  }
-  if (reason === "private-address" || reason === "not-public") {
-    return FORBIDDEN;
-  }
-  if (reason === "unreachable") {
-    return BAD_GATEWAY;
-  }
-  return BAD_REQUEST;
 }

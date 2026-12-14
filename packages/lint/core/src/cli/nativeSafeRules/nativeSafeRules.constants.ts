@@ -41,11 +41,14 @@ export const CAPABILITIES = [
   ["avlint-common-008", "vague-bindings", "identifier-names"],
   ["avlint-common-009", "collection-loops", "collection-loops"],
   ["avlint-common-009", "early-exit-loops", "early-exit-loops"],
+  ["avlint-common-009", "length-bounded-loops", "require-imperative-reason"],
   ["avlint-common-010", "assertion-free-tests", "expect-expect"],
   ["avlint-ts-020", "default-exports", "no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "handler-names"],
+  ["avlint-ts-022", "helpers-below-users", "helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-024", "object-interfaces", "object-type-style"],
+  ["avlint-ts-027", "string-enums", "prefer-string-union"],
   ["avlint-ts-025", "explicit-any", "no-explicit-any"],
   [
     "avlint-ts-030",
@@ -83,7 +86,9 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-common-008",
   "avlint-common-009",
   "avlint-ts-021",
+  "avlint-ts-022",
   "avlint-ts-024",
+  "avlint-ts-027",
   "avlint-ts-041",
 ];
 /**
@@ -166,6 +171,8 @@ export const UNDIAGNOSED_RECOVERIES: Record<string, string> = {
     "Run fallback review for file length. The configured hard maximum is not 500, or `eslint-js/max-lines` is off for this path.",
   "assertion-free-tests":
     "Run fallback review for assertion-free tests. `vitest/expect-expect` runs only on `*.test.*` and `*.spec.*` files and checks only Vitest tests, so a Playwright spec stays in review. Enable it for this path if this file holds Vitest tests.",
+  "helpers-below-users":
+    "Run fallback review for helper order. This file uses its own name without exporting it, so the witness cannot give the file an entry point, or `avandar/helper-declaration-order` is off for this path.",
 };
 /** Capabilities whose native seeds support JavaScript. */
 export const JS_RULE_IDS: readonly string[] = [
@@ -190,6 +197,7 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-common-010",
   "avlint-ts-020",
   "avlint-ts-021",
+  "avlint-ts-022",
   "avlint-ts-023",
   "avlint-ts-033",
   "avlint-ts-041",

@@ -1,7 +1,11 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
-import { FUNCTION_TYPES, getIndexWalkName } from "./loopShapes.js";
-import { findVariableFromIdentifier } from "./scopeLookup.js";
+import {
+  forEachEnclosingLoop,
+  getIndexWalkName,
+  getPatternIdentifiers,
+  writesLoopIndex,
+} from "./loopShapes.js";
 
 const RULE_ID = "avlint-common-009";
 const LOOP_KINDS = {
@@ -9,22 +13,7 @@ const LOOP_KINDS = {
   ForInStatement: "`for...in`",
   ForStatement: "index `for`",
 };
-
-/**
- * Visits each loop that encloses `node` within the same function, passing
- * the loop and the child of the loop that holds `node`.
- */
-function _forEachEnclosingLoop(node, visit) {
-  let child = node;
-  let ancestor = node.parent;
-  while (ancestor && !FUNCTION_TYPES.has(ancestor.type)) {
-    if (ancestor.type in LOOP_KINDS) {
-      visit(ancestor, child);
-    }
-    child = ancestor;
-    ancestor = ancestor.parent;
-  }
-}
+const LOOP_TYPES = new Set(Object.keys(LOOP_KINDS));
 
 /** Tells whether the loop's `child` runs on every pass: body, test, update. */
 function _runsEveryPass(loop, child) {
@@ -36,48 +25,36 @@ function _runsEveryPass(loop, child) {
 }
 
 /**
- * Collects the plain names an assignment target, update argument or pattern
- * writes, looking through TypeScript `as`, `satisfies`, `!` and `<T>`
- * wrappers.
+ * Adds to `exemptLoops` each enclosing index walk whose own index the
+ * assignment or update `node` writes in the loop body, outside nested
+ * functions.
  */
-function _getPatternIdentifiers(pattern) {
-  switch (pattern?.type) {
-    case "Identifier":
-      return [pattern];
-    case "ArrayPattern":
-      return pattern.elements.flatMap(_getPatternIdentifiers);
-    case "ObjectPattern":
-      return pattern.properties.flatMap((property) => {
-        return _getPatternIdentifiers(
-          property.type === "RestElement" ? property.argument : property.value,
-        );
-      });
-    case "AssignmentPattern":
-      return _getPatternIdentifiers(pattern.left);
-    case "RestElement":
-      return _getPatternIdentifiers(pattern.argument);
-    case "TSAsExpression":
-    case "TSSatisfiesExpression":
-    case "TSNonNullExpression":
-    case "TSTypeAssertion":
-      return _getPatternIdentifiers(pattern.expression);
-    default:
-      return [];
-  }
-}
-
-/**
- * Tells whether `identifier` writes the index variable declared by the
- * index walk `loop`, rather than a binding that shadows it.
- */
-function _writesLoopIndex(sourceCode, loop, identifier) {
-  if (getIndexWalkName(loop) !== identifier.name) {
-    return false;
-  }
-  const [indexVariable] = sourceCode.getDeclaredVariables(
-    loop.init.declarations[0],
+function _markIndexWritingLoops({ context, node, exemptLoops }) {
+  const identifiers = getPatternIdentifiers(
+    node.type === "UpdateExpression" ? node.argument : node.left,
   );
-  return findVariableFromIdentifier(sourceCode, identifier) === indexVariable;
+  if (identifiers.length === 0) {
+    return;
+  }
+  forEachEnclosingLoop({
+    node,
+    loopTypes: LOOP_TYPES,
+    visit: (loop, child) => {
+      if (
+        child === loop.body &&
+        loop.type === "ForStatement" &&
+        identifiers.some((identifier) => {
+          return writesLoopIndex({
+            sourceCode: context.sourceCode,
+            loop,
+            identifier,
+          });
+        })
+      ) {
+        exemptLoops.add(loop);
+      }
+    },
+  });
 }
 
 /**
@@ -87,30 +64,18 @@ function _writesLoopIndex(sourceCode, loop, identifier) {
  */
 function _createExemptionListeners(context, exemptLoops) {
   const markEveryPass = (node) => {
-    _forEachEnclosingLoop(node, (loop, child) => {
-      if (_runsEveryPass(loop, child)) {
-        exemptLoops.add(loop);
-      }
+    forEachEnclosingLoop({
+      node,
+      loopTypes: LOOP_TYPES,
+      visit: (loop, child) => {
+        if (_runsEveryPass(loop, child)) {
+          exemptLoops.add(loop);
+        }
+      },
     });
   };
   const markIndexWrite = (node) => {
-    const identifiers = _getPatternIdentifiers(
-      node.type === "UpdateExpression" ? node.argument : node.left,
-    );
-    if (identifiers.length === 0) {
-      return;
-    }
-    _forEachEnclosingLoop(node, (loop, child) => {
-      if (
-        child === loop.body &&
-        loop.type === "ForStatement" &&
-        identifiers.some((identifier) => {
-          return _writesLoopIndex(context.sourceCode, loop, identifier);
-        })
-      ) {
-        exemptLoops.add(loop);
-      }
-    });
+    _markIndexWritingLoops({ context, node, exemptLoops });
   };
   return {
     AwaitExpression: markEveryPass,

@@ -39,51 +39,6 @@ async function _loadTargetSubscription(
   return data;
 }
 
-/**
- * Returns whether the user may perform the given subscription-scoped action.
- */
-export async function hasSubscriptionPermission(
-  options: SubscriptionPermissionOptions,
-): Promise<boolean> {
-  const { permissionType, supabaseAdminClient, userId } = options;
-  const dbSubscription = await _loadTargetSubscription(options);
-  if (dbSubscription === null) {
-    return false;
-  }
-
-  const isMember = await _isWorkspaceMember({
-    supabaseAdminClient,
-    workspaceId: dbSubscription.workspace_id as Workspace.Id,
-    userId,
-  });
-
-  if (
-    !Subscription.canQuerySubscriptionPermission({
-      subscriptionFound: true,
-      isWorkspaceMember: isMember,
-    })
-  ) {
-    return false;
-  }
-
-  const subscription = Subscription.fromDbRowToRead(dbSubscription);
-
-  return matchLiteral(permissionType, {
-    can_add_datasets: () => {
-      return _canAddDatasets({ supabaseAdminClient, subscription });
-    },
-    can_invite_users: () => {
-      return _canInviteUsers({ supabaseAdminClient, subscription });
-    },
-    can_publish_shareable_dashboard: () => {
-      return _canPublishShareableDashboard({
-        supabaseAdminClient,
-        subscription,
-      });
-    },
-  });
-}
-
 /** Whether the workspace is still under its plan's dataset allowance. */
 async function _canAddDatasets(
   options: Readonly<{
@@ -254,4 +209,49 @@ async function _isWorkspaceMember(options: {
     .throwOnError();
 
   return membership !== null;
+}
+
+/**
+ * Returns whether the user may perform the given subscription-scoped action.
+ */
+export async function hasSubscriptionPermission(
+  options: SubscriptionPermissionOptions,
+): Promise<boolean> {
+  const { permissionType, supabaseAdminClient, userId } = options;
+  const dbSubscription = await _loadTargetSubscription(options);
+  if (dbSubscription === null) {
+    return false;
+  }
+
+  const isMember = await _isWorkspaceMember({
+    supabaseAdminClient,
+    workspaceId: dbSubscription.workspace_id as Workspace.Id,
+    userId,
+  });
+
+  if (
+    !Subscription.canQuerySubscriptionPermission({
+      subscriptionFound: true,
+      isWorkspaceMember: isMember,
+    })
+  ) {
+    return false;
+  }
+
+  const subscription = Subscription.fromDbRowToRead(dbSubscription);
+
+  return matchLiteral(permissionType, {
+    can_add_datasets: () => {
+      return _canAddDatasets({ supabaseAdminClient, subscription });
+    },
+    can_invite_users: () => {
+      return _canInviteUsers({ supabaseAdminClient, subscription });
+    },
+    can_publish_shareable_dashboard: () => {
+      return _canPublishShareableDashboard({
+        supabaseAdminClient,
+        subscription,
+      });
+    },
+  });
 }

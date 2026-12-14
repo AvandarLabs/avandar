@@ -1,4 +1,6 @@
+/* oxlint-disable import/extensions -- Node needs source extensions. */
 import { basename } from "node:path";
+import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
 import type { Proof } from "./nativeSafeRules.types.ts";
 
 const JS_SEED: string = '\nif (Boolean(1)) console.log("coverage");';
@@ -121,6 +123,10 @@ function _avandarEarlyExitSeed(items) {
   return false;
 }
 `;
+const LENGTH_LOOP_SEED: string = `
+let _avandarLengthIndex = 0;
+while (_avandarLengthIndex < [1].length) { _avandarLengthIndex += 1; }
+`;
 const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
 const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
 const FUNCTION_STYLE_SEED: string = `
@@ -204,8 +210,18 @@ function _bindsNonVitestTests(source: string): boolean {
 }
 
 /** Returns the recovery for each witness the source rules out. */
-function _getSkippedWitnesses(source: string): Record<string, string> {
+function _getSkippedWitnesses({
+  path,
+  source,
+}: Readonly<{ path: string; source: string }>): Record<string, string> {
+  const helperOrderRecovery = makeHelperOrderWitnessFromSource({
+    path,
+    source,
+  }).recovery;
   return {
+    ...(helperOrderRecovery
+      ? { "helpers-below-users": helperOrderRecovery }
+      : {}),
     ...(DEFAULT_EXPORT_PATTERN.test(source)
       ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
       : {}),
@@ -214,6 +230,15 @@ function _getSkippedWitnesses(source: string): Record<string, string> {
       : {}),
   };
 }
+
+/** Guided-rule witnesses that only TypeScript files can hold. */
+const TYPESCRIPT_GUIDED_SECTIONS: ReadonlyArray<readonly [string, string]> = [
+  ["static-exported-keys", "\nexport const avandarKeySeed = { count: 1 };\n"],
+  ["object-interfaces", INTERFACE_SEED],
+  ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
+  ["explicit-any", ANY_SEED],
+  ["missing-boundary-return-types", BOUNDARY_SEED],
+];
 
 /**
  * Witnesses for the guided rules. The trailing line-limit padding must stay
@@ -225,7 +250,11 @@ function _getGuidedSeedSections({
 }: Readonly<{ path: string; source: string }>): Array<
   readonly [string, string]
 > {
-  const skippedWitnesses = _getSkippedWitnesses(source);
+  const skippedWitnesses = _getSkippedWitnesses({ path, source });
+  const helperOrderSeed = makeHelperOrderWitnessFromSource({
+    path,
+    source,
+  }).seed;
   const sections: Array<readonly [string, string]> = [
     ["comment-em-dashes", "\n// Avandar \u2014 coverage.\n"],
     ["comment-width", `\n// ${"a".repeat(78)}\n`],
@@ -235,6 +264,10 @@ function _getGuidedSeedSections({
     ["handle-prefixed-declarations", HANDLER_SEED],
     ["collection-loops", LOOP_SEED],
     ["early-exit-loops", EARLY_EXIT_SEED],
+    ["length-bounded-loops", LENGTH_LOOP_SEED],
+    ...(helperOrderSeed
+      ? ([["helpers-below-users", helperOrderSeed]] as const)
+      : []),
     ["unconstrained-classes", CLASS_SEED],
     ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],
@@ -242,17 +275,7 @@ function _getGuidedSeedSections({
     ...(/\.[jt]sx$/.test(path)
       ? ([["multiple-components", COMPONENTS_SEED]] as const)
       : []),
-    ...(/\.[cm]?tsx?$/.test(path)
-      ? ([
-          [
-            "static-exported-keys",
-            "\nexport const avandarKeySeed = { count: 1 };\n",
-          ],
-          ["object-interfaces", INTERFACE_SEED],
-          ["explicit-any", ANY_SEED],
-          ["missing-boundary-return-types", BOUNDARY_SEED],
-        ] as const)
-      : []),
+    ...(/\.[cm]?tsx?$/.test(path) ? TYPESCRIPT_GUIDED_SECTIONS : []),
     ["line-limits", LINE_LIMIT_SEED],
   ];
   return sections.filter(([capability]) => {
@@ -370,6 +393,6 @@ export function createNativeSeedFromSource({
   return {
     seededSource: originalSource + seed,
     capabilityRanges,
-    skippedWitnesses: _getSkippedWitnesses(source),
+    skippedWitnesses: _getSkippedWitnesses({ path, source }),
   };
 }

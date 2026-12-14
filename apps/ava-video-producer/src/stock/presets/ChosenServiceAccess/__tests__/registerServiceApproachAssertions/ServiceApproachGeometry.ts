@@ -175,27 +175,6 @@ function _getSegmentDistance({
     point.y - start.y - fraction * dy,
   );
 }
-/**
- * Reads participant poses and floor-contact geometry for approach assertions.
- */
-export const ServiceApproachGeometry = {
-  /**
-   * Geometry assertions ignore colour, so the participant draws in the
-   * inherited colour.
-   */
-  GEOMETRY_ACCENT,
-  /** Reads participant joints, arm endpoint, and bounds from rendered SVG. */
-  getPose: _getPose,
-  /** Reads the rendered access route as floor-contact line segments. */
-  getFloorSegments: _getFloorSegments,
-  /** Returns the shortest distance from a point to a finite segment. */
-  getSegmentDistance: _getSegmentDistance,
-} as const;
-
-type GetParticipantBoundShapesOptions = {
-  circles: readonly string[];
-  paths: readonly string[];
-};
 /** Reads stroke-inclusive circle and path points for participant bounds. */
 function _getParticipantBoundShapes({
   circles,
@@ -227,3 +206,25 @@ function _getParticipantBoundShapes({
     }),
   ];
 }
+
+/**
+ * Reads participant poses and floor-contact geometry for approach assertions.
+ */
+export const ServiceApproachGeometry = {
+  /**
+   * Geometry assertions ignore colour, so the participant draws in the
+   * inherited colour.
+   */
+  GEOMETRY_ACCENT,
+  /** Reads participant joints, arm endpoint, and bounds from rendered SVG. */
+  getPose: _getPose,
+  /** Reads the rendered access route as floor-contact line segments. */
+  getFloorSegments: _getFloorSegments,
+  /** Returns the shortest distance from a point to a finite segment. */
+  getSegmentDistance: _getSegmentDistance,
+} as const;
+
+type GetParticipantBoundShapesOptions = {
+  circles: readonly string[];
+  paths: readonly string[];
+};

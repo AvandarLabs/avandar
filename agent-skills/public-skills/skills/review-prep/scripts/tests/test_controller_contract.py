@@ -107,7 +107,7 @@ def start_every_role() -> dict[str, dict]:
         record_path = Path(scratch_dir) / "dispatch-record.json"
         draft_path = Path(scratch_dir) / "walkthrough.md"
         draft_path.write_text("# Title\n", encoding="utf-8")
-        run_cli("begin", "--record", str(record_path), "--mode", "prepare", "--draft", str(draft_path))
+        run_cli("begin", "--record", str(record_path), "--mode", "prepare", "--pass-tier", "full", "--draft", str(draft_path))
         return {role: start_and_finish(record_path, role) for role in ROUND_ORDER}
 
 
@@ -187,10 +187,19 @@ class BoundaryTests(unittest.TestCase):
 
 
 class ModelNameTests(unittest.TestCase):
-    def test_no_skill_file_names_a_model(self) -> None:
+    def test_only_the_routing_defaults_name_a_model(self) -> None:
         for path in skill_text_files():
+            text = path.read_text(encoding="utf-8")
+            if path == CONTRACT:
+                text = text.replace(section(text, "Subagent model and effort"), "")
             with self.subTest(path=str(path.relative_to(SKILL_DIR))):
-                self.assertEqual(MODEL_NAME_RE.findall(path.read_text(encoding="utf-8")), [])
+                self.assertEqual(MODEL_NAME_RE.findall(text), [])
+
+    def test_the_routing_defaults_name_the_cost_tuned_models(self) -> None:
+        routing = section(CONTRACT.read_text(encoding="utf-8"), "Subagent model and effort")
+        self.assertIn('`model="sonnet"`, `effort="medium"`', routing)
+        self.assertIn('`model="opus"`, `effort="high"`', routing)
+        self.assertIn("Never use max effort", routing)
 
     def test_the_pattern_catches_model_names_but_not_product_names(self) -> None:
         self.assertTrue(MODEL_NAME_RE.search("launch it on Sonnet at high"))

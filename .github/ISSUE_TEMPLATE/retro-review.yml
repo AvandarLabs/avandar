@@ -18,7 +18,7 @@ body:
     attributes:
       label: Feature ID
       description: >-
-        The feature's ID in docs/measles-demo/pr-feature-log.md.
+        The feature's ID in docs/reviews/pr-feature-log.md.
       placeholder: F98
     validations:
       required: true

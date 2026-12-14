@@ -69,19 +69,22 @@ A controller round, per
 [`contracts/orchestration.md`](../contracts/orchestration.md): the session
 writes none of the artifacts.
 
-1. **Begin.** Make the scratch directory, begin the round with
-   `--mode prepare`, and write the intent brief, per
+1. **Begin.** Pick the pass tier, per
+   [Pass tiers](walkthrough.md#pass-tiers). Make the scratch directory, begin
+   the round with `--mode prepare` and that `--pass-tier`, and write the
+   intent brief, per
    [Running a dispatch](../contracts/orchestration.md#running-a-dispatch) and
    [What each role is told](../contracts/orchestration.md#what-each-role-is-told).
 2. **Dispatch the author,** per [`roles/author.md`](../roles/author.md). Ask
    it for the guide when step 2 found it stale or absent, for `summary.md` and
    `test-plan.md` when absent, and to judge an existing one against a guide
-   it regenerated. Tell it whether a guide existed when the round started.
+   it regenerated. Tell it whether a guide existed when the round started
+   and which pass tier the round runs.
    The same dispatch writes the plan, the captures, and the draft, by steps 2
    to 8 of [Walkthrough](walkthrough.md).
-3. **Run steps 9 to 12 of [Walkthrough](walkthrough.md):** the four review
-   passes, each in its own subagent, your decision on each result, the style
-   confirmation when one is owed, and publishing.
+3. **Run steps 9 to 12 of [Walkthrough](walkthrough.md):** the review
+   passes the pass tier runs, each in its own subagent, your decision on each
+   result, the style confirmation when one is owed, and publishing.
 4. **Dispatch the thread writer,** per
    [`roles/thread-writer.md`](../roles/thread-writer.md), telling it that
    this round wrote the walkthrough. When the record shows it changed the

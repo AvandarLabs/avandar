@@ -12,6 +12,28 @@ type Props = {
   frame: number;
   accent: string;
 };
+/** The column sliding in from the right onto its visit position. */
+function _getColumnShift({
+  frame,
+  index,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+}>): number {
+  return Motion.mix({
+    t: motion.ramp(
+      frame,
+      24 + index * motion.scaleStagger(18),
+      motion.scale(24),
+      motion.travel.easing,
+    ),
+    from: 35,
+    to: 0,
+  });
+}
+
 /** Visit captions and numerators remain attached to their moving column. */
 export function VisitHeader({
   input,
@@ -55,25 +77,4 @@ export function VisitHeader({
       ) : undefined}
     </g>
   );
-}
-/** The column sliding in from the right onto its visit position. */
-function _getColumnShift({
-  frame,
-  index,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>): number {
-  return Motion.mix({
-    t: motion.ramp(
-      frame,
-      24 + index * motion.scaleStagger(18),
-      motion.scale(24),
-      motion.travel.easing,
-    ),
-    from: 35,
-    to: 0,
-  });
 }

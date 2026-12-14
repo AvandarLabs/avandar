@@ -7,7 +7,8 @@ the code. It edits nothing. It returns proposals to the controller, and it deliv
 the [Glossary](glossary.md).
 
 The controller dispatches it with the walkthrough's path, the branch and
-comparison, and this file's path.
+comparison, and this file's path. The small pass tier skips this pass, per
+[Pass tiers](../modes/walkthrough.md#pass-tiers).
 
 **Read first,** each file whole, before reading the walkthrough:
 [`contracts/prose.md`](../contracts/prose.md), which holds

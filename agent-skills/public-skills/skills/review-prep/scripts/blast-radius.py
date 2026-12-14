@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Print a walkthrough's Blast radius callout for a comparison.
 
-The callout sits right under the walkthrough's title, with no heading of its
-own: a small borderless table of how many files the change touches, adds,
+The callout sits after the prepared-date line and before section 1, with no
+heading of its own: a small borderless table of how many files the change touches, adds,
 and deletes, and how many lines it inserts and deletes. Counts follow git's
 own `--shortstat` conventions. A file counts as changed whether it was
 modified, added, deleted, or renamed. A line counts as an insertion (+) or a

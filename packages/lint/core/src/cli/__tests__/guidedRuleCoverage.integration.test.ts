@@ -19,14 +19,21 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-common-008", "vague-bindings", "avandar/identifier-names"],
   ["avlint-common-009", "collection-loops", "avandar/collection-loops"],
   ["avlint-common-009", "early-exit-loops", "avandar/early-exit-loops"],
+  [
+    "avlint-common-009",
+    "length-bounded-loops",
+    "avandar/require-imperative-reason",
+  ],
   ["avlint-ts-020", "default-exports", "import/no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "avandar/handler-names"],
+  ["avlint-ts-022", "helpers-below-users", "avandar/helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-041", "unconstrained-classes", "avandar/class-declarations"],
 ];
 /** Capabilities only TypeScript modules prove under the root config. */
 const TYPESCRIPT_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-024", "object-interfaces", "avandar/object-type-style"],
+  ["avlint-ts-027", "string-enums", "avandar/prefer-string-union"],
   ["avlint-ts-025", "explicit-any", "typescript/no-explicit-any"],
   [
     "avlint-ts-030",
@@ -140,7 +147,13 @@ it("keeps generic guided rules in fallback and TS/JS rules not applicable for Py
       "fallback",
     ]);
   });
-  ["avlint-ts-020", "avlint-ts-033", "avlint-ts-041"].forEach((ruleId) => {
+  [
+    "avlint-ts-020",
+    "avlint-ts-022",
+    "avlint-ts-027",
+    "avlint-ts-033",
+    "avlint-ts-041",
+  ].forEach((ruleId) => {
     expect(_getStates({ report, ruleId, capability: "all" })).toEqual([
       "not-applicable",
     ]);

@@ -10,6 +10,40 @@ type Props = {
   pattern: Input["guide"]["pattern"];
   accent: string;
 };
+/** The tool stepping between two holes, or sliding along a corner mark. */
+function _getToolPoint({
+  frame,
+  pattern,
+  motion,
+}: Readonly<{
+  frame: number;
+  pattern: Props["pattern"];
+  motion: VideoMotion;
+}>) {
+  const progress = motion.ramp(
+    frame,
+    20,
+    motion.scale(28),
+    motion.travel.easing,
+  );
+  return {
+    x:
+      pattern === "two-holes"
+        ? Motion.mix({
+            t: motion.ramp(
+              frame,
+              32,
+              motion.press.duration,
+              motion.travel.easing,
+            ),
+            from: 110,
+            to: 150,
+          })
+        : 80 + 22 * progress,
+    y: pattern === "two-holes" ? 382 : 350 + 22 * progress,
+  };
+}
+
 /** The maker's free hand moves the cutting tool between the authored marks. */
 export function JigMakingTool({
   frame,
@@ -45,37 +79,4 @@ export function JigMakingTool({
       />
     </g>
   );
-}
-/** The tool stepping between two holes, or sliding along a corner mark. */
-function _getToolPoint({
-  frame,
-  pattern,
-  motion,
-}: Readonly<{
-  frame: number;
-  pattern: Props["pattern"];
-  motion: VideoMotion;
-}>) {
-  const progress = motion.ramp(
-    frame,
-    20,
-    motion.scale(28),
-    motion.travel.easing,
-  );
-  return {
-    x:
-      pattern === "two-holes"
-        ? Motion.mix({
-            t: motion.ramp(
-              frame,
-              32,
-              motion.press.duration,
-              motion.travel.easing,
-            ),
-            from: 110,
-            to: 150,
-          })
-        : 80 + 22 * progress,
-    y: pattern === "two-holes" ? 382 : 350 + 22 * progress,
-  };
 }

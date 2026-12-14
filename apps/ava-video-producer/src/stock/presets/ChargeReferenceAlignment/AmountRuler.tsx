@@ -15,6 +15,24 @@ type Props = {
   precision: number;
   accent: string;
 };
+/**
+ * Matched rulers stack on one shared scale with labels to their left;
+ * unmatched ones sit side by side with labels below.
+ */
+function _getRulerPlacement({
+  comparison,
+  index,
+}: Readonly<{ comparison: Props["comparison"]; index: number }>) {
+  const x = comparison.isMatched ? 290 : 290 + index * 320;
+  const y = comparison.isMatched ? 425 + index * 39 : 425;
+  return {
+    x,
+    y,
+    labelX: comparison.isMatched ? 60 : x,
+    labelY: comparison.isMatched ? y + 5 : y + 44,
+  };
+}
+
 /** A monetary total uses exact minor units and a common eligible ruler. */
 export function AmountRuler({
   input,
@@ -60,21 +78,4 @@ export function AmountRuler({
       <LabelSlots labels={[[amountLabel, labelX, labelY, 200, 14, 1]]} />
     </g>
   );
-}
-/**
- * Matched rulers stack on one shared scale with labels to their left;
- * unmatched ones sit side by side with labels below.
- */
-function _getRulerPlacement({
-  comparison,
-  index,
-}: Readonly<{ comparison: Props["comparison"]; index: number }>) {
-  const x = comparison.isMatched ? 290 : 290 + index * 320;
-  const y = comparison.isMatched ? 425 + index * 39 : 425;
-  return {
-    x,
-    y,
-    labelX: comparison.isMatched ? 60 : x,
-    labelY: comparison.isMatched ? y + 5 : y + 44,
-  };
 }

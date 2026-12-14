@@ -56,49 +56,6 @@ function _getShortestRoute({
   return route.reverse();
 }
 
-/** Continuous bent leaders preserve geography and clear unrelated crosses. */
-export function makeIncidentLeaderFromPoints(
-  options: Readonly<Options>,
-): string {
-  const { incident, incidents, longitude, x, y, labelY } = options;
-  const start = { x, y };
-  const blockers = incidents
-    .filter(propNotEq("id", incident.id))
-    .flatMap((other) => {
-      const point = projectGlobePoint({
-        ...other,
-        centerLongitude: longitude,
-        centerLatitude: 0,
-        radius: 195,
-      });
-      const marker = { x: 390 + point.x, y: 285 + point.y };
-      // Coincident footprints retain their shared geographic location.
-      return point.visible && Math.hypot(marker.x - x, marker.y - y) > 18
-        ? [marker]
-        : [];
-    });
-  const points = [
-    start,
-    { x: 604, y: labelY - 5 },
-    ...blockers.flatMap((marker) => {
-      return [-24, 24].flatMap((offsetX) => {
-        return [-24, 24].map((offsetY) => {
-          return {
-            x: marker.x + offsetX,
-            y: marker.y + offsetY,
-          };
-        });
-      });
-    }),
-  ];
-  const route = _getShortestRoute({ points, blockers });
-  return `${route
-    .map((point, index) => {
-      return `${index ? "L" : "M"}${point.x} ${point.y}`;
-    })
-    .join(" ")} H608`;
-}
-
 function _visitClosestNode({
   nodes,
   blockers,
@@ -161,4 +118,47 @@ function _isClearSegment({
       ) >= 18
     );
   });
+}
+
+/** Continuous bent leaders preserve geography and clear unrelated crosses. */
+export function makeIncidentLeaderFromPoints(
+  options: Readonly<Options>,
+): string {
+  const { incident, incidents, longitude, x, y, labelY } = options;
+  const start = { x, y };
+  const blockers = incidents
+    .filter(propNotEq("id", incident.id))
+    .flatMap((other) => {
+      const point = projectGlobePoint({
+        ...other,
+        centerLongitude: longitude,
+        centerLatitude: 0,
+        radius: 195,
+      });
+      const marker = { x: 390 + point.x, y: 285 + point.y };
+      // Coincident footprints retain their shared geographic location.
+      return point.visible && Math.hypot(marker.x - x, marker.y - y) > 18
+        ? [marker]
+        : [];
+    });
+  const points = [
+    start,
+    { x: 604, y: labelY - 5 },
+    ...blockers.flatMap((marker) => {
+      return [-24, 24].flatMap((offsetX) => {
+        return [-24, 24].map((offsetY) => {
+          return {
+            x: marker.x + offsetX,
+            y: marker.y + offsetY,
+          };
+        });
+      });
+    }),
+  ];
+  const route = _getShortestRoute({ points, blockers });
+  return `${route
+    .map((point, index) => {
+      return `${index ? "L" : "M"}${point.x} ${point.y}`;
+    })
+    .join(" ")} H608`;
 }

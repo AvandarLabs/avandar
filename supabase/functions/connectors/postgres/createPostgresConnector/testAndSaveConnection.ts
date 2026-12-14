@@ -18,49 +18,6 @@ import { runReadOnlyTransaction } from "@sbfn/connectors/postgres/runReadOnlyTra
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
 /**
- * Opens a connection with the submitted credentials and, if it succeeds,
- * persists it: updates an existing saved connection when `connectionId` is
- * given, otherwise creates a new one. The connection succeeding and the
- * catalog read below are the "test" themselves - there is no separate test
- * step.
- */
-export async function testAndSaveConnection(
-  context: ConnectorContext,
-  rawInput: Record<string, unknown>,
-  options: Readonly<
-    PostgresConnectDependencies & { statementTimeoutMs: number }
-  >,
-): Promise<{ connectionId: string; relations: ConnectorRelation[] }> {
-  const input = postgresTestAndSaveInputSchema.parse(rawInput);
-
-  let sql: PostgresSql | undefined;
-  try {
-    sql = await _openSubmittedConnection({ ...options, input });
-    const relations = await runReadOnlyTransaction({
-      sql,
-      statementTimeoutMs: options.statementTimeoutMs,
-      run: PostgresCatalog.listCatalogRelations,
-    });
-    const nowIso = new Date().toISOString();
-    const connectionId = input.connectionId
-      ? await _rotateConnection(context, input.connectionId, input, nowIso)
-      : await _createConnection(context, input, nowIso);
-
-    return { connectionId, relations };
-  } catch (error) {
-    if (error instanceof ConnectorError) {
-      throw error;
-    }
-    throw new ConnectorError(
-      classifyPostgresConnectionError(error),
-      error instanceof Error ? error.message : String(error),
-    );
-  } finally {
-    await sql?.end({ timeout: 5 });
-  }
-}
-
-/**
  * Opens a connection with the submitted credentials, to the address the SSRF
  * check vetted for the submitted host.
  */
@@ -275,4 +232,47 @@ async function _createConnection(
     secretId,
   );
   return connectionId;
+}
+
+/**
+ * Opens a connection with the submitted credentials and, if it succeeds,
+ * persists it: updates an existing saved connection when `connectionId` is
+ * given, otherwise creates a new one. The connection succeeding and the
+ * catalog read below are the "test" themselves - there is no separate test
+ * step.
+ */
+export async function testAndSaveConnection(
+  context: ConnectorContext,
+  rawInput: Record<string, unknown>,
+  options: Readonly<
+    PostgresConnectDependencies & { statementTimeoutMs: number }
+  >,
+): Promise<{ connectionId: string; relations: ConnectorRelation[] }> {
+  const input = postgresTestAndSaveInputSchema.parse(rawInput);
+
+  let sql: PostgresSql | undefined;
+  try {
+    sql = await _openSubmittedConnection({ ...options, input });
+    const relations = await runReadOnlyTransaction({
+      sql,
+      statementTimeoutMs: options.statementTimeoutMs,
+      run: PostgresCatalog.listCatalogRelations,
+    });
+    const nowIso = new Date().toISOString();
+    const connectionId = input.connectionId
+      ? await _rotateConnection(context, input.connectionId, input, nowIso)
+      : await _createConnection(context, input, nowIso);
+
+    return { connectionId, relations };
+  } catch (error) {
+    if (error instanceof ConnectorError) {
+      throw error;
+    }
+    throw new ConnectorError(
+      classifyPostgresConnectionError(error),
+      error instanceof Error ? error.message : String(error),
+    );
+  } finally {
+    await sql?.end({ timeout: 5 });
+  }
 }

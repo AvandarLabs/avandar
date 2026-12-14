@@ -38,47 +38,6 @@ function _getSpineGroupStartFromInput({
   );
 }
 
-/** Foreground numeric contribution position through stacking and collapse. */
-export function getSpineContributionFromFrame({
-  input,
-  observation,
-  index,
-  frame,
-  motion,
-}: Readonly<Params>): GetSpineContributionFromFrameResult {
-  const entityIndex = input.entities.findIndex(
-    propEq("id", observation.entityId),
-  );
-  const groupStart = _getSpineGroupStartFromInput({ input, entityIndex });
-  const entityRows = input.observations.filter(({ entityId }) => {
-    return entityId === observation.entityId;
-  });
-  const pose = _getContributionPoseFromRowsAndFrame({
-    entityRows,
-    observation,
-    groupStart,
-    index,
-    frame,
-    motion,
-  });
-  return {
-    ...pose,
-    opacity:
-      1 -
-      Motion.ramp({ frame, at: 96, dur: 105 - 96, easing: motion.exit.easing }),
-    groupStart,
-    entityIndex,
-    sum: entityRows.reduce((total, { value }) => {
-      return total + value;
-    }, 0),
-  };
-}
-
-type GetSpineGroupStartFromInputOptions = {
-  input: Input;
-  entityIndex: number;
-};
-
 /** A contribution's across, stacking, and collapse positions. */
 function _getContributionPoseFromRowsAndFrame({
   entityRows,
@@ -120,3 +79,44 @@ function _getContributionPoseFromRowsAndFrame({
     }),
   };
 }
+
+/** Foreground numeric contribution position through stacking and collapse. */
+export function getSpineContributionFromFrame({
+  input,
+  observation,
+  index,
+  frame,
+  motion,
+}: Readonly<Params>): GetSpineContributionFromFrameResult {
+  const entityIndex = input.entities.findIndex(
+    propEq("id", observation.entityId),
+  );
+  const groupStart = _getSpineGroupStartFromInput({ input, entityIndex });
+  const entityRows = input.observations.filter(({ entityId }) => {
+    return entityId === observation.entityId;
+  });
+  const pose = _getContributionPoseFromRowsAndFrame({
+    entityRows,
+    observation,
+    groupStart,
+    index,
+    frame,
+    motion,
+  });
+  return {
+    ...pose,
+    opacity:
+      1 -
+      Motion.ramp({ frame, at: 96, dur: 105 - 96, easing: motion.exit.easing }),
+    groupStart,
+    entityIndex,
+    sum: entityRows.reduce((total, { value }) => {
+      return total + value;
+    }, 0),
+  };
+}
+
+type GetSpineGroupStartFromInputOptions = {
+  input: Input;
+  entityIndex: number;
+};

@@ -9,14 +9,6 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { ReactNode } from "react";
 
 /**
- * Registers the `_auth/$workspaceSlug/data-manager` route and its page
- * component.
- */
-export const Route = createFileRoute("/_auth/$workspaceSlug/data-manager/")({
-  component: DataManagerRoot,
-});
-
-/**
  * The detail region before a dataset is picked.
  *
  * A workspace with no datasets gets the activation state instead of the
@@ -53,3 +45,11 @@ function DataManagerRoot(): ReactNode {
     </AppView>
   );
 }
+
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager` route and its page
+ * component.
+ */
+export const Route = createFileRoute("/_auth/$workspaceSlug/data-manager/")({
+  component: DataManagerRoot,
+});

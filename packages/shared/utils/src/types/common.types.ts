@@ -58,92 +58,164 @@ export type JSONValue =
   | { [key: string]: JSONValue }
   | JSONValue[];
 
-/** Enum of supported MIME types. */
-export enum MIMEType {
+/** Supported MIME types, keyed by a constant-style name. */
+export const MIMEType = {
   // Text
-  TEXT_PLAIN = "text/plain",
-  TEXT_HTML = "text/html",
-  TEXT_CSS = "text/css",
-  TEXT_JAVASCRIPT = "text/javascript",
-  TEXT_CSV = "text/csv",
-  TEXT_XML = "text/xml",
-  TEXT_MARKDOWN = "text/markdown",
+  /** The `text/plain` MIME type. */
+  TEXT_PLAIN: "text/plain",
+  /** The `text/html` MIME type. */
+  TEXT_HTML: "text/html",
+  /** The `text/css` MIME type. */
+  TEXT_CSS: "text/css",
+  /** The `text/javascript` MIME type. */
+  TEXT_JAVASCRIPT: "text/javascript",
+  /** The `text/csv` MIME type. */
+  TEXT_CSV: "text/csv",
+  /** The `text/xml` MIME type. */
+  TEXT_XML: "text/xml",
+  /** The `text/markdown` MIME type. */
+  TEXT_MARKDOWN: "text/markdown",
 
   // Application
-  APPLICATION_JSON = "application/json",
-  APPLICATION_XML = "application/xml",
-  APPLICATION_JAVASCRIPT = "application/javascript",
-  APPLICATION_ECMASCRIPT = "application/ecmascript",
-  APPLICATION_X_WWW_FORM_URLENCODED = "application/x-www-form-urlencoded",
-  APPLICATION_PDF = "application/pdf",
-  APPLICATION_ZIP = "application/zip",
-  APPLICATION_X_7Z_COMPRESSED = "application/x-7z-compressed",
-  APPLICATION_GZIP = "application/gzip",
-  APPLICATION_VND_RAR = "application/vnd.rar",
-  APPLICATION_PARQUET = "application/vnd.apache.parquet",
+  /** The `application/json` MIME type. */
+  APPLICATION_JSON: "application/json",
+  /** The `application/xml` MIME type. */
+  APPLICATION_XML: "application/xml",
+  /** The `application/javascript` MIME type. */
+  APPLICATION_JAVASCRIPT: "application/javascript",
+  /** The `application/ecmascript` MIME type. */
+  APPLICATION_ECMASCRIPT: "application/ecmascript",
+  /** The `application/x-www-form-urlencoded` MIME type. */
+  APPLICATION_X_WWW_FORM_URLENCODED: "application/x-www-form-urlencoded",
+  /** The `application/pdf` MIME type. */
+  APPLICATION_PDF: "application/pdf",
+  /** The `application/zip` MIME type. */
+  APPLICATION_ZIP: "application/zip",
+  /** The `application/x-7z-compressed` MIME type. */
+  APPLICATION_X_7Z_COMPRESSED: "application/x-7z-compressed",
+  /** The `application/gzip` MIME type. */
+  APPLICATION_GZIP: "application/gzip",
+  /** The `application/vnd.rar` MIME type. */
+  APPLICATION_VND_RAR: "application/vnd.rar",
+  /** The `application/vnd.apache.parquet` MIME type. */
+  APPLICATION_PARQUET: "application/vnd.apache.parquet",
 
   // MS Office
-  APPLICATION_MS_WORD = "application/msword",
-  APPLICATION_MS_EXCEL = "application/vnd.ms-excel",
-  APPLICATION_MS_POWERPOINT = "application/vnd.ms-powerpoint",
-  APPLICATION_OPENXML_WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  APPLICATION_OPENXML_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  APPLICATION_OPENXML_POWERPOINT = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  /** The `application/msword` MIME type. */
+  APPLICATION_MS_WORD: "application/msword",
+  /** The `application/vnd.ms-excel` MIME type. */
+  APPLICATION_MS_EXCEL: "application/vnd.ms-excel",
+  /** The `application/vnd.ms-powerpoint` MIME type. */
+  APPLICATION_MS_POWERPOINT: "application/vnd.ms-powerpoint",
+  /** The Office Open XML word processing document MIME type. */
+  APPLICATION_OPENXML_WORD:
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  /** The Office Open XML spreadsheet MIME type. */
+  APPLICATION_OPENXML_EXCEL:
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  /** The Office Open XML presentation MIME type. */
+  APPLICATION_OPENXML_POWERPOINT:
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 
   // Open Office / LibreOffice
-  APPLICATION_OASIS_ODT = "application/vnd.oasis.opendocument.text",
-  APPLICATION_OASIS_ODS = "application/vnd.oasis.opendocument.spreadsheet",
-  APPLICATION_OASIS_ODP = "application/vnd.oasis.opendocument.presentation",
+  /** The `application/vnd.oasis.opendocument.text` MIME type. */
+  APPLICATION_OASIS_ODT: "application/vnd.oasis.opendocument.text",
+  /** The `application/vnd.oasis.opendocument.spreadsheet` MIME type. */
+  APPLICATION_OASIS_ODS: "application/vnd.oasis.opendocument.spreadsheet",
+  /** The `application/vnd.oasis.opendocument.presentation` MIME type. */
+  APPLICATION_OASIS_ODP: "application/vnd.oasis.opendocument.presentation",
 
   // Google Sheets
-  APPLICATION_GOOGLE_AUDIO = "application/vnd.google-apps.audio",
-  APPLICATION_GOOGLE_DOCUMENT = "application/vnd.google-apps.document",
-  APPLICATION_GOOGLE_DRIVE_SDK = "application/vnd.google-apps.drive-sdk",
-  APPLICATION_GOOGLE_DRAWING = "application/vnd.google-apps.drawing",
-  APPLICATION_GOOGLE_FILE = "application/vnd.google-apps.file",
-  APPLICATION_GOOGLE_FOLDER = "application/vnd.google-apps.folder",
-  APPLICATION_GOOGLE_FORM = "application/vnd.google-apps.form",
-  APPLICATION_GOOGLE_FUSIONTABLE = "application/vnd.google-apps.fusiontable",
-  APPLICATION_GOOGLE_JAM = "application/vnd.google-apps.jam",
-  APPLICATION_GOOGLE_MAIL_LAYOUT = "application/vnd.google-apps.mail-layout",
-  APPLICATION_GOOGLE_MAP = "application/vnd.google-apps.map",
-  APPLICATION_GOOGLE_PHOTO = "application/vnd.google-apps.photo",
-  APPLICATION_GOOGLE_PRESENTATION = "application/vnd.google-apps.presentation",
-  APPLICATION_GOOGLE_SCRIPT = "application/vnd.google-apps.script",
-  APPLICATION_GOOGLE_SHORTCUT = "application/vnd.google-apps.shortcut",
-  APPLICATION_GOOGLE_SITE = "application/vnd.google-apps.site",
-  APPLICATION_GOOGLE_SPREADSHEET = "application/vnd.google-apps.spreadsheet",
-  APPLICATION_GOOGLE_UNKNOWN = "application/vnd.google-apps.unknown",
-  APPLICATION_GOOGLE_VID = "application/vnd.google-apps.vid",
-  APPLICATION_GOOGLE_VIDEO = "application/vnd.google-apps.video",
+  /** The `application/vnd.google-apps.audio` MIME type. */
+  APPLICATION_GOOGLE_AUDIO: "application/vnd.google-apps.audio",
+  /** The `application/vnd.google-apps.document` MIME type. */
+  APPLICATION_GOOGLE_DOCUMENT: "application/vnd.google-apps.document",
+  /** The `application/vnd.google-apps.drive-sdk` MIME type. */
+  APPLICATION_GOOGLE_DRIVE_SDK: "application/vnd.google-apps.drive-sdk",
+  /** The `application/vnd.google-apps.drawing` MIME type. */
+  APPLICATION_GOOGLE_DRAWING: "application/vnd.google-apps.drawing",
+  /** The `application/vnd.google-apps.file` MIME type. */
+  APPLICATION_GOOGLE_FILE: "application/vnd.google-apps.file",
+  /** The `application/vnd.google-apps.folder` MIME type. */
+  APPLICATION_GOOGLE_FOLDER: "application/vnd.google-apps.folder",
+  /** The `application/vnd.google-apps.form` MIME type. */
+  APPLICATION_GOOGLE_FORM: "application/vnd.google-apps.form",
+  /** The `application/vnd.google-apps.fusiontable` MIME type. */
+  APPLICATION_GOOGLE_FUSIONTABLE: "application/vnd.google-apps.fusiontable",
+  /** The `application/vnd.google-apps.jam` MIME type. */
+  APPLICATION_GOOGLE_JAM: "application/vnd.google-apps.jam",
+  /** The `application/vnd.google-apps.mail-layout` MIME type. */
+  APPLICATION_GOOGLE_MAIL_LAYOUT: "application/vnd.google-apps.mail-layout",
+  /** The `application/vnd.google-apps.map` MIME type. */
+  APPLICATION_GOOGLE_MAP: "application/vnd.google-apps.map",
+  /** The `application/vnd.google-apps.photo` MIME type. */
+  APPLICATION_GOOGLE_PHOTO: "application/vnd.google-apps.photo",
+  /** The `application/vnd.google-apps.presentation` MIME type. */
+  APPLICATION_GOOGLE_PRESENTATION: "application/vnd.google-apps.presentation",
+  /** The `application/vnd.google-apps.script` MIME type. */
+  APPLICATION_GOOGLE_SCRIPT: "application/vnd.google-apps.script",
+  /** The `application/vnd.google-apps.shortcut` MIME type. */
+  APPLICATION_GOOGLE_SHORTCUT: "application/vnd.google-apps.shortcut",
+  /** The `application/vnd.google-apps.site` MIME type. */
+  APPLICATION_GOOGLE_SITE: "application/vnd.google-apps.site",
+  /** The `application/vnd.google-apps.spreadsheet` MIME type. */
+  APPLICATION_GOOGLE_SPREADSHEET: "application/vnd.google-apps.spreadsheet",
+  /** The `application/vnd.google-apps.unknown` MIME type. */
+  APPLICATION_GOOGLE_UNKNOWN: "application/vnd.google-apps.unknown",
+  /** The `application/vnd.google-apps.vid` MIME type. */
+  APPLICATION_GOOGLE_VID: "application/vnd.google-apps.vid",
+  /** The `application/vnd.google-apps.video` MIME type. */
+  APPLICATION_GOOGLE_VIDEO: "application/vnd.google-apps.video",
 
   // Images
-  IMAGE_JPEG = "image/jpeg",
-  IMAGE_PNG = "image/png",
-  IMAGE_GIF = "image/gif",
-  IMAGE_WEBP = "image/webp",
-  IMAGE_SVG_XML = "image/svg+xml",
-  IMAGE_BMP = "image/bmp",
-  IMAGE_TIFF = "image/tiff",
+  /** The `image/jpeg` MIME type. */
+  IMAGE_JPEG: "image/jpeg",
+  /** The `image/png` MIME type. */
+  IMAGE_PNG: "image/png",
+  /** The `image/gif` MIME type. */
+  IMAGE_GIF: "image/gif",
+  /** The `image/webp` MIME type. */
+  IMAGE_WEBP: "image/webp",
+  /** The `image/svg+xml` MIME type. */
+  IMAGE_SVG_XML: "image/svg+xml",
+  /** The `image/bmp` MIME type. */
+  IMAGE_BMP: "image/bmp",
+  /** The `image/tiff` MIME type. */
+  IMAGE_TIFF: "image/tiff",
 
   // Audio
-  AUDIO_MPEG = "audio/mpeg",
-  AUDIO_OGG = "audio/ogg",
-  AUDIO_WAV = "audio/wav",
-  AUDIO_WEBM = "audio/webm",
+  /** The `audio/mpeg` MIME type. */
+  AUDIO_MPEG: "audio/mpeg",
+  /** The `audio/ogg` MIME type. */
+  AUDIO_OGG: "audio/ogg",
+  /** The `audio/wav` MIME type. */
+  AUDIO_WAV: "audio/wav",
+  /** The `audio/webm` MIME type. */
+  AUDIO_WEBM: "audio/webm",
 
   // Video
-  VIDEO_MP4 = "video/mp4",
-  VIDEO_WEBM = "video/webm",
-  VIDEO_OGG = "video/ogg",
-  VIDEO_X_MSVIDEO = "video/x-msvideo",
+  /** The `video/mp4` MIME type. */
+  VIDEO_MP4: "video/mp4",
+  /** The `video/webm` MIME type. */
+  VIDEO_WEBM: "video/webm",
+  /** The `video/ogg` MIME type. */
+  VIDEO_OGG: "video/ogg",
+  /** The `video/x-msvideo` MIME type. */
+  VIDEO_X_MSVIDEO: "video/x-msvideo",
 
   // Fonts
-  FONT_TTF = "font/ttf",
-  FONT_OTF = "font/otf",
-  FONT_WOFF = "font/woff",
-  FONT_WOFF2 = "font/woff2",
-}
+  /** The `font/ttf` MIME type. */
+  FONT_TTF: "font/ttf",
+  /** The `font/otf` MIME type. */
+  FONT_OTF: "font/otf",
+  /** The `font/woff` MIME type. */
+  FONT_WOFF: "font/woff",
+  /** The `font/woff2` MIME type. */
+  FONT_WOFF2: "font/woff2",
+} as const;
+
+/** One of the values of `MIMEType`. */
+export type MIMEType = (typeof MIMEType)[keyof typeof MIMEType];
 
 /** A type that can be used to create a branded type. */
 export type Brand<T, B extends string> = T & { __brand: B };

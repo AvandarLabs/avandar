@@ -12,6 +12,23 @@ type Props = {
   input: Input;
   accent: string;
 };
+/** The period's operating outflow, distribution, and retained receipts. */
+function _getPeriodAmounts({
+  period,
+  input,
+}: Readonly<{ period: Props["period"]; input: Input }>) {
+  const distribution = period.distributionActive
+    ? (period.receiptsMinor * input.arrangement.rateBasisPoints) / 10000
+    : 0;
+  const retained =
+    period.receiptsMinor - period.operatingOutflowMinor - distribution;
+  return {
+    distribution,
+    retained,
+    amounts: [period.operatingOutflowMinor, distribution, retained],
+  };
+}
+
 /** Equal-width receipt strips partition exact integer minor-unit flows. */
 export function RevenuePeriod({
   period,
@@ -57,20 +74,4 @@ export function RevenuePeriod({
       />
     </g>
   );
-}
-/** The period's operating outflow, distribution, and retained receipts. */
-function _getPeriodAmounts({
-  period,
-  input,
-}: Readonly<{ period: Props["period"]; input: Input }>) {
-  const distribution = period.distributionActive
-    ? (period.receiptsMinor * input.arrangement.rateBasisPoints) / 10000
-    : 0;
-  const retained =
-    period.receiptsMinor - period.operatingOutflowMinor - distribution;
-  return {
-    distribution,
-    retained,
-    amounts: [period.operatingOutflowMinor, distribution, retained],
-  };
 }

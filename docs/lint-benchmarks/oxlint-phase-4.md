@@ -25,6 +25,10 @@ copied here from its JSON output.
 | ava-727-complete | 17352 | 11396 | 10490 | 10295 | 10427 | 10266 | 10427 | 0, 0, 0, 0, 0, 0 |
 | phase-4-comment-diagnostics | 41928 | 36790 | 34350 | 41765 | 46227 | 39409 | 39409 | 0, 0, 0, 0, 0, 0 |
 | phase-4-comment-diagnostics-disabled | 46773 | 83585 | 71660 | 111519 | 48162 | 34327 | 71660 | 0, 0, 0, 0, 0, 0 |
+| phase-4-typescript-diagnostics | 12585 | 12187 | 12794 | 12438 | 12519 | 12250 | 12438 | 0, 0, 0, 0, 0, 0 |
+| phase-4-before-typescript-diagnostics | 19086 | 12078 | 12212 | 11814 | 11653 | 12016 | 12016 | 0, 0, 0, 0, 0, 0 |
+| phase-4-typescript-diagnostics-reviewed | 13183 | 12359 | 14081 | 14449 | 14104 | 13599 | 14081 | 0, 0, 0, 0, 0, 0 |
+| phase-4-before-typescript-diagnostics-reviewed | 26651 | 14854 | 14316 | 13917 | 13727 | 13359 | 13917 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -113,3 +117,33 @@ with the rules enabled (enabled minus disabled: -32,251 ms,
 -45.0 percent). This comparison includes React Doctor and concurrent
 host work, so it measures end-to-end lint rather than attributing the delta
 to individual rules. The rule-only comparison stays within the stop threshold.
+
+## TypeScript and API-shape batch
+
+The batch adds six rules to `@avandar/lint-typescript` and enables three:
+`avandar/helper-declaration-order` and `avandar/require-imperative-reason`
+for every `.js`, `.jsx`, `.ts` and `.tsx` file, and
+`avandar/prefer-string-union` for `.ts` and `.tsx`. The other three,
+`avandar/no-double-assertion`, `avandar/name-large-inline-object-type` and
+`avandar/function-signature-shape`, are registered but off until their
+existing violations are cleared, so this batch does not measure them.
+
+Against `ava-727-complete` at 10,427 ms, `phase-4-typescript-diagnostics`
+adds 2,011 ms (19.3 percent): above the 2-second threshold but below the
+percentage one, so within the stop rule. Machine load differed from that
+session, so the same session then measured the configuration with the three
+rules off and their 17 reasoned disables removed
+(`phase-4-before-typescript-diagnostics`). Against it the rules add 422 ms
+(3.5 percent). A first attempt at that baseline kept the disables, failed on
+unused disable directives, and is not recorded.
+
+Code review then made `avandar/require-imperative-reason` also report index
+walks that write their own index, which adds three reasoned disables. On a
+machine with a load average near 18, `phase-4-typescript-diagnostics-reviewed`
+measured 14,081 ms: 3,654 ms (35.0 percent) above `ava-727-complete`, past
+both thresholds of the stop rule. Profiling it against the same session with
+the three rules off and their 20 reasoned disables removed
+(`phase-4-before-typescript-diagnostics-reviewed`, 13,917 ms) shows the rules
+add 164 ms (1.2 percent), so the rise is machine load, not the batch. Use
+`phase-4-typescript-diagnostics` at 12,438 ms, measured under lighter load,
+as the preceding baseline for the next phase 4 batch.

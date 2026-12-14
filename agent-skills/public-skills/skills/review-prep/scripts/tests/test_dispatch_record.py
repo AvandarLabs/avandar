@@ -48,8 +48,8 @@ class RecordCase(unittest.TestCase):
         code = dispatch_record.main(["dispatch-record.py", *args], stdout=stdout, stderr=stderr)
         return code, stdout.getvalue(), stderr.getvalue()
 
-    def begin(self, mode: str = "prepare") -> None:
-        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", mode, "--draft", str(self.draft))
+    def begin(self, mode: str = "prepare", pass_tier: str = "full") -> None:
+        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", mode, "--pass-tier", pass_tier, "--draft", str(self.draft))
         self.assertEqual(code, 0, stderr)
 
     def start(self, role: str, *extra_args: str) -> dict:
@@ -98,12 +98,19 @@ class BeginTests(RecordCase):
         self.begin("walkthrough")
         record = json.loads(self.record.read_text(encoding="utf-8"))
         self.assertEqual(record["mode"], "walkthrough")
+        self.assertEqual(record["passTier"], "full")
         self.assertEqual(record["draft"], str(self.draft))
         self.assertEqual(record["dispatches"], [])
 
+    def test_begin_needs_a_known_pass_tier(self) -> None:
+        base_args = ("begin", "--record", str(self.record), "--mode", "prepare", "--draft", str(self.draft))
+        self.assertEqual(self.run_cli(*base_args)[0], 2)
+        self.assertEqual(self.run_cli(*base_args, "--pass-tier", "medium")[0], 2)
+        self.assertFalse(self.record.exists())
+
     def test_a_second_begin_on_the_same_record_is_refused(self) -> None:
         self.begin()
-        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", "prepare", "--draft", str(self.draft))
+        code, _, stderr = self.run_cli("begin", "--record", str(self.record), "--mode", "prepare", "--pass-tier", "full", "--draft", str(self.draft))
         self.assertEqual(code, 1)
         self.assertIn("already exists", stderr)
 
@@ -156,6 +163,26 @@ class StartTests(RecordCase):
         summary = self.summary()
         self.assertIn("inherit, high", summary)
         self.assertIn("as requested", summary)
+
+
+class SmallPassTierTests(RecordCase):
+    def test_a_small_round_refuses_the_background_and_clarity_passes(self) -> None:
+        self.begin(pass_tier="small")
+        self.run_role("author", edit=DRAFT)
+        for role in ("background", "clarity"):
+            with self.subTest(role=role):
+                self.assertIn("small pass tier", self.refuse_start(role))
+
+    def test_a_small_round_runs_the_content_review_after_the_author(self) -> None:
+        self.begin(pass_tier="small")
+        self.assertIn("author", self.refuse_start("content-review"))
+        self.run_role("author", edit=DRAFT)
+        self.run_role("content-review")
+        self.assertEqual(self.start("style")["attempt"], 1)
+
+    def test_the_summary_names_the_pass_tier(self) -> None:
+        self.begin(pass_tier="small")
+        self.assertIn("Pass tier: small.", self.summary())
 
 
 class RetryTests(RecordCase):

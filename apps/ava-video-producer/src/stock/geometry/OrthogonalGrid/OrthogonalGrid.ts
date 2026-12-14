@@ -24,6 +24,8 @@ function _areOrthogonalCellsConnected(
   }
   const remaining = new Set(cells.map(_buildCellKey));
   const pending = [cells[0]];
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Flood fill whose stack grows during the walk */
   while (pending.length) {
     const cell = pending.pop()!;
     if (remaining.delete(_buildCellKey(cell))) {

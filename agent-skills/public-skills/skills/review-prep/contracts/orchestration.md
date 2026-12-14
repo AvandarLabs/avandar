@@ -16,6 +16,7 @@ Contents:
 
 - [What the controller does and never does](#what-the-controller-does-and-never-does)
 - [Roles](#roles)
+- [Subagent model and effort](#subagent-model-and-effort)
 - [Running a dispatch](#running-a-dispatch)
 - [What each role is told](#what-each-role-is-told)
 - [Captures across roles](#captures-across-roles)
@@ -37,7 +38,7 @@ its own judgment:
 | --- | --- |
 | Resolve | `review_store.py resolve-dir`, the scratch directory and the paths in it |
 | Decide what is stale | `guide check-coverage`, whether each artifact exists |
-| Run the skill's scripts | `dispatch-record.py`, `mark-glossary-terms.py`, `list-changed-units.py`, `save-artifact.py`, `render-pdf.py`, `review-summary.py` |
+| Run the skill's scripts | `dispatch-record.py`, `mark-glossary-terms.py`, `list-changed-units.py`, `prepared-date.py --update`, `save-artifact.py`, `render-pdf.py`, `review-summary.py` |
 | Write dispatch inputs | The intent brief and the decision files |
 | Decide | Accept, correct, reject, or restore each reported item |
 | Publish | Copy the linked captures, save the draft, render the PDF, per step 12 of [Walkthrough](../modes/walkthrough.md) |
@@ -71,31 +72,65 @@ and never give one subagent two roles. The four passes exist because a
 reader who did not choose the words sees what the author cannot, and a
 reused subagent is not that reader.
 
-A tier says what the role needs, not which model runs it:
+A tier says what the role needs and how a failed attempt escalates. It
+does not pick the model: each role's model and effort come from
+[Subagent model and effort](#subagent-model-and-effort).
 
-| Tier | What the work needs | Model | Effort | Escalation |
-| --- | --- | --- | --- | --- |
-| author | Reads unfamiliar code and writes prose that a later pass checks, or that adds a claim after the content review | The session's own | `high` | One step up |
-| reader | Follows a written procedure on prose and changes no claim | The session's own, or a cheaper model the user's rules name for this tier | `high` | One step up |
-| verifier | The factual gate: finds what the draft says that the code does not | The session's own | One step above `high` | One step up |
+| Tier | What the work needs | Escalation |
+| --- | --- | --- |
+| author | Reads unfamiliar code and writes prose that a later pass checks, or that adds a claim after the content review | One effort step up |
+| reader | Follows a written procedure on prose and changes no claim | One effort step up |
+| verifier | The factual gate: finds what the draft says that the code does not | One effort step up |
 
-- **Precedence.** An instruction the user gave in this conversation comes
-  first, then a routing the user's own rule files define for these roles or
-  tiers, then the table above. A policy written for another workflow's roles,
-  such as the implementers and reviewers of a plan, does not apply. Never
-  swap in a stronger model on your own judgment.
+## Subagent model and effort
+
+Every dispatch MUST pass an explicit model and effort. Never let a subagent
+inherit the controller's settings: the controller may be running a
+high-cost model at max effort, and every dispatch would silently multiply
+that cost. Never use max effort for any dispatch, an escalation included.
+
+Resolve each dispatch's settings in this order:
+
+1. **The user's instruction.** An instruction the user gave in this
+   conversation, or a routing the user's own rule files define for these
+   roles. A policy written for another workflow's roles, such as the
+   implementers and reviewers of a plan, does not apply.
+2. **The harness picks models itself** (for example GitHub Copilot auto
+   mode): omit the model and effort parameters entirely, and record the
+   model as `inherit`.
+3. **The `super-wrapper` router is installed:** run it once per role and use
+   its output:
+   `python3 "$HOME/.agents/skills/super-wrapper/scripts/route.py" --frontend <frontend> --role <router role> --json`.
+   The router role is `review-lane` for `background`, `clarity`, and
+   `style`, and `review-content` for `content-review`.
+4. **Otherwise, use these defaults.** `background`, `clarity`, and `style`
+   take the first column, and `content-review` the second:
+
+| Frontend | Background, clarity, and style passes | Content review pass |
+| --- | --- | --- |
+| Claude Code | `model="sonnet"`, `effort="medium"` | `model="opus"`, `effort="high"` |
+| Codex | `model="gpt-6.1-terra"`, `reasoning_effort="medium"` | `model="gpt-6.2-sol"`, `reasoning_effort="high"` |
+| Cursor | `grok-4.7[reasoning_effort=high,fast=false]` | `grok-4.7[reasoning_effort=xhigh,fast=false]` |
+| Antigravity | `gemini-4-neon-medium` | `gemini-4-neon-high` |
+| Muse Code | Muse Wonder Full, `high` | Muse Wonder Full, `high` |
+| Any other | that frontend's mid-tier model, medium effort | the review agent's own model, high effort |
+
+The `author`, `reviser`, and `thread-writer` roles have no router role and
+no row above: launch them on the controller's own model, named explicitly,
+at `high` effort.
+
+- **Never swap in a stronger model on your own judgment.**
 - **The effort scale is the launcher's own.** A step is one level on it,
-  capped at its top. When you can see the session's own effort and it is
-  lower than the table's, use the session's. Where the launcher encodes
-  effort in the model's id, the same model's variant at that effort counts as
-  setting the effort, not as another model.
+  capped one level below max. When you can see the session's own effort and
+  it is lower than the setting above, use the session's. Where the launcher
+  encodes effort in the model's id, the same model's variant at that effort
+  counts as setting the effort, not as another model.
 - **A launcher without a setting** launches with what it has. Pass what you
   actually used to `dispatch-record.py start` as `--launch-model` and
   `--launch-effort`, leaving out a setting the launcher does not have, and
   record a model you did not choose as `inherit`. Without an effort setting,
-  or on a scale that tops out at `high`, the content review runs at the
-  author's effort and an escalation is only a fresh attempt: say so in the
-  report.
+  or at a setting already one level below max, an escalation is only a fresh
+  attempt: say so in the report.
 - **Never claim a model the runtime did not confirm.** A launch setting is a
   request, and the report says "requested", not "ran on".
 
@@ -122,7 +157,7 @@ Begin the round once:
 
 ```bash
 python3 <skill-dir>/scripts/dispatch-record/dispatch-record.py begin --record <scratch>/dispatch-record.json \
-  --mode <prepare|walkthrough> --draft <scratch>/walkthrough.md
+  --mode <prepare|walkthrough> --pass-tier <small|full> --draft <scratch>/walkthrough.md
 ```
 
 Then, for each dispatch:
@@ -132,8 +167,9 @@ Then, for each dispatch:
    or `escalation`), the brief's absolute path, and the snapshot of the draft
    it took. A refusal, exit 1, is a stop condition, never something to work
    around.
-2. **Launch** a native subagent on the tier's model and effort for that
-   route, with the brief below.
+2. **Launch** a native subagent on the role's model and effort, per
+   [Subagent model and effort](#subagent-model-and-effort), one effort step
+   up on the escalation route, with the brief below.
 3. **Finish.** Run the role's [acceptance check](#acceptance-checks), then
    `dispatch-record.py finish --record <record> --id <id> --outcome <done|blocked|failed> --agent-id <agent>`,
    where `<agent>` is the id the launcher gave the subagent, or the dispatch
@@ -176,7 +212,7 @@ beyond the code, say so in the author's brief in place of the path.
 
 | Role | Receives, beyond the common brief | Never receives |
 | --- | --- | --- |
-| `author` | The intent brief, which artifacts to write, whether a guide existed when the round started, and whether a walkthrough is being regenerated | |
+| `author` | The intent brief, which artifacts to write, whether a guide existed when the round started, whether a walkthrough is being regenerated, and the pass tier | |
 | `background`, `clarity`, `content-review` | Nothing more | The intent brief, the plan, another role's report |
 | `style` | The plan. On a confirmation, the sections that changed | The intent brief, another role's report |
 | `reviser` | The decision file, the report it refers to, the plan, the intent brief, the app notes, and for `restore` rows the pre-content-review snapshot | |
@@ -251,7 +287,7 @@ A check that fails makes the outcome `failed`, whatever the subagent said.
 
 | Role | Check before `finish --outcome done` |
 | --- | --- |
-| `author` | Only what its brief asked for: `guide check-coverage` passes for a guide, `summary.md` and `test-plan.md` exist when asked, every file in the guide's generated group has a viewed entry when no guide existed at the round's start (a group with no files passes), the plan exists, and the draft exists with a first non-blank line starting with `# ` |
+| `author` | Only what its brief asked for: `guide check-coverage` passes for a guide, `summary.md` and `test-plan.md` exist when asked, every file in the guide's generated group has a viewed entry when no guide existed at the round's start (a group with no files passes), the plan exists, and the draft exists with a first non-blank line starting with `# ` and the prepared-date line as its next non-blank line. In the small pass tier, `mark-glossary-terms.py <draft> --check` also passes |
 | `background` | The record shows the draft changed, and the report lists the units included and the units left out, each left-out unit with a `B` id and a reason |
 | `clarity` | The record shows the draft unchanged, which `finish` enforces, and the report has its five parts with ids |
 | `reviser` | `mark-glossary-terms.py <draft> --check` passes, and the report gives a result for every decision id |
@@ -267,7 +303,7 @@ the draft from the dispatch's snapshot, and take the next attempt:
 
 | Attempt | What changes |
 | --- | --- |
-| 1 | The tier's route |
+| 1 | The role's model and effort |
 | 2 | A fresh subagent on the same route, with the failure and the missing context added to the brief |
 | 3 | A fresh subagent one effort step up, with the same additions |
 | After 3 | `start` refuses. Stop the phase |
@@ -304,7 +340,9 @@ to run without stopping for prompts does not.
 `dispatch-record.py` keeps the round's record in the scratch directory. It
 refuses a second open dispatch, a fourth attempt in a row, a fifteenth
 dispatch, a pass before its predecessor (the content review waits for a
-reviser that finished after the clarity pass), a reused agent id, a clarity
+reviser that finished after the clarity pass, or in the small pass tier for
+the author), a background or clarity pass in a small-tier round, a reused
+agent id, a clarity
 pass that edited the draft, and a style confirmation that is not owed or has
 already run. End the report's dispatch section with its output:
 

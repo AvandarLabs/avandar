@@ -7,6 +7,29 @@ import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string; index: number };
+/** How many selected units of a good have completed their pull. */
+function _countReceivedUnits({
+  input,
+  frame,
+  index,
+  motion,
+}: Readonly<
+  Pick<Props, "input" | "frame" | "index"> & { motion: VideoMotion }
+>): number {
+  return Array.from(
+    { length: input.contents[index].selectedUnits },
+    (_, unitIndex) => {
+      return getHandoverPositionFromInputAndFrame({
+        input,
+        frame,
+        contentIndex: index,
+        unitIndex,
+        motion,
+      });
+    },
+  ).filter(propEq("travel", 1)).length;
+}
+
 /**
  * Receipt numbers count only the units that have completed their physical pull.
  */
@@ -45,26 +68,4 @@ export function HandoverReceiptRow({
       </text>
     </g>
   );
-}
-/** How many selected units of a good have completed their pull. */
-function _countReceivedUnits({
-  input,
-  frame,
-  index,
-  motion,
-}: Readonly<
-  Pick<Props, "input" | "frame" | "index"> & { motion: VideoMotion }
->): number {
-  return Array.from(
-    { length: input.contents[index].selectedUnits },
-    (_, unitIndex) => {
-      return getHandoverPositionFromInputAndFrame({
-        input,
-        frame,
-        contentIndex: index,
-        unitIndex,
-        motion,
-      });
-    },
-  ).filter(propEq("travel", 1)).length;
 }

@@ -215,15 +215,15 @@ export type GPickerLocales =
  */
 export type GPickerParentDocumentObject = Pick<
   GPickerDocumentObject,
-  | GPickerDocument.DESCRIPTION
-  | GPickerDocument.LAST_EDITED_UTC
-  | GPickerDocument.MIME_TYPE
-  | GPickerDocument.NAME
-  | GPickerDocument.ICON_URL
-  | GPickerDocument.ID
-  | GPickerDocument.IS_NEW
-  | GPickerDocument.SERVICE_ID
-  | GPickerDocument.THUMBNAILS
-  | GPickerDocument.TYPE
-  | GPickerDocument.URL
+  | typeof GPickerDocument.DESCRIPTION
+  | typeof GPickerDocument.LAST_EDITED_UTC
+  | typeof GPickerDocument.MIME_TYPE
+  | typeof GPickerDocument.NAME
+  | typeof GPickerDocument.ICON_URL
+  | typeof GPickerDocument.ID
+  | typeof GPickerDocument.IS_NEW
+  | typeof GPickerDocument.SERVICE_ID
+  | typeof GPickerDocument.THUMBNAILS
+  | typeof GPickerDocument.TYPE
+  | typeof GPickerDocument.URL
 >;

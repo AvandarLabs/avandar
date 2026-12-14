@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -7,154 +7,287 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  COERCION_CASES,
+  CONCATENATION_SOURCE,
+  CRUD_CONTRACT_SOURCE,
+  EXTENSIONS,
+  FIX_CASES,
+  UNSUPPORTED_SOURCES,
+} from "./nativeSafeRules.fixtures";
+import { runProcess } from "./runProcess";
+import { writeRootConfigCopy } from "./writeRootConfigCopy";
+
+type OxlintDiagnostic = { code: string; filename: string; severity: string };
+
+type FixPass = {
+  sourcesByName: Map<string, string>;
+  errorCodesByName: Map<string, string[]>;
+};
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
+const OXLINT_BINARY: string = join(ROOT, "node_modules/.bin/oxlint");
+/**
+ * Options for type-checking a fixture. The fixtures use only language
+ * built-ins, so the checks leave out the DOM library, which would otherwise
+ * be most of what each check parses.
+ */
+const TYPE_CHECK_OPTIONS: ts.CompilerOptions = {
+  strict: true,
+  noEmit: true,
+  skipLibCheck: true,
+  types: [],
+  lib: ["lib.esnext.d.ts"],
+  target: ts.ScriptTarget.ESNext,
+  module: ts.ModuleKind.Preserve,
+};
+const libSourceFiles: Map<string, ts.SourceFile | undefined> = new Map();
 const directories: string[] = [];
+let fixDirectory: string = "";
+let firstPass: FixPass | undefined;
+let secondPass: FixPass | undefined;
+
+/**
+ * Writes a copy of the root configuration and each case as
+ * `fixture.<extension>` in a directory of its own, beside the `target.ts` it
+ * may import, under one shared `tsconfig.json`. Returns each fixture's path,
+ * relative to `directory`, by case name.
+ */
+function _writeFixCases(directory: string): Map<string, string> {
+  // The root configuration's other JS plugins only report React components,
+  // TanStack calls, or repository paths, which no fixture has, so they would
+  // only add their import time to each oxlint run.
+  writeRootConfigCopy({
+    directory,
+    jsPluginNames: new Set(["avandar", "eslint-js"]),
+    typeAware: true,
+  });
+  // Every fixture is its own module, so fixtures that declare the same
+  // top-level name do not collide in the shared type-aware program.
+  writeFileSync(
+    join(directory, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        module: "preserve",
+        moduleDetection: "force",
+        noEmit: true,
+      },
+      include: ["**/*.ts", "**/*.js"],
+    }),
+  );
+  return new Map(
+    [...FIX_CASES].map(([name, { source, extension = "ts" }], index) => {
+      const caseDirectory = join(directory, `case-${index}`);
+      mkdirSync(caseDirectory);
+      writeFileSync(
+        join(caseDirectory, "target.ts"),
+        "export interface Shape { name: string }\nexport const value = 1;\n",
+      );
+      writeFileSync(join(caseDirectory, `fixture.${extension}`), source);
+      return [name, `case-${index}/fixture.${extension}`];
+    }),
+  );
+}
+
+/**
+ * Fixes the fixtures at `paths`, and only those, under `directory`'s copy of
+ * the root configuration without suggestions, and returns the diagnostics
+ * oxlint left on them. Fails unless oxlint linted every path, so a skipped
+ * fixture cannot pass as unchanged.
+ */
+async function _runOxlintFix(
+  options: Readonly<{ directory: string; paths: readonly string[] }>,
+): Promise<OxlintDiagnostic[]> {
+  const result = await runProcess({
+    command: OXLINT_BINARY,
+    args: ["--config", ".oxlintrc.json", "--format", "json", "--fix"].concat(
+      options.paths,
+    ),
+    cwd: options.directory,
+  });
+  expect(result.error, result.stderr).toBeUndefined();
+  expect(result.stderr).toBe("");
+  const output: { diagnostics: OxlintDiagnostic[]; number_of_files: number } =
+    JSON.parse(result.stdout);
+  expect(output.number_of_files).toBe(options.paths.length);
+  return output.diagnostics;
+}
+
+/**
+ * Fixes every case's fixture once, then reads back each fixed source and the
+ * error codes oxlint left on it.
+ */
+async function _runFixPass({
+  directory,
+  pathsByName,
+}: Readonly<{
+  directory: string;
+  pathsByName: ReadonlyMap<string, string>;
+}>): Promise<FixPass> {
+  const diagnostics = await _runOxlintFix({
+    directory,
+    paths: [...pathsByName.values()],
+  });
+  const namedPaths = [...pathsByName];
+  return {
+    sourcesByName: new Map(
+      namedPaths.map(([name, path]) => {
+        return [name, readFileSync(join(directory, path), "utf8")];
+      }),
+    ),
+    errorCodesByName: new Map(
+      namedPaths.map(([name, path]) => {
+        return [
+          name,
+          diagnostics
+            .filter((diagnostic) => {
+              return (
+                diagnostic.filename === path && diagnostic.severity === "error"
+              );
+            })
+            .map((diagnostic) => {
+              return diagnostic.code;
+            }),
+        ];
+      }),
+    ),
+  };
+}
+
+function _expectErrorCodes(
+  options: Readonly<{ errorCodes: readonly string[]; unfixedRule?: string }>,
+): void {
+  expect(options.errorCodes).toEqual(
+    options.unfixedRule ? [options.unfixedRule] : [],
+  );
+}
+
+/**
+ * Reads one case's fixed source, after checking that its fix leaves no error
+ * besides the case's `unfixedRule` and that fixing it again changes nothing.
+ */
+function _getFixedSource(name: string): string {
+  const fixCase = FIX_CASES.get(name);
+  const fixedSource = firstPass?.sourcesByName.get(name);
+  if (!fixCase || !firstPass || fixedSource === undefined || !secondPass) {
+    throw new Error(`Add "${name}" to FIX_CASES`);
+  }
+  const unfixedRule = fixCase.unfixedRule;
+  _expectErrorCodes({
+    errorCodes: firstPass.errorCodesByName.get(name) ?? [],
+    unfixedRule,
+  });
+  _expectErrorCodes({
+    errorCodes: secondPass.errorCodesByName.get(name) ?? [],
+    unfixedRule,
+  });
+  expect(secondPass.sourcesByName.get(name)).toBe(fixedSource);
+  return fixedSource;
+}
+
+beforeAll(async () => {
+  fixDirectory = mkdtempSync(join(tmpdir(), "native-safe-"));
+  const pathsByName = _writeFixCases(fixDirectory);
+  firstPass = await _runFixPass({ directory: fixDirectory, pathsByName });
+  secondPass = await _runFixPass({ directory: fixDirectory, pathsByName });
+});
+
+afterAll(() => {
+  if (fixDirectory) {
+    rmSync(fixDirectory, { recursive: true, force: true });
+  }
+});
+
 afterEach(() => {
   directories.splice(0).forEach((directory) => {
     rmSync(directory, { recursive: true, force: true });
   });
 });
 
-function _createFixtureFile({
-  source,
-  extension,
-}: Readonly<{ source: string; extension: string }>): {
-  directory: string;
-  path: string;
-} {
-  const directory = mkdtempSync(join(tmpdir(), "native-safe-"));
-  directories.push(directory);
-  writeFileSync(
-    join(directory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: { strict: true, module: "preserve", noEmit: true },
-      include: ["**/*.ts", "**/*.js"],
-    }),
-  );
-  writeFileSync(
-    join(directory, "target.ts"),
-    "export interface Shape { name: string }\nexport const value = 1;\n",
-  );
-  const path = join(directory, `fixture.${extension}`);
-  writeFileSync(path, source);
-  return { directory, path };
-}
-
-function _fix({
-  source,
-  extension = "ts",
-  unfixedRule,
-}: Readonly<{
-  source: string;
-  extension?: string;
-  unfixedRule?: string;
-}>): string {
-  const { directory, path } = _createFixtureFile({ source, extension });
-  const run = () => {
-    return spawnSync(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["--config", join(ROOT, ".oxlintrc.json"), "--fix", path],
-      { cwd: directory, encoding: "utf8" },
-    );
-  };
-  const first = run();
-  expect(first.error, first.stderr).toBeUndefined();
-  expect(first.status, `${first.stdout}${first.stderr}`).toBe(
-    unfixedRule ? 1 : 0,
-  );
-  if (unfixedRule) {
-    expect(first.stdout).toContain(unfixedRule);
-    expect(first.status).toBe(1);
-  }
-  const fixed = readFileSync(path, "utf8");
-  const second = run();
-  expect(second.error, second.stderr).toBeUndefined();
-  expect(second.status, `${second.stdout}${second.stderr}`).toBe(
-    unfixedRule ? 1 : 0,
-  );
-  expect(readFileSync(path, "utf8")).toBe(fixed);
-  return fixed;
-}
-
 /** Native safe fixes use repository configuration without suggestions. */
 describe("native safe fixes", () => {
-  it.each(["ts", "tsx", "js", "jsx"])("adds if braces in %s", (extension) => {
-    expect(
-      _fix({ source: "if (enabled) consume();\n", extension: extension }),
-    ).toBe("if (enabled) {consume();}\n");
+  it.each(EXTENSIONS)("adds if braces in %s", (extension) => {
+    expect(_getFixedSource(`if braces ${extension}`)).toBe(
+      "if (enabled) {consume();}\n",
+    );
   });
-  it.each(["ts", "tsx", "js", "jsx"])(
+  it.each(EXTENSIONS)(
     "preserves concatenation in avlint-ts-002 fallback in %s",
     (extension) => {
-      expect(
-        _fix({
-          source: 'const message = "hello " + name;\n',
-          extension: extension,
-        }),
-      ).toBe('const message = "hello " + name;\n');
+      expect(_getFixedSource(`concatenation ${extension}`)).toBe(
+        CONCATENATION_SOURCE,
+      );
     },
   );
   it("marks type-only imports", () => {
-    expect(
-      _fix({
-        source:
-          'import { Shape } from "./target";\nconst shape: Shape = { name: "a" };\n',
-      }),
-    ).toContain('import type { Shape } from "./target";');
+    expect(_getFixedSource("type-only import")).toContain(
+      'import type { Shape } from "./target";',
+    );
   });
   it("marks type-only exports using native project types", () => {
-    expect(
-      _fix({
-        source:
-          "/** Named value shape. */\ntype Shape = { name: string };\nexport { Shape };\n",
-      }),
-    ).toContain("export type { Shape };");
+    expect(_getFixedSource("type-only export")).toContain(
+      "export type { Shape };",
+    );
   });
   it("replaces eligible literal assertions", () => {
-    expect(_fix({ source: 'const label = "label" as "label";\n' })).toBe(
+    expect(_getFixedSource("literal assertion")).toBe(
       'const label = "label" as const;\n',
     );
   });
   it("leaves assertion repair in root fallback", () => {
-    expect(
-      _fix({
-        source: "const count: number = 1;\nconst copy = count as number;\n",
-      }),
-    ).toBe("const count: number = 1;\nconst copy = count as number;\n");
+    expect(_getFixedSource("primitive assertion")).toBe(
+      "const count: number = 1;\nconst copy = count as number;\n",
+    );
   });
   it("leaves avlint-ts-016 repair in fallback because native extensions has no fixer", () => {
-    expect(
-      _fix({
-        source: 'import { value } from "./target.ts";\n\nconsole.log(value);\n',
-        extension: "ts",
-        unfixedRule: "import(extensions)",
-      }),
-    ).toContain('from "./target.ts";');
+    expect(_getFixedSource("extension import")).toContain(
+      'from "./target.ts";',
+    );
   });
-  it.each([
-    "const count = 1 + 2;\n",
-    "const value = unknownValue as number;\n",
-    'import { value } from "missing-package";\n',
-    'const label = "label" as string;\n',
-  ])("preserves unsupported or already valid syntax %s", (source) => {
-    expect(_fix({ source: source })).toBe(source);
-  });
+  it.each(UNSUPPORTED_SOURCES)(
+    "preserves unsupported or already valid syntax %s",
+    (source) => {
+      expect(_getFixedSource(`unsupported ${source}`)).toBe(source);
+    },
+  );
 });
 
+/**
+ * A compiler host that parses each TypeScript library file once for all of
+ * this file's type checks, since every check reads the same libraries.
+ */
+function _createLibCachingHost(): ts.CompilerHost {
+  const host = ts.createCompilerHost(TYPE_CHECK_OPTIONS);
+  const libDirectory = dirname(ts.getDefaultLibFilePath(TYPE_CHECK_OPTIONS));
+  return {
+    ...host,
+    getSourceFile: (fileName, ...options) => {
+      if (!fileName.startsWith(libDirectory)) {
+        return host.getSourceFile(fileName, ...options);
+      }
+      if (!libSourceFiles.has(fileName)) {
+        libSourceFiles.set(fileName, host.getSourceFile(fileName, ...options));
+      }
+      return libSourceFiles.get(fileName);
+    },
+  };
+}
+
+/**
+ * Type-checks one fixture with TypeScript's own compiler and returns each
+ * diagnostic's code.
+ */
 function _typeErrors(path: string): number[] {
   return ts
     .getPreEmitDiagnostics(
-      ts.createProgram([path], {
-        strict: true,
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
-        target: ts.ScriptTarget.ESNext,
-        module: ts.ModuleKind.Preserve,
+      ts.createProgram({
+        rootNames: [path],
+        options: TYPE_CHECK_OPTIONS,
+        host: _createLibCachingHost(),
       }),
     )
     .map((diagnostic) => {
@@ -162,11 +295,11 @@ function _typeErrors(path: string): number[] {
     });
 }
 
-function _nativeAssertionFix(source: string): {
+async function _nativeAssertionFix(source: string): Promise<{
   before: number[];
   after: number[];
   fixed: string;
-} {
+}> {
   const directory = mkdtempSync(join(tmpdir(), "native-assertion-"));
   directories.push(directory);
   symlinkSync(join(ROOT, "node_modules"), join(directory, "node_modules"));
@@ -190,22 +323,22 @@ function _nativeAssertionFix(source: string): {
   );
   const before = _typeErrors(path);
   const run = () => {
-    return spawnSync(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["--config", config, "--fix", path],
-      { cwd: directory, encoding: "utf8" },
-    );
+    return runProcess({
+      command: OXLINT_BINARY,
+      args: ["--config", config, "--fix", path],
+      cwd: directory,
+    });
   };
-  const result = run();
+  const result = await run();
   expect(result.status, result.stdout + result.stderr).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  run();
+  await run();
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return { before, after: _typeErrors(path), fixed };
 }
 
-it("proves an isolated native primitive assertion fix compatible with TS5.9", () => {
-  const result = _nativeAssertionFix(
+it("proves an isolated native primitive assertion fix compatible with TS5.9", async () => {
+  const result = await _nativeAssertionFix(
     "const count: number = 1;\nconst copy = count as number;\n",
   );
   expect(result.fixed).toBe("const count: number = 1;\nconst copy = count;\n");
@@ -214,51 +347,31 @@ it("proves an isolated native primitive assertion fix compatible with TS5.9", ()
 });
 
 it("preserves generic CRUD assertions required by the TS5.9 return contract", () => {
-  const source = `function createClient<T>(query: () => Promise<Array<Record<string, unknown>>>) {
-  const client: { read: () => Promise<T> } = {
-    read: async () => {
-      const rows = await query();
-      return rows[0] as T;
-    },
-  };
-  return client;
-}
-`;
   const directory = mkdtempSync(join(tmpdir(), "crud-contract-"));
   directories.push(directory);
   const path = join(directory, "fixture.ts");
-  writeFileSync(path, source);
+  writeFileSync(path, CRUD_CONTRACT_SOURCE);
   expect(_typeErrors(path)).toEqual([]);
-  writeFileSync(path, source.replace("rows[0] as T", "rows[0]"));
+  writeFileSync(path, CRUD_CONTRACT_SOURCE.replace("rows[0] as T", "rows[0]"));
   expect(_typeErrors(path)).toContain(2322);
-  expect(_fix({ source: source })).toBe(source);
+  expect(_getFixedSource("CRUD contract")).toBe(CRUD_CONTRACT_SOURCE);
 });
 
-function _runJavascript(source: string): string {
-  const result = spawnSync(
-    process.execPath,
-    ["--input-type=module", "-e", source],
-    { encoding: "utf8" },
-  );
+async function _runJavascript(source: string): Promise<string> {
+  const result = await runProcess({
+    command: process.execPath,
+    args: ["--input-type=module", "-e", source],
+  });
   expect(result.status, result.stderr).toBe(0);
   return result.stdout;
 }
 
-it.each([
-  [
-    'const value = { [Symbol.toPrimitive](hint) { return hint; } };\nconsole.log("value=" + value);\n',
-    "value=default\n",
-  ],
-  [
-    'const value = { valueOf() { return 7; }, toString() { return "object"; } };\nconsole.log("value=" + value);\n',
-    "value=7\n",
-  ],
-])(
+it.each(COERCION_CASES)(
   "preserves runtime coercion for ambiguous concatenation %s",
-  (source, output) => {
-    expect(_runJavascript(source)).toBe(output);
-    const fixed = _fix({ source: source, extension: "js" });
-    expect(_runJavascript(fixed)).toBe(output);
+  async (source, output) => {
+    expect(await _runJavascript(source)).toBe(output);
+    const fixed = _getFixedSource(`coercion ${source}`);
+    expect(await _runJavascript(fixed)).toBe(output);
     expect(fixed).toBe(source);
   },
 );

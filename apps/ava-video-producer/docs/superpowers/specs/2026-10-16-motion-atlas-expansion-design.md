@@ -147,7 +147,7 @@ The social-sector collection uses intervention processes as creative prompts. Th
 
 ## Deliverables and status boundary
 
-The accepted reference lives in `docs/motion-atlas/catalog-expansion.json` and its readable companion `catalog-expansion.md`. The proposal ledger preserves the initial rounds and the source expansion. Three source JSON inventories, coordinator decisions and the source coverage ledger record how source-derived concepts were accepted, merged, already covered or excluded. The execution plan lives beside this spec under `docs/superpowers/plans/2026-10-16-motion-atlas-expansion.md`.
+The accepted reference lives in `docs/motion-atlas/catalog-expansion.json` and its readable companion `catalog-expansion.md`. The proposal ledger preserves the initial rounds and the source expansion. Three source JSON inventories, coordinator decisions and the source coverage ledger record how source-derived concepts were accepted, merged, already covered or excluded.
 
 These are planning artifacts. The live catalog stays at 20 until the implementation plan is executed. Downloads copies are conveniences; the worktree documents remain authoritative.
 

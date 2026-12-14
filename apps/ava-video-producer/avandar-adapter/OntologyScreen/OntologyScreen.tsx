@@ -46,39 +46,6 @@ type Props = {
   width: number;
   height: number;
 };
-/** Actual concept and attribute inspection, with fixture hydration only. */
-export function OntologyScreen({ frame, width, height }: Props): ReactNode {
-  const root = useRef<HTMLDivElement>(null);
-  const stage = makeOntologyStageFromFrame(frame);
-  const fixture = useOntologyFixture(stage);
-  // These unchanged leaves require complete models, but read only the checked
-  // projections. Ownership, timestamps and model branding are not supplied.
-  const presentation: Pick<OntologyFixtureProjection, "concepts" | "concept"> =
-    fixture;
-  const { concepts, concept } = presentation as {
-    concepts: readonly Concept.T[];
-    concept: Concept.T;
-  };
-  useOntologyTargets({
-    root,
-    conceptKey: stage.conceptKey,
-  });
-  return (
-    <Flex ref={root} className={css.ontologyScreen} w={width} h={height}>
-      <div
-        className={css.ontologyScreenNavigation}
-        data-video-target="ontology-concepts"
-      >
-        <ConceptNavbar concepts={concepts} isLoading={false} h="100%" />
-      </div>
-      <ScrollArea h="100%" w="100%" data-video-target="ontology-attributes">
-        <FixtureConceptContext.Provider value={fixture.fullConcept}>
-          <ConceptMetaView concept={concept} />
-        </FixtureConceptContext.Provider>
-      </ScrollArea>
-    </Flex>
-  );
-}
 function useOntologyFixture(
   stage: ReturnType<typeof makeOntologyStageFromFrame>,
 ): OntologyFixtureProjection {
@@ -106,6 +73,7 @@ function useOntologyFixture(
   };
   return { concepts: CONCEPTS, concept, fullConcept };
 }
+
 function useOntologyTargets({
   root,
   conceptKey,
@@ -142,4 +110,38 @@ function useOntologyTargets({
       `ontology-${conceptKey}-source`,
     );
   }, [root, conceptKey]);
+}
+
+/** Actual concept and attribute inspection, with fixture hydration only. */
+export function OntologyScreen({ frame, width, height }: Props): ReactNode {
+  const root = useRef<HTMLDivElement>(null);
+  const stage = makeOntologyStageFromFrame(frame);
+  const fixture = useOntologyFixture(stage);
+  // These unchanged leaves require complete models, but read only the checked
+  // projections. Ownership, timestamps and model branding are not supplied.
+  const presentation: Pick<OntologyFixtureProjection, "concepts" | "concept"> =
+    fixture;
+  const { concepts, concept } = presentation as {
+    concepts: readonly Concept.T[];
+    concept: Concept.T;
+  };
+  useOntologyTargets({
+    root,
+    conceptKey: stage.conceptKey,
+  });
+  return (
+    <Flex ref={root} className={css.ontologyScreen} w={width} h={height}>
+      <div
+        className={css.ontologyScreenNavigation}
+        data-video-target="ontology-concepts"
+      >
+        <ConceptNavbar concepts={concepts} isLoading={false} h="100%" />
+      </div>
+      <ScrollArea h="100%" w="100%" data-video-target="ontology-attributes">
+        <FixtureConceptContext.Provider value={fixture.fullConcept}>
+          <ConceptMetaView concept={concept} />
+        </FixtureConceptContext.Provider>
+      </ScrollArea>
+    </Flex>
+  );
 }

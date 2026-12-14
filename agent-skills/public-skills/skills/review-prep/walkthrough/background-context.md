@@ -2,7 +2,9 @@
 
 The map of the code a reader needs before the strand sections make sense. The
 background context pass writes it, per
-[The background context pass runs in a subagent](pass-background.md).
+[The background context pass runs in a subagent](pass-background.md), or, in
+the small pass tier, the author writes it by the same steps, per
+[Pass tiers](../modes/walkthrough.md#pass-tiers).
 Two parts, in this order:
 
 1. **A directory tree** in a `text` fence, showing only the directories and
@@ -29,7 +31,7 @@ sentences. When the change is too wide for that, show each area's anchor unit
 and let the strand sections introduce the rest. A long name widens the whole
 `Unit` column, so a unit with a long name earns its row only when nothing
 shorter anchors its area. Do not define vocabulary in a row: terms belong
-in the [Glossary](glossary.md), which the clarity pass drafts after this section
+in the [Glossary](glossary.md), which is drafted after this section
 exists.
 
 ````markdown

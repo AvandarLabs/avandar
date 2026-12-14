@@ -27,7 +27,7 @@ change, write `none`, so the omission is a decision rather than a lapse.
 | **Algorithms.** Which logic would a reader not follow on one read? Which input with real values reaches its boundary cases? | The steps, and the example input with its expected output | The algorithm sections, per [Explaining a multi-step algorithm or pipeline](code-and-citations.md#explaining-a-multi-step-algorithm-or-pipeline) |
 | **UI design.** What does a user see change, and which UI elements will the prose need to name? | The changed screens and states, and the elements | The captures, per [Screenshots](figures.md#screenshots) |
 | **Decisions.** What was chosen, what alternative was rejected, why, and what evidence would reverse the choice? | One line per decision with all four parts | The Decisions section, per [Sections](structure.md#sections); the short form writes the choice and the rejected alternative, in at most two sentences |
-| **Prerequisites.** What existing code must a reader understand before the first strand makes sense? | The modules, each with what the reader needs from it | A check on the background context pass's cut |
+| **Prerequisites.** What existing code must a reader understand before the first strand makes sense? | The modules, each with what the reader needs from it | A check on the Background technical context cut, whoever writes it |
 | **Misreadings.** What would a competent reviewer most likely get wrong, or ask first? | A ranked list | The strand order, the emphasis inside each strand, and Open questions |
 
 ## Choosing the form
