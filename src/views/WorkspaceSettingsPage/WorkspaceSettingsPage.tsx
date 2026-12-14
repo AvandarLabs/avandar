@@ -8,6 +8,7 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { WorkspaceSettingsAccessDenied } from "./WorkspaceSettingsAccessDenied";
 import { WorkspaceSettingsTabs } from "./WorkspaceSettingsTabs";
 
+/** Renders workspace settings page. */
 export function WorkspaceSettingsPage(): JSX.Element {
   const workspace = useCurrentWorkspace();
   const [userProfile] = useCurrentUserProfile();

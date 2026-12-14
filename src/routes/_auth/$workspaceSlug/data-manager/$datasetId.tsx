@@ -5,6 +5,10 @@ import { createRouteLoadErrorComponent } from "@/components/RouteLoadErrorView/c
 import { DatasetMetaView } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaView";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager/$datasetId` route and its
+ * page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/data-manager/$datasetId",
 )({

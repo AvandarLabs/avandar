@@ -21,24 +21,32 @@ export const KINGS_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 /** The two datasets of the Queens layout. */
 export const QUEENS_MARCH_ID =
   "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Queens april ID available to map layouts step tests. */
 export const QUEENS_APRIL_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 /** The one dataset of the Bronx layout. */
 export const BRONX_ID = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
 
+/** Reference layout ID available to map layouts step tests. */
 export const REFERENCE_LAYOUT_ID =
   "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as CrosswalkLayout.Id;
+/** Queens layout ID available to map layouts step tests. */
 export const QUEENS_LAYOUT_ID =
   "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" as CrosswalkLayout.Id;
+/** Bronx layout ID available to map layouts step tests. */
 export const BRONX_LAYOUT_ID =
   "cccccccc-cccc-4ccc-8ccc-cccccccccccc" as CrosswalkLayout.Id;
 
+/** Sex entry ID available to map layouts step tests. */
 export const SEX_ENTRY_ID =
   "dddddddd-dddd-4ddd-8ddd-dddddddddddd" as DataDictionaryEntry.Id;
+/** Sex codes list ID available to map layouts step tests. */
 export const SEX_CODES_LIST_ID =
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" as DataDictionaryCodeList.Id;
+/** Sex letters list ID available to map layouts step tests. */
 export const SEX_LETTERS_LIST_ID =
   "ffffffff-ffff-4fff-8fff-ffffffffffff" as DataDictionaryCodeList.Id;
+/** Nys dictionary ID available to map layouts step tests. */
 export const NYS_DICTIONARY_ID =
   "99999999-9999-4999-8999-999999999999" as DataDictionary.Id;
 
@@ -81,6 +89,7 @@ export const SEX_ENTRY: DictionaryMatch.Entry = {
   ],
 };
 
+/** Case ID column available to map layouts step tests. */
 export const CASE_ID_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000001" as CrosswalkColumn.Id,
   name: "case_id",
@@ -88,6 +97,7 @@ export const CASE_ID_COLUMN: CrosswalkDraft.Column = {
   dataType: "varchar",
   entryId: undefined,
 };
+/** Sex column available to map layouts step tests. */
 export const SEX_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000002" as CrosswalkColumn.Id,
   name: "sex",
@@ -95,6 +105,7 @@ export const SEX_COLUMN: CrosswalkDraft.Column = {
   dataType: "varchar",
   entryId: SEX_ENTRY_ID,
 };
+/** Onset column available to map layouts step tests. */
 export const ONSET_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000003" as CrosswalkColumn.Id,
   name: "rash_onset_date",
@@ -177,6 +188,7 @@ export function columnFill(sourceColumn: string): ColumnFill {
 /** Queens's GENDER, translated with the `1/2/9` list. */
 export const GENDER_FILL: ColumnFill = {
   ...columnFill("GENDER"),
+  /** Code list ID used by the map layouts step test assertions. */
   codeListId: SEX_CODES_LIST_ID,
 };
 

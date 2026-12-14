@@ -16,6 +16,23 @@ type Props = ContentFieldProps & {
   >;
   context: ContentFieldContext;
 };
+function _getFieldOptions({
+  control,
+  state,
+  itemPath,
+}: Readonly<Pick<Props, "control" | "state" | "itemPath">>): ReturnType<
+  typeof ContentFields.getOptionsFromControl
+> {
+  return ContentFields.getOptionsFromControl({
+    control,
+    root: state.draft,
+    item: getStockValueFromPath({
+      value: state.draft,
+      path: itemPath,
+    }),
+  });
+}
+
 /**
  * Reference options use authored labels and the declared root or item scope.
  */
@@ -51,21 +68,4 @@ export function SelectField({
       <SelectOptions options={options} />
     </select>
   );
-}
-
-function _getFieldOptions({
-  control,
-  state,
-  itemPath,
-}: Readonly<Pick<Props, "control" | "state" | "itemPath">>): ReturnType<
-  typeof ContentFields.getOptionsFromControl
-> {
-  return ContentFields.getOptionsFromControl({
-    control,
-    root: state.draft,
-    item: getStockValueFromPath({
-      value: state.draft,
-      path: itemPath,
-    }),
-  });
 }

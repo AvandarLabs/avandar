@@ -11,6 +11,7 @@ import type {
 } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
 import type { IAvaVizConfigModule } from "$/models/vizs/AvaVizConfig/IAvaVizConfigModule.ts";
 
+/** Ava pie chart viz configs available to ava pie chart viz config callers. */
 export const AvaPieChartVizConfigs = {
   vizType: "pie",
   displayName: "Pie Chart",

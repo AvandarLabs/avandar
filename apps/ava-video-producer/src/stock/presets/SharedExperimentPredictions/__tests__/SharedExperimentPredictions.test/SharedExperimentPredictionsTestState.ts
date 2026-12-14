@@ -109,7 +109,10 @@ function _flags(markup: string): number[][] {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SharedExperimentPredictionsTestState = {
+  /** Render used by the shared experiment predictions test assertions. */
   render: _render,
+  /** Options used by the shared experiment predictions test assertions. */
   options,
+  /** Flags used by the shared experiment predictions test assertions. */
   flags: _flags,
 };

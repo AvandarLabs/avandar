@@ -64,7 +64,11 @@ impl GhCli {
     }
 
     fn run(&self, args: &[&str], input: Option<&Value>) -> Result<String> {
-        let mut child = Command::new("gh")
+        let mut command = Command::new("gh");
+        for name in crate::protocol::git_inputs::CLEARED_GIT_ENV {
+            command.env_remove(name);
+        }
+        let mut child = command
             .args(args)
             .current_dir(&self.repo_root)
             .stdin(if input.is_some() {
@@ -82,10 +86,10 @@ impl GhCli {
         let output = wait_with_timeout(child, GH_TIMEOUT)?;
         let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
         if !output.status.success() {
-            if let Err(e) = graphql::parse_data_from_answer(&stdout) {
-                bail!("{e}");
-            }
-            bail!("{}", String::from_utf8_lossy(&output.stderr).trim());
+            return Err(command_error(
+                &stdout,
+                &String::from_utf8_lossy(&output.stderr),
+            ));
         }
         Ok(stdout)
     }
@@ -226,12 +230,32 @@ pub fn thread_variables(review: &str, comment: &NewComment) -> Value {
     variables
 }
 
+fn command_error(stdout: &str, stderr: &str) -> anyhow::Error {
+    if stdout.trim().is_empty() && !stderr.trim().is_empty() {
+        return anyhow!("{}", stderr.trim());
+    }
+    if let Err(error) = graphql::parse_data_from_answer(stdout) {
+        return anyhow!("{error}");
+    }
+    anyhow!("{}", stderr.trim())
+}
+
+const PR_NOT_OPEN: &str = "This branch's PR is not open.";
+
+/// Whether PR lookup proved there is no open review, rather than failing.
+pub(super) fn no_open_pr(error: &anyhow::Error) -> bool {
+    let reason = error.to_string();
+    reason == PR_NOT_OPEN || reason.starts_with("no pull requests found for branch ")
+}
+
 /// Read `gh pr view --json number,url,id,headRefOid,state,baseRefName,author`.
 /// Only an open PR can take review comments.
 pub fn parse_pr(stdout: &str) -> Result<PullRequest> {
     let value: Value = serde_json::from_str(stdout).context("reading gh pr view output")?;
-    if value.get("state").and_then(Value::as_str) != Some("OPEN") {
-        bail!("This branch's PR is not open.");
+    match value.get("state").and_then(Value::as_str) {
+        Some("OPEN") => {}
+        Some("CLOSED" | "MERGED") => bail!("{PR_NOT_OPEN}"),
+        _ => bail!("gh pr view did not report a recognized PR state"),
     }
     let text = |pointer: &str| {
         value
@@ -295,102 +319,5 @@ fn is_gone(error: &anyhow::Error) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::github::anchor::Side;
-
-    #[test]
-    fn thread_variables_anchor_a_range() {
-        let variables = thread_variables(
-            "R1",
-            &NewComment {
-                path: "src/a.rs".to_owned(),
-                body: "why?".to_owned(),
-                side: Side::Right,
-                line: 12,
-                start_line: Some(10),
-            },
-        );
-        assert_eq!(variables["review"], "R1");
-        assert_eq!(variables["line"], 12);
-        assert_eq!(variables["side"], "RIGHT");
-        assert_eq!(variables["startLine"], 10);
-        assert_eq!(variables["startSide"], "RIGHT");
-    }
-
-    #[test]
-    fn thread_variables_single_line_has_no_start() {
-        let variables = thread_variables(
-            "R1",
-            &NewComment {
-                path: "a.rs".to_owned(),
-                body: "x".to_owned(),
-                side: Side::Left,
-                line: 3,
-                start_line: None,
-            },
-        );
-        assert_eq!(variables["side"], "LEFT");
-        assert!(variables.get("startLine").is_none());
-    }
-
-    #[test]
-    fn parses_an_open_pr() {
-        let pr = parse_pr(
-            r#"{"number":7,"url":"https://github.com/o/r/pull/7","id":"PR_1","headRefOid":"abc",
-                "state":"OPEN","baseRefName":"develop","author":{"login":"alice"}}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            (
-                pr.number,
-                pr.node_id.as_str(),
-                pr.base_ref.as_str(),
-                pr.author.as_str()
-            ),
-            (7, "PR_1", "develop", "alice")
-        );
-    }
-
-    #[test]
-    fn rejects_a_closed_pr() {
-        let err = parse_pr(r#"{"number":7,"state":"MERGED"}"#).unwrap_err();
-        assert!(err.to_string().contains("not open"));
-    }
-
-    #[test]
-    fn a_hung_command_is_killed_and_reported_as_timed_out() {
-        let child = Command::new("sleep")
-            .arg("5")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let started = Instant::now();
-        let err = wait_with_timeout(child, Duration::from_millis(100)).unwrap_err();
-        assert!(started.elapsed() < Duration::from_secs(2));
-        assert!(crate::github::connection::is_network_error(&err), "{err}");
-    }
-
-    #[test]
-    fn a_command_that_finishes_in_time_returns_its_output() {
-        let child = Command::new("sh")
-            .args(["-c", "echo out; echo err >&2"])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let output = wait_with_timeout(child, Duration::from_secs(5)).unwrap();
-        assert!(output.status.success());
-        assert_eq!(String::from_utf8_lossy(&output.stdout), "out\n");
-        assert_eq!(String::from_utf8_lossy(&output.stderr), "err\n");
-    }
-
-    #[test]
-    fn a_missing_node_counts_as_gone() {
-        assert!(is_gone(&anyhow!(
-            "Could not resolve to a node with the global id of 'X'"
-        )));
-        assert!(!is_gone(&anyhow!("Validation Failed")));
-    }
-}
+#[path = "client_tests.rs"]
+mod tests;

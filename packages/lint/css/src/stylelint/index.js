@@ -1,4 +1,5 @@
 import { canonicalBlockComments } from "./rules/canonical-block-comments.js";
+import { noCommentEmDash } from "./rules/no-comment-em-dash.js";
 import { requireDisableReason } from "./rules/require-disable-reason.js";
 
 /**
@@ -8,5 +9,5 @@ import { requireDisableReason } from "./rules/require-disable-reason.js";
  * block comments, or `avandar/require-disable-reason` to require a reason on
  * every `avandar/*` disable.
  */
-const plugins = [canonicalBlockComments, requireDisableReason];
+const plugins = [canonicalBlockComments, noCommentEmDash, requireDisableReason];
 export default plugins;

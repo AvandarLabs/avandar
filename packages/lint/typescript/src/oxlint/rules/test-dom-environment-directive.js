@@ -75,6 +75,7 @@ export const testDomEnvironmentDirective = {
         "` as the first line.",
     },
   },
+  /** Checks frontend tests that use DOM globals. */
   createOnce: (context) => {
     return {
       "Program:exit": () => {

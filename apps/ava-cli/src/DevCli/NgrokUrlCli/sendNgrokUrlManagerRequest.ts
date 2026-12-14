@@ -1,6 +1,7 @@
 import { getDevFanoutServerClientConfig } from "@ava-cli/DevCli/NgrokUrlCli/getDevFanoutServerClientConfig";
 import { z } from "zod";
 
+/** Public type for ngrok dev URL target. */
 export type NgrokDevUrlTarget = Readonly<{
   url: string;
   dateAdded: string;
@@ -43,6 +44,7 @@ async function _readErrorBody(res: Response): Promise<string> {
   }
 }
 
+/** Sends ngrok URL manager request. */
 export async function sendNgrokUrlManagerRequest(options: {
   path: "/ngrok-url/add" | "/ngrok-url/list" | "/ngrok-url/remove";
   method: "GET" | "POST";

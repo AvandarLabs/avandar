@@ -70,7 +70,6 @@ export default stylelint.createPlugin(ruleName, () => (root, result) => {
   );
   return directory;
 }
-
 async function _coverage(directory: string): Promise<CoverageReport> {
   const output: string[] = [];
   expect(
@@ -123,6 +122,11 @@ function _standalone(directory: string): void {
       );
     }
   });
+  mkdirSync(join(directory, "node_modules/@csstools"), { recursive: true });
+  symlinkSync(
+    join(ROOT, "packages/lint/css/node_modules/@csstools/css-tokenizer"),
+    join(directory, "node_modules/@csstools/css-tokenizer"),
+  );
   installPublicPackages({ directory: directory, names: ["core", "css"] });
 }
 
@@ -369,3 +373,28 @@ ${config}
     }),
   );
 });
+
+it.each([true, null])(
+  "proves CSS comment punctuation only with %j at the reviewed path",
+  async (severity) => {
+    const directory = _repository(["@avandar/lint-css/stylelint"]);
+    const ruleName = "avandar/no-comment-em-dash";
+    const config = {
+      plugins: ["@avandar/lint-css/stylelint"],
+      rules: { [RULE]: true, [ruleName]: severity },
+    };
+    writeFileSync(
+      join(directory, "stylelint.config.js"),
+      `export default ${JSON.stringify(config)};`,
+    );
+    const report = await _coverage(directory);
+    expect(
+      report.outcomes.find(({ ruleId, language }) => {
+        return ruleId === "avlint-common-003" && language === "css";
+      }),
+    ).toMatchObject({
+      capability: "comment-em-dashes",
+      state: severity ? "enforced" : "fallback",
+    });
+  },
+);

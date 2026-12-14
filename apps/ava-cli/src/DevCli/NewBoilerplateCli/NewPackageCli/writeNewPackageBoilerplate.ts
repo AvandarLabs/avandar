@@ -10,6 +10,7 @@ import {
 import { writeFileFromTemplate } from "@ava-cli/utils/writeFileFromTemplate/writeFileFromTemplate";
 import { Acclimate } from "@avandar/acclimate";
 
+/** Public type for package type. */
 export type PackageType = "shared" | "web" | "node";
 
 const PROJECT_ROOT = process.cwd();
@@ -104,45 +105,6 @@ function _registerSharedPackageDenoConfig(
     aliasTarget: `../../../${pkgSrcDir}/index.ts`,
   });
   _addVscodeDenoEnablePath(packageDir);
-}
-
-/**
- * Writes all boilerplate files for a new workspace package and registers
- * path aliases (barrel `@name` and `@name/*`). Deno integration applies only
- * to `shared` packages.
- */
-export function writeNewPackageBoilerplate(options: {
-  packageName: string;
-  packageType: PackageType;
-}): void {
-  const { packageName, packageType } = options;
-  const outputDir = `${PACKAGES_DIR}/${packageType}/${packageName}`;
-  _writePackageTemplates({ outputDir, packageName, packageType });
-
-  const alias = `@${packageName}`;
-  const packageImportName = `@avandar/${packageName}`;
-  const pkgSrcDir = `packages/${packageType}/${packageName}/src`;
-  const packageDir = `./packages/${packageType}/${packageName}`;
-
-  _registerNewPackageTsconfigBasePaths({ barrelAlias: alias, pkgSrcDir });
-  _addTsconfigAppInclude(`./${pkgSrcDir}`);
-
-  if (packageType === "shared") {
-    _registerSharedPackageDenoConfig({
-      alias,
-      packageImportName,
-      pkgSrcDir,
-      packageDir,
-    });
-  }
-
-  if (packageType === "shared" || packageType === "web") {
-    _addViteConfigAlias({ alias, aliasTarget: `/${pkgSrcDir}` });
-  }
-
-  Acclimate.log(`|green|📦 Created package in: ${outputDir}|`);
-  Acclimate.log(`|green|✅ Registered alias: ${alias}|`);
-  Acclimate.log("|cyan|💡 Run `pnpm install` to link the new package.|");
 }
 
 function _registerNewPackageTsconfigBasePaths(options: {
@@ -382,4 +344,43 @@ function _addViteConfigAlias(options: {
   lines.splice(lastPkgAliasIndex + 1, 0, newLine);
 
   fs.writeFileSync(filePath, lines.join("\n"), "utf8");
+}
+
+/**
+ * Writes all boilerplate files for a new workspace package and registers
+ * path aliases (barrel `@name` and `@name/*`). Deno integration applies only
+ * to `shared` packages.
+ */
+export function writeNewPackageBoilerplate(options: {
+  packageName: string;
+  packageType: PackageType;
+}): void {
+  const { packageName, packageType } = options;
+  const outputDir = `${PACKAGES_DIR}/${packageType}/${packageName}`;
+  _writePackageTemplates({ outputDir, packageName, packageType });
+
+  const alias = `@${packageName}`;
+  const packageImportName = `@avandar/${packageName}`;
+  const pkgSrcDir = `packages/${packageType}/${packageName}/src`;
+  const packageDir = `./packages/${packageType}/${packageName}`;
+
+  _registerNewPackageTsconfigBasePaths({ barrelAlias: alias, pkgSrcDir });
+  _addTsconfigAppInclude(`./${pkgSrcDir}`);
+
+  if (packageType === "shared") {
+    _registerSharedPackageDenoConfig({
+      alias,
+      packageImportName,
+      pkgSrcDir,
+      packageDir,
+    });
+  }
+
+  if (packageType === "shared" || packageType === "web") {
+    _addViteConfigAlias({ alias, aliasTarget: `/${pkgSrcDir}` });
+  }
+
+  Acclimate.log(`|green|📦 Created package in: ${outputDir}|`);
+  Acclimate.log(`|green|✅ Registered alias: ${alias}|`);
+  Acclimate.log("|cyan|💡 Run `pnpm install` to link the new package.|");
 }

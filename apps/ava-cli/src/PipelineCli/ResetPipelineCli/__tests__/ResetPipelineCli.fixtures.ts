@@ -26,16 +26,23 @@ export type PruneCounts = Readonly<{
 
 /** Zero-count prune response fixture. */
 export const NO_PRUNE: PruneCounts = {
+  /** Listings deleted used by the reset pipeline CLI test assertions. */
   listings_deleted: 0,
+  /** Listings kept in use used by the reset pipeline CLI test assertions. */
   listings_kept_in_use: 0,
+  /** Listings detached used by the reset pipeline CLI test assertions. */
   listings_detached: 0,
+  /** Checkpoints deleted used by the reset pipeline CLI test assertions. */
   checkpoints_deleted: 0,
 };
 
 /** Default in-use dataset fixture row. */
 export const IN_USE_ROW: InUseRow = {
+  /** Catalog listing ID used by the reset pipeline CLI test assertions. */
   catalog_listing_id: "listing-1",
+  /** Dataset ID used by the reset pipeline CLI test assertions. */
   dataset_id: "dataset-1",
+  /** Workspace ID used by the reset pipeline CLI test assertions. */
   workspace_id: "workspace-1",
 };
 

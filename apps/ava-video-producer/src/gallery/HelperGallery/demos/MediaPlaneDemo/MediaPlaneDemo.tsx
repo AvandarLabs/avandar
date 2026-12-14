@@ -10,6 +10,25 @@ import type { ReactNode } from "react";
 const SCREEN = "avandar/screens/explorer-explorer-chart.png";
 /** The slow drift across the still: its cue and length at tempo 1. */
 const DRIFT = { at: 10, frames: 70 };
+function _getMediaReadouts({
+  drift,
+}: Readonly<{ drift: number }>): DemoReadout[] {
+  return [
+    { name: "kind", value: "image" },
+    {
+      name: "objectPosition",
+      value: `${DemoTheme.formatReadout({
+        value: Motion.mix({
+          t: drift,
+          from: 0,
+          to: 100,
+        }),
+        digits: 0,
+      })}% 0%`,
+    },
+  ];
+}
+
 /** A still sampled through `MediaPlane`, fading in and drifting slightly. */
 export function MediaPlaneDemo({ frame, frames }: Readonly<Props>): ReactNode {
   const motion = useVideoMotion();
@@ -57,22 +76,4 @@ export function MediaPlaneDemo({ frame, frames }: Readonly<Props>): ReactNode {
   );
 }
 
-function _getMediaReadouts({
-  drift,
-}: Readonly<{ drift: number }>): DemoReadout[] {
-  return [
-    { name: "kind", value: "image" },
-    {
-      name: "objectPosition",
-      value: `${DemoTheme.formatReadout({
-        value: Motion.mix({
-          t: drift,
-          from: 0,
-          to: 100,
-        }),
-        digits: 0,
-      })}% 0%`,
-    },
-  ];
-}
 import type { DemoReadout } from "../HelperDemoFrame/HelperDemoFrame";

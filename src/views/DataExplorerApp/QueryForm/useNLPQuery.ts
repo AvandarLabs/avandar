@@ -9,6 +9,7 @@ type UseNLPQueryVariables = {
   prompt: string;
 };
 
+/** Provides nlp query to calling components. */
 export function useNLPQuery({
   workspaceId,
   onSuccess,

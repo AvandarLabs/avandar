@@ -64,21 +64,30 @@ pub fn show_worktree(branch: &str, worktree: &str) -> bool {
     !worktree.is_empty() && worktree != branch
 }
 
-/// Serialize the header identity as the `/__wrap/meta.json` body.
-///
-/// Shape: `{"branch": "...", "worktree": "...", "showWorktree": bool,
-/// "difitRestarts": n}`. Uses `serde_json` so branch/worktree names are
-/// escaped correctly. The shell polls `difitRestarts` and reloads itself when
-/// it grows, so a `Ctrl+R` restart refreshes the open tab instead of opening
-/// another. (Whether the guide is stale is decided in the browser by comparing
-/// the guide's file list against difit's real diff, so it isn't served here.)
+/// What `/__wrap/meta.json` reports.
+pub struct MetaInputs<'a> {
+    /// The branch (title).
+    pub branch: &'a str,
+    /// The worktree directory name.
+    pub worktree: &'a str,
+    /// TUI difit restarts (an open tab reloads when this grows).
+    pub difit_restarts: u64,
+    /// `pdf`, `markdown`, or `None`.
+    pub walkthrough: Option<&'a str>,
+    /// Review-state notices for the sidebar.
+    pub notices: &'a [String],
+}
+
+/// Serialize the shell header, notices, and walkthrough availability.
 #[must_use]
-pub fn meta_json(branch: &str, worktree: &str, difit_restarts: u64) -> Vec<u8> {
+pub fn meta_json(inputs: &MetaInputs<'_>) -> Vec<u8> {
     let value = serde_json::json!({
-        "branch": branch,
-        "worktree": worktree,
-        "showWorktree": show_worktree(branch, worktree),
-        "difitRestarts": difit_restarts,
+        "branch": inputs.branch,
+        "worktree": inputs.worktree,
+        "showWorktree": show_worktree(inputs.branch, inputs.worktree),
+        "difitRestarts": inputs.difit_restarts,
+        "walkthrough": inputs.walkthrough,
+        "notices": inputs.notices,
     });
     serde_json::to_vec(&value).unwrap_or_else(|_| b"{}".to_vec())
 }
@@ -126,7 +135,13 @@ mod tests {
 
     #[test]
     fn meta_json_carries_branch_worktree_and_flag() {
-        let body = meta_json("develop", "avandar", 0);
+        let body = meta_json(&MetaInputs {
+            branch: "develop",
+            worktree: "avandar",
+            difit_restarts: 0,
+            walkthrough: None,
+            notices: &[],
+        });
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["branch"], "develop");
         assert_eq!(v["worktree"], "avandar");
@@ -135,23 +150,54 @@ mod tests {
 
     #[test]
     fn meta_json_counts_difit_restarts() {
-        let body = meta_json("develop", "avandar", 3);
+        let body = meta_json(&MetaInputs {
+            branch: "develop",
+            worktree: "avandar",
+            difit_restarts: 3,
+            walkthrough: None,
+            notices: &[],
+        });
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["difitRestarts"], 3);
     }
 
     #[test]
     fn meta_json_hides_pill_when_names_match() {
-        let body = meta_json("feat/web-shell", "feat/web-shell", 0);
+        let body = meta_json(&MetaInputs {
+            branch: "feat/web-shell",
+            worktree: "feat/web-shell",
+            difit_restarts: 0,
+            walkthrough: None,
+            notices: &[],
+        });
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["showWorktree"], false);
     }
 
     #[test]
     fn meta_json_escapes_special_characters() {
-        let body = meta_json("feat/\"quote\"", "wt\\slash", 0);
+        let body = meta_json(&MetaInputs {
+            branch: "feat/\"quote\"",
+            worktree: "wt\\slash",
+            difit_restarts: 0,
+            walkthrough: None,
+            notices: &[],
+        });
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["branch"], "feat/\"quote\"");
         assert_eq!(v["worktree"], "wt\\slash");
+    }
+    #[test]
+    fn meta_reports_the_walkthrough_and_notices() {
+        let value: serde_json::Value = serde_json::from_slice(&meta_json(&MetaInputs {
+            branch: "feat/x",
+            worktree: "x",
+            difit_restarts: 0,
+            walkthrough: Some("pdf"),
+            notices: &["threads.json is read-only".to_owned()],
+        }))
+        .unwrap();
+        assert_eq!(value["walkthrough"], "pdf");
+        assert_eq!(value["notices"][0], "threads.json is read-only");
     }
 }

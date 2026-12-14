@@ -15,6 +15,7 @@ type ViewerMembershipSetup = {
   didInsertMembership: boolean;
 };
 
+/** E2 e global viewer membership used when testing fixtures. */
 export type E2EGlobalViewerMembership = ViewerMembershipSetup & {
   admin: SupabaseClient;
   workspaceId: string;

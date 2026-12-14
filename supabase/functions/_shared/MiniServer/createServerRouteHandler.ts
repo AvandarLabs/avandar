@@ -31,6 +31,7 @@ import type {
 } from "@sbfn/_shared/MiniServer/parseURLPathParams.ts";
 import type { z } from "npm:zod@4";
 
+/** Zod schema accepted regardless of its input and output types. */
 /* oxlint-disable-next-line typescript/no-explicit-any --
    Matches a Zod schema of any output and input types */
 export type AnyZodType = ZodType<any, any>;
@@ -74,6 +75,7 @@ type BodySchemaResult<
       IsJWTVerificationDisabled
     >;
 
+/** Action not implemented available to mini server callers. */
 export function actionNotImplemented<
   PathParams extends AnyValidPathParamsRecord | undefined,
   QueryParams extends ValidQueryParams | undefined,

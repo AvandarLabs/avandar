@@ -12,8 +12,12 @@
 //! turned into errors — difit's own error pages/JSON should reach the browser.
 
 use std::io::Read;
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow};
+
+/// Bound buffered upstream requests, including ones holding the comment gate.
+const BUFFERED_DEADLINE: Duration = Duration::from_secs(30);
 
 /// A fully-read upstream response.
 pub struct Upstream {
@@ -55,10 +59,21 @@ fn collect(resp: ureq::http::Response<ureq::Body>) -> Result<Upstream> {
 
 /// Buffered GET. Forwards a non-2xx upstream status + body rather than erroring.
 pub fn get(difit_port: u16, path_and_query: &str) -> Result<Upstream> {
+    get_with_query(difit_port, path_and_query, &[])
+}
+
+/// Buffered GET with additional URL-encoded query fields.
+pub(crate) fn get_with_query(
+    difit_port: u16,
+    path_and_query: &str,
+    fields: &[(&str, String)],
+) -> Result<Upstream> {
     let url = url(difit_port, path_and_query);
     match ureq::get(&url)
+        .query_pairs(fields.iter().map(|(key, value)| (*key, value)))
         .config()
         .http_status_as_error(false)
+        .timeout_global(Some(BUFFERED_DEADLINE))
         .build()
         .call()
     {
@@ -78,6 +93,7 @@ pub fn post(
     match ureq::post(&url)
         .config()
         .http_status_as_error(false)
+        .timeout_global(Some(BUFFERED_DEADLINE))
         .build()
         .header("Content-Type", content_type)
         .send(body)

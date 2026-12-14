@@ -151,6 +151,33 @@ function _interleave<Item>(
   ).flat();
 }
 
+/** Splits a fitted request's names back into the crosswalk's two sides. */
+function _toCrosswalkRequest(
+  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>,
+  targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>,
+): CrosswalkMatchesRequest | undefined {
+  const sentNames = new Set(
+    request.columns.map((column) => {
+      return column.name;
+    }),
+  );
+  const columnIdByName = new Map(
+    targetColumns.flatMap((column) => {
+      return sentNames.has(column.name)
+        ? [[column.name, column.columnId] as const]
+        : [];
+    }),
+  );
+  const sourceNames = new Set(
+    [...sentNames].filter((name) => {
+      return !columnIdByName.has(name);
+    }),
+  );
+  return columnIdByName.size > 0 && sourceNames.size > 0
+    ? { request, columnIdByName, sourceNames }
+    : undefined;
+}
+
 /**
  * The meaning-match request for one layout: the combined dataset's columns
  * it has not filled, alternating with its own columns that no fill reads.
@@ -200,33 +227,6 @@ export function makeCrosswalkMatchesRequest(
   return crosswalkRequest
     ? { status: "ready", request: crosswalkRequest }
     : { status: "too_large_for_model" };
-}
-
-/** Splits a fitted request's names back into the crosswalk's two sides. */
-function _toCrosswalkRequest(
-  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>,
-  targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>,
-): CrosswalkMatchesRequest | undefined {
-  const sentNames = new Set(
-    request.columns.map((column) => {
-      return column.name;
-    }),
-  );
-  const columnIdByName = new Map(
-    targetColumns.flatMap((column) => {
-      return sentNames.has(column.name)
-        ? [[column.name, column.columnId] as const]
-        : [];
-    }),
-  );
-  const sourceNames = new Set(
-    [...sentNames].filter((name) => {
-      return !columnIdByName.has(name);
-    }),
-  );
-  return columnIdByName.size > 0 && sourceNames.size > 0
-    ? { request, columnIdByName, sourceNames }
-    : undefined;
 }
 
 function _orientMatch(

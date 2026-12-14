@@ -526,8 +526,7 @@ publishing into the Drive-style share surface: `DashboardShareButton` opens
 `ShareResourceModal` with an optional `publishing` prop. The publish target is
 picked in the modal's General access dropdown ("Only me", "Restricted",
 "Anyone in `<workspace>`", "Anyone with the link"), which maps to
-`dashboards.visibility` (`draft` | `workspace` | `public`). See
-`docs/superpowers/specs/2026-08-15-private-dashboards-merged-share-surface-design.md`.
+`dashboards.visibility` (`draft` | `workspace` | `public`).
 
 The publishing section still carries what the old modal carried (opened only
 when there are no unsaved changes, and offline-gated via `OfflineGated` /

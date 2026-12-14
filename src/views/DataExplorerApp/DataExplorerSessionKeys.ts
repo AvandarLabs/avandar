@@ -8,5 +8,6 @@
  * auto-open again on the next login.
  */
 export const DataExplorerSessionKeys = {
+  /** Ai panel auto opened exposed by `DataExplorerSessionKeys`. */
   aiPanelAutoOpened: "ava.data-explorer.ai-panel-auto-opened",
 } as const;

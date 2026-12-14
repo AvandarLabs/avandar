@@ -45,6 +45,7 @@ type CrudTransformerFunctions<M extends CrudModelSpec> = {
   fromModelUpdateToDBUpdate: (data: M["Update"]) => M["DBUpdate"];
 };
 
+/** Public type for model crud parser registry. */
 export type ModelCrudParserRegistry<M extends CrudModelSpec> = {
   DBReadSchema: GenericDBReadSchema<M>;
 } & CrudTransformerFunctions<M>;

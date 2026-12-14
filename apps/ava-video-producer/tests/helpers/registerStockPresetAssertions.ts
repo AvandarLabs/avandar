@@ -137,30 +137,6 @@ function _assertTextStress<Input extends object>({
   });
 }
 
-/** Register the four shared fixture, schema, contract, and text assertions. */
-export function registerStockPresetAssertions<Input extends object>(
-  options: Readonly<PresetAssertions<Input>>,
-): void {
-  test("accepted fixtures draw deterministically across backward seeks", () => {
-    _assertFixtureSeeks(options);
-  });
-  test("strict schemas reject incomplete, extra, out-of-bound and invalid collection inputs", () => {
-    options.invalidInputs.forEach((input) => {
-      return assert.equal(
-        options.inputSchema.safeParse(input).success,
-        false,
-        JSON.stringify(input),
-      );
-    });
-  });
-  test("complete contracts expose top-level editable inputs and valid bindings", () => {
-    _assertContract(options);
-  });
-  test("maximum accepted labels retain accessible whitespace and whole painted graphemes", () => {
-    _assertTextStress(options);
-  });
-}
-
 function _getTextsFromInput({
   value,
   excludedFields,
@@ -187,14 +163,6 @@ function _getTextsFromInput({
   }
   return [];
 }
-
-/** Inputs for createStressedInput. */
-type CreateStressedInputOptions = {
-  value: unknown;
-  mode: string;
-  excludedFields: readonly string[];
-  key?: string;
-};
 
 function _createStressedInput({
   value,
@@ -256,3 +224,35 @@ function _buildStressedText({
     .join(" ")
     .slice(0, value.length);
 }
+
+/** Register the four shared fixture, schema, contract, and text assertions. */
+export function registerStockPresetAssertions<Input extends object>(
+  options: Readonly<PresetAssertions<Input>>,
+): void {
+  test("accepted fixtures draw deterministically across backward seeks", () => {
+    _assertFixtureSeeks(options);
+  });
+  test("strict schemas reject incomplete, extra, out-of-bound and invalid collection inputs", () => {
+    options.invalidInputs.forEach((input) => {
+      return assert.equal(
+        options.inputSchema.safeParse(input).success,
+        false,
+        JSON.stringify(input),
+      );
+    });
+  });
+  test("complete contracts expose top-level editable inputs and valid bindings", () => {
+    _assertContract(options);
+  });
+  test("maximum accepted labels retain accessible whitespace and whole painted graphemes", () => {
+    _assertTextStress(options);
+  });
+}
+
+/** Inputs for createStressedInput. */
+type CreateStressedInputOptions = {
+  value: unknown;
+  mode: string;
+  excludedFields: readonly string[];
+  key?: string;
+};

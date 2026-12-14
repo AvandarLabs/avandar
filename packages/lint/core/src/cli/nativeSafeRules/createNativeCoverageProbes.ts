@@ -131,6 +131,9 @@ function _hasProvenRuleContext({
   ruleId: string;
   path: string;
 }>): boolean {
+  if (ruleId === "avlint-common-004") {
+    return proof.hasProvenCommentWidthContext === true;
+  }
   if (!CUSTOM_RULE_IDS.includes(ruleId)) {
     return true;
   }

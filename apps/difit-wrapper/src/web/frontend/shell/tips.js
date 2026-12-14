@@ -27,7 +27,7 @@
       + "Switching to Eager also sends anything still held.");
     setTip(els.cmdBtn, "Command palette: jump to a group, file, or view, or run an action (" + (IS_MAC ? "⌘K" : "Ctrl+K") + ")");
     setTip(document.getElementById("themeBtn"), "Switch between the light and dark theme");
-    setTip(els.regenBtn, "A file was added to or removed from the diff since the guide was written. Ask the LLM to regenerate the guide (runs /diff-review in the TUI).");
+    setTip(els.regenBtn, "A file was added to or removed from the diff since the guide was written. Ask the LLM to regenerate the guide (runs review-prep guide mode in the TUI).");
     setTip(document.getElementById("collapseBtn"), "Collapse the sidebar to a rail of group numbers" + hotkeyHint("H"));
     setTip(els.guideTab, "The diff guide: a summary, then the change split into groups to review in order" + hotkeyHint("D"));
     setTip(els.testPlanTab, "The manual test plan: steps to check the change by hand" + hotkeyHint("T"));

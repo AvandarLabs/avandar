@@ -197,6 +197,8 @@ function _splitOnUnquotedSemicolons(raw: string): string[] {
     dollarTag: undefined,
     index: 0,
   };
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan with variable-width steps */
   while (state.index < raw.length) {
     _advanceSemicolonScan({ raw, state });
   }

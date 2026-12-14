@@ -11,6 +11,25 @@ import { acquirePastedFile } from "$/fileUrl/acquirePastedFile/acquirePastedFile
 import { PrivateFileHostError } from "$/fileUrl/PrivateFileHostError.ts";
 import type { FileUrlAPI } from "@sbfn/file-url/FileUrlRoutes.types.ts";
 
+async function _assertPublicHost(host: string): Promise<void> {
+  try {
+    await getSafeAddressFromHost(host);
+  } catch (error) {
+    if (error instanceof UnsafeHostError) {
+      throw new PrivateFileHostError(host);
+    }
+    throw error;
+  }
+}
+
+function _withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  Object.entries(corsHeaders).forEach(([name, value]) => {
+    headers.set(name, value);
+  });
+  return new Response(response.body, { status: response.status, headers });
+}
+
 /**
  * Downloads a public link for the upload page. The caller must be signed in.
  * The link is not stored. Private and link-local hosts are refused before
@@ -45,22 +64,3 @@ export const FileUrlRoutes = defineRoutes<FileUrlAPI>("file-url", {
       }),
   },
 });
-
-async function _assertPublicHost(host: string): Promise<void> {
-  try {
-    await getSafeAddressFromHost(host);
-  } catch (error) {
-    if (error instanceof UnsafeHostError) {
-      throw new PrivateFileHostError(host);
-    }
-    throw error;
-  }
-}
-
-function _withCors(response: Response): Response {
-  const headers = new Headers(response.headers);
-  Object.entries(corsHeaders).forEach(([name, value]) => {
-    headers.set(name, value);
-  });
-  return new Response(response.body, { status: response.status, headers });
-}

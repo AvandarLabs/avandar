@@ -16,6 +16,34 @@ type GraphInput = GraphSceneProps &
   Required<
     Pick<GraphSceneProps, "width" | "height" | "traversal" | "revealAtFrame">
   >;
+/** Validates graph data before deriving normalized node geometry. */
+function _getGraphLayoutFromScene(options: Readonly<GraphLayoutOptions>): {
+  rects: Map<string, Rect>;
+  indices: Map<string, number>;
+} {
+  const { nodes, edges, traversal, revealAtFrame, width, height, cardTitle } =
+    options;
+  GraphLayout.validateGraph({ nodes, edges, traversal });
+  SceneGeometry.assertFrame({ value: revealAtFrame, name: "revealAtFrame" });
+  const bounds = SceneGeometry.sceneBounds({
+    width,
+    height,
+    hasHeading: Boolean(options.title || options.kicker),
+  });
+  const roles = { label: cardTitle, detail: cardTitle };
+  const rects = new Map(
+    nodes.map((node) => {
+      return [node.id, GraphLayout.graphNodeRect({ node, bounds, roles })];
+    }),
+  );
+  const indices = new Map(
+    nodes.map((node, index) => {
+      return [node.id, index];
+    }),
+  );
+  return { rects, indices };
+}
+
 /** Keeps graph validation and renderer hook reads in their original order. */
 export function useGraphSceneState({
   input,
@@ -62,30 +90,3 @@ type GraphLayoutOptions = Pick<
   height: number;
   cardTitle: ReturnType<typeof useVideoTokens>["text"]["stage"]["cardTitle"];
 };
-/** Validates graph data before deriving normalized node geometry. */
-function _getGraphLayoutFromScene(options: Readonly<GraphLayoutOptions>): {
-  rects: Map<string, Rect>;
-  indices: Map<string, number>;
-} {
-  const { nodes, edges, traversal, revealAtFrame, width, height, cardTitle } =
-    options;
-  GraphLayout.validateGraph({ nodes, edges, traversal });
-  SceneGeometry.assertFrame({ value: revealAtFrame, name: "revealAtFrame" });
-  const bounds = SceneGeometry.sceneBounds({
-    width,
-    height,
-    hasHeading: Boolean(options.title || options.kicker),
-  });
-  const roles = { label: cardTitle, detail: cardTitle };
-  const rects = new Map(
-    nodes.map((node) => {
-      return [node.id, GraphLayout.graphNodeRect({ node, bounds, roles })];
-    }),
-  );
-  const indices = new Map(
-    nodes.map((node, index) => {
-      return [node.id, index];
-    }),
-  );
-  return { rects, indices };
-}

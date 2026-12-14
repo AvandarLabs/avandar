@@ -6,6 +6,10 @@ import { DataDictionaryView } from "@/views/DataManagerApp/DataDictionaryView/Da
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager/dictionaries/$dictionaryId`
+ * route and its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/data-manager/dictionaries/$dictionaryId",
 )({

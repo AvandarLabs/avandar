@@ -18,6 +18,7 @@ import type {
 } from "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
+/** Public type for parsed attempt. */
 export type ParsedAttempt = {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
@@ -149,51 +150,6 @@ type ParseOpenRouterResponseOptions = {
   skipSqlExtraction?: boolean;
 };
 
-/** Parses one OpenRouter message into the chat response alternatives. */
-export function parseOpenRouterResponse(
-  options: ParseOpenRouterResponseOptions,
-): ParsedAttempt {
-  const calls: OpenRouterToolCall[] = options.message?.tool_calls ?? [];
-  const primary = _parsePrimaryToolCalls({
-    calls,
-    lastUserPrompt: options.lastUserPrompt,
-    priorClarifications: options.priorClarifications,
-    columns: options.columns,
-  });
-
-  // A model that wrote no prose alongside the tool call still explains the
-  // result through generateSql's summary.
-  const baseText = options.attemptText || primary.sqlSummary;
-  const hasPrimaryResult = Boolean(
-    primary.generatedSql ||
-    primary.clarification ||
-    primary.createdCaseTypes ||
-    primary.proposedCaseType,
-  );
-  const fallback = hasPrimaryResult
-    ? { text: baseText }
-    : _parseFallbackSqlAndBlock({
-        calls,
-        attemptText: options.attemptText,
-        text: baseText,
-        lastUserPrompt: options.lastUserPrompt,
-        skipSqlExtraction: options.skipSqlExtraction,
-      });
-
-  return _applySqlTableAliasesToParsedAttempt(
-    {
-      text: fallback.text,
-      generatedSql: primary.generatedSql ?? fallback.generatedSql,
-      clarification: primary.clarification,
-      dashboardBlock: fallback.dashboardBlock,
-      createdCaseTypes: primary.createdCaseTypes,
-      proposedCaseType: primary.proposedCaseType,
-    },
-    options.datasets ?? [],
-    options.concepts ?? [],
-  );
-}
-
 function _applySqlTableAliasesToParsedAttempt(
   parsed: ParsedAttempt,
   datasets: ReadonlyArray<{ id: string; name: string }>,
@@ -240,4 +196,49 @@ function _applySqlTableAliasesToClarification(
       ),
     },
   };
+}
+
+/** Parses one OpenRouter message into the chat response alternatives. */
+export function parseOpenRouterResponse(
+  options: ParseOpenRouterResponseOptions,
+): ParsedAttempt {
+  const calls: OpenRouterToolCall[] = options.message?.tool_calls ?? [];
+  const primary = _parsePrimaryToolCalls({
+    calls,
+    lastUserPrompt: options.lastUserPrompt,
+    priorClarifications: options.priorClarifications,
+    columns: options.columns,
+  });
+
+  // A model that wrote no prose alongside the tool call still explains the
+  // result through generateSql's summary.
+  const baseText = options.attemptText || primary.sqlSummary;
+  const hasPrimaryResult = Boolean(
+    primary.generatedSql ||
+    primary.clarification ||
+    primary.createdCaseTypes ||
+    primary.proposedCaseType,
+  );
+  const fallback = hasPrimaryResult
+    ? { text: baseText }
+    : _parseFallbackSqlAndBlock({
+        calls,
+        attemptText: options.attemptText,
+        text: baseText,
+        lastUserPrompt: options.lastUserPrompt,
+        skipSqlExtraction: options.skipSqlExtraction,
+      });
+
+  return _applySqlTableAliasesToParsedAttempt(
+    {
+      text: fallback.text,
+      generatedSql: primary.generatedSql ?? fallback.generatedSql,
+      clarification: primary.clarification,
+      dashboardBlock: fallback.dashboardBlock,
+      createdCaseTypes: primary.createdCaseTypes,
+      proposedCaseType: primary.proposedCaseType,
+    },
+    options.datasets ?? [],
+    options.concepts ?? [],
+  );
 }

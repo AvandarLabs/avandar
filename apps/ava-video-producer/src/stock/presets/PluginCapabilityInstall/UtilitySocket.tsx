@@ -11,6 +11,23 @@ type Props = {
   frame: number;
   accent: string;
 };
+/** Installed once the utility seats, deferred once declined, else empty. */
+function _getSocketStatus({
+  input,
+  frame,
+  installation,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  installation: number;
+}>) {
+  return installation === 1
+    ? "installed"
+    : input.installation.choice === "defer" && frame >= 56
+      ? "deferred"
+      : "emptySocket";
+}
+
 /** A single utility approaches and enters only the authored install socket. */
 export function UtilitySocket({
   input,
@@ -55,20 +72,4 @@ export function UtilitySocket({
       />
     </g>
   );
-}
-/** Installed once the utility seats, deferred once declined, else empty. */
-function _getSocketStatus({
-  input,
-  frame,
-  installation,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  installation: number;
-}>) {
-  return installation === 1
-    ? "installed"
-    : input.installation.choice === "defer" && frame >= 56
-      ? "deferred"
-      : "emptySocket";
 }

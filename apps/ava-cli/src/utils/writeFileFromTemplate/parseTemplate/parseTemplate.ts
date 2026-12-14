@@ -1,17 +1,12 @@
 import { template } from "@avandar/utils";
 
+/** Inputs accepted by template. */
 export type TemplateParams = Readonly<Record<string, string>>;
 
 type ParseTemplateOptions = Readonly<{
   template: string;
   params: TemplateParams;
 }>;
-
-export function parseTemplate(options: ParseTemplateOptions): string {
-  return template(options.template).parse(
-    _normalizeTemplateParams(options.params),
-  );
-}
 
 /**
  * Maps param keys to `template()` keys (`$KEY$` in the string uses `KEY`).
@@ -26,5 +21,12 @@ function _normalizeTemplateParams(
         key.startsWith("$") && key.endsWith("$") ? key.slice(1, -1) : key;
       return [normalizedKey, value];
     }),
+  );
+}
+
+/** Parses template. */
+export function parseTemplate(options: ParseTemplateOptions): string {
+  return template(options.template).parse(
+    _normalizeTemplateParams(options.params),
   );
 }

@@ -146,6 +146,7 @@ function _createImplementedInterfaceFixtures(): GuidedFixture[] {
       source: [
         "/** Throws when a value is missing. */",
         "export class MissingError extends Error implements Described {",
+        "  /** Returns the missing-value error message. */",
         "  describe(): string {",
         "    return this.message;",
         "  }",
@@ -179,6 +180,7 @@ function _createQualifiedImplementsFixtures(): GuidedFixture[] {
         "  extends Error",
         "  implements Contracts.Described",
         "{",
+        "  /** Returns the missing-value error message. */",
         "  describe(): string {",
         "    return this.message;",
         "  }",
@@ -197,6 +199,7 @@ function _createClassExpressionFixtures(): GuidedFixture[] {
       source: [
         "/** Holds one value. */",
         "export interface Box<T> {",
+        "  /** Returns the value held by the box. */",
         "  get(): T;",
         "}",
         "",

@@ -10,6 +10,7 @@ import type {
   PrimitiveValueRenderOptions,
 } from "./ObjectDescriptionList.types";
 
+/** Inputs accepted by props. */
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   data: T;
   rootData: RootData;

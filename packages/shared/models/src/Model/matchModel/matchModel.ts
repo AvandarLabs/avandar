@@ -34,6 +34,7 @@ type MappedValue<
     : never
   : never;
 
+/** Public type for match model fn. */
 export type MatchModelFn = <
   M extends ModelBase,
   FunctionRecord extends ValidValueRecord<M>,
@@ -42,6 +43,7 @@ export type MatchModelFn = <
   fns: FunctionRecord,
 ) => MappedValue<M, FunctionRecord>;
 
+/** Matches model. */
 export function matchModel<
   M extends ModelBase,
   FunctionRecord extends ValidValueRecord<M>,

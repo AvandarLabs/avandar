@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
@@ -39,6 +40,22 @@ printf '%%PDF-1.4\\nrendered:%s\\n' "$(cat "$md")" > "$out"
 FAILING_CONVERTER = """#!/bin/sh
 echo "mermaid parse error" >&2
 exit 3
+"""
+PROFILE_CONVERTER = """#!/bin/sh
+set -eu
+if [ "${{1:-}}" = "--version" ]; then
+  echo "markdown-to-pdf {version}"
+  exit 0
+fi
+printf '%s\\n' "$*" >> "{log}"
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+printf '%%PDF-1.4\\n' > "$out"
 """
 
 
@@ -169,6 +186,94 @@ class RenderPdfTests(unittest.TestCase):
         self.assertIn("usage:", stdout.getvalue().lower())
         self.assertIn("--comparison", stdout.getvalue())
         self.assertEqual(stderr.getvalue(), "")
+
+    def install_profile_converter(self, version: str = "0.21.0") -> None:
+        _write_executable(self.bin_dir / "markdown-to-pdf", PROFILE_CONVERTER.format(log=self.log, version=version))
+
+    def write_profile(self, profile: dict[str, object], email: str = "dev@example.com") -> Path:
+        """Commit nothing: write a profile into the working tree and set the Git email."""
+        assets = self.repo / ".ava-review" / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        (assets / "header.png").write_bytes(b"image")
+        (self.repo / ".ava-review" / "pdf-profile.json").write_text(json.dumps(profile), encoding="utf-8")
+        subprocess.run(["git", "config", "user.email", email], cwd=self.repo, env=CLEAN_ENV, check=True)
+        return assets.resolve()
+
+    def test_no_profile_never_asks_the_converter_for_its_version(self) -> None:
+        self.write_walkthrough()
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 0)
+        logged = self.log.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(logged), 1)
+        self.assertTrue(logged[0].endswith("--compact"))
+        self.assertNotIn("PDF profile", stderr)
+
+    def test_an_applicable_profile_appends_its_arguments(self) -> None:
+        self.write_walkthrough()
+        self.install_profile_converter()
+        assets = self.write_profile(
+            {
+                "version": 1,
+                "when": {"gitEmailDomain": "example.com"},
+                "header": {"image": "assets/header.png", "width": 141},
+                "callout": "Notice ${year}",
+            }
+        )
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 0)
+        logged = self.log.read_text(encoding="utf-8").strip()
+        expected = f"--compact --header={assets / 'header.png'} --header-width 141 --copyright-callout=Notice {date.today().year}"
+        self.assertTrue(logged.endswith(expected), logged)
+        self.assertIn("Applying PDF profile", stderr)
+
+    def test_a_failed_condition_renders_the_plain_pdf(self) -> None:
+        self.write_walkthrough()
+        self.install_profile_converter()
+        self.write_profile({"version": 1, "when": {"gitEmailDomain": "example.com"}, "margins": {"left": 66}}, email="dev@elsewhere.test")
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 0)
+        self.assertTrue(self.log.read_text(encoding="utf-8").strip().endswith("--compact"))
+        self.assertIn("skipped", stderr)
+
+    def test_an_invalid_profile_fails_and_keeps_the_existing_pdf(self) -> None:
+        self.write_walkthrough()
+        self.install_profile_converter()
+        self.assertEqual(self.run_render()[0], 0)
+        before = self.pdf.read_bytes()
+        self.pdf.write_bytes(before + b"previous render\n")
+        self.write_profile({"version": 1, "header": {"image": "../outside.png"}})
+        code, stdout, stderr = self.run_render()
+        self.assertEqual((code, stdout), (1, ""))
+        self.assertIn("Invalid PDF profile", stderr)
+        self.assertEqual(self.pdf.read_bytes(), before + b"previous render\n")
+
+    def test_a_converter_rejection_with_a_profile_points_at_the_profile(self) -> None:
+        self.write_walkthrough()
+        self.install_profile_converter()
+        (self.bin_dir / "markdown-to-pdf").write_text(
+            (self.bin_dir / "markdown-to-pdf").read_text(encoding="utf-8").replace("done\n", "done\necho 'bad option' >&2\nexit 2\n", 1),
+            encoding="utf-8",
+        )
+        self.write_profile({"version": 1, "margins": {"left": 66}})
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 1)
+        self.assertIn("PDF profile", stderr.split("bad option", 1)[1])
+
+    def test_a_converter_rejection_without_a_profile_does_not_mention_one(self) -> None:
+        self.write_walkthrough()
+        _write_executable(self.bin_dir / "markdown-to-pdf", FAILING_CONVERTER)
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 1)
+        self.assertNotIn("PDF profile", stderr)
+
+    def test_an_old_converter_fails_when_a_profile_applies(self) -> None:
+        self.write_walkthrough()
+        self.install_profile_converter(version="0.15.9")
+        self.write_profile({"version": 1, "margins": {"left": 66}})
+        code, _, stderr = self.run_render()
+        self.assertEqual(code, 1)
+        self.assertIn("0.16.0", stderr)
+        self.assertFalse(self.pdf.parent.exists())
 
 
 if __name__ == "__main__":

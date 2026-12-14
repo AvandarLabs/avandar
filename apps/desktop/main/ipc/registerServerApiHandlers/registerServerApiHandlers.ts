@@ -2,19 +2,6 @@ import { ServerApiContracts } from "../../../../../shared/platform/ipc/contracts
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type { AuthState } from "../registerAuthHandlers/registerAuthHandlers";
 
-/*
- * Bun-main implementation of the Supabase server-API surface (PostgREST
- * RPCs + Edge Functions). The webview's `createIpcServerApiClient`
- * forwards every call here so all network egress from the desktop
- * binary flows through a single, observable code path: the spec's
- * "single network egress" invariant.
- *
- * The handler reads the current access token off the shared
- * {@link AuthState} object the auth IPC handler mutates, so a token
- * refresh in the auth path is immediately visible here without an
- * explicit hand-off.
- */
-
 /**
  * Config for {@link registerServerApiHandlers}. The Supabase URL and
  * anon key come from `VITE_SUPABASE_API_URL` / `VITE_SUPABASE_ANON_KEY`
@@ -177,6 +164,18 @@ async function _invokeEdgeFunctionRequest(
  * server-side and inject the current access token from
  * {@link AuthState} as a `Bearer` header: the webview never sees the
  * token unless it asks the auth handler explicitly.
+ *
+ *
+ * Bun-main implementation of the Supabase server-API surface (PostgREST
+ * RPCs + Edge Functions). The webview's `createIpcServerApiClient`
+ * forwards every call here so all network egress from the desktop
+ * binary flows through a single, observable code path: the spec's
+ * "single network egress" invariant.
+ *
+ * The handler reads the current access token off the shared
+ * {@link AuthState} object the auth IPC handler mutates, so a token
+ * refresh in the auth path is immediately visible here without an
+ * explicit hand-off.
  *
  * @param server - The IPC server from `createIpcServer`.
  * @param options - Supabase URL + anon key + shared auth state +

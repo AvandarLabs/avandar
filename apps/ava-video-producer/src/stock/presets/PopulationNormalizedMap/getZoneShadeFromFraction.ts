@@ -4,7 +4,12 @@
  * reads the same value in both. Both draw it through the theme's wash scale,
  * like any tint.
  */
-export const ZONE_SHADE = { empty: 0.12, range: 0.76 } as const;
+export const ZONE_SHADE = {
+  /** Empty exposed by `ZONE_SHADE`. */
+  empty: 0.12,
+  /** Range exposed by `ZONE_SHADE`. */
+  range: 0.76,
+} as const;
 
 /** The opacity a zone shade has at a fraction of its measure's domain. */
 export function getZoneShadeFromFraction(fraction: number): number {

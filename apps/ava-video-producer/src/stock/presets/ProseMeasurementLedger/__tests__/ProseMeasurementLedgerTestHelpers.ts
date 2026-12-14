@@ -14,6 +14,7 @@ import { inputSchema, type Input } from ".././ProseMeasurementLedger.schema";
 import type { RenderedLabelExpectation } from "../../../../../tests/helpers/assertRenderedLabelGraphemes/RenderedLabelExpectation.types";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to prose measurement ledger tests. */
 const render = ({
   frame,
   input = DEFAULT_INPUT,
@@ -28,6 +29,7 @@ const render = ({
   );
 };
 
+/** Marker available to prose measurement ledger tests. */
 function _marker({
   markup,
   key,
@@ -47,6 +49,7 @@ function _marker({
   return tag;
 }
 
+/** Excluded text fields available to prose measurement ledger tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "role",
@@ -55,6 +58,7 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "text",
 ];
 
+/** Returns visible texts. */
 const getVisibleTexts = ({
   input,
   frame,
@@ -77,6 +81,7 @@ const getVisibleTexts = ({
   ];
 };
 
+/** Options available to prose measurement ledger tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -88,6 +93,7 @@ const options = {
   getVisibleTexts,
 } satisfies PresetAssertions<Input>;
 
+/** Asserts readable paint. */
 function _assertReadablePaint(markup: string): void {
   const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
   SvgPaintAssertions.assertPaintClearance({

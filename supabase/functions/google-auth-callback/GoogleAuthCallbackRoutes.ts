@@ -19,6 +19,7 @@ const AuthStateSchema = z.object({
   userId: z.uuid(),
 });
 
+/** Google auth callback routes available to google auth callback callers. */
 export const GoogleAuthCallbackRoutes = defineRoutes<GoogleAuthCallbackAPI>(
   "google-auth-callback",
   {

@@ -38,15 +38,15 @@
     diffPaths.forEach(function (p) { inDiff[p] = true; });
     return Object.keys(inGuide).some(function (p) { return !inDiff[p]; });
   }
-  // Authoritative total file count: difit's real diff once known, else the guide.
-  function totalFiles() {
-    return diffLoaded ? diffPaths.length : allFiles().length;
+  function reviewablePaths() {
+    var generated = new Set(groups.filter(function (group) { return group.kind === "generated"; })
+      .flatMap(function (group) { return group.files.map(function (file) { return file.path; }); }));
+    var paths = diffLoaded ? diffPaths : allFiles().map(function (file) { return file.path; });
+    return paths.filter(function (path) { return !generated.has(path); });
   }
-  // How many of the real diff's files difit currently marks viewed.
-  function reviewedTotal() {
-    if (!diffLoaded) return allFiles().filter(reviewedLive).length;
-    return diffPaths.filter(isViewedPath).length;
-  }
+  function totalFiles() { return diffLoaded ? diffPaths.length : allFiles().length; }
+  function reviewableTotal() { return reviewablePaths().length; }
+  function reviewedTotal() { return reviewablePaths().filter(isViewedPath).length; }
   function kindColor(kind) {
     return kind === "bug" ? "var(--del)" : "var(--accent)";
   }
@@ -54,13 +54,13 @@
     var i = path.lastIndexOf("/");
     return i < 0 ? path : path.slice(i + 1);
   }
-  // A path is "viewed" the way difit counts it: an explicit viewed mark in
-  // difit's localStorage, or difit's auto-view of a generated/deleted file.
-  function isViewedPath(p) { return liveViewed[p] === true || autoViewed[p] === true; }
-  // A file counts as reviewed if difit views it (live or auto) or the skill
-  // recorded it reviewed in the guide. "changed" only shows when neither.
-  function reviewedLive(f) { return isViewedPath(f.path) || f.status === "reviewed"; }
-  function isChangedOnly(f) { return f.status === "changed" && !reviewedLive(f); }
+  function viewedState(file) {
+    if (viewedStatus === null) return file.viewed || (allFiles().find(function (item) { return item.path === file.path; }) || {}).viewed;
+    return viewedFiles[file.path] && viewedFiles[file.path].state;
+  }
+  function isViewedPath(path) { return viewedState({ path: path }) === "VIEWED"; }
+  function reviewedLive(file) { return viewedState(file) === "VIEWED"; }
+  function isChangedOnly(file) { return viewedState(file) === "DISMISSED"; }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -168,7 +168,7 @@
 
   // ---- live viewed mirror (from difit's localStorage) ----
   function readLiveViewed() {
-    var set = {};
+    var set = Object.create(null);
     try {
       for (var i = 0; i < window.localStorage.length; i++) {
         var key = window.localStorage.key(i);

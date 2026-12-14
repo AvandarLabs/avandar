@@ -92,4 +92,9 @@ const options = {
   textFrames: [50, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const SupportRequestResponseTestState = { render, options };
+export const SupportRequestResponseTestState = {
+  /** Render used by the support request response test assertions. */
+  render,
+  /** Options used by the support request response test assertions. */
+  options,
+};

@@ -8,9 +8,11 @@ import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts
  * `apps/desktop/main/ipc/api.ts`.
  */
 export const ServerApiContracts = {
+  /** Rpc exposed by `ServerApiContracts`. */
   rpc: defineIpcContract<{ name: string; args: unknown }, unknown>(
     "serverApi.rpc",
   ),
+  /** Invoke function exposed by `ServerApiContracts`. */
   invokeFunction: defineIpcContract<
     {
       route: string;

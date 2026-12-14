@@ -8,6 +8,7 @@ const initialState: AppShellState = {
   isNavbarSidebarCollapsed: false,
 };
 
+/** App shell state manager available to app shell callers. */
 export const AppShellStateManager = createAppStateManager({
   name: "AppShell",
   initialState,

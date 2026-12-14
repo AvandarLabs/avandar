@@ -37,6 +37,7 @@ export type PluginContext = ReturnType<
 export type Proof = {
   suppressedRuleNames?: string[];
   hasProvenPluginContext?: boolean;
+  hasProvenCommentWidthContext?: boolean;
   evidence: CoverageEvidence;
   diagnostics: Diagnostic[];
   directory?: string;

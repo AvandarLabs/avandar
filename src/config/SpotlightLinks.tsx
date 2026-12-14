@@ -25,12 +25,15 @@ type SpotlightLinkRecord = Partial<
   >
 >;
 
+/** Spotlight links available to config callers. */
 export const SpotlightLinks = {
+  /** Home exposed by `SpotlightLinks`. */
   home: {
     link: AppLinks.home,
     spotlightDescription: "Go to home page",
     icon: NavbarLinks.home.icon,
   },
+  /** Profile exposed by `SpotlightLinks`. */
   profile: (workspaceSlug: string) => {
     return {
       link: AppLinks.profile(workspaceSlug),
@@ -38,6 +41,7 @@ export const SpotlightLinks = {
       icon: <IconUser size={24} stroke={1.5} />,
     };
   },
+  /** Data manager home exposed by `SpotlightLinks`. */
   dataManagerHome: (workspaceSlug: string) => {
     return {
       link: AppLinks.dataImport(workspaceSlug),
@@ -45,6 +49,7 @@ export const SpotlightLinks = {
       spotlightDescription: "Go to the data import app",
     };
   },
+  /** Data import exposed by `SpotlightLinks`. */
   dataImport: (workspaceSlug: string) => {
     return {
       link: AppLinks.dataImport(workspaceSlug),
@@ -52,6 +57,7 @@ export const SpotlightLinks = {
       spotlightDescription: "Go to the data import app",
     };
   },
+  /** Data explorer exposed by `SpotlightLinks`. */
   dataExplorer: (workspaceSlug: string) => {
     return {
       link: AppLinks.dataExplorer(workspaceSlug),
@@ -59,6 +65,7 @@ export const SpotlightLinks = {
       spotlightDescription: "Go to the data explorer app",
     };
   },
+  /** Ontology designer home exposed by `SpotlightLinks`. */
   ontologyDesignerHome: (workspaceSlug: string) => {
     return {
       link: AppLinks.ontologyDesignerHome(workspaceSlug),
@@ -66,6 +73,7 @@ export const SpotlightLinks = {
       spotlightDescription: "Go to Case Manager",
     };
   },
+  /** Ontology designer creator view exposed by `SpotlightLinks`. */
   ontologyDesignerCreatorView: (workspaceSlug: string) => {
     return {
       link: AppLinks.ontologyDesignerCreatorView(workspaceSlug),

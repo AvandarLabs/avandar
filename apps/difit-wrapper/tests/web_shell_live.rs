@@ -1,10 +1,8 @@
 //! Live end-to-end smoke against a real difit: proves the proxy injects our
 //! script into difit's document and filters `/api/diff` by the group in the
-//! `Referer`. `#[ignore]` because it spawns difit (node) and binds ports — run
+//! `Referer`. `#[ignore]` because it spawns difit (node) and binds ports; run
 //! it on demand with `cargo test --test web_shell_live -- --ignored`.
 
-use std::net::TcpListener;
-use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
@@ -22,13 +20,8 @@ fn mime(resp: &ureq::http::Response<ureq::Body>) -> String {
         .to_owned()
 }
 
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
+mod support;
+use support::free_port;
 
 /// Kills the difit child on drop so a panicking assertion can't leak a
 /// `--keep-alive` server.
@@ -52,10 +45,31 @@ fn git(dir: &std::path::Path, args: &[&str]) {
 
 #[test]
 #[ignore = "spawns difit + binds ports; run with --ignored"]
-#[allow(clippy::too_many_lines)]
 fn injects_and_filters_against_real_difit() {
     let repo = tempfile::tempdir().unwrap();
     let root = repo.path();
+    init_working_diff(root);
+
+    let difit_port = free_port();
+    let _difit = start_difit(root, difit_port);
+
+    let state = tempfile::tempdir().unwrap();
+    let mut shell = start_review_shell(root, difit_port, state.path());
+    let base = shell.url();
+    let base = base.trim_end_matches('/');
+
+    assert_injected_document(base);
+
+    assert_group_filter(base);
+
+    assert_watch_streams(base);
+
+    assert_proxied_comments(base);
+
+    shell.shutdown();
+}
+
+fn init_working_diff(root: &std::path::Path) {
     git(root, &["init", "-q"]);
     git(root, &["config", "user.email", "t@t.co"]);
     git(root, &["config", "user.name", "t"]);
@@ -70,8 +84,9 @@ fn injects_and_filters_against_real_difit() {
     )
     .unwrap();
     std::fs::write(root.join("b.ts"), "export const b = 22;\n").unwrap();
+}
 
-    let difit_port = free_port();
+fn start_difit(root: &std::path::Path, difit_port: u16) -> Difit {
     let child = Command::new("difit")
         .args([
             ".",
@@ -84,7 +99,7 @@ fn injects_and_filters_against_real_difit() {
         .current_dir(root)
         .spawn()
         .expect("difit must be on PATH for this test");
-    let _difit = Difit(child);
+    let server = Difit(child);
 
     // Wait for difit to answer.
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -98,33 +113,36 @@ fn injects_and_filters_against_real_difit() {
         assert!(Instant::now() < deadline, "difit never became ready");
         std::thread::sleep(Duration::from_millis(150));
     }
+    server
+}
 
+fn start_review_shell(
+    root: &std::path::Path,
+    difit_port: u16,
+    state: &std::path::Path,
+) -> WebShell {
     // A guide.json putting only a.ts in group 1.
-    let guide: PathBuf = root.join("guide.json");
+    let review = support::review_paths(state);
+    std::fs::create_dir_all(&review.review_dir).unwrap();
     std::fs::write(
-        &guide,
-        r#"[{ "n": 1, "kind": "bug", "name": "g1", "files": [ { "path": "a.ts" } ] }]"#,
+        review.guide_json(),
+        r#"{"version": 1, "comparison": "develop", "generatedAt": "2026-12-07T00:00:00Z",
+            "groups": [{"n": 1, "kind": "bug", "name": "g1", "orient": "", "files": [{"path": "a.ts", "tag": ""}]}]}"#,
     )
     .unwrap();
 
     let shell_port = free_port();
-    let mut shell = WebShell::start(
-        difit_port,
-        shell_port,
-        guide,
-        "feat/web-shell".into(),
-        "web-shell".into(),
-        root.join("summary.md"),
-        root.join("test-plan.md"),
-        dif::web::CommentChannels {
-            dispatch: std::sync::Arc::new(dif::inject::mode::DispatchControl::new()),
-            github: dif::github::registry::SharedRegistry::load(root.join("r-github.json")),
-        },
+    let shell = WebShell::start(
+        support::shell_config(difit_port, shell_port, review, root.to_path_buf()),
+        support::channels(dif::github::registry::SharedRegistry::in_memory()),
     )
     .unwrap();
     std::thread::sleep(Duration::from_millis(50));
-    let base = format!("http://127.0.0.1:{shell_port}");
 
+    shell
+}
+
+fn assert_injected_document(base: &str) {
     // 1) difit document is proxied AND our script is injected.
     let doc = ureq::get(&format!("{base}/__wrap/difit"))
         .call()
@@ -140,7 +158,9 @@ fn injects_and_filters_against_real_difit() {
         doc.contains("id=\"root\"") || doc.to_lowercase().contains("<div id=root"),
         "difit markup present"
     );
+}
 
+fn assert_group_filter(base: &str) {
     // 2) Unfiltered /api/diff has both files.
     let full: serde_json::Value = ureq::get(&format!("{base}/api/diff"))
         .call()
@@ -159,8 +179,7 @@ fn injects_and_filters_against_real_difit() {
         "full diff has both: {full_paths:?}"
     );
 
-    // 3) With a group-1 Referer, /api/diff is filtered to just a.ts, and the
-    //    identity-bearing fields are unchanged (so the shared viewed key holds).
+    // The group filter preserves the comparison identity used for viewed state.
     let filtered: serde_json::Value = ureq::get(&format!("{base}/api/diff"))
         .header("Referer", &format!("{base}/__wrap/difit?group=1"))
         .call()
@@ -185,7 +204,9 @@ fn injects_and_filters_against_real_difit() {
             "field {key} must survive filtering"
         );
     }
+}
 
+fn assert_watch_streams(base: &str) {
     // 4) SSE endpoint STREAMS (not buffered): headers must arrive promptly with
     //    the event-stream content type. difit's /api/watch never ends, so if the
     //    shell buffered it, this call would block until the client timeout.
@@ -203,9 +224,11 @@ fn injects_and_filters_against_real_difit() {
         "watch is streamed as SSE"
     );
     drop(watch); // never read the infinite body
+}
 
+fn assert_proxied_comments(base: &str) {
     // 5) Comment round-trip through the shell: POST an import, then read it back
-    //    from /api/comments-json — both proxied. This is the skill→difit→browser
+    //    from /api/comments-json; both proxied. This is the skill→difit→browser
     //    path the shell must carry.
     let import = r#"[{"type":"thread","id":"live-test-c1","filePath":"a.ts","position":{"side":"new","line":1},"body":"live-test-marker","author":"claude","createdAt":"2026-07-25T00:00:00Z","updatedAt":"2026-07-25T00:00:00Z"}]"#;
     ureq::post(&format!("{base}/api/comment-imports"))
@@ -222,6 +245,4 @@ fn injects_and_filters_against_real_difit() {
         comments.contains("live-test-marker") || comments.contains("live-test-c1"),
         "posted comment is visible through the shell: {comments}"
     );
-
-    shell.shutdown();
 }

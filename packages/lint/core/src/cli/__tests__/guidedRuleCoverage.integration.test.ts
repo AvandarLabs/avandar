@@ -19,14 +19,21 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-common-008", "vague-bindings", "avandar/identifier-names"],
   ["avlint-common-009", "collection-loops", "avandar/collection-loops"],
   ["avlint-common-009", "early-exit-loops", "avandar/early-exit-loops"],
+  [
+    "avlint-common-009",
+    "length-bounded-loops",
+    "avandar/require-imperative-reason",
+  ],
   ["avlint-ts-020", "default-exports", "import/no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "avandar/handler-names"],
+  ["avlint-ts-022", "helpers-below-users", "avandar/helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-041", "unconstrained-classes", "avandar/class-declarations"],
 ];
 /** Capabilities only TypeScript modules prove under the root config. */
 const TYPESCRIPT_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-024", "object-interfaces", "avandar/object-type-style"],
+  ["avlint-ts-027", "string-enums", "avandar/prefer-string-union"],
   ["avlint-ts-025", "explicit-any", "typescript/no-explicit-any"],
   [
     "avlint-ts-030",
@@ -140,7 +147,13 @@ it("keeps generic guided rules in fallback and TS/JS rules not applicable for Py
       "fallback",
     ]);
   });
-  ["avlint-ts-020", "avlint-ts-033", "avlint-ts-041"].forEach((ruleId) => {
+  [
+    "avlint-ts-020",
+    "avlint-ts-022",
+    "avlint-ts-027",
+    "avlint-ts-033",
+    "avlint-ts-041",
+  ].forEach((ruleId) => {
     expect(_getStates({ report, ruleId, capability: "all" })).toEqual([
       "not-applicable",
     ]);
@@ -172,3 +185,46 @@ it.each([
     ).toEqual(["enforced"]);
   },
 );
+
+it.each(["ts", "js"])(
+  "proves comment and public-contract capabilities under the root config for %s",
+  async (extension) => {
+    const directory = createSourceRepository(extension);
+    const path = `src/reviewed.${extension}`;
+    const report = await _collectCoverage({ directory, path });
+    [
+      ["avlint-common-003", "comment-em-dashes"],
+      ["avlint-common-004", "comment-width"],
+      ["avlint-common-005", "local-public-exports"],
+      ["avlint-ts-018", "detached-main-export-headers"],
+    ].forEach(([ruleId, capability]) => {
+      expect(
+        _getStates({ report, ruleId: ruleId!, capability: capability! }),
+      ).toEqual(["enforced"]);
+    });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-ts-019",
+        capability: extension === "ts" ? "static-exported-keys" : "all",
+      }),
+    ).toEqual([extension === "ts" ? "enforced" : "not-applicable"]);
+  },
+);
+
+it("keeps the exact public-documentation capability in fallback when disabled", async () => {
+  const directory = createSourceRepository("ts");
+  setConfiguredRule({
+    directory,
+    ruleName: "avandar/public-documentation",
+    value: "off",
+  });
+  const report = await _collectCoverage({ directory, path: "src/reviewed.ts" });
+  expect(
+    _getStates({
+      report,
+      ruleId: "avlint-common-005",
+      capability: "local-public-exports",
+    }),
+  ).toEqual(["fallback"]);
+});

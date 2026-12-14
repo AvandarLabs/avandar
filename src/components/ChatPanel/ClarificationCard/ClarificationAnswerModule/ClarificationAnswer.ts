@@ -39,6 +39,8 @@ export const ClarificationAnswer = {
   noneOfAbove: "__none_of_above__" as const,
   /** Sentinel for submitting an answer outside the offered options. */
   somethingElse: "__something_else__" as const,
+  /** Formats for thread. */
   formatForThread: clarificationAnswerToLine,
+  /** Needs cross boundary exposed by `ClarificationAnswer`. */
   needsCrossBoundary: _needsCrossBoundary,
 };

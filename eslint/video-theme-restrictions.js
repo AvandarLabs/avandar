@@ -230,6 +230,7 @@ function _withOptions(context, options) {
 }
 
 /** Oxlint JS plugin enforcing video theme import and syntax restrictions. */
+/** Shared video theme restrictions plugin configuration. */
 const videoThemeRestrictionsPlugin = {
   meta: {
     name: "video-theme",

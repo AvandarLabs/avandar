@@ -8,6 +8,36 @@ import type { HelperDemoProps } from "../helperDemo.types";
 import type { DemoReadout } from "../HelperDemoFrame/HelperDemoFrame";
 import type { ReactNode } from "react";
 
+/** Formats the live readouts displayed by LoopEnvelopeDemo. */
+function _getLoopEnvelopeReadouts({
+  envelope,
+  motion,
+  frames,
+}: Readonly<{
+  envelope: number;
+  motion: ReturnType<typeof useVideoMotion>;
+  frames: number;
+}>): DemoReadout[] {
+  return [
+    {
+      name: "envelope",
+      value: DemoTheme.formatReadout({ value: envelope }),
+    },
+    {
+      name: "first",
+      value: DemoTheme.formatReadout({
+        value: motion.loopEnvelope(0, frames),
+      }),
+    },
+    {
+      name: "last",
+      value: DemoTheme.formatReadout({
+        value: motion.loopEnvelope(frames - 1, frames),
+      }),
+    },
+  ];
+}
+
 /** Renders LoopEnvelopeDemo for live helper catalog previews. */
 export function LoopEnvelopeDemo({
   frame,
@@ -41,36 +71,6 @@ export function LoopEnvelopeDemo({
       </div>
     </HelperDemoFrame>
   );
-}
-
-/** Formats the live readouts displayed by LoopEnvelopeDemo. */
-function _getLoopEnvelopeReadouts({
-  envelope,
-  motion,
-  frames,
-}: Readonly<{
-  envelope: number;
-  motion: ReturnType<typeof useVideoMotion>;
-  frames: number;
-}>): DemoReadout[] {
-  return [
-    {
-      name: "envelope",
-      value: DemoTheme.formatReadout({ value: envelope }),
-    },
-    {
-      name: "first",
-      value: DemoTheme.formatReadout({
-        value: motion.loopEnvelope(0, frames),
-      }),
-    },
-    {
-      name: "last",
-      value: DemoTheme.formatReadout({
-        value: motion.loopEnvelope(frames - 1, frames),
-      }),
-    },
-  ];
 }
 
 type Props = HelperDemoProps;

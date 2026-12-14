@@ -36,10 +36,14 @@ const RUN_QUERY_PARAMETERS = obj({
 
 /** Runs the query that answers the question and shows it to the user. */
 export const RUN_QUERY_TOOL = {
+  /** Name exposed by `RUN_QUERY_TOOL`. */
   name: "run_query",
+  /** Label exposed by `RUN_QUERY_TOOL`. */
   label: "Run query",
+  /** Description exposed by `RUN_QUERY_TOOL`. */
   description:
     "Runs the one DuckDB query that answers a question about rows and shows its result to the user as a table or chart. Returns only the row count and column names. A result ends your turn. Do not use it to list or compare columns: those are already under DATASETS.",
+  /** Parameters exposed by `RUN_QUERY_TOOL`. */
   parameters: RUN_QUERY_PARAMETERS,
 };
 
@@ -64,10 +68,14 @@ const LOOKUP_VALUES_PARAMETERS = obj({
 
 /** Finds how values the user named are stored, on the user's device. */
 export const LOOKUP_VALUES_TOOL = {
+  /** Name exposed by `LOOKUP_VALUES_TOOL`. */
   name: "lookup_values",
+  /** Label exposed by `LOOKUP_VALUES_TOOL`. */
   label: "Look up values",
+  /** Description exposed by `LOOKUP_VALUES_TOOL`. */
   description:
     "Finds how values the user named are stored in a text column. Runs on the user's device; returns only matching stored values or the user's pick.",
+  /** Parameters exposed by `LOOKUP_VALUES_TOOL`. */
   parameters: LOOKUP_VALUES_PARAMETERS,
 };
 
@@ -83,10 +91,14 @@ const ASK_USER_PARAMETERS = obj({
 
 /** Asks the user one short question with options. */
 export const ASK_USER_TOOL = {
+  /** Name exposed by `ASK_USER_TOOL`. */
   name: "ask_user",
+  /** Label exposed by `ASK_USER_TOOL`. */
   label: "Ask the user",
+  /** Description exposed by `ASK_USER_TOOL`. */
   description:
     "Asks the user one short question with options and returns the answer. Only for choices that change who or what is counted.",
+  /** Parameters exposed by `ASK_USER_TOOL`. */
   parameters: ASK_USER_PARAMETERS,
 };
 
@@ -135,10 +147,14 @@ const ADD_DASHBOARD_BLOCK_PARAMETERS = obj({
 
 /** Adds one block to a dashboard, through the open editor or a card. */
 export const ADD_DASHBOARD_BLOCK_TOOL = {
+  /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   name: "add_dashboard_block",
+  /** Label exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   label: "Add to dashboard",
+  /** Description exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   description:
     "Adds one block to a dashboard: a chart or table from SQL, or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
+  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
   parameters: ADD_DASHBOARD_BLOCK_PARAMETERS,
 };
 

@@ -48,8 +48,6 @@
     ".claude/**",
     ".cursor",
     ".cursor/**",
-    ".opencode",
-    ".opencode/**",
     ".playwright-mcp/**",
     "agent-skills/**",
     "apps/desktop/build/**",
@@ -128,9 +126,26 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+      "rules": {
+        "avandar/no-comment-em-dash": "error",
+        "avandar/public-documentation": "error",
+        "avandar/no-main-export-file-header": "error"
+      }
+    },
+    {
+      "files": ["**/*.{ts,tsx,mts,cts}"],
+      "rules": {
+        "avandar/export-key-documentation": "error"
+      }
+    },
+    {
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",
+        "avandar/name-large-inline-object-type": "off",
+        "avandar/no-double-assertion": "off",
+        "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
       }
     },
@@ -173,9 +188,12 @@
         "avandar/early-exit-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
+        "avandar/function-signature-shape": "off",
         "avandar/handler-names": "error",
+        "avandar/helper-declaration-order": "error",
         "avandar/identifier-names": "error",
         "avandar/object-type-style": "error",
+        "avandar/require-imperative-reason": "error",
         "avandar/single-line-short-jsdoc": "error",
         "constructor-super": "off",
         "for-direction": "error",

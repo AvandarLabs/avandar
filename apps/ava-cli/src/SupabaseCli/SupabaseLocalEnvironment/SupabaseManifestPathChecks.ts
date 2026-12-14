@@ -241,7 +241,17 @@ function _requireLexicallySafeManifestPaths(
 
 /** Canonical-path checks that keep a restore inside its own worktree. */
 export const SupabaseManifestPathChecks = {
+  /**
+   * Require canonical manifest paths exposed by `SupabaseManifestPathChecks`.
+   */
   requireCanonicalManifestPaths: _requireCanonicalManifestPaths,
+  /**
+   * Require lexically safe manifest paths exposed by
+   * `SupabaseManifestPathChecks`.
+   */
   requireLexicallySafeManifestPaths: _requireLexicallySafeManifestPaths,
+  /**
+   * Source path from backup entry name exposed by `SupabaseManifestPathChecks`.
+   */
   sourcePathFromBackupEntryName: _sourcePathFromBackupEntryName,
 };

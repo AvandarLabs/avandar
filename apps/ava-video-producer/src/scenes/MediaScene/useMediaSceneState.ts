@@ -28,6 +28,35 @@ type MediaInput = Props &
   >;
 type MediaState = ComponentProps<typeof MediaHeader> &
   ComponentProps<typeof MediaFigure>;
+/** Fits header copy and the fixed media crop into the authored canvas. */
+function _getMediaGeometryFromScene({
+  input,
+  text,
+}: Readonly<{
+  input: Readonly<MediaInput>;
+  text: ReturnType<typeof useVideoTokens>["text"];
+}>): MediaGeometry {
+  const bounds = MediaLayout.getBounds({
+    width: input.width,
+    height: input.height,
+    hasHeading: Boolean(input.title || input.kicker),
+  });
+  const heading = input.title
+    ? MediaLayout.fitTitle({ title: input.title, width: input.width, text })
+    : undefined;
+  const subtitle = input.kicker
+    ? MediaLayout.fitKicker({ kicker: input.kicker, width: input.width, text })
+    : undefined;
+  const mediaStyle: CSSProperties = {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: input.fit,
+    objectPosition: `${input.objectPosition.x * 100}% ${input.objectPosition.y * 100}%`,
+  };
+  return { bounds, heading, subtitle, mediaStyle };
+}
+
 /** Preserves media validation and the four original theme hook reads. */
 export function useMediaSceneState({
   input,
@@ -61,31 +90,3 @@ type MediaGeometry = {
   subtitle: ReturnType<typeof TextLayout.fitTextLines> | undefined;
   mediaStyle: CSSProperties;
 };
-/** Fits header copy and the fixed media crop into the authored canvas. */
-function _getMediaGeometryFromScene({
-  input,
-  text,
-}: Readonly<{
-  input: Readonly<MediaInput>;
-  text: ReturnType<typeof useVideoTokens>["text"];
-}>): MediaGeometry {
-  const bounds = MediaLayout.getBounds({
-    width: input.width,
-    height: input.height,
-    hasHeading: Boolean(input.title || input.kicker),
-  });
-  const heading = input.title
-    ? MediaLayout.fitTitle({ title: input.title, width: input.width, text })
-    : undefined;
-  const subtitle = input.kicker
-    ? MediaLayout.fitKicker({ kicker: input.kicker, width: input.width, text })
-    : undefined;
-  const mediaStyle: CSSProperties = {
-    display: "block",
-    width: "100%",
-    height: "100%",
-    objectFit: input.fit,
-    objectPosition: `${input.objectPosition.x * 100}% ${input.objectPosition.y * 100}%`,
-  };
-  return { bounds, heading, subtitle, mediaStyle };
-}

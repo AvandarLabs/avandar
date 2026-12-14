@@ -56,8 +56,11 @@ pub fn synced_comment_on_github(
 pub struct FakeGithub {
     pub log: Log,
     pub no_pr: bool,
+    pub pr_lookup_error: Option<String>,
+    pub on_resolve: Option<Arc<dyn Fn() + Send + Sync>>,
     pub author: Option<String>,
     pub fail_thread: bool,
+    pub fail_update: bool,
     /// While set, every call fails the way `gh` does with no network.
     pub offline: Arc<AtomicBool>,
     pub review: Arc<Mutex<Option<String>>>,
@@ -110,6 +113,12 @@ impl FakeGithub {
 impl GithubApi for FakeGithub {
     fn resolve_pr(&self) -> Result<PullRequest> {
         self.reach()?;
+        if let Some(hook) = &self.on_resolve {
+            hook();
+        }
+        if let Some(reason) = &self.pr_lookup_error {
+            bail!("{reason}");
+        }
         if self.no_pr {
             bail!("no pull requests found for branch \"feat/x\"");
         }
@@ -178,6 +187,9 @@ impl GithubApi for FakeGithub {
     fn update(&self, node_id: &str, body: &str) -> Result<()> {
         self.reach()?;
         self.note(format!("update {node_id} {body}"));
+        if self.fail_update {
+            bail!("GitHub refused the edit");
+        }
         self.each_comment(|comment| {
             if comment.node_id == node_id {
                 body.clone_into(&mut comment.body);
@@ -287,8 +299,14 @@ impl Checkout for FakeCheckout {
 pub struct FakeEditor(pub Arc<Mutex<Vec<DifitEdit>>>);
 
 impl DifitEditor for FakeEditor {
-    fn apply(&self, edits: &[DifitEdit]) -> Result<()> {
+    fn apply(
+        &self,
+        edits: &[DifitEdit],
+        _observed: &Snapshot,
+        register: crate::difit::editor::PreparePull<'_>,
+    ) -> Result<Option<crate::bridge::difit_shape::DifitSnapshot>> {
+        register(&[])?;
         self.0.lock().unwrap().extend_from_slice(edits);
-        Ok(())
+        Ok(None)
     }
 }

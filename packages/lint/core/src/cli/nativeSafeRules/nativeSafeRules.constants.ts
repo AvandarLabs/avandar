@@ -26,17 +26,29 @@ export const CAPABILITIES = [
     "optional-parameter-candidates",
     "optional-array-candidates",
   ],
+  ["avlint-common-003", "comment-em-dashes", "no-comment-em-dash"],
+  ["avlint-common-004", "comment-width", "eslint-js/max-len"],
+  ["avlint-common-005", "local-public-exports", "public-documentation"],
+  [
+    "avlint-ts-018",
+    "detached-main-export-headers",
+    "no-main-export-file-header",
+  ],
+  ["avlint-ts-019", "static-exported-keys", "export-key-documentation"],
   ["avlint-common-006", "long-functions", "function-length"],
   ["avlint-common-007", "soft-line-limit", "max-lines"],
   ["avlint-common-007", "hard-line-limit", "eslint-js/max-lines"],
   ["avlint-common-008", "vague-bindings", "identifier-names"],
   ["avlint-common-009", "collection-loops", "collection-loops"],
   ["avlint-common-009", "early-exit-loops", "early-exit-loops"],
+  ["avlint-common-009", "length-bounded-loops", "require-imperative-reason"],
   ["avlint-common-010", "assertion-free-tests", "expect-expect"],
   ["avlint-ts-020", "default-exports", "no-default-export"],
   ["avlint-ts-021", "handle-prefixed-declarations", "handler-names"],
+  ["avlint-ts-022", "helpers-below-users", "helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-024", "object-interfaces", "object-type-style"],
+  ["avlint-ts-027", "string-enums", "prefer-string-union"],
   ["avlint-ts-025", "explicit-any", "no-explicit-any"],
   [
     "avlint-ts-030",
@@ -66,11 +78,17 @@ export const SHAPE_LIMITED_RULE_IDS: readonly string[] = [
 /** Capabilities that require the custom native plugin. */
 export const CUSTOM_RULE_IDS: readonly string[] = [
   ...SHAPE_LIMITED_RULE_IDS,
+  "avlint-common-003",
+  "avlint-common-005",
+  "avlint-ts-018",
+  "avlint-ts-019",
   "avlint-common-006",
   "avlint-common-008",
   "avlint-common-009",
   "avlint-ts-021",
+  "avlint-ts-022",
   "avlint-ts-024",
+  "avlint-ts-027",
   "avlint-ts-041",
 ];
 /**
@@ -78,6 +96,26 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
  * in fallback review with its recovery.
  */
 export const UNCHECKED_CAPABILITIES = [
+  [
+    "avlint-common-004",
+    "ignored-comment-width",
+    "Run fallback review for comments on lines excluded by max-len options.",
+  ],
+  [
+    "avlint-common-005",
+    "dynamic-public-members",
+    "Run fallback review for public members with dynamic names or owners.",
+  ],
+  [
+    "avlint-common-005",
+    "external-public-contracts",
+    "Run fallback review for public contracts outside local ES export syntax.",
+  ],
+  [
+    "avlint-ts-019",
+    "opaque-key-owners",
+    "Run fallback review for dynamic keys and owners outside the current file.",
+  ],
   [
     "avlint-common-010",
     "closed-tautologies",
@@ -108,6 +146,7 @@ export const PINNED_LIMIT_TEXTS: Record<
   string,
   { field: "help" | "message"; suffix: string }
 > = {
+  "comment-width": { field: "message", suffix: "Maximum allowed is 80." },
   "soft-line-limit": { field: "help", suffix: "Maximum allowed is 400." },
   "hard-line-limit": { field: "message", suffix: "Maximum allowed is 500." },
 };
@@ -132,6 +171,8 @@ export const UNDIAGNOSED_RECOVERIES: Record<string, string> = {
     "Run fallback review for file length. The configured hard maximum is not 500, or `eslint-js/max-lines` is off for this path.",
   "assertion-free-tests":
     "Run fallback review for assertion-free tests. `vitest/expect-expect` runs only on `*.test.*` and `*.spec.*` files and checks only Vitest tests, so a Playwright spec stays in review. Enable it for this path if this file holds Vitest tests.",
+  "helpers-below-users":
+    "Run fallback review for helper order. This file uses its own name without exporting it, so the witness cannot give the file an entry point, or `avandar/helper-declaration-order` is off for this path.",
 };
 /** Capabilities whose native seeds support JavaScript. */
 export const JS_RULE_IDS: readonly string[] = [
@@ -145,6 +186,10 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-012",
   "avlint-ts-013",
   "avlint-ts-014",
+  "avlint-common-003",
+  "avlint-common-005",
+  "avlint-ts-018",
+  "avlint-common-004",
   "avlint-common-006",
   "avlint-common-007",
   "avlint-common-008",
@@ -152,6 +197,7 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-common-010",
   "avlint-ts-020",
   "avlint-ts-021",
+  "avlint-ts-022",
   "avlint-ts-023",
   "avlint-ts-033",
   "avlint-ts-041",
@@ -164,6 +210,7 @@ export const NATIVE_CODES: Record<string, string> = {
   "prefer-as-const": "typescript(prefer-as-const)",
   "max-lines": "eslint(max-lines)",
   "eslint-js/max-lines": "eslint-js(max-lines)",
+  "eslint-js/max-len": "eslint-js(max-len)",
   "expect-expect": "vitest(expect-expect)",
   "no-default-export": "import(no-default-export)",
   "func-style": "eslint(func-style)",

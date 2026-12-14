@@ -62,6 +62,9 @@ const descriptors: VizSettingDescriptors<
   ],
 };
 
+/**
+ * Ava radar chart viz configs available to ava radar chart viz config callers.
+ */
 export const AvaRadarChartVizConfigs = {
   vizType: "radar",
   displayName: "Radar Chart",

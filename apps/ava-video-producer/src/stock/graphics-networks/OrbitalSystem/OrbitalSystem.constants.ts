@@ -1,5 +1,10 @@
 /** Center of the orbital system in canvas pixels. */
-export const CENTER = { x: 480, y: 298 };
+export const CENTER = {
+  /** X exposed by `CENTER`. */
+  x: 480,
+  /** Y exposed by `CENTER`. */
+  y: 298,
+};
 
 /** Authored OrbitalSystem rendering token. */
 export const CUBE_GLYPH =

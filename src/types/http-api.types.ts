@@ -14,6 +14,7 @@ import type { SupportAPI } from "@sbfn/support/SupportRoutes.types";
 import type { WorkspacesAPI } from "@sbfn/workspaces/WorkspacesRoutes.types";
 import type { Simplify } from "type-fest";
 
+/** Public type for HTTP method. */
 export type HTTPMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
 /**
@@ -53,8 +54,10 @@ type UnionToIntersection<U> =
     ? I
     : never;
 
+/** Public type for API. */
 export type API = Simplify<UnionToIntersection<FlattenedAPI>>;
 
+/** Public type for API return type. */
 export type APIReturnType<
   Route extends keyof API,
   Method extends HTTPMethod,
@@ -64,11 +67,13 @@ export type APIReturnType<
     : never
   : never;
 
+/** Public type for API route. */
 export type APIRoute<Route extends keyof API, Method extends HTTPMethod> = {
   route: Route;
   method: Method;
 };
 
+/** Inputs accepted by API query. */
 export type APIQueryParams<
   Route extends keyof API,
   Method extends HTTPMethod,
@@ -78,6 +83,7 @@ export type APIQueryParams<
     : undefined
   : undefined;
 
+/** Inputs accepted by API path. */
 export type APIPathParams<
   Route extends keyof API,
   Method extends HTTPMethod,
@@ -87,6 +93,7 @@ export type APIPathParams<
     : undefined
   : undefined;
 
+/** Public type for API body. */
 export type APIBody<
   Route extends keyof API,
   Method extends HTTPMethod,

@@ -58,8 +58,15 @@ function _escape(text: string): string {
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "kind", "finalStepSupport"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SchoolTransitionRehearsalTestState = {
+  /** Render used by the school transition rehearsal test assertions. */
   render: _render,
+  /** Visible used by the school transition rehearsal test assertions. */
   visible: _visible,
+  /** Escape used by the school transition rehearsal test assertions. */
   escape: _escape,
+  /**
+   * Excluded text fields used by the school transition rehearsal test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

@@ -75,6 +75,7 @@ export const identifierNames = {
       }),
     },
   },
+  /** Checks local and exported binding names. */
   createOnce: (context) => {
     return {
       "Program:exit": () => {

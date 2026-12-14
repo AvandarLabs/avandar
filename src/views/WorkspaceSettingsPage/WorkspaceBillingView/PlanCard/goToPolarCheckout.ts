@@ -3,6 +3,7 @@ import { APIClient } from "@/clients/APIClient";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+/** Go to polar checkout available to plan card callers. */
 export async function goToPolarCheckout({
   returnURL,
   successURL,

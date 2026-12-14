@@ -85,7 +85,10 @@ function _staffX({ markup, role }: { markup: string; role: string }): number {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const TeacherLearningCoverTestState = {
+  /** Render used by the teacher learning cover test assertions. */
   render: _render,
+  /** Options used by the teacher learning cover test assertions. */
   options,
+  /** Staff x used by the teacher learning cover test assertions. */
   staffX: _staffX,
 };

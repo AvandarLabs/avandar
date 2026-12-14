@@ -1,11 +1,12 @@
 //! The LLM pane's launch command: resume a remembered Claude session when its
 //! transcript still exists, otherwise start a fresh one, never seeding a review.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::inject::prompt::orientation_prompt;
 use crate::pty_pane::PtyPane;
 use crate::session::{self, AgentKind, Plan};
+use crate::viewer_state::llm_session::{read_session_id, write_session_id};
 
 use super::{INITIAL_COLS, INITIAL_ROWS};
 
@@ -13,11 +14,11 @@ use super::{INITIAL_COLS, INITIAL_ROWS};
 ///
 /// Nothing is typed into it either way. A launch is not a request to review:
 /// `dif`'s job on startup is to show the diff, and a review only begins when the
-/// reviewer asks for one (the start-review modal, or `/diff-review` typed by
+/// reviewer asks for one (the start-review modal, or a review skill invoked by
 /// hand). A resumed session keeps whatever context it already had.
 pub(super) fn spawn_llm(
     repo_root: &Path,
-    session_id_path: &Path,
+    session_id_path: Option<&Path>,
     agent_kind: AgentKind,
     llm_cmd: &str,
 ) -> Option<PtyPane> {
@@ -40,7 +41,7 @@ pub(super) fn spawn_llm(
 /// which is the reviewer's decision to make.
 fn launch_llm_command(
     repo_root: &Path,
-    session_id_path: &Path,
+    session_id_path: Option<&Path>,
     agent_kind: AgentKind,
     llm_cmd: &str,
     resume_id: Option<String>,
@@ -60,53 +61,45 @@ fn launch_llm_command(
 /// first launch goes through [`launch_llm_command`] instead and submits nothing.
 pub fn fresh_llm_command(
     repo_root: &Path,
-    session_id_path: &Path,
+    session_id_path: Option<&Path>,
     agent_kind: AgentKind,
     llm_cmd: &str,
+    comparison: &str,
 ) -> String {
     fresh_llm_command_with_prompt(
         repo_root,
         session_id_path,
         agent_kind,
         llm_cmd,
-        session::initial_prompt(&Plan::Fresh(String::new())),
+        Some(&orientation_prompt(comparison)),
     )
 }
 
 /// Mint a fresh LLM session with a caller-provided first prompt.
 pub fn fresh_llm_command_with_prompt(
     repo_root: &Path,
-    session_id_path: &Path,
+    session_id_path: Option<&Path>,
     agent_kind: AgentKind,
     llm_cmd: &str,
     prompt: Option<&str>,
 ) -> String {
     let id = uuid::Uuid::new_v4().to_string();
-    if agent_kind.supports_chosen_session_id() {
-        let _ = fs::write(session_id_path, &id);
+    if agent_kind.supports_chosen_session_id()
+        && let Some(path) = session_id_path
+    {
+        let _ = write_session_id(path, &id);
     }
     let plan = Plan::Fresh(id);
     session::build_llm_command(repo_root, agent_kind, llm_cmd, &plan, prompt)
 }
 
-/// Prompt used when no matching `.difit` review artifacts exist yet.
-pub fn prepare_review_prompt(comparison_arg: Option<&str>) -> String {
-    comparison_arg.map_or_else(
-        || "/diff-review".to_owned(),
-        |arg| format!("/diff-review {}", arg.trim()),
-    )
-}
-
 /// The saved session id, but only if the selected frontend can resume it.
 fn resume_candidate(
     repo_root: &Path,
-    session_id_path: &Path,
+    session_id_path: Option<&Path>,
     agent_kind: AgentKind,
 ) -> Option<String> {
-    let id = fs::read_to_string(session_id_path).ok()?.trim().to_owned();
-    if id.is_empty() {
-        return None;
-    }
+    let id = read_session_id(session_id_path?)?;
     match agent_kind {
         AgentKind::Claude => session_transcript_exists(repo_root, &id).then_some(id),
         AgentKind::Codex => Some(id),
@@ -129,14 +122,21 @@ fn session_transcript_exists(repo_root: &Path, id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session;
+    use crate::inject::prompt::PromptTarget;
+    use std::fs;
 
     #[test]
     fn fresh_llm_command_persists_claude_id_and_seeds_the_prompt() {
         let dir = tempfile::tempdir().expect("tempdir");
         let session_id_path = dir.path().join("session-id");
 
-        let command = fresh_llm_command(dir.path(), &session_id_path, AgentKind::Claude, "claude");
+        let command = fresh_llm_command(
+            dir.path(),
+            Some(&session_id_path),
+            AgentKind::Claude,
+            "claude",
+            "develop",
+        );
 
         // The id is persisted so a later `dif` launch can `--resume` it...
         let id = fs::read_to_string(&session_id_path).expect("id written");
@@ -145,7 +145,7 @@ mod tests {
         assert!(command.contains("--session-id"), "launches a fresh session");
         assert!(command.contains(id.trim()), "launches the persisted id");
         // ...already oriented on the review (the initial prompt is submitted).
-        assert!(command.contains("/diff-review"), "seeds the review prompt");
+        assert!(command.contains("review-respond") && command.contains("develop"));
     }
 
     #[test]
@@ -153,9 +153,21 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("session-id");
 
-        let _ = fresh_llm_command(dir.path(), &path, AgentKind::Claude, "claude");
+        let _ = fresh_llm_command(
+            dir.path(),
+            Some(&path),
+            AgentKind::Claude,
+            "claude",
+            "develop",
+        );
         let first = fs::read_to_string(&path).expect("first id");
-        let _ = fresh_llm_command(dir.path(), &path, AgentKind::Claude, "claude");
+        let _ = fresh_llm_command(
+            dir.path(),
+            Some(&path),
+            AgentKind::Claude,
+            "claude",
+            "develop",
+        );
         let second = fs::read_to_string(&path).expect("second id");
 
         assert_ne!(first, second, "each Ctrl+N respawn is a distinct session");
@@ -166,11 +178,17 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("session-id");
 
-        let command = fresh_llm_command(dir.path(), &path, AgentKind::Codex, "codex");
+        let command = fresh_llm_command(
+            dir.path(),
+            Some(&path),
+            AgentKind::Codex,
+            "codex",
+            "develop",
+        );
 
         assert!(!path.exists(), "codex does not accept a chosen fresh id");
         assert!(command.contains("codex"));
-        assert!(command.contains("/diff-review"));
+        assert!(command.contains("review-respond"));
         assert!(!command.contains("--session-id"));
     }
 
@@ -179,10 +197,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("session-id");
 
-        let fresh = launch_llm_command(dir.path(), &path, AgentKind::Claude, "claude", None);
+        let fresh = launch_llm_command(dir.path(), Some(&path), AgentKind::Claude, "claude", None);
         let resumed = launch_llm_command(
             dir.path(),
-            &path,
+            Some(&path),
             AgentKind::Claude,
             "claude",
             Some("session-to-resume".to_owned()),
@@ -194,41 +212,42 @@ mod tests {
         // made in the start-review modal.
         for command in [&fresh, &resumed] {
             assert!(
-                !command.contains("/diff-review"),
+                !command.contains("review-respond"),
                 "a launch must not kick off a review: {command}"
             );
             assert!(
-                !command.contains(session::INITIAL_REVIEW_PROMPT),
+                !command.contains("This conversation is about"),
                 "a launch must not inject the orientation prompt either: {command}"
             );
         }
     }
 
     #[test]
-    fn prepare_review_prompt_uses_only_the_user_comparison_arg() {
-        assert_eq!(prepare_review_prompt(None), "/diff-review");
-        assert_eq!(prepare_review_prompt(Some(".")), "/diff-review .");
-        assert_eq!(
-            prepare_review_prompt(Some("develop")),
-            "/diff-review develop"
-        );
-    }
-
-    #[test]
     fn prepare_llm_command_seeds_slash_command_not_review_chat_prompt() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("session-id");
-        let prompt = prepare_review_prompt(Some("."));
+        let prompt = PromptTarget {
+            agent: AgentKind::Claude,
+            comparison: ".".into(),
+        }
+        .prepare();
 
         let command = fresh_llm_command_with_prompt(
             dir.path(),
-            &path,
+            Some(&path),
             AgentKind::Claude,
             "claude",
             Some(prompt.as_str()),
         );
 
-        assert!(command.contains("/diff-review ."));
-        assert!(!command.contains(session::INITIAL_REVIEW_PROMPT));
+        assert!(command.contains("/review-prep ."));
+        assert!(!command.contains("This conversation is about"));
+    }
+    #[test]
+    fn without_a_private_path_nothing_is_persisted_or_resumed() {
+        let dir = tempfile::tempdir().unwrap();
+        let command = fresh_llm_command(dir.path(), None, AgentKind::Claude, "claude", "develop");
+        assert!(command.contains("--session-id"));
+        assert_eq!(resume_candidate(dir.path(), None, AgentKind::Claude), None);
     }
 }

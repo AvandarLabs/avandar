@@ -5,35 +5,41 @@ suite with `cargo test` (it finishes in a couple of seconds).
 
 ## What's tested
 
-**Unit (inline `#[cfg(test)]`):**
+`protocol_conformance` verifies canonical paths and v1 validation with
+the copies in `tests/fixtures/review-protocol/`. Final branch verification
+compares those copies byte for byte with the protocol fixtures.
+`protocol_lock` runs separate writer processes against the same lock and
+checks that all appends survive.
 
-- `comparison`: alias/branch parsing, difit args, scope slug (matches the
-  skill's filenames), commit policy.
-- `slug`: slugify, branch fallback, port range/determinism.
-- `session`: Claude vs Codex command construction, resume vs fresh flags,
-  prompt escaping, project-dir mangling, and the initial review prompt
-  (submitted only for a fresh session, not a resume).
-- `paths`: transcript + session-id + guide + reviewed-state filenames (each
-  matching the skill's `<branch>-difit-<scope>` stem).
-- `config`: `.difit/dif.config.json` location, defaults, and persistence.
-- `git`: explicit-arg parsing and the develop→main default (faked
-  `BranchProbe`); `diff_signature` moves on an edit and on a new untracked file
-  (real temp repo, skipped if `git` is absent).
-- `cli`: argument capture, `--codex` / `-cx`, and `config set` parsing.
-- `difit::imports`: server→import conversion, field omission, id fallback,
-  code-snapshot only on the thread root.
-- `difit::transcript`: empty/missing detection, write→read round-trip, no
-  leftover temp files.
-- `difit::server`: command construction (args, flags, `exec`, `--no-open`,
-  `--comment`), free-port picking, and `wait_until_port_free` (free vs occupied).
-- `inject::dispatch`: open-comment detection, reviewer = any non-claude author
-  (browser `"User"` and skill `"reviewer"` both dispatch; authorless/claude-only do
-  not), answered/dispatched skipping, reviewer-reply-after-claude, line labels,
-  baseline ids.
-- `inject::dispatcher`: baseline-then-dispatch-once across snapshots; bulk
-  holds and counts comments, send-all flushes them as one prompt, eager sends one
-  each, PR-bound ids are never queued or sent, and a send-now comment skips the
-  hold alone (once, and only after it reaches difit).
+**Unit (`#[cfg(test)]`):**
+
+- `protocol::fs_secure`: subprocesses use `/bin/sh` to impose a restrictive
+  umask or a zero file-size limit. An interruption test checks permissions
+  before an exclusive rename makes the destination visible, kills that child
+  after publication, and retries in a fresh process. A forced write failure
+  verifies that only the UUID temporary file is cleaned up. The macOS ACL
+  tests apply real inheritable grants and inspect staged directory and
+  published file ACLs. The Linux default ACL test uses `setfacl` and skips
+  if the utility or filesystem ACL support is unavailable.
+
+- `comparison`, `protocol::addressing`, and `ports`: aliases, Git-backed
+  defaults, deterministic keys and ports, and inherited Git override handling.
+- `session`: native command construction and private session persistence.
+- `config` and `tests/config_location.rs`: the XDG config root and its
+  environment rules, the repository key shared with review state across
+  linked worktrees and inherited Git overrides, owner-only directories and
+  atomic `0600` writes, config lock contention and retries, existing values
+  after permission recovery, the launch fallback, the list's path line, and
+  that a legacy `.difit/dif.config.json` is never read or written.
+- `bridge`: projection, adoption, concurrent edits, stable IDs, and session
+  seeding. The fake difit applies matching-version replacement and stale
+  merges. Lock and external-write tests exercise the shared files, including
+  reprojection after placement, author, and timestamp changes.
+- `protocol::viewed_ops`: SHA-256, deletion, dismissal, and stale updates.
+- `tui::app::diff_settlement`: dismissal after returning to the served
+  signature, and retry when dismissal fails.
+- `inject::dispatcher`: open human thread selection, the launch baseline,
+  bulk and eager modes, and restoration of held comments.
 - `inject::mode`: bulk is the default, send-all and send-now ids are taken once,
   and the `/__wrap/dispatch` JSON in and out.
 - `inject::prompt`: the batched send-all prompt.
@@ -50,8 +56,9 @@ suite with `cargo test` (it finishes in a couple of seconds).
   thread, a GitHub edit replacing an unchanged local body but losing to an
   unsent local edit, drafts turning published, deletions and resolves removing
   locally (with the thread's local replies), partial threads and unposted
-  comments never removed, a draft kept while the pending review exists; viewed
-  changes (GitHub wins first, then transitions only).
+  comments never removed, a draft kept while the pending review exists.
+- `github::sync_viewed`: queued local intent, first-link promotion, remote
+  pulls, dismissed files, and external writes.
 - `github::graphql`: error answers, the viewer's pending review, new threads and
   replies, threads with bots / ranges / outdated lines / paging, viewed files.
 - `github::client`: thread variables (range vs single line), `gh pr view`
@@ -147,25 +154,16 @@ suite with `cargo test` (it finishes in a couple of seconds).
 - `pty_pane`: scrollback enter/return/clamp against a real PTY (`seq 1 200`),
   and respawn-reusing-the-parser (the continuous-log invariant for restart).
 
-**Integration (`tests/difit_roundtrip.rs`):**
-
-Two tests, each spawning a *real* difit against a throwaway git repo, covering
-both directions of the transcript contract. They **skip** (do not fail) when
-`git` or `difit` are unavailable.
-
-- *Mirror:* a comment POSTed to `/api/comment-imports` is mirrored into the
-  transcript by the `Poller`. Exercises the real difit contract and the
-  live-reply path.
-- *Inbound:* the instant-launch path. difit starts on an empty transcript, the
-  reviewer comments, then the `diff-review` skill writes its round straight into
-  the file. Asserts the new thread reaches the *live* server (so the open
-  browser shows it) and that the transcript settles on the merged conversation
-  with the reviewer's comment intact.
-
-Also unit-tested, without difit: `difit::importer`'s decision — which entries an
-out-of-band write adds, that the poller's own mirror adds none, that a deleted
-comment is not resurrected, and that an unplaceable or half-written entry never
-poisons the batch.
+**Integration.** `difit_bridge_live` runs real difit in temporary Git
+repositories to test exact IDs, live external imports, browser-shaped saves,
+stale-version merges, and restart seeding. It skips if Git or difit is
+unavailable. `web_shell_live` is opt-in via
+`cargo test --test web_shell_live -- --ignored`.
+`launch_files` checks owner-only modes, that session activity writes no
+repository-local review files, and that `dif config set` writes only its XDG
+file. `web_viewed` tests the browser routes over HTTP
+and detects external viewed writes. `decoupling_guard` rejects app references
+to skill directories.
 
 **Integration (`tests/web_shell.rs`):** the delivery mode round-trips through
 `/__wrap/dispatch`, send-all reaches the shared control, a save tagged
@@ -181,7 +179,7 @@ running `dif`, not by a unit test; they're thin glue over tested pieces
 (`keymap`, `app`, `dispatcher`, `main_diff_view`, `markdown`). The PTY itself is
 tested with a real child rather than a mock. The diff-guide *content* rules
 (numbered groups, group/file reviewed semantics, re-review-on-change) live in
-the `diff-review` skill, not this crate, so they are not unit-tested here.
+the review skills. This crate tests consuming their documents.
 
 The browser half of GitHub sync (`inject/destinations.js`, `inject/viewed.js`,
 `shell/github.js`: the comment box toggle, the restyling, writing difit's viewed
@@ -189,3 +187,9 @@ storage, the header and review panel) depends on difit's rendered DOM and
 storage, so it is checked by hand in a headless browser against a real difit,
 driving the real `GithubSync` with a scripted stand-in `GithubApi`, so nothing
 reaches a real PR. Real `gh` calls are never made by the suite.
+
+The injected comment-save gate has a Node regression suite. Run
+`node --test tests/frontend/*.test.cjs` from the app directory.
+It checks how tagged retries, subsequent saves, and unload beacons interact
+after difit rejects a PR comment save. The browser tests join the destination
+fragments in their embedded order before evaluation.

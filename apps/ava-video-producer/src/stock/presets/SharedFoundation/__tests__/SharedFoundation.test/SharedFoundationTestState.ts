@@ -22,4 +22,7 @@ function _render({
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const SharedFoundationTestState = { render: _render };
+export const SharedFoundationTestState = {
+  /** Render used by the shared foundation test assertions. */
+  render: _render,
+};

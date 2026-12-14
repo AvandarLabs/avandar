@@ -14,7 +14,9 @@ import type {
   CrosswalkDraftT,
 } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 
+/** Kings columns available to compile crosswalk tests. */
 export const KINGS_COLUMNS = ["CaseNo", "GENDER"];
+/** Queens columns available to compile crosswalk tests. */
 export const QUEENS_COLUMNS = ["case_id", "sex", "full_name"];
 
 function _dataset(
@@ -37,6 +39,7 @@ const DATASETS = [
   _dataset("dataset-q1", "Queens 2026-03", QUEENS_COLUMNS),
   _dataset("dataset-b1", "Bronx 2026-03", ["CaseNo", "GENDER", "county"]),
 ];
+/** Datasets by ID available to compile crosswalk tests. */
 export const DATASETS_BY_ID = new Map(
   DATASETS.map((dataset) => {
     return [dataset.id as string, dataset] as const;
@@ -47,16 +50,25 @@ function _pair(code: string, label: string): DataDictionaryCodeList.Pair {
   return { code, label, acceptedSpellings: [], isMissing: false };
 }
 
+/** Sex 129 available to compile crosswalk tests. */
 export const SEX_129 = {
+  /** ID used by the compile crosswalk test assertions. */
   id: "list-129" as DataDictionaryCodeList.Id,
+  /** Name used by the compile crosswalk test assertions. */
   name: "Sex (1/2/9)",
+  /** Pairs used by the compile crosswalk test assertions. */
   pairs: [_pair("1", "Male"), _pair("2", "Female"), _pair("9", "Unknown")],
 };
+/** Sex mfu available to compile crosswalk tests. */
 export const SEX_MFU = {
+  /** ID used by the compile crosswalk test assertions. */
   id: "list-mfu" as DataDictionaryCodeList.Id,
+  /** Name used by the compile crosswalk test assertions. */
   name: "Sex (M/F/U)",
+  /** Pairs used by the compile crosswalk test assertions. */
   pairs: [_pair("M", "Male"), _pair("F", "Female"), _pair("U", "Unknown")],
 };
+/** Entry sex available to compile crosswalk tests. */
 export const ENTRY_SEX: DictionaryMatch.Entry = {
   dictionaryId: "dict-nys" as DataDictionary.Id,
   dictionaryRank: 0,
@@ -67,11 +79,14 @@ export const ENTRY_SEX: DictionaryMatch.Entry = {
   position: 0,
   codeLists: [SEX_129, SEX_MFU],
 };
+/** Entries by ID available to compile crosswalk tests. */
 export const ENTRIES_BY_ID = new Map([
   [ENTRY_SEX.entryId as string, ENTRY_SEX],
 ]);
 
+/** Case ID available to compile crosswalk tests. */
 export const CASE_ID = "col-case" as CrosswalkColumn.Id;
+/** Sex available to compile crosswalk tests. */
 export const SEX = "col-sex" as CrosswalkColumn.Id;
 
 /** Builds a test layout fixture. */

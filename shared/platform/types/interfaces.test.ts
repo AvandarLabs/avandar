@@ -1,4 +1,4 @@
-// These are placeholder "existence" tests — they only verify that each
+// These are placeholder "existence" tests: they only verify that each
 // interface declares its expected member names and that a few branded /
 // discriminated-union types keep their shape. They will be removed once
 // the corresponding interface has real concrete adapters whose behavior

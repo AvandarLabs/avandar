@@ -15,7 +15,7 @@ export const ETL_OUTPUT_BASE_DIR = "etl-output";
 export const ETL_INPUT_BASE_DIR = "etl-input";
 
 /**
- * `etl-input/<pipeline-name>/` — CSV sources for a pipeline (shared across
+ * `etl-input/<pipeline-name>/`: CSV sources for a pipeline (shared across
  * runs).
  */
 export function getEtlPipelineInputDir(pipelineName: string): string {
@@ -77,7 +77,7 @@ export function getEtlOutputDir(
 }
 
 /**
- * `etl-output/<pipeline-name>/<pipeline-run-id>/load` — Parquet files for
+ * `etl-output/<pipeline-name>/<pipeline-run-id>/load`: Parquet files for
  * the load step.
  */
 export function getEtlLoadDir(

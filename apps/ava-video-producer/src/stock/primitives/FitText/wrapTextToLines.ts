@@ -14,6 +14,7 @@ export const FIT_TEXT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32] as const;
 /** Fixed supported font sizes keep typography stable at every frame. */
 export type FitTextSize = (typeof FIT_TEXT_SIZES)[number];
 
+/** Public type for text bounds. */
 type TextBounds = {
   text: string;
   width: number;

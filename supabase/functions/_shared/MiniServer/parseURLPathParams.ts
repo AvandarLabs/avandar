@@ -4,6 +4,7 @@ import type {
 } from "@sbfn/_shared/MiniServer/api.types.ts";
 import type { ZodObject, ZodType } from "npm:zod@4";
 
+/** Public type for valid path params schema shape. */
 export type ValidPathParamsSchemaShape<
   PathParams extends AnyValidPathParamsRecord | undefined,
 > = {
@@ -13,6 +14,7 @@ export type ValidPathParamsSchemaShape<
   [K in keyof PathParams]: ZodType<PathParams[K], string>;
 };
 
+/** Public type for valid path params schema. */
 export type ValidPathParamsSchema<
   PathParams extends AnyValidPathParamsRecord | undefined,
 > = PathParams extends AnyValidPathParamsRecord

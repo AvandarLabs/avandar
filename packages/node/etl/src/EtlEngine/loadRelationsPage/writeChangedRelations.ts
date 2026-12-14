@@ -47,6 +47,8 @@ function _countNextBatch(args: {
   let count = 1;
   let columnCount = args.relations[args.start]?.columns.length ?? 0;
   let byteCount = args.writeBytes[args.start] ?? 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Grows a chunk until it reaches a size limit */
   while (args.start + count < args.relations.length) {
     const candidateIndex = args.start + count;
     const candidateColumns =

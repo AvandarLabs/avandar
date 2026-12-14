@@ -19,6 +19,7 @@ export type GraphicType =
   | "line_area_chart"
   | "unknown";
 
+/** Public type for graphic detection. */
 export type GraphicDetection = {
   kind: GraphicType;
   /** Why, in the same voice as `classifyRegion`'s own evidence. */

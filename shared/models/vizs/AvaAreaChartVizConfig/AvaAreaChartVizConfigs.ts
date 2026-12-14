@@ -109,6 +109,9 @@ const descriptors: VizSettingDescriptors<AvaAreaChartVizConfig, AvaAreaSeries> =
     ],
   };
 
+/**
+ * Ava area chart viz configs available to ava area chart viz config callers.
+ */
 export const AvaAreaChartVizConfigs = {
   vizType: "area",
   displayName: "Area Chart",

@@ -101,6 +101,7 @@ function buildGrepInvert(): RegExp | undefined {
  */
 const defaultTestTimeoutMs = isCI ? 90_000 : 45_000;
 
+/** Configures Playwright projects, fixtures and timeouts. */
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",

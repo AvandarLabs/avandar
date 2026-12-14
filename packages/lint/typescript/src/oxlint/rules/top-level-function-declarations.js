@@ -68,6 +68,7 @@ export const topLevelFunctionDeclarations = {
       declaration: "avlint-ts-006: Use a top-level function declaration.",
     },
   },
+  /** Checks function expressions bound at module scope. */
   createOnce: (context) => {
     return {
       VariableDeclaration: (node) => {

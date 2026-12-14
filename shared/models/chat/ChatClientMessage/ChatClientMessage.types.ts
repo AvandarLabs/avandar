@@ -6,8 +6,10 @@ type ModelType = "ChatClientMessage";
 /** Role of a message in a chat thread sent to the assistant API. */
 export type ChatMessageRole = "user" | "assistant" | "system";
 
+/** Public type for chat client message ID. */
 export type ChatClientMessageId = UUID<ModelType>;
 
+/** Public type for chat client message read. */
 export type ChatClientMessageRead = Model.Base<
   ModelType,
   {
@@ -16,6 +18,7 @@ export type ChatClientMessageRead = Model.Base<
   }
 >;
 
+/** Public type for chat client message model. */
 export type ChatClientMessageModel = {
   Read: ChatClientMessageRead;
 };

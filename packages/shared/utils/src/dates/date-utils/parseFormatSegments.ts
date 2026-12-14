@@ -1,5 +1,6 @@
 import { expandMacrosInRawSegment } from "@utils/dates/date-utils/formatPatternConstants.ts";
 
+/** Public type for format segment. */
 export type FormatSegment =
   | { kind: "literal"; text: string }
   | { kind: "pattern"; text: string };

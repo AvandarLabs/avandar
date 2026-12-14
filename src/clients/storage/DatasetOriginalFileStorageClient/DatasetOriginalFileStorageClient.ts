@@ -220,8 +220,12 @@ async function deleteOriginalFile(options: {
   }
 }
 
+/** Shared dataset original file storage client configuration. */
 export const DatasetOriginalFileStorageClient = {
+  /** Upload original file exposed by `DatasetOriginalFileStorageClient`. */
   uploadOriginalFile,
+  /** Downloads original file. */
   downloadOriginalFile,
+  /** Deletes original file. */
   deleteOriginalFile,
 };

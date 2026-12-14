@@ -4,6 +4,10 @@
 use super::*;
 use crate::github::registry::Removal;
 use crate::github::session::PrState;
+use crate::protocol::lock::LockOptions;
+use crate::protocol::store::update_doc;
+use crate::protocol::viewed::ViewedEntry;
+use crate::protocol::viewed_ops::sha256_hash;
 
 fn is_online(rig: &Rig) -> bool {
     rig.registry.read(|s| s.session.connection.is_online())
@@ -102,7 +106,9 @@ fn a_draft_deleted_offline_is_deleted_on_github_once_back() {
     assert_eq!(harness.registry.read(|s| s.registry.draft_count()), 0);
 
     come_back_online(&harness);
-    harness.sync.tick(&snapshot_from_json(EMPTY));
+    harness
+        .sync
+        .tick(&one_comment_snapshot("stale private draft"));
     assert!(harness.github.calls().contains(&"delete C1".to_owned()));
     assert!(harness.registry.snapshot().comments.is_empty());
 }
@@ -156,15 +162,13 @@ fn the_first_pull_does_not_undo_viewed_changes_still_queued() {
     github.remote.lock().unwrap().head_sha = "head".to_owned();
     github.remote.lock().unwrap().files = vec![("a.rs".to_owned(), ViewedState::Unviewed)];
     let mut harness = rig(github, "develop");
+    write_local_view(&harness, "a.rs", ViewedStatus::Viewed);
+    let saved = std::fs::read(&harness.viewed_path).unwrap();
     harness.registry.update(|registry| {
         registry.queued_viewed.insert("a.rs".to_owned(), true);
     });
     harness.sync.tick(&snapshot_from_json(EMPTY));
-    let events = harness.registry.read(|s| s.session.viewed.events.clone());
-    assert!(
-        events.iter().all(|event| event.path != "a.rs"),
-        "{events:?}"
-    );
+    assert_eq!(std::fs::read(&harness.viewed_path).unwrap(), saved);
 
     harness.sync.tick(&snapshot_from_json(EMPTY));
     assert!(
@@ -302,3 +306,51 @@ fn a_pull_that_cannot_reach_github_is_asked_again_not_reported_as_failed() {
         "the browser must not reload for a pull that never ran"
     );
 }
+
+fn write_local_view(harness: &Rig, path: &str, state: ViewedStatus) {
+    update_doc::<ViewedDoc, ()>(&harness.viewed_path, &LockOptions::default(), |doc| {
+        doc.files.insert(
+            path.to_owned(),
+            ViewedEntry {
+                state,
+                content_hash: (state != ViewedStatus::Unviewed)
+                    .then(|| sha256_hash(path.as_bytes())),
+                source: ViewedSource::Local,
+                updated_at: "2026-12-07T00:00:00Z".into(),
+            },
+        );
+    })
+    .unwrap();
+}
+
+#[test]
+fn first_pull_promotes_matching_local_views_only_for_pr_paths() {
+    let github = FakeGithub::default();
+    github.remote.lock().unwrap().files = vec![("a.rs".into(), ViewedState::Unviewed)];
+    github.remote.lock().unwrap().head_sha = "head".into();
+    let mut harness = rig(github, "develop");
+    write_local_view(&harness, "a.rs", ViewedStatus::Viewed);
+    write_local_view(&harness, "b.rs", ViewedStatus::Viewed);
+    harness.sync.tick(&snapshot_from_json(EMPTY));
+    assert_eq!(harness.registry.snapshot().queued_viewed.len(), 1);
+    assert_eq!(
+        harness.registry.snapshot().queued_viewed.get("a.rs"),
+        Some(&true)
+    );
+    harness.sync.tick(&snapshot_from_json(EMPTY));
+    assert!(
+        harness
+            .github
+            .calls()
+            .contains(&"viewed a.rs true".to_owned())
+    );
+    assert!(
+        !harness
+            .github
+            .calls()
+            .contains(&"viewed b.rs true".to_owned())
+    );
+}
+
+#[path = "sync_offline_viewed_tests.rs"]
+mod viewed_recovery;

@@ -29,28 +29,6 @@ type Props = {
   stage: WindowStage;
   tokens: ReturnType<typeof useVideoTokens>;
 };
-/** Renders window card plane. */
-export function WindowCardPlane({
-  frame,
-  source,
-  titlebar,
-  stage,
-  rect,
-  ...plane
-}: Readonly<Props>): ReactNode {
-  return (
-    <div style={_getWindowCardPlaneStyleFromState({ rect, ...plane })}>
-      {titlebar > 0 ? <WindowTitlebar titlebar={titlebar} {...plane} /> : null}
-      <WindowContent
-        frame={frame}
-        source={source}
-        height={rect.height - titlebar}
-        stage={stage}
-      />
-    </div>
-  );
-}
-
 /** Styles a posed window plane while retaining its measured blur and crop. */
 function _getWindowCardPlaneStyleFromState({
   rect,
@@ -81,4 +59,26 @@ function _getWindowCardPlaneStyleFromState({
     boxShadow,
     clipPath,
   };
+}
+
+/** Renders window card plane. */
+export function WindowCardPlane({
+  frame,
+  source,
+  titlebar,
+  stage,
+  rect,
+  ...plane
+}: Readonly<Props>): ReactNode {
+  return (
+    <div style={_getWindowCardPlaneStyleFromState({ rect, ...plane })}>
+      {titlebar > 0 ? <WindowTitlebar titlebar={titlebar} {...plane} /> : null}
+      <WindowContent
+        frame={frame}
+        source={source}
+        height={rect.height - titlebar}
+        stage={stage}
+      />
+    </div>
+  );
 }

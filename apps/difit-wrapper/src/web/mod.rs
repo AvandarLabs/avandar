@@ -19,6 +19,7 @@ pub mod assets;
 pub mod filter;
 pub mod github_routes;
 pub mod groups;
+pub mod groups_json;
 pub mod inject;
 pub mod meta;
 pub mod proxy;
@@ -26,6 +27,10 @@ pub mod review_routes;
 pub mod router;
 pub mod server;
 pub mod shell_routes;
+pub mod threads_meta;
+mod viewed_projection;
+pub mod viewed_routes;
+pub mod walkthrough;
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -39,6 +44,7 @@ use tiny_http::Server;
 
 use server::Ctx;
 
+use crate::bridge::live::BridgeLive;
 use crate::github::registry::SharedRegistry;
 use crate::inject::mode::DispatchControl;
 
@@ -50,6 +56,27 @@ pub struct CommentChannels {
     pub dispatch: Arc<DispatchControl>,
     /// PR-bound comments, shared with the poller's GitHub sync pass.
     pub github: SharedRegistry,
+    /// Canonical thread visibility and browser diff selection.
+    pub live: BridgeLive,
+}
+
+/// Everything the shell serves besides the comment channels.
+#[derive(Debug, Clone)]
+pub struct ShellConfig {
+    /// The difit server to proxy.
+    pub difit_port: u16,
+    /// The port to bind.
+    pub shell_port: u16,
+    /// This review's canonical paths.
+    pub review: crate::protocol::addressing::ReviewPaths,
+    /// The branch under review (header title).
+    pub branch: String,
+    /// The checkout directory name (header pill when it differs).
+    pub worktree: String,
+    /// The repository root (viewed hashing reads files here).
+    pub repo_root: PathBuf,
+    /// Whether review state may be written.
+    pub storage_ready: bool,
 }
 
 /// A short version tag derived from the embedded frontend. It changes whenever
@@ -78,40 +105,29 @@ pub struct WebShell {
 }
 
 impl WebShell {
-    /// Bind the shell on `shell_port` and start serving, proxying to difit on
-    /// `difit_port` and reading this review's groups from `guide_json_path`.
-    ///
-    /// `branch` titles the header; `worktree` is the checkout's directory name,
-    /// shown as a pill when it differs from the branch. `channels` is the
-    /// comment-steering state the browser reads and changes.
-    #[allow(clippy::too_many_arguments)]
-    pub fn start(
-        difit_port: u16,
-        shell_port: u16,
-        guide_json_path: PathBuf,
-        branch: String,
-        worktree: String,
-        diff_summary_path: PathBuf,
-        test_plan_path: PathBuf,
-        channels: CommentChannels,
-    ) -> Result<Self> {
+    /// Bind the shell on `config.shell_port` and start serving.
+    pub fn start(config: ShellConfig, channels: CommentChannels) -> Result<Self> {
+        let shell_port = config.shell_port;
         let server = Server::http(("127.0.0.1", shell_port))
             .map_err(|e| anyhow!("web shell failed to bind port {shell_port}: {e}"))?;
         let server = Arc::new(server);
         let regen = Arc::new(AtomicBool::new(false));
         let difit_restarts = Arc::new(AtomicU64::new(0));
         let ctx = Arc::new(Ctx {
-            difit_port,
-            guide_json_path,
-            diff_summary_path,
-            test_plan_path,
-            branch,
-            worktree,
+            difit_port: config.difit_port,
+            review: config.review,
+            branch: config.branch,
+            worktree: config.worktree,
+            repo_root: config.repo_root,
+            storage_ready: config.storage_ready,
             regen: Arc::clone(&regen),
             difit_restarts: Arc::clone(&difit_restarts),
             asset_version: asset_version(),
             dispatch: channels.dispatch,
             github: channels.github,
+            live: channels.live,
+            viewed: std::sync::Mutex::default(),
+            viewed_session: uuid::Uuid::new_v4().to_string(),
         });
         let srv = Arc::clone(&server);
         let handle = std::thread::spawn(move || server::serve(&srv, &ctx));

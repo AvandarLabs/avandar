@@ -10,6 +10,7 @@ import type { FormType } from "@ui/hooks/useForm/useForm.types";
 import type { Merge } from "type-fest";
 
 // Improved type safety for `path` argument in a Rule function
+/** Public type for rule fn. */
 export type RuleFn<
   Value,
   FullFormValues,
@@ -18,6 +19,7 @@ export type RuleFn<
 
 // Improved type safety for form rules to better handle nullable values and
 // discriminated unions
+/** Public type for form rule. */
 export type FormRule<
   Value,
   FullFormValues,
@@ -55,6 +57,7 @@ export type FormRule<
 
 // Improved type safety for a FormRules record in how it handles potentially
 // nullable types
+/** Public type for form rules record. */
 export type FormRulesRecord<
   FormValues,
   FullFormValues,

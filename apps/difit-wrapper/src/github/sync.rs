@@ -29,7 +29,7 @@ use super::checkout::Checkout;
 use super::client::GithubApi;
 use super::connection::{RETRY_EVERY, is_network_error};
 use super::graphql::Posted;
-use super::plan::{Previous, SyncAction, plan};
+use super::plan::{Previous, SyncAction, plan_with_pending_removals};
 use super::registry::{Removal, SharedRegistry, SyncStatus, SyncedComment};
 use super::session::{PrState, PullRequest};
 
@@ -52,6 +52,7 @@ pub struct GithubSync {
     pub(super) pull_every: Duration,
     pub(super) retry_every: Duration,
     looked_up_at: Option<Instant>,
+    pub(super) viewed: Option<super::sync_viewed::ViewedTarget>,
 }
 
 impl GithubSync {
@@ -66,11 +67,16 @@ impl GithubSync {
             pull_every: PULL_EVERY,
             retry_every: RETRY_EVERY,
             looked_up_at: None,
+            viewed: None,
         }
     }
 
     /// Run one pass against `snapshot`.
-    pub fn tick(&mut self, snapshot: &Snapshot) {
+    pub fn tick(
+        &mut self,
+        snapshot: &Snapshot,
+    ) -> Option<crate::bridge::difit_shape::DifitSnapshot> {
+        self.observe_viewed_changes();
         self.retry_connection_if_due();
         if self.may_call() && self.lookup_due() {
             self.look_up();
@@ -80,7 +86,7 @@ impl GithubSync {
         self.previous = Previous::from_snapshot(snapshot);
         let Some(pr) = pr else {
             self.refuse_submit_without_pr();
-            return;
+            return None;
         };
         if self.may_call() {
             self.flush_viewed(&pr);
@@ -89,8 +95,34 @@ impl GithubSync {
             self.submit_if_requested(&pr);
         }
         if self.may_call() && self.pull_due() {
-            self.pull(snapshot, &pr);
+            let saved = self.pull(snapshot, &pr);
+            if let Some(acknowledged) = &saved
+                && let Ok(threads) =
+                    serde_json::from_value(serde_json::Value::Array(acknowledged.threads.clone()))
+            {
+                self.previous = Previous::from_snapshot(&Snapshot {
+                    threads,
+                    ..snapshot.clone()
+                });
+            }
+            return saved;
         }
+        None
+    }
+
+    /// Ignore disappearances caused by canonical placement, not browser deletion.
+    pub fn exclude_unplaced(&mut self, threads: &std::collections::HashSet<String>) {
+        self.previous.exclude_threads(threads);
+    }
+
+    /// Discard the old browser baseline when difit starts a new session.
+    pub fn reset_previous_snapshot(&mut self) {
+        self.previous = Previous::default();
+    }
+
+    /// Baseline acknowledged local projections before the next browser save.
+    pub fn note_restored_snapshot(&mut self, restored: &Snapshot) {
+        self.previous.note_restorations(restored);
     }
 
     fn lookup_due(&self) -> bool {
@@ -115,7 +147,13 @@ impl GithubSync {
         let state = match api.resolve_pr() {
             Ok(pr) => PrState::Available(pr),
             Err(e) if self.lost(&e) => return,
-            Err(e) => PrState::Unavailable(e.to_string()),
+            Err(e) if super::client::no_open_pr(&e) => PrState::Unavailable(e.to_string()),
+            Err(e) => {
+                self.registry.session(|session| {
+                    session.notice = Some(format!("Could not look up the GitHub PR: {e}"));
+                });
+                return;
+            }
         };
         let viewer = match api.viewer() {
             Err(e) if self.lost(&e) => return,
@@ -128,17 +166,41 @@ impl GithubSync {
             },
             _ => None,
         };
-        self.registry.session(|s| {
-            s.pull_requested = matches!(state, PrState::Available(_));
-            s.pr = state;
-            s.viewer = viewer;
-            s.review_id = review;
-        });
+        self.publish_lookup(state, viewer, review);
+    }
+
+    fn publish_lookup(&mut self, state: PrState, viewer: Option<String>, review: Option<String>) {
+        let linking = matches!(state, PrState::Available(_))
+            && self.registry.read(|state| {
+                state.registry.viewed_unlinked
+                    || matches!(state.session.pr, PrState::Unavailable(_))
+            });
+        let apply = || {
+            self.registry.update_state(|stored| {
+                stored.registry.viewed_unlinked = matches!(state, PrState::Unavailable(_));
+                stored.session.pull_requested = matches!(state, PrState::Available(_));
+                stored.session.pr = state;
+                stored.session.viewer = viewer;
+                stored.session.review_id = review;
+            });
+        };
+        if linking {
+            if !self.link_viewed_state(apply) {
+                self.looked_up_at = None;
+            }
+        } else {
+            apply();
+        }
     }
 
     fn push(&self, snapshot: &Snapshot, pr: Option<&PullRequest>) {
-        let is_pr_known = self.registry.read(|s| s.session.pr != PrState::Unknown);
-        for action in plan(snapshot, &self.previous, &self.registry.snapshot()) {
+        let (is_pr_known, actions) = self.registry.read(|state| {
+            (
+                state.session.pr != PrState::Unknown,
+                plan_with_pending_removals(snapshot, &self.previous, &state.registry),
+            )
+        });
+        for action in actions {
             if is_pr_known && self.may_call() {
                 self.apply(pr, action);
             } else {
@@ -169,7 +231,8 @@ impl GithubSync {
                 message_id,
                 node_id,
                 body,
-            } => self.apply_update(&message_id, &node_id, body),
+                updated_at,
+            } => self.apply_update(&message_id, &node_id, body, updated_at),
             SyncAction::Delete {
                 message_id,
                 node_id,
@@ -194,18 +257,29 @@ impl GithubSync {
         }
     }
 
-    fn apply_update(&self, message_id: &str, node_id: &str, body: String) {
+    fn apply_update(
+        &self,
+        message_id: &str,
+        node_id: &str,
+        body: String,
+        updated_at: Option<String>,
+    ) {
         // Unreachable: the body still differs from GitHub's, so the next pass
         // plans the update again.
         let error = match self.ports.api.update(node_id, &body) {
             Err(e) if self.lost(&e) => return,
             result => result.err(),
         };
-        self.edit(message_id, |entry| {
+        self.registry.update(|registry| {
             if error.is_none() {
-                entry.body = Some(body);
+                registry.note_pushed_body(message_id, &body, updated_at);
             }
-            entry.error = error.map(|e| e.to_string());
+            if let Some(entry) = registry.projected_entry_mut(message_id) {
+                if error.is_none() {
+                    entry.body = Some(body);
+                }
+                entry.error = error.map(|e| e.to_string());
+            }
         });
     }
 
@@ -294,25 +368,23 @@ impl GithubSync {
 
     pub(super) fn edit(&self, message_id: &str, change: impl FnOnce(&mut SyncedComment)) {
         self.registry.update(|registry| {
-            if let Some(entry) = registry.comments.get_mut(message_id) {
+            if let Some(entry) = registry.projected_entry_mut(message_id) {
                 change(entry);
             }
         });
     }
 
     pub(super) fn forget(&self, message_id: &str) {
-        self.registry.update(|registry| {
-            registry.comments.remove(message_id);
+        self.registry.update_state(|state| {
+            let was_reserved = state
+                .registry
+                .pull_reservations
+                .remove(message_id)
+                .is_some();
+            if state.registry.comments.remove(message_id).is_some() || was_reserved {
+                state.session.tombstones.insert(message_id.to_owned());
+            }
         });
-    }
-
-    fn pull_due(&self) -> bool {
-        self.registry.read(|s| {
-            s.session.pull_requested
-                || s.session
-                    .last_pull
-                    .is_none_or(|at| at.elapsed() >= self.pull_every)
-        })
     }
 }
 

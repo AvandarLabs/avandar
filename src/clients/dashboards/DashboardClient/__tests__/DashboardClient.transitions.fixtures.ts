@@ -166,6 +166,7 @@ const { createDbMocks } = vi.hoisted(() => {
   };
 });
 
+/** API post mock available to dashboard client tests. */
 const {
   apiPostMock,
   bulkDeleteDashboardsMock,
@@ -340,6 +341,7 @@ vi.mock(
   },
 );
 
+/** Dashboard client available to dashboard client tests. */
 export const { DashboardClient } =
   await import("@/clients/dashboards/DashboardClient/DashboardClient");
 

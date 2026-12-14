@@ -9,45 +9,6 @@ type Props = {
   accent: string;
   groupingIndex: number;
 };
-/** Matching visible keys attach each arithmetic summary to its zone seam. */
-export function GroupingZone({
-  zone,
-  accent,
-  groupingIndex,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const cell = [...zone.cells].sort((first, second) => {
-    return first.row - second.row || first.column - second.column;
-  })[0];
-  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][
-    zone.zoneIndex
-  ];
-  const keyCenter = { cx: 70 + cell.column * 120, cy: 150 + cell.row * 110 };
-  return (
-    <g
-      data-zone-summary={zone.id}
-      data-records={zone.records}
-      data-population={zone.population}
-      data-value={zone.value}
-    >
-      <SketchedShape
-        shape={{
-          kind: "circle",
-          ...keyCenter,
-          r: 9,
-        }}
-        profile={tokens.sketch.shape}
-        data-zone-key={zone.id}
-        fill={tokens.color.elevated}
-        stroke={color}
-      />
-      <LabelSlots
-        labels={_buildZoneLabels({ zone, cell })}
-        fits={_getZoneFits(groupingIndex, zone.zoneIndex, keyCenter)}
-      />
-    </g>
-  );
-}
 /** The zone key on its first cell and by its summary, then the summary. */
 function _buildZoneLabels({
   zone,
@@ -92,4 +53,44 @@ function _getZoneFits(
     { slotId: `${prefix}.fraction`, fieldPath: [...zonePath, "cellIds"] },
     { slotId: `${prefix}.value`, fieldPath: [...zonePath, "cellIds"] },
   ];
+}
+
+/** Matching visible keys attach each arithmetic summary to its zone seam. */
+export function GroupingZone({
+  zone,
+  accent,
+  groupingIndex,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const cell = [...zone.cells].sort((first, second) => {
+    return first.row - second.row || first.column - second.column;
+  })[0];
+  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][
+    zone.zoneIndex
+  ];
+  const keyCenter = { cx: 70 + cell.column * 120, cy: 150 + cell.row * 110 };
+  return (
+    <g
+      data-zone-summary={zone.id}
+      data-records={zone.records}
+      data-population={zone.population}
+      data-value={zone.value}
+    >
+      <SketchedShape
+        shape={{
+          kind: "circle",
+          ...keyCenter,
+          r: 9,
+        }}
+        profile={tokens.sketch.shape}
+        data-zone-key={zone.id}
+        fill={tokens.color.elevated}
+        stroke={color}
+      />
+      <LabelSlots
+        labels={_buildZoneLabels({ zone, cell })}
+        fits={_getZoneFits(groupingIndex, zone.zoneIndex, keyCenter)}
+      />
+    </g>
+  );
 }

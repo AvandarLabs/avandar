@@ -11,8 +11,10 @@ import type { SetOptional } from "type-fest";
 
 type ModelType = "WorkspaceInvite";
 
+/** Public type for workspace invite ID. */
 export type WorkspaceInviteId = UUID<ModelType>;
 
+/** Public type for workspace invite status. */
 export type WorkspaceInviteStatus = "pending" | "accepted";
 
 /** Pending invite row with joined role group display name (list queries). */
@@ -20,6 +22,7 @@ export type WorkspaceInviteReadWithRoleGroupName = WorkspaceInviteRead & {
   roleGroupName: string | null;
 };
 
+/** Public type for workspace invite read. */
 export type WorkspaceInviteRead = Model.Base<
   ModelType,
   {
@@ -38,6 +41,7 @@ export type WorkspaceInviteRead = Model.Base<
   }
 >;
 
+/** Public type for workspace invite model. */
 export type WorkspaceInviteModel = SupabaseCrudModelSpec<
   {
     tableName: "workspace_invites";

@@ -66,11 +66,13 @@ export type SupabaseCrudModelSpec<
   Update: ModelTypes["modelTypes"]["Update"];
 } & ExtraTypes;
 
+/** Public type for any supabase crud model spec. */
 export type AnySupabaseCrudModelSpec =
   /* oxlint-disable-next-line typescript/no-explicit-any --
      Matches a spec for any model's types and primary key */
   SupabaseCrudModelSpec<any, any>;
 
+/** Public type for supabase crud client. */
 export type SupabaseCrudClient<
   M extends AnySupabaseCrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises,

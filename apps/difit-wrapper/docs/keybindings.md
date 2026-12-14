@@ -4,7 +4,7 @@ This file covers the **terminal TUI**. The browser **web shell** is a separate
 surface with its own command palette (`⌘K` / `Ctrl+K`) and navigation hotkeys
 (`Ctrl+1..9` groups, `Ctrl+F` full diff, `Ctrl+H` toggle sidebar, `Ctrl+D` diff
 guide tab, `Ctrl+T` test plan tab on macOS; `Alt+Shift` is the leader on
-Windows/Linux) — see
+Windows/Linux) - see
 [web-shell.md](web-shell.md#header-chrome-command-palette--hotkeys).
 
 Global (work from either pane):
@@ -18,7 +18,7 @@ Global (work from either pane):
 | `Ctrl+P` | open the **command palette** (works from either pane) |
 | `Ctrl+R` | refresh the diff by relaunching the difit server (the palette's "Refresh diff"). The open browser tab reloads itself; no new tab opens |
 | `Ctrl+S` | resync with GitHub now: pull new PR comments and commits, the same as the browser's **Sync** (the palette's "Resync with GitHub") |
-| `Ctrl+G` | regenerate the diff guide (the palette's "Regenerate diff guide") |
+| `Ctrl+G` | regenerate the diff guide with `review-prep guide <comparison>` |
 | `Ctrl+O` | open the difit server URL in the default browser (the palette's "Open diff in browser") |
 | `Ctrl+N` | start a fresh LLM session (interrupts: kills the running LLM and respawns it on a new session that auto-submits the review-orientation prompt; the palette's "New LLM session") |
 | `Ctrl+Q` | quit `dif` (tears down difit, the LLM, and the poller) |
@@ -58,18 +58,16 @@ read as an answer:
 
 | Key | Action |
 | --- | --- |
-| `y` | start the review (types `/diff-review [comparison]` into the LLM pane) |
-| `n` / `Esc` / `Ctrl+C` | dismiss: close the modal and start nothing |
-| `Enter` | answer with the selected button (it opens on **Yes**) |
-| `←` / `→`, `h` / `l` | select No / Yes without answering |
-| `Tab` / `Shift+Tab` | move the selection to the other button |
-| anything else | swallowed |
+| `p` | Prepare. Runs `review-prep` for the current comparison |
+| `c` | Critique. Runs `review-critique` for the current comparison |
+| `n` / `Esc` / `Ctrl+C` | Not now. Closes the modal |
+| `Enter` | Activate the selected action. Prepare is selected initially |
+| `←` / `h` / `Shift+Tab` | Select the previous action |
+| `→` / `l` / `Tab` | Select the next action |
 
-The key map is a pure `key -> intent` function in `tui/start_review/keys.rs`, so
-every row above is unit-tested without a terminal.
-
-Nothing else in `dif` ever starts a review on its own. After dismissing, the way
-to start one is to type `/diff-review` in the LLM pane yourself.
+Claude Code uses a slash command and Codex uses a skill mention. After
+dismissal, **Critique the diff** is available in the palette, and
+`Ctrl+G` runs `review-prep` in guide mode.
 
 When the **main** (diff) view is focused (read-only). Keys common to both views:
 
@@ -80,7 +78,7 @@ When the **main** (diff) view is focused (read-only). Keys common to both views:
 | `PageUp` / `PageDown` | scroll the active view 20 rows |
 | mouse wheel | scroll the pane under the pointer |
 
-There are **no bare-letter shortcuts to switch views** — use `Tab` /
+There are **no bare-letter shortcuts to switch views** - use `Tab` /
 `Shift+Tab`. In the **Test plan** and **Diff guide** views, the bare letters
 drive a basic vim pager with a visible cursor (drawn over the fully
 styled/colored markdown):
@@ -138,5 +136,5 @@ diff in browser", `Ctrl+N` → "New LLM session", `Ctrl+S` → "Resync with
 GitHub"), its dimmed `[…]` hint on the
 palette row is derived from
 `palette::shortcut_for`. If you add or change such a
-shortcut, update `shortcut_for` so the hint matches — the rule is enforced in
+shortcut, update `shortcut_for` so the hint matches - the rule is enforced in
 `AGENTS.md`.

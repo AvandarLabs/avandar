@@ -62,6 +62,8 @@ export const WEB_MERCATOR_MAX_LATITUDE = 85.05112878;
  * a JavaScript formatter.
  */
 export const PointAggregateProperties = {
+  /** Point count exposed by `PointAggregateProperties`. */
   pointCount: "point_count",
+  /** Abbreviated exposed by `PointAggregateProperties`. */
   abbreviated: "point_count_abbreviated",
 } as const;

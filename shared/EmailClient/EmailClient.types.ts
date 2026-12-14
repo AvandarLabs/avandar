@@ -37,6 +37,7 @@ export type WorkspaceInviteNotificationEmailOptions =
     inviteId: string;
   };
 
+/** Public type for i email client. */
 export type IEmailClient = {
   /**
    * Sends a notification email to a single recipient using Resend.

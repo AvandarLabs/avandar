@@ -22,6 +22,7 @@ export type MakeCornerExtractionRowsKeepMarkupFromMarkupResult = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert corner extraction rows keep markup. */
 export type AssertCornerExtractionRowsKeepMarkupOptions = {
   markup: string;
   left: number;
@@ -34,6 +35,7 @@ export type AssertCornerExtractionRowsKeepMarkupOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by choice geometry. */
 export type ChoiceGeometryOptions = {
   showDistanceValues: boolean;
   markup: string;
@@ -46,6 +48,7 @@ export type ChoiceGeometryOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by distance ratio. */
 export type DistanceRatioOptions = {
   showDistanceValues: boolean;
   markup: string;
@@ -55,6 +58,7 @@ export type DistanceRatioOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert corner extraction rows keep frame. */
 export type AssertCornerExtractionRowsKeepFrameOptions = {
   frame: number;
   input: Readonly<Input>;
@@ -114,7 +118,10 @@ const options = {
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PdfNearestLabelReviewTestState = {
+  /** Marked shape used by the PDF nearest label review test assertions. */
   markedShape: _markedShape,
+  /** Render used by the PDF nearest label review test assertions. */
   render: _render,
+  /** Options used by the PDF nearest label review test assertions. */
   options,
 };

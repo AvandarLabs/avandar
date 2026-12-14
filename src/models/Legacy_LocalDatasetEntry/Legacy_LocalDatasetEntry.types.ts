@@ -16,6 +16,7 @@ type LegacyLocalDatasetEntryDBRead = {
   localTableName: string;
 };
 
+/** Public type for legacy local dataset entry model. */
 export type LegacyLocalDatasetEntryModel = DexieCrudModelSpec<{
   modelName: "LocalDatasetEntry";
   primaryKey: "datasetId";
@@ -30,6 +31,7 @@ export type LegacyLocalDatasetEntryModel = DexieCrudModelSpec<{
   };
 }>;
 
+/** Public type for legacy local dataset entry. */
 export type LegacyLocalDatasetEntry<
   K extends keyof LegacyLocalDatasetEntryModel = "Read",
 > = LegacyLocalDatasetEntryModel[K];

@@ -16,6 +16,33 @@ type Props = {
 const TENSION_FRAMES = 14;
 /** Frames a warp band takes to fade in. */
 const FADE_FRAMES = 10;
+/** The contributor's label, centred above its warp band. */
+function _createWarpLabel({
+  text,
+  x,
+  index,
+}: Readonly<{
+  text: string;
+  x: number;
+  index: number;
+}>) {
+  return {
+    text,
+    x,
+    fit: {
+      slotId: `warp.${index}.label`,
+      fieldPath: ["warp", index, "label"],
+    },
+    y: 88,
+    width: 190,
+    fontSize: 12 as const,
+    maxLines: 3,
+    anchor: "middle" as const,
+    breakLongWords: true,
+    normalizeWhitespace: true,
+  };
+}
+
 /** Each vertical contribution tensions once and retains its own outer end. */
 export function WeaveWarp({
   contributor,
@@ -60,30 +87,4 @@ export function WeaveWarp({
       ) : undefined}
     </g>
   );
-}
-/** The contributor's label, centred above its warp band. */
-function _createWarpLabel({
-  text,
-  x,
-  index,
-}: Readonly<{
-  text: string;
-  x: number;
-  index: number;
-}>) {
-  return {
-    text,
-    x,
-    fit: {
-      slotId: `warp.${index}.label`,
-      fieldPath: ["warp", index, "label"],
-    },
-    y: 88,
-    width: 190,
-    fontSize: 12 as const,
-    maxLines: 3,
-    anchor: "middle" as const,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-  };
 }

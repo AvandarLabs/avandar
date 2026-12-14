@@ -18,6 +18,11 @@ const RecordSearchSchema = z.object({
   comment: z.uuid().optional().catch(undefined),
 });
 
+/**
+ * Registers the
+ * `_auth/$workspaceSlug/individual-manager/$conceptId/$individualId` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId",
 )({

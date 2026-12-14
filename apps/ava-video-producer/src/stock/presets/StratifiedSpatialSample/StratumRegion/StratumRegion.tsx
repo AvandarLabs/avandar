@@ -13,6 +13,18 @@ type Props = {
   frame: number;
   accent: string;
 };
+/** The stratum's eligible sites, and those of them selected. */
+function _getStratumSites({
+  input,
+  stratumId,
+}: Readonly<{ input: Input; stratumId: string }>) {
+  const eligible = input.sites.filter(propEq("stratumId", stratumId));
+  return {
+    eligible,
+    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
+  };
+}
+
 /**
  * Boundary and keyed label identify the selected fraction of an eligible frame.
  */
@@ -48,15 +60,4 @@ export function StratumRegion({
       <StratumLabels {...{ index, fraction, name: stratum.label }} />
     </g>
   );
-}
-/** The stratum's eligible sites, and those of them selected. */
-function _getStratumSites({
-  input,
-  stratumId,
-}: Readonly<{ input: Input; stratumId: string }>) {
-  const eligible = input.sites.filter(propEq("stratumId", stratumId));
-  return {
-    eligible,
-    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
-  };
 }

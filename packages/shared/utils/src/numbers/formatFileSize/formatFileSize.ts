@@ -2,6 +2,7 @@ const BYTES_PER_UNIT = 1024;
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
+/** Inputs accepted by format file size. */
 export type FormatFileSizeOptions = {
   /** BCP 47 locale used to group digits and place the decimal separator. */
   locale?: string;

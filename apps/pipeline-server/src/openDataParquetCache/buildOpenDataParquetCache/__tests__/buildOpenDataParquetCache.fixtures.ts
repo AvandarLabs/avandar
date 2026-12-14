@@ -15,11 +15,27 @@ import type { OpenDataParquetCacheDependencies } from "@pipeline-server/openData
 
 /** Example API-backed catalog listing fixture. */
 export const LISTING = {
+  /** ID used by the build open data parquet cache test assertions. */
   id: "5b89fc55-586d-485f-8526-3c7a9a1b0d90",
+  /**
+   * Pipeline name used by the build open data parquet cache test assertions.
+   */
   pipelineName: "example",
+  /** API base URL used by the build open data parquet cache test assertions. */
   apiBaseUrl: "https://data.example.gov",
+  /**
+   * API resource ID used by the build open data parquet cache test assertions.
+   */
   apiResourceId: "abcd-1234",
+  /**
+   * External dataset ID used by the build open data parquet cache test
+   * assertions.
+   */
   externalDatasetId: "abcd-1234",
+  /**
+   * API resource format used by the build open data parquet cache test
+   * assertions.
+   */
   apiResourceFormat: "CSV",
 };
 

@@ -159,6 +159,7 @@ export async function runPipelineCommand(options: {
   }
 }
 
+/** Runs pipeline CLI. */
 export const RunPipelineCli = Acclimate.createCli("run")
   .description(
     "Run a pipeline on the pipeline-server, or use --local to run the " +

@@ -5,7 +5,8 @@
   els.cmdKbd.textContent = IS_MAC ? "⌘K" : "Ctrl K";
   applyChromeTips();
   readLiveViewed();
-  initViewedSync(); // later difit viewed changes are sent to GitHub
+  initViewedSync();
+  fetchViewed();
   baselineUntil = nowMs() + 2500; // absorb difit's cold-start /api/diff settling
   selectView(restoreViewState()); // mount difit at once; the guide fills in around it
   renderCommentedBtn();
@@ -24,6 +25,7 @@
   window.setInterval(fetchDiff, 3000);   // keep counts + new-files + show-changes in sync
   window.setInterval(fetchDispatch, 1500); // the held count changes as comments are saved
   window.setInterval(fetchGithub, 2000);
+  window.setInterval(fetchViewed, 2000);
   window.setInterval(fetchMeta, 2000); // a TUI Ctrl+R Refresh diff reloads this tab
   window.setInterval(fetchComments, 3000);
 })();

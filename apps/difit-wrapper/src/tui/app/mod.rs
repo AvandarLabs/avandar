@@ -11,13 +11,12 @@ use crate::comparison::ComparisonKey;
 use crate::difit::poller::Poller;
 use crate::git_watcher::GitWatcher;
 use crate::inject::dispatcher::Dispatcher;
-use crate::inject::held::HeldComments;
 use crate::inject::reply_watcher::ReplyWatcher;
 use crate::pty_pane::PtyPane;
 use crate::session::AgentKind;
+use crate::viewer_state::held::HeldComments;
 use crate::web;
 
-use super::control::ReviewControl;
 use super::guide::Guide;
 use super::main_diff_view::MainDiffView;
 use super::mouse::PaneAreas;
@@ -28,25 +27,21 @@ use super::selection::Selection;
 use super::start_review::StartReviewModal;
 use super::vim::VimState;
 
+mod diff_settlement;
 mod llm;
 mod review_surface;
 mod scroll;
 mod select;
 
-/// How long the git diff signature must hold steady after diverging from what
-/// difit is showing before `dif` declares the code change "settled" and warns
-/// that a restart is needed. Long enough that mid-edit churn doesn't warn
-/// prematurely; short enough to feel prompt once the LLM finishes.
+pub(crate) use diff_settlement::DiffSettlement;
+
+/// How long the git diff signature must hold steady before viewed dismissal
+/// and any warning that the browser is showing an older diff.
 const CODE_CHANGE_SETTLE: Duration = Duration::from_secs(3);
 
 /// How recently `dif` must have injected a prompt into the LLM for a settled
 /// code change to be credited to the agent rather than to a manual edit.
 const LLM_ATTRIBUTION_WINDOW: Duration = Duration::from_secs(120);
-
-/// The prompt `Ctrl+G` (and the palette's "Regenerate diff guide") types into
-/// the LLM pane. Intentionally minimal: the skill derives the paths itself.
-const REGENERATE_GUIDE_PROMPT: &str = "Regenerate the diff guide for this review using the diff-review skill, \
-     and decide whether the diff summary and test plan need to be regenerated too.";
 
 /// Which pane currently receives input / scroll.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +54,8 @@ pub enum Panel {
 
 /// All TUI state for one review session.
 pub struct App {
+    /// Agent and comparison targeted by review prompts.
+    pub prompts: crate::inject::prompt::PromptTarget,
     /// The difit server, rendered as a read-only log on the left.
     pub difit: PtyPane,
     /// The LLM session on the right; `None` once it exits.
@@ -81,14 +78,12 @@ pub struct App {
     /// The comparison difit was launched with, replayed verbatim on restart so
     /// the relaunched server shows the same diff.
     pub comparison: ComparisonKey,
-    /// The transcript file, re-read on restart to reseed difit's comments.
-    pub transcript_path: PathBuf,
     /// Where the LLM session id is persisted, rewritten when `Ctrl+N` starts
     /// a fresh session so a later `dif` launch can `--resume` it.
-    pub session_id_path: PathBuf,
-    /// Local control endpoint used by the `diff-review` skill to update the
-    /// selected comparison while the TUI is still preparing.
-    pub review_control: ReviewControl,
+    pub session_id_path: Option<PathBuf>,
+    /// This review's canonical and private paths, and whether they are usable.
+    pub storage: crate::viewer_state::storage::ReviewStorage,
+
     /// Turns difit snapshots into LLM prompts, once per comment.
     pub dispatcher: Dispatcher,
     /// The comments held for "Send all", saved so a relaunch keeps them.
@@ -106,9 +101,8 @@ pub struct App {
     /// The diff signature difit is currently showing. A divergence means the
     /// code changed since launch (or the last restart).
     pub served_sig: Option<String>,
-    /// A diverged signature and when it was first observed at that value, used
-    /// to wait for changes to settle before warning.
-    pub pending_change: Option<(String, Instant)>,
+    /// Settled worktree changes awaiting viewed dismissal.
+    pub(crate) diff_settlement: DiffSettlement,
     /// The diff signature we last warned about, if any. A *new* distinct
     /// settled signature re-arms the warning (so a manual edit after a prior
     /// warning still alerts); cleared on restart.
@@ -124,8 +118,6 @@ pub struct App {
     pub test_plan: Guide,
     /// Vim-motion accumulator for the diff guide view (count + `gg` prefix).
     pub vim: VimState,
-    /// The live-session metadata file, removed on exit.
-    pub session_meta: PathBuf,
     /// The global command palette, open when `Some`.
     pub palette: Option<PaletteState>,
     /// Whether the `Alt+S` keyboard-shortcuts help modal is open.
@@ -146,23 +138,11 @@ pub struct App {
     pub web_shell: Option<crate::web::WebShell>,
     /// URL opened for the current review.
     pub open_url: Option<String>,
-    /// Whether the skill's review artifacts (transcript + both guides) exist.
+    /// Whether a valid v1 guide.json and guide.md are available.
     /// difit runs regardless; this only tracks whether the *review* is prepared.
     pub guide_ready: bool,
     /// Reserved browser shell port, reused when delayed startup becomes ready.
     pub shell_port: u16,
-    /// Reserved control server port for live TUI coordination.
-    pub control_port: u16,
-    /// Structured guide path required by the browser shell.
-    pub guide_json_path: PathBuf,
-    /// High-level diff summary path served by the browser shell.
-    pub diff_summary_path: PathBuf,
-    /// Manual test plan path served by the browser shell and rendered in TUI.
-    pub test_plan_path: PathBuf,
-    /// Current branch name used in browser shell metadata.
-    pub branch: String,
-    /// Current worktree name used in browser shell metadata.
-    pub worktree: String,
     /// The "no diff review found, start one?" modal, open when `Some`.
     /// Raised at launch when no review is prepared; nothing starts a review
     /// unless the reviewer answers Yes here.
@@ -239,6 +219,7 @@ impl App {
         match action {
             PaletteAction::RestartDifit => self.restart_difit(),
             PaletteAction::RegenerateGuide => self.regenerate_guide(),
+            PaletteAction::CritiqueDiff => self.critique_diff(),
             PaletteAction::OpenInBrowser => self.open_in_browser(),
             PaletteAction::NewLlmSession => self.new_llm_session(),
             PaletteAction::ResyncGithub => self.resync_with_github(),

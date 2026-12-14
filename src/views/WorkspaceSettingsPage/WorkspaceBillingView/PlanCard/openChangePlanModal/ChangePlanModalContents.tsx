@@ -9,6 +9,7 @@ type Props = {
   newPlan: SubscriptionPlan;
 };
 
+/** Renders change plan modal contents. */
 export function ChangePlanModalContents({ newPlan }: Props): JSX.Element {
   return (
     <Stack>

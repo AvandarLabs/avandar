@@ -9,7 +9,6 @@
   // it finishes the page reloads, and any merge conflicts it left open the
   // modal in conflicts.js. Viewed files flow from difit to GitHub here: difit's writes reach
   // this document as storage events, and each changed path is sent to
-  // `/__wrap/github/viewed` (marking a directory sends one change per file).
   // GitHub -> difit viewed changes are applied inside difit by inject/viewed.js.
   //
   // Offline: the browser's `online` / `offline` events go to
@@ -24,7 +23,6 @@
   var ghFastForwards = null;
   var ghReviewerPulls = null; // Syncs finished as of the last poll
   var autoShowChanges = false; // the branch was fast-forwarded: reload the diff
-  var ghPushedViewed = null;   // the viewed set last sent to GitHub
   var ghEls = {
     noPr: document.getElementById("ghNoPr"),
     pr: document.getElementById("ghPr"),
@@ -305,30 +303,3 @@
     closeReviewPop();
   });
   window.addEventListener("resize", function () { if (!ghEls.pop.hidden) positionReviewPop(); });
-
-  // ---- viewed files: difit -> GitHub ----
-  function snapshotViewed() { return Object.assign({}, liveViewed); }
-  function initViewedSync() { ghPushedViewed = snapshotViewed(); }
-  // Send unless the server knows viewed files cannot sync: no PR, or difit not
-  // showing the PR's own diff. Before its first pull (say, launched offline) it
-  // cannot know, so it queues the change and drops it if sync turns out blocked.
-  function viewedMaySync() {
-    if (!gh) return true;
-    if (gh.lookedUp && !gh.available) return false;
-    return !(gh.viewed && gh.viewed.reason);
-  }
-  function pushViewedChanges() {
-    var now = snapshotViewed();
-    var before = ghPushedViewed || {};
-    ghPushedViewed = now;
-    var changes = [];
-    Object.keys(Object.assign({}, before, now)).forEach(function (path) {
-      if (!!before[path] !== !!now[path]) changes.push({ path: path, viewed: !!now[path] });
-    });
-    if (!changes.length || !viewedMaySync()) return;
-    fetch("/__wrap/github/viewed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ changes: changes }),
-    }).catch(function () { /* the shell is down: nothing reaches GitHub until it is back */ });
-  }

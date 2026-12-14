@@ -86,8 +86,12 @@ async function downloadDataset({
   return parquetBlob;
 }
 
+/** Shared dataset parquet storage client configuration. */
 export const DatasetParquetStorageClient = {
+  /** Starts dataset upload. */
   startDatasetUpload,
+  /** Deletes dataset. */
   deleteDataset,
+  /** Downloads dataset. */
   downloadDataset,
 };

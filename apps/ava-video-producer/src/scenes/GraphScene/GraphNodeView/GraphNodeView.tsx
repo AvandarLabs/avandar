@@ -26,34 +26,6 @@ type Props = {
   rects: Map<string, Rect>;
   nodeBorderWidth: number;
 };
-/** Renders one graph node view. */
-export function GraphNodeView({
-  node,
-  index,
-  ...context
-}: Readonly<Props>): ReactNode {
-  const { frame, motion, traversal, rects } = context;
-  const rect = rects.get(node.id)!;
-  const active = GraphLayout.nodeHighlight({
-    frame,
-    nodeId: node.id,
-    traversal,
-    motion,
-  });
-  const { label, detail } = _getGraphNodeCopyFromNode({
-    node,
-    rect,
-    cardTitle: context.cardTitle,
-  });
-  return (
-    <GraphNodeCard
-      key={node.id}
-      {...context}
-      {...{ node, index, rect, active, label, detail }}
-    />
-  );
-}
-
 /** Fits the label and optional detail into one measured graph card. */
 function _getGraphNodeCopyFromNode({
   node,
@@ -86,4 +58,32 @@ function _getGraphNodeCopyFromNode({
       })
     : undefined;
   return { label, detail };
+}
+
+/** Renders one graph node view. */
+export function GraphNodeView({
+  node,
+  index,
+  ...context
+}: Readonly<Props>): ReactNode {
+  const { frame, motion, traversal, rects } = context;
+  const rect = rects.get(node.id)!;
+  const active = GraphLayout.nodeHighlight({
+    frame,
+    nodeId: node.id,
+    traversal,
+    motion,
+  });
+  const { label, detail } = _getGraphNodeCopyFromNode({
+    node,
+    rect,
+    cardTitle: context.cardTitle,
+  });
+  return (
+    <GraphNodeCard
+      key={node.id}
+      {...context}
+      {...{ node, index, rect, active, label, detail }}
+    />
+  );
 }

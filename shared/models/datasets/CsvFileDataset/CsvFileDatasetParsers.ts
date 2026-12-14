@@ -35,6 +35,7 @@ const DBReadSchema = z.object({
   timestamp_format: z.string().nullable(),
 });
 
+/** Validates CSV file dataset data at the model boundary. */
 export const CsvFileDatasetParsers =
   makeParserRegistry<CsvFileDatasetModel>().build({
     modelName: "CsvFileDataset",

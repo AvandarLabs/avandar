@@ -85,6 +85,7 @@ const pdfTableFingerprintSchema = z.object({
   hash: z.string(),
 });
 
+/** Validates PDF file dataset data at the model boundary. */
 export const PdfFileDatasetParsers =
   makeParserRegistry<PdfFileDatasetModel>().build({
     modelName: "PdfFileDataset",

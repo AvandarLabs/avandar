@@ -34,6 +34,7 @@ function _assertRoleCaptionClearance({
   assert.ok(baseline + 4 <= 600);
 }
 
+/** Render available to duplicate review stack tests. */
 const render = ({
   frame,
   input = DEFAULT_INPUT,
@@ -47,6 +48,7 @@ const render = ({
     }),
   );
 };
+/** Cards available to duplicate review stack tests. */
 function _cards(markup: string): string[] {
   return [...markup.matchAll(/<rect[^>]*data-candidate-id="[^"]*"[^>]*>/g)].map(
     (match) => {
@@ -54,6 +56,7 @@ function _cards(markup: string): string[] {
     },
   );
 }
+/** Texts available to duplicate review stack tests. */
 function _texts({
   markup,
   label,
@@ -69,6 +72,7 @@ function _texts({
       return text.includes(`aria-label="${label}"`);
     });
 }
+/** Asserts pair roles. */
 function _assertPairRoles({
   markup,
   input,
@@ -92,6 +96,7 @@ function _assertPairRoles({
     });
   });
 }
+/** Creates pair input. */
 function _createPairInput({
   recordCount,
   retainedIndex,

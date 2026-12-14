@@ -4,6 +4,7 @@
  * re-run `pnpm i18n:extract`.
  */
 
+/** Supported locales available to i18n callers. */
 export const SUPPORTED_LOCALES = [
   "en",
   "es",
@@ -15,8 +16,10 @@ export const SUPPORTED_LOCALES = [
   "zh-Hant",
 ] as const;
 
+/** Public type for supported locale. */
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
+/** Default locale available to i18n callers. */
 export const DEFAULT_LOCALE: SupportedLocale = "en";
 
 type LocaleMeta = {
@@ -28,6 +31,7 @@ type LocaleMeta = {
   direction: "ltr" | "rtl";
 };
 
+/** Shared locale meta configuration. */
 export const LOCALE_META: Record<SupportedLocale, LocaleMeta> = {
   en: { label: "English", englishName: "English", direction: "ltr" },
   es: { label: "Español", englishName: "Spanish", direction: "ltr" },

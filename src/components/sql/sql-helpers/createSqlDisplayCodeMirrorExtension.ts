@@ -10,6 +10,7 @@ import type {
 import type { Extension } from "@codemirror/state";
 import type { DecorationSet, EditorView, ViewUpdate } from "@codemirror/view";
 
+/** Public type for SQL pill click info. */
 export type SqlPillClickInfo =
   | {
       kind: "dataset";

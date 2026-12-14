@@ -302,13 +302,22 @@ function getStatusAfterFill(
  * dataset's columns changed since it was grouped.
  */
 export const CrosswalkLayoutModule = {
+  /** Builds layout key. */
   buildLayoutKey,
+  /** Builds signature. */
   buildSignature,
+  /** Groups datasets by layout. */
   groupDatasetsByLayout,
+  /** Returns coverage. */
   getCoverage,
+  /** Choose reference layout exposed by `CrosswalkLayoutModule`. */
   chooseReferenceLayout,
+  /** Returns name overlap. */
   getNameOverlap,
+  /** Finds most similar layout. */
   findMostSimilarLayout,
+  /** Checks whether columns changed is present. */
   hasColumnsChanged,
+  /** Returns status after fill. */
   getStatusAfterFill,
 };

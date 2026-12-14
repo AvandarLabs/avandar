@@ -95,29 +95,6 @@ function _getBlankValueFromControl(
     .exhaustive();
 }
 
-/** Related content fields operations. */
-export const ContentFields = {
-  /**
-   * Resolves dynamic references against the root or the nearest collection
-   * item.
-   */
-  getOptionsFromControl: _getOptionsFromControl,
-  /**
-   * Chooses an editor from the authored JSON type without coercing string
-   * values.
-   */
-  getVariantFromValue: _getUnionVariantFromValue,
-  /**
-   * Empty enabled fields remain visibly invalid until the author supplies
-   * content.
-   */
-  getBlankValueFromControl: _getBlankValueFromControl,
-} satisfies {
-  getOptionsFromControl: typeof _getOptionsFromControl;
-  getVariantFromValue: typeof _getUnionVariantFromValue;
-  getBlankValueFromControl: typeof _getBlankValueFromControl;
-};
-
 function _createDynamicOptions({
   value,
   source,
@@ -145,3 +122,26 @@ function _createDynamicOptions({
       ]
     : [];
 }
+
+/** Related content fields operations. */
+export const ContentFields = {
+  /**
+   * Resolves dynamic references against the root or the nearest collection
+   * item.
+   */
+  getOptionsFromControl: _getOptionsFromControl,
+  /**
+   * Chooses an editor from the authored JSON type without coercing string
+   * values.
+   */
+  getVariantFromValue: _getUnionVariantFromValue,
+  /**
+   * Empty enabled fields remain visibly invalid until the author supplies
+   * content.
+   */
+  getBlankValueFromControl: _getBlankValueFromControl,
+} satisfies {
+  getOptionsFromControl: typeof _getOptionsFromControl;
+  getVariantFromValue: typeof _getUnionVariantFromValue;
+  getBlankValueFromControl: typeof _getBlankValueFromControl;
+};

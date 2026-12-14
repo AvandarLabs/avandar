@@ -6,6 +6,7 @@ import type { UserId } from "$/models/User/User.types.ts";
 import type { Database } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 
+/** Public type for nux progress ID. */
 export type NuxProgressId = UUID<"NuxProgress">;
 
 /** Mirrors the `nux_status` enum in `supabase/schemas/40.enum.nux_status`. */

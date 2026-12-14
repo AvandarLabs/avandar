@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use super::*;
+use std::process::Command;
 
 #[test]
 fn only_a_clean_branch_strictly_behind_fast_forwards() {

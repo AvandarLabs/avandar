@@ -19,6 +19,7 @@ type AvaPageGenericDataWithSchemaVersion = AvaPageGenericData & {
    Holds migrations between any two page data versions */
 type AnyAvaPageDataVersionMigration = AvaPageDataMigration<any, any>;
 
+/** Public type for ava page data migration. */
 export type AvaPageDataMigration<
   DownVersionData extends AvaPageGenericData,
   UpVersionData extends AvaPageGenericDataWithSchemaVersion,
@@ -134,4 +135,5 @@ function createAvaPageDataMigrator(): IAvaPageDataMigrator {
   };
 }
 
+/** Ava page data migrator available to migrations callers. */
 export const AvaPageDataMigrator = createAvaPageDataMigrator();

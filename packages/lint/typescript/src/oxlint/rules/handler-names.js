@@ -52,6 +52,7 @@ export const handlerNames = {
       }),
     },
   },
+  /** Checks names of declarations used as event handlers. */
   createOnce: (context) => {
     const check = (node) => {
       context.sourceCode.getDeclaredVariables(node).forEach((variable) => {

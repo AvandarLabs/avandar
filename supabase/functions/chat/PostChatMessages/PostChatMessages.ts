@@ -66,6 +66,7 @@ async function _runTurnWithAnalytics(
   return turn.result;
 }
 
+/** Post chat messages available to post chat messages callers. */
 export const PostChatMessages = POST({
   path: "/:workspaceId/messages",
   schema: {

@@ -6,13 +6,19 @@ import {
 } from "$/utils/chat/clarificationAnswerFormat";
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
+/**
+ * Max clarifications per question available to generated SQL assumptions
+ * callers.
+ */
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
+/** Public type for thread message. */
 export type ThreadMessage = {
   role: string;
   content: string;
 };
 
+/** Public type for generated SQL assumption review. */
 export type GeneratedSqlAssumptionReview = {
   assumptionCapReached: boolean;
   needsApproval: boolean;
@@ -98,6 +104,8 @@ export function normalizeAssumptionValue(value: string): string {
 export function extractSingleQuotedSqlLiterals(sql: string): string[] {
   const literals: string[] = [];
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that collects each quoted SQL literal */
   while (index < sql.length) {
     if (sql[index] !== "'") {
       index += 1;
@@ -105,6 +113,8 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
     }
     index += 1;
     let value = "";
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Character scan that consumes one quoted literal */
     while (index < sql.length) {
       if (sql[index] === "'") {
         if (sql[index + 1] === "'") {

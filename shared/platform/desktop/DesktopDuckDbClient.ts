@@ -1,20 +1,3 @@
-/*
- * Webview-side adapter that satisfies the platform-agnostic
- * `DuckDbClient` interface by forwarding every call to the Bun-main
- * DuckDB IPC handlers (`apps/desktop/main/ipc/duckdb.ts`).
- *
- * Ships in isolation for now: no React code imports it yet. Soon, the
- * `PlatformProvider` and `usePlatform()` plumbing will pick this client
- * for desktop builds and the existing `duckdb-wasm` one for web.
- *
- * `runStructuredQuery` is the one remaining gap. The structured-query
- * to SQL translator lives in `src/clients/DuckDbClient/` and pulls in
- * `apache-arrow` and `knex`, both heavyweight web-only deps we
- * deliberately don't drag through `shared/`. Soon, the translator will
- * move alongside the `PlatformProvider` migration; until then we throw
- * with a clear pointer at the failing call site.
- */
-
 import { callIpc } from "$/platform/ipc/client.ts";
 import { DuckDbContracts } from "$/platform/ipc/contracts/DuckDbContracts.ts";
 import type {
@@ -86,6 +69,21 @@ async function loadFromUpload(
  * Think of this as a 'frontend' client (because it is what we expose to React
  * in our desktop app), which then calls the 'backend' (IPC server) to
  * reach our DuckDb service (in Bun).
+ *
+ * Webview-side adapter that satisfies the platform-agnostic
+ * `DuckDbClient` interface by forwarding every call to the Bun-main
+ * DuckDB IPC handlers (`apps/desktop/main/ipc/duckdb.ts`).
+ *
+ * Ships in isolation for now: no React code imports it yet. Soon, the
+ * `PlatformProvider` and `usePlatform()` plumbing will pick this client
+ * for desktop builds and the existing `duckdb-wasm` one for web.
+ *
+ * `runStructuredQuery` is the one remaining gap. The structured-query
+ * to SQL translator lives in `src/clients/DuckDbClient/` and pulls in
+ * `apache-arrow` and `knex`, both heavyweight web-only deps we
+ * deliberately don't drag through `shared/`. Soon, the translator will
+ * move alongside the `PlatformProvider` migration; until then we throw
+ * with a clear pointer at the failing call site.
  */
 export const DesktopDuckDbClient: DuckDbClient = {
   runRawQuery,

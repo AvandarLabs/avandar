@@ -8,6 +8,7 @@ import type {
 } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
 import type { IAvaVizConfigModule } from "$/models/vizs/AvaVizConfig/IAvaVizConfigModule.ts";
 
+/** Ava table viz configs available to ava table viz config callers. */
 export const AvaTableVizConfigs = {
   vizType: "table",
   displayName: "Table",

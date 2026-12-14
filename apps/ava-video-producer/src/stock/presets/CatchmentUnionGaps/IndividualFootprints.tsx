@@ -7,6 +7,22 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; progress: number; accent: string };
 const FOOTPRINT_WIDTH = 1.4;
+/** One colour per footprint, in the order the input lists them. */
+function _getFootprintColors({
+  accent,
+  tokens,
+}: Readonly<{
+  accent: string;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): readonly string[] {
+  return [
+    accent,
+    tokens.color.accentAlt,
+    tokens.color.highlight,
+    tokens.color.positive,
+  ];
+}
+
 /** Each original service footprint retains its authored outline toggle. */
 export function IndividualFootprints({
   input,
@@ -52,19 +68,4 @@ export function IndividualFootprints({
       </g>
     </g>
   );
-}
-/** One colour per footprint, in the order the input lists them. */
-function _getFootprintColors({
-  accent,
-  tokens,
-}: Readonly<{
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-}>): readonly string[] {
-  return [
-    accent,
-    tokens.color.accentAlt,
-    tokens.color.highlight,
-    tokens.color.positive,
-  ];
 }

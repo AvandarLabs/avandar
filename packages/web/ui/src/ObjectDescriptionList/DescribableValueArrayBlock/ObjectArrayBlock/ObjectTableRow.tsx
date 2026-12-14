@@ -26,6 +26,7 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
 };
 
+/** Renders object table row. */
 export function ObjectTableRow<
   T extends DescribableObject,
   RootData extends GenericRootData,

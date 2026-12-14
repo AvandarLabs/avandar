@@ -7,8 +7,12 @@ import { IconChartBar } from "@tabler/icons-react";
  * both draw the same header.
  */
 export const AGENT_QUERY_RESULT_DEFINITION = {
+  /** Icon exposed by `AGENT_QUERY_RESULT_DEFINITION`. */
   Icon: IconChartBar,
+  /** Label exposed by `AGENT_QUERY_RESULT_DEFINITION`. */
   label: msg`Result`,
+  /** Loading label exposed by `AGENT_QUERY_RESULT_DEFINITION`. */
   loadingLabel: msg`Loading result`,
+  /** Unavailable label exposed by `AGENT_QUERY_RESULT_DEFINITION`. */
   unavailableLabel: msg`Unavailable result`,
 };

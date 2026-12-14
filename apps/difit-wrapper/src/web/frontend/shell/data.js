@@ -6,14 +6,15 @@
   function applyGroups(text) {
     if (text === lastGroupsJson) return;
     lastGroupsJson = text;
-    // The guide changed on disk → a regeneration completed. Clear the in-flight
-    // lock so "Refresh diff guide" re-enables (and hides if all files now match).
-    if (regenInFlight) endRegenInFlight();
-    try { groups = JSON.parse(text) || []; } catch (e) { groups = []; }
-    if (!Array.isArray(groups)) groups = [];
-    // If the current group vanished from a regenerated guide, fall back to Full.
-    // (The "new" view survives — it isn't a group — and is dropped only when
-    // there are no more ungrouped files, handled on the next diff refresh.)
+    var parsed = null;
+    try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    var generatedAt = parsed && parsed.generatedAt;
+    if (regenInFlight && generatedAt !== guideGeneratedAt) endRegenInFlight();
+    guideGeneratedAt = generatedAt;
+    groups = parsed && Array.isArray(parsed.groups) ? parsed.groups : [];
+    guideStatus = (parsed && parsed.status) || "missing";
+    guideMessage = (parsed && parsed.message) || "";
+    notShown = parsed && typeof parsed.notShown === "number" ? parsed.notShown : 0;
     if (view !== "full" && view !== "new" && !groupByView()) selectView("full");
     else renderAll();
   }
@@ -72,6 +73,15 @@
     } else {
       els.worktreePill.hidden = true;
     }
+    if (meta.walkthrough) {
+      els.walkthroughLink.textContent = meta.walkthrough === "pdf" ? "Walkthrough (PDF)" : "Walkthrough";
+      els.walkthroughLink.hidden = false;
+    } else {
+      els.walkthroughLink.hidden = true;
+    }
+    var notices = Array.isArray(meta.notices) ? meta.notices : [];
+    els.sideNotice.textContent = notices.join(" ");
+    els.sideNotice.hidden = notices.length === 0;
   }
   function fetchMeta() {
     fetch("/__wrap/meta.json", { cache: "no-store" })
@@ -115,6 +125,7 @@
     var changed = paths.length !== diffPaths.length || paths.some(function (p, i) { return p !== diffPaths[i]; });
     diffPaths = paths;
     autoViewed = auto;
+    pushViewedChanges();
     diffLoaded = true;
 
     // Content-based "Show new changes": keep baselining to what difit is showing

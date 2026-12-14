@@ -18,6 +18,72 @@ import { runPictureCommand } from "./runPictureCommand";
 import { scratchTts } from "./scratchTts/scratchTts";
 import { validate } from "./validate";
 import { HELP, ROOT } from "./video.constants";
+
+async function _runCommand({
+  options,
+  plan,
+  workspace,
+}: VideoCommandRequest): Promise<void> {
+  await match(options.command)
+    .with("tts", async () => {
+      console.log(
+        "Derived scratch plan:",
+        await scratchTts({
+          plan,
+          options,
+          workspace,
+        }),
+      );
+    })
+    .with("align", async () => {
+      console.log(
+        "Derived aligned plan:",
+        await alignRecording({
+          plan,
+          options,
+          workspace,
+        }),
+      );
+    })
+    .with("validate", "plan", "preview", "render", (command) => {
+      return _runValidatedCommand({ command, options, plan, workspace });
+    })
+    .exhaustive();
+}
+
+async function _runValidatedCommand({
+  command,
+  options,
+  plan,
+  workspace,
+}: VideoCommandRequest &
+  Readonly<{
+    command: "validate" | "plan" | "preview" | "render";
+  }>): Promise<void> {
+  await match(command)
+    .with("plan", async () => {
+      await validate({ plan, workspace });
+      console.log("Plan artifacts:", await exportPlan({ plan, workspace }));
+    })
+    .with("validate", "preview", "render", async (themedCommand) => {
+      // One snapshot serves the entry text fit check in `validate()` and the
+      // picture.
+      const theme = await loadVideoThemeSnapshot({
+        request: { id: options.theme ?? "classic" },
+      });
+      await validate({ plan, workspace, theme });
+      await match(themedCommand)
+        .with("validate", () => {
+          console.log(makeValidationSummaryFromStoryboard(plan));
+        })
+        .with("preview", "render", () => {
+          return runPictureCommand({ options, plan, theme, workspace });
+        })
+        .exhaustive();
+    })
+    .exhaustive();
+}
+
 /** Dispatch local pipeline stages; source plans are never edited in place. */
 export async function runVideoCommand(
   argv: readonly string[] = process.argv.slice(2),
@@ -63,66 +129,3 @@ type VideoCommandRequest = Readonly<{
   plan: Storyboard;
   workspace: string;
 }>;
-async function _runCommand({
-  options,
-  plan,
-  workspace,
-}: VideoCommandRequest): Promise<void> {
-  await match(options.command)
-    .with("tts", async () => {
-      console.log(
-        "Derived scratch plan:",
-        await scratchTts({
-          plan,
-          options,
-          workspace,
-        }),
-      );
-    })
-    .with("align", async () => {
-      console.log(
-        "Derived aligned plan:",
-        await alignRecording({
-          plan,
-          options,
-          workspace,
-        }),
-      );
-    })
-    .with("validate", "plan", "preview", "render", (command) => {
-      return _runValidatedCommand({ command, options, plan, workspace });
-    })
-    .exhaustive();
-}
-async function _runValidatedCommand({
-  command,
-  options,
-  plan,
-  workspace,
-}: VideoCommandRequest &
-  Readonly<{
-    command: "validate" | "plan" | "preview" | "render";
-  }>): Promise<void> {
-  await match(command)
-    .with("plan", async () => {
-      await validate({ plan, workspace });
-      console.log("Plan artifacts:", await exportPlan({ plan, workspace }));
-    })
-    .with("validate", "preview", "render", async (themedCommand) => {
-      // One snapshot serves the entry text fit check in `validate()` and the
-      // picture.
-      const theme = await loadVideoThemeSnapshot({
-        request: { id: options.theme ?? "classic" },
-      });
-      await validate({ plan, workspace, theme });
-      await match(themedCommand)
-        .with("validate", () => {
-          console.log(makeValidationSummaryFromStoryboard(plan));
-        })
-        .with("preview", "render", () => {
-          return runPictureCommand({ options, plan, theme, workspace });
-        })
-        .exhaustive();
-    })
-    .exhaustive();
-}

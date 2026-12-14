@@ -4,6 +4,7 @@ import { GADGET_REGISTRY } from "@/components/RichText/Gadget/gadgetRegistry/gad
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by chat context tray remove button. */
 export type ChatContextTrayRemoveButtonProps = {
   gadgetRef: Gadget.Ref;
   onRemove: (ref: Gadget.Ref) => void;

@@ -2,6 +2,7 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { GraphNode } from "../../scenes.types";
 
+/** Inputs accepted by props. */
 export type Props = {
   node: GraphNode;
   frame: number;

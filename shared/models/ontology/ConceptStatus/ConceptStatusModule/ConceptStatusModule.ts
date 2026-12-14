@@ -276,15 +276,26 @@ function toSaveErrorHint(
  * order, validation, and turning an edited set into the save RPC's payload.
  */
 export const ConceptStatusModule = {
+  /** Palette exposed by `ConceptStatusModule`. */
   PALETTE,
+  /** Returns next free color. */
   getNextFreeColor,
+  /** Returns color key. */
   getColorKey,
+  /** Sorts by position. */
   sortByPosition,
+  /** Converts the input to drafts. */
   toDrafts,
+  /** Returns removed status ids. */
   getRemovedStatusIds,
+  /** Checks whether reserved attribute name applies. */
   isReservedAttributeName,
+  /** Converts the input to non reserved attribute name. */
   toNonReservedAttributeName,
+  /** Finds set issues. */
   findSetIssues,
+  /** Builds save payload. */
   buildSavePayload,
+  /** Converts the input to save error hint. */
   toSaveErrorHint,
 };

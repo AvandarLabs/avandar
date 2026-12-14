@@ -7,12 +7,16 @@ import type { ExclusifyUnion, UnknownRecord } from "type-fest";
 /** For now, forms can only have string values */
 export type ValidBaseValueType = string | null;
 
+/** Public type for any form values. */
 export type AnyFormValues = Record<string, ValidBaseValueType>;
 
+/** Public type for semantic text type. */
 export type SemanticTextType = "email" | "text";
 
+/** Public type for any validation fn. */
 export type AnyValidationFn = FieldValidationFn<string, ValidBaseValueType>;
 
+/** Public type for field validation fn. */
 export type FieldValidationFn<
   FieldKey extends string,
   FieldValue extends ValidBaseValueType,
@@ -34,6 +38,7 @@ export type ValuesOfFieldRecord<FieldSchemaRecord extends UnknownRecord> = {
     : never;
 };
 
+/** Public type for generic form schema record. */
 export type GenericFormSchemaRecord<
   FormValues extends AnyFormValues = AnyFormValues,
 > = {
@@ -42,6 +47,7 @@ export type GenericFormSchemaRecord<
   [K in Extract<keyof FormValues, string>]: any;
 };
 
+/** Public type for base form field schema. */
 export type BaseFormFieldSchema<
   FieldKey extends string,
   FieldValue extends ValidBaseValueType,
@@ -79,6 +85,7 @@ export type BaseFormFieldSchema<
   validateFn?: FieldValidationFn<FieldKey, FieldValue>;
 };
 
+/** Public type for text field schema. */
 export type TextFieldSchema<
   FieldKey extends string,
   FormValues extends AnyFormValues & Record<FieldKey, string>,
@@ -147,9 +154,11 @@ export type TextFieldSchema<
   inputContainer?: (children: ReactNode) => ReactNode;
 };
 
+/** Public type for value of select data. */
 export type ValueOfSelectData<Data extends SelectData<string>> =
   Data extends SelectData<infer T extends string> ? T : never;
 
+/** Public type for select field schema. */
 export type SelectFieldSchema<
   FieldKey extends string,
   Data extends SelectData<string>,
@@ -183,6 +192,7 @@ export type FormFieldSchema<
   | SelectFieldSchema<FieldKey, SelectData<string>>
 >;
 
+/** Public type for ava form ref. */
 export type AvaFormRef<FormValues extends AnyFormValues> = {
   getForm: () => FormType<FormValues>;
   getFormValues: () => FormValues;

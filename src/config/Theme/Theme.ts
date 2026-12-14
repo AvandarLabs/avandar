@@ -75,6 +75,7 @@ function avandarVariantColorResolver(
   return resolved;
 }
 
+/** Theme available to theme callers. */
 export const Theme = createTheme({
   scale: 1,
   fontFamily: "Figtree, sans-serif",
@@ -140,6 +141,7 @@ export { BorderTheme } from "./BorderTheme";
 export { ElevationTheme } from "./ElevationTheme";
 export { OverlayTheme } from "./OverlayTheme";
 
+/** Shared theme colors configuration. */
 export const ThemeColors = { ...DEFAULT_THEME.colors, ...Theme.colors };
 
 export { cssVariablesResolver } from "./cssVariablesResolver";

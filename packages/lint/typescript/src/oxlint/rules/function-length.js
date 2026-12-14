@@ -138,6 +138,7 @@ export const functionLength = {
       }),
     },
   },
+  /** Runs the function length check with Avandar diagnostics. */
   createOnce: (context) => {
     let coreListeners = {};
     return {

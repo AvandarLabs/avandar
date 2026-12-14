@@ -23,7 +23,7 @@
 // all shared state + DOM refs (the entry point); the feature files
 // (`tooltip.js`, `helpers.js`, `iframe.js`, `render.js`, `data.js`,
 // `spotlight.js`, `hotkeys.js`, `chrome.js`, `tips.js`, `commented.js`,
-// `dispatch.js`, `github.js`, `conflicts.js`) add behavior; `boot.js` runs the startup sequence and closes the IIFE. Ordering only requires `shell.js` first
+// `dispatch.js`, `viewed.js`, `github.js`, `conflicts.js`) add behavior; `boot.js` runs the startup sequence and closes the IIFE. Ordering only requires `shell.js` first
 // and `boot.js` last — the middle files are hoisted function/listener
 // definitions and may be reordered freely. Each middle file is a fragment, not
 // standalone-valid; lint/parse the assembled `/__wrap/shell.js`, not the parts.
@@ -31,6 +31,10 @@
   "use strict";
 
   var groups = [];
+  var guideStatus = "missing";
+  var guideMessage = "";
+  var guideGeneratedAt = null;
+  var notShown = 0;
   var view = "full"; // "full" | "g<n>" | "new"
   var sideMode = "guide"; // "guide" | "test-plan"
   var collapsedGroups = {};
@@ -117,6 +121,8 @@
     commentedBtn: document.getElementById("commentedBtn"),
     commentedCount: document.getElementById("commentedCount"),
     brandTitle: document.getElementById("brandTitle"),
+    walkthroughLink: document.getElementById("walkthroughLink"),
+    sideNotice: document.getElementById("sideNotice"),
     worktreePill: document.getElementById("worktreePill"),
     cmdBtn: document.getElementById("cmdBtn"),
     cmdKbd: document.getElementById("cmdKbd"),

@@ -57,8 +57,10 @@ export const DataExplorerSearchSchema = z.object({
   od: z.string().optional(),
 });
 
+/** Public type for data explorer URL search. */
 export type DataExplorerUrlSearch = z.infer<typeof DataExplorerSearchSchema>;
 
+/** Public type for parsed URL state. */
 export type ParsedUrlState = {
   dsId?: string;
   colNames?: readonly string[];
@@ -290,13 +292,21 @@ export function serializeStateToUrl(
  * params.
  */
 export const EMPTY_EXPLORER_URL_SEARCH: DataExplorerUrlSearch = {
+  /** Ds exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   ds: undefined,
+  /** Cols exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   cols: undefined,
+  /** Agg exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   agg: undefined,
+  /** Order by exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   orderBy: undefined,
+  /** Order dir exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   orderDir: undefined,
+  /** SQL exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   sql: undefined,
+  /** Vc exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   vc: undefined,
+  /** Od exposed by `EMPTY_EXPLORER_URL_SEARCH`. */
   od: undefined,
 };
 
@@ -354,6 +364,9 @@ export function normalizeExplorerUrlSearch(
   return params;
 }
 
+/**
+ * Are explorer URL search params equal available to data explorer app callers.
+ */
 export function areExplorerUrlSearchParamsEqual(
   left: DataExplorerUrlSearch,
   right: DataExplorerUrlSearch,

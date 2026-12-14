@@ -47,7 +47,7 @@ export type RdbFilter = {
 
 /**
  * Cast a plain string into a branded {@link ModelName}. The brand is purely
- * structural — runtime value is unchanged.
+ * structural: runtime value is unchanged.
  *
  * @param name - Raw model identifier (e.g. `"workspaces"`).
  * @returns The same string typed as a {@link ModelName}.

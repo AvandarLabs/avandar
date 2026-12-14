@@ -2,6 +2,14 @@ import { fetchEdgeFunctionRoute } from "@/clients/fetchEdgeFunctionRoute/fetchEd
 import type { AcquiredPastedFile } from "$/fileUrl/AcquiredPastedFile";
 import type { EdgeFunctionFetch } from "@/clients/fetchEdgeFunctionRoute/fetchEdgeFunctionRoute";
 
+function _isAcquiredPastedFile(value: unknown): value is AcquiredPastedFile {
+  if (typeof value !== "object" || value === null || !("outcome" in value)) {
+    return false;
+  }
+  const outcome = value.outcome;
+  return outcome === "choice" || outcome === "error";
+}
+
 /**
  * Asks the file-url edge function to download a pasted link. A single file
  * comes back as bytes. Several data files come back as a choice. The link
@@ -49,12 +57,4 @@ export async function requestFileFromUrl(options: {
     outcome: "error",
     reason: response.status === 401 ? "not-public" : "unreachable",
   };
-}
-
-function _isAcquiredPastedFile(value: unknown): value is AcquiredPastedFile {
-  if (typeof value !== "object" || value === null || !("outcome" in value)) {
-    return false;
-  }
-  const outcome = value.outcome;
-  return outcome === "choice" || outcome === "error";
 }

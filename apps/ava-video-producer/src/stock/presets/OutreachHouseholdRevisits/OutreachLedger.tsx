@@ -5,6 +5,33 @@ import type { Input } from "./OutreachHouseholdRevisits.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; completed: Input["visits"] };
+const LEDGER_FIELDS = [
+  "visits",
+  "visited",
+  "contacted",
+  "noContact",
+  "unvisited",
+  "denominator",
+] as const;
+
+function _getCounts(
+  input: Readonly<Input>,
+  completed: Readonly<Input["visits"]>,
+) {
+  const visited = new Set(completed.map(prop("householdId")));
+  const contacted = new Set(
+    completed.filter(prop("contacted")).map(prop("householdId")),
+  );
+  return {
+    visits: completed.length,
+    visited: visited.size,
+    contacted: contacted.size,
+    noContact: visited.size - contacted.size,
+    unvisited: input.households.length - visited.size,
+    denominator: input.households.length,
+  };
+}
+
 /**
  * Event and household totals remain separate from the exclusive final states.
  */
@@ -42,31 +69,4 @@ export function OutreachLedger({
     };
   });
   return <OutreachLedgerRows rows={rows} />;
-}
-
-const LEDGER_FIELDS = [
-  "visits",
-  "visited",
-  "contacted",
-  "noContact",
-  "unvisited",
-  "denominator",
-] as const;
-
-function _getCounts(
-  input: Readonly<Input>,
-  completed: Readonly<Input["visits"]>,
-) {
-  const visited = new Set(completed.map(prop("householdId")));
-  const contacted = new Set(
-    completed.filter(prop("contacted")).map(prop("householdId")),
-  );
-  return {
-    visits: completed.length,
-    visited: visited.size,
-    contacted: contacted.size,
-    noContact: visited.size - contacted.size,
-    unvisited: input.households.length - visited.size,
-    denominator: input.households.length,
-  };
 }

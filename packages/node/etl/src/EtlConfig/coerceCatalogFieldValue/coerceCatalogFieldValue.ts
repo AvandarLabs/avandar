@@ -95,7 +95,7 @@ function _coerceDate(value: unknown): CatalogFieldCoercion {
 /**
  * Coerces a raw value, from a `from` path, a constant, or a script, to the
  * type its field stores (spec section 4.4 of
- * `docs/measles-demo/catalog-field-mapping-design.md`). `undefined`, `null`,
+ * `docs/archive/catalog-field-mapping-design.md`). `undefined`, `null`,
  * and blank text are no value and no problem. A value of the wrong type is
  * dropped with a problem the caller logs.
  *

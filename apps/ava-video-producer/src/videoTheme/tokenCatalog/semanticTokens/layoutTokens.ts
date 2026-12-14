@@ -4,6 +4,7 @@ import { TokenDefinitions } from "../TokenDefinitions";
  * editing and renderer layout.
  */
 export const LAYOUT_TOKENS = {
+  /** Theme value for graphic. */
   graphic: {
     margin: TokenDefinitions.token({
       kind: "length",
@@ -34,6 +35,7 @@ export const LAYOUT_TOKENS = {
         "Distance from the bottom of a graphic to the baseline of its caption.",
     }),
   },
+  /** Theme value for stage. */
   stage: {
     headingInset: TokenDefinitions.token({
       kind: "box",

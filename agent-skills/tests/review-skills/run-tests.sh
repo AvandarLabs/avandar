@@ -6,7 +6,8 @@
 #   1. the canonical review store helper suite;
 #   2. each review skill's own script tests, skipping a skill without
 #      scripts/tests;
-#   3. the cross-folder drift, coupling, self-containment, and wiring tests.
+#   3. the cross-folder drift, coupling, self-containment, and wiring tests;
+#   4. the review PDF profile fan-out suite.
 #
 # Usage:
 #   bash agent-skills/tests/review-skills/run-tests.sh [-h | --help]
@@ -72,4 +73,6 @@ done
 
 echo "⏳ Cross-folder review skills suite" >&2
 (cd "$REPO_ROOT" && python3 -m unittest discover -s agent-skills/tests/review-skills -p 'test_*.py')
+echo "⏳ Review PDF profile fan-out suite" >&2
+(cd "$REPO_ROOT/agent-skills/review-pdf-profile" && python3 -m unittest discover -s tests -t .)
 echo "✅ All review skills suites passed." >&2

@@ -65,6 +65,7 @@ async function _fetchSubscriptionPlanGroups(): Promise<
     .filter(isDefined);
 }
 
+/** Provides subscription plans to calling components. */
 export function useSubscriptionPlans(): UseQueryResultTuple<
   SubscriptionPlanGroup[]
 > {

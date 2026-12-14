@@ -7,11 +7,16 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { RelationCacheKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
+/** Dataset ID available to query mediator tests. */
 export const DATASET_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
+/** Principal key available to query mediator tests. */
 export const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
+/** Workspace ID available to query mediator tests. */
 export const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
+/** Concept ID available to query mediator tests. */
 export const CONCEPT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+/** Acquire mock available to query mediator tests. */
 const {
   acquireMock,
   datasetColumnGetAllMock,

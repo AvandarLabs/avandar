@@ -21,6 +21,7 @@ import type {
  */
 export const COVERAGE_FLAG_MARKER = "numbers in this region";
 
+/** Public type for region assist skip reason. */
 export type RegionAssistSkipReason =
   | "region_not_on_page"
   | "no_text"

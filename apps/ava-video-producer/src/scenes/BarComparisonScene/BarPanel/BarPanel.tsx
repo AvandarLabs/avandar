@@ -8,6 +8,40 @@ import type { TextLayout } from "../../layout/TextLayout";
 import type { PanelProps as Props } from "../BarComparisonScene.types";
 import type { ReactNode } from "react";
 
+/** Fits the hero and reserves the caption and ranked row slots. */
+function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
+  const { panel, panelIndex, rect, theme, motion } = props;
+  const beats = BarComparisonMotion.getBarComparisonBeats({
+    revealAtFrame: props.revealAtFrame ?? 1,
+    panelIndex,
+    panelStaggerFrames: props.panelStaggerFrames ?? motion.rise.stagger,
+    motion,
+  });
+  const hero = BarComparisonLayout.fitHero({
+    heroText: BarComparisonLayout.getHeroTextFromPanel(panel),
+    rect,
+    text: theme.semantic.text,
+  });
+  const heroHeight = hero.layout
+    ? Math.max(hero.fontSize * 1.05, hero.layout.height)
+    : hero.fontSize * 1.05;
+  const captionTop = rect.y + heroHeight + 12;
+  const rowsTop = captionTop + (panel.caption ? 64 : 24);
+  const pitch = Math.min(
+    72,
+    (rect.y + rect.height - rowsTop) / panel.rows.length,
+  );
+  return {
+    scene: theme.semantic.color.scene,
+    beats,
+    hero,
+    heroHeight,
+    captionTop,
+    rowsTop,
+    pitch,
+  };
+}
+
 /** One hero number, its caption and its rows. */
 export function BarPanel({ panel, ...props }: Readonly<Props>): ReactNode {
   const { frame, eraseStarts, motion } = props;
@@ -59,37 +93,3 @@ type PanelLayout = {
   rowsTop: number;
   pitch: number;
 };
-
-/** Fits the hero and reserves the caption and ranked row slots. */
-function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
-  const { panel, panelIndex, rect, theme, motion } = props;
-  const beats = BarComparisonMotion.getBarComparisonBeats({
-    revealAtFrame: props.revealAtFrame ?? 1,
-    panelIndex,
-    panelStaggerFrames: props.panelStaggerFrames ?? motion.rise.stagger,
-    motion,
-  });
-  const hero = BarComparisonLayout.fitHero({
-    heroText: BarComparisonLayout.getHeroTextFromPanel(panel),
-    rect,
-    text: theme.semantic.text,
-  });
-  const heroHeight = hero.layout
-    ? Math.max(hero.fontSize * 1.05, hero.layout.height)
-    : hero.fontSize * 1.05;
-  const captionTop = rect.y + heroHeight + 12;
-  const rowsTop = captionTop + (panel.caption ? 64 : 24);
-  const pitch = Math.min(
-    72,
-    (rect.y + rect.height - rowsTop) / panel.rows.length,
-  );
-  return {
-    scene: theme.semantic.color.scene,
-    beats,
-    hero,
-    heroHeight,
-    captionTop,
-    rowsTop,
-    pitch,
-  };
-}

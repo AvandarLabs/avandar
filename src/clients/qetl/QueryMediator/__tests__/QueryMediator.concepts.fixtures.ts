@@ -9,12 +9,18 @@ import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRe
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
+/** Dataset ID available to query mediator tests. */
 export const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
+/** Virtual dataset ID available to query mediator tests. */
 export const VIRTUAL_DATASET_ID =
   "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
+/** Virtual dataset SQL available to query mediator tests. */
 export const VIRTUAL_DATASET_SQL = `SELECT * FROM "${DATASET_ID}"`;
+/** Concept ID available to query mediator tests. */
 export const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
+/** Spine table available to query mediator tests. */
 export const SPINE_TABLE = `concept_${CONCEPT_ID}__individuals`;
+/** Principal key available to query mediator tests. */
 export const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 
 /** The shape `getRelationSources` filters datasets with. */
@@ -22,6 +28,7 @@ export type DatasetIdFilter = {
   where?: { id?: { in?: readonly Dataset.Id[] } };
 };
 
+/** Call log available to query mediator tests. */
 const {
   callLog,
   datasetColumnGetAllMock,

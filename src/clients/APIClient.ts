@@ -66,6 +66,7 @@ async function sendHTTPRequest<
  * Use it, for example, when a feature needs to call an edge-function endpoint.
  */
 export const APIClient = {
+  /** Get exposed by `APIClient`. */
   get: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "GET">, "method">,
   ): Promise<APIReturnType<Route, "GET">> => {
@@ -75,6 +76,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "GET">);
   },
 
+  /** Post exposed by `APIClient`. */
   post: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "POST">, "method">,
   ): Promise<APIReturnType<Route, "POST">> => {
@@ -85,6 +87,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "POST">);
   },
 
+  /** Patch exposed by `APIClient`. */
   patch: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "PATCH">, "method">,
   ): Promise<APIReturnType<Route, "PATCH">> => {
@@ -95,6 +98,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "PATCH">);
   },
 
+  /** Put exposed by `APIClient`. */
   put: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "PUT">, "method">,
   ): Promise<APIReturnType<Route, "PUT">> => {
@@ -105,6 +109,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "PUT">);
   },
 
+  /** Delete exposed by `APIClient`. */
   delete: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "DELETE">, "method">,
   ): Promise<APIReturnType<Route, "DELETE">> => {

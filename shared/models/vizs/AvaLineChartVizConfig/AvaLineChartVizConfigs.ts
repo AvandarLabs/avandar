@@ -87,6 +87,9 @@ const descriptors: VizSettingDescriptors<AvaLineChartVizConfig, AvaLineSeries> =
     ],
   };
 
+/**
+ * Ava line chart viz configs available to ava line chart viz config callers.
+ */
 export const AvaLineChartVizConfigs = {
   vizType: "line",
   displayName: "Line Chart",

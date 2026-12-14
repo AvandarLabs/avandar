@@ -50,8 +50,15 @@ function _getVisibleTexts({
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "symbol", "deliveryMode"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const RetailShelfReplenishmentTestState = {
+  /** Render used by the retail shelf replenishment test assertions. */
   render: _render,
+  /** Joins marked shapes. */
   joinMarkedShapes: _joinMarkedShapes,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the retail shelf replenishment test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

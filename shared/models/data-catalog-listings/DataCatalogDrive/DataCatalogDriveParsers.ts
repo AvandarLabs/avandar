@@ -26,6 +26,7 @@ const DBReadSchema = z.object({
   organization4_label: z.string().nullable(),
 });
 
+/** Validates data catalog drive data at the model boundary. */
 export const DataCatalogDriveParsers =
   makeParserRegistry<DataCatalogDriveModel>().build({
     modelName: "DataCatalogDrive",

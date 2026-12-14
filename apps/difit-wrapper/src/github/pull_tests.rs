@@ -243,32 +243,3 @@ fn unposted_comments_are_not_mistaken_for_deletions() {
     );
     assert_eq!(plan, PullPlan::default());
 }
-
-#[test]
-fn github_wins_on_the_first_pull_then_only_changes_flow() {
-    let files = vec![
-        ("a.rs".to_owned(), ViewedState::Viewed),
-        ("b.rs".to_owned(), ViewedState::Dismissed),
-    ];
-    assert_eq!(
-        viewed_changes(&files, &BTreeMap::new(), false),
-        vec![("a.rs".to_owned(), true), ("b.rs".to_owned(), false)]
-    );
-
-    let before: BTreeMap<_, _> = [
-        ("a.rs".to_owned(), ViewedState::Viewed),
-        ("b.rs".to_owned(), ViewedState::Unviewed),
-    ]
-    .into_iter()
-    .collect();
-    assert!(
-        viewed_changes(&files, &before, true).is_empty(),
-        "unviewed and dismissed are both 'not viewed'"
-    );
-
-    let after = vec![("a.rs".to_owned(), ViewedState::Dismissed)];
-    assert_eq!(
-        viewed_changes(&after, &before, true),
-        vec![("a.rs".to_owned(), false)]
-    );
-}

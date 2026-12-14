@@ -26,6 +26,7 @@ export const functionBodyLineComments = {
         "avlint-common-001: Use ordinary line comments inside function bodies.",
     },
   },
+  /** Checks comment markers inside function bodies. */
   createOnce: (context) => {
     return {
       Program: () => {

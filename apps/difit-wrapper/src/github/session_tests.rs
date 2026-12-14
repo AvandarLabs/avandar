@@ -132,17 +132,6 @@ fn a_reviewer_resync_asks_nothing_when_the_branch_has_no_pr() {
 }
 
 #[test]
-fn viewed_events_are_numbered_and_capped() {
-    let mut viewed = ViewedSync::default();
-    viewed.push_events((0..MAX_VIEWED_EVENTS + 5).map(|i| (format!("f{i}"), true)));
-    assert_eq!(viewed.events.len(), MAX_VIEWED_EVENTS);
-    assert_eq!(
-        viewed.events.last().unwrap().seq,
-        (MAX_VIEWED_EVENTS + 5) as u64
-    );
-}
-
-#[test]
 fn review_events_round_trip() {
     for event in [
         ReviewEvent::Comment,

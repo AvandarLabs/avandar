@@ -10,63 +10,75 @@ import type {
 import type { ReactNode } from "react";
 import type { Simplify } from "type-fest";
 
+/** Public type for slot renderer. */
 export type SlotRenderer = (options?: unknown) => ReactNode;
 
+/** Inputs accepted by heading block. */
 export type HeadingBlockProps = {
   align: "left" | "center" | "right";
   level: 1 | 2 | 3 | 4;
   text: string;
 };
 
+/** Inputs accepted by paragraph block. */
 export type ParagraphBlockProps = {
   align: "left" | "center" | "right";
   text: string;
 };
 
+/** Inputs accepted by quote block. */
 export type QuoteBlockProps = {
   cite: string;
   quote: string;
 };
 
+/** Inputs accepted by divider block. */
 export type DividerBlockProps = {
   /** Reserved so the props shape matches Puck's `WithId<Props>` expectation. */
   _empty?: never;
 };
 
+/** Inputs accepted by figure block. */
 export type FigureBlockProps = {
   alt: string;
   caption: string;
   src: string;
 };
 
+/** Inputs accepted by callout block. */
 export type CalloutBlockProps = {
   body: string;
   title: string;
   tone: "info" | "warning" | "neutral";
 };
 
+/** Inputs accepted by list block. */
 export type ListBlockProps = {
   items: ReadonlyArray<{ text: string }>;
   type: "ordered" | "unordered";
 };
 
+/** Inputs accepted by code block. */
 export type CodeBlockProps = {
   code: string;
   language: string;
 };
 
+/** Inputs accepted by embed block. */
 export type EmbedBlockProps = {
   height: number;
   title: string;
   url: string;
 };
 
+/** Inputs accepted by table block. */
 export type TableBlockProps = {
   data: string;
   delimiter: "comma" | "tab" | "pipe";
   hasHeader: boolean;
 };
 
+/** Inputs accepted by section. */
 export type SectionProps = {
   background: "none" | "subtle";
   content: unknown;
@@ -74,6 +86,7 @@ export type SectionProps = {
   padding: "sm" | "md" | "lg";
 };
 
+/** Inputs accepted by columns. */
 export type ColumnsProps = {
   collapseAt: "sm" | "md" | "lg";
   col1: unknown;
@@ -94,6 +107,7 @@ export type ColumnsProps = {
   rightSpan?: number;
 };
 
+/** Inputs accepted by sidebar layout. */
 export type SidebarLayoutProps = {
   collapseAt: "sm" | "md" | "lg";
   gap: "xs" | "sm" | "md" | "lg";
@@ -103,19 +117,23 @@ export type SidebarLayoutProps = {
   sidebarSpan: number;
 };
 
+/** Inputs accepted by grid. */
 export type GridProps = {
   gap: "xs" | "sm" | "md" | "lg";
   numColumns: number;
   numRows: number;
 } & Record<`r${number}c${number}`, unknown>;
 
+/** Inputs accepted by card. */
 export type CardProps = {
   content: unknown;
   title: string;
 };
 
+/** Public type for root padding. */
 export type RootPadding = "none" | "xs" | "sm" | "md" | "lg" | "xl";
 
+/** Public type for ava page root width unit. */
 export type AvaPageRootWidthUnit = "%" | "px";
 
 /** Built-in dashboard themes. Each maps to a Mantine color + accent shade. */
@@ -130,6 +148,7 @@ export type AvaPageThemeName =
 /** Built-in dashboard typography presets. */
 export type AvaPageTypographyName = "system" | "serif" | "mono";
 
+/** Inputs accepted by ava page root. */
 export type AvaPageRootProps = {
   author: string;
   publishedAt: string;
@@ -156,6 +175,7 @@ export type AvaPageRootProps = {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
 };
 
+/** Public type for p block props registry. */
 export type PBlockPropsRegistry = {
   Card: CardProps;
   CalloutBlock: CalloutBlockProps;
@@ -177,9 +197,11 @@ export type PBlockPropsRegistry = {
   TableBlock: TableBlockProps;
 };
 
+/** Public type for ava page data. */
 export type AvaPageData = Simplify<
   PuckData<PBlockPropsRegistry, AvaPageRootProps>
 >;
+/** Public type for ava page config. */
 export type AvaPageConfig = PuckConfig<PBlockPropsRegistry>;
 
 /**
@@ -204,6 +226,7 @@ export type AvaPageGenericData = {
   }>;
 };
 
+/** Inputs accepted by ava page field. */
 export type AvaPageFieldProps<Value> = Parameters<CustomFieldRender<Value>>[0];
 
 /**

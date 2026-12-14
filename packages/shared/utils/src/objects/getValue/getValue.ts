@@ -83,6 +83,7 @@ export function getValue<
   return _getValue(obj, pathParts, fullPathAsString) as V;
 }
 
+/** Reads a nested value. Throws when an object key or index is absent. */
 export function _getValue(
   obj: object,
   paths: readonly string[],

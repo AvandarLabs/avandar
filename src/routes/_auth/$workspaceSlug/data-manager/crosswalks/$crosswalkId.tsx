@@ -4,6 +4,10 @@ import { CrosswalkView } from "@/views/DataManagerApp/CrosswalkView/CrosswalkVie
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { ReactNode } from "react";
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager/crosswalks/$crosswalkId`
+ * route and its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/data-manager/crosswalks/$crosswalkId",
 )({

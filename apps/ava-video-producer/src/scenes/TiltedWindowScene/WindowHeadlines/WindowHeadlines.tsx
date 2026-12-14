@@ -16,6 +16,41 @@ type Props = {
   /** The frame the window starts whipping out; the headline fades in place. */
   exitAtFrame?: number;
 };
+/** Fits headline copy and samples its independently staged exit. */
+function _getHeadlineLayoutFromStage({
+  frame,
+  width,
+  height,
+  headline,
+  exitAtFrame,
+  stage,
+  text,
+}: Readonly<HeadlineLayoutOptions>): {
+  columnWidth: number;
+  fitted: ReturnType<typeof TextLayout.fitTextLines>;
+  exitOpacity: number;
+} {
+  const { motion } = stage;
+  const columnWidth = width * HEADLINE_BOX.width;
+  const fitted = TiltedWindowLayout.fitHeadline({
+    lines: headline.lines,
+    width,
+    height,
+    text,
+  });
+  const exitOpacity =
+    exitAtFrame === undefined
+      ? 1
+      : 1 -
+        motion.ramp(
+          frame,
+          exitAtFrame + 1,
+          motion.chip,
+          motion.dissolve.easing,
+        );
+  return { columnWidth, fitted, exitOpacity };
+}
+
 /**
  * The headline column beside a tilted window: lines fade in a rise stagger
  * apart, a later headline replaces the earlier one, and on exit the copy
@@ -73,37 +108,3 @@ type HeadlineLayoutOptions = {
   stage: ReturnType<typeof useWindowStage>;
   text: ReturnType<typeof useVideoTheme>["semantic"]["text"];
 };
-/** Fits headline copy and samples its independently staged exit. */
-function _getHeadlineLayoutFromStage({
-  frame,
-  width,
-  height,
-  headline,
-  exitAtFrame,
-  stage,
-  text,
-}: Readonly<HeadlineLayoutOptions>): {
-  columnWidth: number;
-  fitted: ReturnType<typeof TextLayout.fitTextLines>;
-  exitOpacity: number;
-} {
-  const { motion } = stage;
-  const columnWidth = width * HEADLINE_BOX.width;
-  const fitted = TiltedWindowLayout.fitHeadline({
-    lines: headline.lines,
-    width,
-    height,
-    text,
-  });
-  const exitOpacity =
-    exitAtFrame === undefined
-      ? 1
-      : 1 -
-        motion.ramp(
-          frame,
-          exitAtFrame + 1,
-          motion.chip,
-          motion.dissolve.easing,
-        );
-  return { columnWidth, fitted, exitOpacity };
-}

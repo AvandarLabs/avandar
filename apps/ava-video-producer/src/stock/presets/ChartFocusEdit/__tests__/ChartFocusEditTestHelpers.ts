@@ -7,6 +7,7 @@ import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT } from "../ChartFocusEdit.fixtures";
 import { type Input } from "../ChartFocusEdit.schema";
 
+/** Render available to chart focus edit tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -25,6 +26,7 @@ function _render({
   );
 }
 
+/** Text box used when testing chart focus edit. */
 type TextBox = {
   x: number;
   y: number;
@@ -33,6 +35,7 @@ type TextBox = {
   bottom: number;
 };
 
+/** Context box available to chart focus edit tests. */
 function _contextBox(markup: string): TextBox {
   const envelope =
     SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup)[0];
@@ -46,6 +49,7 @@ function _contextBox(markup: string): TextBox {
   };
 }
 
+/** Asserts direct labels clear. */
 function _assertDirectLabelsClear({
   markup,
   box,
@@ -71,6 +75,7 @@ function _assertDirectLabelsClear({
   });
 }
 
+/** Asserts bars clear. */
 function _assertBarsClear({
   bars,
   box,
@@ -101,6 +106,7 @@ function _assertBarsClear({
   });
 }
 
+/** Asserts context placement. */
 function _assertContextPlacement({
   input,
   frame,

@@ -92,23 +92,45 @@ beforeEach(() => {
  * tests.
  */
 export const DataVizColumnBindingTestFixtures = {
+  /** UUID used by the use data viz column bindings test assertions. */
   uuid,
+  /** Makes projection descriptors from SQL. */
   makeProjectionDescriptorsFromSql,
+  /**
+   * Reconcile query result column bindings used by the use data viz column
+   * bindings test assertions.
+   */
   reconcileQueryResultColumnBindings,
+  /** Applys dashboard filters to SQL. */
   applyDashboardFiltersToSql,
+  /** Makes column bindings from dashboard filters. */
   makeColumnBindingsFromDashboardFilters,
+  /** Act used by the use data viz column bindings test assertions. */
   act,
+  /** Renders hook. */
   renderHook,
+  /** Waits for. */
   waitFor,
+  /** Expect used by the use data viz column bindings test assertions. */
   expect,
+  /** It used by the use data viz column bindings test assertions. */
   it,
+  /** Provides data viz column bindings to calling components. */
   useDataVizColumnBindings,
+  /** Runs query. */
   runQuery,
+  /** Report error used by the use data viz column bindings test assertions. */
   reportError,
+  /** Auth used by the use data viz column bindings test assertions. */
   AUTH,
+  /** Dashboard used by the use data viz column bindings test assertions. */
   DASHBOARD,
+  /** Options used by the use data viz column bindings test assertions. */
   OPTIONS,
+  /** Creates result. */
   _createResult,
+  /** Deferred used by the use data viz column bindings test assertions. */
   _deferred,
+  /** Creates wrapper. */
   _createWrapper,
 };

@@ -2,12 +2,14 @@ import type { CameraKeyframe } from "../CameraTrack/CameraTrack";
 import type { MotionOptions } from "../MotionSettings/MotionSettings";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by camera viewport. */
 export type CameraViewportOptions = {
   children: ReactNode;
   blur: boolean;
   samples: number;
   shutterAngle: number;
 };
+/** Inputs accepted by diagram camera. */
 export type DiagramCameraProps = MotionOptions & {
   track?: readonly CameraKeyframe[];
   width?: number;
@@ -23,6 +25,7 @@ export type DiagramCameraProps = MotionOptions & {
   >;
   render: (frame: number) => ReactNode;
 };
+/** Inputs accepted by camera sample. */
 export type CameraSampleProps = {
   track?: readonly CameraKeyframe[];
   width: number;

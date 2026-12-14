@@ -7,14 +7,26 @@ import type { DatasetColumnMapping } from "$/models/ontology/AttributeMapping/Da
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
+/** Concept ID available to get concept relation plans from SQL tests. */
 export const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
+/** Other concept ID available to get concept relation plans from SQL tests. */
 export const OTHER_CONCEPT_ID =
   "dddddddd-4444-4444-8444-dddddddddddd" as Concept.Id;
+/** Dataset ID available to get concept relation plans from SQL tests. */
 export const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
+/** Workspace ID available to get concept relation plans from SQL tests. */
 export const WORKSPACE_ID = "eeeeeeee-5555-4555-8555-eeeeeeeeeeee";
+/** Active status ID available to get concept relation plans from SQL tests. */
 export const ACTIVE_STATUS_ID = "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+/**
+ * Ruled out status ID available to get concept relation plans from SQL tests.
+ */
 export const RULED_OUT_STATUS_ID = "22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+/**
+ * Concept attribute get all mock available to get concept relation plans from
+ * SQL tests.
+ */
 const {
   conceptAttributeGetAllMock,
   getAllAttributeMappingsMock,
@@ -52,6 +64,9 @@ vi.mock("@/clients/ontology/ConceptStatusClient", () => {
   return { ConceptStatusClient: { getAll: conceptStatusGetAllMock } };
 });
 
+/**
+ * Identifier attribute available to get concept relation plans from SQL tests.
+ */
 export const IDENTIFIER_ATTRIBUTE = {
   __type: "ConceptAttribute",
   id: "attr-person-id" as ConceptAttribute.Id,
@@ -69,6 +84,9 @@ export const IDENTIFIER_ATTRIBUTE = {
   isArray: false,
 } as ConceptAttribute.T;
 
+/**
+ * Identifier mapping available to get concept relation plans from SQL tests.
+ */
 export const IDENTIFIER_MAPPING = {
   id: "map-person-id",
   workspaceId: WORKSPACE_ID,
@@ -81,12 +99,16 @@ export const IDENTIFIER_MAPPING = {
   updatedAt: "2026-08-19T00:00:00Z",
 } as DatasetColumnMapping;
 
+/** Identifier column available to get concept relation plans from SQL tests. */
 export const IDENTIFIER_COLUMN = {
   id: "col-person-id",
   name: "person_id",
   datasetId: DATASET_ID,
 } as DatasetColumn.T;
 
+/**
+ * Temperature attribute available to get concept relation plans from SQL tests.
+ */
 export const TEMPERATURE_ATTRIBUTE = {
   ...IDENTIFIER_ATTRIBUTE,
   id: "attr-temperature" as ConceptAttribute.Id,
@@ -97,6 +119,9 @@ export const TEMPERATURE_ATTRIBUTE = {
   bucketGrain: "month",
 } as ConceptAttribute.T;
 
+/**
+ * Temperature mapping available to get concept relation plans from SQL tests.
+ */
 export const TEMPERATURE_MAPPING = {
   ...IDENTIFIER_MAPPING,
   id: "map-temperature",
@@ -106,6 +131,9 @@ export const TEMPERATURE_MAPPING = {
   bucketColumnId: "col-visit-date",
 } as DatasetColumnMapping;
 
+/**
+ * Temperature column available to get concept relation plans from SQL tests.
+ */
 export const TEMPERATURE_COLUMN = {
   id: "col-temperature",
   name: "temperature",
@@ -113,6 +141,7 @@ export const TEMPERATURE_COLUMN = {
   dataType: "double",
 } as DatasetColumn.T;
 
+/** Visit date column available to get concept relation plans from SQL tests. */
 export const VISIT_DATE_COLUMN = {
   id: "col-visit-date",
   name: "visit_date",

@@ -1,6 +1,6 @@
 //! Rendering for the launch-time "start a diff review?" modal.
 //!
-//! A centred, bordered box over both panes with a Yes / No button row, sharing
+//! A centred, bordered box over both panes with a row of review actions, sharing
 //! the palette and help modals' chrome and their placement helper. State and
 //! wording live in [`modal`](super::modal); key handling in
 //! [`keys`](super::keys).
@@ -60,12 +60,14 @@ pub fn draw_start_review(f: &mut Frame, start_review_modal: &StartReviewModal, a
 
 /// The modal's rows: a padding row, the body, the buttons, then the key hints.
 fn build_lines(start_review_modal: &StartReviewModal) -> Vec<Line<'static>> {
-    let body = modal::body_lines().into_iter().map(|text| {
-        Line::from(vec![
-            Span::raw(INDENT),
-            Span::styled(text, Style::default().fg(BODY)),
-        ])
-    });
+    let body = modal::body_lines(start_review_modal.comparison_label())
+        .into_iter()
+        .map(|text| {
+            Line::from(vec![
+                Span::raw(INDENT),
+                Span::styled(text, Style::default().fg(BODY)),
+            ])
+        });
 
     std::iter::once(Line::default())
         .chain(body)
@@ -76,7 +78,7 @@ fn build_lines(start_review_modal: &StartReviewModal) -> Vec<Line<'static>> {
             Line::from(vec![
                 Span::raw(INDENT),
                 Span::styled(
-                    "y / Enter to start  ·  n / Esc to dismiss  ·  left / right to choose",
+                    "p prepare · c critique · n not now · ←/→ move · enter choose",
                     Style::default().fg(DIM),
                 ),
             ]),
@@ -84,14 +86,15 @@ fn build_lines(start_review_modal: &StartReviewModal) -> Vec<Line<'static>> {
         .collect()
 }
 
-/// The Yes / No row. The selected button is filled and bold while the other is
-/// dim, so the choice reads on any terminal theme and not by hue alone.
+/// Review action buttons with the current choice emphasized.
 fn button_row(choice: Choice) -> Line<'static> {
     Line::from(vec![
         Span::raw(INDENT),
-        button("Yes", choice == Choice::Yes),
+        button("Prepare", choice == Choice::Prepare),
         Span::raw("   "),
-        button("No", choice == Choice::No),
+        button("Critique", choice == Choice::Critique),
+        Span::raw("   "),
+        button("Not now", choice == Choice::NotNow),
     ])
 }
 
@@ -118,40 +121,35 @@ mod tests {
             .spans
             .iter()
             .find(|span| span.content.contains(label))
-            .expect("the row renders both buttons")
+            .expect("the row renders all review actions")
             .style
     }
 
     #[test]
     fn exactly_the_selected_button_is_emphasised() {
-        // Emphasis is asserted as "differs from the unselected style and is
-        // bold", not as a specific colour, so a theme change does not break the
-        // test and a lost highlight does not pass it.
-        for (choice, selected, unselected) in
-            [(Choice::Yes, "Yes", "No"), (Choice::No, "No", "Yes")]
-        {
-            let selected_style = button_style(choice, selected);
-            let unselected_style = button_style(choice, unselected);
-
-            assert_ne!(
-                selected_style, unselected_style,
-                "{selected} must render differently from {unselected}"
-            );
-            assert!(
-                selected_style.add_modifier.contains(Modifier::BOLD),
-                "the selected button must be emphasised, not only recoloured"
-            );
-            assert!(
-                !unselected_style.add_modifier.contains(Modifier::BOLD),
-                "the unselected button must not be emphasised"
-            );
+        for (choice, selected) in [
+            (Choice::Prepare, "Prepare"),
+            (Choice::Critique, "Critique"),
+            (Choice::NotNow, "Not now"),
+        ] {
+            for label in ["Prepare", "Critique", "Not now"] {
+                assert_eq!(
+                    button_style(choice, label)
+                        .add_modifier
+                        .contains(Modifier::BOLD),
+                    label == selected
+                );
+            }
         }
     }
 
     #[test]
     fn every_row_shares_the_same_left_indent() {
         let lines = build_lines(&StartReviewModal::new(
-            "/diff-review".to_owned(),
+            &crate::inject::prompt::PromptTarget {
+                agent: crate::session::AgentKind::Claude,
+                comparison: "develop".into(),
+            },
             "@ develop".to_owned(),
         ));
 

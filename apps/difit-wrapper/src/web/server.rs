@@ -19,14 +19,20 @@ use crate::inject::mode::DispatchControl;
 
 /// Per-request context shared across handler threads.
 pub struct Ctx {
+    /// Revision of the canonical viewed document.
+    pub viewed: std::sync::Mutex<super::viewed_routes::ViewedRevision>,
+    /// Identifies this shell across browser requests.
+    pub viewed_session: String,
+    /// Canonical paths for this review.
+    pub review: crate::protocol::addressing::ReviewPaths,
+    /// Git repository containing the files under review.
+    pub repo_root: PathBuf,
+    /// Is review storage writable?
+    pub storage_ready: bool,
+    /// State shared with the comment bridge.
+    pub live: crate::bridge::live::BridgeLive,
     /// The difit server we proxy to.
     pub difit_port: u16,
-    /// The `…-guide.json` this review's group filter + sidebar read from.
-    pub guide_json_path: PathBuf,
-    /// The `…-summary.md` high-level summary served to the sidebar.
-    pub diff_summary_path: PathBuf,
-    /// The `…-test-plan.md` manual test plan served to the sidebar.
-    pub test_plan_path: PathBuf,
     /// The branch under review — the header title (served at `/__wrap/meta.json`).
     pub branch: String,
     /// The worktree's directory name — the header pill when it differs from the branch.
@@ -173,9 +179,15 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         .map(|h| h.value.as_str().to_owned());
 
     match router::route(&method, path, query, referer.as_deref()) {
+        route @ (Route::ViewedState | Route::SetViewed) => {
+            super::viewed_routes::handle(&route, request, ctx)
+        }
+
         route @ (Route::ShellPage
         | Route::InjectJs
         | Route::ShellAsset(_)
+        | Route::Walkthrough
+        | Route::ThreadsMeta
         | Route::Groups
         | Route::DiffSummary
         | Route::TestPlan
@@ -188,23 +200,26 @@ fn handle(request: Request, ctx: &Ctx) -> std::io::Result<()> {
         route @ (Route::GithubState
         | Route::GithubPull
         | Route::GithubSubmit
-        | Route::GithubViewed
         | Route::GithubConflicts
         | Route::GithubConnection) => github_routes::handle(&route, request, ctx),
-        Route::DifitDoc => match proxy::get(ctx.difit_port, "/") {
-            Ok(up) => send_bytes_nostore(
-                request,
-                up.status,
-                "text/html; charset=utf-8",
-                inject::inject_script(&up.body),
-            ),
-            Err(_) => send_status(request, 502),
-        },
+        Route::DifitDoc => serve_injected_document(request, ctx),
         Route::ApiDiff {
             filter,
             commented_only,
         } => serve_api_diff(request, ctx, query, &filter, commented_only),
         Route::Proxy => proxy_to_difit(request, ctx, &method, path, query),
+    }
+}
+
+fn serve_injected_document(request: Request, ctx: &Ctx) -> std::io::Result<()> {
+    match proxy::get(ctx.difit_port, "/") {
+        Ok(up) => send_bytes_nostore(
+            request,
+            up.status,
+            "text/html; charset=utf-8",
+            inject::inject_script(&up.body),
+        ),
+        Err(_) => send_status(request, 502),
     }
 }
 
@@ -217,7 +232,11 @@ fn serve_api_diff(
     filter: &DiffFilter,
     commented_only: bool,
 ) -> std::io::Result<()> {
-    let Ok(upstream) = proxy::get(ctx.difit_port, &with_query("/api/diff", query)) else {
+    let include_viewed_projection = request
+        .headers()
+        .iter()
+        .any(|header| header.field.equiv("X-Dif-Viewed-Frame") && header.value.as_str() == "1");
+    let Ok(upstream) = load_selected_diff(ctx, query) else {
         return send_status(request, 502);
     };
     let proxy::Upstream {
@@ -225,14 +244,19 @@ fn serve_api_diff(
         content_type,
         body,
     } = upstream;
+    let body = if include_viewed_projection && (200..300).contains(&status) {
+        super::viewed_projection::include_file_hashes(body)
+    } else {
+        body
+    };
     let body = match filter {
         DiffFilter::None => body,
         DiffFilter::Group(n) => {
-            let allowed = groups::Groups::load(&ctx.guide_json_path).allowed(*n);
+            let allowed = groups::Groups::load(&ctx.review.guide_json()).allowed(*n);
             filter::filter_diff(&body, &allowed)
         }
         DiffFilter::Ungrouped => {
-            let guide = groups::Groups::load(&ctx.guide_json_path).all_files();
+            let guide = groups::Groups::load(&ctx.review.guide_json()).all_files();
             filter::filter_ungrouped(&body, &guide)
         }
     };
@@ -242,6 +266,20 @@ fn serve_api_diff(
         body
     };
     send_bytes_nostore(request, status, &content_type, body)
+}
+
+fn load_selected_diff(ctx: &Ctx, query: &str) -> anyhow::Result<proxy::Upstream> {
+    let _comment_save = ctx.live.lock_comment_save();
+    let upstream = proxy::get_with_query(
+        ctx.difit_port,
+        &with_query("/api/diff", query),
+        &ctx.live.requested_diff_fields(query),
+    )
+    .inspect_err(|_| ctx.live.selection_request_failed())?;
+    if (200..300).contains(&upstream.status) {
+        ctx.live.record_diff_selection(query, &upstream.body);
+    }
+    Ok(upstream)
 }
 
 /// Keep only the files difit holds comments on. Fails open: if the comments

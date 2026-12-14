@@ -17,6 +17,7 @@ const DUCKDB_TYPE_SQL_BY_AVA_DATA_TYPE = {
   boolean: "BOOLEAN",
 } as const satisfies Record<AvaDataType.T, string>;
 
+/** Shared ava data type module configuration. */
 export const AvaDataTypeModule = {
   /** Data types that can be handled in Avandar. */
   Types: registry<AvaDataType.T>().keys(
@@ -28,19 +29,23 @@ export const AvaDataTypeModule = {
     "timestamp",
     "boolean",
   ),
+  /** Checks whether date or timestamp applies. */
   isDateOrTimestamp: (
     avaDataType: AvaDataType.T,
   ): avaDataType is "date" | "time" | "timestamp" => {
     return ["date", "time", "timestamp"].includes(avaDataType);
   },
+  /** Checks whether text applies. */
   isText: (avaDataType: AvaDataType.T): avaDataType is "varchar" => {
     return avaDataType === "varchar";
   },
+  /** Checks whether numeric applies. */
   isNumeric: (
     avaDataType: AvaDataType.T,
   ): avaDataType is "bigint" | "double" => {
     return avaDataType === "bigint" || avaDataType === "double";
   },
+  /** Converts the input to display value. */
   toDisplayValue: (avaDataType: AvaDataType.T): string => {
     return matchLiteral(avaDataType, {
       varchar: "Text",
@@ -69,6 +74,7 @@ export const AvaDataTypeModule = {
     return DUCKDB_TYPE_SQL_BY_AVA_DATA_TYPE[avaDataType];
   },
 
+  /** Checks whether temporal applies. */
   isTemporal: (
     avaDataType: AvaDataType.T,
   ): avaDataType is "date" | "time" | "timestamp" => {
@@ -78,6 +84,7 @@ export const AvaDataTypeModule = {
       avaDataType === "timestamp"
     );
   },
+  /** Returns valid query aggregations. */
   getValidQueryAggregations: (
     avaDataType: AvaDataType.T,
   ): readonly QueryAggregationType.T[] => {

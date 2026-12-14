@@ -20,4 +20,5 @@ export const Link: LinkComponent<typeof MantineRouterLink> = (props) => {
   return <MantineRouterLink {...props} />;
 };
 
+/** Inputs accepted by link. */
 export type LinkProps = LinkComponentProps<typeof MantineRouterLink>;

@@ -43,12 +43,14 @@ export function usePaidChoices(): readonly SegmentedControlItem[] {
   ];
 }
 
+/** Checks whether valid free plan variant applies. */
 export function isValidFreePlanVariant(
   choice: string,
 ): choice is FreePlanVariants {
   return isOneOf(choice, FREE_CHOICE_VALUES);
 }
 
+/** Checks whether valid paid plan variant applies. */
 export function isValidPaidPlanVariant(
   choice: string,
 ): choice is PaidPlanVariants {
@@ -77,6 +79,7 @@ export function isFreePlan(
   return plan?.priceType === "free";
 }
 
+/** Checks whether seat based plan applies. */
 export function isSeatBasedPlan(
   plan: SubscriptionPlan | undefined,
 ): plan is SubscriptionPlan & { priceType: "seat_based" } {
@@ -103,12 +106,14 @@ export function isAnnualPaidSeatsPlan(
   return plan?.priceType === "seat_based" && plan?.planInterval === "year";
 }
 
+/** Checks whether pay what you want plan applies. */
 export function isPayWhatYouWantPlan(
   plan: SubscriptionPlan | undefined,
 ): plan is SubscriptionPlan & { priceType: "custom" } {
   return plan?.priceType === "custom";
 }
 
+/** Checks whether monthly pay what you want plan applies. */
 export function isMonthlyPayWhatYouWantPlan(
   plan: SubscriptionPlan | undefined,
 ): plan is MonthlyPayWhatYouWantPlan {
@@ -270,6 +275,7 @@ export function makeSubscriptionPlanFromPolarProduct(
     .exhaustive();
 }
 
+/** Calculate yearly discount available to workspace billing view callers. */
 export function calculateYearlyDiscount(options: {
   monthlyPlanPrice?: number;
   annualPlanPricePerMonth?: number;

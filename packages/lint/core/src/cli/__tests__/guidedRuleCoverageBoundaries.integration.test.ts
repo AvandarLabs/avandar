@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
@@ -221,6 +221,95 @@ it.each([
     expect(_getOutcomes(options)[0]?.recovery).toBe(
       "Run fallback review for default exports. This file already has a default export, or mentions one in text, so no default-export witness can be added.",
     );
+    expect(
+      _getStates({ report, ruleId: "avlint-ts-001", capability: "if-body" }),
+    ).toEqual(["enforced"]);
+  },
+);
+
+it.each(["#!/usr/bin/env node\rconst answer = 42;\r", "#!/usr/bin/env node"])(
+  "keeps native proof operational for a hashbang in %j",
+  async (source) => {
+    const directory = createSourceRepository("js");
+    const path = "src/reviewed.js";
+    _writeSource({ directory, path, source });
+    const report = await _collectCoverage({ directory, path });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-ts-001",
+        capability: "if-body",
+      }),
+    ).toEqual(["enforced"]);
+  },
+);
+
+it("does not prove comment width through an arbitrary ignore pattern", async () => {
+  const directory = createSourceRepository("ts");
+  const configPath = join(directory, ".oxlintrc.json");
+  const config = JSON.parse(readFileSync(configPath, "utf8"));
+  config.rules["eslint-js/max-len"][1].ignorePattern = "^// TODO";
+  writeFileSync(configPath, JSON.stringify(config));
+  const report = await _collectCoverage({ directory, path: "src/reviewed.ts" });
+  expect(
+    _getStates({
+      report,
+      ruleId: "avlint-common-004",
+      capability: "comment-width",
+    }),
+  ).toEqual(["fallback"]);
+});
+
+it.each([
+  ["function", "export function reviewed(): number {\n  return 1;\n}\n"],
+  ["namespace", "export namespace reviewed {\n  export const total = 1;\n}\n"],
+  [
+    "default-exported binding",
+    "function reviewed(): number {\n  return 1;\n}\nexport default reviewed;\n",
+  ],
+])(
+  "proves helper order when a source exports its file name as a %s",
+  async (_shape, source) => {
+    const directory = createSourceRepository("ts");
+    const path = "src/reviewed.ts";
+    _writeSource({ directory, path, source });
+    const report = await _collectCoverage({ directory, path });
+    expect(
+      _getStates({
+        report,
+        ruleId: "avlint-ts-022",
+        capability: "helpers-below-users",
+      }),
+    ).toEqual(["enforced"]);
+  },
+);
+
+it.each([
+  [
+    "a source exports another name but not its file name",
+    "src/reviewed.ts",
+    "const reviewed = 1;\nexport const total = reviewed + 1;\n",
+    "Run fallback review for helper order. This file uses its own name without exporting it, so the witness cannot give the file an entry point, or `avandar/helper-declaration-order` is off for this path.",
+  ],
+  [
+    "a file name is not an identifier",
+    "src/reviewed-file.ts",
+    "export const total = 1;\n",
+    "Run fallback review for helper order. This file's name is not a usable identifier, so no helper-order witness can export it.",
+  ],
+])(
+  "keeps helper order in fallback and other proofs enforced when %s",
+  async (_case, path, source, recovery) => {
+    const directory = createSourceRepository("ts");
+    _writeSource({ directory, path, source });
+    const report = await _collectCoverage({ directory, path });
+    const options = {
+      report,
+      ruleId: "avlint-ts-022",
+      capability: "helpers-below-users",
+    };
+    expect(_getStates(options)).toEqual(["fallback"]);
+    expect(_getOutcomes(options)[0]?.recovery).toBe(recovery);
     expect(
       _getStates({ report, ruleId: "avlint-ts-001", capability: "if-body" }),
     ).toEqual(["enforced"]);

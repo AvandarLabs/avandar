@@ -12,6 +12,13 @@ type Props = {
   accent: string;
   total: number;
 };
+/** A banknote for cash, a ticket with notched sides otherwise. */
+function _buildTenderPath(tender: Input["tender"]): string {
+  return tender === "cash"
+    ? "M-33 -15 H33 V15 H-33 Z M-27 -10 H27 V10 H-27 Z"
+    : "M-33 -15 H33 V-5 Q22 0 33 5 V15 H-33 V5 Q-22 0 -33 -5 Z";
+}
+
 /**
  * Authored tender stays in the shopper's free hand, then crosses below the
  * basket.
@@ -57,10 +64,4 @@ export function MarketTender(props: Readonly<Props>): ReactNode {
       />
     </g>
   );
-}
-/** A banknote for cash, a ticket with notched sides otherwise. */
-function _buildTenderPath(tender: Input["tender"]): string {
-  return tender === "cash"
-    ? "M-33 -15 H33 V15 H-33 Z M-27 -10 H27 V10 H-27 Z"
-    : "M-33 -15 H33 V-5 Q22 0 33 5 V15 H-33 V5 Q-22 0 -33 -5 Z";
 }

@@ -117,9 +117,13 @@ const FreshnessProbeSchema = z.object({
  * parsed as they are rather than through the row's case conversion.
  */
 export const DataCatalogListingJsonSchemas = {
+  /** Companion kind exposed by `DataCatalogListingJsonSchemas`. */
   companionKind: CompanionKindSchema,
+  /** Companion join on exposed by `DataCatalogListingJsonSchemas`. */
   companionJoinOn: CompanionJoinOnSchema,
+  /** Companion listings exposed by `DataCatalogListingJsonSchemas`. */
   companionListings: CompanionListingsSchema,
+  /** Freshness probe exposed by `DataCatalogListingJsonSchemas`. */
   freshnessProbe: FreshnessProbeSchema,
 };
 
@@ -182,6 +186,7 @@ function _toDBWrite<
   };
 }
 
+/** Validates data catalog listing data at the model boundary. */
 export const DataCatalogListingParsers =
   makeParserRegistry<DataCatalogListingModel>().build({
     modelName: "DataCatalogListing",

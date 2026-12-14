@@ -1,18 +1,3 @@
-/**
- * Pure decision logic for privilege reconciliation.
- *
- * This module answers two questions and touches no database:
- *
- * 1. Which statements in `supabase/schemas/` are privilege declarations, and
- *    which schemas do they govern?
- * 2. Given the privileges a database actually has and the privileges the
- *    declarations produce, what is the exact SQL that closes the gap?
- *
- * The database work (snapshotting, the throwaway replay, applying nothing)
- * lives
- * in `reconcile-privileges.main.ts`.
- */
-
 import { splitSqlStatements } from "../../utils/splitSqlStatements/splitSqlStatements";
 import { getStatementsForObject } from "./privilegeStatementBuilders";
 import type { PrivilegeObjectKey } from "./privilegeStatementBuilders";
@@ -173,6 +158,7 @@ const KIND_ORDER: readonly AclKind[] = [
   "default",
 ];
 
+/** Public type for reconciliation. */
 export type Reconciliation = {
   /** Privileges the database has but the declarations do not grant. */
   surplus: ReadonlyArray<Readonly<AclEntry>>;
@@ -257,7 +243,23 @@ function reconcile(
   return { surplus, missing, statements };
 }
 
+/**
+ * Pure decision logic for privilege reconciliation.
+ *
+ * This module answers two questions and touches no database:
+ *
+ * 1. Which statements in `supabase/schemas/` are privilege declarations, and
+ *    which schemas do they govern?
+ * 2. Given the privileges a database actually has and the privileges the
+ *    declarations produce, what is the exact SQL that closes the gap?
+ *
+ * The database work (snapshotting, the throwaway replay, applying nothing)
+ * lives
+ * in `reconcile-privileges.main.ts`.
+ */
 export const PrivilegeReconciliation = {
+  /** Returns declarations from schema files. */
   getDeclarationsFromSchemaFiles,
+  /** Reconcile exposed by `PrivilegeReconciliation`. */
   reconcile,
 } as const;

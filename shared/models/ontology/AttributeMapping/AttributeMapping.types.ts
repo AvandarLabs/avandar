@@ -2,6 +2,7 @@ import type { DatasetColumnMappingModel } from "$/models/ontology/AttributeMappi
 import type { ManualEntryMappingModel } from "$/models/ontology/AttributeMapping/ManualEntryMapping/ManualEntryMapping.types.ts";
 import type { Enums } from "$/types/database.types.ts";
 
+/** Public type for attribute mapping type. */
 export type AttributeMappingType = Enums<"concept_attributes__mapping_type">;
 
 /** Registry that maps mapping types to their CRUD model definitions. */
@@ -36,5 +37,6 @@ export type AttributeMapping<
   MappingType extends AttributeMappingType = AttributeMappingType,
 > = AttributeMappingRegistry<T>[MappingType];
 
+/** Public type for attribute mapping ID. */
 export type AttributeMappingId =
   AttributeMappingRegistry<"Read">[AttributeMappingType]["id"];
