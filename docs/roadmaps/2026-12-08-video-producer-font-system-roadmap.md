@@ -52,7 +52,7 @@ Recommended serial order when nothing runs in parallel: M1, M10, M2, M3, M4, M5,
 - **Docs travel with code.** A milestone that changes an interface or behaviour described in the app's inventories updates those inventories in the same milestone.
 - **Size is reported.** Each milestone reports its measured line change against the head it started from. Estimates in this roadmap come from reading, not from making the change.
 - **Integration.** Every milestone merges into `feat/video-producer-font-system`. Nothing merges into `develop` from this roadmap. The branch is pushed once, at the end, after the integrated revision is verified.
-- **Planning documents.** Each milestone's spec, plan and walkthrough are committed under `docs/superpowers`, as on `develop`.
+- **Planning documents.** Each milestone's spec is committed to `docs/specs/` and moves to `docs/archive/` in the change that implements it. Its plan stays in the gitignored `docs/plans/`, and its walkthrough goes in `docs/code-walkthroughs/`, as on `develop`.
 
 ## Kickoff Decisions (2026-12-08)
 

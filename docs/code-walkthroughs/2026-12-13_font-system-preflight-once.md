@@ -314,7 +314,7 @@ Running `video preview` or `motion preview` again produces a preview that unlock
 
 ## 11. Sources
 
-[1] "Font System M6: Preflight Runs Once per Command, Slow Presets Profiled (Design)", `docs/superpowers/specs/2026-12-10-font-system-preflight-once-design.md`, in this repository.
+[1] "Font System M6: Preflight Runs Once per Command, Slow Presets Profiled (Design)", `docs/archive/2026-12-10-font-system-preflight-once-design.md`, in this repository.
 
 <div style="page-break-before: always"></div>
 

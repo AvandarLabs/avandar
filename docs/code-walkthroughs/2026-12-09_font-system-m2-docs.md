@@ -176,7 +176,7 @@ archived as a historical record.** The plan,
 `apps/ava-video-producer/docs/font-system/implementation-plan.md`, was a list
 of unchecked task boxes, though the font system<sup>G9</sup> it planned has shipped in a
 different form, so it is deleted. The design spec moves to
-`docs/superpowers/archive/2026-11-22-video-producer-font-system-design.md`
+`docs/archive/2026-11-22-video-producer-font-system-design.md`
 with its body unchanged and a nine-line header above it. The header gives the
 dates the design was recorded and later revised, says the shipped system
 differs, names `renderTextFit` as one name in the body that does not exist,
@@ -219,7 +219,7 @@ Decisions:
 Not handled:
 
 - This branch's own design spec,
-  `docs/superpowers/specs/2026-12-08-font-system-m2-docs-design.md`, still
+  `docs/archive/2026-12-08-font-system-m2-docs-design.md`, still
   shows its replacement text as drafted before review, while commits
   `bcfb7e9f4`, `bdd7c26d0`, `911f7dba6` and `1d5886f73` corrected nine
   sentences, the
@@ -332,7 +332,7 @@ Not handled:
    2026-12-04 and 2026-11-22, matching the header. The last two print nothing:
 
    ```sh
-   sed -n 1,13p docs/superpowers/archive/2026-11-22-video-producer-font-system-design.md
+   sed -n 1,13p docs/archive/2026-11-22-video-producer-font-system-design.md
    git log --format='%h %ad %s' --date=short 1284906ff -- apps/ava-video-producer/docs/font-system/spec.md
    git grep -n renderTextFit HEAD -- apps/ava-video-producer/src apps/ava-video-producer/scripts apps/ava-video-producer/tests
    rg -n "font-system/(spec|implementation-plan)\.md" --hidden -g '!.git' -g '!node_modules' -g '!docs/superpowers/**' -g '!docs/roadmaps/**' -g '!docs/code-walkthroughs/**' .
