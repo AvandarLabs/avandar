@@ -132,7 +132,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-env-db-tests.sh
       - run: pnpm db:reset
@@ -187,7 +187,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-envs.sh
       - run: pnpm db:reset
