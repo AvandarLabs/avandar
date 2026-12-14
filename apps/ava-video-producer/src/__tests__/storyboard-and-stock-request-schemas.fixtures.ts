@@ -87,9 +87,13 @@ export function listShippedStockRequests(): ShippedStockRequest[] {
 
 /** A request with an explicit version and both palette colours. */
 export const PALETTE_STOCK_REQUEST = {
+  /** The stock preset the request renders. */
   preset: "decision-fork",
+  /** The explicit input schema version. */
   schemaVersion: 1,
+  /** The palette accent colour, in mixed-case hex. */
   accent: "#12abEF",
+  /** The palette background colour. */
   background: "#000000",
 } as const;
 

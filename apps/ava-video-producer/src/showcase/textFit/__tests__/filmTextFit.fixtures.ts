@@ -80,6 +80,7 @@ const CONTINUITY_SHOT: NonNullable<Film["plan"]>["shots"][number] = {
 /** Decision-fork input with an unwrappable condition word for tests. */
 export const OVERFLOW_FORK_INPUT = {
   ...DECISION_FORK_DEFAULT_INPUT,
+  /** Branches whose first condition is one word too long to wrap. */
   branches: [
     {
       id: "rough",

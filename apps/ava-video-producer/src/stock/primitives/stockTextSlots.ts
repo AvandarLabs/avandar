@@ -13,9 +13,13 @@ import type { FitTextSize } from "./FitText/wrapTextToLines";
 
 /** Fixed viewBox shared by the stock preset producers and drawing. */
 export const STOCK_TEXT_CANVAS = {
+  /** Left edge of the viewBox. */
   x: 0,
+  /** Top edge of the viewBox. */
   y: 0,
+  /** Width of the viewBox in canvas pixels. */
   width: 960,
+  /** Height of the viewBox in canvas pixels. */
   height: 600,
 } as const;
 /** Declares normalized fixed-size labels for stock preset consumers. */

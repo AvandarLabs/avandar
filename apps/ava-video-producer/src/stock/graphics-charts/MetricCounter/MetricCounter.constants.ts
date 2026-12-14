@@ -15,8 +15,12 @@ export const BAR_ALPHA_STEPS = 18;
 
 /** The panel containing the metric title, figure, and sample pill. */
 export const METRIC_PANEL = {
+  /** Left edge of the panel in canvas pixels. */
   x: 126,
+  /** Top edge of the panel in canvas pixels. */
   y: 135,
+  /** Width of the panel in canvas pixels. */
   width: 708,
+  /** Height of the panel in canvas pixels. */
   height: 356,
 } as const;

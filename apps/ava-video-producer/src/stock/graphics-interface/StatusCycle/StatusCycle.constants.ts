@@ -1,5 +1,14 @@
 /** The panel geometry shared by StatusCycle and its interior labels. */
-export const STATUS_PANEL = { x: 174, y: 157, width: 612, height: 293 };
+export const STATUS_PANEL = {
+  /** Left edge of the panel in canvas pixels. */
+  x: 174,
+  /** Top edge of the panel in canvas pixels. */
+  y: 157,
+  /** Width of the panel in canvas pixels. */
+  width: 612,
+  /** Height of the panel in canvas pixels. */
+  height: 293,
+};
 
 /** Frames the progress bar waits after processing starts and before done. */
 export const PROGRESS_INSET = 3;

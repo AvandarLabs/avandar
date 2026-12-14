@@ -144,6 +144,7 @@ export const FontOracle = {
     }
     return result;
   },
+  /** Launches pinned Chromium offline and loads every curated font. */
   start: async (): Promise<void> => {
     const executablePath = await FontOracleReference.requireExecutable(
       process.cwd(),
@@ -178,6 +179,7 @@ export const FontOracle = {
       throw error;
     }
   },
+  /** Returns the sample's text as Chromium shows it after its transform. */
   transform: async (sample: OracleSample): Promise<string> => {
     return page.evaluate((input) => {
       const element = document.createElement("div");
@@ -191,14 +193,17 @@ export const FontOracle = {
       return display;
     }, sample);
   },
+  /** Closes the browser that `start` launched. */
   close: async (): Promise<void> => {
     await browser?.close();
   },
+  /** Measures each sample's native browser layout in one page round trip. */
   measure: async (samples: OracleSample[]): Promise<NativeMeasurement[]> => {
     return page.evaluate((input) => {
       return (window as OracleWindow).measureNative(input);
     }, samples);
   },
+  /** Measures where Chromium places a sample's literal tab stops. */
   tabs: async (
     sample: OracleSample,
   ): Promise<ReturnType<OracleWindow["measureLiteralTabs"]>> => {
@@ -206,6 +211,7 @@ export const FontOracle = {
       return (window as OracleWindow).measureLiteralTabs(input);
     }, sample);
   },
+  /** Measures where a sample's line lands for each text anchor. */
   placement: async (
     sample: OracleSample,
   ): Promise<ReturnType<OracleWindow["measurePlacement"]>> => {
@@ -213,6 +219,7 @@ export const FontOracle = {
       return (window as OracleWindow).measurePlacement(input);
     }, sample);
   },
+  /** Measures a sample placed at a baseline and anchor in both HTML and SVG. */
   positioned: async (
     sample: OracleSample,
     baseline: number,
@@ -225,6 +232,7 @@ export const FontOracle = {
       { input: sample, y: baseline, alignment: anchor },
     );
   },
+  /** Returns a sample's painted pixel extent, as glyphs or positioned spans. */
   raster: async (
     sample: OracleSample,
     positioned: boolean,
@@ -236,6 +244,7 @@ export const FontOracle = {
       { input: sample, css: fontCss, useSpans: positioned },
     );
   },
+  /** Screenshots every sample in a labelled grid for visual review. */
   capture: async (
     samples: OracleSample[],
     destination: string,
@@ -279,6 +288,7 @@ export const FontOracle = {
     await fs.mkdir(path.dirname(destination), { recursive: true });
     await page.screenshot({ path: destination });
   },
+  /** Lists the platform fonts Chromium actually used to render one sample. */
   fonts: async (
     index: number,
   ): Promise<

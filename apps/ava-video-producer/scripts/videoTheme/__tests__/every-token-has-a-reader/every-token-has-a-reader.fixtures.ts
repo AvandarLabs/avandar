@@ -358,11 +358,17 @@ function _componentReads(): string[] {
 
 /** Every reader's token paths, collected once when the audit loads. */
 export const READS = {
+  /** Token paths read while rendering every stock preset at sample frames. */
   stock: _stockReads(),
+  /** Token paths read by the shared drawing primitives. */
   primitives: _primitiveReads(),
+  /** Token paths read while building every Atlas composition and film. */
   planBuilder: _planBuilderReads(),
+  /** Token paths whose `--video-*` properties the stage CSS reads. */
   css: _cssReads(),
+  /** Token paths named literally in the stage TypeScript sources. */
   script: _scriptReads(),
+  /** Component properties read by stage renderers and typed helpers. */
   component: _componentReads(),
 };
 

@@ -38,10 +38,15 @@ export const NARROW_FIT_CUE =
 
 /** Canonical 1600x840 Avandar product shot fixture. */
 export const AVANDAR_SHOT = {
+  /** The shot's storyboard id. */
   id: "prod",
+  /** The scene that renders the shot. */
   scene: "avandar",
+  /** How long the shot plays. */
   durationInFrames: 90,
+  /** The transition into the shot, none here. */
   transitionInFrames: 0,
+  /** The product feature and mode the shot shows. */
   props: { feature: "explorer", fromFrame: 0, mode: "full" },
 };
 

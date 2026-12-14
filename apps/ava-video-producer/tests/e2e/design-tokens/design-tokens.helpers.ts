@@ -8,10 +8,20 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export const THEMES_DIRECTORY = path.join(process.cwd(), "themes");
 
 /** The Accent token, by path and by its label in the Look and feel section. */
-export const ACCENT_TOKEN = { path: "color.accent", label: "Accent" };
+export const ACCENT_TOKEN = {
+  /** The token's path in the theme file. */
+  path: "color.accent",
+  /** The token's label in the Look and feel section. */
+  label: "Accent",
+};
 
 /** The Ground token, by path and by its label in the Look and feel section. */
-export const GROUND_TOKEN = { path: "color.ground", label: "Ground" };
+export const GROUND_TOKEN = {
+  /** The token's path in the theme file. */
+  path: "color.ground",
+  /** The token's label in the Look and feel section. */
+  label: "Ground",
+};
 
 /**
  * Opens the first motion's modal on its Design tokens tab and returns the

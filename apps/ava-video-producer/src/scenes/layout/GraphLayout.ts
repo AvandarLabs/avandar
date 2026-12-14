@@ -284,14 +284,23 @@ function _getEdgeLabelWidth({
 
 /** Positions graph nodes, edges, packets, and highlights for diagram scenes. */
 export const GraphLayout = {
+  /** Validates graph node bounds, edge references, and traversal ordering. */
   validateGraph: validateGraphScene,
+  /** Places a node's card in the scene, tall enough for its text. */
   graphNodeRect: _graphNodeRect,
+  /** Returns the center point of a rectangle. */
   rectCenter: _rectCenter,
+  /** Returns where an edge between two cards meets each card's border. */
   edgeEndpoints: _edgeEndpoints,
+  /** Returns edge endpoints shifted sideways to keep parallel edges apart. */
   offsetEdgeEndpoints: _offsetEdgeEndpoints,
+  /** Returns the position of each packet in flight along an edge at a frame. */
   getPacketPositions: _getPacketPositions,
+  /** Lays 1 to 6 flowchart steps out as a serpentine grid of graph nodes. */
   flowNodes: _flowNodes,
+  /** Returns a node's highlight at a frame, 0 to 1, from the traversal. */
   nodeHighlight: _nodeHighlight,
+  /** Returns an edge's highlight at a frame, 0 to 1, from the traversal. */
   edgeHighlight: _edgeHighlight,
   /**
    * The width of an edge's label pill, or 0 for an unlabelled edge. Use it

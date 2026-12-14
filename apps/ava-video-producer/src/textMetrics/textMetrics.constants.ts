@@ -24,9 +24,14 @@ export const TEXT_ISSUE_REASONS = [
 
 /** Finite work limits keep editor input and fitting bounded in every host. */
 export const TEXT_METRICS_LIMITS = {
+  /** Most UTF-16 code units one measured text may hold. */
   textLength: 32768,
+  /** Most grapheme clusters one measured text may hold. */
   graphemes: 8192,
+  /** Most lines a fit may request. */
   maxLines: 256,
+  /** Most measurements the metrics cache keeps. */
   cacheEntries: 128,
+  /** Longest cache key, in characters, the metrics cache accepts. */
   cacheKeyLength: 262144,
 };
