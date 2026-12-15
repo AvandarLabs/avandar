@@ -32,6 +32,13 @@ function _createSourceMergeRequest(): StockRequest {
   return { preset: "source-merge", input };
 }
 
+type SourceMergeWitnessOptions = {
+  accent: string;
+  themeId?: string;
+  chipStrokeAlpha?: number;
+  hasStudioPill?: boolean;
+};
+
 // A 16px chip outline and a 13px Figtree Studio pill leave the WWW kind
 // label no spare room, so the outline's inset alone decides the verdict.
 function _createSourceMergeWitness({
@@ -39,12 +46,7 @@ function _createSourceMergeWitness({
   themeId = "figtree-studio",
   chipStrokeAlpha = 1,
   hasStudioPill = true,
-}: Readonly<{
-  accent: string;
-  themeId?: string;
-  chipStrokeAlpha?: number;
-  hasStudioPill?: boolean;
-}>): StockFitWitness {
+}: Readonly<SourceMergeWitnessOptions>): StockFitWitness {
   const studioPill = {
     other: {
       video: {

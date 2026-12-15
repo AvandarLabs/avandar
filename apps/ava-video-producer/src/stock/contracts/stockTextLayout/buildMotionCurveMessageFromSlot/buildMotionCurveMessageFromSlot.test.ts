@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { buildMotionCurveMessageFromSlot } from "./buildMotionCurveMessageFromSlot";
-import type { SingleLineTextSlot } from "./stockTextLayout.types";
+import type { SingleLineTextSlot } from "../stockTextLayout.types";
 
 const SLOT: SingleLineTextSlot = {
   item: "fixture",

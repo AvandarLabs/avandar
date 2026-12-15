@@ -118,7 +118,7 @@ Consequences, stated so a reviewer can confirm them (M7-D4):
 - Classic is unchanged. The Classic layout path never reads `unsupportedGeometry` (it is read only in `_getGenericPreflightIssues` and `getSingleLineTextLayout`, both generic), so a Classic theme with the same easing still accepts and draws, as the before run shows.
 - No shipped theme overshoots: `classic` binds `motion.travel.easing` to `$atomic.easing.inOut` (`[0.45, 0, 0.55, 1]`), and both Studio themes inherit it. The gate cannot see this change.
 
-**Naming the curve: one message for every motion-curve diagnostic.** A new module `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot.ts`:
+**Naming the curve: one message for every motion-curve diagnostic.** A new module `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot/buildMotionCurveMessageFromSlot.ts`:
 
 ```ts
 /**
@@ -190,8 +190,8 @@ The gate's catch-all in `_getReport` stays. Removing it is M12's job, with the g
 | `src/stock/graphics-interface/StatusCycle/StatusBadge.tsx` | Passes `color`; uses the rule for its container |
 | `src/stock/graphics-interface/DotMatrix/CohortBadge.tsx` | Passes `color`; uses the rule for its container |
 | `src/stock/presets/NodeTraversal/TraversalRouteSummary/RouteSummaryCard.tsx` | Uses the rule for the card stroke, colour `accent`, inside a new `useRouteCardFit` hook |
-| `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot.ts` (new) | The motion-curve message |
-| `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot.test.ts` (new) | Its unit test |
+| `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot/buildMotionCurveMessageFromSlot.ts` (new) | The motion-curve message |
+| `src/stock/contracts/stockTextLayout/buildMotionCurveMessageFromSlot/buildMotionCurveMessageFromSlot.test.ts` (new) | Its unit test |
 | `src/stock/contracts/stockTextLayout/getTextSlotIssue.ts` | Adds the message for motion-curve refusals |
 | `src/stock/contracts/stockTextLayout/stockTextLayout.types.ts` | Docstring of `TextSlotIssue.message` |
 | `src/stock/presets/CoordinateQualityTriage/TriageRowToken.tsx` | Certifies the travel curve in the token's fit hint |

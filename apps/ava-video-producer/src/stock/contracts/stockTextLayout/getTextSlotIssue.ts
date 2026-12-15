@@ -1,4 +1,4 @@
-import { buildMotionCurveMessageFromSlot } from "./buildMotionCurveMessageFromSlot";
+import { buildMotionCurveMessageFromSlot } from "./buildMotionCurveMessageFromSlot/buildMotionCurveMessageFromSlot";
 import type { TextIssue } from "../../../textMetrics/textMetrics.types";
 import type { TextSlot, TextSlotIssue } from "./stockTextLayout.types";
 

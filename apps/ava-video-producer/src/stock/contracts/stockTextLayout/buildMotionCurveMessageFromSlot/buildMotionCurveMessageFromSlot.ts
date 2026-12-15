@@ -1,4 +1,4 @@
-import type { TextSlot } from "./stockTextLayout.types";
+import type { TextSlot } from "../stockTextLayout.types";
 
 /**
  * The message for text refused because a motion curve that moves it can
@@ -9,11 +9,8 @@ import type { TextSlot } from "./stockTextLayout.types";
 export function buildMotionCurveMessageFromSlot(
   slot: TextSlot,
 ): string | undefined {
-  if (
-    slot.unsupportedGeometry !== "scale-arrive" ||
-    slot.unsupportedGeometryField === undefined
-  ) {
-    return undefined;
-  }
-  return `Motion curve ${slot.unsupportedGeometryField} can leave the 0 to 1 range, so this moving text cannot be checked. Use a curve that stays between 0 and 1.`;
+  return slot.unsupportedGeometry === "scale-arrive" &&
+    slot.unsupportedGeometryField !== undefined
+    ? `Motion curve ${slot.unsupportedGeometryField} can leave the 0 to 1 range, so this moving text cannot be checked. Use a curve that stays between 0 and 1.`
+    : undefined;
 }

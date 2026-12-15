@@ -27,6 +27,13 @@ type Props = Readonly<{
   right: number;
   card: RouteSummaryCardMetrics;
 }>;
+type RouteCardFitOptions = {
+  hint: TextFitHint;
+  x: number;
+  height: number;
+  card: RouteSummaryCardMetrics;
+  accent: string;
+};
 type MeasuredCard = {
   x: number;
   height: number;
@@ -89,13 +96,7 @@ function useRouteCardFit({
   height,
   card,
   accent,
-}: Readonly<{
-  hint: TextFitHint;
-  x: number;
-  height: number;
-  card: RouteSummaryCardMetrics;
-  accent: string;
-}>): TextFitHint {
+}: Readonly<RouteCardFitOptions>): TextFitHint {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   return {

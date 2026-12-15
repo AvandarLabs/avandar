@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { TextFitPreflightError } from "../../showcase/textFit/TextFitPreflightError";
 import { drawStock } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
@@ -58,9 +59,7 @@ function _createOvershootWitness(themeId: string): StockFitWitness {
 function _getSecondRowTokenIssue(
   report: Readonly<FilmTextFitReport>,
 ): FilmTextFitIssue {
-  const issue = report.issues.find(({ slotId }) => {
-    return slotId === "rows.1.token";
-  });
+  const issue = report.issues.find(propEq("slotId", "rows.1.token"));
   assert.ok(issue, JSON.stringify(report.issues));
   return issue;
 }
@@ -69,13 +68,11 @@ function _getRefusalMessages(
   witness: StockFitWitness,
 ): Array<string | undefined> {
   const { report } = prepareStockFitWitness(witness);
-  const refusals = report.issues.filter(({ reason }) => {
-    return reason === "unsupported-geometry";
-  });
+  const refusals = report.issues.filter(
+    propEq("reason", "unsupported-geometry"),
+  );
   assert.ok(refusals.length > 0, JSON.stringify(report.issues));
-  return refusals.map(({ message }) => {
-    return message;
-  });
+  return refusals.map(prop("message"));
 }
 
 CURATED_THEMES.forEach(([themeId]) => {
@@ -95,11 +92,10 @@ CURATED_THEMES.forEach(([themeId]) => {
 });
 
 CURATED_THEMES.forEach(([themeId, fontId]) => {
-  test(`${themeId} names motion.travel.easing in the row token's report issue and CLI line`, () => {
+  test(`${themeId} names motion.travel.easing in the row token's report issue`, () => {
     const { report } = prepareStockFitWitness(_createOvershootWitness(themeId));
-    const message = _buildMotionCurveMessage("motion.travel.easing");
-    const { item, field, fieldPath, tokenPath, instanceId, reason } =
-      _getSecondRowTokenIssue(report);
+    const issue = _getSecondRowTokenIssue(report);
+    const { item, field, fieldPath, tokenPath, instanceId, reason } = issue;
     assert.deepEqual(
       { item, field, fieldPath, tokenPath, instanceId, reason },
       {
@@ -111,8 +107,18 @@ CURATED_THEMES.forEach(([themeId, fontId]) => {
         reason: "unsupported-geometry",
       },
     );
-    assert.equal(_getSecondRowTokenIssue(report).fontId, fontId);
-    assert.equal(_getSecondRowTokenIssue(report).message, message);
+    assert.equal(issue.fontId, fontId);
+    assert.equal(
+      issue.message,
+      _buildMotionCurveMessage("motion.travel.easing"),
+    );
+  });
+});
+
+CURATED_THEMES.forEach(([themeId]) => {
+  test(`${themeId} names motion.travel.easing in the row token's CLI line`, () => {
+    const { report } = prepareStockFitWitness(_createOvershootWitness(themeId));
+    const message = _buildMotionCurveMessage("motion.travel.easing");
     assert.ok(
       new TextFitPreflightError(report).message
         .split("\n")
@@ -132,9 +138,7 @@ CURATED_THEMES.forEach(([themeId]) => {
       outerSource: source,
       frames: [TRIAGE_FRAME],
     });
-    const issue = atFrame.issues.find(({ slotId }) => {
-      return slotId === "rows.1.token";
-    });
+    const issue = atFrame.issues.find(propEq("slotId", "rows.1.token"));
     assert.ok(issue, JSON.stringify(atFrame.issues));
     assert.equal(issue.reason, "unsupported-geometry");
     assert.equal(issue.field, "motion.travel.easing");
