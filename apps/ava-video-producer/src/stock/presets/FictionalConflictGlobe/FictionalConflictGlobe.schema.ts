@@ -66,8 +66,8 @@ export const inputSchema = z
       }
     },
     {
-      // Projection needs valid coordinates, so this runs only once the input has
-      // no other issue.
+      // Projection needs valid coordinates, so this runs only once the input
+      // has no other issue.
       when: (payload) => {
         return payload.issues.length === 0;
       },
