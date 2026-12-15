@@ -24,3 +24,10 @@ export const DETAIL_WINDOW_TOP = 294;
  * `DrillContextHeading`, and `useDrillDetailHeaderBounds`.
  */
 export const COMPARTMENT_HALF_STROKE = 0.5;
+
+/**
+ * Height of a record slip before the selection opens. Used by
+ * `getDrillRecordLayoutFromInputAndFrame` for drawing, and by `DrillRecord`,
+ * which never lets a receding slip's label floor grow it past this height.
+ */
+export const RECORD_SLIP_START_HEIGHT = 40;

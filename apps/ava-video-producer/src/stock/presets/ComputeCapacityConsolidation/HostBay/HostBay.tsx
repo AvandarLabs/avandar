@@ -1,5 +1,9 @@
 import { propEq, prop } from "@avandar/utils";
 import { Motion } from "../../../../motion";
+import {
+  VIDEO_FONT_REGISTRY,
+  type VideoFontId,
+} from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HostLabels } from "../HostLabels";
@@ -13,6 +17,31 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/**
+ * The height an emptied host's bay folds to. A curated capacity digit is
+ * taller than the 8 unit legacy fold, so under a curated data face the bay
+ * folds to 16 units, or keeps its capacity height when that is smaller.
+ */
+const FOLDED_BAY_HEIGHT = { legacy: 8, curated: 16 } as const;
+
+/** The bay's height as an emptied host folds, under the data role's face. */
+function _getBayHeight({
+  fold,
+  capacityHeight,
+  dataFontId,
+}: Readonly<{
+  fold: number;
+  capacityHeight: number;
+  dataFontId: VideoFontId;
+}>): number {
+  const foldedHeight =
+    VIDEO_FONT_REGISTRY[dataFontId].source === "curated"
+      ? Math.min(FOLDED_BAY_HEIGHT.curated, capacityHeight)
+      : FOLDED_BAY_HEIGHT.legacy;
+  return Motion.mix({ t: fold, from: capacityHeight, to: foldedHeight });
+}
+
 /** A common capacity scale persists while truly empty hosts fold. */
 export function HostBay(props: Readonly<Props>): ReactNode {
   const { input, index, frame, accent } = props;
@@ -28,7 +57,8 @@ export function HostBay(props: Readonly<Props>): ReactNode {
   const isEmpty = !input.jobs.some(propEq("finalHostId", host.id));
   const fold = isEmpty ? motion.reveal(frame, 108) : 0;
   const x = 55 + index * 215;
-  const height = Motion.mix({ t: fold, from: capacityHeight, to: 8 });
+  const { fontId } = tokens.text.graphic.data;
+  const height = _getBayHeight({ fold, capacityHeight, dataFontId: fontId });
   const bay = { x, y: 370 - height, width: 180, height };
   const strokeWidth = scales.stroke(tokens.stroke.hairline);
   const capacityBounds = {

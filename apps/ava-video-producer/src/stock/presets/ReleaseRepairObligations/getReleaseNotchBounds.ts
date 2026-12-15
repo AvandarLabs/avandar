@@ -1,4 +1,5 @@
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
+import { getReleaseNotchTipXFromFontId } from "./ReleaseArtifact/getReleaseNotchTipXFromFontId";
 import { RELEASE_NOTCH } from "./ReleaseArtifact/ReleaseNotchGeometry.constants";
 import type {
   SingleLineTextSlot,
@@ -13,7 +14,8 @@ export function getReleaseNotchBounds(
   slot: Readonly<SingleLineTextSlot>,
   notch: Readonly<ReleaseNotch>,
 ): StockTextRectangle {
-  const { halfHeight, tipX } = RELEASE_NOTCH;
+  const { halfHeight } = RELEASE_NOTCH;
+  const tipX = getReleaseNotchTipXFromFontId(slot.role.fontId);
   const paint = getStockTextPaint(slot);
   const heightFromCenter = paint
     ? Math.max(notch.y - paint.yMin, paint.yMax - notch.y)

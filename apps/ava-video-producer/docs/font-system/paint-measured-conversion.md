@@ -12,6 +12,7 @@ Every stock preset checks its text where it paints it. Preflight renders the gra
 
 - A text primitive (`Text`, `FitText`, `Pill`, `Eyebrow`, `Caption`, `CircleNode`, `StockLabel`, `MeasuredSvgText`) reports what it paints when preflight renders it, and refuses the same run while drawing. In a paint-measured preset both paths hold every run to the canvas, hinted or not.
 - Add a `fit` hint (`src/stock/textFit/textFit.types.ts`) to give a run a `slotId` and `fieldPath`, so a failure names the input field, and to state a box the preset draws for the label: `bounds` or `container`.
+- Under Classic only the authored width and line budgets are checked: the `bounds` and `container` in a `fit` hint hold a label to its box under curated themes only.
 - Where `develop` already passes a width and a line count to `FitText`, that is the wrapping budget. Do not restate it. A wrapped run still needs the canvas as bounds, because its second line can leave the frame.
 - Text inside a translated or moving group is checked where it is painted: in the group's coordinates, at that frame's pose, including authored rise or travel. One exception: a group that enters from beyond the canvas edge is checked against the canvas at its settled position, because text still outside the frame is entering, not overflowing.
 - A label that stays in place while its backdrop animates in around it is held to the backdrop's settled box. Say so in a comment at the site. A label that moves with its box is still checked at the pose where it is painted.

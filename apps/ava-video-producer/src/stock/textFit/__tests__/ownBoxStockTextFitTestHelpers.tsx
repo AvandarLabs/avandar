@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import classicTheme from "../../../../themes/classic.theme.json";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
@@ -13,7 +14,10 @@ import type {
   VideoThemePatch,
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
-import type { StockRequest } from "../../contracts/StockContract.types";
+import type {
+  StockPresetId,
+  StockRequest,
+} from "../../contracts/StockContract.types";
 
 /** Applies a theme patch to a stock fit test source. */
 export function getSourceWithThemePatch(
@@ -28,6 +32,50 @@ export function getSourceWithThemePatch(
     outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
     inner: { patches: [patch] },
   });
+}
+
+/**
+ * Returns a built-in theme's source with one preset's overrides applied, for
+ * example to draw that preset with `drawStock`.
+ */
+export function getPresetSourceFromThemeId({
+  themeId,
+  presetId,
+}: Readonly<{ themeId: string; presetId: StockPresetId }>): VideoThemeSource {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+  });
+  return VideoThemeSnapshots.toSource({ snapshot, overrideIds: [presetId] });
+}
+
+/** The distinct slots and input fields a fit report refuses, each sorted. */
+type RefusedFields = { slotIds: string[]; fieldPaths: string[] };
+
+/**
+ * Returns what the published fit check refuses for a request under a
+ * built-in theme, for example to assert that a refusal names its field. Both
+ * lists are empty when the request fits.
+ */
+export function getRefusedFieldsFromRequest({
+  request,
+  themeId,
+}: Readonly<{ request: StockRequest; themeId: string }>): RefusedFields {
+  const { issues } = getStockRequestTextFitReport({
+    request,
+    theme: VideoThemeSnapshots.fromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId,
+    }),
+    overrideIds: [request.preset],
+  });
+  const fieldPaths = issues.map(({ fieldPath }) => {
+    return fieldPath.join(".");
+  });
+  return {
+    slotIds: [...new Set(issues.map(prop("slotId")))].sort(),
+    fieldPaths: [...new Set(fieldPaths)].sort(),
+  };
 }
 
 /** Renders a stock fit witness at its authored frame. */

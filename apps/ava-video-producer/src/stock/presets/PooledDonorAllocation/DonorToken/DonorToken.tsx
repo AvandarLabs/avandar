@@ -38,7 +38,7 @@ export function DonorToken(props: Readonly<Props>): ReactNode {
       ) : (
         <>
           <path
-            d="M-7 8 H7 V20 L0 17 L-7 20 Z"
+            d={presentation.earmarkTag.path}
             fill={presentation.tokens.color.highlight}
           />
           <DonorRequestOrdinal {...presentation} />
