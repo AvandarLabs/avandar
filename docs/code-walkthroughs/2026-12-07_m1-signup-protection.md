@@ -622,7 +622,7 @@ The dashboard settings these steps change are not captured here, because they si
 ## 14. Open questions
 
 1. The pull-request and deploy workflows pin Supabase CLI 2.98.2, while the repository uses 2.114.0, and those workflows run `supabase start` against the committed `config.toml`. The design spec asked for a check that 2.98.2 parses `[auth.hook.before_user_created]`, and nothing on the branch records that check. The pull request's first CI run answers it; should the pin be raised regardless?
-2. Should anything watch for the `auth_hook__before_user_created failed open` warning? A fail-open is invisible to the visitor and appears only in the database log.
+2. Decided: record a fail-open of `auth_hook__before_user_created` as an analytics event. That is milestone M5 of the signup hygiene roadmap. This repository does not send a Slack notification for it. A fail-open stays invisible to the visitor and is still logged as a database warning.
 3. Who adds the Turnstile<sup>G41</sup> privacy addendum reference [8] to the product's privacy policy, which lives outside this repository, before captcha<sup>G7</sup> is turned on in production?
 4. Step 5 of `docs/signup-protection.md` warns that a Managed or Non-Interactive widget<sup>G42</sup> would stall with nothing to click, but Cloudflare says a Non-Interactive widget never asks the visitor to interact [5]. Should the runbook name Managed only, or is there another reason to rule out Non-Interactive that it should state?
 

@@ -4,9 +4,10 @@
 - **Goal:** Make the product's user counts trustworthy. Stop automated and
   fake sign-ups at the door, make it possible to remove the ones already
   here, and stop unverified accounts from accumulating.
-- **Non-Goals:** Deciding which existing accounts are fake. Any notification
-  or alerting feature. New usage analytics events. Self-service account
-  deletion. Fixing the analytics gaps listed at the end of this document.
+- **Non-Goals:** Deciding which existing accounts are fake. Notification or
+  alerting features. New usage analytics events, except the fail-open event
+  in M5. Self-service account deletion. Fixing the analytics gaps listed at
+  the end of this document.
 - **Planning Rule:** Milestones define outcomes, boundaries, dependencies, and
   acceptance criteria only. Write specs and implementation plans just-in-time
   against live `HEAD` when each milestone starts.
@@ -19,17 +20,20 @@
 | M2 | Batch user removal tool | - | None | M1, M4 | Pending |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
+| M5 | Fail-open signal | - | M1 | M2, M3, M4 | Pending |
 
 ## Dependency Flow
 
 ```text
 M1 -> M3
+M1 -> M5
 M2 (independent)
 M4 (independent)
 ```
 
-Suggested order: M1, M2, M3, M4. M1 goes first so new fake accounts stop
-arriving before existing ones are removed.
+Suggested order: M1, M2, M3, M4, M5. M1 goes first so new fake accounts stop
+arriving before existing ones are removed. M5 can start once M1 has merged.
+It does not block M2, M3, or M4.
 
 ## Cross-Cutting Constraints and External Contracts
 
@@ -196,6 +200,29 @@ arriving before existing ones are removed.
   refused writes.
 - **Deferred to milestone spec:** The schema the view lives in. The exact
   column list. Whether the role connects directly or through the API layer.
+
+## M5: Fail-open signal
+
+- **Outcome:** When the disposable-domain check errors or times out and the
+  sign-up is allowed, that fail-open is recorded as an analytics event. The
+  visitor is still allowed through.
+- **Dependencies:** M1, which ships the hook and the fail-open behavior.
+- **In scope:**
+  - One analytics event written on each fail-open path of
+    `public.auth_hook__before_user_created`.
+  - A payload with no email address.
+- **Out of scope:** Slack or any other notification. This repository does not
+  send messages to Slack. Refusing the sign-up when the check errors. Any
+  other new analytics event.
+- **Acceptance criteria:**
+  - A lookup error writes one event and still allows the sign-up.
+  - A statement timeout writes one event and still allows the sign-up.
+  - The event payload contains no email address.
+  - No Slack client, webhook, or channel is added in this repository.
+- **Readiness & verification:** Database tests that force the lookup to error
+  and to time out, and assert both the event and the allowed sign-up.
+- **Deferred to milestone spec:** The event name. Which analytics write path
+  the hook uses. Who consumes the event outside this repository.
 
 ## Known Gaps Outside This Roadmap
 
