@@ -34,6 +34,11 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
 const TYPESCRIPT_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-024", "object-interfaces", "avandar/object-type-style"],
   ["avlint-ts-027", "string-enums", "avandar/prefer-string-union"],
+  [
+    "avlint-ts-029",
+    "large-inline-object-types",
+    "avandar/name-large-inline-object-type",
+  ],
   ["avlint-ts-025", "explicit-any", "typescript/no-explicit-any"],
   [
     "avlint-ts-030",

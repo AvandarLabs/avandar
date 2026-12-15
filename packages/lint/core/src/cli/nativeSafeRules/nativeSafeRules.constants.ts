@@ -49,6 +49,11 @@ export const CAPABILITIES = [
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
   ["avlint-ts-024", "object-interfaces", "object-type-style"],
   ["avlint-ts-027", "string-enums", "prefer-string-union"],
+  [
+    "avlint-ts-029",
+    "large-inline-object-types",
+    "name-large-inline-object-type",
+  ],
   ["avlint-ts-025", "explicit-any", "no-explicit-any"],
   [
     "avlint-ts-030",
@@ -89,6 +94,7 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-ts-022",
   "avlint-ts-024",
   "avlint-ts-027",
+  "avlint-ts-029",
   "avlint-ts-041",
 ];
 /**
