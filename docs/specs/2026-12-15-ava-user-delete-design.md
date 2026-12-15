@@ -223,19 +223,25 @@ export const WorkspaceDeletion = {
 apps/ava-cli/src/UserCli/
   UserCli.ts                        `ava user` group and its help specs
   UserDeleteCli/
-    UserDeleteCli.ts                options, help spec, target parsing, wiring
+    UserDeleteCli.ts                options, help spec, target parsing, admin
+                                    client from the loaded env file
+    UserFootprint.types.ts          what the reader returns
+    UserFootprint.constants.ts      resource and cleared-row kinds, print order
+    UserFootprint.fixtures.ts       footprint builders for unit tests
     runUserDelete/                  resolve, read, plan, print, confirm, run
     UserFootprintReader/            reads every fact the plan needs
     UserDeletionPlan/               footprint to deletions and blockers, pure
     UserDeletionText/               plan and summary to printable lines, pure
-    UserDeletion/                   runs the deletion steps in order
+    UserDeletion/                   builds and runs the deletion steps in order
     createPolarSubscriptionRevoker/ revokes with Polar, tolerating done cases
-    createSupabaseAdminClientFromEnv/ admin client from the loaded env file
+    createUserDeleteDependencies/   wires reader and deletion to one client
+    __tests__/                      the local-stack integration suite
 ```
 
-`runUserDelete` takes its collaborators (reader, deletion, revoker, prompt,
-terminal check) as arguments, so the gating rules are unit-tested without a
-database. `main.ts` adds `.addCommand("user", UserCli)` and passes the user
+`runUserDelete` takes its collaborators (reader, deletion, prompt, terminal
+check, output) as arguments, so the gating rules are unit-tested without a
+database. `createUserDeleteDependencies` builds them from one Supabase client,
+which lets the integration suite fake only Polar and the terminal. `main.ts` adds `.addCommand("user", UserCli)` and passes the user
 help specs to `CommandHelp.processArgv` with the Supabase ones.
 
 ### Removed
@@ -321,10 +327,11 @@ Pre-checking Storage objects the user uploaded outside their own workspaces.
 
 ## Risks
 
-- **Bundling shared code into `ava`:** `ava` imports no `$/` module today.
-  `tsup` resolves the alias through `tsconfig.base.json`, and the shared module
-  imports only types and `@supabase/supabase-js`, but `pnpm build:ava-cli`
-  must be checked early.
+- **Bundling shared code into `ava`:** `ava` imports no `$/` module today. A
+  probe during planning bundled a shared module that uses `$/` and `.ts`
+  specifiers with `apps/ava-cli/tsconfig.build.json`, and tsup's code and
+  declaration builds both succeeded. The implementation's build and smoke test
+  confirm the real bundle runs.
 - **Edge route refactor:** the extraction changes a production route. The
   existing e2e spec and the module's unit test cover it, and the chunking and
   listing changes are the only intended behavior change.
