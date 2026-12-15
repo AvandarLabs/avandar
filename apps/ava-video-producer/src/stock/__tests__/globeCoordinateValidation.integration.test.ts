@@ -122,9 +122,9 @@ test("a rear-only incident still fails validation with the endpoint visibility i
   );
 });
 
-// The endpoint visibility rule projects coordinates, so it runs only after the
-// coordinates pass validation.
-test("the endpoint visibility issue waits until coordinate issues are fixed", () => {
+// The endpoint visibility rule projects coordinates, so it runs only once the
+// input has no other issue.
+test("the endpoint visibility issue waits until every other issue is fixed", () => {
   assert.deepEqual(
     _getIssues({
       ...DEFAULT_INPUT,
@@ -137,11 +137,11 @@ test("the endpoint visibility issue waits until coordinate issues are fixed", ()
 test("the incident identity issue still reports beside an out-of-range latitude", () => {
   const incident = { ...DEFAULT_INPUT.incidents[0], latitude: 95 };
   assert.deepEqual(
-    _getIssues({ ...DEFAULT_INPUT, incidents: [incident, incident] }).map(
-      ({ path }) => {
-        return path;
-      },
-    ),
-    [["incidents", 0, "latitude"], ["incidents", 1, "latitude"], ["incidents"]],
+    _getIssues({ ...DEFAULT_INPUT, incidents: [incident, incident] }),
+    [
+      { path: ["incidents", 0, "latitude"], message: LATITUDE_TOO_BIG },
+      { path: ["incidents", 1, "latitude"], message: LATITUDE_TOO_BIG },
+      { path: ["incidents"], message: "Incident identities must be unique." },
+    ],
   );
 });

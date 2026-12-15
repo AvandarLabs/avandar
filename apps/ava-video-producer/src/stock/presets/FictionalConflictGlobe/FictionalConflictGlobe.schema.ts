@@ -66,7 +66,8 @@ export const inputSchema = z
       }
     },
     {
-      // Projection needs coordinates already inside the declared bounds.
+      // Projection needs valid coordinates, so this runs only once the input has
+      // no other issue.
       when: (payload) => {
         return payload.issues.length === 0;
       },
