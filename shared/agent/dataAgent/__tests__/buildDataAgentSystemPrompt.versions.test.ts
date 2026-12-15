@@ -53,7 +53,7 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
       promptId: "data-agent-v6",
     });
 
-    expect(prompt).not.toContain("cases.csv");
+    expect(prompt).toContain("DATASETS\n\n\nToday is 2026-12-15.");
   });
 
   it("ends with today's date so the rest of the prompt can be cached", () => {

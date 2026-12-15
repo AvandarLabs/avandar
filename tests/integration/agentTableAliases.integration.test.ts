@@ -10,12 +10,12 @@
 import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildDataAgentProxyContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
-import { runDataAgentTurn } from "../runDataAgentTurn";
 import {
   DATASET_A,
   DATASET_B,
   makeDataAgentTurn,
-} from "./runDataAgentTurn.fixtures";
+} from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/__tests__/runDataAgentTurn.fixtures";
+import { runDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 
 const { getAllDatasetsMock } = vi.hoisted(() => {

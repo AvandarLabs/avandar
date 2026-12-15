@@ -114,7 +114,7 @@ export const PostAgentStream = POST({
     model: z.looseObject({ id: z.string() }),
     context: z.looseObject({
       messages: z.array(z.unknown()),
-      // Absent from tabs opened before the browser started sending it.
+      // Optional: when omitted, aliases follow all workspace datasets.
       conversationDatasetIds: z.array(z.uuid()).optional(),
     }),
     options: z
