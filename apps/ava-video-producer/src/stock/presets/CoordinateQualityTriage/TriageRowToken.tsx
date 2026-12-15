@@ -1,6 +1,8 @@
 import { Text } from "../../graphics-common/Text";
+import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -9,7 +11,18 @@ type Props = {
   frame: number;
   accent: string;
 };
-function _getTokenFit(row: Props["row"], strokeWidth: number) {
+
+function _getTokenFit({
+  row,
+  strokeWidth,
+  travel,
+}: Readonly<{
+  row: Props["row"];
+  strokeWidth: number;
+  travel:
+    | Pick<TextFitHint, "unsupportedGeometry" | "unsupportedGeometryField">
+    | undefined;
+}>): TextFitHint {
   const container = {
     left: row.x - 9,
     top: row.y - 9,
@@ -22,6 +35,9 @@ function _getTokenFit(row: Props["row"], strokeWidth: number) {
     slotId: `rows.${row.index}.token`,
     fieldPath: ["rows", row.index, "id"],
     container,
+    // The token rides the travel curve, so an overshoot can carry it anywhere.
+    unsupportedGeometry: travel?.unsupportedGeometry,
+    unsupportedGeometryField: travel?.unsupportedGeometryField,
   };
 }
 
@@ -31,9 +47,15 @@ export function TriageRowToken({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const travel = getUncertifiedMotionEasingFromTheme({
+    theme,
+    kinds: ["travel"],
+    neighbors: [],
+  });
   const opacity =
     row.reason === "plotted" && row.representativeIndex !== row.index
       ? 1 - motion.ramp(frame, row.arrivedAt, motion.chip)
@@ -50,7 +72,7 @@ export function TriageRowToken({
         strokeWidth={strokeWidth}
       />
       <Text
-        fit={_getTokenFit(row, strokeWidth)}
+        fit={_getTokenFit({ row, strokeWidth, travel })}
         role="data"
         x={row.x}
         y={row.y + 4}

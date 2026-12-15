@@ -156,7 +156,10 @@ export type TextSlotIssue = TextSlotIdentity &
     availableWidth: number;
     availableHeight?: number;
     availableLines: number;
-    /** Classic failures preserve their public error text verbatim. */
+    /**
+     * Classic failures preserve their public error text verbatim. A
+     * motion-curve refusal names the curve that can leave the 0 to 1 range.
+     */
     message?: string;
     /** Related paint that prevents certification of the target geometry. */
     relatedSlots?: readonly TextSlotIdentity[];
