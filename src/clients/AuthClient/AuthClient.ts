@@ -10,10 +10,10 @@ import {
   signOutUser,
   updateEmail,
   updatePassword,
-} from "@/clients/AuthClient/authClientHelpers";
+} from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
-import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers";
+import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import type {
   AuthChangeEvent,
   Session,
@@ -29,7 +29,9 @@ import type {
  */
 type AuthClient = {
   /** Sends a password reset email to the user. */
-  requestPasswordResetEmail: (email: string) => Promise<void>;
+  requestPasswordResetEmail: (
+    params: Readonly<{ email: string; captchaToken?: string }>,
+  ) => Promise<void>;
   /** Updates the current user's password. */
   updatePassword: (password: string) => Promise<{ user: User }>;
   /** Updates the current user's email. */
@@ -37,15 +39,21 @@ type AuthClient = {
   /** Gets the currently authenticated session, or undefined. */
   getCurrentSession: () => Promise<Session | undefined>;
   /** Signs in a user. */
-  signIn: (signInParams: {
-    email: string;
-    password: string;
-  }) => Promise<{ user: User; session: Session; weakPassword?: WeakPassword }>;
+  signIn: (
+    signInParams: Readonly<{
+      email: string;
+      password: string;
+      captchaToken?: string;
+    }>,
+  ) => Promise<{ user: User; session: Session; weakPassword?: WeakPassword }>;
   /** Registers a new user. */
-  register: (registerParams: {
-    email: string;
-    password: string;
-  }) => Promise<{ user: User }>;
+  register: (
+    registerParams: Readonly<{
+      email: string;
+      password: string;
+      captchaToken?: string;
+    }>,
+  ) => Promise<{ user: User }>;
   /** Signs out the current user. */
   signOut: () => Promise<void>;
   /** Subscribes to auth state changes. */

@@ -1779,7 +1779,7 @@ msgstr "Anexados a este chat"
 msgid "Request a data source connection via feedback"
 msgstr "Solicite uma conexão de fonte de dados via feedback"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Password reset requires an internet connection."
 msgstr "A redefinição de senha requer uma conexão com a internet."
 
@@ -5691,6 +5691,12 @@ msgstr "O formulário manual mostra uma aproximação"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggest matches"
 msgstr "Sugerir correspondências"
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "Please use a permanent email address. Temporary email services are not "
+"supported."
+msgstr "Use um endereço de e-mail permanente. Serviços de e-mail temporário não "
+"são compatíveis."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -10407,8 +10413,8 @@ msgstr "Codificação"
 msgid "Loading dashboard tile"
 msgstr "Carregando bloco do dashboard"
 
+#: src/components/forms/ResetPasswordForm.tsx
 #: src/components/forms/SignInForm.tsx
-#: src/routes/forgot-password.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Email"
@@ -11036,6 +11042,13 @@ msgstr "Não foi possível carregar a lista de elementos."
 #: src/views/DataExplorerApp/useDataExplorerPluginBridge/useDataExplorerPluginBridge.ts
 msgid "The query changed after the columns were added."
 msgstr "A consulta foi alterada após a adição das colunas."
+
+#: src/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage.ts
+msgid "We could not verify your browser. Please try again. If this keeps "
+"happening, turn off content blockers for this site."
+msgstr "Não foi possível verificar seu navegador. Tente novamente. Se isso "
+"continuar acontecendo, desative os bloqueadores de conteúdo para este "
+"site."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
@@ -12012,7 +12025,7 @@ msgstr "{dictionaryName} foi salvo em Dicionários. Aplique-o também a "
 msgid "Updating dataset"
 msgstr "Atualizando conjunto de dados"
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Reset password"
 msgstr "Redefinir senha"
 
@@ -15406,7 +15419,7 @@ msgid "No longer included in this deployment. Uninstall to remove it from this "
 msgstr "Não está mais incluído nesta implantação. Desinstale-o para removê-lo "
 "deste workspace."
 
-#: src/routes/forgot-password.tsx
+#: src/components/forms/ResetPasswordForm.tsx
 msgid "Enter your email address"
 msgstr "Digite seu endereço de e-mail"
 
