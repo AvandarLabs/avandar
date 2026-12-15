@@ -87,6 +87,7 @@ The curated font system ships three admitted primary families (`figtreeStudio` /
 ### Compatibility behavior and supported-combination limits
 
 - **Classic isolation:** Legacy ids (`arial`, `courier`, `figtree`, `systemMono`) keep their frozen compatibility layout and markup policy. Historically unbudgeted raw classic slots stay unbounded for legacy font-size edits that previously worked.
+- **Classic has no positional check:** in stock graphics, text set in a legacy face (`arial`, `courier`, `figtree` or `systemMono`, which is every role in `classic`) is checked only against the width and line budgets `develop` had, never against the box drawn for it. Editing such a theme's typography (family, size, line height or tracking) can push text out of its box or off the canvas with no error. To change typography, start from `figtree-studio` or `inter-studio`, whose fit check holds every label to its own box and names the field that does not fit.
 - **Dedicated product entry caption fallback:** On macOS arm64, `avandar-entry` loads product `Figtree Variable` for the product DOM while its producer caption falls back to host `.SF NS`, because the product entry's host policy does not load bundled legacy fonts; the showcase entry loads both faces. Every host registers every curated face, verified against its manifest digest, once per document before the first frame.
 - **Rough sketch boxes/shapes with generic text:** Generic text inside or adjacent to a rough `sketch.box` or `sketch.shape` returns `unsupported-geometry` because rough-path interior clearance is not certified. Classic rough paint is preserved.
 - **Continuous numeric domain (`kernel-density-spread`):** The wrapped radius-envelope certificate accepts finite positive effective hulls in `[1e-6, 1e21)`; zero-crossing or out-of-range easing hulls return `unsupported-numeric-domain`.
@@ -104,10 +105,9 @@ catalog report checks the stock defaults and declared fixtures it can measure un
 examples with CJK, Greek or emoji text), and
 **View all errors** lists each failure.
 `src/videoTheme/builtInVideoThemes/__tests__/studioFontAdmission.integration.test.ts`
-fails when a stock default does not fit one of the Studio themes, and when a preset it lists
-as a known exception starts fitting. Further curated families are admitted one at a time after
-asset, metric and oracle verification. Runtime uploads, arbitrary variable axes and
-non-Latin shaping remain future work.
+fails when a stock default does not fit one of the Studio themes. Further curated families
+are admitted one at a time after asset, metric and oracle verification. Runtime uploads,
+arbitrary variable axes and non-Latin shaping remain future work.
 
 ## Atlas chrome is not themed
 
