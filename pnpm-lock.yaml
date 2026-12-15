@@ -188,6 +188,9 @@ importers:
       '@mantine/tiptap':
         specifier: 10.0.0-alpha.0
         version: 10.0.0-alpha.0(@mantine/core@10.0.0-alpha.0(@mantine/hooks@10.0.0-alpha.0(react@19.2.5))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(@mantine/hooks@10.0.0-alpha.0(react@19.2.5))(@tiptap/extension-link@3.23.4(@tiptap/core@3.23.4(@tiptap/pm@3.23.4))(@tiptap/pm@3.23.4))(@tiptap/react@3.23.4(@floating-ui/dom@1.8.0)(@tiptap/core@3.23.4(@tiptap/pm@3.23.4))(@tiptap/pm@3.23.4)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+      '@marsidev/react-turnstile':
+        specifier: ^1.6.4
+        version: 1.6.4(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@mlc-ai/web-llm':
         specifier: ^0.2.84
         version: 0.2.84
@@ -3728,6 +3731,12 @@ packages:
 
   '@marijn/find-cluster-break@1.0.3':
     resolution: {integrity: sha512-FY+MKLBoTsLNJF/eLWaOsXGdz6uh3Iu1axjPf6TUq92IYumcTcXWHoS747JARLkcdlJ/Waiaxc5wQfFO8jC6NA==}
+
+  '@marsidev/react-turnstile@1.6.4':
+    resolution: {integrity: sha512-9LTY0dx3Sm+R3vzDeTQB10qc7Nf1gRntUMJUO0pGjJcwuA7+7qQtX3jyVjtkzExWLAPI+QZlmNwSq/aLPl3iig==}
+    peerDependencies:
+      react: ^17.0.2 || ^18.0.0 || ^19.0
+      react-dom: ^17.0.2 || ^18.0.0 || ^19.0
 
   '@mediabunny/aac-encoder@1.55.1':
     resolution: {integrity: sha512-NkLRZzfZoCmMZpMosj+O9gpl1tgHgKR85G8QrtUSUGJO1HaI/NqZznwSEdGWZKT4rSiRRaYtYXecLCAIdKWDFQ==}
@@ -8904,8 +8913,8 @@ packages:
   es-toolkit@1.46.1:
     resolution: {integrity: sha512-5eNtXOs3tbfxXOj04tjjseeWkRWaoCjdEI+96DgwzZoe6c9juL49pXlzAFTI72aWC9Y8p7168g6XIKjh7k6pyQ==}
 
-  es-toolkit@1.53.2:
-    resolution: {integrity: sha512-iUqZ+NlwH4jUgRmXZUxFBsV/9762TQEa1O4IXLFBmDEjVHScBytKuseX23I0+v9ShZ5MYxEx6WKNzm6IPnex8g==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esbuild@0.25.10:
     resolution: {integrity: sha512-9RiGKvCwaqxO2owP61uQ4BgNborAQskMR6QusfWzQqv7AZOg5oGehdY2pRJMTKuwxd1IDBP4rSbI5lHzU7SMsQ==}
@@ -16319,7 +16328,7 @@ snapshots:
     dependencies:
       '@mantine/core': 10.0.0-alpha.0(@mantine/hooks@10.0.0-alpha.0(react@19.2.5))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@mantine/hooks': 10.0.0-alpha.0(react@19.2.5)
-      es-toolkit: 1.53.2
+      es-toolkit: 1.54.0
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
       recharts: 3.8.1(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react-is@18.3.1)(react@19.2.5)(redux@5.0.1)
@@ -16478,6 +16487,11 @@ snapshots:
       pbf: 5.1.2
 
   '@marijn/find-cluster-break@1.0.3': {}
+
+  '@marsidev/react-turnstile@1.6.4(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
+    dependencies:
+      react: 19.2.5
+      react-dom: 19.2.5(react@19.2.5)
 
   '@mediabunny/aac-encoder@1.55.1(mediabunny@1.55.1)':
     dependencies:
@@ -21822,7 +21836,7 @@ snapshots:
 
   es-toolkit@1.46.1: {}
 
-  es-toolkit@1.53.2: {}
+  es-toolkit@1.54.0: {}
 
   esbuild@0.25.10:
     optionalDependencies:

@@ -253,6 +253,9 @@ Before deciding whether to fan out, read
 phase counting, focused/full find lanes, read-only Find/Verify and serial
 Merge/Apply, plus the inline fallback. Supply every lane its exact coverage
 partition; only the deterministic-fallback lane loads selected deterministic detectors.
+Every sub-agent dispatch passes an explicit model and effort per its
+**Subagent model and effort** section, never the parent's, and never max effort.
+Verification is batched: one verifier per find lane, not one per finding.
 
 ## Testing At The End Of Review
 

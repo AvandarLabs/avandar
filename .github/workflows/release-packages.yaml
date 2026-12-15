@@ -94,7 +94,10 @@ jobs:
         with:
           deno-version: v2.x
       - run: pnpm type-check
-      - run: pnpm --filter "./packages/**" test
+      # The lint packages run alone so their oxlint and tsc processes do not
+      # share the runner with the other packages' tests (see pr-develop.yaml).
+      - run: pnpm --filter "./packages/**" --filter "!./packages/lint/**" test
+      - run: pnpm --filter "./packages/lint/**" test
       - name: Verify publishable packages
         run: pnpm verify:packages
 

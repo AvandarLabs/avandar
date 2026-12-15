@@ -58,7 +58,7 @@ export function isGadgetRef(value: unknown): value is GadgetRef {
 
 /**
  * Anything a comment can reference: a dashboard, a dashboard tile, a
- * dataset, a map, a case type, or a case. See `docs/measles-demo/gadgets.md`.
+ * dataset, a map, a case type, or a case. See `docs/architecture/gadgets.md`.
  */
 export namespace Gadget {
   /** Public type for type. */

@@ -132,7 +132,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-env-db-tests.sh
       - run: pnpm db:reset
@@ -187,7 +187,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-envs.sh
       - run: pnpm db:reset
@@ -235,7 +235,12 @@ jobs:
           cache: pnpm
           package-manager-cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter "./packages/**" test
+      # The lint packages spawn oxlint and tsc from their tests, so they get the
+      # runner to themselves. Sharing it with the other packages' Vitest runs
+      # oversubscribes the 4 vCPUs: pnpm starts every package that depends on
+      # @avandar/lint or @avandar/utils at the same moment.
+      - run: pnpm --filter "./packages/**" --filter "!./packages/lint/**" test
+      - run: pnpm --filter "./packages/lint/**" test
       - run: pnpm verify:packages
 
   # Rust formatting, Clippy strict lint, and unit/integration tests for

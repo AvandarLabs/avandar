@@ -1,4 +1,5 @@
 import { Stack } from "@mantine/core";
+import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import { RegistrationActions } from "@/views/RegisterView/RegistrationActions";
 import { RegistrationFields } from "@/views/RegisterView/RegistrationFields";
 import { RegistrationStatusMessages } from "@/views/RegisterView/RegistrationStatusMessages";
@@ -13,6 +14,8 @@ export function RegistrationForm(): ReactElement {
     isOnline,
     isRegistrationPending,
     isRegistrationSuccess,
+    captchaWidget,
+    captchaErrorMessage,
   } = useRegistrationForm();
 
   return (
@@ -22,6 +25,7 @@ export function RegistrationForm(): ReactElement {
           isOnline={isOnline}
           isRegistrationSuccess={isRegistrationSuccess}
         />
+        <AuthFormErrorAlert message={captchaErrorMessage} />
         <RegistrationFields registrationForm={registrationForm} />
         <RegistrationActions
           isOnline={isOnline}
@@ -29,6 +33,7 @@ export function RegistrationForm(): ReactElement {
           isRegistrationSuccess={isRegistrationSuccess}
         />
       </Stack>
+      {captchaWidget}
     </form>
   );
 }
