@@ -28,3 +28,13 @@ test("keeps visible rectangles and leaves out paint at opacity 0", () => {
     [["a", 10, 20, 110]],
   );
 });
+
+test("drops only the root viewport and still refuses a nested one", () => {
+  const nested =
+    '<svg viewBox="0 0 960 600" width="1920" height="1200">' +
+    '<svg x="10" y="10" width="100" height="100">' +
+    '<rect data-box="a" x="0" y="0" width="5" height="5"></rect></svg></svg>';
+  assert.throws(() => {
+    return getDrawnStockPaintFromMarkup(nested);
+  }, /Unsupported SVG viewport/);
+});

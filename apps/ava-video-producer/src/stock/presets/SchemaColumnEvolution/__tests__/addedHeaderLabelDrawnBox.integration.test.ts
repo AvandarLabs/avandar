@@ -94,11 +94,15 @@ THEME_IDS.forEach((themeId) => {
           overrideIds: [PRESET],
         });
         assert.equal(report.ok, false);
-        assert.ok(
-          report.issues.every(({ slotId }) => {
-            return slotId === "laterRecord.id";
-          }),
-          JSON.stringify(report.issues),
+        assert.deepEqual(
+          [
+            ...new Set(
+              report.issues.map(({ slotId }) => {
+                return slotId;
+              }),
+            ),
+          ],
+          ["laterRecord.id"],
         );
         return;
       }

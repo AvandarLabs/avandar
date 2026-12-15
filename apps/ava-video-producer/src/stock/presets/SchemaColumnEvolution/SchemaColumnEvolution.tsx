@@ -25,11 +25,12 @@ export function SchemaColumnEvolution({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const headerOpenAt = HEADER_OPEN_CUE + motion.scale(HEADER_OPEN_FRAMES);
+  const openFrames = motion.scale(HEADER_OPEN_FRAMES);
+  const headerOpenAt = HEADER_OPEN_CUE + openFrames;
   const expansion = motion.ramp(
     frame,
     HEADER_OPEN_CUE,
-    motion.scale(HEADER_OPEN_FRAMES),
+    openFrames,
     motion.travel.easing,
   );
   const x = Motion.mix({

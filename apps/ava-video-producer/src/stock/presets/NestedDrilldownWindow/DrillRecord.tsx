@@ -63,7 +63,10 @@ type CuratedRecordLabelOptions = {
   radius: number;
 };
 
-/** Whether the next slip of this record's middle-phase stack covers it. */
+/**
+ * Whether a later record of the same subgroup stacks onto this slip in the
+ * middle phase.
+ */
 function _hasFollowingSubgroupSlip({
   input,
   record,

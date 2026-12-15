@@ -55,16 +55,18 @@ function _drawTitleAndSlab(
 THEME_IDS.forEach((themeId) => {
   fixtures.forEach(({ id, input }) => {
     test(`${id} under ${themeId} keeps the parent title inside the slab while it sits there`, () => {
-      [...SLAB_FRAMES, SETTLED_FRAME].forEach((frame) => {
+      const assertedFrames = [...SLAB_FRAMES, SETTLED_FRAME].filter((frame) => {
         const { slab, title } = _drawTitleAndSlab(input, themeId, frame);
         if (!title || title.top < slab.top) {
-          return;
+          return false;
         }
         assert.ok(
           title.left >= slab.left && title.right <= slab.right,
           `frame ${frame}: title ${title.left}..${title.right}, slab ${slab.left}..${slab.right}`,
         );
+        return true;
       });
+      assert.ok(assertedFrames.length > 0, "no frame draws the title");
     });
   });
 });

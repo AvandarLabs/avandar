@@ -36,8 +36,9 @@ function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
         stroke: boxHalfStroke,
       },
     },
-    // The label is drawn only once its header has opened, so its box is the
-    // open header. The width also keeps the text inside the canvas.
+    // The label is drawn only once its header has opened, so its bounds lie
+    // inside the open header. Their width stays capped at `openingSpace`, the
+    // room the canvas leaves at the opening pose.
     added: {
       slotId: "fields.addedLabel",
       fieldPath: ["fields", "addedLabel"],

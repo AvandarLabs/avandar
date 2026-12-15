@@ -87,27 +87,31 @@ function _getRecedingSlipHeight(
 DRAWN_CASES.forEach(({ themeId, exampleId }) => {
   test(`${exampleId} under ${themeId} draws every record label inside its own slip`, () => {
     const input = _getInput(exampleId);
-    [...SELECTION_FRAMES, SETTLED_FRAME].forEach((frame) => {
-      _drawSlipsAndLabels(input, themeId, frame).forEach(
-        ({ id, slip, label }) => {
-          const record = input.records.find((item) => {
-            return item.id === id;
-          });
-          if (!label || label.label !== record?.label) {
-            return;
-          }
-          const where = `frame ${frame} record ${id}: label y ${label.top}..${label.bottom}, slip y ${slip.top}..${slip.bottom}`;
-          assert.ok(
-            label.left >= slip.left && label.right <= slip.right,
-            where,
-          );
-          assert.ok(
-            label.top >= slip.top && label.bottom <= slip.bottom,
-            where,
-          );
-        },
-      );
-    });
+    const assertedPairs = [...SELECTION_FRAMES, SETTLED_FRAME].flatMap(
+      (frame) => {
+        return _drawSlipsAndLabels(input, themeId, frame).filter(
+          ({ id, slip, label }) => {
+            const record = input.records.find((item) => {
+              return item.id === id;
+            });
+            if (!label || label.label !== record?.label) {
+              return false;
+            }
+            const where = `frame ${frame} record ${id}: label y ${label.top}..${label.bottom}, slip y ${slip.top}..${slip.bottom}`;
+            assert.ok(
+              label.left >= slip.left && label.right <= slip.right,
+              where,
+            );
+            assert.ok(
+              label.top >= slip.top && label.bottom <= slip.bottom,
+              where,
+            );
+            return true;
+          },
+        );
+      },
+    );
+    assert.ok(assertedPairs.length > 0, "no slip has its record label");
   });
 });
 

@@ -23,7 +23,7 @@ export type DrawnStockPaint = {
 const ROOT_VIEWPORT_ATTRIBUTES = /\s(viewBox|x|y|width|height|style)="[^"]*"/g;
 
 function _getMarkupWithoutRootViewport(markup: string): string {
-  return markup.replace(/<svg\b[^>]*>/g, (tag) => {
+  return markup.replace(/<svg\b[^>]*>/, (tag) => {
     return tag.replace(ROOT_VIEWPORT_ATTRIBUTES, "");
   });
 }
@@ -48,8 +48,9 @@ function _getDrawnTextFromLines(lines: readonly SvgPaintEnvelope[]): DrawnText {
 /**
  * Groups one drawn stock frame's visible paint into text elements and
  * rectangles, in canvas units. A stock frame's root `<svg>` maps its viewBox
- * one to one onto the 960 by 600 canvas, so its viewport attributes are
- * dropped before measuring. Paint at opacity 0 is left out.
+ * one to one onto the 960 by 600 canvas, so only that first tag's viewport
+ * attributes are dropped before measuring. A nested `<svg>` keeps its own and
+ * is refused as an unsupported viewport. Paint at opacity 0 is left out.
  */
 export function getDrawnStockPaintFromMarkup(markup: string): DrawnStockPaint {
   const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
