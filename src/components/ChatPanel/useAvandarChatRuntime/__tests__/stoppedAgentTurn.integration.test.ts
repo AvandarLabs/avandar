@@ -1,0 +1,266 @@
+// @vitest-environment happy-dom
+/**
+ * Guards stopping a chat run on the agent path: the real adapter,
+ * `runDataAgentTurn`, data agent, and consent gate, with the model, DuckDB,
+ * and the modal manager stood in. When the chat runtime aborts the run's
+ * signal, the query in flight is cancelled, a pending consent prompt closes,
+ * and the run ends without another model call.
+ */
+import { Model } from "@avandar/models";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import {
+  scriptedStream,
+  textMessage,
+  toolCallMessage,
+} from "@/lib/agent/dataAgent/createDataAgent/__tests__/createDataAgent.fixtures";
+import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import type { ChatModelAdapter } from "@assistant-ui/react";
+
+const {
+  closeModalMock,
+  openModalMock,
+  recordConsentMock,
+  runQueryMock,
+  streamProxyMock,
+} = vi.hoisted(() => {
+  return {
+    closeModalMock: vi.fn(),
+    openModalMock: vi.fn(),
+    recordConsentMock: vi.fn(),
+    runQueryMock: vi.fn(),
+    streamProxyMock: vi.fn(),
+  };
+});
+
+vi.mock("@earendil-works/pi-agent-core", async (importOriginal) => {
+  return { ...(await importOriginal<object>()), streamProxy: streamProxyMock };
+});
+
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  return {
+    AvaSupabase: {
+      db: () => {
+        return {
+          auth: {
+            getSession: async () => {
+              return { data: { session: null } };
+            },
+          },
+        };
+      },
+      getEdgeFunctionsURL: () => {
+        return "https://example.test";
+      },
+    },
+  };
+});
+
+vi.mock("@mantine/modals", () => {
+  return { modals: { open: openModalMock, close: closeModalMock } };
+});
+
+vi.mock("@/components/privacy/ConsentModal/ConsentModal", () => {
+  return { ConsentModal: vi.fn() };
+});
+
+vi.mock(
+  "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient",
+  () => {
+    return {
+      ConsentAuditEntryClient: { recordConsentDecision: recordConsentMock },
+    };
+  },
+);
+
+vi.mock("@/components/privacy/privacy-helpers/SessionSecret", () => {
+  return {
+    SessionSecret: {
+      hashTextPayload: vi.fn().mockResolvedValue("hash"),
+      issueAckToken: vi.fn().mockResolvedValue("token"),
+    },
+  };
+});
+
+vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
+  return { PendingAcks: { consumeAckForText: vi.fn(), registerAck: vi.fn() } };
+});
+
+vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
+  return { WorkspaceQuerySession: { runQuery: runQueryMock } };
+});
+
+vi.mock("@/clients/APIClient", () => {
+  return { APIClient: { post: vi.fn() } };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+
+vi.mock("@/stores/OfflineChatEngineStore/OfflineChatEngineStore", () => {
+  return { OfflineChatEngineStore: { complete: vi.fn() } };
+});
+
+vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
+  return {
+    DataAgentFeature: {
+      isEnabled: () => {
+        return true;
+      },
+    },
+  };
+});
+
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return {
+    DatasetClient: {
+      getAllDatasetsWithColumns: vi.fn().mockResolvedValue([
+        {
+          id: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
+          name: "visits.csv",
+          columns: [{ name: "email", dataType: "varchar" }],
+        },
+      ]),
+    },
+  };
+});
+
+vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
+  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
+});
+
+let workspaceCount = 0;
+
+/** A fresh adapter on its own workspace, so no conversation carries over. */
+function _createAdapter(): ChatModelAdapter {
+  workspaceCount += 1;
+  const workspaceId = `workspace-stopped-turn-${workspaceCount}`;
+  const ref = <T>(current: T) => {
+    return { current };
+  };
+  // Stub refs and dispatches only partly match, so this needs as unknown as.
+  return createChatModelAdapter({
+    chatGenerationRef: ref(0),
+    lastTurnRef: ref(undefined),
+    pageContextRef: ref(Model.make("ChatPageContext", { app: "other" })),
+    userRef: ref({ id: "user-1" }),
+    workspaceIdRef: ref(workspaceId),
+    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+    pathnameRef: ref("/acme/settings"),
+    dashboardEditorStateRef: ref({}),
+    parseSqlRef: ref(vi.fn()),
+    copyRef: ref({ agentUnavailable: "Could not answer." }),
+    dataExplorerDispatch: {},
+    dashboardEditorDispatch: {},
+    chatPanelDispatch: { setPendingClarification: vi.fn() },
+    contextTrayRef: ref([]),
+    sessionKindRef: ref("data"),
+    activeSessionIdRef: ref(undefined),
+  } as unknown as CreateChatModelAdapterOptions);
+}
+
+/** Sends one question whose answer is `sql`, on a run the test can stop. */
+function _ask(sql: string): { run: Promise<unknown>; stop: () => void } {
+  streamProxyMock.mockImplementation(
+    scriptedStream([
+      toolCallMessage("run_query", { sql, summary: "Visits." }),
+      textMessage("Carried on after the stop."),
+    ]),
+  );
+  const controller = new AbortController();
+  const run = Promise.resolve(
+    _createAdapter().run({
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "text", text: "How many visits?" }],
+          metadata: {},
+        },
+      ],
+      abortSignal: controller.signal,
+    } as unknown as Parameters<ChatModelAdapter["run"]>[0]),
+  );
+  return {
+    run,
+    stop: () => {
+      controller.abort();
+    },
+  };
+}
+
+describe("stopped agent turn", () => {
+  // The adapter loads runDataAgentTurn with a dynamic import on its first run,
+  // which can take over 5s on a cold start. Loading it here keeps that cost out
+  // of the first test's timeout.
+  beforeAll(async () => {
+    await import("@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn");
+  }, 20_000);
+
+  beforeEach(() => {
+    openModalMock.mockReturnValue("consent-modal");
+    recordConsentMock.mockResolvedValue(undefined);
+    runQueryMock.mockImplementation(() => {
+      return new Promise(() => {});
+    });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("cancels the query in flight and ends the run", async () => {
+    const { run, stop } = _ask('SELECT count(*) FROM "t0"');
+    await vi.waitFor(() => {
+      expect(runQueryMock).toHaveBeenCalled();
+    });
+
+    stop();
+    await run;
+
+    expect(runQueryMock.mock.calls[0]![0].signal.aborted).toBe(true);
+    expect(streamProxyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the pending consent prompt and runs no query", async () => {
+    const { run, stop } = _ask(
+      `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
+    );
+    await vi.waitFor(() => {
+      expect(openModalMock).toHaveBeenCalled();
+    });
+
+    stop();
+    await run;
+
+    expect(closeModalMock).toHaveBeenCalledWith("consent-modal");
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(streamProxyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("records the consent it closed as cancelled", async () => {
+    const { run, stop } = _ask(
+      `SELECT count(*) FROM "t0" WHERE "email" = 'jane.doe@example.com'`,
+    );
+    await vi.waitFor(() => {
+      expect(openModalMock).toHaveBeenCalled();
+    });
+
+    stop();
+    await run;
+
+    await vi.waitFor(() => {
+      expect(recordConsentMock).toHaveBeenCalledWith(
+        expect.objectContaining({ decision: "cancelled" }),
+      );
+    });
+  });
+});

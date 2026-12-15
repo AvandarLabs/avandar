@@ -1,6 +1,7 @@
 import { RUN_QUERY_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import type {
@@ -198,12 +199,15 @@ export function createRunQueryTool(
   return {
     ...RUN_QUERY_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      return runQueryForUser(options, {
-        aliasSql: params.sql,
-        summary: params.summary,
-        chart: params.chart,
-      });
+    execute: async (_toolCallId, params, signal) => {
+      return runQueryForUser(
+        { ...options, host: createStoppableHost(options.host, signal) },
+        {
+          aliasSql: params.sql,
+          summary: params.summary,
+          chart: params.chart,
+        },
+      );
     },
   };
 }

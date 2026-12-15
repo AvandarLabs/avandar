@@ -100,6 +100,7 @@ type DispatchTurnArgs = Readonly<{
   getPluginAiTools: () => readonly PluginAiToolDeclaration[];
   analyticsApp: ReturnType<typeof ChatAnalyticsPayloads.toAnalyticsApp>;
   isLocalMode: boolean;
+  abortSignal: AbortSignal;
 }>;
 
 function _buildPluginAiToolsGetter(
@@ -154,6 +155,7 @@ function _buildDataAgentTurnOptions(
     currentUser: snapshot.currentUser,
     chatGeneration: snapshot.generation,
     isStale: snapshot.isGenerationStale,
+    abortSignal: args.abortSignal,
     copy: { chartNotBuilt: options.copyRef.current.chartNotBuilt },
     titleMaskRef: options.titleMaskRef,
     parseSqlRef: options.parseSqlRef,
@@ -278,7 +280,7 @@ async function _verifyConsentAndCollectAcks(args: {
 
 async function _runChatModelTurn(
   options: Readonly<CreateChatModelAdapterOptions>,
-  messages: ThreadMessages,
+  run: Readonly<{ messages: ThreadMessages; abortSignal: AbortSignal }>,
   getPluginAiTools: () => readonly PluginAiToolDeclaration[],
 ): Promise<ChatModelRunResult> {
   if (options.titleMaskRef) {
@@ -286,7 +288,7 @@ async function _runChatModelTurn(
   }
   const snapshot = _captureTurnSnapshot(options);
   const turnMessages = await prepareTurnMessages({
-    messages,
+    messages: run.messages,
     attachedRefs: snapshot.attachedRefs,
     workspaceId: snapshot.workspaceId,
     isAgentTurn: snapshot.isAgentTurn,
@@ -318,6 +320,7 @@ async function _runChatModelTurn(
     getPluginAiTools,
     analyticsApp,
     isLocalMode,
+    abortSignal: run.abortSignal,
   });
 }
 
@@ -330,8 +333,12 @@ export function createChatModelAdapter(
 ): ChatModelAdapter {
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
   return {
-    run: async ({ messages }): Promise<ChatModelRunResult> => {
-      return _runChatModelTurn(options, messages, getPluginAiTools);
+    run: async ({ messages, abortSignal }): Promise<ChatModelRunResult> => {
+      return _runChatModelTurn(
+        options,
+        { messages, abortSignal },
+        getPluginAiTools,
+      );
     },
   };
 }

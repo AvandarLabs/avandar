@@ -109,6 +109,11 @@ export type DataAgentTurnOptions = {
    * reply will be thrown away. Then nothing about the reply is recorded.
    */
   isStale?: () => boolean;
+  /**
+   * Aborts when the chat runtime stops this run: a newer message was sent or
+   * the run was cancelled. Stops the agent, its query, and a consent prompt.
+   */
+  abortSignal?: AbortSignal;
 };
 
 /**
@@ -181,8 +186,8 @@ export type DataAgentConversation = AgentConversationState & {
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
   /**
-   * The last turn whose run a newer message stopped. Written by
-   * `askConversationDataAgent` when it stops a run, and read once that run
+   * The last turn whose run was stopped, by a newer message or by the turn's
+   * own `abortSignal`. Written when the run is stopped, and read once it
    * settles, so the stopped turn logs no `chat.sql_generated` even when a
    * tool still running shows a query after the stop.
    */

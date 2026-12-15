@@ -133,4 +133,18 @@ describe("waitForAppliedSqlOutcome", () => {
 
     await expect(outcome).resolves.toBe("unknown");
   });
+
+  it("resolves unknown at once when the run that applied the SQL stops", async () => {
+    const controller = new AbortController();
+    const outcome = waitForAppliedSqlOutcome({
+      queryCache: queryClient.getQueryCache(),
+      workspaceId: WORKSPACE_ID,
+      rawSql: SQL,
+      signal: controller.signal,
+    });
+
+    controller.abort();
+
+    await expect(outcome).resolves.toBe("unknown");
+  });
 });

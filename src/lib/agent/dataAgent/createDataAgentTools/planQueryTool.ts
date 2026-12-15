@@ -1,5 +1,6 @@
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { runQueryForUser } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { compileQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/compileQueryPlan";
 import { findColumn } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import { QUERY_PLAN_PARAMETERS } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
@@ -112,16 +113,24 @@ export function createPlanQueryTool(
       "Answers a data question from a plan: what to add up, which rows, which period, how to group, any calculation, and the order. Code writes and runs the SQL and shows the result to the user.",
     parameters: QUERY_PLAN_PARAMETERS,
     executionMode: "sequential",
-    execute: async (_toolCallId, plan) => {
+    execute: async (_toolCallId, plan, signal) => {
       const compiled = compileQueryPlan(plan, tables);
       if (compiled.kind === "error") {
         return _toPlanError(compiled.message);
       }
-      const valueProblem = await _checkFilterValues(context, tables, plan);
+      const stoppableContext = {
+        ...context,
+        host: createStoppableHost(context.host, signal),
+      };
+      const valueProblem = await _checkFilterValues(
+        stoppableContext,
+        tables,
+        plan,
+      );
       if (valueProblem) {
         return _toPlanError(valueProblem);
       }
-      return runQueryForUser(context, {
+      return runQueryForUser(stoppableContext, {
         aliasSql: compiled.sql,
         summary: plan.summary,
         chart: plan.chart,

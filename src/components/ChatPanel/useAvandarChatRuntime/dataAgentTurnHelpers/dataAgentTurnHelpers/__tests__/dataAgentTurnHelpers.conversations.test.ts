@@ -38,7 +38,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
   it("asks the conversation it creates on the first turn", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map<string, DataAgentConversation>();
-    const createConversation = vi.fn(async () => {
+    const createConversation = vi.fn(() => {
       return conversation;
     });
     const turn = makeConversationTurn("How many?");
@@ -63,7 +63,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
           maskAssistantText: keepText,
         };
       },
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -92,7 +92,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
           maskAssistantText: keepText,
         };
       },
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -115,7 +115,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       conversations: new Map(),
       turn: makeConversationTurn("How many?"),
       buildTurnInputs,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -143,7 +143,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
           },
         };
       },
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -179,7 +179,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
           maskAssistantText: keepText,
         };
       },
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -204,7 +204,7 @@ describe("askConversationDataAgent conversations and interruptions", () => {
     await askConversationDataAgent({
       conversations,
       turn: makeConversationTurn("How many?", 1),
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });

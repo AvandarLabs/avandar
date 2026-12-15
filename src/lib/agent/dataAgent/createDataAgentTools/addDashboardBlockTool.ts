@@ -6,6 +6,7 @@ import {
   MAX_QUERY_RUNS_PER_ANSWER,
   describeQueryShape,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
@@ -138,8 +139,9 @@ export function createAddDashboardBlockTool(
   return {
     ...ADD_DASHBOARD_BLOCK_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      const { addDashboardBlock, checkQuery } = context.host;
+    execute: async (_toolCallId, params, signal) => {
+      const host = createStoppableHost(context.host, signal);
+      const { addDashboardBlock, checkQuery } = host;
       if (!addDashboardBlock || !checkQuery) {
         return _reply(
           "Dashboards cannot be changed from here. Tell the user.",
@@ -160,7 +162,7 @@ export function createAddDashboardBlockTool(
       }
       const checked: CheckedBlock =
         parsed.block.kind === "DataViz"
-          ? await _checkChart(context, parsed.block, checkQuery)
+          ? await _checkChart({ ...context, host }, parsed.block, checkQuery)
           : { block: parsed.block };
       if ("result" in checked) {
         return checked.result;

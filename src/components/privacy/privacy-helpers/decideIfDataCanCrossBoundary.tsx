@@ -14,6 +14,7 @@ import type {
 } from "@/components/privacy/ConsentModal/ConsentModal";
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import type { ReactNode } from "react";
 
 /** Public type for cross boundary context. */
 export type CrossBoundaryContext =
@@ -52,6 +53,12 @@ export type CrossBoundaryRequest = {
    * for assumed SQL filter values after the clarification cap.
    */
   explicitConsentRequired?: boolean;
+  /**
+   * Aborts when the send is no longer wanted, for example because the user
+   * stopped the run that asked. The consent modal then closes and the
+   * request resolves as cancelled.
+   */
+  signal?: AbortSignal;
 };
 
 /** Public type for approved payload. */
@@ -135,7 +142,7 @@ function _getModalTitle(mode: ConsentModalMode): string {
   }
 }
 
-function _openModal(args: {
+type OpenModalArgs = {
   mode: ConsentModalMode;
   pii: PiiDetectionResult;
   biasHits: BiasHit[];
@@ -143,39 +150,56 @@ function _openModal(args: {
   sampleValues: readonly unknown[] | undefined;
   totalCount: number | undefined;
   columnName: string | undefined;
-}): Promise<ConsentDecision> {
+  signal: AbortSignal | undefined;
+};
+
+function _renderConsentModal(
+  args: Readonly<OpenModalArgs>,
+  onClose: (decision: ConsentDecision) => void,
+): ReactNode {
+  return (
+    <ConsentModal
+      mode={args.mode}
+      title={_getModalTitle(args.mode)}
+      pii={args.pii}
+      bias={args.biasHits}
+      userText={args.userText}
+      sampleValues={args.sampleValues}
+      totalCount={args.totalCount}
+      columnName={args.columnName}
+      onClose={onClose}
+    />
+  );
+}
+
+function _openModal(args: Readonly<OpenModalArgs>): Promise<ConsentDecision> {
+  const { signal } = args;
   return new Promise((resolve) => {
-    const title = _getModalTitle(args.mode);
+    if (signal?.aborted) {
+      resolve({ action: "cancel" });
+      return;
+    }
     let settled = false;
     const settle = (decision: ConsentDecision): void => {
       if (settled) {
         return;
       }
       settled = true;
+      signal?.removeEventListener("abort", cancel);
       modals.close(modalId);
       resolve(decision);
     };
+    const cancel = (): void => {
+      settle({ action: "cancel" });
+    };
 
     const modalId = modals.open({
-      title,
+      title: _getModalTitle(args.mode),
       size: "md",
-      onClose: () => {
-        settle({ action: "cancel" });
-      },
-      children: (
-        <ConsentModal
-          mode={args.mode}
-          title={title}
-          pii={args.pii}
-          bias={args.biasHits}
-          userText={args.userText}
-          sampleValues={args.sampleValues}
-          totalCount={args.totalCount}
-          columnName={args.columnName}
-          onClose={settle}
-        />
-      ),
+      onClose: cancel,
+      children: _renderConsentModal(args, settle),
     });
+    signal?.addEventListener("abort", cancel, { once: true });
   });
 }
 
@@ -348,6 +372,7 @@ export async function decideIfDataCanCrossBoundary(
     sampleValues: req.values,
     totalCount: req.values?.length,
     columnName: req.sourceColumn,
+    signal: req.signal,
   });
   return _recordAndFinalizeModalDecision({
     req,

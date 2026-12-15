@@ -70,7 +70,7 @@ type AskConversationDataAgentOptions = {
   buildTurnInputs?: (conversation: DataAgentConversation) => AgentTurnInputs;
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
-  ) => Promise<DataAgentConversation>;
+  ) => DataAgentConversation;
 };
 
 type RunResultOptions = {
@@ -163,6 +163,8 @@ function _reportReplyIfKept(
  * conversation on its first turn, and returns the reply with any results
  * this turn added to the chat. `conversations` holds one per
  * `${workspaceId}:${chatGeneration}`, so follow-ups see earlier turns.
+ * Aborting the turn's `abortSignal` stops its run. A turn aborted before its
+ * run starts rejects with the abort reason instead.
  */
 export async function askConversationDataAgent(
   options: Readonly<AskConversationDataAgentOptions>,
@@ -173,8 +175,10 @@ export async function askConversationDataAgent(
   // Checked again after every wait: another message may have started a run
   // meanwhile. From the last check to the ask, nothing awaits.
   while (conversation.activeAsk) {
-    await stopActiveAsk(conversation, conversation.activeAsk);
+    const { activeAsk } = conversation;
+    await stopActiveAsk({ conversation, activeAsk, turn });
   }
+  turn.abortSignal?.throwIfAborted();
   const { results, dashboardCards } = startConversationTurn({
     conversation,
     turn,

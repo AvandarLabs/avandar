@@ -147,7 +147,7 @@ describe("askConversationDataAgent on Try again", () => {
         buildTurnInputs: () => {
           return { blocks: {}, nameOf: noName, maskAssistantText: keepText };
         },
-        createConversation: async () => {
+        createConversation: () => {
           return newConversation;
         },
       });
@@ -176,7 +176,7 @@ describe("askConversationDataAgent on Try again", () => {
     await askConversationDataAgent({
       conversations,
       turn: makeConversationTurn("How many?", 1),
-      createConversation: async () => {
+      createConversation: () => {
         return newChat;
       },
     });
@@ -249,7 +249,7 @@ describe("askConversationDataAgent on Try again", () => {
       const conversations = new Map<string, DataAgentConversation>([
         [KEY, conversation],
       ]);
-      const createConversation = vi.fn(async () => {
+      const createConversation = vi.fn(() => {
         return createFakeConversation();
       });
       const askTurn = (turn: DataAgentTurnOptions) => {

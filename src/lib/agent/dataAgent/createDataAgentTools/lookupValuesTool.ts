@@ -5,6 +5,7 @@ import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { DiscoveryCandidateValues } from "@/components/ChatPanel/ClarificationCard/DiscoveryCandidateValues/DiscoveryCandidateValues";
 import { buildCandidateLookupSqlFromDiscovery } from "@/components/ChatPanel/PendingClarificationBlock/buildCandidateLookupSqlFromDiscovery/buildCandidateLookupSqlFromDiscovery";
 import { DEFERRED_ANSWER_TEXT } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
@@ -357,7 +358,7 @@ export function createLookupValuesTool(
   return {
     ...LOOKUP_VALUES_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
+    execute: async (_toolCallId, params, signal) => {
       const alias = options.aliases.find((entry) => {
         return entry.alias === params.table;
       });
@@ -368,7 +369,7 @@ export function createLookupValuesTool(
       }
       return await _execute(
         {
-          host: options.host,
+          host: createStoppableHost(options.host, signal),
           state: options.state,
           tableName: alias.tableName,
           column: params.column,

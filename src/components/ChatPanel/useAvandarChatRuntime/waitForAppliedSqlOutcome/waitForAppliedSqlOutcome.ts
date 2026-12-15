@@ -10,8 +10,8 @@ import type { Query, QueryCache } from "@tanstack/react-query";
  * - `empty`: it succeeded with no rows, or with rows whose every value is
  *   blank, as a `SUM` over no matching rows returns.
  * - `failed`: it errored, after any retries the query client makes.
- * - `unknown`: no outcome was observed, because nothing ran the SQL or it did
- *   not settle in time.
+ * - `unknown`: no outcome was observed, because nothing ran the SQL, it did
+ *   not settle in time, or the user stopped the run that was waiting.
  */
 export type AppliedSqlOutcome = "rows" | "empty" | "failed" | "unknown";
 
@@ -102,6 +102,7 @@ function _getSettledOutcome(
  * @param options.workspaceId The workspace the explorer runs the SQL against.
  * @param options.rawSql The exact statement handed to the explorer.
  * @param options.timeoutMs How long to wait before resolving `unknown`.
+ * @param options.signal Resolves `unknown` at once when it aborts.
  * @returns The outcome. Never rejects.
  */
 export async function waitForAppliedSqlOutcome(
@@ -110,14 +111,16 @@ export async function waitForAppliedSqlOutcome(
     workspaceId: string;
     rawSql: string;
     timeoutMs?: number;
+    signal?: AbortSignal;
   }>,
 ): Promise<AppliedSqlOutcome> {
-  const { queryCache, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { queryCache, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options;
   return await new Promise<AppliedSqlOutcome>((resolve) => {
     const readOutcome = (): AppliedSqlOutcome | undefined => {
       return _getSettledOutcome(_findDisplayedQuery(options));
     };
-    const initialOutcome = readOutcome();
+    const initialOutcome =
+      readOutcome() ?? (signal?.aborted ? "unknown" : undefined);
     if (initialOutcome) {
       resolve(initialOutcome);
       return;
@@ -131,19 +134,22 @@ export async function waitForAppliedSqlOutcome(
       isSettled = true;
       unsubscribe();
       clearTimeout(timeoutId);
+      signal?.removeEventListener("abort", settleUnknown);
       resolve(outcome);
     };
-    // Neither callback can run before both constants below are assigned:
-    // the cache notifies and the timer fires asynchronously.
+    const settleUnknown = (): void => {
+      settle("unknown");
+    };
+    // No callback can run before both constants below are assigned: the
+    // cache notifies, the timer fires, and the signal aborts asynchronously.
     const unsubscribe = queryCache.subscribe(() => {
       const outcome = readOutcome();
       if (outcome) {
         settle(outcome);
       }
     });
-    const timeoutId = setTimeout(() => {
-      settle("unknown");
-    }, timeoutMs);
+    const timeoutId = setTimeout(settleUnknown, timeoutMs);
+    signal?.addEventListener("abort", settleUnknown, { once: true });
   });
 }
 

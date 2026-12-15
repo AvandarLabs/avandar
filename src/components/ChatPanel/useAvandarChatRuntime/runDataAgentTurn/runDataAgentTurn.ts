@@ -16,6 +16,7 @@ import {
   buildConversationKey,
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -119,7 +120,17 @@ function _createConversation(
     createDataAgent: (host) => {
       return createDataAgent({
         datasets,
-        host,
+        host: {
+          ...host,
+          approveValuesForModel: (request) => {
+            const { workspaceId, currentUser } = turnRef.current;
+            return approveValuesForHostedModel({
+              request,
+              workspaceId,
+              userId: currentUser?.id,
+            });
+          },
+        },
         policy: _createModelPolicy(),
         streamFn: _createProxyStreamFn(turnRef.current.workspaceId),
         today: new Date().toISOString().slice(0, 10),
@@ -161,13 +172,15 @@ export async function runDataAgentTurn(
     buildTurnInputs: (conversation) => {
       return buildAgentTurnInputs({
         conversation,
-        datasets,
+        // Another first turn may have created the conversation from its own
+        // dataset list, and table aliases are positions in that list.
+        datasets: conversation.datasets,
         pageContext,
         turn: options,
         privacy: "hosted",
       });
     },
-    createConversation: async (turnRef) => {
+    createConversation: (turnRef) => {
       return _createConversation(turnRef, datasets);
     },
   });

@@ -24,9 +24,10 @@ export type TurnConversation = {
 type ConversationLookupOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
+  /** Synchronous, so two turns sent at once cannot both create one. */
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
-  ) => Promise<DataAgentConversation>;
+  ) => DataAgentConversation;
 };
 
 /** The map key of a turn's conversation: one per workspace and chat. */
@@ -49,28 +50,47 @@ function _dropOtherChats(
   });
 }
 
-/** Stops an in-progress ask and waits for it to settle. */
-export async function stopActiveAsk(
-  conversation: DataAgentConversation,
-  activeAsk: Promise<unknown>,
-): Promise<void> {
+/** Aborts the agent's run and marks the turn it answers as stopped. */
+function _abortCurrentTurn(conversation: DataAgentConversation): void {
   conversation.lastShownQuery = undefined;
   conversation.stoppedTurn = conversation.turnRef.current;
   conversation.dataAgent.agent.abort();
-  await activeAsk.catch(() => {
+}
+
+/**
+ * Stops an in-progress ask and waits for it to settle, so `turn` can be
+ * asked. Throws the abort reason when `turn` was itself stopped while it
+ * waited, so that it never stops a newer turn's run.
+ */
+export async function stopActiveAsk(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    activeAsk: Promise<unknown>;
+    turn: Readonly<DataAgentTurnOptions>;
+  }>,
+): Promise<void> {
+  _abortCurrentTurn(options.conversation);
+  await options.activeAsk.catch(() => {
     // The stopped turn reports its own failure.
   });
+  options.turn.abortSignal?.throwIfAborted();
 }
 
 async function _askAgent(
   conversation: DataAgentConversation,
   text: string,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
+  const { abortSignal } = conversation.turnRef.current;
+  const onAbort = (): void => {
+    _abortCurrentTurn(conversation);
+  };
   const ask = conversation.dataAgent.ask(text);
   conversation.activeAsk = ask;
+  abortSignal?.addEventListener("abort", onAbort, { once: true });
   try {
     return await ask;
   } finally {
+    abortSignal?.removeEventListener("abort", onAbort);
     if (conversation.activeAsk === ask) {
       conversation.activeAsk = undefined;
     }
@@ -111,16 +131,17 @@ export async function askAndRememberBlocks(
   }
 }
 
-async function _getConversation(
-  options: Readonly<ConversationLookupOptions>,
-): Promise<{ conversation: DataAgentConversation; isNew: boolean }> {
+function _getConversation(options: Readonly<ConversationLookupOptions>): {
+  conversation: DataAgentConversation;
+  isNew: boolean;
+} {
   const { conversations, turn } = options;
   const key = buildConversationKey(turn);
   const existing = conversations.get(key);
   if (existing) {
     return { conversation: existing, isNew: false };
   }
-  const conversation = await options.createConversation({ current: turn });
+  const conversation = options.createConversation({ current: turn });
   _dropOtherChats(conversations, turn);
   conversations.set(key, conversation);
   return { conversation, isNew: true };
@@ -143,17 +164,21 @@ function _dropConversation(
 
 /**
  * Resolves the conversation for this turn, stopping any active run and
- * replacing the conversation when the thread rewound.
+ * replacing the conversation when the thread rewound. Throws the abort
+ * reason when the user stopped this turn before it got one.
  */
 export async function resolveTurnConversation(
   options: Readonly<ConversationLookupOptions>,
 ): Promise<TurnConversation> {
   const { turn } = options;
-  const found = await _getConversation(options);
-  while (found.conversation.activeAsk) {
-    await stopActiveAsk(found.conversation, found.conversation.activeAsk);
+  turn.abortSignal?.throwIfAborted();
+  const found = _getConversation(options);
+  const { conversation } = found;
+  while (conversation.activeAsk) {
+    const { activeAsk } = conversation;
+    await stopActiveAsk({ conversation, activeAsk, turn });
   }
-  const { lastAsk } = found.conversation;
+  const { lastAsk } = conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
   if (kind !== "rewound") {
     return {
@@ -167,9 +192,9 @@ export async function resolveTurnConversation(
   _dropConversation({
     conversations: options.conversations,
     turn,
-    conversation: found.conversation,
+    conversation,
   });
-  return { ...(await _getConversation(options)), isRetry: false };
+  return { ..._getConversation(options), isRetry: false };
 }
 
 /** Attaches fresh per-turn result/card lists and clears prior turn state. */

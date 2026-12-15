@@ -289,9 +289,11 @@ function _createAgent(
         ? { model: escalation.model, thinkingLevel: escalation.thinkingLevel }
         : undefined;
     },
-    finishTurn: () => {
+    finishTurn: (_turn, signal) => {
       turnCounter.turns += 1;
-      return turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
+      // Pi asks the model again after a stopped tool call. A hosted request
+      // would fail at once, but a model on the device would answer in full.
+      return signal?.aborted || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
         ? { action: "end" }
         : undefined;
     },

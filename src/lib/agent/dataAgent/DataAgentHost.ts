@@ -50,6 +50,8 @@ export type DataAgentHost = {
       chart?: string;
       /** Rows to return in `previewRows`. Omitted: return no rows. */
       previewRowCount?: number;
+      /** Aborts when the user stops the run, to cancel the query. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentQueryOutcome>;
   /**
@@ -90,6 +92,8 @@ export type DataAgentHost = {
     request: Readonly<{
       values: readonly string[];
       reason: "matched_lookup" | "picked_lookup" | "query_filter";
+      /** Aborts when the user stops the run, to close the prompt. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<boolean>;
   /**

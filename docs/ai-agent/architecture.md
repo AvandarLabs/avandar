@@ -99,6 +99,19 @@ arrives as their next message (the existing clarification cards and consent
 flow are reused as they are). In the eval, the simulated user answers
 inside the tool call. Both cost the same number of model calls.
 
+**Stopping a run.** A newer message, or the chat runtime cancelling the run,
+aborts the turn's `abortSignal`, which aborts the Pi agent. Each tool that
+waits on the host wraps it with `createStoppableHost`, using the signal Pi
+passes to the tool. The wait then ends at once: a query running for the chat
+is cancelled, a consent prompt closes and is recorded as cancelled, and no
+further model call is made. A query already sent to the Data Explorer keeps
+running there, since its SQL is on screen. A turn stopped before its run
+starts never reaches the agent.
+
+**One conversation per chat.** A chat's first turn creates its conversation
+synchronously, so two first turns sent at once share it. The second stops the
+first, then asks the same agent.
+
 ## 4. Privacy boundary
 
 Every tool result is classified by what it exposes, and one rule decides

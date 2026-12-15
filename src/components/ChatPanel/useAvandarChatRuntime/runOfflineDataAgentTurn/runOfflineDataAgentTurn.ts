@@ -82,13 +82,15 @@ export async function runOfflineDataAgentTurn(
     buildTurnInputs: (conversation) => {
       return buildAgentTurnInputs({
         conversation,
-        datasets,
+        // Another first turn may have created the conversation from its own
+        // dataset list, and table aliases are positions in that list.
+        datasets: conversation.datasets,
         pageContext,
         turn: options,
         privacy: "device",
       });
     },
-    createConversation: async (turnRef) => {
+    createConversation: (turnRef) => {
       return _createOfflineConversation(turnRef, datasets);
     },
   });
