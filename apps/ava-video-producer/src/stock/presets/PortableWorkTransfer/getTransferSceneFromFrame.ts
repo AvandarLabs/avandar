@@ -69,7 +69,7 @@ type TravelResult = {
   opening: number;
 };
 
-type GetArtifactPackingOptions = {
+type GetArtifactPackingGeometryOptions = {
   folioX: TravelResult["folioX"];
   artifact: Readonly<{
     frame: number;
@@ -100,7 +100,14 @@ type GetTransferSceneFromFrameCopiesOptions = {
   folioX: TravelResult["folioX"];
 };
 
-type GetArtifactPackingGeometryResult = {
+/** Samples the artifact packing geometry for the current authored frame. */
+function _getArtifactPackingGeometry({
+  folioX,
+  artifact,
+  index,
+  packing,
+  placement,
+}: Readonly<GetArtifactPackingGeometryOptions>): {
   artifact: Readonly<{
     frame: number;
     input: Input;
@@ -109,16 +116,7 @@ type GetArtifactPackingGeometryResult = {
   x: number;
   y: number;
   packing: number;
-};
-
-/** Samples the artifact packing geometry for the current authored frame. */
-function _getArtifactPackingGeometry({
-  folioX,
-  artifact,
-  index,
-  packing,
-  placement,
-}: Readonly<GetArtifactPackingOptions>): GetArtifactPackingGeometryResult {
+} {
   return {
     artifact,
     x: Motion.mix({
@@ -135,17 +133,6 @@ function _getArtifactPackingGeometry({
   };
 }
 
-type TransferSceneCopy = {
-  artifact: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"]["artifacts"][number];
-  x: number;
-  y: number;
-  packing: number;
-};
-
 /**
  * Samples the transfer scene from frame copies for the current authored frame.
  */
@@ -154,7 +141,16 @@ function _getTransferSceneFromFrameCopies({
   input,
   motion,
   folioX,
-}: Readonly<GetTransferSceneFromFrameCopiesOptions>): TransferSceneCopy[] {
+}: Readonly<GetTransferSceneFromFrameCopiesOptions>): Array<{
+  artifact: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["input"]["artifacts"][number];
+  x: number;
+  y: number;
+  packing: number;
+}> {
   return input.artifacts.map((artifact, index) => {
     const packing = motion.ramp(
       frame,

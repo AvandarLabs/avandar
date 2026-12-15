@@ -18,14 +18,12 @@ import {
 import { inputSchema, type Input } from "./GisLayerIntersectionTally.schema";
 import type { PresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 
-type MakeSetOperationPolygonsResult = {
+function _makeSetOperationPolygons(): {
   square: Array<[number, number]>;
   concave: Array<[number, number]>;
   small: Array<[number, number]>;
   disjoint: Array<[number, number]>;
-};
-
-function _makeSetOperationPolygons(): MakeSetOperationPolygonsResult {
+} {
   const square: Array<[number, number]> = [
     [10, 10],
     [90, 10],

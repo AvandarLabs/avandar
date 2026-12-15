@@ -16,14 +16,12 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-type ApplyJoinOptions = {
+function _applyJoin(options: {
   onLayerChange: LayerChangeHandler;
   dataKeyColumn: QueryColumn.T;
   matching: "exact" | "normalizedName";
   boundary: MapLayer.BoundarySource;
-};
-
-function _applyJoin(options: ApplyJoinOptions): void {
+}): void {
   const { onLayerChange, dataKeyColumn, matching, boundary } = options;
   onLayerChange((current) => {
     return MapLayerUpdates.withBoundaryJoin({

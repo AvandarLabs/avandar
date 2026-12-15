@@ -26,16 +26,14 @@ export function getAppliedAoiFromCompileOptions(
   return options.overlay.aoi;
 }
 
-type MakeSimplifiedGeometrySqlOptions = {
-  geometrySql: string;
-  simplification: MapLayer.GeometrySimplification | undefined;
-  zoomBand: number;
-  simplificationReferenceLatitude: number;
-};
-
 /** Applies topology-preserving Web Mercator simplification when configured. */
 export function makeSimplifiedGeometrySql(
-  options: Readonly<MakeSimplifiedGeometrySqlOptions>,
+  options: Readonly<{
+    geometrySql: string;
+    simplification: MapLayer.GeometrySimplification | undefined;
+    zoomBand: number;
+    simplificationReferenceLatitude: number;
+  }>,
 ): string {
   const { geometrySql, simplification } = options;
   if (!simplification || simplification.tolerancePixels <= 0) {
@@ -67,14 +65,12 @@ export function makeFamilyExpressionFromGeometrySql(
   return `CASE WHEN ${normalizedType} IN ('POINT', 'MULTIPOINT') THEN 'point' WHEN ${normalizedType} IN ('LINESTRING', 'MULTILINESTRING') THEN 'line' WHEN ${normalizedType} IN ('POLYGON', 'MULTIPOLYGON') THEN 'polygon' ELSE NULL END`;
 }
 
-type MakePointExpressionFromBindingOptions = {
-  points: MapLayer.PointBinding;
-  metadata: ResolvedMapLayerMetadata;
-};
-
 /** Builds point geometry from coordinate or encoded-geometry input. */
 export function makePointExpressionFromBinding(
-  options: Readonly<MakePointExpressionFromBindingOptions>,
+  options: Readonly<{
+    points: MapLayer.PointBinding;
+    metadata: ResolvedMapLayerMetadata;
+  }>,
 ): string {
   const { points, metadata } = options;
   if (points.type === "geometryColumn") {
@@ -120,7 +116,8 @@ export function makePointAggregateValueSql(
   return `${aggregation.operation}(${quoteSqlIdentifier(measure)})`;
 }
 
-type MakeSuppressedAreaFeatureSqlOptions = {
+/** Builds a GeoJSON feature whose properties hide values when suppressed. */
+export function makeSuppressedAreaFeatureSql(options: {
   geometrySql: string;
   featureIdSql: string;
   nameSql: string;
@@ -128,12 +125,7 @@ type MakeSuppressedAreaFeatureSqlOptions = {
   denominatorSql: string;
   contributorCountSql: string;
   disputedStatusSql?: string;
-};
-
-/** Builds a GeoJSON feature whose properties hide values when suppressed. */
-export function makeSuppressedAreaFeatureSql(
-  options: MakeSuppressedAreaFeatureSqlOptions,
-): string {
+}): string {
   const properties = MapLayerSpatialFeatureProperties;
   const keyPair =
     options.keySql === undefined
@@ -158,16 +150,14 @@ export function makeSuppressedAreaFeatureSql(
       END)`;
 }
 
-type MakeSpatialQueryPlanOptions = {
-  compile: CompileOptions;
-  rawSql: string;
-  family: MapLayerSpatialQueryPlan["family"];
-  sourcePropertyColumnNames: string[];
-};
-
 /** Completes a compiled plan with the zoom inputs used to generate it. */
 export function makeSpatialQueryPlan(
-  options: Readonly<MakeSpatialQueryPlanOptions>,
+  options: Readonly<{
+    compile: CompileOptions;
+    rawSql: string;
+    family: MapLayerSpatialQueryPlan["family"];
+    sourcePropertyColumnNames: string[];
+  }>,
 ): MapLayerSpatialQueryPlan {
   return {
     rawSql: options.rawSql,

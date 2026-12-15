@@ -118,20 +118,18 @@ function _classifyFeatureCollection(
   return first;
 }
 
-type GeoJsonRecord = {
-  type?: unknown;
-  coordinates?: unknown;
-  geometry?: unknown;
-  features?: unknown;
-};
-
 function _classifyGeoJsonGeometry(
   value: unknown,
 ): ClassifiedGeometryValue | undefined {
   if (typeof value !== "object" || value === null) {
     return undefined;
   }
-  const record = value as GeoJsonRecord;
+  const record = value as {
+    type?: unknown;
+    coordinates?: unknown;
+    geometry?: unknown;
+    features?: unknown;
+  };
   if (record.type === "Feature") {
     return _classifyGeoJsonGeometry(record.geometry);
   }

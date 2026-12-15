@@ -68,14 +68,12 @@ function _dispatchRestoredColumns(params: {
   }
 }
 
-type DispatchRestoredRawSqlOptions = {
+function _dispatchRestoredRawSql(params: {
   rawSql: string;
   previousQuery: StructuredQuery.Partial;
   sources: UrlSyncSourceData;
   dispatch: DataExplorerDispatch;
-};
-
-function _dispatchRestoredRawSql(params: DispatchRestoredRawSqlOptions): void {
+}): void {
   const { rawSql, previousQuery, sources, dispatch } = params;
   dispatch.setRawSql(rawSql);
   const mapping = sqlToStructuredQuery({
@@ -94,17 +92,13 @@ function _dispatchRestoredRawSql(params: DispatchRestoredRawSqlOptions): void {
   });
 }
 
-type ApplyHydratedUrlDispatchesOptions = {
+function _applyHydratedUrlDispatches(params: {
   urlState: ParsedUrlState;
   sources: UrlSyncSourceData;
   previousQuery: StructuredQuery.Partial;
   commitOptions: { limit?: number } | undefined;
   dispatch: DataExplorerDispatch;
-};
-
-function _applyHydratedUrlDispatches(
-  params: ApplyHydratedUrlDispatchesOptions,
-): void {
+}): void {
   const { urlState, sources, previousQuery, commitOptions, dispatch } = params;
   const restoreStructuredFromUrl = !urlState.rawSql;
 
@@ -141,7 +135,11 @@ function _applyHydratedUrlDispatches(
   dispatch.setQueryTrigger("url_hydration");
 }
 
-type RunAsyncUrlHydrationOptions = {
+/**
+ * Resolves any large-dataset row-count limit for a URL-hydrated structured
+ * query and applies all URL hydration dispatches in one synchronous batch.
+ */
+export async function runAsyncUrlHydration(params: {
   urlState: ParsedUrlState;
   sources: UrlSyncSourceData;
   previousQuery: StructuredQuery.Partial;
@@ -149,15 +147,7 @@ type RunAsyncUrlHydrationOptions = {
   dispatch: DataExplorerDispatch;
   isEffectActive: () => boolean;
   onHydrated: () => void;
-};
-
-/**
- * Resolves any large-dataset row-count limit for a URL-hydrated structured
- * query and applies all URL hydration dispatches in one synchronous batch.
- */
-export async function runAsyncUrlHydration(
-  params: RunAsyncUrlHydrationOptions,
-): Promise<void> {
+}): Promise<void> {
   const { urlState, sources, previousQuery, workspaceId } = params;
   const shouldResolveLimit =
     !urlState.rawSql &&

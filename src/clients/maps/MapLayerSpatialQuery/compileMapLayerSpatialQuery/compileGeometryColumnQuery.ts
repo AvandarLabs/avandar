@@ -182,7 +182,7 @@ function _buildParsedRowsCte(options: {
 )`;
 }
 
-type BuildGeometryColumnSqlOptions = {
+function _buildGeometryColumnSql(options: {
   sourceSql: string;
   parser: string;
   familyLiteral: string;
@@ -190,11 +190,7 @@ type BuildGeometryColumnSqlOptions = {
   denominatorColumnName: string | undefined;
   disputedStatusColumnName: string | undefined;
   aoi: AvaMapConfig.AoiPolygon | undefined;
-};
-
-function _buildGeometryColumnSql(
-  options: BuildGeometryColumnSqlOptions,
-): string {
+}): string {
   const geometry = quoteSqlIdentifier(GEOMETRY_COLUMN);
   const family = quoteSqlIdentifier(FAMILY_COLUMN);
   const propertiesSql = _buildPropertiesExpression({

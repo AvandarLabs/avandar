@@ -42,13 +42,6 @@ type ColumnQueryParams = {
   dataType: string;
 };
 
-type _NumericSummaryRow = {
-  max: number;
-  min: number;
-  avg: number;
-  stdDev: number;
-};
-
 async function _computeNumericSummary(
   params: ColumnQueryParams,
 ): Promise<NumericFieldSummary> {
@@ -59,7 +52,12 @@ async function _computeNumericSummary(
     avg = NaN,
     stdDev = NaN,
   } = singleton(
-    await WorkspaceQuerySession.runQuery<_NumericSummaryRow>({
+    await WorkspaceQuerySession.runQuery<{
+      max: number;
+      min: number;
+      avg: number;
+      stdDev: number;
+    }>({
       workspaceId,
       rawSql: sqlTemplate(
         `SELECT

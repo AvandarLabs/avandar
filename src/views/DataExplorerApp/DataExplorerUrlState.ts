@@ -117,16 +117,14 @@ function _parseAggregationsParam(
   return aggEntries.length > 0 ? makeObjectFromEntries(aggEntries) : undefined;
 }
 
-type RawOpenDatasetParam = {
-  did: string;
-  name: string;
-  st?: string;
-  vid?: string;
-};
-
 function _parseOpenDatasetParam(odParam: string): OpenDatasetInfo | undefined {
   try {
-    const raw = JSON.parse(odParam) as RawOpenDatasetParam;
+    const raw = JSON.parse(odParam) as {
+      did: string;
+      name: string;
+      st?: string;
+      vid?: string;
+    };
     if (!raw.did || !raw.name) {
       return undefined;
     }

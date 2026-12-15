@@ -18,13 +18,6 @@ export type MultiValueFilterOperator = Extract<
   { arity: "list" } | { arity: "pair" }
 >["operator"];
 
-type RenderMultiValuePredicateOptions = {
-  operator: MultiValueFilterOperator;
-  value: QueryFilterRule["value"];
-  parts: FilterPredicateParts;
-  makeLiteral: (value: string | number | boolean) => unknown;
-};
-
 /**
  * Renders `in` / `not_in` / `between` / `not_between`, which are the operators
  * whose placeholder count depends on the value. Returns `undefined` when a
@@ -32,7 +25,12 @@ type RenderMultiValuePredicateOptions = {
  * rather than rendered as a comparison against nothing.
  */
 export function renderMultiValuePredicate(
-  options: Readonly<RenderMultiValuePredicateOptions>,
+  options: Readonly<{
+    operator: MultiValueFilterOperator;
+    value: QueryFilterRule["value"];
+    parts: FilterPredicateParts;
+    makeLiteral: (value: string | number | boolean) => unknown;
+  }>,
 ): SqlFragment | undefined {
   const { value, parts, makeLiteral } = options;
   return match(options.operator)

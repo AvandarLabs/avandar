@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
 
-type MakePostgrestErrorOptions = {
-  code: string;
-  message: string;
-  details: string | null;
-  hint: string | null;
-};
-
 /**
  * The shape supabase-js throws from `.throwOnError()`: a `PostgrestError`,
  * which is an `Error` subclass carrying the four fields PostgREST puts in the
@@ -15,7 +8,12 @@ type MakePostgrestErrorOptions = {
  * if the client library stopped forwarding `hint`.
  */
 function makePostgrestError(
-  fields: Readonly<MakePostgrestErrorOptions>,
+  fields: Readonly<{
+    code: string;
+    message: string;
+    details: string | null;
+    hint: string | null;
+  }>,
 ): Error {
   return Object.assign(new Error(fields.message), {
     name: "PostgrestError",

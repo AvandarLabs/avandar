@@ -70,21 +70,17 @@ function _buildRunArguments(
   };
 }
 
-type BuildRunExecutionStartOptions = {
+/**
+ * How a run's execution starts: the run's id, mode, flags, and parsed
+ * options.
+ */
+export function buildRunExecutionStart(args: {
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
   options: EtlRunOptions;
   invocation: ExecutionInvocation;
   startedAt: Date;
-};
-
-/**
- * How a run's execution starts: the run's id, mode, flags, and parsed
- * options.
- */
-export function buildRunExecutionStart(
-  args: BuildRunExecutionStartOptions,
-): ExecutionStart {
+}): ExecutionStart {
   const { options } = args;
   return {
     id: args.pipelineRunId,
@@ -187,7 +183,13 @@ function _createStoreRecorder(args: {
   };
 }
 
-type CreateRunExecutionRecorderOptions = {
+/**
+ * Creates the recorder for one run. It records nothing when there is no
+ * store or the run has no invocation. Recording never throws: a failure is
+ * passed to `warn` (default `console.warn`), and after a failed start the
+ * rest is skipped.
+ */
+export function createRunExecutionRecorder(args: {
   store: ExecutionStore | undefined;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
@@ -196,17 +198,7 @@ type CreateRunExecutionRecorderOptions = {
   warn?: (message: string) => void;
   /** Paces retries of failed recording calls. Defaults to `SYSTEM_CLOCK`. */
   clock?: EtlClock;
-};
-
-/**
- * Creates the recorder for one run. It records nothing when there is no
- * store or the run has no invocation. Recording never throws: a failure is
- * passed to `warn` (default `console.warn`), and after a failed start the
- * rest is skipped.
- */
-export function createRunExecutionRecorder(
-  args: CreateRunExecutionRecorderOptions,
-): RunExecutionRecorder {
+}): RunExecutionRecorder {
   const { invocation } = args.options;
   if (args.store === undefined || invocation === undefined) {
     return NO_RECORDING;

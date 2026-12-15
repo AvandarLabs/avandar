@@ -218,17 +218,15 @@ function usePublishingMutations(
   };
 }
 
-type BuildPublishingControlResultOptions = {
-  form: ReturnType<typeof usePublishingFormState>;
-  workspaceSlug: string;
-  actionKind: PublishActionKind;
-  isBusy: boolean;
-  slugValidation: SlugValidationState;
-  onPrimaryAction: () => void;
-};
-
 function _buildPublishingControlResult(
-  options: Readonly<BuildPublishingControlResultOptions>,
+  options: Readonly<{
+    form: ReturnType<typeof usePublishingFormState>;
+    workspaceSlug: string;
+    actionKind: PublishActionKind;
+    isBusy: boolean;
+    slugValidation: SlugValidationState;
+    onPrimaryAction: () => void;
+  }>,
 ): DashboardPublishingControl {
   const { form, workspaceSlug, actionKind, isBusy, slugValidation } = options;
   const shareUrls = makeShareUrlsFromPublishTarget({

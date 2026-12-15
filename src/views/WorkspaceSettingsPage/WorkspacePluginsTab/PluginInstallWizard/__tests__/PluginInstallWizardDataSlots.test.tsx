@@ -141,18 +141,16 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 // The panel has its own tests. This stand-in only reports whether the wizard
 // handed it a draft, and offers a complete and an incomplete draft to choose.
 // The wizard's real rule for when a draft is complete still runs.
-type Props = {
-  slotId: string;
-  slotTitle: string;
-  draft: unknown;
-  onDraftChange: (draft: PluginDataSlotBinding.Draft) => void;
-};
-
 vi.mock(
   "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotPanel",
   () => {
     return {
-      DataSlotPanel: (props: Props) => {
+      DataSlotPanel: (props: {
+        slotId: string;
+        slotTitle: string;
+        draft: unknown;
+        onDraftChange: (draft: PluginDataSlotBinding.Draft) => void;
+      }) => {
         return (
           <div>
             <p>{`${props.slotTitle} draft: ${props.draft === undefined ? "none" : "present"}`}</p>

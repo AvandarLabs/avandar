@@ -92,14 +92,12 @@ test("StrictMode frame changes release prior barriers and unmount releases pendi
   }
 });
 
-type _CommittedEnvironment = {
+function _createCommittedFrameEnvironment(): Readonly<{
   browser: JSDOM;
   originalWindow: PropertyDescriptor | undefined;
   originalDocument: PropertyDescriptor | undefined;
   scope: Readonly<{ remotion_delayRenderHandles: number[] }>;
-};
-
-function _createCommittedFrameEnvironment(): Readonly<_CommittedEnvironment> {
+}> {
   const browser = new JSDOM("<div id='root'></div>");
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const originalDocument = Object.getOwnPropertyDescriptor(
@@ -140,19 +138,17 @@ async function _renderFrameProbe({
   });
 }
 
-type _RestoreCommittedFrameEnvironmentOptions = {
-  browser: JSDOM;
-  originalWindow: PropertyDescriptor | undefined;
-  originalDocument: PropertyDescriptor | undefined;
-  originalActEnvironment: PropertyDescriptor | undefined;
-};
-
 function _restoreCommittedFrameEnvironment({
   browser,
   originalWindow,
   originalDocument,
   originalActEnvironment,
-}: Readonly<_RestoreCommittedFrameEnvironmentOptions>): void {
+}: Readonly<{
+  browser: JSDOM;
+  originalWindow: PropertyDescriptor | undefined;
+  originalDocument: PropertyDescriptor | undefined;
+  originalActEnvironment: PropertyDescriptor | undefined;
+}>): void {
   Array.from([
     ["window", originalWindow],
     ["document", originalDocument],

@@ -40,14 +40,12 @@ function _buildFailingClient(): AvaSupabaseClient {
   } as unknown as AvaSupabaseClient;
 }
 
-type BuildFakeClientResult = {
+function _buildFakeClient(rows: readonly unknown[]): {
   client: AvaSupabaseClient;
   from: ReturnType<typeof vi.fn>;
   select: ReturnType<typeof vi.fn>;
   eq: ReturnType<typeof vi.fn>;
-};
-
-function _buildFakeClient(rows: readonly unknown[]): BuildFakeClientResult {
+} {
   const throwOnError = vi.fn(async () => {
     return { data: rows };
   });

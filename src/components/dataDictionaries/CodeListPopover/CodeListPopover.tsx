@@ -48,13 +48,6 @@ function _onDropdownTab(
   tag.focus();
 }
 
-type UseCodeListKeyboardResult = {
-  dropdownRef: RefObject<HTMLDivElement | null>;
-  onTagFocus: (event: FocusEvent<HTMLButtonElement>) => void;
-  onTagKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  onDropdownKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-};
-
 /**
  * Keyboard handling for the tag and its dropdown. The dropdown is portaled
  * away from the tag, so Tab from an open tag moves into it by hand rather
@@ -62,9 +55,12 @@ type UseCodeListKeyboardResult = {
  * from its last stop hand focus back to the tag, so the dropdown reads as
  * if it sat right after the tag.
  */
-function useCodeListKeyboard(
-  popover: ReturnType<typeof useHoverOrFocusOpen>,
-): UseCodeListKeyboardResult {
+function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
+  dropdownRef: RefObject<HTMLDivElement | null>;
+  onTagFocus: (event: FocusEvent<HTMLButtonElement>) => void;
+  onTagKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  onDropdownKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+} {
   // Set whenever the tag gets focus. `ActionIcon` takes no ref.
   const tagRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -111,19 +107,17 @@ function useCodeListKeyboard(
   };
 }
 
-type BuildTagPropsResult = {
+function _buildTagProps(
+  popover: ReturnType<typeof useHoverOrFocusOpen>,
+  keyboard: ReturnType<typeof useCodeListKeyboard>,
+): {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
   onClick: (event: { stopPropagation: () => void }) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-};
-
-function _buildTagProps(
-  popover: ReturnType<typeof useHoverOrFocusOpen>,
-  keyboard: ReturnType<typeof useCodeListKeyboard>,
-): BuildTagPropsResult {
+} {
   return {
     onMouseEnter: popover.onPointerEnter,
     onMouseLeave: popover.onPointerLeave,

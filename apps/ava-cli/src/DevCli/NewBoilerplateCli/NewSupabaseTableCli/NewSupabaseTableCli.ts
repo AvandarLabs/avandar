@@ -6,19 +6,17 @@ const OUTPUT_DIR = "supabase/schemas";
 const TEMPLATES_DIR =
   "apps/ava-cli/src/DevCli/NewBoilerplateCli/NewSupabaseTableCli/templates";
 
-type WriteNewSupabaseTableOptions = {
-  tableName: string;
-  dir: string;
-  prefix: string;
-  resourceName: string;
-};
-
 function writeNewSupabaseTable({
   tableName,
   resourceName,
   dir,
   prefix,
-}: Readonly<WriteNewSupabaseTableOptions>): void {
+}: Readonly<{
+  tableName: string;
+  dir: string;
+  prefix: string;
+  resourceName: string;
+}>): void {
   const templateParams = {
     TABLE_NAME: tableName,
     RESOURCE_NAME: resourceName.toLowerCase(),

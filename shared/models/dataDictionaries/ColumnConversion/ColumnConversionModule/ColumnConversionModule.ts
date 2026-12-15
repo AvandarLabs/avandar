@@ -262,13 +262,6 @@ function toKeptValuesSql(
   return `SELECT DISTINCT kept_value FROM (SELECT ${expressionSql} AS kept_value FROM ${options.relationSql}) WHERE kept_value IS NOT NULL${notListedSql} ORDER BY kept_value LIMIT ${MAX_ENUM_KEPT_VALUES + 1}`;
 }
 
-type ToUnmatchedValuesSqlOptions = {
-  relationSql: string;
-  valueSql: string;
-  conversion: ColumnConversionT;
-  limit: number;
-};
-
 /**
  * A query for the stored values no pair matches, as exactly two columns:
  * `"value"`, the stored value as text, and `"rows"`, a `BIGINT` count,
@@ -279,7 +272,12 @@ type ToUnmatchedValuesSqlOptions = {
  * @throws When `limit` is not a positive whole number.
  */
 function toUnmatchedValuesSql(
-  options: Readonly<ToUnmatchedValuesSqlOptions>,
+  options: Readonly<{
+    relationSql: string;
+    valueSql: string;
+    conversion: ColumnConversionT;
+    limit: number;
+  }>,
 ): string {
   if (!Number.isInteger(options.limit) || options.limit < 1) {
     throw new Error(

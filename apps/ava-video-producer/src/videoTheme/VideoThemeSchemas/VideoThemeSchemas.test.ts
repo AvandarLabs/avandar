@@ -4,15 +4,13 @@ import classicTheme from "../../../themes/classic.theme.json";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
 import { VideoThemeSchemas } from "./VideoThemeSchemas";
 
-type SparseResult = {
+function _sparse(video: object): {
   schemaVersion: number;
   id: string;
   label: string;
   extends: string;
   other: { video: object };
-};
-
-function _sparse(video: object): SparseResult {
+} {
   return {
     schemaVersion: 1,
     id: "warm",

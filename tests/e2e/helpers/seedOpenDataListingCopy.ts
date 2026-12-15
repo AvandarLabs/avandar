@@ -77,19 +77,17 @@ async function _removeCopyFolder(
   }
 }
 
-type InsertListingOptions = {
-  admin: AdminClient;
-  listingId: string;
-  folderPath: string;
-  pipelineName: string;
-  displayName: string;
-  byteSize: number;
-  rowCount: number;
-};
-
 /** Inserts a ready listing row that points at an uploaded copy. */
 async function _insertListing(
-  options: Readonly<InsertListingOptions>,
+  options: Readonly<{
+    admin: AdminClient;
+    listingId: string;
+    folderPath: string;
+    pipelineName: string;
+    displayName: string;
+    byteSize: number;
+    rowCount: number;
+  }>,
 ): Promise<void> {
   const { admin, listingId, folderPath, pipelineName } = options;
   const { error } = await admin.from("data_catalog_listings").insert({
@@ -143,13 +141,6 @@ async function _insertListingRelationColumns(
   }
 }
 
-type SeedOpenDataListingCopyOptions = {
-  admin: AdminClient;
-  pipelineName: string;
-  displayName: string;
-  parquetPath: string;
-};
-
 /**
  * Seeds an open data catalog listing whose Parquet copy the pipeline server
  * has already built, from one local Parquet file. The copy is uploaded to
@@ -165,7 +156,12 @@ type SeedOpenDataListingCopyOptions = {
  * @returns The new listing's id.
  */
 export async function seedOpenDataListingCopy(
-  options: Readonly<SeedOpenDataListingCopyOptions>,
+  options: Readonly<{
+    admin: AdminClient;
+    pipelineName: string;
+    displayName: string;
+    parquetPath: string;
+  }>,
 ): Promise<string> {
   const { admin, pipelineName, displayName, parquetPath } = options;
   const listingId = crypto.randomUUID();

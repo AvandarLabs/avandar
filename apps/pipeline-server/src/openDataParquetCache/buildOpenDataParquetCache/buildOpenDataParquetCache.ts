@@ -71,13 +71,6 @@ async function _readStartingSourceVersion(
   );
 }
 
-type AssertSourceUnchangedOptions = {
-  listing: BuildListing;
-  download: ListingDownload;
-  dependencies: OpenDataParquetCacheDependencies;
-  sourceVersion: string;
-};
-
 /**
  * Fails the build when the source moved away from `sourceVersion` while it
  * was copied: by the listing's probe when it has one, or else by a paged
@@ -86,9 +79,12 @@ type AssertSourceUnchangedOptions = {
  *
  * @throws `ParquetCopyError` `source-changed` when it moved.
  */
-async function _assertSourceUnchanged(
-  args: AssertSourceUnchangedOptions,
-): Promise<void> {
+async function _assertSourceUnchanged(args: {
+  listing: BuildListing;
+  download: ListingDownload;
+  dependencies: OpenDataParquetCacheDependencies;
+  sourceVersion: string;
+}): Promise<void> {
   const { listing, download, sourceVersion } = args;
   const isChanged =
     listing.freshnessProbe === undefined
@@ -117,17 +113,15 @@ async function _readDownload(
   return { download, pageRows: pageRows ?? 0 };
 }
 
-type RunCopyIntoFolderOptions = {
-  context: CopyContext;
-  listing: BuildListing;
-  download: ListingDownload;
-  pageRows: number;
-  sourceVersion: string;
-  completeSampleCsv?: string;
-};
-
 async function _runCopyIntoFolder(
-  args: Readonly<RunCopyIntoFolderOptions>,
+  args: Readonly<{
+    context: CopyContext;
+    listing: BuildListing;
+    download: ListingDownload;
+    pageRows: number;
+    sourceVersion: string;
+    completeSampleCsv?: string;
+  }>,
 ): Promise<OpenDataParquetCache> {
   const { context, listing, download, pageRows, sourceVersion } = args;
   if (args.completeSampleCsv !== undefined) {

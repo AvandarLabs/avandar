@@ -27,14 +27,12 @@ function _findColumn(
   return MapLayerUpdates.getQueryColumnFromLayer({ layer, columnId }) ?? null;
 }
 
-type SelectGeometryColumnOptions = {
+function _selectGeometryColumn(options: {
   points: Extract<MapLayer.PointBinding, { type: "geometryColumn" }>;
   sourceColumns: readonly QueryColumn.T[];
   column: QueryColumn.T | null;
   updatePoints: (points: MapLayer.PointBinding) => void;
-};
-
-function _selectGeometryColumn(options: SelectGeometryColumnOptions): void {
+}): void {
   const { points, sourceColumns, column, updatePoints } = options;
   if (!column) {
     return;

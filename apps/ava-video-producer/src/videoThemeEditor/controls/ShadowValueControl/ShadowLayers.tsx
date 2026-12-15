@@ -14,18 +14,16 @@ type Props = Readonly<{
   onRemove: (index: number) => void;
 }>;
 
-type ShadowLayerEntry = {
-  id: string;
-  layer: ShadowLayer;
-  position: number;
-  layerNumber: number;
-};
-
 function _getLayerEntries({
   layers,
   layerIds,
 }: Readonly<Pick<Props, "layers" | "layerIds">>): ReadonlyArray<
-  Readonly<ShadowLayerEntry>
+  Readonly<{
+    id: string;
+    layer: ShadowLayer;
+    position: number;
+    layerNumber: number;
+  }>
 > {
   return layers.map((layer, position) => {
     return {

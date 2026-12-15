@@ -37,21 +37,18 @@ function _assertSupportedAttributes({
     );
   });
 }
-
-type GetCursorFromFrameOptions = {
-  tag: string;
-  attributes: Readonly<Attributes>;
-  parent: Readonly<Frame>;
-  frame: Readonly<Frame>;
-};
-
 /** Gets the inherited text cursor after applying an element's coordinates. */
 function _getCursorFromFrame({
   tag,
   attributes,
   parent,
   frame,
-}: Readonly<GetCursorFromFrameOptions>): Frame["cursor"] {
+}: Readonly<{
+  tag: string;
+  attributes: Readonly<Attributes>;
+  parent: Readonly<Frame>;
+  frame: Readonly<Frame>;
+}>): Frame["cursor"] {
   if (tag === "text" || tag === "tspan") {
     const position =
       tag === "text" ? { x: 0, y: 0, hasText: false } : parent.cursor;

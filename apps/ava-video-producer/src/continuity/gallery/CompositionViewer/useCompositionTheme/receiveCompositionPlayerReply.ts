@@ -19,21 +19,18 @@ function _isOptionsFrom({
     data.id === id
   );
 }
-
-type ReceiveCompositionPlayerReplyOptions = {
-  event: MessageEvent<unknown>;
-  id: string;
-  onOptions: () => void;
-  setReplies: Dispatch<SetStateAction<PlayerReplies>>;
-};
-
 /** Process theme acknowledgements and token usage for the active film only. */
 export function receiveCompositionPlayerReply({
   event,
   id,
   onOptions,
   setReplies,
-}: Readonly<ReceiveCompositionPlayerReplyOptions>): void {
+}: Readonly<{
+  event: MessageEvent<unknown>;
+  id: string;
+  onOptions: () => void;
+  setReplies: Dispatch<SetStateAction<PlayerReplies>>;
+}>): void {
   const { data } = event;
   if (
     _isOptionsFrom({

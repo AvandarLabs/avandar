@@ -347,15 +347,6 @@ function _removeCollectionRowKeys({
   );
 }
 
-type ContentDraftModuleApi = {
-  fromPreset: typeof _makeContentDraftFromPreset;
-  resetFromPreset: typeof _resetContentDraft;
-  edit: typeof _editContentDraft;
-  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
-  addItem: typeof _addDraftItem;
-  removeItem: typeof _removeDraftItem;
-};
-
 /** Related content draft module operations. */
 export const ContentDraftModule = {
   /** Starts one independent, fully resolved English content document. */
@@ -379,4 +370,11 @@ export const ContentDraftModule = {
    * Removes exactly one row and retains every surviving editor-only identity.
    */
   removeItem: _removeDraftItem,
-} satisfies ContentDraftModuleApi;
+} satisfies {
+  fromPreset: typeof _makeContentDraftFromPreset;
+  resetFromPreset: typeof _resetContentDraft;
+  edit: typeof _editContentDraft;
+  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
+  addItem: typeof _addDraftItem;
+  removeItem: typeof _removeDraftItem;
+};

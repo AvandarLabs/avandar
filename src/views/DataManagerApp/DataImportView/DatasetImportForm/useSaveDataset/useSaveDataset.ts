@@ -182,16 +182,12 @@ function _notifyDatasetSaveError(
   notifyError({ title: copy.errorTitle, message: copy.errorMessage });
 }
 
-type RunSaveDatasetSideEffectsInput = {
+function _runSaveDatasetSideEffects(input: {
   options: Readonly<CreateSaveDatasetMutationOptions>;
   savedDataset: Dataset.T;
   params: SaveDatasetValues;
   mutationContext: SaveDatasetMutationContext | undefined;
-};
-
-function _runSaveDatasetSideEffects(
-  input: RunSaveDatasetSideEffectsInput,
-): void {
+}): void {
   const { options, savedDataset, params, mutationContext } = input;
   _notifyDatasetSaveSuccess({ copy: options.notificationCopy, savedDataset });
   _startDatasetUploadIfAllowed({

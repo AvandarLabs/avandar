@@ -142,19 +142,15 @@ function useCombineSave(
   return { save, isSaving: flow.isSaving || isSavingCombined };
 }
 
-type UseCombineStateResult = {
+/** What step 3 compiled, who may save it, and what it would be called. */
+function useCombineState(props: Readonly<CrosswalkStepProps>): {
   result: CompileCrosswalkResult;
   outputDatasetId: Dataset.Id | undefined;
   datasetName: string;
   setDatasetName: (datasetName: string) => void;
   access: CombineAccess;
   disabledReason: string | undefined;
-};
-
-/** What step 3 compiled, who may save it, and what it would be called. */
-function useCombineState(
-  props: Readonly<CrosswalkStepProps>,
-): UseCombineStateResult {
+} {
   const { flow, catalog, crosswalk } = props;
   const { draft } = flow.state;
   const { datasetsById, entriesById } = catalog.context;

@@ -34,15 +34,6 @@ function _buildSeededDataVizTileConfig(options: {
   });
 }
 
-type SeedDashboardWithTileOptions = {
-  admin: SupabaseClient;
-  workspaceId: string;
-  ownerEmail: string;
-  dashboardName: string;
-  tileId: string;
-  tilePrompt: string;
-};
-
 /**
  * Inserts a workspace-visible dashboard with one DataViz tile whose query has
  * a prompt but no SQL yet, so the tile renders without running a query. This
@@ -50,7 +41,14 @@ type SeedDashboardWithTileOptions = {
  * the dashboard specs and is slow.
  */
 export async function seedDashboardWithTile(
-  options: Readonly<SeedDashboardWithTileOptions>,
+  options: Readonly<{
+    admin: SupabaseClient;
+    workspaceId: string;
+    ownerEmail: string;
+    dashboardName: string;
+    tileId: string;
+    tilePrompt: string;
+  }>,
 ): Promise<SeededDashboardWithTile> {
   const { admin, workspaceId, ownerEmail, dashboardName, tileId, tilePrompt } =
     options;

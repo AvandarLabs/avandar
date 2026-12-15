@@ -47,15 +47,6 @@ export function buildCrawlResult(args: CrawlResultArgs): CrawlScopeResult {
   };
 }
 
-type BuildUncrawledCrawlResultOptions = {
-  driveKey: string;
-  scopeKey: string;
-  options: EtlRunOptions;
-  outcome: CrawlOutcome;
-  startedAt: Date;
-  finishedAt: Date;
-};
-
 /**
  * The result for a crawl that never got as far as fetching a page: one
  * skipped for the limit, one whose checkpoint could not be read, or a drive
@@ -69,9 +60,14 @@ type BuildUncrawledCrawlResultOptions = {
  * @param args.finishedAt - When it was given up.
  * @returns The result, with zero counts.
  */
-export function buildUncrawledCrawlResult(
-  args: BuildUncrawledCrawlResultOptions,
-): CrawlScopeResult {
+export function buildUncrawledCrawlResult(args: {
+  driveKey: string;
+  scopeKey: string;
+  options: EtlRunOptions;
+  outcome: CrawlOutcome;
+  startedAt: Date;
+  finishedAt: Date;
+}): CrawlScopeResult {
   return buildCrawlResult({
     driveKey: args.driveKey,
     scopeKey: args.scopeKey,

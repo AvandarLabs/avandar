@@ -36,15 +36,13 @@ function _sqlPathLiteral(path: string): string {
   return `'${path.replaceAll("'", "''")}'`;
 }
 
-type CopySourceFileToParquetOptions = {
-  duckDbService: DuckDbService;
-  format: string;
-  srcLit: string;
-  dstLit: string;
-};
-
 async function _copySourceFileToParquet(
-  options: Readonly<CopySourceFileToParquetOptions>,
+  options: Readonly<{
+    duckDbService: DuckDbService;
+    format: string;
+    srcLit: string;
+    dstLit: string;
+  }>,
 ): Promise<void> {
   const { duckDbService, format, srcLit, dstLit } = options;
   if (format === "csv") {

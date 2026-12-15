@@ -78,14 +78,12 @@ function _thickness(family: BarFamily): number {
   return high - low;
 }
 
-type RowAtCategoryOptions = {
+function _rowAtCategory(params: {
   category: number;
   family: BarFamily;
   rowOf: Map<Bar | number, BarChartRow>;
   tolerance: number;
-};
-
-function _rowAtCategory(params: RowAtCategoryOptions): BarChartRow {
+}): BarChartRow {
   const { category, family, rowOf, tolerance } = params;
   const bar = _barAt(category, family);
   if (bar !== undefined) {

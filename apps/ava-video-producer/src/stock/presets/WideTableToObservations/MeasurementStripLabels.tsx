@@ -41,22 +41,18 @@ const LABEL_REVEAL_AT = 0.92;
 
 const LABEL_REVEAL_SPAN = 0.08;
 
-type GetMeasurementValueLabelOptions = {
-  x: number;
-  y: number;
-  progress: number;
-  value: Props["scene"]["value"];
-};
-
 /** Positions the measured value or its explicit missing-data label. */
 function _getMeasurementValueLabel({
   x,
   y,
   progress,
   value,
-}: Readonly<GetMeasurementValueLabelOptions>): NonNullable<
-  Parameters<typeof LabelSlots>[0]["labels"]
->[number] {
+}: Readonly<{
+  x: number;
+  y: number;
+  progress: number;
+  value: Props["scene"]["value"];
+}>): NonNullable<Parameters<typeof LabelSlots>[0]["labels"]>[number] {
   return [
     value === undefined ? missingMessage.message : String(value),
     x +

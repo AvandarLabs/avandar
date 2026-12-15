@@ -44,13 +44,6 @@ function _readCliInvocationHeader(
   return { cliArgv, actor: typeof actor === "string" ? actor : undefined };
 }
 
-type BuildServerRunInvocationOptions = {
-  invocationHeader: unknown;
-  requestBody: unknown;
-  host: string;
-  codeVersion: string | undefined;
-};
-
 /**
  * How a server run was started: `cli_server` with the CLI's argv and actor
  * when the request carries a valid `X-Ava-Invocation` header, otherwise
@@ -62,9 +55,12 @@ type BuildServerRunInvocationOptions = {
  * @param args.host - The server's hostname.
  * @param args.codeVersion - The server's commit, from `AVA_CODE_VERSION`.
  */
-export function buildServerRunInvocation(
-  args: BuildServerRunInvocationOptions,
-): ExecutionInvocation {
+export function buildServerRunInvocation(args: {
+  invocationHeader: unknown;
+  requestBody: unknown;
+  host: string;
+  codeVersion: string | undefined;
+}): ExecutionInvocation {
   const cli = _readCliInvocationHeader(args.invocationHeader);
   return {
     invokedVia: cli === undefined ? "http" : "cli_server",

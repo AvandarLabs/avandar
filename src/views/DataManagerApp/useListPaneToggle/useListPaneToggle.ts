@@ -10,13 +10,6 @@ const TASK_ROUTES = [
   "/$workspaceSlug/data-manager/crosswalks/$crosswalkId",
 ] as const;
 
-type UseListPaneToggleResult = {
-  isTaskView: boolean;
-  isToggleOffered: boolean;
-  isListShown: boolean;
-  onToggleList: () => void;
-};
-
 /**
  * Whether the Data Sources list shows beside the current view. A task view
  * (creating a dictionary, applying dictionaries, mapping a crosswalk) hides
@@ -27,7 +20,12 @@ type UseListPaneToggleResult = {
  * share the row, so the toggle is not offered. Used by `DataManagerApp` and
  * its toolbar.
  */
-export function useListPaneToggle(): UseListPaneToggleResult {
+export function useListPaneToggle(): {
+  isTaskView: boolean;
+  isToggleOffered: boolean;
+  isListShown: boolean;
+  onToggleList: () => void;
+} {
   const matchRoute = useMatchRoute();
   const pathname = useLocation({
     select: (location) => {

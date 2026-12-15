@@ -96,14 +96,12 @@ type _RuntimeCreateOptions = {
   mixins?: readonly RuntimeMixin[];
 };
 
-type CreateModuleOfKindOptions = {
+function _createModuleOfKind(params: {
   kindLayer: ModuleLayer;
   defaultState: UnknownObject;
   name: string;
   options: _RuntimeCreateOptions;
-};
-
-function _createModuleOfKind(params: CreateModuleOfKindOptions): RuntimeModule {
+}): RuntimeModule {
   const { kindLayer, defaultState, name, options } = params;
   const { builder, mixins = [] } = options;
   const state = { ...defaultState, ...options.state };

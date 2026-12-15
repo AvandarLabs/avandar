@@ -157,15 +157,13 @@ async function _writeParquetFiles(
   }
 }
 
-type CreateDatasetOptions = {
-  clients: SeedClients;
-  workspaceId: string;
-  dataset: MeasurementDataset;
-  bytes: Uint8Array;
-};
-
 async function _createDataset(
-  options: Readonly<CreateDatasetOptions>,
+  options: Readonly<{
+    clients: SeedClients;
+    workspaceId: string;
+    dataset: MeasurementDataset;
+    bytes: Uint8Array;
+  }>,
 ): Promise<void> {
   const { clients, workspaceId, dataset, bytes } = options;
   const layout = MEASUREMENT_LAYOUTS.find((candidate) => {
@@ -204,15 +202,13 @@ async function _createDataset(
   }
 }
 
-type CreateDatasetsOptions = {
-  clients: SeedClients;
-  workspaceId: string;
-  datasets: readonly MeasurementDataset[];
-  bytesByLayout: ReadonlyMap<MeasurementLayout["key"], Uint8Array>;
-};
-
 async function _createDatasets(
-  options: Readonly<CreateDatasetsOptions>,
+  options: Readonly<{
+    clients: SeedClients;
+    workspaceId: string;
+    datasets: readonly MeasurementDataset[];
+    bytesByLayout: ReadonlyMap<MeasurementLayout["key"], Uint8Array>;
+  }>,
 ): Promise<void> {
   // One at a time, so a failure stops at the dataset that failed and the
   // progress lines stay in order.
@@ -233,15 +229,13 @@ async function _createDatasets(
   );
 }
 
-type CreateCrosswalkOptions = {
-  clients: SeedClients;
-  workspaceId: string;
-  profileId: string;
-  datasets: readonly MeasurementDataset[];
-};
-
 async function _createCrosswalk(
-  options: Readonly<CreateCrosswalkOptions>,
+  options: Readonly<{
+    clients: SeedClients;
+    workspaceId: string;
+    profileId: string;
+    datasets: readonly MeasurementDataset[];
+  }>,
 ): Promise<string> {
   const { clients } = options;
   const { data: crosswalk } = await clients.user

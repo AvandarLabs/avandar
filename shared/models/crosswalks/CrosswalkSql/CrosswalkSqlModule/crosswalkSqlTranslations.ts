@@ -48,13 +48,6 @@ function _toTranslatedPair(
     : { ...pair, label: output, acceptedSpellings: [] };
 }
 
-type GetTranslationOutputsOptions = {
-  pairs: Pairs;
-  primaryPairs: Pairs;
-  isPrimaryList: boolean;
-  codesOutputAs: Crosswalk.CodesOutput;
-};
-
 /**
  * What each pair of a fill's code list becomes in the combined dataset: the
  * label (labels mode) or code (codes mode) of its counterpart in the
@@ -66,7 +59,12 @@ type GetTranslationOutputsOptions = {
  * `isPrimaryList` says `pairs` is the entry's primary list itself.
  */
 export function getTranslationOutputs(
-  options: Readonly<GetTranslationOutputsOptions>,
+  options: Readonly<{
+    pairs: Pairs;
+    primaryPairs: Pairs;
+    isPrimaryList: boolean;
+    codesOutputAs: Crosswalk.CodesOutput;
+  }>,
 ): CrosswalkSqlTranslationOutput[] {
   return options.pairs.map((pair) => {
     // A primary pair is its own counterpart. Another list's pair matches
@@ -81,14 +79,6 @@ export function getTranslationOutputs(
   });
 }
 
-type ToTranslationOptions = {
-  pairs: Pairs;
-  primaryPairs: Pairs;
-  isPrimaryList: boolean;
-  holdsLabels: boolean;
-  codesOutputAs: Crosswalk.CodesOutput;
-};
-
 /**
  * The conversion that turns a source column holding a code list's codes
  * (or its labels, with `holdsLabels`) into what the combined dataset
@@ -97,7 +87,13 @@ type ToTranslationOptions = {
  * `ColumnConversion.toCaseSql`.
  */
 export function toTranslation(
-  options: Readonly<ToTranslationOptions>,
+  options: Readonly<{
+    pairs: Pairs;
+    primaryPairs: Pairs;
+    isPrimaryList: boolean;
+    holdsLabels: boolean;
+    codesOutputAs: Crosswalk.CodesOutput;
+  }>,
 ): ColumnConversion.T {
   const outputs = getTranslationOutputs(options);
   // A pair whose output is blank is left out, so it passes through, as

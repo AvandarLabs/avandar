@@ -155,15 +155,13 @@ function _countClasses(
   return { classIndexByFeatureId, counts };
 }
 
-type BuildValueEntriesOptions = {
-  breaks: readonly MapLayer.LegendBreak[];
-  counts: readonly number[];
-  ramp: readonly string[];
-  classLabels: ReadonlyArray<string | undefined>;
-};
-
 function _buildValueEntries(
-  options: Readonly<BuildValueEntriesOptions>,
+  options: Readonly<{
+    breaks: readonly MapLayer.LegendBreak[];
+    counts: readonly number[];
+    ramp: readonly string[];
+    classLabels: ReadonlyArray<string | undefined>;
+  }>,
 ): MapLayer.LegendEntry[] {
   const { breaks, counts, ramp } = options;
   // A label names one interval, so labels apply only while the data still
@@ -208,15 +206,13 @@ function _extractSortedFiniteValues(sourceValues: readonly LayerValue[]): {
   return { finiteValues, sortedNumbers };
 }
 
-type BuildClassificationEntriesOptions = {
-  breaks: readonly MapLayer.LegendBreak[];
-  counts: readonly number[];
-  noDataCount: number;
-  classificationOptions: Options;
-};
-
 function _buildClassificationEntries(
-  options: Readonly<BuildClassificationEntriesOptions>,
+  options: Readonly<{
+    breaks: readonly MapLayer.LegendBreak[];
+    counts: readonly number[];
+    noDataCount: number;
+    classificationOptions: Options;
+  }>,
 ): MapLayer.LegendEntry[] {
   const { breaks, counts, noDataCount, classificationOptions } = options;
   const valueEntries = _buildValueEntries({

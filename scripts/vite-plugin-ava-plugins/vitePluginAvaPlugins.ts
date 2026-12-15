@@ -99,19 +99,17 @@ function _findPluginOrFail(options: {
   return plugin;
 }
 
-type LoadVirtualModuleOptions = {
-  resolvedId: string;
-  plugins: readonly PluginDirectory[];
-  repoRoot: string;
-  context: PluginErrorContext;
-};
-
 /**
  * Builds the source of a plugin virtual module from its resolved id, or
  * returns null when the id is not one of them. A resolved id with a plugin
  * prefix but an unknown plugin id fails the build through `context.error`.
  */
-function _loadVirtualModule(options: LoadVirtualModuleOptions): string | null {
+function _loadVirtualModule(options: {
+  resolvedId: string;
+  plugins: readonly PluginDirectory[];
+  repoRoot: string;
+  context: PluginErrorContext;
+}): string | null {
   const { resolvedId, plugins, repoRoot, context } = options;
   if (!resolvedId.startsWith(VIRTUAL_PREFIX)) {
     return null;
@@ -216,20 +214,16 @@ function _watchPluginSourceFiles(options: {
   });
 }
 
-type FailOnPluginBundleViolationsOptions = {
-  bundle: Rollup.OutputBundle;
-  repoRoot: string;
-  pluginCount: number;
-  context: PluginErrorContext;
-};
-
 /**
  * Fails the build through `context.error` if plugin code reaches a chunk the
  * app can load without any plugin, or the plugin host outgrows its budget.
  */
-function _failOnPluginBundleViolations(
-  options: FailOnPluginBundleViolationsOptions,
-): void {
+function _failOnPluginBundleViolations(options: {
+  bundle: Rollup.OutputBundle;
+  repoRoot: string;
+  pluginCount: number;
+  context: PluginErrorContext;
+}): void {
   const { bundle, repoRoot, pluginCount, context } = options;
   const violations = checkPluginBundle({
     chunks: makeChunkSummariesFromBundle(bundle),

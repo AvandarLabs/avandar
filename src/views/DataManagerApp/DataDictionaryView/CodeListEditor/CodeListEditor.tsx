@@ -17,17 +17,15 @@ type Props = {
   onDraftChange: (draft: DataDictionary.Draft) => void;
 };
 
-type MakePairIssueGetterOptions = {
-  issues: readonly DataDictionary.DraftIssue[];
-  warnings: readonly DataDictionary.DraftWarning[];
-  listId: DataDictionaryCodeList.Id;
-  describeIssue: (issue: DataDictionary.DraftIssue) => string;
-  describeWarning: (warning: DataDictionary.DraftWarning) => string;
-};
-
 /** Makes a lookup of the issue, or else the warning, on one pair of a list. */
 function _makePairIssueGetter(
-  options: Readonly<MakePairIssueGetterOptions>,
+  options: Readonly<{
+    issues: readonly DataDictionary.DraftIssue[];
+    warnings: readonly DataDictionary.DraftWarning[];
+    listId: DataDictionaryCodeList.Id;
+    describeIssue: (issue: DataDictionary.DraftIssue) => string;
+    describeWarning: (warning: DataDictionary.DraftWarning) => string;
+  }>,
 ): (pairIndex: number) => CodePairIssue | undefined {
   const { issues, warnings, listId } = options;
   return (pairIndex) => {

@@ -157,16 +157,12 @@ async function _deleteCrosswalks(
   }
 }
 
-type ImportSourceDatasetsOptions = {
+async function _importSourceDatasets(options: {
   page: Page;
   admin: AvaSupabaseDBClient;
   e2eWorkerDb: E2EWorkerDb;
   importedIds: string[];
-};
-
-async function _importSourceDatasets(
-  options: ImportSourceDatasetsOptions,
-): Promise<CrosswalkSourceDatasets> {
+}): Promise<CrosswalkSourceDatasets> {
   const { page, admin, e2eWorkerDb, importedIds } = options;
   const importOne = async (
     filePath: string,
@@ -204,17 +200,13 @@ async function _importSourceDatasets(
   };
 }
 
-type CleanupCrosswalkFixtureOptions = {
+async function _cleanupCrosswalkFixture(options: {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   crosswalkIds: ReadonlySet<string>;
   importedIds: readonly string[];
   dictionaryId: string;
-};
-
-async function _cleanupCrosswalkFixture(
-  options: CleanupCrosswalkFixtureOptions,
-): Promise<void> {
+}): Promise<void> {
   const { admin, workspaceId, crosswalkIds, importedIds, dictionaryId } =
     options;
   await _deleteCrosswalks({ admin, workspaceId, crosswalkIds });

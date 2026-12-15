@@ -76,15 +76,15 @@ function _getShapeFieldsForValueShape(
       };
 }
 
-type WriteValueShapeOptions = {
-  conceptForm: FormType<ConceptFormValues>;
-  attributeIdx: number;
-  nextValueShape: ConceptAttribute.ValueShape;
-  shape: FormShapeFields;
-};
-
 /** Writes the shape the switch picked to the field's form values. */
-function _writeValueShape(options: Readonly<WriteValueShapeOptions>): void {
+function _writeValueShape(
+  options: Readonly<{
+    conceptForm: FormType<ConceptFormValues>;
+    attributeIdx: number;
+    nextValueShape: ConceptAttribute.ValueShape;
+    shape: FormShapeFields;
+  }>,
+): void {
   writeFormShapeFields({
     conceptForm: options.conceptForm,
     attributeIdx: options.attributeIdx,

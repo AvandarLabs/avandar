@@ -10,16 +10,12 @@ import type { DatasetInsertContext } from "./useSaveDataset.types";
 
 type PdfPayload = Extract<DataSourceMetadata, { sourceType: "pdf_file" }>;
 
-type TranscodeReviewedPdfOptions = {
+async function _transcodeReviewedPdf(options: {
   datasetId: Dataset.Id;
   workspaceId: Dataset.T["workspaceId"];
   cells: ReadonlyArray<readonly string[]>;
   headerRows: number;
-};
-
-async function _transcodeReviewedPdf(
-  options: TranscodeReviewedPdfOptions,
-): Promise<
+}): Promise<
   Awaited<ReturnType<typeof LocalDatasetClient.transcodeReviewedPdfExtraction>>
 > {
   const reviewedCsv = makeCsvFromPdfTable({

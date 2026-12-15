@@ -173,13 +173,6 @@ function _getReadingLearnerFromInputGroupState({
   return { group, memberIndex, isSide, bookX, bookY, side, x, y, isCarrying };
 }
 
-type GetReadingLearnerOptions = {
-  input: Input;
-  learner: Input["learners"][number];
-  frame: number;
-  motion: VideoMotion;
-};
-
 /**
  * Keeps original roster identities on separate authored-group approach routes.
  */
@@ -188,7 +181,12 @@ export function getReadingLearnerFromInput({
   learner,
   frame,
   motion,
-}: Readonly<GetReadingLearnerOptions>): GetReadingLearnerFromInputResult {
+}: Readonly<{
+  input: Input;
+  learner: Input["learners"][number];
+  frame: number;
+  motion: VideoMotion;
+}>): GetReadingLearnerFromInputResult {
   const groupIndex = input.readingGroups.findIndex((group) => {
     return group.learnerIds.includes(learner.id);
   });

@@ -237,16 +237,14 @@ async function _withWorkspaceSources(
   });
 }
 
-type _PreviewProofFiles = {
-  plan: ReturnType<typeof PipelineTestFixtures.fixture>;
-  planPath: string;
-  fingerprint: Awaited<ReturnType<typeof fingerprintPlan>>;
-  manifest: string;
-};
-
-async function _createPreviewProofFiles(
-  root: string,
-): Promise<Readonly<_PreviewProofFiles>> {
+async function _createPreviewProofFiles(root: string): Promise<
+  Readonly<{
+    plan: ReturnType<typeof PipelineTestFixtures.fixture>;
+    planPath: string;
+    fingerprint: Awaited<ReturnType<typeof fingerprintPlan>>;
+    manifest: string;
+  }>
+> {
   const plan = PipelineTestFixtures.fixture();
   const planPath = path.join(root, "plan.json");
   await fs.writeFile(planPath, JSON.stringify(plan));

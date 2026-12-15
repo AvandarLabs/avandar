@@ -128,18 +128,14 @@ function _makeGetEditableIds(
   };
 }
 
-type CreateDatasetQueriesOptions = {
+/** Builds the dataset queries layered on top of the CRUD client. */
+export function createDatasetQueries(config: Readonly<DatasetQueryConfig>): {
   getSourceDataset: ReturnType<typeof _makeGetSourceDataset>;
   getWithColumns: ReturnType<typeof _makeGetWithColumns>;
   getAllDatasetsWithColumns: ReturnType<typeof _makeGetAllDatasetsWithColumns>;
   /** The ids of a workspace's datasets the signed-in user can edit. */
   getEditableIds: ReturnType<typeof _makeGetEditableIds>;
-};
-
-/** Builds the dataset queries layered on top of the CRUD client. */
-export function createDatasetQueries(
-  config: Readonly<DatasetQueryConfig>,
-): CreateDatasetQueriesOptions {
+} {
   return {
     getSourceDataset: _makeGetSourceDataset(config),
     getWithColumns: _makeGetWithColumns(config),

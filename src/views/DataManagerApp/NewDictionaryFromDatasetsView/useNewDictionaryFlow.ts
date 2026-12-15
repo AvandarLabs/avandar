@@ -92,16 +92,14 @@ function _getApplyTargets(
   });
 }
 
-type MakeCreateDictionaryOptions = {
-  state: NewDictionaryState;
-  userProfile: UserProfile.T | undefined;
-  applyTargets: readonly ApplyTarget[];
-  create: (variables: CreateDictionaryVariables) => void;
-  isCreatingRef: RefObject<boolean>;
-};
-
 function _makeCreateDictionary(
-  options: Readonly<MakeCreateDictionaryOptions>,
+  options: Readonly<{
+    state: NewDictionaryState;
+    userProfile: UserProfile.T | undefined;
+    applyTargets: readonly ApplyTarget[];
+    create: (variables: CreateDictionaryVariables) => void;
+    isCreatingRef: RefObject<boolean>;
+  }>,
 ): () => void {
   const { state, userProfile, create, isCreatingRef } = options;
   return () => {
@@ -128,22 +126,25 @@ type ReadOptions = Readonly<
   FlowOptions & { suggestions: ReturnType<typeof useDictionarySuggestions> }
 >;
 
-type DispatchReadAndFindMatchesOptions = ReadOptions & {
-  proposal: DictionaryProposal.T;
-  datasets: readonly ReadableDataset[];
-  isMountedRef: RefObject<boolean>;
-  latestStateRef: RefObject<NewDictionaryState>;
-  formatDefaultName: (firstName: string) => string;
-  findMatches: (proposal: DictionaryProposal.T, readId: ProposalReadId) => void;
-};
-
 /**
  * Dispatches a finished read and, when the suggestion model is available,
  * asks it for meaning matches. A read that finishes after the user left the
  * flow, or for datasets that are no longer the picked ones, does nothing.
  */
 function _dispatchReadAndFindMatches(
-  options: Readonly<DispatchReadAndFindMatchesOptions>,
+  options: Readonly<
+    ReadOptions & {
+      proposal: DictionaryProposal.T;
+      datasets: readonly ReadableDataset[];
+      isMountedRef: RefObject<boolean>;
+      latestStateRef: RefObject<NewDictionaryState>;
+      formatDefaultName: (firstName: string) => string;
+      findMatches: (
+        proposal: DictionaryProposal.T,
+        readId: ProposalReadId,
+      ) => void;
+    }
+  >,
 ): void {
   const { dispatch, suggestions, proposal, datasets, isMountedRef } = options;
   if (!isMountedRef.current) {
@@ -238,20 +239,18 @@ function useReadWithMatches(options: ReadOptions): {
   return { read, isReading, meaningMatchStatus: matches.status };
 }
 
-type UseReadOriginDatasetOptions = {
-  state: NewDictionaryState;
-  dispatch: Dispatch<NewDictionaryAction>;
-  sources: NewDictionarySources;
-  read: (datasets: readonly ReadableDataset[]) => void;
-};
-
 /**
  * Reads the dataset whose menu opened the flow, once its columns load. When
  * the dataset cannot be found, for example because it was deleted or the user
  * has no access to it, the flow starts at Pick with a notice instead.
  */
 function useReadOriginDataset(
-  options: Readonly<UseReadOriginDatasetOptions>,
+  options: Readonly<{
+    state: NewDictionaryState;
+    dispatch: Dispatch<NewDictionaryAction>;
+    sources: NewDictionarySources;
+    read: (datasets: readonly ReadableDataset[]) => void;
+  }>,
 ): void {
   const { state, dispatch, sources, read } = options;
   const { t } = useLingui();

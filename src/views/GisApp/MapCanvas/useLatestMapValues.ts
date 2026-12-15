@@ -22,14 +22,6 @@ export type LatestMapValues = {
   mapToolModeRef: RefObject<MapToolMode>;
 };
 
-type UseLatestMapValuesInput = {
-  basemap: AvaMapConfig.Basemap;
-  interactiveLayerIds: readonly string[];
-  onFeatureClick: MapFeatureClickHandler;
-  onClusterClick: MapClusterClickHandler;
-  mapToolMode: MapToolMode;
-};
-
 /** Keeps map-listener inputs current without re-registering the listeners. */
 export function useLatestMapValues({
   basemap,
@@ -37,7 +29,13 @@ export function useLatestMapValues({
   onFeatureClick,
   onClusterClick,
   mapToolMode,
-}: UseLatestMapValuesInput): LatestMapValues {
+}: {
+  basemap: AvaMapConfig.Basemap;
+  interactiveLayerIds: readonly string[];
+  onFeatureClick: MapFeatureClickHandler;
+  onClusterClick: MapClusterClickHandler;
+  mapToolMode: MapToolMode;
+}): LatestMapValues {
   const basemapRef = useRef(basemap);
   const interactiveLayerIdsRef = useRef(interactiveLayerIds);
   const onFeatureClickRef = useRef(onFeatureClick);

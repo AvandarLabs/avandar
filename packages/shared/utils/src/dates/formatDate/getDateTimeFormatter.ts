@@ -12,16 +12,14 @@ const formatterCache = new Map<string, Intl.DateTimeFormat>();
 /** Cache entries kept before the cache is dropped and rebuilt. */
 const MAX_CACHED_FORMATTERS = 256;
 
-type GetDateTimeFormatterOptions = {
-  locale: string;
-  intlTimeZone: string | undefined;
-  shapeKey: string;
-  fields: Intl.DateTimeFormatOptions;
-};
-
 /** A formatter for one locale, zone, and field shape, built at most once. */
 export function getDateTimeFormatter(
-  options: Readonly<GetDateTimeFormatterOptions>,
+  options: Readonly<{
+    locale: string;
+    intlTimeZone: string | undefined;
+    shapeKey: string;
+    fields: Intl.DateTimeFormatOptions;
+  }>,
 ): Intl.DateTimeFormat {
   const { locale, intlTimeZone, shapeKey, fields } = options;
   const key = `${locale}|${intlTimeZone ?? "local"}|${shapeKey}`;

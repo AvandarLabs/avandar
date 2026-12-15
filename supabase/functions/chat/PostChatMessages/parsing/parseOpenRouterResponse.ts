@@ -63,15 +63,13 @@ function _parseGenerateSqlCall(
   return { sqlSummary: "" };
 }
 
-type ParseFallbackSqlAndBlockOptions = {
+function _parseFallbackSqlAndBlock(options: {
   calls: readonly OpenRouterToolCall[];
   attemptText: string;
   text: string;
   lastUserPrompt: string;
   skipSqlExtraction?: boolean;
-};
-
-function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
+}): {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
   dashboardBlock?: ChatGeneratedDashboardBlock;
@@ -94,24 +92,18 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   return { text: options.text, dashboardBlock };
 }
 
-type ParsePrimaryToolCallsOptions = {
+function _parsePrimaryToolCalls(options: {
   calls: readonly OpenRouterToolCall[];
   lastUserPrompt: string;
   priorClarifications: number;
   columns: readonly DatasetColumn[];
-};
-
-type ParsePrimaryToolCallsResult = {
+}): {
   createdCaseTypes?: ChatCreatedCaseType[];
   proposedCaseType?: ChatProposedCaseType;
   generatedSql?: ChatResponse.GeneratedSql;
   sqlSummary: string;
   clarification?: ChatClarifyRequest;
-};
-
-function _parsePrimaryToolCalls(
-  options: ParsePrimaryToolCallsOptions,
-): ParsePrimaryToolCallsResult {
+} {
   const { calls } = options;
   const createCasesArgs = _findToolCallArgs(calls, "createCaseTypes");
   const createdCaseTypes =

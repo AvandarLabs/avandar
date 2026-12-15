@@ -1,27 +1,5 @@
 import { identity } from "@utils/misc/identity.ts";
 
-type MakeBucketRecordOptions<
-  T,
-  InK extends keyof T | undefined,
-  ValueKey extends keyof T | undefined,
-  OutK extends (undefined extends InK
-    ? PropertyKey
-    : Extract<T[Extract<InK, PropertyKey>], PropertyKey>) =
-    undefined extends InK
-      ? string
-      : Extract<T[Extract<InK, PropertyKey>], PropertyKey>,
-  OutV extends (undefined extends ValueKey
-    ? unknown
-    : T[Extract<ValueKey, PropertyKey>]) = undefined extends ValueKey
-    ? T
-    : T[Extract<ValueKey, PropertyKey>],
-> = {
-  key?: InK;
-  keyFn?: (item: T) => OutK;
-  valueKey?: ValueKey;
-  valueFn?: (item: T) => OutV;
-};
-
 /**
  * Creates a record of buckets from a list. The `keyFn` extracts the bucket
  * name. The `valueFn` extracts the value to place in the bucket. Buckets hold
@@ -63,7 +41,12 @@ export function makeBucketRecord<
       return String(item);
     }) as (item: T) => OutK,
     valueFn = identity as (item: T) => OutV,
-  }: MakeBucketRecordOptions<T, InK, ValueKey, OutK, OutV> = {},
+  }: {
+    key?: InK;
+    keyFn?: (item: T) => OutK;
+    valueKey?: ValueKey;
+    valueFn?: (item: T) => OutV;
+  } = {},
 ): Record<OutK, OutV[]> {
   const buckets = {} as Record<OutK, OutV[]>;
   list.forEach((item) => {

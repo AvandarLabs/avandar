@@ -65,17 +65,13 @@ function useSaveMemberPermissionsMutation(
   });
 }
 
-type SubmitMemberPermissionsOptions = {
+function _submitMemberPermissions(params: {
   props: Props;
   isSaving: boolean;
   rolesMatrix: UserAppRolesMatrix;
   tagIds: string[];
   saveMember: ReturnType<typeof useSaveMemberPermissionsMutation>[0];
-};
-
-function _submitMemberPermissions(
-  params: SubmitMemberPermissionsOptions,
-): void {
+}): void {
   if (params.props.roleGroupsFetching || params.isSaving) {
     return;
   }

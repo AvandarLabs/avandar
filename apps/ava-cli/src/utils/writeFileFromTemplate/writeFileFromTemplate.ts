@@ -115,14 +115,6 @@ async function _formatSqlFileWithPrettier(filePath: string): Promise<void> {
   }
 }
 
-type WriteFileFromTemplateOptions = {
-  templateDir: string;
-  templateFileName: string;
-  params: TemplateParams;
-  outputDir: string;
-  outputFileName: string;
-};
-
 /**
  * Writes a file from a template.
  *
@@ -136,9 +128,13 @@ type WriteFileFromTemplateOptions = {
  * @param options.outputDir - The absolute path to the output directory.
  * @param options.outputFileName - The name of the output file.
  */
-export function writeFileFromTemplate(
-  options: WriteFileFromTemplateOptions,
-): void {
+export function writeFileFromTemplate(options: {
+  templateDir: string;
+  templateFileName: string;
+  params: TemplateParams;
+  outputDir: string;
+  outputFileName: string;
+}): void {
   const templateAbsPath = path.join(
     PROJECT_ROOT,
     ...options.templateDir.split("/"),

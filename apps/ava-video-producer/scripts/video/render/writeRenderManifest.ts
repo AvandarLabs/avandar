@@ -2,14 +2,6 @@ import path from "node:path";
 import { StoryboardTimeline } from "../../../src/storyboard/schema/StoryboardTimeline";
 import { writeJson } from "../writeJson";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
-
-type WriteRenderManifestOptions = {
-  plan: Storyboard;
-  directory: string;
-  fingerprint: unknown;
-  hasAudio: boolean;
-};
-
 /**
  * Records a finished render: its fingerprint, final file, and what the gate
  * decided.
@@ -19,7 +11,12 @@ export function writeRenderManifest({
   directory,
   fingerprint,
   hasAudio,
-}: Readonly<WriteRenderManifestOptions>): Promise<void> {
+}: Readonly<{
+  plan: Storyboard;
+  directory: string;
+  fingerprint: unknown;
+  hasAudio: boolean;
+}>): Promise<void> {
   return writeJson({
     filename: path.join(directory, "manifest.json"),
     value: {

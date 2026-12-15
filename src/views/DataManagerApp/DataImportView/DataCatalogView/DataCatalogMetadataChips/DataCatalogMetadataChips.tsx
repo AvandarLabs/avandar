@@ -24,20 +24,18 @@ type Props = {
   onSelect: (value: string) => void;
 };
 
-type ChipProps = {
-  value: string;
-  actionLabel: string;
-  buttonRef: RefObject<HTMLButtonElement | null> | undefined;
-  onSelect: (value: string) => void;
-};
-
 /** One value's chip: a button that selects the value. */
 function _Chip({
   value,
   actionLabel,
   buttonRef,
   onSelect,
-}: ChipProps): ReactNode {
+}: {
+  value: string;
+  actionLabel: string;
+  buttonRef: RefObject<HTMLButtonElement | null> | undefined;
+  onSelect: (value: string) => void;
+}): ReactNode {
   return (
     <li>
       <UnstyledButton

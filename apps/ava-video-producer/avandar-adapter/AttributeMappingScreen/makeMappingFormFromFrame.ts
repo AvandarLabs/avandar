@@ -20,14 +20,12 @@ const ignoreEdit = () => {
   return undefined;
 };
 
-type _CreateFieldBindingsOptions = {
+function _createFieldBindings(options: {
   stage: ReturnType<typeof makeMappingStageFromFrame>;
   prefix: MappingInputPrefix;
   fields: ReadonlyArray<keyof MappingInputValues>;
   manualFieldName: string;
-};
-
-function _createFieldBindings(options: _CreateFieldBindingsOptions) {
+}) {
   const { stage, prefix, fields, manualFieldName } = options;
   const values: Partial<MappingInputValues> = prefix.endsWith("datasetColumn")
     ? { valuePickerRuleType: stage.valuePickerRuleType }

@@ -22,14 +22,14 @@ type TypedField = Readonly<{
   sourceDuckDbType: DuckDbDataType;
 }>;
 
-type TypedFieldOptions = {
-  attributeName: string;
-  selectColumnName: string;
-  sourceDuckDbType: DuckDbDataType;
-  ruleType: ValuePickerRule.T;
-};
-
-function _typedField(options: Readonly<TypedFieldOptions>): TypedField {
+function _typedField(
+  options: Readonly<{
+    attributeName: string;
+    selectColumnName: string;
+    sourceDuckDbType: DuckDbDataType;
+    ruleType: ValuePickerRule.T;
+  }>,
+): TypedField {
   return {
     ruleType: options.ruleType,
     sourceDuckDbType: options.sourceDuckDbType,

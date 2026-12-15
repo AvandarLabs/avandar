@@ -158,18 +158,6 @@ function _getReunionHandFromFrameAcceptingState({
   return { accepting, handX, handY };
 }
 
-type GetReunionHandFromFrameOptions = {
-  index: number;
-  frame: number;
-  groupIndex: number;
-  input: Input;
-  x: number;
-  y: number;
-  side: number;
-  greeting: number;
-  motion: VideoMotion;
-};
-
 /** The invitation hand gives way to the authored greeting after acceptance. */
 export function getReunionHandFromFrame({
   index,
@@ -181,7 +169,17 @@ export function getReunionHandFromFrame({
   side,
   greeting,
   motion,
-}: Readonly<GetReunionHandFromFrameOptions>): ReunionHand {
+}: Readonly<{
+  index: number;
+  frame: number;
+  groupIndex: number;
+  input: Input;
+  x: number;
+  y: number;
+  side: number;
+  greeting: number;
+  motion: VideoMotion;
+}>): ReunionHand {
   const { accepting, handX, handY } = _getReunionHandFromFrameAcceptingState({
     index,
     frame,

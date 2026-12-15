@@ -55,13 +55,6 @@ it("hides axes when chartStyle.{x,y}Axis.hide is true", () => {
   expect(props.withYAxis).toBe(false);
 });
 
-type MockedBarChartProps = {
-  xAxisLabel?: string;
-  styles?: { axisLabel?: { fill?: string } };
-  xAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
-  yAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
-};
-
 it("renders per-axis labels with independent colors via <Label> children", () => {
   renderBar({
     ...BAR_BASELINE,
@@ -70,7 +63,12 @@ it("renders per-axis labels with independent colors via <Label> children", () =>
       yAxis: { label: "Revenue", labelColor: "#0000ff" },
     },
   });
-  const props = lastProps<MockedBarChartProps>(mantineBarChartMock);
+  const props = lastProps<{
+    xAxisLabel?: string;
+    styles?: { axisLabel?: { fill?: string } };
+    xAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
+    yAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
+  }>(mantineBarChartMock);
   expect(props.xAxisLabel).toBeUndefined();
   expect(props.styles?.axisLabel?.fill).toBeUndefined();
   expect(props.xAxisProps?.children?.props?.value).toBe("Month");

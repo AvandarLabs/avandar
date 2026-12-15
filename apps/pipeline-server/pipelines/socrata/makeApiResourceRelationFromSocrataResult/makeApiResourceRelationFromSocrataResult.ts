@@ -129,13 +129,6 @@ function _buildDownloadUrl(params: {
   return undefined;
 }
 
-type MakeApiResourceRelationFromSocrataResultOptions = {
-  drive: Readonly<ConfiguredDrive>;
-  result: Readonly<SocrataDiscoveryResult>;
-  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
-  unmappedSourceRecord: unknown;
-};
-
 /**
  * Builds the one relation a discovered Socrata asset becomes. Every asset is
  * listed, whatever its type, and links to its page on the portal.
@@ -165,9 +158,12 @@ type MakeApiResourceRelationFromSocrataResultOptions = {
  *   field mappings consume and the config omits
  *   (`CatalogFieldMapper.omitMappedPaths`).
  */
-export function makeApiResourceRelationFromSocrataResult(
-  params: MakeApiResourceRelationFromSocrataResultOptions,
-): ApiResourceRelation {
+export function makeApiResourceRelationFromSocrataResult(params: {
+  drive: Readonly<ConfiguredDrive>;
+  result: Readonly<SocrataDiscoveryResult>;
+  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
+  unmappedSourceRecord: unknown;
+}): ApiResourceRelation {
   const { drive, result } = params;
   const isTabular =
     result.assetType !== undefined && TABULAR_ASSET_TYPES.has(result.assetType);

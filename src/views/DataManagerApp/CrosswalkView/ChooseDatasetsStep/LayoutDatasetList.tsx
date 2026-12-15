@@ -13,19 +13,17 @@ type Props = {
   toggleRef: RefObject<HTMLButtonElement | null>;
 };
 
-type GetFocusTargetOptions = {
-  datasetIds: readonly Dataset.Id[];
-  removedId: Dataset.Id;
-  removeButtons: ReadonlyMap<string, HTMLButtonElement>;
-  toggleButton: HTMLButtonElement | null;
-};
-
 /**
  * Where focus goes when a dataset is removed: the next dataset's Remove
  * button, else the previous one's, else the layout's Datasets toggle.
  */
 function _getFocusTarget(
-  options: Readonly<GetFocusTargetOptions>,
+  options: Readonly<{
+    datasetIds: readonly Dataset.Id[];
+    removedId: Dataset.Id;
+    removeButtons: ReadonlyMap<string, HTMLButtonElement>;
+    toggleButton: HTMLButtonElement | null;
+  }>,
 ): HTMLElement | null {
   const index = options.datasetIds.indexOf(options.removedId);
   const neighborId =

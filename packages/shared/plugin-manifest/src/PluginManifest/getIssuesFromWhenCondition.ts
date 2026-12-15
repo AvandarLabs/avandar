@@ -29,17 +29,13 @@ function _isValueOfFactType(value: unknown, factType: FactType): boolean {
   return typeof value === factType;
 }
 
-type CollectOperatorShapeIssuesOptions = {
+function _collectOperatorShapeIssues(options: {
   factName: string;
   factType: FactType;
   operator: string;
   value: unknown;
   path: ReadonlyArray<string | number>;
-};
-
-function _collectOperatorShapeIssues(
-  options: CollectOperatorShapeIssuesOptions,
-): WhenConditionIssue[] {
+}): WhenConditionIssue[] {
   const { factName, factType, operator, value, path } = options;
   const isList = Array.isArray(value);
   if (operator === "in" && (!isList || value.length === 0)) {
@@ -61,17 +57,13 @@ function _collectOperatorShapeIssues(
   return [];
 }
 
-type CollectOperatorIssuesOptions = {
+function _collectOperatorIssues(options: {
   factName: string;
   factType: FactType;
   operator: string;
   value: unknown;
   path: ReadonlyArray<string | number>;
-};
-
-function _collectOperatorIssues(
-  options: CollectOperatorIssuesOptions,
-): WhenConditionIssue[] {
+}): WhenConditionIssue[] {
   const { factName, factType, operator, value, path } = options;
   const allowed: readonly string[] = OPERATORS_BY_FACT_TYPE[factType];
   if (!allowed.includes(operator)) {

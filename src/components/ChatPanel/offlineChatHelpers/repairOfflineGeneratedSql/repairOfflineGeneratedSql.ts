@@ -41,16 +41,12 @@ function _buildAllowedTableIdSet(
   return new Set([...datasetIds, ...conceptTableNames]);
 }
 
-type ApplyForcedDatasetTableIdOptions = {
+function _applyForcedDatasetTableId(args: {
   sql: string;
   datasetTableId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-};
-
-function _applyForcedDatasetTableId(
-  args: ApplyForcedDatasetTableIdOptions,
-): string {
+}): string {
   if (!args.datasetTableId) {
     return args.sql;
   }
@@ -88,15 +84,13 @@ function _replaceForbiddenSystemTables(
   return current;
 }
 
-type ApplyPreParseRepairsOptions = {
+function _applyPreParseRepairs(args: {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-};
-
-function _applyPreParseRepairs(args: ApplyPreParseRepairsOptions): string {
+}): string {
   let sql = args.sql.trim();
   const aliases = SqlTableAlias.fromSchema({
     datasets: args.schema.datasets,
@@ -141,16 +135,14 @@ function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
   return finalSub.sql;
 }
 
-type ApplyPostParseRepairsOptions = {
+function _applyPostParseRepairs(args: {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   executionError?: string;
   appliedSteps: string[];
-};
-
-function _applyPostParseRepairs(args: ApplyPostParseRepairsOptions): string {
+}): string {
   const forcedOnce = _applyForcedDatasetTableId({
     sql: args.sql,
     datasetTableId: args.preferredDatasetId,
@@ -182,14 +174,12 @@ function _applyPostParseRepairs(args: ApplyPostParseRepairsOptions): string {
   return columnRepair.sql;
 }
 
-type LogRepairStartOptions = {
+function _logRepairStart(args: {
   input: RepairOfflineGeneratedSqlArgs;
   resolvedFromPrompt?: string;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
-};
-
-function _logRepairStart(args: LogRepairStartOptions): void {
+}): void {
   devLogOfflineChat("repairOfflineGeneratedSql:start", {
     sqlIn: args.input.sql.trim(),
     datasetCount: args.input.schema.datasets.length,

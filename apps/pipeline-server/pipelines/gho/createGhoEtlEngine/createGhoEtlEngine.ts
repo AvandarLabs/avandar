@@ -98,15 +98,6 @@ function _transformConnection(
   ];
 }
 
-type CreateGhoEtlEngineOptions = {
-  http: OpenDataHttp;
-  drives: readonly GhoDrive[];
-  mapper: CatalogFieldMapper;
-  stores?: EtlStores;
-  clock?: EtlClock;
-  workspaceLoadability?: EtlWorkspaceLoadabilityRules;
-};
-
 /**
  * Creates the GHO pipeline's engine, which lists every WHO Global Health
  * Observatory indicator and every dimension's value list as an `odata`
@@ -132,7 +123,15 @@ type CreateGhoEtlEngineOptions = {
  * @param args.workspaceLoadability - The formats a workspace cannot load.
  */
 export function createGhoEtlEngine(
-  args: EtlDestination & Readonly<CreateGhoEtlEngineOptions>,
+  args: EtlDestination &
+    Readonly<{
+      http: OpenDataHttp;
+      drives: readonly GhoDrive[];
+      mapper: CatalogFieldMapper;
+      stores?: EtlStores;
+      clock?: EtlClock;
+      workspaceLoadability?: EtlWorkspaceLoadabilityRules;
+    }>,
 ): EtlEngineInstance {
   const { http, drives, mapper, ...destination } = args;
   const clock = args.clock ?? SYSTEM_CLOCK;

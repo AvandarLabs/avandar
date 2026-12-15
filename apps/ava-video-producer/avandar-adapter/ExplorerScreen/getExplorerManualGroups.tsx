@@ -7,14 +7,6 @@ import type { StructuredQuery } from "$/models/queries/StructuredQuery/Structure
 import type { ReactNode } from "react";
 
 const _noop = () => {};
-
-type ExplorerManualGroup = {
-  id: string;
-  title: string;
-  content: ReactNode;
-  span?: number;
-};
-
 /** Assemble the four product query groups in their original display order. */
 export function getExplorerManualGroups({
   filters,
@@ -24,7 +16,7 @@ export function getExplorerManualGroups({
   filters: StructuredQuery.FilterGroup;
   appliedFilters: StructuredQuery.FilterGroup;
   query: StructuredQuery.Partial;
-}>): ExplorerManualGroup[] {
+}>): Array<{ id: string; title: string; content: ReactNode; span?: number }> {
   return [
     {
       id: "source",

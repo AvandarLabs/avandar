@@ -179,16 +179,14 @@ function getListedColumnIndexes(
   return new Set(indexes);
 }
 
-type MakeColumnProfilesFromRowsOptions = {
-  dataset: Readonly<{ id: Dataset.Id; name: string }>;
-  columns: readonly ProfiledColumn[];
-  summaryRow: ColumnSummaryRow;
-  valueRows: readonly ColumnValueRow[];
-  listedColumnIndexes: ReadonlySet<number>;
-};
-
 function makeColumnProfilesFromRows(
-  options: Readonly<MakeColumnProfilesFromRowsOptions>,
+  options: Readonly<{
+    dataset: Readonly<{ id: Dataset.Id; name: string }>;
+    columns: readonly ProfiledColumn[];
+    summaryRow: ColumnSummaryRow;
+    valueRows: readonly ColumnValueRow[];
+    listedColumnIndexes: ReadonlySet<number>;
+  }>,
 ): ColumnProfile.T[] {
   const { dataset, summaryRow } = options;
   const rowsByIndex = makeBucketMap(options.valueRows, {

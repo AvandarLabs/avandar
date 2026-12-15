@@ -229,13 +229,6 @@ export async function fillPolarStripeCardFieldsOnly(page: Page): Promise<void> {
     .fill("E2E Tester");
 }
 
-type FinishPolarPaidCheckoutForE2EOptions = {
-  page: Page;
-  checkoutResponsePromise: Promise<Response>;
-  navigationPromise: Promise<void>;
-  expectMissingPolarSubscriptionId?: boolean;
-};
-
 /**
  * Drives Polar's hosted paid checkout as far as the e2e can.
  *
@@ -252,9 +245,12 @@ type FinishPolarPaidCheckoutForE2EOptions = {
  * Polar/Stripe form load (plus card fields). Callers simulate the paid DB row
  * via `upsertPaidSubscriptionForE2E`.
  */
-export async function finishPolarPaidCheckoutForE2E(
-  options: FinishPolarPaidCheckoutForE2EOptions,
-): Promise<CheckoutUrlParams> {
+export async function finishPolarPaidCheckoutForE2E(options: {
+  page: Page;
+  checkoutResponsePromise: Promise<Response>;
+  navigationPromise: Promise<void>;
+  expectMissingPolarSubscriptionId?: boolean;
+}): Promise<CheckoutUrlParams> {
   const checkoutResponse = await finishPolarCheckoutWait({
     checkoutResponsePromise: options.checkoutResponsePromise,
     navigationPromise: options.navigationPromise,

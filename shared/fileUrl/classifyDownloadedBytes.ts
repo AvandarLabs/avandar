@@ -10,15 +10,13 @@ import type {
 } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-type _ClassifyFileOptions = {
-  bytes: Uint8Array;
-  mediaType: string;
-  sourceLabel: string;
-  finalUrl: string;
-};
-
 function _classifyFile(
-  input: _ClassifyFileOptions,
+  input: {
+    bytes: Uint8Array;
+    mediaType: string;
+    sourceLabel: string;
+    finalUrl: string;
+  },
   fileName: string,
 ): AcquiredPastedFile {
   if (_isLoginPage(input.mediaType, input.finalUrl, input.bytes)) {
@@ -38,15 +36,13 @@ function _classifyFile(
   };
 }
 
-type _ClassifyArchiveOptions = {
+function _classifyArchive(input: {
   bytes: Uint8Array;
   fileName: string;
   mediaType: string;
   sourceLabel: string;
   memberPath?: string;
-};
-
-function _classifyArchive(input: _ClassifyArchiveOptions): AcquiredPastedFile {
+}): AcquiredPastedFile {
   const read = readArchive({
     bytes: input.bytes,
     fileName: archiveFileName(input.fileName, input.mediaType),
@@ -181,22 +177,18 @@ function _isLoginPage(
   return preview.includes("accounts.google.com");
 }
 
-type ClassifyDownloadedBytesOptions = {
+/**
+ * Turns downloaded bytes into one importable file, a choice among the data
+ * files in an archive, or a refusal. A nested archive is not opened.
+ */
+export function classifyDownloadedBytes(input: {
   bytes: Uint8Array;
   fileName: string | undefined;
   mediaType: string;
   sourceLabel: string;
   finalUrl: string;
   memberPath?: string;
-};
-
-/**
- * Turns downloaded bytes into one importable file, a choice among the data
- * files in an archive, or a refusal. A nested archive is not opened.
- */
-export function classifyDownloadedBytes(
-  input: ClassifyDownloadedBytesOptions,
-): AcquiredPastedFile {
+}): AcquiredPastedFile {
   const fileName = input.fileName ?? "download";
   if (isArchiveDownload(fileName, input.mediaType)) {
     return _classifyArchive({ ...input, fileName });

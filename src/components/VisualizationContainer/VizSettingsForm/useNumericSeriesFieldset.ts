@@ -14,17 +14,13 @@ type NumericSeriesFieldsetState<TSeries> = {
   removeAt: (idx: number) => void;
 };
 
-type UseNumericSeriesFieldsetOptions<TSeries> = {
+/** Shared numeric options, row keys, and edit callbacks for series lists. */
+export function useNumericSeriesFieldset<TSeries>(params: {
   fields: readonly QueryResult.ColumnWithId[];
   series: readonly TSeries[];
   getIdentity: (item: TSeries) => string;
   onChange: (nextSeriesList: TSeries[]) => void;
-};
-
-/** Shared numeric options, row keys, and edit callbacks for series lists. */
-export function useNumericSeriesFieldset<TSeries>(
-  params: UseNumericSeriesFieldsetOptions<TSeries>,
-): NumericSeriesFieldsetState<TSeries> {
+}): NumericSeriesFieldsetState<TSeries> {
   const { fields, series, getIdentity, onChange } = params;
   const numericFields = useMemo(() => {
     return fields.filter(propPasses("dataType", AvaDataType.isNumeric));

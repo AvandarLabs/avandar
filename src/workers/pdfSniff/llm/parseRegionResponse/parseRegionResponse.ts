@@ -53,13 +53,6 @@ function _createInvalidJsonTable(regionId: string): ExtractedTable {
   };
 }
 
-type ParseRegionResponseOptions = {
-  regionId: string;
-  pageIndex: number;
-  bbox: BBox;
-  responseText: string;
-};
-
 /**
  * Validates a model's extraction response into an `ExtractedTable`.
  *
@@ -71,9 +64,12 @@ type ParseRegionResponseOptions = {
  * The columns are deliberately the ones `extractProseMeasures` emits, so the
  * model's rows can be appended to the rule-based rows without a reshape.
  */
-export function parseRegionResponse(
-  params: ParseRegionResponseOptions,
-): ExtractedTable {
+export function parseRegionResponse(params: {
+  regionId: string;
+  pageIndex: number;
+  bbox: BBox;
+  responseText: string;
+}): ExtractedTable {
   const parsed = _parseResponseJson(params.responseText);
   if (!parsed.ok) {
     return _createInvalidJsonTable(params.regionId);

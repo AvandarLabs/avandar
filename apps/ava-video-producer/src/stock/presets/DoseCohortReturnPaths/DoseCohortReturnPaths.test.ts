@@ -16,18 +16,16 @@ import {
 import { inputSchema, type Input } from "./DoseCohortReturnPaths.schema";
 import type { PresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 
-type MakeRecordColorSampleFromSequenceResult = {
-  input: Input;
-  expectedColors: string[];
-  markup: ReturnType<typeof _render>;
-  marks: RegExpMatchArray[];
-};
-
 function _makeRecordColorSampleFromSequence(
   sequence: Array<
     Array<Input["participants"][number]["records"][number]["state"]>
   >[number],
-): MakeRecordColorSampleFromSequenceResult {
+): {
+  input: Input;
+  expectedColors: string[];
+  markup: ReturnType<typeof _render>;
+  marks: RegExpMatchArray[];
+} {
   const input = inputSchema.parse({
     ...DEFAULT_INPUT,
     emphasis: "missed-and-returned",

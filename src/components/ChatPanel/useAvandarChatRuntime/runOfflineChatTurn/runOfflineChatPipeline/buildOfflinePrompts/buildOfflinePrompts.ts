@@ -160,7 +160,8 @@ Respond with ONLY valid JSON (no markdown fence):
 }`;
 }
 
-type BuildOfflineSqlPromptOptions = {
+/** Builds offline SQL prompt. */
+export function buildOfflineSqlPrompt(args: {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
   analysisSummary: string;
@@ -168,12 +169,7 @@ type BuildOfflineSqlPromptOptions = {
   resolvedDataset?: OfflineChatSchemaDataset;
   lastSql?: string;
   lastError?: string;
-};
-
-/** Builds offline SQL prompt. */
-export function buildOfflineSqlPrompt(
-  args: BuildOfflineSqlPromptOptions,
-): string {
+}): string {
   const aliases = aliasesFromSchema(args.schema);
   const resolvedBlock = args.resolvedDataset
     ? formatResolvedDatasetRequirement(args.resolvedDataset, aliases)
@@ -197,18 +193,14 @@ ${args.lastUserPrompt}${formatSqlTurnContext({
 ${formatSqlOutputInstruction(args.pageContext)}`;
 }
 
-type BuildOfflineFixSqlPromptOptions = {
+/** Builds offline fix SQL prompt. */
+export function buildOfflineFixSqlPrompt(args: {
   schema: OfflineChatSchema;
   sql: string;
   error: string;
   lastUserPrompt: string;
   resolvedDataset?: OfflineChatSchemaDataset;
-};
-
-/** Builds offline fix SQL prompt. */
-export function buildOfflineFixSqlPrompt(
-  args: BuildOfflineFixSqlPromptOptions,
-): string {
+}): string {
   const aliases = aliasesFromSchema(args.schema);
   const resolvedBlock = args.resolvedDataset
     ? formatResolvedDatasetRequirement(args.resolvedDataset, aliases)

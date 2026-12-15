@@ -81,15 +81,13 @@ async function _hashText(text: string): Promise<string> {
   return _toHex(new Uint8Array(digest));
 }
 
-type ClientIssueOptions = {
+async function clientIssue(args: {
   workspaceId: string;
   userId: string;
   payloadHash: string;
   serverSecret: string;
   expiresInMs?: number;
-};
-
-async function clientIssue(args: ClientIssueOptions): Promise<string> {
+}): Promise<string> {
   const key = await _deriveKey(
     args.workspaceId,
     args.userId,

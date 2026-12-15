@@ -213,15 +213,13 @@ function _needsPadding(
   );
 }
 
-type _SuggestConvertOptions = {
-  source: ColumnProfile.T;
-  target: ColumnProfile.T;
-  targetDataType: AvaDataType.T;
-  dateFormat: string | undefined;
-};
-
 function _suggestConvert(
-  options: Readonly<_SuggestConvertOptions>,
+  options: Readonly<{
+    source: ColumnProfile.T;
+    target: ColumnProfile.T;
+    targetDataType: AvaDataType.T;
+    dateFormat: string | undefined;
+  }>,
 ): CrosswalkMapping.Convert | undefined {
   // Read as a date when the target is a date and the source is text in a
   // detected format. Pad with zeros when every target value is a digit

@@ -79,15 +79,13 @@ function _writePackageTemplates(
   });
 }
 
-type RegisterSharedPackageDenoConfigOptions = {
-  alias: string;
-  packageImportName: string;
-  pkgSrcDir: string;
-  packageDir: string;
-};
-
 function _registerSharedPackageDenoConfig(
-  options: Readonly<RegisterSharedPackageDenoConfigOptions>,
+  options: Readonly<{
+    alias: string;
+    packageImportName: string;
+    pkgSrcDir: string;
+    packageDir: string;
+  }>,
 ): void {
   const { alias, packageImportName, pkgSrcDir, packageDir } = options;
   // Two Deno mappings per package: `@name/` resolves internal deep imports,

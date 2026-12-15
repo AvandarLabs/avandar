@@ -54,18 +54,16 @@ function useSaveLabel(
   }
 }
 
-type UseConvertingSaveResult = {
-  request: ApplySaveRequest | undefined;
-  blocker: SaveBlocker | undefined;
-  linkedDatasetName: string;
-  conflict: AddedCodeConflict | undefined;
-};
-
 /**
  * The save the step stands for, why it cannot be sent yet, the linked
  * dataset's name, and the first code two values add to one list.
  */
-function useConvertingSave(props: Readonly<Props>): UseConvertingSaveResult {
+function useConvertingSave(props: Readonly<Props>): {
+  request: ApplySaveRequest | undefined;
+  blocker: SaveBlocker | undefined;
+  linkedDatasetName: string;
+  conflict: AddedCodeConflict | undefined;
+} {
   const { dataset, flow } = props;
   const { state, targets } = flow;
   const defaultName = useDefaultLinkedName(dataset.name, state.picks);

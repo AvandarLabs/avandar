@@ -164,17 +164,13 @@ function _regionFlags(
   ];
 }
 
-type BuildBarChartTableOptions = {
+function _buildBarChartTable(params: {
   regionId: string;
   pageIndex: number;
   readable: ReadonlyArray<{ row: BarChartRow; reading: Reading }>;
   calibration: AxisCalibration | undefined;
   scale: ValueScale;
-};
-
-function _buildBarChartTable(
-  params: BuildBarChartTableOptions,
-): ExtractedTable {
+}): ExtractedTable {
   const { regionId, pageIndex, readable, calibration, scale } = params;
   return {
     regionId,

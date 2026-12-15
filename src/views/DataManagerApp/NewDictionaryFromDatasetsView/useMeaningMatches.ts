@@ -15,15 +15,13 @@ type MatchesVariables = {
   readId: ProposalReadId;
 };
 
-type RequestMatchesOptions = {
-  proposal: DictionaryProposal.T;
-  locale: string;
-  model: DictionarySuggestionModel;
-  requestReply: RequestSuggestionReply;
-};
-
 async function _requestMatches(
-  options: Readonly<RequestMatchesOptions>,
+  options: Readonly<{
+    proposal: DictionaryProposal.T;
+    locale: string;
+    model: DictionarySuggestionModel;
+    requestReply: RequestSuggestionReply;
+  }>,
 ): Promise<DictionaryProposal.MeaningMatch[]> {
   const request = DictionarySuggestions.makeMatchesRequestFromProposal({
     proposal: options.proposal,

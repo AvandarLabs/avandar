@@ -149,7 +149,7 @@ function _buildAdditionalSourceMetadata(
   return Object.keys(parts).length > 0 ? parts : undefined;
 }
 
-type ToRelationOptions = {
+function _toRelation(params: {
   drive: Readonly<HdxDrive>;
   ckanPackage: Readonly<CkanPackage>;
   unmappedSourceRecord: unknown;
@@ -157,9 +157,7 @@ type ToRelationOptions = {
   sourceUpdatedAt: Date;
   readability: _ResourceReadability;
   mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
-};
-
-function _toRelation(params: ToRelationOptions): ApiResourceRelation {
+}): ApiResourceRelation {
   const { drive, ckanPackage, resource, readability } = params;
   const additionalSourceMetadata = _buildAdditionalSourceMetadata(
     params.unmappedSourceRecord,
@@ -188,16 +186,6 @@ function _toRelation(params: ToRelationOptions): ApiResourceRelation {
     ...(resource.size === undefined ? {} : { sourceSizeBytes: resource.size }),
   };
 }
-
-type MakeApiResourceRelationsFromCkanPackageOptions = {
-  drive: Readonly<HdxDrive>;
-  ckanPackage: Readonly<CkanPackage>;
-  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
-  unmappedSourceRecord: unknown;
-  scope: HdxScope;
-  readFileColumns: HdxFileColumnReader;
-  metrics: EtlPipelineMetrics;
-};
 
 /**
  * Builds one relation per CKAN resource in the scope, each dated by the
@@ -233,9 +221,15 @@ type MakeApiResourceRelationsFromCkanPackageOptions = {
  * @throws When a dataset with a resource in the scope has no
  * `metadata_modified`.
  */
-export async function makeApiResourceRelationsFromCkanPackage(
-  params: MakeApiResourceRelationsFromCkanPackageOptions,
-): Promise<ApiResourceRelation[]> {
+export async function makeApiResourceRelationsFromCkanPackage(params: {
+  drive: Readonly<HdxDrive>;
+  ckanPackage: Readonly<CkanPackage>;
+  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
+  unmappedSourceRecord: unknown;
+  scope: HdxScope;
+  readFileColumns: HdxFileColumnReader;
+  metrics: EtlPipelineMetrics;
+}): Promise<ApiResourceRelation[]> {
   const { drive, ckanPackage } = params;
   const scopedResources = ckanPackage.resources.filter((resource) => {
     return _isInScope(resource, params.scope);

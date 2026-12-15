@@ -162,16 +162,14 @@ export const SEX_BINDINGS: ReadonlyMap<string, ReferenceColumnBinding> =
     ],
   ]);
 
-type MakeProfileOptions = {
-  dataset: CrosswalkLayout.Dataset;
-  columnName: string;
-  dataType: AvaDataType.T;
-  values?: readonly string[];
-};
-
 /** A profile of one column, with `values` listed when given. */
 export function makeProfile(
-  options: Readonly<MakeProfileOptions>,
+  options: Readonly<{
+    dataset: CrosswalkLayout.Dataset;
+    columnName: string;
+    dataType: AvaDataType.T;
+    values?: readonly string[];
+  }>,
 ): ColumnProfile.T {
   const values = options.values?.map((value) => {
     return { value, rowCount: 10 };

@@ -27,13 +27,6 @@ function _collectOutput(child: ChildProcessWithoutNullStreams): {
   return output;
 }
 
-type StartTimeoutOptions = {
-  child: ChildProcessWithoutNullStreams;
-  command: string;
-  timeout: number | undefined;
-  onTimeout: (error: Error) => void;
-};
-
 /**
  * Kills the child with `SIGTERM` once `timeout` milliseconds pass, reporting
  * an `ETIMEDOUT` error the way `spawnSync` does.
@@ -43,7 +36,12 @@ function _startTimeout({
   command,
   timeout,
   onTimeout,
-}: Readonly<StartTimeoutOptions>): NodeJS.Timeout | undefined {
+}: Readonly<{
+  child: ChildProcessWithoutNullStreams;
+  command: string;
+  timeout: number | undefined;
+  onTimeout: (error: Error) => void;
+}>): NodeJS.Timeout | undefined {
   if (timeout === undefined) {
     return undefined;
   }

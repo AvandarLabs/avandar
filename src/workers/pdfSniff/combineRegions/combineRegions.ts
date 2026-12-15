@@ -94,7 +94,15 @@ function _isNumericValue(value: string): boolean {
   return NUMERIC.test(normalizeCellValue(value));
 }
 
-type ObservationOptions = {
+/**
+ * Builds one observation row.
+ *
+ * Both paths below go through here so that the column order can only be
+ * written once. Two hand-maintained fourteen-element arrays would drift, and
+ * a silently transposed pair of columns is not a failure any test would
+ * obviously catch.
+ */
+function _observation(params: {
   subject: string;
   metric: string;
   value: string;
@@ -105,17 +113,7 @@ type ObservationOptions = {
   extractedBy: ExtractedTable["extractedBy"];
   sourceText: string;
   doc: DocumentMetadata;
-};
-
-/**
- * Builds one observation row.
- *
- * Both paths below go through here so that the column order can only be
- * written once. Two hand-maintained fourteen-element arrays would drift, and
- * a silently transposed pair of columns is not a failure any test would
- * obviously catch.
- */
-function _observation(params: ObservationOptions): string[] {
+}): string[] {
   return [
     params.subject,
     params.metric,
@@ -195,7 +193,7 @@ function _resolveObservationColumns(
   };
 }
 
-type AppendProseMeasurementsOptions = {
+function _appendProseMeasurements(params: {
   row: readonly string[];
   subject: string;
   subjectIndex: number;
@@ -204,11 +202,7 @@ type AppendProseMeasurementsOptions = {
     "subject" | "metric" | "value" | "unit" | "sourceText"
   >;
   rows: string[][];
-};
-
-function _appendProseMeasurements(
-  params: AppendProseMeasurementsOptions,
-): void {
+}): void {
   const { row, subject, subjectIndex, common, rows } = params;
   // The row's "value" is prose, so mine measurements across every non-subject
   // column instead of pouring prose into a numeric column.
@@ -286,16 +280,12 @@ function _appendRowObservations(params: RowObservationParams): void {
   });
 }
 
-type AppendTableObservationsOptions = {
+function _appendTableObservations(params: {
   table: ExtractedTable;
   label: string;
   doc: DocumentMetadata;
   rows: string[][];
-};
-
-function _appendTableObservations(
-  params: AppendTableObservationsOptions,
-): void {
+}): void {
   const { table, label, doc, rows } = params;
   const cols = _resolveObservationColumns(table.cells[0] ?? []);
   const flagged = _flaggedRows(table.flags);
@@ -314,13 +304,6 @@ function _appendTableObservations(
   });
 }
 
-type CombineRegionsOptions = {
-  tables: readonly ExtractedTable[];
-  regionLabels: Readonly<Record<string, string>>;
-  documentMetadata: DocumentMetadata;
-  outputMode?: "natural" | "observations";
-};
-
 /**
  * Combines the regions a user selected into one dataset.
  *
@@ -329,7 +312,12 @@ type CombineRegionsOptions = {
  * "these are a map and a KPI row that have nothing in common", which are the
  * same question asked of different inputs.
  */
-export function combineRegions(params: CombineRegionsOptions): CombinedTable {
+export function combineRegions(params: {
+  tables: readonly ExtractedTable[];
+  regionLabels: Readonly<Record<string, string>>;
+  documentMetadata: DocumentMetadata;
+  outputMode?: "natural" | "observations";
+}): CombinedTable {
   const populated = getPopulatedTables(params.tables);
   if (populated.length === 0) {
     return { outputMode: "natural", cells: [], headerRows: 0 };

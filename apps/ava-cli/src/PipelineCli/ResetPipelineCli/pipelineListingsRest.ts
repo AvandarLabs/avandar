@@ -24,7 +24,8 @@ export function getPostgrestTarget(): PostgrestTarget {
   };
 }
 
-type _SendPostgrestRequestOptions = {
+/** Sends one PostgREST request, throwing on a non-2xx answer. */
+async function _sendPostgrestRequest(options: {
   target: PostgrestTarget;
   method: "HEAD" | "GET" | "DELETE" | "POST";
   table: string;
@@ -32,12 +33,7 @@ type _SendPostgrestRequestOptions = {
   prefer?: string;
   body?: unknown;
   signal?: AbortSignal;
-};
-
-/** Sends one PostgREST request, throwing on a non-2xx answer. */
-async function _sendPostgrestRequest(
-  options: _SendPostgrestRequestOptions,
-): Promise<Response> {
+}): Promise<Response> {
   const { target, method, table, params, prefer, body, signal } = options;
   const query = new URLSearchParams(params);
   const response = await fetch(`${target.apiUrl}/rest/v1/${table}?${query}`, {
@@ -221,22 +217,18 @@ export async function deleteCheckpoints(options: {
   return _countFromContentRange(response);
 }
 
-type PruneScopeOptions = {
-  target: PostgrestTarget;
-  pipelineName: string;
-  scopeKey: string;
-  driveKey: string | undefined;
-  isDryRun: boolean;
-};
-
 /**
  * Prunes one scope from a pipeline's listings and checkpoints, on one
  * drive or, with no `driveKey`, on every drive. A dry run only counts.
  * Listings a workspace uses are never deleted.
  */
-export async function pruneScope(
-  options: PruneScopeOptions,
-): Promise<ScopePruneCounts> {
+export async function pruneScope(options: {
+  target: PostgrestTarget;
+  pipelineName: string;
+  scopeKey: string;
+  driveKey: string | undefined;
+  isDryRun: boolean;
+}): Promise<ScopePruneCounts> {
   const response = await _sendPostgrestRequest({
     target: options.target,
     method: "POST",
@@ -271,13 +263,6 @@ export async function listStoredScopes(options: {
   return (await response.json()) as readonly StoredScope[];
 }
 
-type CallPostgrestRpcOptions = {
-  target: PostgrestTarget;
-  functionName: string;
-  body: Readonly<Record<string, unknown>>;
-  signal?: AbortSignal;
-};
-
 /**
  * Calls a database function through PostgREST with a JSON body, throwing on
  * a non-2xx answer.
@@ -285,9 +270,12 @@ type CallPostgrestRpcOptions = {
  * @param options.functionName - Such as `rpc_pipeline_executions__start`.
  * @param options.signal - Aborts the call, such as `AbortSignal.timeout(ms)`.
  */
-export async function callPostgrestRpc(
-  options: CallPostgrestRpcOptions,
-): Promise<Response> {
+export async function callPostgrestRpc(options: {
+  target: PostgrestTarget;
+  functionName: string;
+  body: Readonly<Record<string, unknown>>;
+  signal?: AbortSignal;
+}): Promise<Response> {
   return await _sendPostgrestRequest({
     target: options.target,
     method: "POST",

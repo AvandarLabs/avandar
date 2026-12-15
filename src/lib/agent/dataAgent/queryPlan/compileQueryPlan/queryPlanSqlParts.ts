@@ -86,22 +86,20 @@ function _latestDate(table: QueryPlanTable, dateColumn: string): string {
   return `(SELECT max(${quoteSqlIdentifier(dateColumn)}) FROM ${quoteSqlIdentifier(table.alias)})`;
 }
 
-type BuildPeriodConditionsOptions = {
-  plan: Pick<QueryPlan, "relativePeriod">;
-  from: string;
-  to: string;
-  target: string;
-  table: QueryPlanTable;
-  dateColumn: string;
-};
-
 /**
  * Conditions that keep a plan's period. `target` is the expression to test
  * (a date column, or the `period` bucket after a running calculation) and
  * `table` and `dateColumn` give the data's own latest date.
  */
 export function buildPeriodConditions(
-  options: Readonly<BuildPeriodConditionsOptions>,
+  options: Readonly<{
+    plan: Pick<QueryPlan, "relativePeriod">;
+    from: string;
+    to: string;
+    target: string;
+    table: QueryPlanTable;
+    dateColumn: string;
+  }>,
 ): string[] {
   const { target } = options;
   const latest = _latestDate(options.table, options.dateColumn);

@@ -77,18 +77,14 @@ function _makeMapping(args: {
   };
 }
 
-type MakeConceptAttributeOptions = {
+function _makeConceptAttribute(args: {
   id: ConceptAttributeId;
   name: string;
   isIdentifier: boolean;
   isLabel: boolean;
   datasetColumnId: DatasetColumnId;
   valuePickerRuleType?: DatasetColumnMapping["valuePickerRuleType"];
-};
-
-function _makeConceptAttribute(
-  args: MakeConceptAttributeOptions,
-): BuildableConcept["attributes"][number] {
+}): BuildableConcept["attributes"][number] {
   return {
     ...Model.make("ConceptAttribute", {
       id: args.id,

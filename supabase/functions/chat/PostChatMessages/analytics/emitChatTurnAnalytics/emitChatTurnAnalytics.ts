@@ -51,14 +51,6 @@ function _getAnalyticsAppFromPageApp(
   }
 }
 
-type EmitChatTurnAnalyticsOptions = {
-  supabaseAdminClient: AvaSupabaseClient;
-  workspaceId: string;
-  userId: string;
-  pageApp: ChatPageContext.ChatApp;
-  outcome: ChatTurnOutcomeRecord;
-};
-
 /**
  * Records one chat turn. Never throws: `logAnalyticsEvent` swallows its own
  * failures, and a turn that a user already paid for must not fail because a
@@ -70,7 +62,13 @@ type EmitChatTurnAnalyticsOptions = {
  * reliability rather than end-to-end turn reliability.
  */
 export async function emitChatTurnAnalytics(
-  options: Readonly<EmitChatTurnAnalyticsOptions>,
+  options: Readonly<{
+    supabaseAdminClient: AvaSupabaseClient;
+    workspaceId: string;
+    userId: string;
+    pageApp: ChatPageContext.ChatApp;
+    outcome: ChatTurnOutcomeRecord;
+  }>,
 ): Promise<void> {
   const { supabaseAdminClient, workspaceId, userId, pageApp, outcome } =
     options;

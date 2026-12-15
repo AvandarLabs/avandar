@@ -15,14 +15,12 @@ function _parseJsonBody(bytes: Uint8Array): unknown {
     : JSON.parse(new TextDecoder().decode(bytes));
 }
 
-type _RequestJsonOptions = {
+async function _requestJson(params: {
   state: Readonly<HttpClientState>;
   method: HttpMethod;
   url: string;
   options: Readonly<HttpRequestWithBodyOptions> | undefined;
-};
-
-async function _requestJson(params: _RequestJsonOptions): Promise<unknown> {
+}): Promise<unknown> {
   const { state, method } = params;
   const response = await sendHttpRequest({
     state,

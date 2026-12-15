@@ -22,16 +22,12 @@ function _onTextareaEnter(
   }
 }
 
-type UseFreeTextAnswerResult = {
+function useFreeTextAnswer(onSubmit: (text: string) => void): {
   value: string;
   setValue: (value: string) => void;
   reference: RefObject<HTMLTextAreaElement | null>;
   onSubmitAnswer: () => void;
-};
-
-function useFreeTextAnswer(
-  onSubmit: (text: string) => void,
-): UseFreeTextAnswerResult {
+} {
   const [value, setValue] = useState("");
   const reference = useRef<HTMLTextAreaElement>(null);
 

@@ -14,17 +14,13 @@ function _rejectUnapprovedTransfer(detail: string): never {
   throw new AvaHTTPError(`UNAPPROVED_DATA_TRANSFER: ${detail}`, BAD_REQUEST);
 }
 
-type VerifyChatConsentAcksOptions = {
+/** Verifies consent proofs before a chat request can reach the LLM. */
+export async function verifyChatConsentAcks(options: {
   consentAcks: ConsentAck[] | undefined;
   messages: ReadonlyArray<{ content: string }>;
   workspaceId: string;
   userId: string;
-};
-
-/** Verifies consent proofs before a chat request can reach the LLM. */
-export async function verifyChatConsentAcks(
-  options: VerifyChatConsentAcksOptions,
-): Promise<void> {
+}): Promise<void> {
   if (!options.consentAcks || options.consentAcks.length === 0) {
     return;
   }

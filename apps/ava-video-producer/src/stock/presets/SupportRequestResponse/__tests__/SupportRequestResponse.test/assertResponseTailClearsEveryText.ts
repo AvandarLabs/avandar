@@ -2,13 +2,6 @@ import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { assertResponseTailClearsEveryAttributes as _assertResponseTailClearsEveryAttributes } from "./assertResponseTailClearsEveryAttributes";
 
-type AssertResponseTailClearsEveryTextOptions = {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-};
-
 /**
  * Asserts response tail clears every painted line of accepted dense
  * colleague names.
@@ -20,7 +13,12 @@ export function assertResponseTailClearsEveryText({
 }: Readonly<{
   text: RegExpMatchArray;
   colleague: string;
-  tailBox: Readonly<AssertResponseTailClearsEveryTextOptions>;
+  tailBox: Readonly<{
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }>;
 }>): void {
   const fontSize = SvgAttributes.getNumberFromMarkup({
     attributes: text[1],

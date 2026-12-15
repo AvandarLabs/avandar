@@ -151,16 +151,12 @@ function _findNameIssues(
   });
 }
 
-type _FindReplacementIssuesOptions = {
+function _findReplacementIssues(options: {
   statuses: readonly ConceptStatusDraft[];
   savedStatusIds: readonly ConceptStatusId[];
   recordCounts: Readonly<Partial<Record<ConceptStatusId, number>>>;
   replacements: Replacements;
-};
-
-function _findReplacementIssues(
-  options: _FindReplacementIssuesOptions,
-): ConceptStatusSetIssue[] {
+}): ConceptStatusSetIssue[] {
   const keptIds = new Set(
     options.statuses.map((status) => {
       return status.id;
@@ -180,19 +176,17 @@ function _findReplacementIssues(
     });
 }
 
-type FindSetIssuesOptions = {
-  value: ConceptStatusSetValue;
-  recordCounts?: Readonly<Partial<Record<ConceptStatusId, number>>>;
-  savedStatusIds?: readonly ConceptStatusId[];
-  replacements?: Replacements;
-};
-
 /**
  * Every reason the edited status set cannot be saved yet, in display order.
  * Empty when it can be saved. Record counts, saved ids, and replacements
  * only apply when editing a saved set.
  */
-function findSetIssues(options: FindSetIssuesOptions): ConceptStatusSetIssue[] {
+function findSetIssues(options: {
+  value: ConceptStatusSetValue;
+  recordCounts?: Readonly<Partial<Record<ConceptStatusId, number>>>;
+  savedStatusIds?: readonly ConceptStatusId[];
+  replacements?: Replacements;
+}): ConceptStatusSetIssue[] {
   const {
     value,
     recordCounts = {},
@@ -217,13 +211,6 @@ function findSetIssues(options: FindSetIssuesOptions): ConceptStatusSetIssue[] {
   ];
 }
 
-type BuildSavePayloadOptions = {
-  conceptId: ConceptId;
-  value: ConceptStatusSetValue;
-  savedStatusIds: readonly ConceptStatusId[];
-  replacements: Replacements;
-};
-
 /**
  * The save RPC's payload for an edited status set: positions follow the
  * set's order, names are trimmed, blank descriptions are dropped, and only
@@ -231,9 +218,12 @@ type BuildSavePayloadOptions = {
  *
  * @throws When the set has no default status. Check `findSetIssues` first.
  */
-function buildSavePayload(
-  options: BuildSavePayloadOptions,
-): ConceptStatusSavePayload {
+function buildSavePayload(options: {
+  conceptId: ConceptId;
+  value: ConceptStatusSetValue;
+  savedStatusIds: readonly ConceptStatusId[];
+  replacements: Replacements;
+}): ConceptStatusSavePayload {
   const { conceptId, value, savedStatusIds, replacements } = options;
   assertIsDefined(
     value.defaultStatusId,

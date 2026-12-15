@@ -65,17 +65,15 @@ function _getGeneralAccessValueFromResourceState(
     : _getGeneralAccessValueFromShareState(options);
 }
 
-type MakeDropdownOptionsFromLabelsOptions = {
-  isOwner: boolean;
-  labels: Record<GeneralAccessValue, string>;
-  /** False for every resource type with no published form. */
-  isPublicOptionAvailable: boolean;
-  /** True when the caller may not publish publicly. */
-  isPublicOptionDisabled: boolean;
-};
-
 function _makeDropdownOptionsFromLabels(
-  options: Readonly<MakeDropdownOptionsFromLabelsOptions>,
+  options: Readonly<{
+    isOwner: boolean;
+    labels: Record<GeneralAccessValue, string>;
+    /** False for every resource type with no published form. */
+    isPublicOptionAvailable: boolean;
+    /** True when the caller may not publish publicly. */
+    isPublicOptionDisabled: boolean;
+  }>,
 ): Array<{
   value: GeneralAccessValue;
   label: string;

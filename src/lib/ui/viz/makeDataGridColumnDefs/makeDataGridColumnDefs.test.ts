@@ -8,14 +8,14 @@ const JAN_1_2022 = Date.UTC(2022, 0, 1);
 const FEB_1_2022 = Date.UTC(2022, 1, 1);
 const MAR_5_2022_AT_1430 = Date.UTC(2022, 2, 5, 14, 30);
 
-type FormatCellOptions = {
-  data: Array<Record<string, unknown>>;
-  field: string;
-  value: unknown;
-  dateFormat?: string;
-};
-
-function _formatCell(options: Readonly<FormatCellOptions>): string {
+function _formatCell(
+  options: Readonly<{
+    data: Array<Record<string, unknown>>;
+    field: string;
+    value: unknown;
+    dateFormat?: string;
+  }>,
+): string {
   const columnDefs = makeDataGridColumnDefs({
     columnNames: Object.keys(options.data[0] ?? {}),
     data: options.data,
@@ -37,13 +37,6 @@ function _formatPlainCell(field: string, value: unknown): string {
   });
   return columnDef!.valueFormatter({ value });
 }
-
-type FormatPeriodsOptions = {
-  value: unknown;
-  bucketGrain?: ConceptAttribute.BucketGrain;
-  isDate?: boolean;
-  periodFormatters?: DataGridPeriodFormatters;
-};
 
 describe("makeDataGridColumnDefs", () => {
   const originalTimezone = process.env.TZ;
@@ -203,7 +196,14 @@ describe("makeDataGridColumnDefs", () => {
       { bucket: "2026-07-01", value: 37.9 },
     ];
 
-    function _formatPeriods(options: Readonly<FormatPeriodsOptions>): string {
+    function _formatPeriods(
+      options: Readonly<{
+        value: unknown;
+        bucketGrain?: ConceptAttribute.BucketGrain;
+        isDate?: boolean;
+        periodFormatters?: DataGridPeriodFormatters;
+      }>,
+    ): string {
       const [columnDef] = makeDataGridColumnDefs({
         columnNames: ["Temperature"],
         data: [{ Temperature: options.value }],

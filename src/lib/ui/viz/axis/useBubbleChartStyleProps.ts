@@ -8,22 +8,20 @@ import type { BubbleSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 
-type UseBubbleChartStylePropsOptions = {
-  data: Readonly<UnknownDataFrame>;
-  series: readonly BubbleSeries[];
-  seriesData: ReadonlyArray<
-    Readonly<{ points: ReadonlyArray<Readonly<{ x: number }>> }>
-  >;
-  chartStyle: Readonly<ChartStyle> | undefined;
-};
-
 /** Returns the resolved axis style props for a bubble chart. */
 export function useBubbleChartStyleProps({
   data,
   series,
   seriesData,
   chartStyle,
-}: Readonly<UseBubbleChartStylePropsOptions>): ChartStyleProps {
+}: Readonly<{
+  data: Readonly<UnknownDataFrame>;
+  series: readonly BubbleSeries[];
+  seriesData: ReadonlyArray<
+    Readonly<{ points: ReadonlyArray<Readonly<{ x: number }>> }>
+  >;
+  chartStyle: Readonly<ChartStyle> | undefined;
+}>): ChartStyleProps {
   const xExtent = useAxisValueExtent({
     data,
     axisStyle: chartStyle?.xAxis,

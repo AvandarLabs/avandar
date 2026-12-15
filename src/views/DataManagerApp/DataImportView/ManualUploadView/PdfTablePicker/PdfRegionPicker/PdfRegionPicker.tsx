@@ -43,18 +43,16 @@ type Props = {
   }) => void;
 };
 
-type UsePdfPageDisplayStateResult = {
+function usePdfPageDisplayState(
+  focusedProvenance: { page: number; bbox: BBox } | undefined,
+): {
   pageIndex: number;
   setPageIndex: (pageIndex: number) => void;
   scale: number;
   pageSize: { widthPt: number; heightPt: number };
   onScaleChange: (nextScale: number) => void;
   onPageSizeChange: (size: { widthPt: number; heightPt: number }) => void;
-};
-
-function usePdfPageDisplayState(
-  focusedProvenance: { page: number; bbox: BBox } | undefined,
-): UsePdfPageDisplayStateResult {
+} {
   const [pageIndex, setPageIndex] = useState(0);
   const [scale, setScale] = useState(
     PREVIEW_WIDTH / FALLBACK_PAGE_SIZE.widthPt,
@@ -89,16 +87,12 @@ function usePdfPageDisplayState(
   };
 }
 
-type UsePdfPageHighlightsOptions = {
+function usePdfPageHighlights(options: {
   regions: readonly PdfRegion[];
   pageIndex: number;
   activeRegionId: string | undefined;
   focusedProvenance?: { page: number; bbox: BBox };
-};
-
-function usePdfPageHighlights(
-  options: UsePdfPageHighlightsOptions,
-): readonly Highlight[] {
+}): readonly Highlight[] {
   const { regions, pageIndex, activeRegionId, focusedProvenance } = options;
   return useMemo((): readonly Highlight[] => {
     const regionHighlights = regions.flatMap((region) => {
@@ -120,22 +114,16 @@ function usePdfPageHighlights(
   }, [regions, pageIndex, activeRegionId, focusedProvenance]);
 }
 
-type UsePdfRegionMutationsOptions = {
+function usePdfRegionMutations(options: {
   regions: readonly PdfRegion[];
   pageIndex: number;
   onRegionsChange: (regions: readonly PdfRegion[]) => void;
   onActiveRegionChange: (regionId: string) => void;
-};
-
-type UsePdfRegionMutationsResult = {
+}): {
   addRegion: (bbox: BBox) => void;
   updateRegion: (id: string, patch: Partial<PdfRegion>) => void;
   removeRegion: (id: string) => void;
-};
-
-function usePdfRegionMutations(
-  options: UsePdfRegionMutationsOptions,
-): UsePdfRegionMutationsResult {
+} {
   const { t } = useLingui();
   const { regions, pageIndex, onRegionsChange, onActiveRegionChange } = options;
 

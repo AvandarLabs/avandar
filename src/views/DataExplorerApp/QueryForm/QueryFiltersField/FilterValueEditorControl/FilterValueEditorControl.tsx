@@ -17,7 +17,10 @@ import type { ValueEditorProps } from "react-querybuilder";
 
 type Props = ValueEditorProps;
 
-type BuildFilterRuleStateOptions = {
+function _buildFilterRuleState(
+  props: Props,
+  filterContext: FilterControlsContext,
+): {
   ruleId: string;
   dataType: AvaDataType.T | undefined;
   filterValue: StructuredQuery.FilterRule["value"];
@@ -25,12 +28,7 @@ type BuildFilterRuleStateOptions = {
   isMatchCase: boolean;
   reason: ReturnType<typeof QueryFilterValidation.validateRule>;
   isUnfinished: boolean;
-};
-
-function _buildFilterRuleState(
-  props: Props,
-  filterContext: FilterControlsContext,
-): BuildFilterRuleStateOptions {
+} {
   const ruleId = props.rule.id ?? "";
   const dataType = filterContext.columnTypes[props.field as QueryColumn.Id];
   const isMatchCase = filterContext.matchCaseById[ruleId] === true;

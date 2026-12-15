@@ -109,14 +109,12 @@ function _crawlLabel(drive: FakeDrive, scope: EtlScope): string {
   return scope.key === "all" ? drive.key : `${drive.key}/${scope.key}`;
 }
 
-type YieldPagesOptions = {
+async function* _yieldPages(args: {
   label: string;
   pages: readonly FakePage[];
   failAtPage: number | undefined;
   recorder: Recorder;
-};
-
-async function* _yieldPages(args: YieldPagesOptions): AsyncGenerator<FakePage> {
+}): AsyncGenerator<FakePage> {
   try {
     for (const [index, page] of args.pages.entries()) {
       if (args.failAtPage === index) {

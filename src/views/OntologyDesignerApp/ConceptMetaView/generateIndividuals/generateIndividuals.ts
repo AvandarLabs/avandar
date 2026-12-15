@@ -208,16 +208,12 @@ async function _stageIndividuals(options: {
   Logger.log("Successfully generated all individuals. Starting diff/upsert...");
 }
 
-type SyncStagedTableOptions = {
+async function _syncStagedTable(options: {
   concept: BuildableConcept;
   jobId: JobId;
   stagingTableName: string;
   existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
-};
-
-async function _syncStagedTable(
-  options: SyncStagedTableOptions,
-): Promise<void> {
+}): Promise<void> {
   const { concept, jobId, stagingTableName, existingByExternalId } = options;
   const externalIdsSeenInSync = new Set<string>();
   const jobSummary = await DuckDbClient.forEachQueryPage<StagedIndividualRow>({

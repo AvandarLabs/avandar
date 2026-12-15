@@ -292,17 +292,15 @@ export function makeDraft(
   };
 }
 
-type WithFillOptions = {
-  layoutId: CrosswalkLayout.Id;
-  columnId: CrosswalkColumn.Id;
-  fill: CrosswalkMapping.Fill;
-  status?: CrosswalkMapping.Status;
-};
-
 /** The draft with one layout's fill for one column replaced. */
 export function withFill(
   draft: CrosswalkDraft.T,
-  options: Readonly<WithFillOptions>,
+  options: Readonly<{
+    layoutId: CrosswalkLayout.Id;
+    columnId: CrosswalkColumn.Id;
+    fill: CrosswalkMapping.Fill;
+    status?: CrosswalkMapping.Status;
+  }>,
 ): CrosswalkDraft.T {
   const layoutMappings = draft.mappings[options.layoutId] ?? {};
   return {

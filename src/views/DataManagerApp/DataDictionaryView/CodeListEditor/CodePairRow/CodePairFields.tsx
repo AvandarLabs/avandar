@@ -47,13 +47,6 @@ function _isWarningOnLabel(
   return options.issue?.severity === "warning" && options.input === "label";
 }
 
-type BuildIssuePropsResult = {
-  error: string | undefined;
-  errorProps: { className?: string };
-  description: string | undefined;
-  descriptionProps: { className?: string };
-};
-
 /**
  * Mantine owns aria-invalid and aria-describedby on its inputs. Passing the
  * message as `error` sets both, and the element it renders is hidden because
@@ -66,7 +59,12 @@ function _buildIssueProps(
     issue: CodePairIssue | undefined;
     input: "code" | "label";
   }>,
-): BuildIssuePropsResult {
+): {
+  error: string | undefined;
+  errorProps: { className?: string };
+  description: string | undefined;
+  descriptionProps: { className?: string };
+} {
   return {
     error: _isIssueOnInput(options) ? options.issue?.message : undefined,
     errorProps: { className: css.codeListEditorIssueDescription },

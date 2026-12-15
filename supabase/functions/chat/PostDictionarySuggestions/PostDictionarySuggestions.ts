@@ -50,20 +50,18 @@ function _parseRequest(value: unknown): DictionarySuggestionsRequest {
   );
 }
 
-type AssertConsentedOptions = {
-  ackToken: string;
-  request: DictionarySuggestionsRequest;
-  workspaceId: string;
-  userId: string;
-};
-
 /**
  * Refuses the request unless the user consented to sending exactly this
  * request. The browser always asks first, so a missing or mismatched
  * acknowledgment is never a normal request.
  */
 async function _assertConsented(
-  options: Readonly<AssertConsentedOptions>,
+  options: Readonly<{
+    ackToken: string;
+    request: DictionarySuggestionsRequest;
+    workspaceId: string;
+    userId: string;
+  }>,
 ): Promise<void> {
   const result = await verifyAckToken({
     token: options.ackToken,

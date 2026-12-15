@@ -94,13 +94,6 @@ export const NORTH_KORDOFAN_ROW = 8;
 /** What a reviewer would type to unfuse the city name from the state name. */
 export const CORRECTED_NORTH_KORDOFAN_LABEL = "NORTH KORDOFAN";
 
-type DrawRegionOnPdfPreviewOptions = {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-};
-
 /**
  * Drags a box over the rendered page preview.
  *
@@ -116,7 +109,7 @@ type DrawRegionOnPdfPreviewOptions = {
  */
 export async function drawRegionOnPdfPreview(options: {
   page: Page;
-  bbox: DrawRegionOnPdfPreviewOptions;
+  bbox: { x0: number; y0: number; x1: number; y1: number };
 }): Promise<void> {
   const { page, bbox } = options;
   const overlay = page.getByTestId("pdf-region-overlay");

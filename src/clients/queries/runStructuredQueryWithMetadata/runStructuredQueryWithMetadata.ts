@@ -121,13 +121,6 @@ function _getWorkspaceAuthFromStructuredQuery(
     .exhaustive();
 }
 
-type RunSourceQueryOptions = {
-  workspaceId: Workspace.Id;
-  dataSource: QueryDataSource.T | undefined;
-  executionQuery: StructuredQuery.Partial;
-  queryColumnCount: number;
-};
-
 /**
  * Runs a structured query against its data source, and returns the SQL it
  * ran. A dataset and a case type both compile to SQL: a case type's SQL
@@ -139,9 +132,12 @@ async function _runSourceQuery({
   dataSource,
   executionQuery,
   queryColumnCount,
-}: RunSourceQueryOptions): Promise<
-  Pick<RunStructuredQueryResult, "result" | "executedSql">
-> {
+}: {
+  workspaceId: Workspace.Id;
+  dataSource: QueryDataSource.T | undefined;
+  executionQuery: StructuredQuery.Partial;
+  queryColumnCount: number;
+}): Promise<Pick<RunStructuredQueryResult, "result" | "executedSql">> {
   if (!dataSource || queryColumnCount === 0) {
     return { result: QueryResult.makeEmpty(), executedSql: undefined };
   }

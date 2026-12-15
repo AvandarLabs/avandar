@@ -29,22 +29,20 @@ export type WhatHappens =
   | { kind: "reference" | "restored" | "described" }
   | { kind: "removed"; restoresValues: boolean };
 
-type BuildSaveRequestOptions = {
-  state: ApplyDictionariesState;
-  columns: readonly DatasetColumn.T[];
-  unmatched: UnmatchedValues;
-  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-  isLinkedDataset: boolean;
-  linkedDatasetName: string;
-};
-
 /**
  * The save the step's state stands for, or undefined while there is no
  * target. A linked dataset updates its own live conversions; otherwise the
  * chosen target decides, and changing in place pins the conversions.
  */
 export function buildSaveRequest(
-  options: Readonly<BuildSaveRequestOptions>,
+  options: Readonly<{
+    state: ApplyDictionariesState;
+    columns: readonly DatasetColumn.T[];
+    unmatched: UnmatchedValues;
+    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+    isLinkedDataset: boolean;
+    linkedDatasetName: string;
+  }>,
 ): ApplySaveRequest | undefined {
   const { state } = options;
   const target = options.isLinkedDataset ? "update_linked" : state.saveTarget;
@@ -75,14 +73,6 @@ export function buildSaveRequest(
     : { kind: target, bindings, addedPairs };
 }
 
-type GetSaveBlockerOptions = {
-  request: ApplySaveRequest | undefined;
-  targets: ApplyTargets | undefined;
-  hasConfirmedWorkspaceChange: boolean;
-  unmatched: UnmatchedValues;
-  addedCodeConflicts: readonly AddedCodeConflict[];
-};
-
 /**
  * Why the request cannot be saved yet: no target chosen, the unmatched
  * values still being read (until then overrides only know each value's
@@ -91,7 +81,13 @@ type GetSaveBlockerOptions = {
  * without the confirmation ticked.
  */
 export function getSaveBlocker(
-  options: Readonly<GetSaveBlockerOptions>,
+  options: Readonly<{
+    request: ApplySaveRequest | undefined;
+    targets: ApplyTargets | undefined;
+    hasConfirmedWorkspaceChange: boolean;
+    unmatched: UnmatchedValues;
+    addedCodeConflicts: readonly AddedCodeConflict[];
+  }>,
 ): SaveBlocker | undefined {
   const { request } = options;
   if (!request) {

@@ -51,16 +51,12 @@ function _getSelectedValueFromVizConfig(
     : vizConfig.vizType;
 }
 
-type MakeSelectDataFromPluginVizOptionsOptions = {
+function _makeSelectDataFromPluginVizOptions(options: {
   selectedValue: string;
   pluginVizOptions: readonly PluginVizOption[];
   pluginsGroupLabel: string;
   unlistedPluginChartLabel: string;
-};
-
-function _makeSelectDataFromPluginVizOptions(
-  options: MakeSelectDataFromPluginVizOptionsOptions,
-): SelectData<string> {
+}): SelectData<string> {
   const {
     selectedValue,
     pluginVizOptions,

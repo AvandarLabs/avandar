@@ -132,18 +132,14 @@ const INITIAL_COUNTED_DENOMINATORS: Readonly<
   parquetUploadsSkipped: 0,
 };
 
-type BuildMetricsSnapshotOptions = {
+function _buildMetricsSnapshot(args: {
   timings: Record<EtlStage, number>;
   counts: Record<CountedDenominator, number>;
   widestColumnCount: number;
   reportedBytes: number | undefined;
   pipelineValues: Record<string, number>;
   crawlCounts: CrawlCounts;
-};
-
-function _buildMetricsSnapshot(
-  args: BuildMetricsSnapshotOptions,
-): EtlCrawlMetrics {
+}): EtlCrawlMetrics {
   return {
     timings: _roundValues(args.timings),
     denominators: {

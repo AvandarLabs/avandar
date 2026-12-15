@@ -162,17 +162,15 @@ export async function loadBoundSlotFields(
   return { source, fieldsByAttributeKey: status.fieldsByAttributeKey };
 }
 
-type RunBoundSlotQueryOptions = {
-  plugin: ActivePlugin;
-  slot: PluginDataSlot;
-  source: DataSlotSource;
-  fieldsByAttributeKey: FieldsByAttributeKey;
-  host: InvocationHost;
-};
-
 /** Runs the slot's compiled DuckDB query while `host` remains open. */
 export async function runBoundSlotQuery(
-  options: Readonly<RunBoundSlotQueryOptions>,
+  options: Readonly<{
+    plugin: ActivePlugin;
+    slot: PluginDataSlot;
+    source: DataSlotSource;
+    fieldsByAttributeKey: FieldsByAttributeKey;
+    host: InvocationHost;
+  }>,
 ): Promise<SlotRow[]> {
   const { plugin, slot, source, fieldsByAttributeKey, host } = options;
   const boundFields = Object.values(fieldsByAttributeKey).filter(isDefined);

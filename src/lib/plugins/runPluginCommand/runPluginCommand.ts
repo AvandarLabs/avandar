@@ -48,18 +48,6 @@ function _getHandlerFromCodeModule(options: {
   return typeof handler === "function" ? handler : undefined;
 }
 
-type RunPluginCommandOptions = {
-  plugin: ActivePlugin;
-  pluginName: string;
-  commandId: string;
-  context: PluginInvocationContext;
-  workspace: AvandarApi["workspace"];
-
-  /** What a Data Explorer toolbar command changes its query through. */
-  dataExplorerBridge?: DataExplorerBridge;
-  loadCode: (entry: PluginIndexEntry) => Promise<PluginCodeModule | undefined>;
-};
-
 /**
  * Loads a plugin's code if needed, then runs one of its commands with a
  * freshly scoped API. Returns undefined on success and never throws, so the
@@ -72,7 +60,19 @@ type RunPluginCommandOptions = {
  * startup would put both in the main bundle.
  */
 export async function runPluginCommand(
-  options: Readonly<RunPluginCommandOptions>,
+  options: Readonly<{
+    plugin: ActivePlugin;
+    pluginName: string;
+    commandId: string;
+    context: PluginInvocationContext;
+    workspace: AvandarApi["workspace"];
+
+    /** What a Data Explorer toolbar command changes its query through. */
+    dataExplorerBridge?: DataExplorerBridge;
+    loadCode: (
+      entry: PluginIndexEntry,
+    ) => Promise<PluginCodeModule | undefined>;
+  }>,
 ): Promise<PluginCommandFailure | undefined> {
   const { plugin, pluginName, commandId, context, workspace } = options;
   let codeModule: PluginCodeModule | undefined;

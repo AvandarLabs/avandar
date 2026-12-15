@@ -66,19 +66,15 @@ export async function expectNativeFreeSubscription(options: {
   return row!.id;
 }
 
-type ExpectPaidPolarSubscriptionOptions = {
+/**
+ * Asserts a workspace subscription row has Polar fields after paid checkout.
+ */
+export async function expectPaidPolarSubscription(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceSlug: string;
   expectedFeaturePlanType?: string;
   expectedInternalId?: string;
-};
-
-/**
- * Asserts a workspace subscription row has Polar fields after paid checkout.
- */
-export async function expectPaidPolarSubscription(
-  options: ExpectPaidPolarSubscriptionOptions,
-): Promise<{
+}): Promise<{
   id: string;
   polar_subscription_id: string;
 }> {

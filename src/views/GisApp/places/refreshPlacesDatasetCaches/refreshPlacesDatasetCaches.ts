@@ -9,13 +9,6 @@ import type { QueryClient } from "@tanstack/react-query";
 /** Second element of every map layer data query key. */
 const MAP_LAYER_DATA_KEY_MARKER = "mapLayerData";
 
-type RefreshPlacesDatasetCachesOptions = {
-  queryClient: QueryClient;
-  datasetId: Dataset.Id;
-  userId: User.Id;
-  workspaceId: Workspace.Id;
-};
-
 /**
  * Drops every copy of a places dataset's rows this tab holds, so the map,
  * Data Explorer, and charts re-read the places just written. Called by the
@@ -23,7 +16,12 @@ type RefreshPlacesDatasetCachesOptions = {
  * map opens.
  */
 export async function refreshPlacesDatasetCaches(
-  options: Readonly<RefreshPlacesDatasetCachesOptions>,
+  options: Readonly<{
+    queryClient: QueryClient;
+    datasetId: Dataset.Id;
+    userId: User.Id;
+    workspaceId: Workspace.Id;
+  }>,
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
   await clearCachedDatasetRows({ datasetId, userId, workspaceId });

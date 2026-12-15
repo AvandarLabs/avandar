@@ -234,20 +234,17 @@ async function _readAllThemes(
     return result ? [result.document] : [];
   });
 }
-
-type _WriteThemeOptions = {
-  directory: string;
-  document: VideoThemeDocument;
-  text: string;
-  mode: "replace" | "create";
-};
-
 async function _writeTheme({
   directory,
   document,
   text,
   mode,
-}: Readonly<_WriteThemeOptions>): Promise<StoredTheme> {
+}: Readonly<{
+  directory: string;
+  document: VideoThemeDocument;
+  text: string;
+  mode: "replace" | "create";
+}>): Promise<StoredTheme> {
   try {
     await writeThemeFileAtomically({
       file: _fileFromId({
@@ -302,21 +299,18 @@ function _documentToSummary(document: VideoThemeDocument): ThemeSummary {
     ...(document.extends ? { extends: document.extends } : {}),
   };
 }
-
-type _SaveThemeOptions = {
-  directory: string;
-  id: string;
-  value: unknown;
-  ifMatch: string;
-};
-
 /** Saves a custom theme in place when `ifMatch` is the file's current hash. */
 async function _saveTheme({
   directory,
   id,
   value,
   ifMatch,
-}: Readonly<_SaveThemeOptions>): Promise<StoredTheme> {
+}: Readonly<{
+  directory: string;
+  id: string;
+  value: unknown;
+  ifMatch: string;
+}>): Promise<StoredTheme> {
   _assertNotReserved(id);
   if (_isBuiltIn(id)) {
     throw new ThemeStoreError(

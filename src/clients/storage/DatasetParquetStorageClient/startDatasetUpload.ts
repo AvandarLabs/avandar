@@ -48,15 +48,13 @@ async function _getTusHeaders(): Promise<Record<string, string>> {
   };
 }
 
-type CreateResumableUppyOptions = {
+function _createResumableUppy(options: {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   parquetBlob: Blob;
   jobId: JobId;
   tusHeaders: Record<string, string>;
-};
-
-function _createResumableUppy(options: CreateResumableUppyOptions): Uppy {
+}): Uppy {
   const { workspaceId, datasetId, parquetBlob, jobId, tusHeaders } = options;
   const endpoint = `${AvaSupabase.getAPIURL()}/storage/v1/upload/resumable`;
   const objectPath = getDatasetParquetStoragePath({ workspaceId, datasetId });
@@ -94,16 +92,12 @@ function _createResumableUppy(options: CreateResumableUppyOptions): Uppy {
   return uppy;
 }
 
-type ResumableParquetBlobUploadOptions = {
+async function _resumableParquetBlobUpload(options: {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   parquetBlob: Blob;
   jobId: JobId;
-};
-
-async function _resumableParquetBlobUpload(
-  options: ResumableParquetBlobUploadOptions,
-): Promise<void> {
+}): Promise<void> {
   const tusHeaders = await _getTusHeaders();
   const uppy = _createResumableUppy({ ...options, tusHeaders });
   try {
@@ -170,23 +164,19 @@ async function _markSourceDatasetUploaded(options: {
   });
 }
 
-type UploadDatasetToSupabaseOptions = {
-  workspaceId: Workspace.Id;
-  datasetId: DatasetId;
-  parquetBlob: Blob;
-  sourceType: DatasetSource.SourceType;
-  jobId: JobId;
-};
-
 /**
  * Uploads a dataset's Parquet blob to Supabase storage.
  *
  * This requires that the dataset be available locally (so we can extract
  * the Parquet blob).
  */
-async function _uploadDatasetToSupabase(
-  options: UploadDatasetToSupabaseOptions,
-): Promise<void> {
+async function _uploadDatasetToSupabase(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  parquetBlob: Blob;
+  sourceType: DatasetSource.SourceType;
+  jobId: JobId;
+}): Promise<void> {
   const { workspaceId, datasetId, parquetBlob, sourceType, jobId } = options;
   if (parquetBlob.size > DIRECT_UPLOAD_MAX_BYTES) {
     await _resumableParquetBlobUpload({
@@ -226,17 +216,13 @@ async function _readReadyParquetBlob(datasetId: DatasetId): Promise<Blob> {
   return localDataset.parquetData;
 }
 
-type RunTrackedUploadOptions = {
+async function _runTrackedUpload(options: {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   sourceType: DatasetSource.SourceType;
   parquetBlob: Blob;
   jobId: JobId;
-};
-
-async function _runTrackedUpload(
-  options: RunTrackedUploadOptions,
-): Promise<void> {
+}): Promise<void> {
   try {
     await _uploadDatasetToSupabase(options);
     JobProgressStore.finishJob(options.jobId);

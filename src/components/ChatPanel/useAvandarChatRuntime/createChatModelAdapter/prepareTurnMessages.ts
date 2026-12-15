@@ -147,13 +147,6 @@ async function _loadGadgetContext(
   });
 }
 
-type PrepareTurnMessagesOptions = {
-  messages: ThreadMessages;
-  attachedRefs: readonly Gadget.Ref[];
-  workspaceId: Workspace.Id;
-  isAgentTurn: boolean;
-};
-
 /**
  * Builds the turn's thread and loads its attached and mentioned gadgets
  * once. Ref tokens reach only the agent path, which names them with the
@@ -161,7 +154,12 @@ type PrepareTurnMessagesOptions = {
  * hosted chat reads each mention's type only.
  */
 export async function prepareTurnMessages(
-  options: Readonly<PrepareTurnMessagesOptions>,
+  options: Readonly<{
+    messages: ThreadMessages;
+    attachedRefs: readonly Gadget.Ref[];
+    workspaceId: Workspace.Id;
+    isAgentTurn: boolean;
+  }>,
 ): Promise<TurnMessages> {
   const apiMessages = _toApiMessages(options.messages, {
     isForHostedModel: true,

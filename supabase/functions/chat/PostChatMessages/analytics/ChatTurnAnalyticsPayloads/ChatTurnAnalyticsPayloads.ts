@@ -48,16 +48,6 @@ function _classifyError(error: unknown): ChatTurnErrorClass {
         : "unknown";
 }
 
-type FromCompletedTurnOptions = {
-  modelId: string;
-  latencyMs: number;
-  attemptCount: number;
-  promptChars: number;
-  schemaDatasetCount: number;
-  assistantText: string;
-  parsed: ParsedAttempt;
-};
-
 /** Privacy-safe payload builders for server-side chat turn analytics. */
 export const ChatTurnAnalyticsPayloads = {
   /**
@@ -65,7 +55,15 @@ export const ChatTurnAnalyticsPayloads = {
    * response.
    */
   fromCompletedTurn: (
-    options: Readonly<FromCompletedTurnOptions>,
+    options: Readonly<{
+      modelId: string;
+      latencyMs: number;
+      attemptCount: number;
+      promptChars: number;
+      schemaDatasetCount: number;
+      assistantText: string;
+      parsed: ParsedAttempt;
+    }>,
   ): AnalyticsEventPayloads["chat.turn_completed"] => {
     return {
       modelId: options.modelId,

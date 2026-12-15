@@ -69,16 +69,14 @@ export async function waitForQueuedOperations(): Promise<void> {
   await Promise.resolve();
 }
 
-type AssertOperationBlocksLaterWorkOptions = {
-  operationStarted: Deferred;
-  releaseOperation: Deferred;
-  operationPromise: Promise<unknown>;
-  expectedError?: string;
-};
-
 /** Asserts operation blocks later work. */
 export async function assertOperationBlocksLaterWork(
-  options: Readonly<AssertOperationBlocksLaterWorkOptions>,
+  options: Readonly<{
+    operationStarted: Deferred;
+    releaseOperation: Deferred;
+    operationPromise: Promise<unknown>;
+    expectedError?: string;
+  }>,
 ): Promise<void> {
   const { DatasetDuckDbCoordinator } = await importDuckDbModules();
   await options.operationStarted.promise;
@@ -191,21 +189,19 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: logger };
 });
 
-type _MockAsyncDuckDbResult = {
-  connect: ReturnType<typeof vi.fn>;
-  dropFile: typeof dropFileMock;
-  registerFileHandle: typeof registerFileHandleMock;
-  instantiate: ReturnType<typeof vi.fn>;
-  terminate: ReturnType<typeof vi.fn>;
-};
-
 vi.mock("@duckdb/duckdb-wasm", () => {
   const connection = {
     close: vi.fn(),
     query: queryMock,
   };
 
-  function _MockAsyncDuckDb(): _MockAsyncDuckDbResult {
+  function _MockAsyncDuckDb(): {
+    connect: ReturnType<typeof vi.fn>;
+    dropFile: typeof dropFileMock;
+    registerFileHandle: typeof registerFileHandleMock;
+    instantiate: ReturnType<typeof vi.fn>;
+    terminate: ReturnType<typeof vi.fn>;
+  } {
     return {
       connect: vi.fn(async () => {
         return connection;

@@ -10,15 +10,13 @@ import type {
   ProfiledColumn,
 } from "@/lib/dataDictionaries/ColumnProfileSql/ColumnProfileSql";
 
-type ReadValueRowsOptions = {
-  workspaceId: Workspace.Id;
-  dataset: Readonly<{ id: Dataset.Id }>;
-  listedColumns: ReadonlyArray<{ index: number; name: string }>;
-  relationName: string;
-};
-
 async function _readValueRows(
-  options: Readonly<ReadValueRowsOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dataset: Readonly<{ id: Dataset.Id }>;
+    listedColumns: ReadonlyArray<{ index: number; name: string }>;
+    relationName: string;
+  }>,
 ): Promise<ColumnValueRow[]> {
   const { dataset, listedColumns } = options;
   if (listedColumns.length === 0) {
@@ -49,15 +47,13 @@ type ProfileDatasetColumnsOptions = {
   readsRawValues?: boolean;
 };
 
-type ReadSummaryRowOptions = {
-  workspaceId: Workspace.Id;
-  dataset: Readonly<{ id: Dataset.Id }>;
-  columns: readonly ProfiledColumn[];
-  relationName: string;
-};
-
 async function _readSummaryRow(
-  options: Readonly<ReadSummaryRowOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dataset: Readonly<{ id: Dataset.Id }>;
+    columns: readonly ProfiledColumn[];
+    relationName: string;
+  }>,
 ): Promise<Record<string, unknown>> {
   const { workspaceId, dataset, columns, relationName } = options;
   const summary = await WorkspaceQuerySession.runQuery({

@@ -142,13 +142,6 @@ function _withKeyAndLabelColumnsSingle(
   });
 }
 
-type ParseSourceAttributesOptions = {
-  rawAttributes: unknown;
-  sourceDatasets: readonly ChatCaseSourceDataset[];
-  columnInfosById: ColumnInfosById;
-  labelColumnId: string | undefined;
-};
-
 /**
  * The proposed dataset attributes that read a declared source. An attribute
  * naming a dataset with no join key would make the whole concept unqueryable,
@@ -156,7 +149,12 @@ type ParseSourceAttributesOptions = {
  * key and the label column keep one value whatever the model proposed.
  */
 function _parseSourceAttributes(
-  options: Readonly<ParseSourceAttributesOptions>,
+  options: Readonly<{
+    rawAttributes: unknown;
+    sourceDatasets: readonly ChatCaseSourceDataset[];
+    columnInfosById: ColumnInfosById;
+    labelColumnId: string | undefined;
+  }>,
 ): ChatProposedCaseAttribute[] {
   const sourceDatasetIds = new Set(
     options.sourceDatasets.map((sourceDataset) => {

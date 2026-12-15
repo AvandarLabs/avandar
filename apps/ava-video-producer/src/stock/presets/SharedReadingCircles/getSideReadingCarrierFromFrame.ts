@@ -80,13 +80,6 @@ function _getSideReadingCarrierFromFrameLiftState({
   return { lift, travel, lower, settle, x, carriedY };
 }
 
-type GetSideReadingCarrierOptions = {
-  frame: number;
-  groupIndex: number;
-  tableX: number;
-  motion: VideoMotion;
-};
-
 /**
  * Clears the side shelf from top to bottom through one unoccupied upper lane.
  */
@@ -95,7 +88,12 @@ export function getSideReadingCarrierFromFrame({
   groupIndex,
   tableX,
   motion,
-}: Readonly<GetSideReadingCarrierOptions>): GetSideReadingCarrierResult {
+}: Readonly<{
+  frame: number;
+  groupIndex: number;
+  tableX: number;
+  motion: VideoMotion;
+}>): GetSideReadingCarrierResult {
   const elapsed = frame - (24 + groupIndex * 18);
   const pickupY = 210 + groupIndex * 55;
   const { lift, travel, lower, settle, x, carriedY } =

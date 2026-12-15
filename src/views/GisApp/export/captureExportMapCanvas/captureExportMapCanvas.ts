@@ -99,13 +99,6 @@ function _waitForRenderOutcome(map: MapLibreMap): Promise<void> {
   });
 }
 
-type CaptureExportMapCanvasOptions = {
-  spec: MapSpec;
-  styleUrl: string | StyleSpecification;
-  view: AvaMapConfig.ViewState;
-  mapCanvasPx: { width: number; height: number };
-};
-
 /**
  * Renders the export spec on a second, offscreen MapLibre map and returns its
  * canvas.
@@ -126,7 +119,12 @@ type CaptureExportMapCanvasOptions = {
  * WebGL context.
  */
 export async function captureExportMapCanvas(
-  options: Readonly<CaptureExportMapCanvasOptions>,
+  options: Readonly<{
+    spec: MapSpec;
+    styleUrl: string | StyleSpecification;
+    view: AvaMapConfig.ViewState;
+    mapCanvasPx: { width: number; height: number };
+  }>,
 ): Promise<HTMLCanvasElement> {
   const { spec, styleUrl, view, mapCanvasPx } = options;
   const container = _createOffscreenContainer(mapCanvasPx);

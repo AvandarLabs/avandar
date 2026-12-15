@@ -85,14 +85,12 @@ function _writeTimeRange(options: {
   });
 }
 
-type OnSliderChangeOptions = {
+function _onSliderChange(options: {
   value: [number, number];
   timeRange: AvaMapConfig.TimeRange | undefined;
   extent: AvaMapConfig.TimeRange | undefined;
   updateConfig: Props["updateConfig"];
-};
-
-function _onSliderChange(options: OnSliderChangeOptions): void {
+}): void {
   const { value, timeRange, extent, updateConfig } = options;
   if (extent === undefined) {
     return;

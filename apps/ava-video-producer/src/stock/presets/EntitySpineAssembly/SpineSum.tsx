@@ -13,21 +13,18 @@ type Props = {
 };
 /** Frames a sum takes to fade in. */
 const APPEAR_FRAMES = 5;
-
-type GetSpineSumPositionOptions = {
-  groupStart: number;
-  entityIndex: number;
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 /** Samples the sum's chained move through its gap into the derived field. */
 function _getSpineSumPosition({
   groupStart,
   entityIndex,
   frame,
   motion,
-}: Readonly<GetSpineSumPositionOptions>): { x: number; y: number } {
+}: Readonly<{
+  groupStart: number;
+  entityIndex: number;
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): { x: number; y: number } {
   const gapY = 216 + entityIndex * 100,
     fieldY = 138 + entityIndex * 100;
   // The sum's moves are chained cue to cue: down to the gap at 106, across

@@ -55,17 +55,13 @@ function useAssistCopy(): AssistCopy {
   };
 }
 
-type ExecuteRegionAssistOptions = {
+async function _executeRegionAssist(options: {
   input: UsePdfRegionAssistInput;
   region: PdfRegion;
   ruleTable: ExtractedTable;
   copy: AssistCopy;
   setStatus: (regionId: string, status: AssistStatus) => void;
-};
-
-async function _executeRegionAssist(
-  options: ExecuteRegionAssistOptions,
-): Promise<void> {
+}): Promise<void> {
   const { input, region, ruleTable, copy, setStatus } = options;
   if (input.userId === undefined) {
     setStatus(region.id, { isRunning: false, message: copy.signInRequired });

@@ -264,14 +264,14 @@ function _formatBucketedFieldNote(
     : "";
 }
 
-type _FormatSchemaBlockOptions = {
-  aliases: readonly SqlTableAliasT[];
-  columns: readonly SchemaColumn[];
-  conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
-  conceptStatuses?: readonly SqlTableAliasConceptStatus[];
-};
-
-function _formatSchemaBlock(args: Readonly<_FormatSchemaBlockOptions>): string {
+function _formatSchemaBlock(
+  args: Readonly<{
+    aliases: readonly SqlTableAliasT[];
+    columns: readonly SchemaColumn[];
+    conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
+    conceptStatuses?: readonly SqlTableAliasConceptStatus[];
+  }>,
+): string {
   const columnNames = _formatColumnNames(args.columns);
   const namesByDatasetId = makeBucketMap(columnNames.names, {
     key: "dataset_id",

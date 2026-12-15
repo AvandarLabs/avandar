@@ -44,8 +44,14 @@ export type Props = Readonly<{
   definition?: TokenDefinition;
   onChange: (value: unknown) => void;
 }>;
-
-type UseReferenceControlStateResult = {
+function useReferenceControlState({
+  kind,
+  tokenPath,
+  fieldPath,
+  value,
+}: Readonly<
+  Pick<Props, "kind" | "tokenPath" | "fieldPath" | "value">
+>): Readonly<{
   toLabel: ReturnType<typeof useOptionLabel>;
   options: ReturnType<typeof useReferenceOptions>;
   hasIssue: boolean;
@@ -55,16 +61,7 @@ type UseReferenceControlStateResult = {
     | undefined;
   isColor: boolean;
   chips: ReturnType<typeof _buildChipsFromOptions>;
-};
-
-function useReferenceControlState({
-  kind,
-  tokenPath,
-  fieldPath,
-  value,
-}: Readonly<
-  Pick<Props, "kind" | "tokenPath" | "fieldPath" | "value">
->): Readonly<UseReferenceControlStateResult> {
+}> {
   const toLabel = useOptionLabel();
   const options = useReferenceOptions({ kind, tokenPath, fieldPath, value });
   const hasIssue = useRowHasIssue();
@@ -145,19 +142,18 @@ function _buildChipsFromOptions(
     },
   });
 }
-
-type BuildSelectDataOptions = {
-  options: readonly ReferenceOption[];
-  toLabel: (option: ReferenceOption) => string;
-  unresolved: string | undefined;
-  isColor: boolean;
-};
-
 /**
  * The picker's items, plus a disabled one naming a reference that no longer
  * resolves.
  */
-function _buildSelectData(input: Readonly<BuildSelectDataOptions>) {
+function _buildSelectData(
+  input: Readonly<{
+    options: readonly ReferenceOption[];
+    toLabel: (option: ReferenceOption) => string;
+    unresolved: string | undefined;
+    isColor: boolean;
+  }>,
+) {
   const { options, toLabel, unresolved, isColor } = input;
   const data = options.map((option) => {
     return {

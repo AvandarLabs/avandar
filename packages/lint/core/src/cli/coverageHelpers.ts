@@ -168,21 +168,19 @@ async function _probeOutcome({
   }
 }
 
-type GetRuleOutcomesOptions = {
-  rule: CatalogRule;
-  language: string;
-  path: string;
-  probes: readonly CoverageProbe[];
-  cwd: string;
-};
-
 async function _getRuleOutcomes({
   rule,
   language,
   path,
   probes,
   cwd,
-}: Readonly<GetRuleOutcomesOptions>): Promise<CoverageOutcome[]> {
+}: Readonly<{
+  rule: CatalogRule;
+  language: string;
+  path: string;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+}>): Promise<CoverageOutcome[]> {
   const base: CoverageOutcome = {
     ruleId: rule.id,
     language,

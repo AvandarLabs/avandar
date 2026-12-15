@@ -161,14 +161,12 @@ function _findCarriedMembers(params: {
     : undefined;
 }
 
-type ApplyMixinOptions = {
+function _applyMixin(params: {
   recipe: ModuleRecipe;
   builtModule: UnknownObject;
   receiver: unknown;
   mixinFn: RuntimeMixin;
-};
-
-function _applyMixin(params: ApplyMixinOptions): RuntimeModule {
+}): RuntimeModule {
   const { recipe, builtModule, receiver, mixinFn } = params;
   const carriedMembers = _findCarriedMembers({
     moduleName: recipe.moduleName,

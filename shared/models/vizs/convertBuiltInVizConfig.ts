@@ -172,17 +172,15 @@ function _makeXyToXyBuilders(options: {
   };
 }
 
-type ConvertFromXyVizConfigOptions<K extends AvaVizConfig.BuiltInType> = {
+/** Converts an area, bar, or line config to any built-in visualization type. */
+export function convertFromXyVizConfig<
+  K extends AvaVizConfig.BuiltInType,
+>(options: {
   vizConfig: XySourceVizConfig;
   newVizType: K;
   barLayout: AvaBarChartVizConfig["layout"];
   areaLayout: AvaAreaChartVizConfig["layout"];
-};
-
-/** Converts an area, bar, or line config to any built-in visualization type. */
-export function convertFromXyVizConfig<K extends AvaVizConfig.BuiltInType>(
-  options: ConvertFromXyVizConfigOptions<K>,
-): AvaVizConfig.For<K> {
+}): AvaVizConfig.For<K> {
   if (options.newVizType === options.vizConfig.vizType) {
     return options.vizConfig as AvaVizConfig.For<K>;
   }

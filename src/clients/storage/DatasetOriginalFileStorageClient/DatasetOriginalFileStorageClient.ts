@@ -29,16 +29,12 @@ async function _getTusHeaders(): Promise<Record<string, string>> {
   };
 }
 
-type ResumableOriginalFileUploadOptions = {
+async function _resumableOriginalFileUpload(options: {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   file: File;
   objectPath: string;
-};
-
-async function _resumableOriginalFileUpload(
-  options: ResumableOriginalFileUploadOptions,
-): Promise<void> {
+}): Promise<void> {
   const { workspaceId, datasetId, file, objectPath } = options;
 
   const endpoint = `${AvaSupabase.getAPIURL()}/storage/v1/upload/resumable`;
@@ -103,13 +99,6 @@ async function _oneShotOriginalFileUpload(options: {
   }
 }
 
-type UploadOriginalFileOptions = {
-  workspaceId: Workspace.Id;
-  datasetId: DatasetId;
-  file: File;
-  fileExtension: string;
-};
-
 /**
  * Uploads a dataset's original source file (e.g. the PDF a table was
  * extracted from) to Supabase storage, alongside the dataset's Parquet.
@@ -134,9 +123,12 @@ type UploadOriginalFileOptions = {
  * `.bak` while
  * `downloadOriginalFile` / `deleteOriginalFile` look for `.pdf`.
  */
-async function uploadOriginalFile(
-  options: UploadOriginalFileOptions,
-): Promise<void> {
+async function uploadOriginalFile(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  file: File;
+  fileExtension: string;
+}): Promise<void> {
   const { workspaceId, datasetId, file, fileExtension } = options;
 
   const objectPath = makeDatasetOriginalFileStoragePathFromIds({

@@ -84,13 +84,6 @@ function _buildFilter({
       };
 }
 
-type MakeColumnBindingsFromDashboardFiltersOptions = {
-  filters: readonly DashboardFilterRecord[];
-  targets: DashboardFilterTargets;
-  columns: readonly QueryResult.ColumnWithId[];
-  subscribedFilterIds?: readonly string[];
-};
-
 /**
  * Binds each subscribed dashboard filter to a column ID in a chart's query
  * and maps it to that column's current `QueryResult` column name, so the
@@ -101,7 +94,12 @@ type MakeColumnBindingsFromDashboardFiltersOptions = {
  * name changes.
  */
 export function makeColumnBindingsFromDashboardFilters(
-  options: Readonly<MakeColumnBindingsFromDashboardFiltersOptions>,
+  options: Readonly<{
+    filters: readonly DashboardFilterRecord[];
+    targets: DashboardFilterTargets;
+    columns: readonly QueryResult.ColumnWithId[];
+    subscribedFilterIds?: readonly string[];
+  }>,
 ): DashboardFilterColumnBindings {
   return options.filters
     .filter((filter) => {

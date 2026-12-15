@@ -69,17 +69,6 @@ function _logQueryRunAnalytics(params: {
   return true;
 }
 
-type UseDataQueryAnalyticsOptions = {
-  surface: QueryAnalyticsSurface;
-  /**
-   * Undefined on both snapshot modes, which identify themselves by dashboard
-   * and so have no workspace to attribute an event to.
-   */
-  workspaceId: Workspace.Id | undefined;
-  runMetadataRef: RefObject<DataQueryRunMetadata | undefined>;
-  queryResult: QueryAnalyticsObserverState;
-};
-
 /**
  * Records `query.ran` and `query.failed` once per settled query execution.
  *
@@ -100,7 +89,16 @@ type UseDataQueryAnalyticsOptions = {
  * carry a session.
  */
 export function useDataQueryAnalytics(
-  options: Readonly<UseDataQueryAnalyticsOptions>,
+  options: Readonly<{
+    surface: QueryAnalyticsSurface;
+    /**
+     * Undefined on both snapshot modes, which identify themselves by dashboard
+     * and so have no workspace to attribute an event to.
+     */
+    workspaceId: Workspace.Id | undefined;
+    runMetadataRef: RefObject<DataQueryRunMetadata | undefined>;
+    queryResult: QueryAnalyticsObserverState;
+  }>,
 ): void {
   const { surface, workspaceId, runMetadataRef, queryResult } = options;
   const lastEmittedRunIdRef = useRef<number | undefined>(undefined);

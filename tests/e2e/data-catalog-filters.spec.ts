@@ -145,19 +145,17 @@ async function _searchOpenDataCatalog(
   return rail;
 }
 
-type PickFacetOptionOptions = {
-  page: Page;
-  facet: Locator;
-  search: string;
-  optionName: RegExp;
-};
-
 /**
  * Types part of an option's name into a facet's combobox and picks the
  * option, the way a user narrows a long facet rather than scrolling it.
  */
 async function _pickFacetOption(
-  options: Readonly<PickFacetOptionOptions>,
+  options: Readonly<{
+    page: Page;
+    facet: Locator;
+    search: string;
+    optionName: RegExp;
+  }>,
 ): Promise<void> {
   const { page, facet, search, optionName } = options;
   await facet.click();

@@ -22,21 +22,18 @@ function _saveTextFile({
     return URL.revokeObjectURL(url);
   }, 0);
 }
-
-type DownloadCaptionFileOptions = {
-  id: string;
-  options: CaptionDownloadOptions;
-  fetchFile?: (url: string, init: RequestInit) => Promise<Response>;
-  saveFile?: (options: Readonly<{ text: string; fileName: string }>) => void;
-};
-
 /**
  * Downloads a film's captions timed by the options and theme its export
  * sends, unsaved edits included, through `POST /api/captions`. Throws when
  * the server refuses the request, so the caller can say so.
  */
 export async function downloadCaptionFile(
-  request: Readonly<DownloadCaptionFileOptions>,
+  request: Readonly<{
+    id: string;
+    options: CaptionDownloadOptions;
+    fetchFile?: (url: string, init: RequestInit) => Promise<Response>;
+    saveFile?: (options: Readonly<{ text: string; fileName: string }>) => void;
+  }>,
 ): Promise<void> {
   const {
     id,

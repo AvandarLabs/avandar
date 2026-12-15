@@ -48,19 +48,17 @@ vi.mock(
   },
 );
 
-type AskOfflineResult = {
-  routerMessage: string | undefined;
-  matchedQuestion: string | undefined;
-  modelText: string;
-  systemText: string;
-};
-
 /**
  * Asks the offline agent one turn and reports the message the router was
  * given, the question the value matcher read, the text the answer model
  * read as the user's turn, and the system message it read first.
  */
-async function _askOffline(turnText: string): Promise<AskOfflineResult> {
+async function _askOffline(turnText: string): Promise<{
+  routerMessage: string | undefined;
+  matchedQuestion: string | undefined;
+  modelText: string;
+  systemText: string;
+}> {
   const { llm, requests } = createLlm([
     '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Deaths."}}',
     '{"action":"reply","text":"Done."}',

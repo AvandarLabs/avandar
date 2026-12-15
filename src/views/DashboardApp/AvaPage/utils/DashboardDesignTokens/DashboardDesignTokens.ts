@@ -28,15 +28,16 @@ const SERIF_FONT =
 const MONO_FONT =
   '"IBM Plex Mono", "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace';
 
-type DashboardThemeTokenSet = {
-  pageBackground: string;
-  accentColor: string;
-  titleColor: string;
-  subtitleColor: string;
-  bylineColor: string;
-};
-
-const THEME_TOKENS: Record<AvaPageThemeName, DashboardThemeTokenSet> = {
+const THEME_TOKENS: Record<
+  AvaPageThemeName,
+  {
+    pageBackground: string;
+    accentColor: string;
+    titleColor: string;
+    subtitleColor: string;
+    bylineColor: string;
+  }
+> = {
   default: {
     pageBackground: "var(--mantine-color-neutral-0)",
     accentColor: "var(--mantine-color-primary-6)",

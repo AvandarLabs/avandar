@@ -29,15 +29,13 @@ export type ProbeStorageRelationCacheOptions = {
   definitionByDatasetId?: Readonly<Record<string, LogicalDefinition>>;
 };
 
-type ToDatasetCacheKeyOptions = {
-  columns: readonly string[] | "all";
-  datasetId: Dataset.Id;
-  definition: LogicalDefinition | undefined;
-  principalKey: PrincipalKey;
-};
-
 function _toDatasetCacheKey(
-  options: Readonly<ToDatasetCacheKeyOptions>,
+  options: Readonly<{
+    columns: readonly string[] | "all";
+    datasetId: Dataset.Id;
+    definition: LogicalDefinition | undefined;
+    principalKey: PrincipalKey;
+  }>,
 ): RelationCacheKey {
   return {
     principal: options.principalKey,
@@ -157,19 +155,17 @@ export async function probeStorageRelationCache(
   };
 }
 
-type WriteStoredRelationBytesOptions = {
-  logger: ILogger;
-  principalKey: PrincipalKey;
-  relationCache: RelationCachePort;
-  relationsToStore: readonly AcquiredRelationBytes[];
-};
-
 /**
  * Best-effort writes of newly acquired relations to the storage cache. A write
  * failure is logged and does not fail the running query.
  */
 export async function writeStoredRelationBytes(
-  options: Readonly<WriteStoredRelationBytesOptions>,
+  options: Readonly<{
+    logger: ILogger;
+    principalKey: PrincipalKey;
+    relationCache: RelationCachePort;
+    relationsToStore: readonly AcquiredRelationBytes[];
+  }>,
 ): Promise<void> {
   await promiseMap(options.relationsToStore, async (relation) => {
     try {

@@ -59,20 +59,18 @@ function _readArguments(options: {
   return _readFileArgument({ argv, index, parsed, argument });
 }
 
-type _ReadFileArgumentOptions = {
-  argv: readonly string[];
-  index: number;
-  parsed: Partial<GateArguments>;
-  argument: string;
-};
-
 /** Consumes one filename without replacing a previously supplied one. */
 function _readFileArgument({
   argv,
   index,
   parsed,
   argument,
-}: Readonly<_ReadFileArgumentOptions>): Partial<GateArguments> {
+}: Readonly<{
+  argv: readonly string[];
+  index: number;
+  parsed: Partial<GateArguments>;
+  argument: string;
+}>): Partial<GateArguments> {
   if (parsed.file) {
     throw new Error(`${FRAME_GATE_USAGE}\nOnly one video file may be checked`);
   }

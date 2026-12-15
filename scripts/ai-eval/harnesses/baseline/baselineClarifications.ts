@@ -26,15 +26,15 @@ function _needsConsent(values: readonly string[]): boolean {
   );
 }
 
-type RecordUserAnswerOptions = {
-  messages: BaselineThreadMessage[];
-  clarification: BaselineClarification;
-  userAnswer: SimulatedAnswer;
-  answer: EvalAnswer;
-  isAutomatic: boolean;
-};
-
-function _recordUserAnswer(options: Readonly<RecordUserAnswerOptions>): void {
+function _recordUserAnswer(
+  options: Readonly<{
+    messages: BaselineThreadMessage[];
+    clarification: BaselineClarification;
+    userAnswer: SimulatedAnswer;
+    answer: EvalAnswer;
+    isAutomatic: boolean;
+  }>,
+): void {
   const { messages, clarification, userAnswer, answer, isAutomatic } = options;
   const threadText = SimulatedUser.toThreadText(userAnswer);
   const isDiscovery = clarification.responseShape.kind === "discovery";
@@ -103,16 +103,14 @@ async function _resolveDiscoveryAnswer(
   return { userAnswer, isAutomatic: false };
 }
 
-type AnswerDiscoveryOptions = {
-  database: EvalDatabase;
-  messages: BaselineThreadMessage[];
-  question: EvalQuestion;
-  clarification: BaselineClarification;
-  answer: EvalAnswer;
-};
-
 async function _answerDiscovery(
-  options: Readonly<AnswerDiscoveryOptions>,
+  options: Readonly<{
+    database: EvalDatabase;
+    messages: BaselineThreadMessage[];
+    question: EvalQuestion;
+    clarification: BaselineClarification;
+    answer: EvalAnswer;
+  }>,
 ): Promise<void> {
   const { database, messages, question, clarification, answer } = options;
   const shape = clarification.responseShape;
@@ -133,17 +131,15 @@ async function _answerDiscovery(
   });
 }
 
-type AnswerBaselineClarificationOptions = {
-  database: EvalDatabase;
-  messages: BaselineThreadMessage[];
-  question: EvalQuestion;
-  clarification: BaselineClarification;
-  answer: EvalAnswer;
-};
-
 /** Answers a clarification card (discovery, options, or free text). */
 export async function answerBaselineClarification(
-  options: Readonly<AnswerBaselineClarificationOptions>,
+  options: Readonly<{
+    database: EvalDatabase;
+    messages: BaselineThreadMessage[];
+    question: EvalQuestion;
+    clarification: BaselineClarification;
+    answer: EvalAnswer;
+  }>,
 ): Promise<void> {
   const { database, messages, question, clarification, answer } = options;
   const shape = clarification.responseShape;

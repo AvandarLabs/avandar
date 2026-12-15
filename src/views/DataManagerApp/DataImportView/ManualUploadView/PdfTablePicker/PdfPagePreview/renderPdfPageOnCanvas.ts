@@ -18,15 +18,13 @@ type RenderPdfPageInput = {
   isCancelled: () => boolean;
 };
 
-type PaintHighlightsOptions = {
+function _paintHighlights(options: {
   context: CanvasRenderingContext2D;
   canvasHeight: number;
   highlights: readonly Highlight[];
   renderScale: number;
   pixelRatio: number;
-};
-
-function _paintHighlights(options: PaintHighlightsOptions): void {
+}): void {
   const { context, canvasHeight, highlights, renderScale, pixelRatio } =
     options;
   highlights.forEach((highlight) => {

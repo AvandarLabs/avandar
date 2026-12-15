@@ -3,21 +3,17 @@ import { TEMPLATES_DIR } from "@ava-cli/DevCli/NewBoilerplateCli/NewAvaModelCli/
 import { writeFileFromTemplate } from "@ava-cli/utils/writeFileFromTemplate/writeFileFromTemplate";
 import { Acclimate } from "@avandar/acclimate";
 
-type WriteBasicModelBoilerplateOptions = {
+/**
+ * Writes a non-Supabase model folder: `<ModelName>.ts`, `<ModelName>.types.ts`,
+ * and optionally `<ModelName>Module.ts`.
+ */
+export function writeBasicModelBoilerplate(options: {
   modelName: string;
   modelsDirRelative: string;
   modelPathFromModelsRoot: string;
   addModule: boolean;
   templateParams: { MODEL_NAME: string; MODEL_PATH_FROM_MODELS_ROOT: string };
-};
-
-/**
- * Writes a non-Supabase model folder: `<ModelName>.ts`, `<ModelName>.types.ts`,
- * and optionally `<ModelName>Module.ts`.
- */
-export function writeBasicModelBoilerplate(
-  options: WriteBasicModelBoilerplateOptions,
-): void {
+}): void {
   const { modelName, modelsDirRelative, addModule, templateParams } = options;
   const outputDir = path.posix.join(modelsDirRelative, modelName);
 

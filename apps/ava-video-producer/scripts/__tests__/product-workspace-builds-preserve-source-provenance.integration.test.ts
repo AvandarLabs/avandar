@@ -145,19 +145,17 @@ async function _createPrivateWorkspaceFixture({
   return { project, plan };
 }
 
-type _AssertPrivateWorkspaceSymlinksRejectedOptions = {
-  root: string;
-  app: string;
-  project: string;
-  videoWorkspace: (typeof import("../lib/getVideoWorkspaceFromPlanPath"))["getVideoWorkspaceFromPlanPath"];
-};
-
 async function _assertPrivateWorkspaceSymlinksRejected({
   root,
   app,
   project,
   videoWorkspace,
-}: Readonly<_AssertPrivateWorkspaceSymlinksRejectedOptions>): Promise<void> {
+}: Readonly<{
+  root: string;
+  app: string;
+  project: string;
+  videoWorkspace: (typeof import("../lib/getVideoWorkspaceFromPlanPath"))["getVideoWorkspaceFromPlanPath"];
+}>): Promise<void> {
   await fs.symlink(
     path.join(app, "storyboards/example.json"),
     path.join(project, "linked.json"),

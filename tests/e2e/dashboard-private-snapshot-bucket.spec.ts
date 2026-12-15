@@ -34,15 +34,13 @@ async function _uploadPrivateSnapshot(
   return { dashboardId, objectPath };
 }
 
-type AssertPrivateSnapshotAccessOptions = {
-  admin: AdminClient;
-  objectPath: string;
-  request: APIRequestContext;
-  viewerCredentials: Readonly<{ email: string; password: string }>;
-};
-
 async function _assertPrivateSnapshotAccess(
-  options: Readonly<AssertPrivateSnapshotAccessOptions>,
+  options: Readonly<{
+    admin: AdminClient;
+    objectPath: string;
+    request: APIRequestContext;
+    viewerCredentials: Readonly<{ email: string; password: string }>;
+  }>,
 ): Promise<void> {
   // Public URLs bypass object RLS when a bucket is marked public.
   const { data: publicUrlData } = options.admin.storage

@@ -161,15 +161,15 @@ function _sortGroupsByDate(groups: readonly XGroup[]): XGroup[] {
   });
 }
 
-type GroupRowsByXOptions = {
-  data: UnknownDataFrame;
-  xColumnName: string;
-  valueColumnName: string;
-  getSeriesName: (row: Record<string, unknown>) => string;
-};
-
 /** One group per X value, in the result's order, summing each series. */
-function _groupRowsByX(options: Readonly<GroupRowsByXOptions>): XGroup[] {
+function _groupRowsByX(
+  options: Readonly<{
+    data: UnknownDataFrame;
+    xColumnName: string;
+    valueColumnName: string;
+    getSeriesName: (row: Record<string, unknown>) => string;
+  }>,
+): XGroup[] {
   const { data, xColumnName, valueColumnName, getSeriesName } = options;
   const groups = data.reduce((groupsByX, row) => {
     const xValue = row[xColumnName];

@@ -4,14 +4,6 @@ import { ROOT } from "./video.constants";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { PlanFingerprint } from "../lib/planHelpers/planHelpers.types";
-
-type FingerprintThemedPlanOptions = {
-  plan: Storyboard;
-  filename: string;
-  workspace: string;
-  theme: VideoThemeSnapshot;
-};
-
 /**
  * The plan fingerprint plus the resolved theme hash, so a preview only unlocks
  * a render of the same theme.
@@ -21,7 +13,12 @@ export async function fingerprintThemedPlan({
   filename,
   workspace,
   theme,
-}: Readonly<FingerprintThemedPlanOptions>): Promise<
+}: Readonly<{
+  plan: Storyboard;
+  filename: string;
+  workspace: string;
+  theme: VideoThemeSnapshot;
+}>): Promise<
   PlanFingerprint & {
     themeHash: string;
   }

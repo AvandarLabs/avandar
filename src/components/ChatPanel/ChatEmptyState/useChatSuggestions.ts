@@ -17,15 +17,13 @@ type SuggestionTarget = Pick<Dataset.T, "name"> & {
   datasetId: Dataset.Id;
 };
 
-type BuildDashboardSuggestionsOptions = {
-  cachedSummaries: ReadonlyMap<string, ColumnSummary>;
-  columns: readonly DatasetColumn.T[];
-  datasetName: string;
-  i18n: I18n;
-};
-
 function _buildDashboardSuggestions(
-  parameters: Readonly<BuildDashboardSuggestionsOptions>,
+  parameters: Readonly<{
+    cachedSummaries: ReadonlyMap<string, ColumnSummary>;
+    columns: readonly DatasetColumn.T[];
+    datasetName: string;
+    i18n: I18n;
+  }>,
 ): string[] {
   const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
@@ -43,20 +41,18 @@ function _buildDashboardSuggestions(
   ];
 }
 
-type BuildMeasureSuggestionsOptions = {
-  cachedSummaries: ReadonlyMap<string, ColumnSummary>;
-  columns: readonly DatasetColumn.T[];
-  datasetName: string;
-  i18n: I18n;
-};
-
 /**
  * Suggestions for a dataset that counts something over time, such as "Show
  * total daily_new_deaths by month in long-us-deaths.csv". Undefined when the
  * dataset has no measure column or no date column.
  */
 function _buildMeasureSuggestions(
-  parameters: Readonly<BuildMeasureSuggestionsOptions>,
+  parameters: Readonly<{
+    cachedSummaries: ReadonlyMap<string, ColumnSummary>;
+    columns: readonly DatasetColumn.T[];
+    datasetName: string;
+    i18n: I18n;
+  }>,
 ): string[] | undefined {
   const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
@@ -79,15 +75,13 @@ function _buildMeasureSuggestions(
   ].filter(isDefined);
 }
 
-type BuildFallbackDataExplorerSuggestionsOptions = {
-  cachedSummaries: ReadonlyMap<string, ColumnSummary>;
-  columns: readonly DatasetColumn.T[];
-  datasetName: string;
-  i18n: I18n;
-};
-
 function _buildFallbackDataExplorerSuggestions(
-  parameters: Readonly<BuildFallbackDataExplorerSuggestionsOptions>,
+  parameters: Readonly<{
+    cachedSummaries: ReadonlyMap<string, ColumnSummary>;
+    columns: readonly DatasetColumn.T[];
+    datasetName: string;
+    i18n: I18n;
+  }>,
 ): string[] {
   const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
@@ -132,17 +126,15 @@ function _buildDataExplorerSuggestions(
   );
 }
 
-type UseChatSuggestionsOptions = {
-  app: ChatPageContext.ChatApp;
-  columns: readonly DatasetColumn.T[] | undefined;
-  queryClient: QueryClient;
-  suggestionTarget: SuggestionTarget | undefined;
-  workspaceId: Workspace.Id;
-};
-
 /** Builds starter prompts for the active chat application and dataset. */
 export function useChatSuggestions(
-  parameters: Readonly<UseChatSuggestionsOptions>,
+  parameters: Readonly<{
+    app: ChatPageContext.ChatApp;
+    columns: readonly DatasetColumn.T[] | undefined;
+    queryClient: QueryClient;
+    suggestionTarget: SuggestionTarget | undefined;
+    workspaceId: Workspace.Id;
+  }>,
 ): string[] {
   const {
     app,

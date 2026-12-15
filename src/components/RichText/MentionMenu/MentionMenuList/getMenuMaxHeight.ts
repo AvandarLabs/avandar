@@ -4,14 +4,6 @@
  */
 const MIN_MENU_HEIGHT = 240;
 
-type GetMenuMaxHeightOptions = {
-  placement: string;
-  availableHeight: number;
-  referenceRect: Pick<DOMRect, "top" | "bottom">;
-  viewportHeight: number;
-  padding: number;
-};
-
 /**
  * The tallest the `@` menu may be: the room on its side of the caret, or the
  * 240px floor when the other side has more room. The floor lets a menu
@@ -20,7 +12,13 @@ type GetMenuMaxHeightOptions = {
  * floor would only push the menu off screen, so the cap is the room left.
  */
 export function getMenuMaxHeight(
-  options: Readonly<GetMenuMaxHeightOptions>,
+  options: Readonly<{
+    placement: string;
+    availableHeight: number;
+    referenceRect: Pick<DOMRect, "top" | "bottom">;
+    viewportHeight: number;
+    padding: number;
+  }>,
 ): number {
   const { placement, availableHeight, referenceRect, viewportHeight, padding } =
     options;

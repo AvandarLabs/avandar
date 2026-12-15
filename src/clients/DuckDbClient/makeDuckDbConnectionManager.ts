@@ -136,15 +136,13 @@ async function _initializeDuckDb(
   return db;
 }
 
-type _LoadOptionalDuckDbExtensionOptions = {
-  getDb: () => Promise<duckdb.AsyncDuckDB>;
-  hasPthreadWorker: () => boolean;
-  logger: ILogger;
-  name: string;
-};
-
 async function _loadOptionalDuckDbExtension(
-  options: Readonly<_LoadOptionalDuckDbExtensionOptions>,
+  options: Readonly<{
+    getDb: () => Promise<duckdb.AsyncDuckDB>;
+    hasPthreadWorker: () => boolean;
+    logger: ILogger;
+    name: string;
+  }>,
 ): Promise<boolean> {
   const db = await options.getDb();
   if (

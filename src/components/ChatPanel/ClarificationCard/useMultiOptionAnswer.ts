@@ -4,15 +4,13 @@ import { ClarificationAnswer } from "./ClarificationAnswerModule/ClarificationAn
 import type { ClarificationSubmitAnswer } from "./ClarificationAnswerModule/ClarificationAnswer";
 import type { Dispatch, KeyboardEventHandler, SetStateAction } from "react";
 
-type CreateSubmitAnswerOptions = {
-  isCustomSelected: boolean;
-  onSubmit: (answer: ClarificationSubmitAnswer) => void;
-  selectedPresetValues: string[];
-  trimmedCustomText: string;
-};
-
 function _createSubmitAnswer(
-  parameters: Readonly<CreateSubmitAnswerOptions>,
+  parameters: Readonly<{
+    isCustomSelected: boolean;
+    onSubmit: (answer: ClarificationSubmitAnswer) => void;
+    selectedPresetValues: string[];
+    trimmedCustomText: string;
+  }>,
 ): () => void {
   const {
     isCustomSelected,

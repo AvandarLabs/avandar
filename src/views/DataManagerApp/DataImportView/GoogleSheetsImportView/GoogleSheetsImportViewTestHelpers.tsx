@@ -35,26 +35,6 @@ export const TAB_CSV: Readonly<Record<number, string>> = {
   [SECOND_TAB_GID]: "county,residents,capital\nNairobi,4400000,yes\n",
 };
 
-/** Mutable state the mocked `useGooglePicker` reads and writes. */
-type GooglePickerHarness = {
-  onSheetPicked:
-    | ((params: {
-        document: GPickerDocumentObject;
-        googleAccount: GoogleToken;
-      }) => void)
-    | null;
-  onCancel: (() => void) | null;
-  pickerSetVisible: ReturnType<typeof vi.fn>;
-  picker: { setVisible: ReturnType<typeof vi.fn> } | undefined;
-  isLoadingAPI: boolean;
-  /**
-   * Whether the mocked `useGooglePicker` reports a connected Google account.
-   * A test that exercises the connect button has to set this to `false`,
-   * because that branch only renders for a user with no token.
-   */
-  isGoogleAuthenticated: boolean;
-};
-
 /** Hoisted import dependency mocks shared by the view regression suites. */
 const {
   notifyErrorMock,
@@ -66,7 +46,24 @@ const {
   getGoogleSheetTabsMock,
   getGoogleSheetTabCsvExportMock,
 } = vi.hoisted(() => {
-  const harness: GooglePickerHarness = {
+  const harness: {
+    onSheetPicked:
+      | ((params: {
+          document: GPickerDocumentObject;
+          googleAccount: GoogleToken;
+        }) => void)
+      | null;
+    onCancel: (() => void) | null;
+    pickerSetVisible: ReturnType<typeof vi.fn>;
+    picker: { setVisible: ReturnType<typeof vi.fn> } | undefined;
+    isLoadingAPI: boolean;
+    /**
+     * Whether the mocked `useGooglePicker` reports a connected Google account.
+     * A test that exercises the connect button has to set this to `false`,
+     * because that branch only renders for a user with no token.
+     */
+    isGoogleAuthenticated: boolean;
+  } = {
     onSheetPicked: null,
     onCancel: null,
     pickerSetVisible: vi.fn(),

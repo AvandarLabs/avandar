@@ -104,14 +104,6 @@ function _getReferralLaneStateFromFrameTravelState({
   return { travel, x, y, returned, receiptX };
 }
 
-type GetReferralLaneStateFromFrameOptions = {
-  referral: Input["referrals"][number];
-  index: number;
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
-
 /** Travel and acknowledgement timing determine the lane's ledger state. */
 export function getReferralLaneStateFromFrame({
   referral,
@@ -119,7 +111,13 @@ export function getReferralLaneStateFromFrame({
   frame,
   input,
   motion,
-}: Readonly<GetReferralLaneStateFromFrameOptions>): ReferralLaneState {
+}: Readonly<{
+  referral: Input["referrals"][number];
+  index: number;
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): ReferralLaneState {
   const { travel, x, y, returned, receiptX } =
     _getReferralLaneStateFromFrameTravelState({
       referral,

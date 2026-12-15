@@ -274,19 +274,17 @@ function pickDefaultMatch(
   );
 }
 
-type ToMatchEntriesOptions = {
-  dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>;
-  entries: readonly DataDictionaryEntry.T[];
-  codeLists: readonly DataDictionaryCodeList.T[];
-  codings: readonly DataDictionaryEntryCoding.T[];
-};
-
 /**
  * Builds the entries of `dictionaries` for matching, in that order. Each
  * entry's code lists come from its codings, primary first.
  */
 function toMatchEntries(
-  options: Readonly<ToMatchEntriesOptions>,
+  options: Readonly<{
+    dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>;
+    entries: readonly DataDictionaryEntry.T[];
+    codeLists: readonly DataDictionaryCodeList.T[];
+    codings: readonly DataDictionaryEntryCoding.T[];
+  }>,
 ): DictionaryMatchEntry[] {
   const rankById = new Map(
     options.dictionaries.map((dictionary, index) => {
@@ -306,15 +304,13 @@ function toMatchEntries(
   });
 }
 
-type _ToMatchEntryOptions = {
-  entry: DataDictionaryEntry.T;
-  rank: number;
-  listsById: ReadonlyMap<DataDictionaryCodeList.Id, DataDictionaryCodeList.T>;
-  codings: readonly DataDictionaryEntryCoding.T[];
-};
-
 function _toMatchEntry(
-  options: Readonly<_ToMatchEntryOptions>,
+  options: Readonly<{
+    entry: DataDictionaryEntry.T;
+    rank: number;
+    listsById: ReadonlyMap<DataDictionaryCodeList.Id, DataDictionaryCodeList.T>;
+    codings: readonly DataDictionaryEntryCoding.T[];
+  }>,
 ): DictionaryMatchEntry {
   const { entry } = options;
   const codeLists = options.codings

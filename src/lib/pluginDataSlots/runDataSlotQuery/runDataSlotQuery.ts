@@ -6,14 +6,6 @@ import type {
   DataSlotSourceField,
 } from "@/lib/pluginDataSlots/DataSlotSource.types";
 
-type RunDataSlotQueryOptions = {
-  workspaceId: Workspace.Id;
-  source: DataSlotSource;
-  sql: string;
-  fields?: readonly DataSlotSourceField[];
-  signal?: AbortSignal;
-};
-
 /**
  * Runs SQL that reads a data slot's source in the browser's DuckDB, with
  * the current user's own access to that source. For a dataset it names the
@@ -28,7 +20,13 @@ type RunDataSlotQueryOptions = {
  * for example a count over a slot's rows.
  */
 export async function runDataSlotQuery(
-  options: Readonly<RunDataSlotQueryOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    source: DataSlotSource;
+    sql: string;
+    fields?: readonly DataSlotSourceField[];
+    signal?: AbortSignal;
+  }>,
 ): Promise<QueryResult.T> {
   const { workspaceId, source, sql, signal, fields = source.fields } = options;
   return await WorkspaceQuerySession.runQuery({

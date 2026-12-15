@@ -33,15 +33,13 @@ function _requireCommandSuccess(
   }
 }
 
-type _RewriteDevelopmentEnvironmentsOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  envFiles: readonly string[];
-  status: SupabaseLocalStatus;
-  devServerPort: number;
-};
-
 async function _rewriteDevelopmentEnvironments(
-  options: Readonly<_RewriteDevelopmentEnvironmentsOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    envFiles: readonly string[];
+    status: SupabaseLocalStatus;
+    devServerPort: number;
+  }>,
 ): Promise<void> {
   const { status } = options;
   const [envPath, ...remainingEnvFiles] = options.envFiles;
@@ -153,20 +151,18 @@ async function _writeProjectOverrides(
   });
 }
 
-type _ActivateSwitchResult = {
-  basePort: number;
-  devServerPort: number;
-  projectId: string;
-  status: SupabaseLocalStatus;
-};
-
 async function _activateSwitch(
   options: Readonly<{
     io: SupabaseLocalEnvironmentIo;
     preparation: SwitchPreparation;
     temporaryProjectId: string;
   }>,
-): Promise<_ActivateSwitchResult> {
+): Promise<{
+  basePort: number;
+  devServerPort: number;
+  projectId: string;
+  status: SupabaseLocalStatus;
+}> {
   const { io, preparation, temporaryProjectId } = options;
   await _writeProjectOverrides(options);
   _requireCommandSuccess({
@@ -237,15 +233,13 @@ async function _seedSwitchedProject(
   }
 }
 
-type _SwitchOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  temporaryProjectId: string;
-  requestedBasePort?: number;
-  skipSeed?: boolean;
-};
-
 async function _switch(
-  options: Readonly<_SwitchOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    temporaryProjectId: string;
+    requestedBasePort?: number;
+    skipSeed?: boolean;
+  }>,
 ): Promise<SupabaseSwitchResult> {
   const preparation = await SupabaseSwitchPreparation.prepareSwitch(options);
   const activation = await (async () => {

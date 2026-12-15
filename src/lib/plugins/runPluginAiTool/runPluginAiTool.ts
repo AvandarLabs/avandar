@@ -57,15 +57,6 @@ function _buildOutcomeFromError(error: unknown): PluginAiToolOutcome {
   return { text: TOOL_FAILED_TEXT, isError: true };
 }
 
-type RunPluginAiToolOptions = {
-  declaration: PluginAiToolDeclaration;
-  args: AiToolArgs;
-  isDataExplorer: boolean;
-  chatResults: readonly AgentQueryResultData[];
-  runQuery: (sql: string) => Promise<QueryResult.T | { error: string }>;
-  invoke: (context: AgentToolContext, args: AiToolArgs) => Promise<unknown>;
-};
-
 /**
  * Runs a plugin AI tool against the query result on screen and returns the
  * text the data agent's model reads. Nothing on screen, a thrown error, a
@@ -76,9 +67,14 @@ type RunPluginAiToolOptions = {
  * A chat result's query handle is released once the tool finishes. The
  * explorer's handle stays registered, since the explorer still shows it.
  */
-export async function runPluginAiTool(
-  options: RunPluginAiToolOptions,
-): Promise<PluginAiToolOutcome> {
+export async function runPluginAiTool(options: {
+  declaration: PluginAiToolDeclaration;
+  args: AiToolArgs;
+  isDataExplorer: boolean;
+  chatResults: readonly AgentQueryResultData[];
+  runQuery: (sql: string) => Promise<QueryResult.T | { error: string }>;
+  invoke: (context: AgentToolContext, args: AiToolArgs) => Promise<unknown>;
+}): Promise<PluginAiToolOutcome> {
   const onScreenResult = await getOnScreenQueryResult(options);
   if (onScreenResult.kind === "none") {
     return { text: NO_RESULT_TEXT, isError: true };

@@ -338,14 +338,6 @@ function _findColumnCodes(
     })?.codes;
 }
 
-type CreateLookupValuesToolOptions = {
-  host: DataAgentHost;
-  aliases: readonly SqlTableAlias.T[];
-  /** The datasets under DATASETS, whose columns may carry code lists. */
-  datasets: readonly DataAgentDataset[];
-  state: DataAgentRunState;
-};
-
 /**
  * The tool that finds how values the user named are stored. It runs on the
  * device: a label in the column's code list answers with its code, an
@@ -354,7 +346,13 @@ type CreateLookupValuesToolOptions = {
  * picked values reach the model.
  */
 export function createLookupValuesTool(
-  options: Readonly<CreateLookupValuesToolOptions>,
+  options: Readonly<{
+    host: DataAgentHost;
+    aliases: readonly SqlTableAlias.T[];
+    /** The datasets under DATASETS, whose columns may carry code lists. */
+    datasets: readonly DataAgentDataset[];
+    state: DataAgentRunState;
+  }>,
 ): AgentTool<typeof LOOKUP_VALUES_TOOL.parameters> {
   return {
     ...LOOKUP_VALUES_TOOL,

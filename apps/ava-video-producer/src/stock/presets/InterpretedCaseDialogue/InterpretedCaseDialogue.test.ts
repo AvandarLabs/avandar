@@ -41,15 +41,13 @@ test("supplied utterances appear participant then worker with original speaker a
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { interpretedCaseDialogueContract as contract } from "./InterpretedCaseDialogue.contract";
 
-type DialogueBubbleRectangle = {
-  x: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  y: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  w: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  h: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-};
-
 function _assertDialogueBubblesAreDisjoint(
-  rectangles: DialogueBubbleRectangle[],
+  rectangles: Array<{
+    x: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+    y: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+    w: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+    h: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+  }>,
 ): void {
   rectangles.forEach((a, index) => {
     return rectangles.slice(index + 1).forEach((b) => {

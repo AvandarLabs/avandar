@@ -81,14 +81,6 @@ function _buildOuterSelectList(
     .join(", ");
 }
 
-type ConvertJsonFileToParquetPartsOptions = {
-  jsonPath: string;
-  recordsField: string;
-  columns: readonly ListingDownloadColumn[];
-  partsDir: string;
-  maxPartBytes: number;
-};
-
 /**
  * Converts a JSON file holding one object, whose `recordsField` is an array
  * of row objects, into ZSTD Parquet parts in `partsDir`, and returns their
@@ -108,7 +100,13 @@ type ConvertJsonFileToParquetPartsOptions = {
  * @throws When the records field or a column name is not a plain identifier.
  */
 export async function convertJsonFileToParquetParts(
-  options: Readonly<ConvertJsonFileToParquetPartsOptions>,
+  options: Readonly<{
+    jsonPath: string;
+    recordsField: string;
+    columns: readonly ListingDownloadColumn[];
+    partsDir: string;
+    maxPartBytes: number;
+  }>,
 ): Promise<string[]> {
   const recordsField = _quotePlainIdentifier(options.recordsField);
   const structType = _buildRecordStructType(options.columns);

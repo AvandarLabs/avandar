@@ -22,20 +22,16 @@ import { LONG_WAIT, SHORT_WAIT } from "./helpers/timeouts";
 import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
 import type { Page } from "@playwright/test";
 
-type ExpectExcelParsePreviewOptions = {
-  page: Page;
-  formattedRowCount: string;
-  columnNames?: readonly string[];
-  sampleCellSubstring: string;
-};
-
 /**
  * Asserts Excel manual-upload preview: parse callout, row count, preview grid,
  * and an optional sample cell substring visible in the table.
  */
-async function expectExcelParsePreview(
-  options: ExpectExcelParsePreviewOptions,
-): Promise<void> {
+async function expectExcelParsePreview(options: {
+  page: Page;
+  formattedRowCount: string;
+  columnNames?: readonly string[];
+  sampleCellSubstring: string;
+}): Promise<void> {
   await expect(
     options.page.getByText(`First ${options.formattedRowCount} rows`, {
       exact: false,

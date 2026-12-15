@@ -30,7 +30,7 @@ type Result = {
   isLoading: boolean;
 };
 
-type LaunchPolarCheckoutOptions = {
+async function _launchPolarCheckout(params: {
   router: ReturnType<typeof useRouter>;
   workspaceId: Workspace.Id;
   workspaceSlug: string;
@@ -38,11 +38,7 @@ type LaunchPolarCheckoutOptions = {
   email: string;
   currentSubscription: Workspace.WithSubscription["subscription"];
   selectedPlan: SubscriptionPlan;
-};
-
-async function _launchPolarCheckout(
-  params: LaunchPolarCheckoutOptions,
-): Promise<void> {
+}): Promise<void> {
   const { router, workspaceId, workspaceSlug, currentSubscription } = params;
   const { selectedPlan, userId, email } = params;
   const currentURL = getCurrentUrl();

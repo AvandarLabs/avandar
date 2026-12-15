@@ -107,17 +107,13 @@ function _getResolvedBoundary(
   });
 }
 
-type GetResolvedBoundaryWithGeometryOptions = {
+/** Resolves key and optional display columns after geometry is known. */
+function _getResolvedBoundaryWithGeometry(options: {
   binding: BoundaryBinding;
   dataset: Dataset.T;
   geometryColumn: DatasetColumn.T;
   columns: readonly DatasetColumn.T[];
-};
-
-/** Resolves key and optional display columns after geometry is known. */
-function _getResolvedBoundaryWithGeometry(
-  options: GetResolvedBoundaryWithGeometryOptions,
-): ResolvedBoundarySource | MapLayerMetadataResolution {
+}): ResolvedBoundarySource | MapLayerMetadataResolution {
   const { boundary } = options.binding;
   const keyColumn = findBoundaryColumn(
     options.columns,

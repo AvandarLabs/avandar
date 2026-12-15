@@ -33,13 +33,6 @@ vi.mock(
 );
 
 // A plain anchor, so the view renders without a router.
-type Props = {
-  children: ReactNode;
-  to: string;
-  params?: Record<string, string>;
-  search?: Record<string, string>;
-};
-
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const { createElement } = await import("react");
   const actual =
@@ -52,7 +45,12 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
       params: _params,
       search: _search,
       ...rest
-    }: Props) => {
+    }: {
+      children: ReactNode;
+      to: string;
+      params?: Record<string, string>;
+      search?: Record<string, string>;
+    }) => {
       return createElement("a", { href: to, ...rest }, children);
     },
   };

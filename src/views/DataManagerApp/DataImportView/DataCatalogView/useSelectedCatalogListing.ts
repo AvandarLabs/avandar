@@ -66,15 +66,13 @@ export type SelectedCatalogListingState = {
   selectedListingCompanions: readonly DataCatalogListing.ResolvedCompanion[];
 };
 
-type IsSelectionVisibleOptions = {
+function _isSelectionVisible(options: {
   selectedId: DataCatalogListing.Id | undefined;
   openedRecommendation: OpenedRecommendation | undefined;
   displayedListings: readonly DataCatalogListing.SearchResult[];
   debouncedSearch: string;
   filters: CatalogListingFilters;
-};
-
-function _isSelectionVisible(options: IsSelectionVisibleOptions): boolean {
+}): boolean {
   const { selectedId, openedRecommendation } = options;
   if (selectedId === undefined) {
     return false;
@@ -92,16 +90,14 @@ function _isSelectionVisible(options: IsSelectionVisibleOptions): boolean {
   );
 }
 
-type UseSelectedListingMetadataResult = {
+function useSelectedListingMetadata(
+  selectedListing: DataCatalogListing.T | undefined,
+): {
   selectedListingDrive: DataCatalogDrive.T | undefined;
   columnTypeState: ColumnTypeState;
   selectedListingPreview: CatalogListingPreviewState;
   selectedListingCompanions: readonly DataCatalogListing.ResolvedCompanion[];
-};
-
-function useSelectedListingMetadata(
-  selectedListing: DataCatalogListing.T | undefined,
-): UseSelectedListingMetadataResult {
+} {
   const workspace = useCurrentWorkspace();
   const [selectedListingDrive] = DataCatalogDriveClient.useGetById({
     id: selectedListing?.driveId,

@@ -1,13 +1,5 @@
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 
-type InvokeFunctionRequest = {
-  route: string;
-  method: string;
-  pathParams?: Record<string, string | number>;
-  queryParams?: Record<string, unknown>;
-  body?: unknown;
-};
-
 /**
  * Server-side API contracts (Supabase RPCs + Edge Functions). The IPC layer
  * is intentionally loose (`unknown` in / `unknown` out); the typed
@@ -22,7 +14,13 @@ export const ServerApiContracts = {
   ),
   /** Invoke function exposed by `ServerApiContracts`. */
   invokeFunction: defineIpcContract<
-    InvokeFunctionRequest,
+    {
+      route: string;
+      method: string;
+      pathParams?: Record<string, string | number>;
+      queryParams?: Record<string, unknown>;
+      body?: unknown;
+    },
     { data: unknown; status: number }
   >("serverApi.invokeFunction"),
 } as const;

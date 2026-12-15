@@ -121,16 +121,16 @@ function _pushAction(
   });
 }
 
-type FinishStreamOptions = {
-  stream: AssistantMessageEventStream;
-  message: AssistantMessage;
-  completion: LocalLlmCompletion;
-  tools: readonly Tool[];
-  rawOutputs: Map<string, string>;
-};
-
 /** Turns a completion into the action events and ends the stream. */
-function _finishStream(options: Readonly<FinishStreamOptions>): void {
+function _finishStream(
+  options: Readonly<{
+    stream: AssistantMessageEventStream;
+    message: AssistantMessage;
+    completion: LocalLlmCompletion;
+    tools: readonly Tool[];
+    rawOutputs: Map<string, string>;
+  }>,
+): void {
   const { stream, message, completion } = options;
   message.usage = _toUsage(completion);
   const toolNames = options.tools.map((tool) => {

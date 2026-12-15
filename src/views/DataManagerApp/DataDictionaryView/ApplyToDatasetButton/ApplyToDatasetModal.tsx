@@ -73,16 +73,12 @@ function useEditableDatasetOptions(isOpen: boolean): {
   return { options, isLoading };
 }
 
-type UseEditableDatasetSelectionResult = {
+function useEditableDatasetSelection(isOpen: boolean): {
   options: EditableDatasetOption[];
   isLoading: boolean;
   selectableDatasetId: Dataset.Id | undefined;
   setSelectedDatasetId: (datasetId: Dataset.Id | undefined) => void;
-};
-
-function useEditableDatasetSelection(
-  isOpen: boolean,
-): UseEditableDatasetSelectionResult {
+} {
   const { options, isLoading } = useEditableDatasetOptions(isOpen);
   const [selectedDatasetId, setSelectedDatasetId] = useState<
     Dataset.Id | undefined

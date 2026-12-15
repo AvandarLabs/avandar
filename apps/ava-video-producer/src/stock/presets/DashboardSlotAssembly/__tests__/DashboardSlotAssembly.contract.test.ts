@@ -51,18 +51,11 @@ function _assertWidgetTextBounds({
   });
 }
 
-type PanelRectangle = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
 function _getPanelRectangles({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>): {
-  rects: PanelRectangle[];
+  rects: Array<{ x: number; y: number; width: number; height: number }>;
 } {
   const rects = _getPanelsFromMarkup(_render({ frame, input })).map(
     (element) => {

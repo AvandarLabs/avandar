@@ -81,16 +81,14 @@ function _getBars(scope: Locator): Locator {
   return scope.locator(".recharts-bar-rectangle path");
 }
 
-type PickOptionOptions = {
-  page: Page;
-  wizard: Locator;
-  pickerName: string;
-  optionName: string;
-};
-
 /** Picks an option in one of the wizard's pickers. */
 async function _pickOption(
-  options: Readonly<PickOptionOptions>,
+  options: Readonly<{
+    page: Page;
+    wizard: Locator;
+    pickerName: string;
+    optionName: string;
+  }>,
 ): Promise<void> {
   const { page, wizard, pickerName, optionName } = options;
   await wizard
@@ -130,19 +128,17 @@ async function _chooseCaseRecords(
   ).toBeVisible({ timeout: LONG_WAIT });
 }
 
-type ImportLineListOptions = {
-  browser: Browser;
-  baseURL: string | undefined;
-  workspaceSlug: string;
-  user: E2EWorkerCredentials;
-};
-
 /**
  * Imports the line list through Data Sources in a browser context of its
  * own, recording the new dataset's id in `seededWorld` as soon as it exists.
  */
 async function _importLineList(
-  options: Readonly<ImportLineListOptions>,
+  options: Readonly<{
+    browser: Browser;
+    baseURL: string | undefined;
+    workspaceSlug: string;
+    user: E2EWorkerCredentials;
+  }>,
 ): Promise<void> {
   const { workspaceSlug, user } = options;
   const context = await options.browser.newContext({

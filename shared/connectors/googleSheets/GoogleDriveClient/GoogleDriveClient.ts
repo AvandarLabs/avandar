@@ -249,13 +249,6 @@ export async function getGoogleSheetTabs(
   return tabs;
 }
 
-type GetGoogleSheetTabCsvExportOptions = {
-  fileId: string;
-  sheetId: number;
-  accessToken: string;
-  driveFetch?: GoogleDriveFetch;
-};
-
 /**
  * Exports one tab of a Google Sheet as CSV, with the version it was exported
  * at.
@@ -272,7 +265,12 @@ type GetGoogleSheetTabCsvExportOptions = {
  * @returns The tab as CSV text and the source version it belongs to.
  */
 export async function getGoogleSheetTabCsvExport(
-  params: Readonly<GetGoogleSheetTabCsvExportOptions>,
+  params: Readonly<{
+    fileId: string;
+    sheetId: number;
+    accessToken: string;
+    driveFetch?: GoogleDriveFetch;
+  }>,
 ): Promise<AcquiredGoogleSheetTabCsv> {
   const driveFetch = params.driveFetch ?? _fetchFromGoogle;
 
@@ -297,13 +295,6 @@ export async function getGoogleSheetTabCsvExport(
   return { csvText: await response.text(), sourceVersion };
 }
 
-type GetStoredGoogleSheetTabCsvOptions = {
-  fileId: string;
-  sheetName: string | null;
-  accessToken: string;
-  driveFetch?: GoogleDriveFetch;
-};
-
 /**
  * Downloads the tab a stored dataset points at, resolving it by name.
  *
@@ -322,7 +313,12 @@ type GetStoredGoogleSheetTabCsvOptions = {
  * @returns The tab as CSV text, the tab it resolved to, and the source version.
  */
 export async function getStoredGoogleSheetTabCsv(
-  params: Readonly<GetStoredGoogleSheetTabCsvOptions>,
+  params: Readonly<{
+    fileId: string;
+    sheetName: string | null;
+    accessToken: string;
+    driveFetch?: GoogleDriveFetch;
+  }>,
 ): Promise<AcquiredGoogleSheetTabCsv & { tab: GoogleSheetTab }> {
   const tabs = await getGoogleSheetTabs({
     fileId: params.fileId,

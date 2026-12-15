@@ -7,19 +7,17 @@ import type {
   CaptureRecorderState,
 } from "./createCaptureContext.types";
 
-type _ValidateStepOptions = {
-  flowId: string;
-  id: string;
-  action: unknown;
-  actionIds: Set<string>;
-};
-
 function _validateStep({
   flowId,
   id,
   action,
   actionIds,
-}: Readonly<_ValidateStepOptions>): void {
+}: Readonly<{
+  flowId: string;
+  id: string;
+  action: unknown;
+  actionIds: Set<string>;
+}>): void {
   CaptureUrlSafety.validateId({
     value: id,
     name: "step id",

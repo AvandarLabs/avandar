@@ -105,14 +105,14 @@ function _getAppliedVersion(
   return versions.length === 0 ? undefined : Math.min(...versions);
 }
 
-type ToRowOptions = {
-  dataset: Dataset.T;
-  allBindings: readonly DictionaryBinding.T[];
-  currentVersion: number;
-  crosswalkOutput: CrosswalkOutput | undefined;
-};
-
-function _toRow(options: Readonly<ToRowOptions>): DictionaryUsageRow {
+function _toRow(
+  options: Readonly<{
+    dataset: Dataset.T;
+    allBindings: readonly DictionaryBinding.T[];
+    currentVersion: number;
+    crosswalkOutput: CrosswalkOutput | undefined;
+  }>,
+): DictionaryUsageRow {
   const { dataset, crosswalkOutput } = options;
   const bindings = options.allBindings.filter((binding) => {
     return binding.datasetId === dataset.id;
@@ -200,15 +200,13 @@ function useCrosswalkOutputs(datasetIds: readonly Dataset.Id[]): {
   };
 }
 
-type ToSortedRowsOptions = {
-  datasets: readonly Dataset.T[];
-  bindings: readonly DictionaryBinding.T[];
-  currentVersion: number;
-  crosswalkOutputs: ReadonlyMap<string, CrosswalkOutput>;
-};
-
 function _toSortedRows(
-  options: Readonly<ToSortedRowsOptions>,
+  options: Readonly<{
+    datasets: readonly Dataset.T[];
+    bindings: readonly DictionaryBinding.T[];
+    currentVersion: number;
+    crosswalkOutputs: ReadonlyMap<string, CrosswalkOutput>;
+  }>,
 ): DictionaryUsageRow[] {
   return options.datasets
     .map((dataset) => {

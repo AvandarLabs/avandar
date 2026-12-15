@@ -87,23 +87,19 @@ export function isColumnTypeVerificationDue(
   );
 }
 
-type InferOrReportUnparseableOptions = {
-  csvText: string;
-  token: string;
-  listingUrl: string;
-  accessToken: string;
-  inferColumnTypes: InferColumnTypes;
-};
-
 /**
  * Infers a sample's column types. When DuckDB cannot parse the sample, or
  * finds no columns in it, the server is told the listing is unparseable.
  *
  * @throws When the sample could not be parsed.
  */
-async function _inferOrReportUnparseable(
-  args: InferOrReportUnparseableOptions,
-): Promise<readonly InferredColumnType[]> {
+async function _inferOrReportUnparseable(args: {
+  csvText: string;
+  token: string;
+  listingUrl: string;
+  accessToken: string;
+  inferColumnTypes: InferColumnTypes;
+}): Promise<readonly InferredColumnType[]> {
   let columns: readonly InferredColumnType[] = [];
   let cause: unknown;
   try {

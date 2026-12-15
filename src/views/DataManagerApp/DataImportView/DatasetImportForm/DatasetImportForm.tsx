@@ -50,17 +50,13 @@ function useDatasetImportFieldProps(
   };
 }
 
-type BuildActionPropsInput = {
+function _buildActionProps(input: {
   options: Readonly<DatasetImportFormStateOptions>;
   copy: ReturnType<typeof useDatasetImportCopy>;
   isOfflineBlocked: boolean;
   isSavePending: boolean;
   validation: ReturnType<typeof useDatasetImportValidation>;
-};
-
-function _buildActionProps(
-  input: BuildActionPropsInput,
-): DatasetImportActionsProps {
+}): DatasetImportActionsProps {
   const { options } = input;
   return {
     copy: input.copy,

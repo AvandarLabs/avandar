@@ -77,14 +77,14 @@ function _column(
   } as DatasetColumn.T;
 }
 
-type MappingOptions = {
-  attribute: ConceptAttribute.T;
-  column: DatasetColumn.T;
-  ruleType: NonNullable<DatasetColumnMapping["valuePickerRuleType"]>;
-  bucketColumn?: DatasetColumn.T;
-};
-
-function _mapping(options: Readonly<MappingOptions>): DatasetColumnMapping {
+function _mapping(
+  options: Readonly<{
+    attribute: ConceptAttribute.T;
+    column: DatasetColumn.T;
+    ruleType: NonNullable<DatasetColumnMapping["valuePickerRuleType"]>;
+    bucketColumn?: DatasetColumn.T;
+  }>,
+): DatasetColumnMapping {
   return {
     id: `map-${options.attribute.name}` as DatasetColumnMapping["id"],
     workspaceId: WORKSPACE_ID as DatasetColumnMapping["workspaceId"],

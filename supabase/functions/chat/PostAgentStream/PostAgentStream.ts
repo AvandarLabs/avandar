@@ -66,16 +66,12 @@ function _toSseResponse(
   });
 }
 
-type LoadProxyContextOptions = {
+async function _loadProxyContext(options: {
   supabaseClient: Parameters<typeof loadDataAgentDatasets>[0]["supabaseClient"];
   workspaceId: string;
   promptId: Parameters<typeof buildDataAgentProxyContext>[0]["promptId"];
   clientMessages: readonly unknown[];
-};
-
-async function _loadProxyContext(
-  options: LoadProxyContextOptions,
-): Promise<ReturnType<typeof buildDataAgentProxyContext>> {
+}): Promise<ReturnType<typeof buildDataAgentProxyContext>> {
   const datasets = await loadDataAgentDatasets({
     supabaseClient: options.supabaseClient,
     workspaceId: options.workspaceId,

@@ -78,13 +78,6 @@ async function _readColumn(
   });
 }
 
-type UseUnmatchedValuesOptions = {
-  dataset: Dataset.T | undefined;
-  columns: readonly DatasetColumn.T[] | undefined;
-  picks: Readonly<Record<string, ColumnPick>>;
-  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-};
-
 /**
  * Reads, on this device, each picked column's values that no pair in its
  * code list matches, with their row counts: the values the Unmatched
@@ -93,7 +86,12 @@ type UseUnmatchedValuesOptions = {
  * changed is dropped.
  */
 export function useUnmatchedValues(
-  options: Readonly<UseUnmatchedValuesOptions>,
+  options: Readonly<{
+    dataset: Dataset.T | undefined;
+    columns: readonly DatasetColumn.T[] | undefined;
+    picks: Readonly<Record<string, ColumnPick>>;
+    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+  }>,
 ): UnmatchedValues {
   const workspace = useCurrentWorkspace();
   const { columns, picks, codeLists } = options;

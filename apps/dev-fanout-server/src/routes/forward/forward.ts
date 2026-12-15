@@ -107,7 +107,7 @@ function _buildForwardedRequestHeaders(options: {
   );
 }
 
-type SendForwardedRequestOptions = {
+async function _sendForwardedRequest(options: {
   /**
    * The dev URL registered in the `ngrok-dev-urls.json` file that is used as
    * the base of the `forwardUrl` parameter.
@@ -121,11 +121,7 @@ type SendForwardedRequestOptions = {
   readonly method: string;
   readonly headers: Record<string, string>;
   readonly body?: Buffer;
-};
-
-async function _sendForwardedRequest(
-  options: SendForwardedRequestOptions,
-): Promise<FanoutExecutionResult> {
+}): Promise<FanoutExecutionResult> {
   const { devUrl, method, headers, forwardUrl } = options;
   const isBodyAllowed: boolean = !["GET", "HEAD"].includes(method);
   const body: Buffer | undefined = isBodyAllowed ? options.body : undefined;

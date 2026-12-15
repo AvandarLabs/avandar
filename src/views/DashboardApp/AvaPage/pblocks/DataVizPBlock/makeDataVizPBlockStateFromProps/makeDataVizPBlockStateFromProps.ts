@@ -112,23 +112,19 @@ function _applyVizTypeSwitch({
   };
 }
 
-type MakeDataVizPBlockStateFromPropsOptions = {
+/**
+ * Creates synchronized DataViz block props and type-specific config memory
+ * from the current props. Returns defaults for incomplete saved blocks and
+ * restores remembered settings when the visualization type changes.
+ */
+export function makeDataVizPBlockStateFromProps(options: {
   props: Partial<DataVizPBlockProps>;
   changed: ChangedFlags;
   trigger?: ResolveDataTrigger;
   /** Identifies the Puck block whose config memory is being updated. */
   blockId: string;
   vizConfigMemory: DataVizConfigMemory;
-};
-
-/**
- * Creates synchronized DataViz block props and type-specific config memory
- * from the current props. Returns defaults for incomplete saved blocks and
- * restores remembered settings when the visualization type changes.
- */
-export function makeDataVizPBlockStateFromProps(
-  options: MakeDataVizPBlockStateFromPropsOptions,
-): { props: DataVizPBlockProps; vizConfigMemory: DataVizConfigMemory } {
+}): { props: DataVizPBlockProps; vizConfigMemory: DataVizConfigMemory } {
   const { props, changed, trigger, blockId, vizConfigMemory } = options;
   // Puck's load pass marks every field `changed` because its resolver cache
   // is empty. Rewriting here would look like an unsaved edit, and seeding

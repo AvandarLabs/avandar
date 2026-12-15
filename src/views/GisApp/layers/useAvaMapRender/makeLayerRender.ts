@@ -34,15 +34,13 @@ export type LayerRender = {
   hasDrawnDisputedFeature: boolean;
 };
 
-type MakeRenderedLayerSpecOptions = {
-  layer: MapLayer.T;
-  geometry: LayerGeometry;
-  isRendered: boolean;
-  isAggregated: boolean;
-};
-
 function _makeRenderedLayerSpec(
-  options: Readonly<MakeRenderedLayerSpecOptions>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    geometry: LayerGeometry;
+    isRendered: boolean;
+    isAggregated: boolean;
+  }>,
 ): MapSpec | undefined {
   const { layer, geometry, isRendered } = options;
   if (!isRendered) {
@@ -109,17 +107,15 @@ function _getInteractiveLayerIds(options: {
   return [MapLayerIds.toLayerId(layer.id)];
 }
 
-type GetLayerGeometryOptions = {
+/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
+function _getLayerGeometry(options: {
   layer: MapLayer.T;
   binding: MapLayer.GeoBindingColumnNames | undefined;
   queryState: MapLayerQueryState | undefined;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   isAggregated: boolean;
   jitterSalt: string;
-};
-
-/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
-function _getLayerGeometry(options: GetLayerGeometryOptions): LayerGeometry {
+}): LayerGeometry {
   const data = options.queryState?.data;
   if (data?.type === "spatial" || data?.type === "snapshot") {
     return {
@@ -158,16 +154,14 @@ type MakeLayerRenderInput = Readonly<{
   jitterSalt: string;
 }>;
 
-type BuildRenderedViewStateOptions = {
-  layer: MapLayer.T;
-  geometry: LayerGeometry;
-  queryState: MapLayerQueryState | undefined;
-  aggregation: PointAggregation | undefined;
-  valueDomain: readonly [number, number] | undefined;
-};
-
 function _buildRenderedViewState(
-  options: Readonly<BuildRenderedViewStateOptions>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    geometry: LayerGeometry;
+    queryState: MapLayerQueryState | undefined;
+    aggregation: PointAggregation | undefined;
+    valueDomain: readonly [number, number] | undefined;
+  }>,
 ): MapLayerViewState {
   const { layer, geometry, queryState, aggregation, valueDomain } = options;
   return {

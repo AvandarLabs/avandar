@@ -3,7 +3,18 @@ import { APIClient } from "@/clients/APIClient";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-type GoToPolarCheckoutOptions = {
+/** Go to polar checkout available to plan card callers. */
+export async function goToPolarCheckout({
+  returnURL,
+  successURL,
+  polarProductId,
+  userId,
+  workspaceId,
+  numSeats,
+  checkoutEmail,
+  currentPolarSubscriptionId,
+  currentCustomerId,
+}: {
   polarProductId: string;
   userId: UserId;
   workspaceId: Workspace.Id;
@@ -39,20 +50,7 @@ type GoToPolarCheckoutOptions = {
    * to make sure we link the checkout to the same customer in Polar.
    */
   currentCustomerId: string | undefined;
-};
-
-/** Go to polar checkout available to plan card callers. */
-export async function goToPolarCheckout({
-  returnURL,
-  successURL,
-  polarProductId,
-  userId,
-  workspaceId,
-  numSeats,
-  checkoutEmail,
-  currentPolarSubscriptionId,
-  currentCustomerId,
-}: GoToPolarCheckoutOptions): Promise<void> {
+}): Promise<void> {
   const { checkoutURL } = await APIClient.get({
     route: "subscriptions/checkout-url/:productId",
     pathParams: {

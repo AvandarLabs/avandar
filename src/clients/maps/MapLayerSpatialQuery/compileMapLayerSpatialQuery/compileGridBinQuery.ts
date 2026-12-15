@@ -46,14 +46,12 @@ function _buildGridDenominatorSelect(
     : "";
 }
 
-type BuildGridPointCtesOptions = {
+function _buildGridPointCtes(options: {
   sourceSql: string;
   pointParser: string;
   family: string;
   aoi: AvaMapConfig.AoiPolygon | undefined;
-};
-
-function _buildGridPointCtes(options: BuildGridPointCtesOptions): string {
+}): string {
   const { sourceSql, pointParser, family, aoi } = options;
   const sourceAoiWhere = aoi
     ? ` AND ${makeSourceAoiPredicateSql("point_geometry", aoi)}`

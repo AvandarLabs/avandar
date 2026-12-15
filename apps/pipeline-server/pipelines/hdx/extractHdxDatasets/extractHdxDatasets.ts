@@ -143,14 +143,6 @@ async function* _pages(
   } while (cursor !== undefined);
 }
 
-type ExtractHdxDatasetsOptions = {
-  drive: Readonly<HdxDrive>;
-  window: EtlRunWindow;
-  discovery: CkanDiscoveryClient;
-  pageSize?: number;
-  resourceFormats?: readonly string[];
-};
-
 /**
  * Pages through one HDX drive's datasets, least recently modified first,
  * inside the window. Each page after the first asks for the datasets
@@ -166,9 +158,13 @@ type ExtractHdxDatasetsOptions = {
  * @throws When a full page has nothing after the cursor, which would
  * otherwise request the same page forever.
  */
-export function extractHdxDatasets(
-  args: ExtractHdxDatasetsOptions,
-): AsyncGenerator<readonly CkanPackage[]> {
+export function extractHdxDatasets(args: {
+  drive: Readonly<HdxDrive>;
+  window: EtlRunWindow;
+  discovery: CkanDiscoveryClient;
+  pageSize?: number;
+  resourceFormats?: readonly string[];
+}): AsyncGenerator<readonly CkanPackage[]> {
   return _pages({
     drive: args.drive,
     window: args.window,

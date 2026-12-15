@@ -80,20 +80,18 @@ export function createTransientError(): EtlTransientStoreError {
   });
 }
 
-type CreateFailingListingsStoreOptions<TMethod extends keyof ListingsStore> = {
-  listings: ListingsStore;
-  method: TMethod;
-  failures: number;
-  error: () => Error;
-};
-
 /**
  * Wraps a listings store so its next `failures` calls of `method` throw
  * `error` before reaching it.
  */
-export function createFailingListingsStore<TMethod extends keyof ListingsStore>(
-  args: CreateFailingListingsStoreOptions<TMethod>,
-): ListingsStore {
+export function createFailingListingsStore<
+  TMethod extends keyof ListingsStore,
+>(args: {
+  listings: ListingsStore;
+  method: TMethod;
+  failures: number;
+  error: () => Error;
+}): ListingsStore {
   let failuresLeft = args.failures;
   const method = args.listings[args.method] as (
     ...callArgs: unknown[]

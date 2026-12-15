@@ -43,21 +43,19 @@ export function buildOrderByClauseFromColumns(
   return ` order by ${parts.join(", ")}`;
 }
 
-type AppendOperatorClauseOptions = {
-  quotedColumn: string;
-  operator: FilterOperator;
-  value: unknown;
-  clauses: string[];
-  params: unknown[];
-};
-
 function _appendOperatorClause({
   quotedColumn,
   operator,
   value,
   clauses,
   params,
-}: Readonly<AppendOperatorClauseOptions>): void {
+}: Readonly<{
+  quotedColumn: string;
+  operator: FilterOperator;
+  value: unknown;
+  clauses: string[];
+  params: unknown[];
+}>): void {
   match(operator)
     .with("eq", () => {
       clauses.push(`${quotedColumn} = ?`);

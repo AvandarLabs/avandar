@@ -127,19 +127,17 @@ describe("getQueryLayersFromMapLayers", () => {
   });
 });
 
-type MakeLabelledBufferConfigResult = {
-  config: AvaMapConfig.T;
-  sites: MapLayer.T;
-  buffer: MapLayer.T;
-  schools: MapLayer.T;
-};
-
 /**
  * Sites as a new latitude and longitude layer has them (only the coordinates
  * queried, popup on chosen fields), a buffer of them labelled by
  * `site_name`, and schools filtered by that buffer.
  */
-function _makeLabelledBufferConfig(): MakeLabelledBufferConfigResult {
+function _makeLabelledBufferConfig(): {
+  config: AvaMapConfig.T;
+  sites: MapLayer.T;
+  buffer: MapLayer.T;
+  schools: MapLayer.T;
+} {
   const fixture = createSitesAndSchoolsFixture();
   const [siteName, latitude, longitude] = fixture.sites.source.queryColumns;
   const sites: MapLayer.T = {

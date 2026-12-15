@@ -116,14 +116,12 @@ async function _requestMatches(
   };
 }
 
-type ToStatusOptions = {
+function _toStatus(result: {
   isPending: boolean;
   isError: boolean;
   isSuccess: boolean;
   data: MatchesFound | undefined;
-};
-
-function _toStatus(result: ToStatusOptions): CrosswalkMeaningStatus {
+}): CrosswalkMeaningStatus {
   if (result.isPending) {
     return "finding";
   }

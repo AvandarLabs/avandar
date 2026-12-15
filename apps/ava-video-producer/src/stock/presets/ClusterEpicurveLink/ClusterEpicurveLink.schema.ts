@@ -2,19 +2,17 @@ import { prop } from "@avandar/utils";
 import { z } from "zod";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
 
-type _AssertUniqueIdsOptions = {
-  path: string;
-  ids: readonly string[];
-  uniqueIds: ReadonlySet<string>;
-  context: z.RefinementCtx;
-};
-
 function _assertUniqueIds({
   path,
   ids,
   uniqueIds,
   context,
-}: Readonly<_AssertUniqueIdsOptions>): void {
+}: Readonly<{
+  path: string;
+  ids: readonly string[];
+  uniqueIds: ReadonlySet<string>;
+  context: z.RefinementCtx;
+}>): void {
   if (uniqueIds.size !== ids.length) {
     context.addIssue({
       code: "custom",

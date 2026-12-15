@@ -51,21 +51,21 @@ vi.mock("@/clients/ontology/IndividualClient", () => {
   };
 });
 
-type QueryPage = {
-  data: Array<{ external_id: string; name: string }>;
-  numRows: number;
-  totalRows: number;
-  totalPages: number;
-  pageNum: number;
-  nextPage: number | undefined;
-  prevPage: number | undefined;
-};
-
 function _mockSinglePage(
   data: Array<{ external_id: string; name: string }>,
 ): void {
   forEachQueryPageMock.mockImplementation(
-    async (options: { callback: (page: QueryPage) => Promise<void> }) => {
+    async (options: {
+      callback: (page: {
+        data: Array<{ external_id: string; name: string }>;
+        numRows: number;
+        totalRows: number;
+        totalPages: number;
+        pageNum: number;
+        nextPage: number | undefined;
+        prevPage: number | undefined;
+      }) => Promise<void>;
+    }) => {
       await options.callback({
         data,
         numRows: data.length,
@@ -191,7 +191,17 @@ describe("generateIndividuals sync and progress", () => {
   it("reports determinate progress using the staged page's position and total", async () => {
     let observedEntry: unknown;
     forEachQueryPageMock.mockImplementation(
-      async (options: { callback: (page: QueryPage) => Promise<void> }) => {
+      async (options: {
+        callback: (page: {
+          data: Array<{ external_id: string; name: string }>;
+          numRows: number;
+          totalRows: number;
+          totalPages: number;
+          pageNum: number;
+          nextPage: number | undefined;
+          prevPage: number | undefined;
+        }) => Promise<void>;
+      }) => {
         await options.callback({
           data: [{ external_id: "ext-1", name: "Jane Doe" }],
           numRows: 1,

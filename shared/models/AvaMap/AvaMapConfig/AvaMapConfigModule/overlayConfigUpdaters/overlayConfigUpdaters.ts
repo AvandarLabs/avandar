@@ -45,19 +45,17 @@ function _assertTimeRangeOrder(timeRange: TimeRange | undefined): void {
   }
 }
 
-type _MakeBufferLayerOptions = {
-  name: string;
-  sourceLayer: MapLayer.T;
-  distanceMeters: number;
-  distanceUnit: MapLayer.BufferDistanceUnit;
-  labelColumn: QueryColumn.Id | undefined;
-  dissolve: boolean;
-  bufferLayerId: MapLayer.Id | undefined;
-};
-
 /** A new fill layer bound as a buffer of `sourceLayer`. */
 function _makeBufferLayer(
-  options: Readonly<_MakeBufferLayerOptions>,
+  options: Readonly<{
+    name: string;
+    sourceLayer: MapLayer.T;
+    distanceMeters: number;
+    distanceUnit: MapLayer.BufferDistanceUnit;
+    labelColumn: QueryColumn.Id | undefined;
+    dissolve: boolean;
+    bufferLayerId: MapLayer.Id | undefined;
+  }>,
 ): MapLayer.T {
   const area = MapLayer.createArea(options.name);
   return MapLayer.withSensitivity(
@@ -76,17 +74,6 @@ function _makeBufferLayer(
     options.sourceLayer.sensitivity,
   );
 }
-
-type WithBufferLayerInsertedOptions = {
-  config: AvaMapConfigRead;
-  sourceLayerId: MapLayer.Id;
-  distanceMeters: number;
-  distanceUnit?: MapLayer.BufferDistanceUnit;
-  labelColumn?: QueryColumn.Id;
-  dissolve: boolean;
-  name: string;
-  bufferLayerId?: MapLayer.Id;
-};
 
 /** Overlay, annotation, and buffer-layer updates for map configuration. */
 export const overlayConfigUpdaters = {
@@ -211,7 +198,16 @@ export const overlayConfigUpdaters = {
    * @throws When the source is missing or has no geo binding.
    */
   withBufferLayerInserted: (
-    options: Readonly<WithBufferLayerInsertedOptions>,
+    options: Readonly<{
+      config: AvaMapConfigRead;
+      sourceLayerId: MapLayer.Id;
+      distanceMeters: number;
+      distanceUnit?: MapLayer.BufferDistanceUnit;
+      labelColumn?: QueryColumn.Id;
+      dissolve: boolean;
+      name: string;
+      bufferLayerId?: MapLayer.Id;
+    }>,
   ): AvaMapConfigRead => {
     const { config, sourceLayerId, distanceUnit = "m" } = options;
     const sourceIndex = config.layers.findIndex(propEq("id", sourceLayerId));

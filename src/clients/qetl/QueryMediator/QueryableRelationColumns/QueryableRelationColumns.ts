@@ -17,14 +17,14 @@ const loadedRelationsByDatasetId = new Map<
   }
 >();
 
-type RememberOptions = {
-  datasetId: Dataset.Id;
-  columns: readonly string[] | "all";
-  staleAt: number | undefined;
-  projectionKey?: string;
-};
-
-function _remember(options: Readonly<RememberOptions>): void {
+function _remember(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    columns: readonly string[] | "all";
+    staleAt: number | undefined;
+    projectionKey?: string;
+  }>,
+): void {
   loadedRelationsByDatasetId.set(options.datasetId, {
     columns: normalizeColumns(options.columns),
     staleAt: options.staleAt,

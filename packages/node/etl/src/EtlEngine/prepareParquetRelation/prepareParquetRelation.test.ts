@@ -60,15 +60,13 @@ function _relation(
   };
 }
 
-type PrepareOptions = {
+function _prepare(args: {
   relation?: PipelineParquetRelation;
   stored?: StoredListingRow;
   objects?: InMemoryObjectStore | undefined;
   bucket?: string | undefined;
   metrics?: CrawlMetricsRecorder;
-};
-
-function _prepare(args: PrepareOptions) {
+}) {
   const relation = args.relation ?? _relation();
   return prepareParquetRelation({
     relation,

@@ -59,15 +59,13 @@ function _getLinked(
     : { isAvailable: false, reason: "dataset_limit" };
 }
 
-type GetInPlaceOptions = {
-  sourceType: DatasetSource.SourceType;
-  isInCloudStorage: boolean | undefined;
-  hasLinkedDatasets: boolean;
-  linkedDatasetName: string | undefined;
-};
-
 function _getInPlace(
-  options: Readonly<GetInPlaceOptions>,
+  options: Readonly<{
+    sourceType: DatasetSource.SourceType;
+    isInCloudStorage: boolean | undefined;
+    hasLinkedDatasets: boolean;
+    linkedDatasetName: string | undefined;
+  }>,
 ): ApplyTargets["inPlace"] {
   if (!UPLOAD_SOURCE_TYPES.has(options.sourceType)) {
     return { isAvailable: false, reason: "not_an_upload", storage: undefined };
@@ -83,17 +81,6 @@ function _getInPlace(
     : { isAvailable: true, storage };
 }
 
-type GetApplyTargetsOptions = {
-  sourceType: DatasetSource.SourceType;
-  linkedSourceDatasetId: Dataset.Id | undefined;
-  isInCloudStorage: boolean | undefined;
-  canCreateDatasets: boolean;
-  isUnderDatasetLimit: boolean;
-  hasLinkedDatasets: boolean;
-  linkedDatasetName: string | undefined;
-  existingBindings: readonly DictionaryBinding.T[];
-};
-
 /**
  * Where a dataset's conversions can go: a new linked dataset (workspace
  * admins under the dataset limit), the dataset itself (uploads that no
@@ -101,7 +88,16 @@ type GetApplyTargetsOptions = {
  * a linked dataset, its own live conversions.
  */
 export function getApplyTargets(
-  options: Readonly<GetApplyTargetsOptions>,
+  options: Readonly<{
+    sourceType: DatasetSource.SourceType;
+    linkedSourceDatasetId: Dataset.Id | undefined;
+    isInCloudStorage: boolean | undefined;
+    canCreateDatasets: boolean;
+    isUnderDatasetLimit: boolean;
+    hasLinkedDatasets: boolean;
+    linkedDatasetName: string | undefined;
+    existingBindings: readonly DictionaryBinding.T[];
+  }>,
 ): ApplyTargets {
   const isLinkedDataset = options.linkedSourceDatasetId !== undefined;
   return {

@@ -72,21 +72,19 @@ function _toPlan(
   };
 }
 
-type BuildPreviewColumnsOptions = {
-  columns: readonly DatasetColumn.T[];
-  picks: ApplyDictionariesState["picks"];
-  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-  resolutions: ApplyDictionariesState["resolutions"];
-  unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
-};
-
 /**
  * Every column of the preview, in the dataset's order, with the
  * conversion it would get if saved now and the values it would leave
  * unmatched.
  */
 export function buildPreviewColumns(
-  options: Readonly<BuildPreviewColumnsOptions>,
+  options: Readonly<{
+    columns: readonly DatasetColumn.T[];
+    picks: ApplyDictionariesState["picks"];
+    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+    resolutions: ApplyDictionariesState["resolutions"];
+    unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
+  }>,
 ): PreviewColumnPlan[] {
   return options.columns.map((column) => {
     return _toPlan(column, options.picks[column.id], options);

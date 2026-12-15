@@ -41,15 +41,13 @@ function _reasonToMessage(reason: PlaceInputInvalidReason, i18n: I18n): string {
   );
 }
 
-type SubmitPlaceValuesOptions = {
+function _submitPlaceValues(options: {
   values: PlaceDraftValues;
   coordinate: PlaceCoordinate;
   i18n: I18n;
   setErrorMessage: (message: string | undefined) => void;
   onSubmit: (input: PlaceInput) => void;
-};
-
-function _submitPlaceValues(options: SubmitPlaceValuesOptions): void {
+}): void {
   const result = validatePlaceInput({
     ...options.values,
     ...options.coordinate,

@@ -110,7 +110,7 @@ function usePdfDashboardRender(
   };
 }
 
-type ExecuteDirectPdfExportOptions = {
+async function _executeDirectPdfExport(options: {
   element: HTMLDivElement;
   filename: string;
   title: string;
@@ -122,11 +122,7 @@ type ExecuteDirectPdfExportOptions = {
     errorTitle: string;
     errorMessage: string;
   };
-};
-
-async function _executeDirectPdfExport(
-  options: ExecuteDirectPdfExportOptions,
-): Promise<void> {
+}): Promise<void> {
   options.setIsExporting(true);
   try {
     await runTimedExport({

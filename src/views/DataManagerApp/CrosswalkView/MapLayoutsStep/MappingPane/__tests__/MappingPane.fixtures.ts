@@ -16,16 +16,14 @@ import { MappingPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 
-type RenderMappingPaneOptions = {
-  column?: CrosswalkDraft.Column;
-  fill?: CrosswalkMapping.Fill;
-  status?: CrosswalkMapping.Status;
-  draft?: CrosswalkDraft.T;
-};
-
 /** Renders MappingPane for Queens layout and returns the mocked dispatch. */
 export function renderMappingPane(
-  options: Readonly<RenderMappingPaneOptions> = {},
+  options: Readonly<{
+    column?: CrosswalkDraft.Column;
+    fill?: CrosswalkMapping.Fill;
+    status?: CrosswalkMapping.Status;
+    draft?: CrosswalkDraft.T;
+  }> = {},
 ): ReturnType<typeof vi.fn> {
   const column = options.column ?? CASE_ID_COLUMN;
   const baseDraft = options.draft ?? makeDraft();

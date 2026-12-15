@@ -41,20 +41,18 @@ function formatToday(today: Date): string {
   return `Today's date: ${today.toISOString().slice(0, 10)}`;
 }
 
-type MakeChatTurnSuffixFromOptionsOptions = {
-  context: ChatPageContext.T;
-  retryContext?: ChatRetryContext;
-  lastUserPrompt: string;
-  today?: Date;
-};
-
 /**
  * Builds the volatile turn suffix appended after committed messages: today's
  * date, plus any live SQL, error, result schema, spatial docs, or retry note
  * for this turn.
  */
 export function makeChatTurnSuffixFromOptions(
-  options: Readonly<MakeChatTurnSuffixFromOptionsOptions>,
+  options: Readonly<{
+    context: ChatPageContext.T;
+    retryContext?: ChatRetryContext;
+    lastUserPrompt: string;
+    today?: Date;
+  }>,
 ): string {
   const { context, retryContext, lastUserPrompt, today = new Date() } = options;
   const sections = [

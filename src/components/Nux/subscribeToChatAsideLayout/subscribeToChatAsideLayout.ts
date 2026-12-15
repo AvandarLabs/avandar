@@ -10,16 +10,12 @@ function _isAsideTransformTransition(event: Event): boolean {
   return "propertyName" in event && event.propertyName === "transform";
 }
 
-type OnAsideTransformTransitionOptions = {
+function _onAsideTransformTransition(options: {
   event: Event;
   onLayoutChange: () => void;
   tickWhileSliding: boolean;
   animationFrame: { id: number };
-};
-
-function _onAsideTransformTransition(
-  options: OnAsideTransformTransitionOptions,
-): void {
+}): void {
   const { event, onLayoutChange, tickWhileSliding, animationFrame } = options;
   if (!_isAsideTransformTransition(event)) {
     return;

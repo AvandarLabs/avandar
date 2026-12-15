@@ -19,17 +19,13 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-type ApplyClassificationMethodOptions = {
+function _applyClassificationMethod(options: {
   color: GraduatedColor;
   method: string;
   classCount: number;
   manualBreaks: readonly number[];
   onLayerChange: LayerChangeHandler;
-};
-
-function _applyClassificationMethod(
-  options: ApplyClassificationMethodOptions,
-): void {
+}): void {
   const { color, method, classCount, manualBreaks, onLayerChange } = options;
   if (method === "manual") {
     onLayerChange((current) => {

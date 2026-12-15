@@ -112,22 +112,18 @@ async function _openManualQueryOnDataset(options: {
   ).toBeVisible({ timeout: MEDIUM_WAIT });
 }
 
-type AddFilterConditionOptions = {
-  page: Page;
-  columnName: string;
-  operatorLabel: string;
-  value: string;
-};
-
 /**
  * Adds one condition through the filter panel: column, operator, then value.
  *
  * The value is typed and then committed with Enter, which is what the panel
  * treats as "done editing" and what releases the debounced query.
  */
-async function _addFilterCondition(
-  options: AddFilterConditionOptions,
-): Promise<void> {
+async function _addFilterCondition(options: {
+  page: Page;
+  columnName: string;
+  operatorLabel: string;
+  value: string;
+}): Promise<void> {
   const { page, columnName, operatorLabel, value } = options;
   const filters = page.getByTestId("query-filters-field");
 

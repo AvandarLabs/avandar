@@ -92,13 +92,6 @@ function _getMaterialPlacementFromInputAndFrameSourceState({
   return { source, target, destination, start, lift, travel, land };
 }
 
-type GetMaterialPlacementOptions = {
-  input: Input;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-};
-
 /**
  * A lifted whole component travels above unchanged neighbors before landing.
  */
@@ -107,7 +100,12 @@ export function getMaterialPlacementFromInputAndFrame({
   index,
   frame,
   motion,
-}: Readonly<GetMaterialPlacementOptions>): GetMaterialPlacementResult {
+}: Readonly<{
+  input: Input;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+}>): GetMaterialPlacementResult {
   const { source, target, destination, start, lift, travel, land } =
     _getMaterialPlacementFromInputAndFrameSourceState({
       input,

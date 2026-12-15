@@ -11,14 +11,12 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-type MoveBreakOptions = {
+function _moveBreak(options: {
   breaks: readonly number[];
   onLayerChange: LayerChangeHandler;
   index: number;
   value: number;
-};
-
-function _moveBreak(options: MoveBreakOptions): void {
+}): void {
   const { breaks, onLayerChange, index, value } = options;
   const nextBreaks = breaks.map((currentValue, currentIndex) => {
     return currentIndex === index ? value : currentValue;
@@ -33,7 +31,12 @@ function _moveBreak(options: MoveBreakOptions): void {
 
 function _onHandleKeyDown(
   event: KeyboardEvent,
-  options: MoveBreakOptions,
+  options: {
+    breaks: readonly number[];
+    onLayerChange: LayerChangeHandler;
+    index: number;
+    value: number;
+  },
 ): void {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
     return;

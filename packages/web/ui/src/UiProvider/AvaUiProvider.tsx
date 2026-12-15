@@ -53,15 +53,6 @@ function withDefaultStyles(
   };
 }
 
-type Props = {
-  children: ReactNode;
-  theme?: MantineThemeOverride;
-  cssVariablesResolver?: CSSVariablesResolver;
-  i18nMessages?: Partial<I18nMessages>;
-  notificationsProps?: Omit<NotificationsProps, "styles">;
-  notificationsStyles?: NotificationsStyles;
-};
-
 /**
  * The single provider an app mounts to use AvaUI.
  *
@@ -91,7 +82,14 @@ type Props = {
  *   without losing the click-through behaviour AvaUI sets on `root`. Accepts
  *   Mantine's callback form too, in which case its result is merged.
  */
-export function AvaUiProvider(props: Props): ReactElement {
+export function AvaUiProvider(props: {
+  children: ReactNode;
+  theme?: MantineThemeOverride;
+  cssVariablesResolver?: CSSVariablesResolver;
+  i18nMessages?: Partial<I18nMessages>;
+  notificationsProps?: Omit<NotificationsProps, "styles">;
+  notificationsStyles?: NotificationsStyles;
+}): ReactElement {
   const {
     children,
     theme,

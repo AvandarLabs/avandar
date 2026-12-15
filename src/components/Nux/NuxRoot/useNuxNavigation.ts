@@ -11,7 +11,7 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxWorkspaceArtifacts } from "@/clients/NuxProgressClient/NuxProgressClient";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 
-type OpenNuxMilestoneOptions = {
+function _openNuxMilestone(options: {
   artifacts: NuxWorkspaceArtifacts | undefined;
   completedMilestones: NuxAppState["completedMilestones"];
   dispatch: ReturnType<typeof NuxStateManager.useDispatch>;
@@ -21,9 +21,7 @@ type OpenNuxMilestoneOptions = {
   recentDashboardId: string | undefined;
   recentDatasetId: string | undefined;
   workspaceSlug: string;
-};
-
-function _openNuxMilestone(options: OpenNuxMilestoneOptions): void {
+}): void {
   const milestone = FIRST_DASHBOARD_MILESTONES.find(propEq("key", options.key));
   const prerequisitesMet =
     milestone === undefined ||

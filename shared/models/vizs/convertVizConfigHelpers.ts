@@ -24,17 +24,13 @@ export function dispatchBuiltInVizTarget<K extends AvaVizConfig.BuiltInType>(
   return build();
 }
 
-type MakeSingleKeyXySeriesOptions = {
+/** Builds a single-entry XY series array for bar, line, or area targets. */
+export function makeSingleKeyXySeries(options: {
   renderAs: "bar" | "line" | "area";
   key: QueryColumn.Id | undefined;
   color?: string;
   label?: string;
-};
-
-/** Builds a single-entry XY series array for bar, line, or area targets. */
-export function makeSingleKeyXySeries(
-  options: MakeSingleKeyXySeriesOptions,
-): AvaXYSeries[] {
+}): AvaXYSeries[] {
   if (options.key === undefined) {
     return [];
   }

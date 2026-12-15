@@ -53,14 +53,12 @@ function _assertLocalOnlyInDevelopment(isLocal: boolean): void {
   }
 }
 
-type _PruneOneArgs = {
+function _pruneOne(args: {
   target: PostgrestTarget;
   name: string;
   retired: RetiredScope;
   isDryRun: boolean;
-};
-
-function _pruneOne(args: _PruneOneArgs): Promise<ScopePruneCounts> {
+}): Promise<ScopePruneCounts> {
   return pruneScope({
     target: args.target,
     pipelineName: args.name,
@@ -138,17 +136,13 @@ const _NO_PRUNE_COUNTS: ScopePruneCounts = {
  * Prunes one planned pair for real. When the prune throws, records the pair
  * as `failed` with its error and no deletions, then rethrows.
  */
-type _PruneRecordingFailureArgs = {
+async function _pruneRecordingFailure(args: {
   target: PostgrestTarget;
   name: string;
   plan: _PlannedPrune;
   startedAt: Date;
   recordScope: RecordCliScope;
-};
-
-async function _pruneRecordingFailure(
-  args: _PruneRecordingFailureArgs,
-): Promise<ScopePruneCounts> {
+}): Promise<ScopePruneCounts> {
   const { plan } = args;
   try {
     return await _pruneOne({
@@ -172,14 +166,12 @@ async function _pruneRecordingFailure(
   }
 }
 
-type _PruneAllArgs = {
+async function _pruneAll(args: {
   target: PostgrestTarget;
   name: string;
   plans: readonly _PlannedPrune[];
   recordScope: RecordCliScope;
-};
-
-async function _pruneAll(args: _PruneAllArgs): Promise<void> {
+}): Promise<void> {
   // Sequential on purpose: each prune is its own transaction, so a failure
   // leaves the earlier ones done and a rerun picks up the rest.
   await promiseMapSequential(args.plans, async (plan) => {
@@ -319,13 +311,6 @@ export async function pruneRetiredScopesCommand(
   }
 }
 
-type _PruneRetiredScopesCliArgs = {
-  name: string;
-  scope?: string;
-  dryRun: boolean;
-  local: boolean;
-};
-
 /** `ava pipeline prune-retired-scopes`. */
 export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
   .description(
@@ -367,11 +352,20 @@ export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
       "Read live scopes from this checkout instead of the pipeline server. " +
       "Only against the development database.",
   })
-  .action((args: Readonly<_PruneRetiredScopesCliArgs>) => {
-    return pruneRetiredScopesCommand({
-      name: args.name,
-      scope: args.scope,
-      isDryRun: args.dryRun,
-      local: args.local,
-    });
-  });
+  .action(
+    (
+      args: Readonly<{
+        name: string;
+        scope?: string;
+        dryRun: boolean;
+        local: boolean;
+      }>,
+    ) => {
+      return pruneRetiredScopesCommand({
+        name: args.name,
+        scope: args.scope,
+        isDryRun: args.dryRun,
+        local: args.local,
+      });
+    },
+  );

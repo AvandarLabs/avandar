@@ -162,19 +162,17 @@ async function _isWorkspaceSlugAvailable(
   });
 }
 
-type _CreateWorkspaceWithOwnerOptions = {
-  workspaceName: string;
-  workspaceSlug: string;
-  ownerName: string;
-  ownerDisplayName: string;
-};
-
 async function _createWorkspaceWithOwner(
   {
     clientLogger,
     parsers,
   }: Pick<WorkspaceQueryDeps, "clientLogger" | "parsers">,
-  params: _CreateWorkspaceWithOwnerOptions,
+  params: {
+    workspaceName: string;
+    workspaceSlug: string;
+    ownerName: string;
+    ownerDisplayName: string;
+  },
 ): Promise<Workspace.T> {
   const logger = clientLogger.appendName("createWorkspaceWithOwner");
   logger.log("Creating workspace with owner", params);
@@ -213,13 +211,6 @@ async function _removeWorkspaceMember(
   logger.log("Successfully removed member from workspace");
 }
 
-type CreateWorkspaceWithOwnerOptions = {
-  workspaceName: string;
-  workspaceSlug: string;
-  ownerName: string;
-  ownerDisplayName: string;
-};
-
 /** Client for workspace CRUD, member listing, and slug checks. */
 export const WorkspaceClient = createUsableServiceClient(
   createRdbCrudClient({
@@ -242,7 +233,12 @@ export const WorkspaceClient = createUsableServiceClient(
         isWorkspaceSlugAvailable: (options: { workspaceSlug: string }) => {
           return _isWorkspaceSlugAvailable(deps.clientLogger, options);
         },
-        createWorkspaceWithOwner: (params: CreateWorkspaceWithOwnerOptions) => {
+        createWorkspaceWithOwner: (params: {
+          workspaceName: string;
+          workspaceSlug: string;
+          ownerName: string;
+          ownerDisplayName: string;
+        }) => {
           return _createWorkspaceWithOwner(deps, params);
         },
         removeMember: (params: {

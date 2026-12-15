@@ -28,13 +28,6 @@ type ParticipantTableGeometryOptions = Readonly<{
   angle: Readonly<ClearsTableOptions>["angle"];
 }>;
 
-type _MakeParticipantTableGeometryResult = {
-  corners: number[][];
-  cosine: number;
-  sine: number;
-  table: number[][];
-};
-
 function _makeParticipantTableGeometry({
   x,
   left,
@@ -43,7 +36,12 @@ function _makeParticipantTableGeometry({
   right,
   bottom,
   angle,
-}: ParticipantTableGeometryOptions): _MakeParticipantTableGeometryResult {
+}: ParticipantTableGeometryOptions): {
+  corners: number[][];
+  cosine: number;
+  sine: number;
+  table: number[][];
+} {
   const corners = [
     [x + left, y + top],
     [x + right, y + top],

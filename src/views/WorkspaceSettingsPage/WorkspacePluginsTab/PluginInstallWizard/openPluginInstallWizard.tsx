@@ -5,7 +5,13 @@ import { PluginInstallWizard } from "@/views/WorkspaceSettingsPage/WorkspacePlug
 import { returnFocusFromOpener } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/returnFocusFromOpener";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 
-type OpenPluginInstallWizardOptions = {
+/**
+ * Opens the install wizard for one plugin in a large modal titled
+ * "Install <plugin name>". A plugin's settings card calls it from its Install
+ * button. A click outside does not close it, so a half-made choice is not
+ * lost; the close button and Escape still do, except while content imports run.
+ */
+export function openPluginInstallWizard(options: {
   pluginName: string;
   manifestModule: PluginManifestModule;
 
@@ -14,17 +20,7 @@ type OpenPluginInstallWizardOptions = {
 
   /** The id of the card's heading, where focus goes if the opener is gone. */
   headingId: string;
-};
-
-/**
- * Opens the install wizard for one plugin in a large modal titled
- * "Install <plugin name>". A plugin's settings card calls it from its Install
- * button. A click outside does not close it, so a half-made choice is not
- * lost; the close button and Escape still do, except while content imports run.
- */
-export function openPluginInstallWizard(
-  options: OpenPluginInstallWizardOptions,
-): void {
+}): void {
   const { pluginName, manifestModule, opener, headingId } = options;
   const modalId = randomId();
   modals.open({

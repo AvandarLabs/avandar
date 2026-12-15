@@ -64,16 +64,14 @@ type DraftTarget = Readonly<{
   itemId?: string;
 }>;
 
-type SetTokenInDraftOptions = {
-  draft: ThemeDraft;
-  scope: ThemeEditScope;
-  tokenPath: string;
-  value: unknown;
-};
-
 /** A draft with one token set in a scope, replacing any earlier draft value. */
 function _setTokenInDraft(
-  options: Readonly<SetTokenInDraftOptions>,
+  options: Readonly<{
+    draft: ThemeDraft;
+    scope: ThemeEditScope;
+    tokenPath: string;
+    value: unknown;
+  }>,
 ): ThemeDraft {
   const { draft, scope, tokenPath, value } = options;
   const patch = setValueAtPath({
@@ -194,21 +192,18 @@ function _toSavedDocument({
     ...(Object.keys(overrides).length > 0 ? { overrides } : {}),
   } as VideoThemeDocument;
 }
-
-type MakeNewDocumentFromBaseOptions = {
-  base: VideoThemeDocument;
-  draft: ThemeDraft;
-  id: string;
-  label: string;
-};
-
 /**
  * A new theme holding a draft. From a built-in it is a sparse theme that
  * extends the built-in (whose per-item overrides it does not inherit); from
  * a custom theme it is a full copy with the draft folded in.
  */
 function _makeNewDocumentFromBase(
-  options: Readonly<MakeNewDocumentFromBaseOptions>,
+  options: Readonly<{
+    base: VideoThemeDocument;
+    draft: ThemeDraft;
+    id: string;
+    label: string;
+  }>,
 ): VideoThemeDocument {
   const { base, draft, id, label } = options;
   if (!BUILT_IN_VIDEO_THEMES.has(base.id)) {

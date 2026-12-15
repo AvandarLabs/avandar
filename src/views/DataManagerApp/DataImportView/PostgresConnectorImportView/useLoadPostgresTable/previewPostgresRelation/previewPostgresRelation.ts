@@ -57,18 +57,14 @@ function _toDuckDbColumnSchemas(
   });
 }
 
-type BuildPostgresTableMetadataOptions = {
+function _buildPostgresTableMetadata(options: {
   connectionId: DatabaseConnection.Id;
   relationKind: PostgresTableDataset.RelationKind;
   schemaName: string;
   tableName: string;
   previewRows: Array<Record<string, unknown>>;
   columns: readonly PreviewColumn[];
-};
-
-function _buildPostgresTableMetadata(
-  options: BuildPostgresTableMetadataOptions,
-): PostgresTableDataSourceMetadata {
+}): PostgresTableDataSourceMetadata {
   const newDatasetId = uuid() as Dataset.Id;
   return {
     sourceType: "postgres_table",

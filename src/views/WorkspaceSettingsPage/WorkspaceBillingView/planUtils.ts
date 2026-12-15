@@ -162,7 +162,7 @@ type SeatBasedPlanResult = Extract<
 type CustomPlanResult = Extract<SubscriptionPlan, { priceType: "custom" }> &
   PolarPlanMeta;
 
-type MakeSeatBasedPlanOptions = {
+function _makeSeatBasedPlan(params: {
   product: AvaPolarProduct;
   basePlanName: string;
   featurePlan: FeaturePlan;
@@ -170,11 +170,7 @@ type MakeSeatBasedPlanOptions = {
     AvaPolarProduct["prices"][number],
     { amountType: "seat_based" }
   >;
-};
-
-function _makeSeatBasedPlan(
-  params: MakeSeatBasedPlanOptions,
-): SeatBasedPlanResult | undefined {
+}): SeatBasedPlanResult | undefined {
   const { product, basePlanName, featurePlan, price } = params;
   const firstTier = price.seatTiers[0];
   const { recurringInterval } = product;

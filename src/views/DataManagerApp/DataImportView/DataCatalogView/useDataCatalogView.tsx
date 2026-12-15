@@ -57,7 +57,7 @@ function _pickSearchViewFields(
   };
 }
 
-type BuildViewStateInput = {
+function _buildViewState(input: {
   search: string;
   onSearchChange: DataCatalogViewProps["onSearchChange"];
   className: string | undefined;
@@ -69,9 +69,7 @@ type BuildViewStateInput = {
   setIsFilterDrawerOpen: Dispatch<SetStateAction<boolean>>;
   isDetailExpanded: boolean;
   setIsDetailExpanded: Dispatch<SetStateAction<boolean>>;
-};
-
-function _buildViewState(input: BuildViewStateInput): DataCatalogViewState {
+}): DataCatalogViewState {
   const { selected } = input;
   return {
     ..._pickSearchViewFields(input.searchState),

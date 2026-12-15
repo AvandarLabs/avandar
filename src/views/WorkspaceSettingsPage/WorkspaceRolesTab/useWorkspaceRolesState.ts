@@ -165,21 +165,19 @@ export type WorkspaceRolesState = {
   onDeleteGroup: (roleGroupId: string) => void;
 };
 
-type SubmitRoleGroupEditorOptions = {
-  workspaceId: Workspace.Id;
-  editorState: RoleEditorState;
-  createGroup: ReturnType<typeof useRoleGroupMutations>["createGroup"];
-  updateGroup: ReturnType<typeof useRoleGroupMutations>["updateGroup"];
-  nameRequiredTitle: string;
-};
-
 function _submitRoleGroupEditor({
   workspaceId,
   editorState,
   createGroup,
   updateGroup,
   nameRequiredTitle,
-}: SubmitRoleGroupEditorOptions): void {
+}: {
+  workspaceId: Workspace.Id;
+  editorState: RoleEditorState;
+  createGroup: ReturnType<typeof useRoleGroupMutations>["createGroup"];
+  updateGroup: ReturnType<typeof useRoleGroupMutations>["updateGroup"];
+  nameRequiredTitle: string;
+}): void {
   const trimmedName = editorState.nameDraft.trim();
   if (!trimmedName) {
     notifyError({ title: nameRequiredTitle });
@@ -217,7 +215,7 @@ type WorkspaceRolesHandlers = Pick<
   "openCreate" | "openEdit" | "onSaveEditor" | "onDeleteGroup"
 >;
 
-type BuildWorkspaceRolesHandlersOptions = {
+function _buildWorkspaceRolesHandlers(params: {
   workspaceId: Workspace.Id;
   isRoleGroupsFetchingRef: RefObject<boolean>;
   isSaving: boolean;
@@ -227,11 +225,7 @@ type BuildWorkspaceRolesHandlersOptions = {
   updateGroup: RoleGroupMutations["updateGroup"];
   deleteGroup: RoleGroupMutations["deleteGroup"];
   nameRequiredTitle: string;
-};
-
-function _buildWorkspaceRolesHandlers(
-  params: BuildWorkspaceRolesHandlersOptions,
-): WorkspaceRolesHandlers {
+}): WorkspaceRolesHandlers {
   const { isRoleGroupsFetchingRef, isSaving, dispatchEditor } = params;
   return {
     openCreate: () => {

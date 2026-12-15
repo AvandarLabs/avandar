@@ -10,19 +10,17 @@ type DisplaceSpatialFeaturesInput = {
   jitterSalt: string;
 };
 
-type JitterPositionOptions = {
-  position: GeoJSON.Position;
-  radiusMeters: number;
-  salt: string;
-  layerId: string;
-};
-
 /**
  * Displaces one position with the seed a lat/lng row at the same coordinates
  * uses, so a point moves the same way whichever binding draws it.
  */
 function _jitterPosition(
-  options: Readonly<JitterPositionOptions>,
+  options: Readonly<{
+    position: GeoJSON.Position;
+    radiusMeters: number;
+    salt: string;
+    layerId: string;
+  }>,
 ): GeoJSON.Position {
   const [longitude = 0, latitude = 0] = options.position;
   const displaced = jitterCoordinate({
@@ -40,20 +38,18 @@ function _jitterPosition(
   return [displaced.longitude, displaced.latitude];
 }
 
-type JitterGeometryOptions = {
-  geometry: GeoJSON.Geometry;
-  radiusMeters: number;
-  salt: string;
-  layerId: string;
-  layerName: string;
-};
-
 /**
  * Displaces a point or every member of a multipoint. Any other geometry type
  * throws, so a feature that cannot be displaced is never drawn exactly.
  */
 function _jitterGeometry(
-  options: Readonly<JitterGeometryOptions>,
+  options: Readonly<{
+    geometry: GeoJSON.Geometry;
+    radiusMeters: number;
+    salt: string;
+    layerId: string;
+    layerName: string;
+  }>,
 ): GeoJSON.Geometry {
   const { geometry, radiusMeters, salt, layerId } = options;
   if (geometry.type === "Point") {

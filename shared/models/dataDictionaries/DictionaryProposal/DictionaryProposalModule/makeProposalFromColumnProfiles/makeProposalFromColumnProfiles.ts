@@ -72,21 +72,19 @@ function _isBetter(
   );
 }
 
-type _GetMemberPlacementOptions = {
-  cluster: Cluster;
-  clusterMember: Member;
-  member: Member;
-  best: Placement | undefined;
-  search: PlacementSearch;
-};
-
 /**
  * The better of `best` and how `member` relates to one cluster member.
  * Leaves the values uncompared when the name and type alone could not
  * reach `minimumScore`, or beat a certain match already found.
  */
 function _getMemberPlacement(
-  options: Readonly<_GetMemberPlacementOptions>,
+  options: Readonly<{
+    cluster: Cluster;
+    clusterMember: Member;
+    member: Member;
+    best: Placement | undefined;
+    search: PlacementSearch;
+  }>,
 ): Placement | undefined {
   const { cluster, clusterMember, member, best, search } = options;
   const { nameScorer, minimumScore } = search;

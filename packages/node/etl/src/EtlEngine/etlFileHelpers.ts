@@ -3,13 +3,6 @@ import { join } from "node:path";
 import { getEtlLoadDir, getEtlOutputDir } from "@etl/EtlEngine/etlPaths";
 import type { EtlPipelineRunId } from "@etl/EtlEngine/EtlEngine.types";
 
-type StoreExtractedDataOptions = {
-  pipelineName: string;
-  pipelineRunId: EtlPipelineRunId;
-  sourcePath: string;
-  destinationBasename: string;
-};
-
 /**
  * Copies a source file into the extract output directory for this run.
  *
@@ -19,9 +12,12 @@ type StoreExtractedDataOptions = {
  * @param options.destinationBasename Filename in the extract directory
  * (e.g. `WDIData.csv`).
  */
-export async function storeExtractedData(
-  options: StoreExtractedDataOptions,
-): Promise<void> {
+export async function storeExtractedData(options: {
+  pipelineName: string;
+  pipelineRunId: EtlPipelineRunId;
+  sourcePath: string;
+  destinationBasename: string;
+}): Promise<void> {
   const { pipelineName, pipelineRunId, sourcePath, destinationBasename } =
     options;
   const extractDir = getEtlOutputDir(pipelineName, pipelineRunId, "extract");

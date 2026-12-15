@@ -37,13 +37,6 @@ export type AppLinksRecord = Record<
   AppLink | ((params: any) => AppLink)
 >;
 
-type IndividualManagerIndividualViewOptions = {
-  workspaceSlug: string;
-  conceptId: string;
-  individualId: string;
-  individualName: string;
-};
-
 /** App links available to app links callers. */
 export const AppLinks = {
   // Root-level links
@@ -266,7 +259,12 @@ export const AppLinks = {
     conceptId,
     individualId,
     individualName,
-  }: IndividualManagerIndividualViewOptions) => {
+  }: {
+    workspaceSlug: string;
+    conceptId: string;
+    individualId: string;
+    individualName: string;
+  }) => {
     return {
       key: `individual-manager-${conceptId}-${individualId}`,
       to: "/$workspaceSlug/individual-manager/$conceptId/$individualId",

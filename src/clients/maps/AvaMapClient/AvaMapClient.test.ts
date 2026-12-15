@@ -20,17 +20,15 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 const { AvaMapClient } = await import("./AvaMapClient");
 const { MapSaveConflictError } = await import("./MapSaveConflictError");
 
-type _CreateQueryResult = {
+function _createQuery(
+  options: Readonly<{ result: unknown; error?: unknown }>,
+): {
   update: ReturnType<typeof vi.fn>;
   eq: ReturnType<typeof vi.fn>;
   select: ReturnType<typeof vi.fn>;
   single: ReturnType<typeof vi.fn>;
   throwOnError: ReturnType<typeof vi.fn>;
-};
-
-function _createQuery(
-  options: Readonly<{ result: unknown; error?: unknown }>,
-): _CreateQueryResult {
+} {
   const { result, error } = options;
   const query = {
     update: vi.fn(() => {

@@ -26,15 +26,13 @@ function _buildNotificationBody(params: {
   );
 }
 
-type NotifyOptions = {
+function notify(options: {
   title?: string;
   message?: string;
   detail?: string;
   defaultTitle: string;
   color: MantineColor;
-};
-
-function notify(options: NotifyOptions) {
+}) {
   const { title, defaultTitle, message, detail, color } = options;
   notifications.show({
     title: title ?? defaultTitle,

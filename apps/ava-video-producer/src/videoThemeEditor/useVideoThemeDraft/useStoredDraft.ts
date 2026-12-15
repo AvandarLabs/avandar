@@ -75,16 +75,14 @@ type StoredDraftActions = Pick<
   "setDraft" | "keepDraft" | "rebaseDraft" | "discard"
 >;
 
-type UseStoredDraftActionsOptions = {
-  store: (record: StoredThemeDraft) => void;
-  draft: ThemeDraft;
-  baseHash: string;
-  recordHash: string | undefined;
-  isDirty: boolean;
-};
-
 function useStoredDraftActions(
-  options: Readonly<UseStoredDraftActionsOptions>,
+  options: Readonly<{
+    store: (record: StoredThemeDraft) => void;
+    draft: ThemeDraft;
+    baseHash: string;
+    recordHash: string | undefined;
+    isDirty: boolean;
+  }>,
 ): StoredDraftActions {
   const { store, draft, baseHash, recordHash, isDirty } = options;
   const setDraft = useCallback(

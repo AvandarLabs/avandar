@@ -43,14 +43,6 @@ function _assertKnownTools(
   }
 }
 
-type BuildDataAgentProxyContextOptions = {
-  clientMessages: readonly unknown[];
-  datasets: readonly DataAgentDataset[];
-  today: string;
-  promptId: DataAgentPromptId;
-  pluginTools: readonly PluginAiToolDeclaration[];
-};
-
 /**
  * The request the agent proxy sends to the model: the server's own system
  * prompt (built from the workspace's datasets) and tool list, and only the
@@ -63,7 +55,13 @@ type BuildDataAgentProxyContextOptions = {
  * `PLUGIN_TOOL_PROMPT_IDS` is offered.
  */
 export function buildDataAgentProxyContext(
-  options: Readonly<BuildDataAgentProxyContextOptions>,
+  options: Readonly<{
+    clientMessages: readonly unknown[];
+    datasets: readonly DataAgentDataset[];
+    today: string;
+    promptId: DataAgentPromptId;
+    pluginTools: readonly PluginAiToolDeclaration[];
+  }>,
 ): Context {
   const pluginTools = PLUGIN_TOOL_PROMPT_IDS.includes(options.promptId)
     ? options.pluginTools

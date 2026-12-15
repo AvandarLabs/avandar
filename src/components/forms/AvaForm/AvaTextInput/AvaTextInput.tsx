@@ -89,32 +89,19 @@ function _applySyncedFieldUpdates<
   });
 }
 
-type UseAvaTextInputChangeHandlerOptions<
+function useAvaTextInputChangeHandler<
   FieldKey extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
     Record<FieldKey, string>,
-> = {
+>(params: {
   fieldKey: FieldKey;
   form: FormType<FormValues>;
   fieldsToSyncTo: ReadonlyArray<SyncedField<FieldSchemaRecord>>;
   debounceMs: number | undefined;
   onChange: ((value: FormValues[FieldKey]) => void) | undefined;
   formOnChange: (event: ChangeEvent<HTMLInputElement>) => void;
-};
-
-function useAvaTextInputChangeHandler<
-  FieldKey extends string,
-  FieldSchemaRecord extends GenericFormSchemaRecord,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
-    Record<FieldKey, string>,
->(
-  params: UseAvaTextInputChangeHandlerOptions<
-    FieldKey,
-    FieldSchemaRecord,
-    FormValues
-  >,
-): (event: ChangeEvent<HTMLInputElement>) => void {
+}): (event: ChangeEvent<HTMLInputElement>) => void {
   const { fieldKey, form, fieldsToSyncTo, debounceMs, onChange, formOnChange } =
     params;
   const onDebouncedValue = useDebouncedCallback(

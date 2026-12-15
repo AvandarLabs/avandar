@@ -107,20 +107,18 @@ async function _validatePublishSlug(
   }
 }
 
-type _PrepareDashboardForPublishResult = {
-  dashboard: Dashboard.T;
-  prepared: PreparedPublishSnapshot;
-  uploadBucket: SnapshotBucketName;
-  mapSnapshots: MapSnapshot[];
-};
-
 async function _prepareDashboardForPublish(
   options: Readonly<{
     context: DashboardMutationContext;
     logger: ILogger;
     params: PublishDashboardParams;
   }>,
-): Promise<_PrepareDashboardForPublishResult> {
+): Promise<{
+  dashboard: Dashboard.T;
+  prepared: PreparedPublishSnapshot;
+  uploadBucket: SnapshotBucketName;
+  mapSnapshots: MapSnapshot[];
+}> {
   const dashboard = await _getDashboardForPublish({
     ...options,
     dashboardId: options.params.dashboardId,

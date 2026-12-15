@@ -121,7 +121,7 @@ function _buildGraphicTable(params: {
   };
 }
 
-type AppendUnmatchedOptions = {
+function _appendUnmatched(params: {
   unmatchedLabels: readonly string[];
   unmatchedValues: readonly string[];
   region: RegionGeometry;
@@ -129,9 +129,7 @@ type AppendUnmatchedOptions = {
   rowProvenance: Array<{ page: number; bbox: BBox }>;
   rowUnits: Array<PdfValueUnit | undefined>;
   flags: PdfCellFlag[];
-};
-
-function _appendUnmatched(params: AppendUnmatchedOptions): void {
+}): void {
   const {
     unmatchedLabels,
     unmatchedValues,

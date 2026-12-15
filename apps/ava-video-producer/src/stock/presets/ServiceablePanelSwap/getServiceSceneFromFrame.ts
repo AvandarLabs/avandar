@@ -29,14 +29,6 @@ type Point = {
   x: number;
   y: number;
 };
-
-type GetServiceHandOptions = {
-  slotX: number;
-  latchOpen: number;
-  original: Point;
-  replacement: Point;
-};
-
 /**
  * The hand on the latch, then carrying the original out and the
  * replacement in, then back on the latch.
@@ -46,7 +38,12 @@ function _getServiceHand({
   input: { slotX, latchOpen, original, replacement },
 }: Readonly<{
   frame: number;
-  input: Readonly<GetServiceHandOptions>;
+  input: Readonly<{
+    slotX: number;
+    latchOpen: number;
+    original: Point;
+    replacement: Point;
+  }>;
 }>): Point {
   return frame < 79
     ? { x: slotX + 136, y: 223 - 38 * latchOpen }

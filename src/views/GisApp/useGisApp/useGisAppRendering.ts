@@ -10,21 +10,19 @@ import type { GisAppChrome } from "@/views/GisApp/useGisApp/useGisAppChrome";
 /** Loaded layer data plus the renderable map specification. */
 export type GisAppRendering = MapLayerRendering;
 
-type UseGisAppRenderingOptions = {
-  avaMap: AvaMap.T;
-  /** The salt that displaces the map's jittered points. */
-  jitterSalt: string;
-  chrome: GisAppChrome;
-  editor: ReturnType<typeof useAvaMapEditor>;
-  hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
-};
-
 /**
  * Loads layer data and derives the renderable map state from it, then does
  * what only the editor does: persists derived legends and fits new layers.
  */
 export function useGisAppRendering(
-  options: Readonly<UseGisAppRenderingOptions>,
+  options: Readonly<{
+    avaMap: AvaMap.T;
+    /** The salt that displaces the map's jittered points. */
+    jitterSalt: string;
+    chrome: GisAppChrome;
+    editor: ReturnType<typeof useAvaMapEditor>;
+    hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
+  }>,
 ): GisAppRendering {
   const rendering = useMapLayerRendering({
     mapConfig: options.editor.mapConfig,

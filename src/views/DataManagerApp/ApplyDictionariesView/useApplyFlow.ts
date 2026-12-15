@@ -154,15 +154,13 @@ function useAddDictionary(
   };
 }
 
-type BuildInitialMatchesActionOptions = {
-  data: ApplyDictionariesData;
-  matchesByColumnName: MatchesByColumnName;
-  preselectedDictionaryId: DataDictionary.Id | undefined;
-  targets: ApplyTargets;
-};
-
 function _buildInitialMatchesAction(
-  options: Readonly<BuildInitialMatchesActionOptions>,
+  options: Readonly<{
+    data: ApplyDictionariesData;
+    matchesByColumnName: MatchesByColumnName;
+    preselectedDictionaryId: DataDictionary.Id | undefined;
+    targets: ApplyTargets;
+  }>,
 ): Extract<ApplyDictionariesAction, { type: "matches_ready" }> | undefined {
   const { data, matchesByColumnName, preselectedDictionaryId, targets } =
     options;
@@ -194,18 +192,16 @@ function _buildInitialMatchesAction(
   };
 }
 
-type UseOpenWithDefaultsOptions = {
-  data: ApplyDictionariesData;
-  matchesByColumnName: MatchesByColumnName;
-  isReady: boolean;
-  preselectedDictionaryId: DataDictionary.Id | undefined;
-  dispatch: Dispatch<ApplyDictionariesAction>;
-  targets: ApplyTargets | undefined;
-};
-
 /** Dispatches the first picks once the columns are read and matched. */
 function useOpenWithDefaults(
-  options: Readonly<UseOpenWithDefaultsOptions>,
+  options: Readonly<{
+    data: ApplyDictionariesData;
+    matchesByColumnName: MatchesByColumnName;
+    isReady: boolean;
+    preselectedDictionaryId: DataDictionary.Id | undefined;
+    dispatch: Dispatch<ApplyDictionariesAction>;
+    targets: ApplyTargets | undefined;
+  }>,
 ): void {
   const { data, matchesByColumnName, isReady, dispatch, targets } = options;
   useEffect(() => {

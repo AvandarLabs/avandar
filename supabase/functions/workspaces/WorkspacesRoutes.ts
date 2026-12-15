@@ -42,17 +42,14 @@ async function _assertValidWorkspaceTags(
   }
 }
 
-type ValidateInviteEligibilityOptions = {
+async function _validateInviteEligibility(options: {
   supabaseClient: AvaSupabaseClient;
   supabaseAdminClient: AvaSupabaseClient;
   workspaceId: string;
   emailToInvite: string;
   inviterUserId: string;
   tagIds: readonly string[];
-};
-async function _validateInviteEligibility(
-  options: ValidateInviteEligibilityOptions,
-): Promise<string | null> {
+}): Promise<string | null> {
   const { supabaseClient, supabaseAdminClient, workspaceId, emailToInvite } =
     options;
   const { data: invitedUserId } = await supabaseAdminClient.rpc(
@@ -116,15 +113,12 @@ async function _resolveInviteRoleMirror(options: {
   return mergedMatrix.settings === "admin" ? "admin" : "member";
 }
 
-type LoadPendingInviteForAcceptOptions = {
+async function _loadPendingInviteForAccept(options: {
   supabaseAdminClient: AvaSupabaseClient;
   inviteId: string;
   userId: string;
   workspaceSlug: string;
-};
-async function _loadPendingInviteForAccept(
-  options: LoadPendingInviteForAcceptOptions,
-) {
+}) {
   const { supabaseAdminClient, inviteId, userId, workspaceSlug } = options;
   // Neither lookup depends on the other, so they run together.
   const [
@@ -159,16 +153,13 @@ async function _loadPendingInviteForAccept(
   return { workspace, user: { id: user.id, email: user.email }, invite };
 }
 
-type CreateMembershipAndProfileForAcceptedInviteOptions = {
+async function _createMembershipAndProfileForAcceptedInvite(options: {
   supabaseAdminClient: AvaSupabaseClient;
   workspaceId: string;
   user: { id: string; email: string };
   roleGroupId: string;
   tagIds: readonly string[];
-};
-async function _createMembershipAndProfileForAcceptedInvite(
-  options: CreateMembershipAndProfileForAcceptedInviteOptions,
-) {
+}) {
   const { supabaseAdminClient, workspaceId, user, roleGroupId, tagIds } =
     options;
   const { data: membership } = await supabaseAdminClient
@@ -206,7 +197,7 @@ async function _createMembershipAndProfileForAcceptedInvite(
   return { membership, profile };
 }
 
-type CreateAndSendWorkspaceInviteOptions = {
+async function _createAndSendWorkspaceInvite(options: {
   supabaseClient: AvaSupabaseClient;
   workspace: { id: string; slug: string; name: string };
   emailToInvite: string;
@@ -215,10 +206,7 @@ type CreateAndSendWorkspaceInviteOptions = {
   roleGroupId: string;
   roleOverrides: readonly RoleOverride[];
   tagIds: readonly string[];
-};
-async function _createAndSendWorkspaceInvite(
-  options: CreateAndSendWorkspaceInviteOptions,
-) {
+}) {
   const { supabaseClient, workspace, emailToInvite, roleGroupId } = options;
   const inviteRoleMirror = await _resolveInviteRoleMirror({
     supabaseClient,

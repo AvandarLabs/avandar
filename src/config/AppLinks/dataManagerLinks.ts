@@ -1,14 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { AppLinksRecord } from "./AppLinks";
 
-type DataManagerCrosswalkViewOptions = {
-  workspaceSlug: string;
-  crosswalkId: string;
-  crosswalkName: string;
-  step?: "datasets" | "map" | "combine";
-  layoutId?: string;
-};
-
 /** Data Manager navigation links spread into `AppLinks`. */
 export const DATA_MANAGER_LINKS = {
   dataManagerHome: (workspaceSlug: string) => {
@@ -117,7 +109,13 @@ export const DATA_MANAGER_LINKS = {
     crosswalkName,
     step,
     layoutId,
-  }: DataManagerCrosswalkViewOptions) => {
+  }: {
+    workspaceSlug: string;
+    crosswalkId: string;
+    crosswalkName: string;
+    step?: "datasets" | "map" | "combine";
+    layoutId?: string;
+  }) => {
     return {
       key: "data-manager-crosswalk-view",
       to: "/$workspaceSlug/data-manager/crosswalks/$crosswalkId" as const,

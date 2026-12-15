@@ -36,16 +36,14 @@ export const QUEENS_DATASET =
 export const SEX_ENTRY =
   "e0000000-0000-4000-8000-000000000001" as DataDictionaryEntry.Id;
 
-type MakeProfileOptions = {
-  datasetId: Dataset.Id;
-  columnName: string;
-  dataType: AvaDataType.T;
-  codes?: readonly string[];
-};
-
 /** A profile of 400 rows: listed codes when given, otherwise unique per row. */
 export function makeProfile(
-  options: Readonly<MakeProfileOptions>,
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    columnName: string;
+    dataType: AvaDataType.T;
+    codes?: readonly string[];
+  }>,
 ): ColumnProfile.T {
   return {
     datasetId: options.datasetId,

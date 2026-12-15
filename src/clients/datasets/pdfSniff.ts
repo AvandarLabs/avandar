@@ -59,13 +59,6 @@ function _isPdfSniffResponse(data: unknown): data is PdfSniffResponse {
   );
 }
 
-type SniffPdfFileOptions = {
-  file: File;
-  pageRange?: readonly [number, number];
-  password?: string;
-  onProgress?: (progress: PdfSniffProgress) => void;
-};
-
 /**
  * Main-thread driver for the PDF sniff worker. Owns one worker per call,
  * spawns it, awaits the result, and terminates. Mirrors `sniffXlsxFile`.
@@ -73,9 +66,12 @@ type SniffPdfFileOptions = {
  * The worker self-closes after replying, so the `terminate()` here is a
  * defensive fallback for the error path.
  */
-export async function sniffPdfFile(
-  params: SniffPdfFileOptions,
-): Promise<PdfSniffResult> {
+export async function sniffPdfFile(params: {
+  file: File;
+  pageRange?: readonly [number, number];
+  password?: string;
+  onProgress?: (progress: PdfSniffProgress) => void;
+}): Promise<PdfSniffResult> {
   const worker = new PdfSniffWorker();
   try {
     return await new Promise<PdfSniffResult>((resolve, reject) => {
@@ -120,13 +116,6 @@ export async function sniffPdfFile(
   }
 }
 
-type ExtractPdfRegionsOptions = {
-  pages: readonly PageGeometry[];
-  regions: readonly PdfRegion[];
-  documentMetadata: DocumentMetadata;
-  outputMode?: "natural" | "observations";
-};
-
 /**
  * Extracts the selected regions.
  *
@@ -135,9 +124,12 @@ type ExtractPdfRegionsOptions = {
  * would make the UI feel broken. The geometry the sniff already produced is
  * sent back to the worker instead.
  */
-export async function extractPdfRegions(
-  params: ExtractPdfRegionsOptions,
-): Promise<PdfExtractResult> {
+export async function extractPdfRegions(params: {
+  pages: readonly PageGeometry[];
+  regions: readonly PdfRegion[];
+  documentMetadata: DocumentMetadata;
+  outputMode?: "natural" | "observations";
+}): Promise<PdfExtractResult> {
   const worker = new PdfSniffWorker();
   try {
     return await new Promise<PdfExtractResult>((resolve, reject) => {

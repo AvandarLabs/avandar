@@ -152,20 +152,18 @@ async function _probeOrSkip<TItem>(
   }
 }
 
-type ProbeInBatchesOptions<TItem> = {
-  items: readonly TItem[];
-  batchSize: number;
-  getCode: (item: TItem) => string;
-  probe: (item: TItem) => Promise<GhoConnection>;
-};
-
 /**
  * Probes each batch's items at once and yields them in their listed order.
  * The GHO client's rate limiter decides how many requests actually run
  * together, so a batch never sends more than GHO is asked to take.
  */
 async function* _probeInBatches<TItem>(
-  args: Readonly<ProbeInBatchesOptions<TItem>>,
+  args: Readonly<{
+    items: readonly TItem[];
+    batchSize: number;
+    getCode: (item: TItem) => string;
+    probe: (item: TItem) => Promise<GhoConnection>;
+  }>,
 ): AsyncGenerator<readonly GhoConnection[]> {
   for (let start = 0; start < args.items.length; start += args.batchSize) {
     const batch = args.items.slice(start, start + args.batchSize);

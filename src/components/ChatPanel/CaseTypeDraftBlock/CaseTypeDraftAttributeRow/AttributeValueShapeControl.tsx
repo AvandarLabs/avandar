@@ -17,18 +17,18 @@ type Props = {
   editor: CaseTypeDraftEditor;
 };
 
-type SetValueShapeOptions = {
-  attribute: ChatProposedCaseAttribute;
-  valueShape: ChatCaseValueShape;
-  dateColumnOptions: readonly DateColumnOption[];
-  editor: CaseTypeDraftEditor;
-};
-
 /**
  * Sets a draft field's shape from the switch. A period keeps the field's
  * earlier choices, or starts per month on its dataset's first date column.
  */
-function _setValueShape(options: Readonly<SetValueShapeOptions>): void {
+function _setValueShape(
+  options: Readonly<{
+    attribute: ChatProposedCaseAttribute;
+    valueShape: ChatCaseValueShape;
+    dateColumnOptions: readonly DateColumnOption[];
+    editor: CaseTypeDraftEditor;
+  }>,
+): void {
   const { attribute, valueShape, editor } = options;
   if (valueShape === "bucketed_list") {
     editor.setAttributeBucket(attribute.columnId, {

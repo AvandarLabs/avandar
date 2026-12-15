@@ -58,19 +58,17 @@ function _identityTitleMask(text: string): string {
   return text;
 }
 
-type CreateApplyResponseIfCurrentOptions = {
-  adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  turnMessages: TurnMessages;
-  currentUser: User.T | undefined;
-  currentPageContext: ChatPageContext.T;
-  workspaceId: Workspace.Id;
-  isGenerationStale: () => boolean;
-  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
-};
-
 /** Builds the response applicator guarded by generation staleness. */
 export function createApplyResponseIfCurrent(
-  options: Readonly<CreateApplyResponseIfCurrentOptions>,
+  options: Readonly<{
+    adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+    turnMessages: TurnMessages;
+    currentUser: User.T | undefined;
+    currentPageContext: ChatPageContext.T;
+    workspaceId: Workspace.Id;
+    isGenerationStale: () => boolean;
+    finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
+  }>,
 ): (response: ChatResponse.T) => Promise<ChatModelRunResult> {
   const { adapterOptions, turnMessages } = options;
   return async (response) => {
@@ -126,20 +124,18 @@ export async function recoverFromChatFailure(
   throw error;
 }
 
-type RunHostedAgentTurnOptions = {
-  dataAgentTurn: DataAgentTurnOptions;
-  pathname: string;
-  chatPageContext: ChatPageContext.T;
-  dashboardEditorState: DashboardEditorAppState;
-  isGenerationStale: () => boolean;
-  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
-  copy: ChatRuntimeCopy;
-  runOfflineTurn: () => Promise<ChatModelRunResult>;
-};
-
 /** Runs a data-agent turn with lazy loading and friendly failure recovery. */
 export async function runHostedAgentTurn(
-  options: Readonly<RunHostedAgentTurnOptions>,
+  options: Readonly<{
+    dataAgentTurn: DataAgentTurnOptions;
+    pathname: string;
+    chatPageContext: ChatPageContext.T;
+    dashboardEditorState: DashboardEditorAppState;
+    isGenerationStale: () => boolean;
+    finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
+    copy: ChatRuntimeCopy;
+    runOfflineTurn: () => Promise<ChatModelRunResult>;
+  }>,
 ): Promise<ChatModelRunResult> {
   try {
     const { runDataAgentTurn } =
@@ -174,24 +170,22 @@ export async function runHostedAgentTurn(
   }
 }
 
-type RunOfflineModelTurnOptions = {
-  adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  dataAgentTurn: DataAgentTurnOptions;
-  turnMessages: TurnMessages;
-  sessionKind: ChatSessionKind;
-  pathname: string;
-  pageContext: ChatPageContext.T;
-  dashboardEditorState: DashboardEditorAppState;
-  isGenerationStale: () => boolean;
-  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
-  applyResponseIfCurrent: (
-    response: ChatResponse.T,
-  ) => Promise<ChatModelRunResult>;
-};
-
 /** Runs the offline chat turn and marks its result as an offline answer. */
 export async function runOfflineModelTurn(
-  options: Readonly<RunOfflineModelTurnOptions>,
+  options: Readonly<{
+    adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+    dataAgentTurn: DataAgentTurnOptions;
+    turnMessages: TurnMessages;
+    sessionKind: ChatSessionKind;
+    pathname: string;
+    pageContext: ChatPageContext.T;
+    dashboardEditorState: DashboardEditorAppState;
+    isGenerationStale: () => boolean;
+    finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
+    applyResponseIfCurrent: (
+      response: ChatResponse.T,
+    ) => Promise<ChatModelRunResult>;
+  }>,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions, pageContext } = options;
   if (adapterOptions.titleMaskRef && pageContext.app !== "data-explorer") {

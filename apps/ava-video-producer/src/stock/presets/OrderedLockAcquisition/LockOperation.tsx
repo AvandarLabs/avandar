@@ -21,19 +21,6 @@ const LIFT_CUE = 53;
 const SORT_CUE = 61;
 /** The cue the strips are sorted and the lifted request drops back on. */
 const SORTED_CUE = 82;
-
-type GetRequestPoseFromInputAndFrameOptions = {
-  input: Input;
-  resourceId: string;
-  requestIndex: number;
-  sorting: number;
-  frame: number;
-  travel: ReturnType<
-    typeof GraphicThemeHooks.useGraphicMotion
-  >["travel"]["easing"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 /** The lifted request pose preserves the cue-to-cue strip sorting. */
 function _getRequestPoseFromInputAndFrame({
   input,
@@ -43,11 +30,17 @@ function _getRequestPoseFromInputAndFrame({
   frame,
   travel,
   motion,
-}: Readonly<GetRequestPoseFromInputAndFrameOptions>): {
-  resource: Input["resources"][number];
-  x: number;
-  arc: number;
-} {
+}: Readonly<{
+  input: Input;
+  resourceId: string;
+  requestIndex: number;
+  sorting: number;
+  frame: number;
+  travel: ReturnType<
+    typeof GraphicThemeHooks.useGraphicMotion
+  >["travel"]["easing"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): { resource: Input["resources"][number]; x: number; arc: number } {
   const canonicalIndex = input.resources.findIndex(propEq("id", resourceId)),
     resource = input.resources[canonicalIndex];
   const x = Motion.mix({
@@ -113,20 +106,18 @@ function _getRequestsFromInputAndFrame({
   });
 }
 
-type GetOriginalOrderFromOperationOptions = {
-  input: Input;
-  operation: Input["operations"][number];
-  y: number;
-  atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
-};
-
 /** Optional original-order IDs remain at their authored row positions. */
 function _getOriginalOrderFromOperation({
   input,
   operation,
   y,
   atomic,
-}: Readonly<GetOriginalOrderFromOperationOptions>): ReactNode {
+}: Readonly<{
+  input: Input;
+  operation: Input["operations"][number];
+  y: number;
+  atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
+}>): ReactNode {
   return input.showOriginalOrder ? (
     <g
       opacity={atomic.opacity["45"]}

@@ -22,13 +22,6 @@ function _isManualEntryMapping(
   return mapping.type === "manual_entry";
 }
 
-type CreateOptions = {
-  concept: Concept.T<"Insert">;
-  statuses: ReadonlyArray<ConceptStatus.T<"Insert">>;
-  attributes: ReadonlyArray<ConceptAttribute.T<"Insert">>;
-  mappings: ReadonlyArray<AttributeMapping<"Insert">>;
-};
-
 /**
  * Reads and writes case types. A new case type is created through `create`,
  * which writes it with its statuses, attributes, and mappings at once.
@@ -46,7 +39,12 @@ export const ConceptClient = createUsableServiceClient(
          * one transaction, and returns its id. Nothing is written if any
          * part fails.
          */
-        create: async (params: CreateOptions): Promise<Concept.Id> => {
+        create: async (params: {
+          concept: Concept.T<"Insert">;
+          statuses: ReadonlyArray<ConceptStatus.T<"Insert">>;
+          attributes: ReadonlyArray<ConceptAttribute.T<"Insert">>;
+          mappings: ReadonlyArray<AttributeMapping<"Insert">>;
+        }): Promise<Concept.Id> => {
           const logger = clientLogger.appendName("create");
           logger.log("Creating case type", params);
           const { data: conceptId } = await dbClient

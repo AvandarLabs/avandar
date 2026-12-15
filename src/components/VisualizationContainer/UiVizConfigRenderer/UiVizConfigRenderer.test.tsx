@@ -18,16 +18,14 @@ vi.mock("@/lib/ui/viz/DataGrid", () => {
   };
 });
 
-type Props = {
-  xAxisKey?: string;
-  series?: ReadonlyArray<{ key: string }>;
-  data: UnknownDataFrame;
-  barGap?: string;
-};
-
 vi.mock("@/lib/ui/viz/BarChart/BarChart", () => {
   return {
-    BarChart: (props: Props) => {
+    BarChart: (props: {
+      xAxisKey?: string;
+      series?: ReadonlyArray<{ key: string }>;
+      data: UnknownDataFrame;
+      barGap?: string;
+    }) => {
       return (
         <div
           data-testid="bar-chart"

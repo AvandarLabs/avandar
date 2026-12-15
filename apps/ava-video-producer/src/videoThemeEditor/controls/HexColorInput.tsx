@@ -58,24 +58,21 @@ function _createKeyDownHandler(
     onKeyDown?.(event);
   };
 }
-
-type UseColorPopoverHandlersOptions = {
-  field: Readonly<{
-    isValid: boolean;
-    change: (draft: string) => void;
-    revert: () => void;
-  }>;
-  onFocus: PopoverHandlerProps["onFocus"];
-  onClick: PopoverHandlerProps["onClick"];
-  onKeyDown: PopoverHandlerProps["onKeyDown"];
-  onBlur: PopoverHandlerProps["onBlur"];
-};
-
 /**
  * Whether the picker is open, and the field handlers that open and close it.
  */
 function useColorPopoverHandlers(
-  options: Readonly<UseColorPopoverHandlersOptions>,
+  options: Readonly<{
+    field: Readonly<{
+      isValid: boolean;
+      change: (draft: string) => void;
+      revert: () => void;
+    }>;
+    onFocus: PopoverHandlerProps["onFocus"];
+    onClick: PopoverHandlerProps["onClick"];
+    onKeyDown: PopoverHandlerProps["onKeyDown"];
+    onBlur: PopoverHandlerProps["onBlur"];
+  }>,
 ) {
   const { field, onFocus, onClick, onKeyDown, onBlur } = options;
   const [isOpen, setOpen] = useState(false);

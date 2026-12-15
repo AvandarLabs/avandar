@@ -30,17 +30,15 @@ type CsvPreviewResultOptions = {
   stagingFile: string;
 };
 
-type GetCsvPreviewDataOptions = {
-  runRawQuery: DuckDbRunRawQuery;
-  conn: duckdb.AsyncDuckDBConnection;
-  stagingFile: string;
-  parseOptions: CsvParseResolvedOptions;
-  maxPreviewRows: number;
-};
-
 /** Reads the column schema and the first rows of a registered CSV. */
 export async function getCsvPreviewData(
-  options: Readonly<GetCsvPreviewDataOptions>,
+  options: Readonly<{
+    runRawQuery: DuckDbRunRawQuery;
+    conn: duckdb.AsyncDuckDBConnection;
+    stagingFile: string;
+    parseOptions: CsvParseResolvedOptions;
+    maxPreviewRows: number;
+  }>,
 ): Promise<CsvPreviewData> {
   const readCsvArgs = buildReadCsvArgList({
     parseOptions: options.parseOptions,

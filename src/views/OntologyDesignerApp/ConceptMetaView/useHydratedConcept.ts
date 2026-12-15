@@ -20,16 +20,12 @@ function _getDatasetIdsFromMappings(
   return [...datasetIds];
 }
 
-type BuildHydratedConceptOptions = {
+function _buildHydratedConcept(options: {
   concept: Concept.T;
   datasets: Dataset.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
   mappings: readonly AttributeMapping[] | undefined;
-};
-
-function _buildHydratedConcept(
-  options: BuildHydratedConceptOptions,
-): Concept.T<"Full"> {
+}): Concept.T<"Full"> {
   const { concept, datasets, conceptAttributes, mappings } = options;
   return {
     ...concept,

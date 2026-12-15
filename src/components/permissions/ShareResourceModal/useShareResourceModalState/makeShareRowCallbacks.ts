@@ -43,13 +43,6 @@ function _upsertFromShare(
   });
 }
 
-type MakeShareRowCallbacksOptions = {
-  workspaceId: WorkspaceId;
-  resourceType: ResourceType;
-  resourceId: string;
-  mutations: ResourceShareMutations;
-};
-
 /**
  * The four things a viewer can do to the principal list, each closed over the
  * resource they act on so the components below never restate it.
@@ -60,7 +53,12 @@ type MakeShareRowCallbacksOptions = {
  * the second line of that same rule.
  */
 export function makeShareRowCallbacks(
-  options: Readonly<MakeShareRowCallbacksOptions>,
+  options: Readonly<{
+    workspaceId: WorkspaceId;
+    resourceType: ResourceType;
+    resourceId: string;
+    mutations: ResourceShareMutations;
+  }>,
 ): ShareRowCallbacks {
   const { workspaceId, resourceType, resourceId, mutations } = options;
   const resource = { workspaceId, resourceType, resourceId };

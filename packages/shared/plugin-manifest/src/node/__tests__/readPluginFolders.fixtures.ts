@@ -57,18 +57,16 @@ export function removePluginFixtureRepoRoot(repoRoot: string): void {
   rmSync(repoRoot, { recursive: true, force: true });
 }
 
-type WritePluginFixtureOverrides = {
-  yaml?: string;
-  dependencies?: Record<string, string>;
-  localeFiles?: Record<string, string>;
-  packageJson?: string;
-};
-
 /** Writes a plugin directory under `<repoRoot>/plugins/<folderName>`. */
 export function writePluginFixture(
   repoRoot: string,
   folderName: string,
-  overrides: WritePluginFixtureOverrides = {},
+  overrides: {
+    yaml?: string;
+    dependencies?: Record<string, string>;
+    localeFiles?: Record<string, string>;
+    packageJson?: string;
+  } = {},
 ): string {
   const directory = join(repoRoot, "plugins", folderName);
   writeFixtureFile(

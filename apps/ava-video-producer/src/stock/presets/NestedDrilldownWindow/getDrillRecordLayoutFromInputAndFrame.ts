@@ -54,22 +54,17 @@ type GetDrillRecordGeometryOptions = {
   y: FinalXAndYResult["y"];
 };
 
-type GetDrillRecordGroupsResult = {
+/** Finds the authored peer groups and selected record subsets. */
+function _getDrillRecordGroups({
+  input,
+  record,
+}: Readonly<{ input: Input; record: Input["records"][number] }>): {
   groups: string[];
   siblings: Input["records"];
   details: Input["records"];
   subgroups: string[];
   subgroupRecords: Input["records"];
-};
-
-/** Finds the authored peer groups and selected record subsets. */
-function _getDrillRecordGroups({
-  input,
-  record,
-}: Readonly<{
-  input: Input;
-  record: Input["records"][number];
-}>): GetDrillRecordGroupsResult {
+} {
   const groups = [
     ...new Set(
       input.records.map((item) => {
@@ -101,16 +96,6 @@ function _getDrillRecordGroups({
   return { groups, siblings, details, subgroups, subgroupRecords };
 }
 
-type GetDrillRecordGeometryResult = {
-  x: number;
-  y: FinalXAndYResult["y"];
-  width: number;
-  height: number;
-  isDetail: boolean;
-  opacity: number;
-  isSettled: boolean;
-};
-
 /** Samples the drill record geometry for the current authored frame. */
 function _getDrillRecordGeometry({
   isParent,
@@ -121,7 +106,15 @@ function _getDrillRecordGeometry({
   middleX,
   finalX,
   y,
-}: Readonly<GetDrillRecordGeometryOptions>): GetDrillRecordGeometryResult {
+}: Readonly<GetDrillRecordGeometryOptions>): {
+  x: number;
+  y: FinalXAndYResult["y"];
+  width: number;
+  height: number;
+  isDetail: boolean;
+  opacity: number;
+  isSettled: boolean;
+} {
   return {
     x: Motion.mix({
       t: child,

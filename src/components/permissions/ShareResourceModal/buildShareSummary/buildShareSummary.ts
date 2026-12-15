@@ -52,19 +52,17 @@ export function hasPrincipalId(
   return share.principalId !== null;
 }
 
-type MakeNoDirectSharesSpansOptions = {
-  resource: string;
-  app: string;
-  hasGeneralAccess: boolean;
-  generalAccessRole: RoleLevel;
-};
-
 /**
  * The sentence for a resource nobody holds a direct share on: either the
  * general-access rule covers everyone, or the owner is alone on it.
  */
 function _makeNoDirectSharesSpans(
-  options: Readonly<MakeNoDirectSharesSpansOptions>,
+  options: Readonly<{
+    resource: string;
+    app: string;
+    hasGeneralAccess: boolean;
+    generalAccessRole: RoleLevel;
+  }>,
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
   if (hasGeneralAccess) {
@@ -139,20 +137,18 @@ function _makeJoinedFragmentSpans(
   });
 }
 
-type MakeSharedWithSpansOptions = {
-  resource: string;
-  app: string;
-  userShares: readonly IdentifiedShare[];
-  groupShares: readonly IdentifiedShare[];
-  userById: Record<string, string>;
-  groupById: Record<string, string>;
-  hasGeneralAccess: boolean;
-  generalAccessRole: RoleLevel;
-};
-
 /** The sentence listing every direct share, then the general-access rule. */
 function _makeSharedWithSpans(
-  options: Readonly<MakeSharedWithSpansOptions>,
+  options: Readonly<{
+    resource: string;
+    app: string;
+    userShares: readonly IdentifiedShare[];
+    groupShares: readonly IdentifiedShare[];
+    userById: Record<string, string>;
+    groupById: Record<string, string>;
+    hasGeneralAccess: boolean;
+    generalAccessRole: RoleLevel;
+  }>,
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
 

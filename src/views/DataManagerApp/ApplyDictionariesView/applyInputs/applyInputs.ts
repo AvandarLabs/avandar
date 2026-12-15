@@ -87,15 +87,6 @@ function _toOverrides(
   );
 }
 
-type BuildBindingInputsOptions = {
-  columns: readonly DatasetColumn.T[];
-  picks: Readonly<Record<string, ColumnPick>>;
-  resolutions: ResolutionsByColumnId;
-  unmatchedByColumnId: UnmatchedByColumnId;
-  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-  isPinned: boolean;
-};
-
 /**
  * The bindings the apply RPC takes, in the dataset's column order. A
  * converted column carries its overrides and keep-original choice and is
@@ -103,7 +94,14 @@ type BuildBindingInputsOptions = {
  * code its list in `codeLists` does not have is left out.
  */
 export function buildBindingInputs(
-  options: Readonly<BuildBindingInputsOptions>,
+  options: Readonly<{
+    columns: readonly DatasetColumn.T[];
+    picks: Readonly<Record<string, ColumnPick>>;
+    resolutions: ResolutionsByColumnId;
+    unmatchedByColumnId: UnmatchedByColumnId;
+    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+    isPinned: boolean;
+  }>,
 ): DictionaryBinding.Input[] {
   return options.columns.flatMap((column) => {
     const pick = options.picks[column.id];
@@ -272,20 +270,18 @@ export function buildMatchConversion(
   };
 }
 
-type BuildDraftConversionOptions = {
-  column: DatasetColumn.T;
-  pick: ColumnPick & { codeListId: DataDictionaryCodeList.Id };
-  codeList: DataDictionaryCodeList.T;
-  resolutions: Resolutions;
-  unmatched: readonly UnmatchedValue[] | undefined;
-};
-
 /**
  * The conversion a column would get if saved now: its list plus the pairs
  * Add to list adds, and its overrides. The preview runs it.
  */
 export function buildDraftConversion(
-  options: Readonly<BuildDraftConversionOptions>,
+  options: Readonly<{
+    column: DatasetColumn.T;
+    pick: ColumnPick & { codeListId: DataDictionaryCodeList.Id };
+    codeList: DataDictionaryCodeList.T;
+    resolutions: Resolutions;
+    unmatched: readonly UnmatchedValue[] | undefined;
+  }>,
 ): ColumnConversion.T {
   const added = _resolvedValues(options.resolutions, options.unmatched).flatMap(
     ({ value, resolution }) => {

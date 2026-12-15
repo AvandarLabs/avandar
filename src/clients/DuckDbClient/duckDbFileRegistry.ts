@@ -52,13 +52,6 @@ export function assertXlsxFileReadable(file: File): void {
   throw new Error(`Expected an .xlsx workbook file; got "${file.name}".`);
 }
 
-type RegisterXlsxFileOptions = {
-  db: duckdb.AsyncDuckDB;
-  tableName: string;
-  file?: File;
-  fileBytes?: Uint8Array<ArrayBuffer>;
-};
-
 /**
  * Registers an `.xlsx` workbook in DuckDB's internal file system.
  *
@@ -70,9 +63,12 @@ type RegisterXlsxFileOptions = {
  * @param options.fileBytes The raw workbook bytes to register. If a `file`
  * is provided, this option will be ignored.
  */
-export async function registerXlsxFile(
-  options: RegisterXlsxFileOptions,
-): Promise<void> {
+export async function registerXlsxFile(options: {
+  db: duckdb.AsyncDuckDB;
+  tableName: string;
+  file?: File;
+  fileBytes?: Uint8Array<ArrayBuffer>;
+}): Promise<void> {
   const { db, tableName, file, fileBytes } = options;
   // BROWSER_FILEREADER lets DuckDB do random-access reads against a Blob /
   // File via `slice(...).arrayBuffer()`, avoiding a redundant full-buffer

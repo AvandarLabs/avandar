@@ -27,14 +27,6 @@ type GetBlockCellBoundsOptions = {
 
 type CellGeometry = { x: number; y: number; width: number };
 
-type GetSlidingCellPositionOptions = {
-  frame: number;
-  motion: VideoMotion;
-  departure: number;
-  duration: number;
-  move: readonly number[];
-};
-
 /** Samples a matched slide move without changing its authored endpoints. */
 function _getSlidingCellPosition({
   frame,
@@ -42,7 +34,13 @@ function _getSlidingCellPosition({
   departure,
   duration,
   move,
-}: Readonly<GetSlidingCellPositionOptions>): { x: number; top: number } {
+}: Readonly<{
+  frame: number;
+  motion: VideoMotion;
+  departure: number;
+  duration: number;
+  move: readonly number[];
+}>): { x: number; top: number } {
   const progress = motion.ramp(
     frame,
     departure,

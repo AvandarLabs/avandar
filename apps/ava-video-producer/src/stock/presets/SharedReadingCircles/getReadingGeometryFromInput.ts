@@ -81,20 +81,18 @@ function _getReadingGeometryFromInputTableXState({
   return { tableX, startX, startY, progress, side };
 }
 
-type GetReadingGeometryOptions = {
-  input: Input;
-  frame: number;
-  groupIndex: number;
-  motion: VideoMotion;
-};
-
 /** Synchronized book travel keeps every physical copy on its own route. */
 export function getReadingGeometryFromInput({
   input,
   frame,
   groupIndex,
   motion,
-}: Readonly<GetReadingGeometryOptions>): GetReadingGeometryFromInputResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  groupIndex: number;
+  motion: VideoMotion;
+}>): GetReadingGeometryFromInputResult {
   const { tableX, startX, startY, progress, side } =
     _getReadingGeometryFromInputTableXState({
       input,

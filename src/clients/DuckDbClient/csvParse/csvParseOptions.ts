@@ -178,14 +178,6 @@ export function resolveParseOptionsAfterEmptyStagingLoad(options: {
   return null;
 }
 
-type ShouldRetryCsvParseOptions = {
-  attemptIndex: number;
-  maxAttempts: number;
-  rejectedRows: readonly DuckDbRejectedRow[];
-  parseOptions: CsvParseResolvedOptions;
-  refinedOptions: CsvParseResolvedOptions;
-};
-
 /**
  * Whether another CSV parse attempt is worth making. Retries only when all
  * of the following hold:
@@ -198,9 +190,13 @@ type ShouldRetryCsvParseOptions = {
  *     `parseOptions`, the next attempt would parse identically and reproduce
  *     the same failure, so we stop instead of looping to `maxAttempts`.
  */
-export function shouldRetryCsvParse(
-  options: ShouldRetryCsvParseOptions,
-): boolean {
+export function shouldRetryCsvParse(options: {
+  attemptIndex: number;
+  maxAttempts: number;
+  rejectedRows: readonly DuckDbRejectedRow[];
+  parseOptions: CsvParseResolvedOptions;
+  refinedOptions: CsvParseResolvedOptions;
+}): boolean {
   const {
     attemptIndex,
     maxAttempts,

@@ -27,14 +27,12 @@ function _state(
   };
 }
 
-type SelectOptions = {
+function _select(args: {
   page: readonly Connection[];
   state?: ConnectionSelectionState;
   window?: EtlRunWindow;
   isOrdered?: boolean;
-};
-
-function _select(args: SelectOptions) {
+}) {
   return selectPageConnections({
     page: args.page,
     driveKey: "https://data.cityofnewyork.us",

@@ -3,13 +3,6 @@ import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { GeometryBindingGuess } from "@/views/GisApp/layers/getGeoBindingGuessFromColumns/getGeometryBindingGuessFromColumns";
 
-type ApplyDetectedGeometryBindingOptions = {
-  layer: MapLayer.T;
-  column: QueryColumn.T;
-  guess: GeometryBindingGuess;
-  availableColumns: readonly QueryColumn.T[];
-};
-
 /**
  * Applies a detected geometry column, its encoding, and its family.
  *
@@ -18,7 +11,12 @@ type ApplyDetectedGeometryBindingOptions = {
  * way.
  */
 export function applyDetectedGeometryBinding(
-  options: Readonly<ApplyDetectedGeometryBindingOptions>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    column: QueryColumn.T;
+    guess: GeometryBindingGuess;
+    availableColumns: readonly QueryColumn.T[];
+  }>,
 ): MapLayer.T {
   const withType = MapLayerUpdates.withGeometryBindingType({
     layer: options.layer,

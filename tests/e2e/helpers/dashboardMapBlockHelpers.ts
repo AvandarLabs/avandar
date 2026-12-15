@@ -131,16 +131,14 @@ export async function deleteMapBlockDashboard(
   await deleteDashboardsByIds({ admin, dashboardIds: [dashboardId] });
 }
 
-type SeedMapBlockDashboardOptions = {
-  admin: SupabaseClient;
-  mapId: string;
-  ownerEmail: string;
-  workspaceId: string;
-};
-
 /** Inserts a draft dashboard whose only block shows the seeded map. */
 export async function seedMapBlockDashboard(
-  options: Readonly<SeedMapBlockDashboardOptions>,
+  options: Readonly<{
+    admin: SupabaseClient;
+    mapId: string;
+    ownerEmail: string;
+    workspaceId: string;
+  }>,
 ): Promise<string> {
   const { admin, mapId, ownerEmail, workspaceId } = options;
   const owner = await DashboardSeedHelpers.getOwner({

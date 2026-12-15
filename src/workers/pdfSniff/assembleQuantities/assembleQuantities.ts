@@ -148,16 +148,12 @@ function _readingOrder(a: TextItem, b: TextItem): number {
   return Math.abs(dy) > 1 ? dy : a.x - b.x;
 }
 
-type BuildQuantityFromRunOptions = {
+function _buildQuantityFromRun(options: {
   head: TextItem;
   run: readonly TextItem[];
   factor: number;
   unit: PdfValueUnit;
-};
-
-function _buildQuantityFromRun(
-  options: BuildQuantityFromRunOptions,
-): AssembledQuantity {
+}): AssembledQuantity {
   const { head, run, factor, unit } = options;
   const normalized = normalizeCellValue(head.text);
   return {

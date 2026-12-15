@@ -226,22 +226,6 @@ async function _askPiTryAgain(
   };
 }
 
-type CreatePiConversationOptions = {
-  database: EvalDatabase;
-  createAgent: (host: DataAgentHost) => DataAgent;
-  /**
-   * `device` builds blocks as the app's offline turn does: real names,
-   * nothing redacted, three charts of SQL. Defaults to `hosted`.
-   */
-  privacy?: PiConversationPrivacy;
-  /**
-   * The page on screen for every question that sets none, so a question
-   * with no page of its own is sent the page block the app always sends.
-   * Unset sends a question that sets no page no page block.
-   */
-  defaultPage?: PiEvalDefaultPage;
-};
-
 /**
  * One eval conversation with a data agent built by `createAgent` over a host
  * backed by DuckDB and the simulated user. Like the browser, it keeps one
@@ -250,7 +234,21 @@ type CreatePiConversationOptions = {
  * error, not a rejection.
  */
 export function createPiConversation(
-  options: Readonly<CreatePiConversationOptions>,
+  options: Readonly<{
+    database: EvalDatabase;
+    createAgent: (host: DataAgentHost) => DataAgent;
+    /**
+     * `device` builds blocks as the app's offline turn does: real names,
+     * nothing redacted, three charts of SQL. Defaults to `hosted`.
+     */
+    privacy?: PiConversationPrivacy;
+    /**
+     * The page on screen for every question that sets none, so a question
+     * with no page of its own is sent the page block the app always sends.
+     * Unset sends a question that sets no page no page block.
+     */
+    defaultPage?: PiEvalDefaultPage;
+  }>,
 ): EvalConversation {
   const recorder: QuestionRecorder = startQuestion(undefined);
   const vault = createSqlPlaceholderVault();

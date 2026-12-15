@@ -113,21 +113,18 @@ export type LastValidDraft = Readonly<{
   themeId: string;
   draft: ThemeDraft;
 }>;
-
-type NextLastValidDraftOptions = {
-  current: LastValidDraft | undefined;
-  themeId: string;
-  draft: ThemeDraft;
-  isValid: boolean;
-};
-
 /**
  * The last valid draft after seeing the current one. A draft that does not
  * resolve changes nothing, and an unchanged valid draft returns `current`
  * itself so the caller can tell nothing moved.
  */
 function _nextLastValidDraft(
-  options: Readonly<NextLastValidDraftOptions>,
+  options: Readonly<{
+    current: LastValidDraft | undefined;
+    themeId: string;
+    draft: ThemeDraft;
+    isValid: boolean;
+  }>,
 ): LastValidDraft | undefined {
   const { current, themeId, draft, isValid } = options;
   if (!isValid || (current?.themeId === themeId && current.draft === draft)) {

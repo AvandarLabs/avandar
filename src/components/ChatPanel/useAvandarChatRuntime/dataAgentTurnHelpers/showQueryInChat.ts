@@ -49,13 +49,6 @@ function _toQueryOutcome(
   };
 }
 
-type ShowQueryInChatOptions = {
-  workspaceId: Workspace.Id;
-  title: string;
-  results: AgentQueryResultData[];
-  request: Parameters<DataAgentHost["showQuery"]>[0];
-};
-
 /**
  * Runs the agent's query for a page other than the Data Explorer: through
  * the workspace query session (the fail-closed analyzer, then DuckDB-Wasm),
@@ -66,7 +59,12 @@ type ShowQueryInChatOptions = {
  * empty, as in the explorer.
  */
 export async function showQueryInChat(
-  options: Readonly<ShowQueryInChatOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    title: string;
+    results: AgentQueryResultData[];
+    request: Parameters<DataAgentHost["showQuery"]>[0];
+  }>,
 ): Promise<DataAgentQueryOutcome> {
   const { request } = options;
   try {

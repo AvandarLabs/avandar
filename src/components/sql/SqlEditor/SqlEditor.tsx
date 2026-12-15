@@ -57,16 +57,12 @@ function _buildCatalogExtensionList(options: {
   ];
 }
 
-type UseSqlEditorExtensionsOptions = {
+function useSqlEditorExtensions(options: {
   catalog: SqlDisplayCatalog;
   readOnly: boolean;
   onPillClick?: (info: SqlPillClickInfo) => void;
   editorView: EditorView | undefined;
-};
-
-function useSqlEditorExtensions(
-  options: UseSqlEditorExtensionsOptions,
-): Extension[] {
+}): Extension[] {
   const { catalog, readOnly, onPillClick, editorView } = options;
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;

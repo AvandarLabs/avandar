@@ -149,16 +149,14 @@ function useAdvanceExcludedSelection(
   }, [excludeColumns, setSelectedValue, controlledValue, prevColumnItems]);
 }
 
-type SelectDatasetFromTocOptions = {
+function _selectDatasetFromToc(params: {
   datasetId: Dataset.Id;
   scrollViewport: HTMLDivElement | null;
   datasetHeading: HTMLHeadingElement | undefined;
   datasetColumnItems: readonly DatasetColumnItemGroup[];
   setActiveDatasetHeading: (datasetId: Dataset.Id | undefined) => void;
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
-};
-
-function _selectDatasetFromToc(params: SelectDatasetFromTocOptions): void {
+}): void {
   if (params.scrollViewport && params.datasetHeading) {
     params.scrollViewport.scrollTo({ top: params.datasetHeading.offsetTop });
   }
@@ -179,17 +177,13 @@ type UseDatasetColumnPickerParams = {
   excludeColumns?: readonly DatasetColumn.Id[];
 };
 
-type CreatePickerHandlersOptions = {
+function _createPickerHandlers(params: {
   scrollViewportRef: RefObject<HTMLDivElement | null>;
   datasetHeadingRefs: RefObject<Record<Dataset.Id, HTMLHeadingElement>>;
   datasetColumnItems: readonly DatasetColumnItemGroup[];
   setActiveDatasetHeading: (datasetId: Dataset.Id | undefined) => void;
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
-};
-
-function _createPickerHandlers(
-  params: CreatePickerHandlersOptions,
-): Pick<
+}): Pick<
   DatasetColumnPickerState,
   "onSelectDatasetToc" | "onScrollPositionChange"
 > {

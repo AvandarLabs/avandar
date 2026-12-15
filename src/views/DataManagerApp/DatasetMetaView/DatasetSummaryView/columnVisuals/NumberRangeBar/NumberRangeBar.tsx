@@ -13,18 +13,14 @@ type Props = {
   maxLabel: string;
 };
 
-type ComputeBarStylesOptions = {
-  minValue: number;
-  maxValue: number;
-  averageValue: number;
-  stdDev: number;
-};
-
-function _computeBarStyles(options: Readonly<ComputeBarStylesOptions>): {
-  showStdDev: boolean;
-  stdStyle: CSSProperties;
-  meanStyle: CSSProperties;
-} {
+function _computeBarStyles(
+  options: Readonly<{
+    minValue: number;
+    maxValue: number;
+    averageValue: number;
+    stdDev: number;
+  }>,
+): { showStdDev: boolean; stdStyle: CSSProperties; meanStyle: CSSProperties } {
   const { minValue, maxValue, averageValue, stdDev } = options;
   const range = maxValue - minValue;
   const avgPct =

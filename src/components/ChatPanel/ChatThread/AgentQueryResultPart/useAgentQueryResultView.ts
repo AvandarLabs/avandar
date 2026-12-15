@@ -51,22 +51,20 @@ function _stackSplitVizConfig(vizConfig: AvaVizConfig.T): AvaVizConfig.T {
     : vizConfig;
 }
 
-type UseResultColumnsOptions = {
-  sql: string;
-  workspaceId: Workspace.Id;
-  queryResult:
-    | (QueryResult.T & { executedSql: string | undefined })
-    | undefined;
-  isLoading: boolean;
-};
-
 /**
  * Binds the columns of a finished result of `sql` to column IDs, the way
  * the Data Explorer does for SQL typed in its editor. Undefined until the
  * result of `sql` is bound.
  */
 function useResultColumns(
-  options: Readonly<UseResultColumnsOptions>,
+  options: Readonly<{
+    sql: string;
+    workspaceId: Workspace.Id;
+    queryResult:
+      | (QueryResult.T & { executedSql: string | undefined })
+      | undefined;
+    isLoading: boolean;
+  }>,
 ): readonly QueryResult.ColumnWithId[] | undefined {
   const { sql, workspaceId, queryResult, isLoading } = options;
   const projections = useMemo(() => {

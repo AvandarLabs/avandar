@@ -2,20 +2,18 @@ import { useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
 import type { ReactNode } from "react";
 
-type Props = {
-  canConfirm: boolean;
-  isBusy: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-};
-
 /** Confirm, held until a dashboard is picked, and Cancel. */
 export function AgentDashboardPendingButtons({
   canConfirm,
   isBusy,
   onConfirm,
   onCancel,
-}: Props): ReactNode {
+}: {
+  canConfirm: boolean;
+  isBusy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}): ReactNode {
   const { t } = useLingui();
   return (
     <Group gap="xs">

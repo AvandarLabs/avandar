@@ -35,18 +35,16 @@ type Props = {
   preview: ReactNode;
 };
 
-type UseAttachRequestResult = {
-  picked: Array<{ column: DatasetColumn.T; pick: ColumnPick }>;
-  removedCount: number;
-  request: ApplySaveRequest;
-  conflict: AddedCodeConflict | undefined;
-};
-
 /**
  * The picked columns, how many bound columns lose their dictionary, the
  * save, and the first code two values add to one list.
  */
-function useAttachRequest(props: Readonly<Props>): UseAttachRequestResult {
+function useAttachRequest(props: Readonly<Props>): {
+  picked: Array<{ column: DatasetColumn.T; pick: ColumnPick }>;
+  removedCount: number;
+  request: ApplySaveRequest;
+  conflict: AddedCodeConflict | undefined;
+} {
   const { state, unmatched } = props.flow;
   const picked = props.columns.flatMap((column) => {
     const pick = state.picks[column.id];

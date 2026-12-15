@@ -82,18 +82,14 @@ function _buildSlotStyles(
   };
 }
 
-type BuildShellSlotPropsOptions = {
+function _buildShellSlotProps(params: {
   isMobileViewSize: boolean;
   isDesktopPlatform: boolean;
   isMobileNavbarOpened: boolean;
   isNavbarSidebarCollapsed: boolean;
   isChatPanelOpen: boolean;
   isChatComposerOpen: boolean;
-};
-
-function _buildShellSlotProps(
-  params: BuildShellSlotPropsOptions,
-): ShellSlotProps {
+}): ShellSlotProps {
   const headerHeight = params.isMobileViewSize
     ? HEADER_MOBILE_DEFAULT_HEIGHT
     : params.isDesktopPlatform

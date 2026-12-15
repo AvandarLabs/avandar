@@ -113,14 +113,12 @@ function _patchGeoBinding(
   } as MapLayer.T;
 }
 
-type WithBoundaryJoinOptions = {
+function _withBoundaryJoin(options: {
   layer: MapLayer.T;
   dataKeyColumn: QueryColumn.T;
   matching: "exact" | "normalizedName";
   boundary: MapLayer.BoundarySource;
-};
-
-function _withBoundaryJoin(options: WithBoundaryJoinOptions): MapLayer.T {
+}): MapLayer.T {
   const { layer, dataKeyColumn, matching, boundary } = options;
   return {
     ...layer,

@@ -31,13 +31,6 @@ function _measureWriteBytes(prepared: PreparedRelation): number {
   );
 }
 
-type CountNextBatchOptions = {
-  relations: readonly PreparedRelation[];
-  writeBytes: readonly number[];
-  start: number;
-  byteBudget: number;
-};
-
 /**
  * How many relations, from `start`, the next write takes: at most
  * `LISTING_CHUNK_SIZE` listings, `COLUMNS_PER_WRITE` columns, and
@@ -45,7 +38,12 @@ type CountNextBatchOptions = {
  * cap is written alone rather than never. A listing and its columns are
  * never split.
  */
-function _countNextBatch(args: CountNextBatchOptions): number {
+function _countNextBatch(args: {
+  relations: readonly PreparedRelation[];
+  writeBytes: readonly number[];
+  start: number;
+  byteBudget: number;
+}): number {
   let count = 1;
   let columnCount = args.relations[args.start]?.columns.length ?? 0;
   let byteCount = args.writeBytes[args.start] ?? 0;
@@ -70,13 +68,6 @@ function _countNextBatch(args: CountNextBatchOptions): number {
   return count;
 }
 
-type WriteChangedRelationsOptions = {
-  changedRelations: readonly PreparedRelation[];
-  listings: ListingsStore;
-  metrics: CrawlMetricsRecorder;
-  writeThrottle: WriteThrottle;
-};
-
 /**
  * Writes changed relations in batches sized by the throttle's byte budget,
  * oldest connection first. A batch that fails transiently is retried from
@@ -84,9 +75,12 @@ type WriteChangedRelationsOptions = {
  * relation is written exactly once and in order. Each batch is one
  * transaction, so a failed batch wrote nothing.
  */
-export async function writeChangedRelations(
-  args: WriteChangedRelationsOptions,
-): Promise<void> {
+export async function writeChangedRelations(args: {
+  changedRelations: readonly PreparedRelation[];
+  listings: ListingsStore;
+  metrics: CrawlMetricsRecorder;
+  writeThrottle: WriteThrottle;
+}): Promise<void> {
   const { changedRelations: relations, metrics, writeThrottle } = args;
   relations.forEach(({ columns }) => {
     metrics.count("columnsWritten", columns.length);

@@ -59,15 +59,6 @@ function useSendWorkspaceInviteMutation(
   return sendInvite;
 }
 
-type SubmitWorkspaceInviteOptions = {
-  fieldsRef: RefObject<WorkspaceInviteModalFieldsRef | null>;
-  isRoleGroupsFetchingRef: RefObject<boolean>;
-  modalId: string;
-  workspaceId: Workspace.Id;
-  sendInviteAsync: (variables: SendInviteVariables) => Promise<unknown>;
-  successTitle: string;
-};
-
 async function _submitWorkspaceInvite({
   fieldsRef,
   isRoleGroupsFetchingRef,
@@ -75,7 +66,14 @@ async function _submitWorkspaceInvite({
   workspaceId,
   sendInviteAsync,
   successTitle,
-}: SubmitWorkspaceInviteOptions): Promise<void> {
+}: {
+  fieldsRef: RefObject<WorkspaceInviteModalFieldsRef | null>;
+  isRoleGroupsFetchingRef: RefObject<boolean>;
+  modalId: string;
+  workspaceId: Workspace.Id;
+  sendInviteAsync: (variables: SendInviteVariables) => Promise<unknown>;
+  successTitle: string;
+}): Promise<void> {
   if (isRoleGroupsFetchingRef.current || !fieldsRef.current?.validate()) {
     return;
   }

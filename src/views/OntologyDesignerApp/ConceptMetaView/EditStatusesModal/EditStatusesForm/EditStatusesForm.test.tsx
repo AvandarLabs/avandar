@@ -12,14 +12,14 @@ const CONCEPT_ID = "00000000-0000-4000-8000-0000000000c1" as Concept.Id;
 const ACTIVE_ID = "00000000-0000-4000-8000-0000000000a1" as ConceptStatus.Id;
 const INACTIVE_ID = "00000000-0000-4000-8000-0000000000a2" as ConceptStatus.Id;
 
-type MakeStatusOptions = {
-  id: ConceptStatus.Id;
-  name: string;
-  color: string;
-  position: number;
-};
-
-function _makeStatus(options: Readonly<MakeStatusOptions>): ConceptStatus.T {
+function _makeStatus(
+  options: Readonly<{
+    id: ConceptStatus.Id;
+    name: string;
+    color: string;
+    position: number;
+  }>,
+): ConceptStatus.T {
   return Model.make("ConceptStatus", {
     id: options.id,
     workspaceId: "00000000-0000-4000-8000-0000000000e1" as Workspace.Id,

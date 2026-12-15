@@ -48,13 +48,6 @@ function _buildParameters(
   return obj(properties);
 }
 
-type MakeDataAgentToolsFromPluginAiToolsResult = {
-  name: string;
-  label: string;
-  description: string;
-  parameters: Schema;
-};
-
 /**
  * Converts the data-agent tools bundled plugins declare into the Pi tool
  * shape the data agent offers a model: name, label, description, and an
@@ -62,7 +55,12 @@ type MakeDataAgentToolsFromPluginAiToolsResult = {
  */
 export function makeDataAgentToolsFromPluginAiTools(
   tools: readonly PluginAiToolDeclaration[],
-): MakeDataAgentToolsFromPluginAiToolsResult[] {
+): Array<{
+  name: string;
+  label: string;
+  description: string;
+  parameters: Schema;
+}> {
   return tools.map((tool) => {
     return {
       name: tool.name,

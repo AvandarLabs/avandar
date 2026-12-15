@@ -42,16 +42,14 @@ export function makeBulkInsertRowsFromUpsertRows(
   return rows as unknown as ReadonlyArray<Individual.T<"DBInsert">>;
 }
 
-type BuildUpsertRowOptions = {
+/** Builds an `IndividualUpsertRow` for the given identity and sync fields. */
+function _buildUpsertRow(options: {
   workspaceId: Workspace.Id;
   conceptId: Concept.Id;
   externalId: string;
   name: string;
   missingFromSourceAt: string | null;
-};
-
-/** Builds an `IndividualUpsertRow` for the given identity and sync fields. */
-function _buildUpsertRow(options: BuildUpsertRowOptions): IndividualUpsertRow {
+}): IndividualUpsertRow {
   const { workspaceId, conceptId, externalId, name, missingFromSourceAt } =
     options;
   return {
@@ -63,13 +61,6 @@ function _buildUpsertRow(options: BuildUpsertRowOptions): IndividualUpsertRow {
   };
 }
 
-type DiffStagedIndividualsPageOptions = {
-  stagedRows: readonly StagedIndividualRow[];
-  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
-  workspaceId: Workspace.Id;
-  conceptId: Concept.Id;
-};
-
 /**
  * Diffs one page of staged individuals against the concept's existing
  * individuals, returning only the rows that need a write.
@@ -78,9 +69,12 @@ type DiffStagedIndividualsPageOptions = {
  * not currently flagged missing. Every other case (new, renamed, or
  * reappeared after being flagged missing) produces a row.
  */
-export function diffStagedIndividualsPage(
-  options: DiffStagedIndividualsPageOptions,
-): { rowsToWrite: IndividualUpsertRow[]; matchedExternalIds: string[] } {
+export function diffStagedIndividualsPage(options: {
+  stagedRows: readonly StagedIndividualRow[];
+  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
+  workspaceId: Workspace.Id;
+  conceptId: Concept.Id;
+}): { rowsToWrite: IndividualUpsertRow[]; matchedExternalIds: string[] } {
   const { stagedRows, existingByExternalId, workspaceId, conceptId } = options;
 
   const matchedExternalIds = stagedRows
@@ -114,14 +108,6 @@ export function diffStagedIndividualsPage(
   return { rowsToWrite, matchedExternalIds };
 }
 
-type GetNewlyStaleIndividualsOptions = {
-  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
-  externalIdsSeenInSync: ReadonlySet<string>;
-  workspaceId: Workspace.Id;
-  conceptId: Concept.Id;
-  nowIso: string;
-};
-
 /**
  * Builds the final-sweep rows for individuals whose `external_id` was not
  * seen in any staged page of the current sync and are not already flagged.
@@ -130,9 +116,13 @@ type GetNewlyStaleIndividualsOptions = {
  * across the whole sync run (accumulated by the caller across all calls to
  * `diffStagedIndividualsPage`), not just the ids matched on one page.
  */
-export function getNewlyStaleIndividuals(
-  options: GetNewlyStaleIndividualsOptions,
-): IndividualUpsertRow[] {
+export function getNewlyStaleIndividuals(options: {
+  existingByExternalId: ReadonlyMap<string, ExistingIndividual>;
+  externalIdsSeenInSync: ReadonlySet<string>;
+  workspaceId: Workspace.Id;
+  conceptId: Concept.Id;
+  nowIso: string;
+}): IndividualUpsertRow[] {
   const {
     existingByExternalId,
     externalIdsSeenInSync,

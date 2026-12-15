@@ -81,18 +81,18 @@ const FIT_TOLERANCE_MM = 1e-6;
 /** One row's wrapped cells and the height its tallest cell needs. */
 type WrappedRow = { cellLines: string[][]; heightMm: number };
 
-type WrapCellOptions = {
-  text: string;
-  widthMm: number;
-  isBold: boolean;
-  measurer: ExportTextMeasurer;
-};
-
 /**
  * Wraps one cell, cutting it at `MAX_LINES_PER_CELL`. The last kept line is
  * rewrapped narrower by the ellipsis's width, so the "..." stays in bounds.
  */
-function _wrapCell(options: Readonly<WrapCellOptions>): string[] {
+function _wrapCell(
+  options: Readonly<{
+    text: string;
+    widthMm: number;
+    isBold: boolean;
+    measurer: ExportTextMeasurer;
+  }>,
+): string[] {
   const { text, widthMm, isBold, measurer } = options;
   const lines = measurer.wrapText(toPdfSafeText(text), widthMm, { isBold });
   if (lines.length === 0) {
@@ -111,15 +111,15 @@ function _wrapCell(options: Readonly<WrapCellOptions>): string[] {
   ];
 }
 
-type WrapRowOptions = {
-  cells: readonly string[];
-  columnWidthMm: number;
-  isBold: boolean;
-  measurer: ExportTextMeasurer;
-};
-
 /** Wraps every cell of a row to its column's text width. */
-function _wrapRow(options: Readonly<WrapRowOptions>): WrappedRow {
+function _wrapRow(
+  options: Readonly<{
+    cells: readonly string[];
+    columnWidthMm: number;
+    isBold: boolean;
+    measurer: ExportTextMeasurer;
+  }>,
+): WrappedRow {
   const { cells, columnWidthMm, isBold, measurer } = options;
   const cellLines = cells.map((text) => {
     return _wrapCell({
@@ -141,17 +141,15 @@ function _wrapRow(options: Readonly<WrapRowOptions>): WrappedRow {
   };
 }
 
-type PlaceRowOptions = {
-  row: WrappedRow;
-  topMm: number;
-  leftMm: number;
-  columnWidthMm: number;
-  isHeader: boolean;
-};
-
 /** Positions every line of a row whose top edge is `topMm`. */
 function _placeRow(
-  options: Readonly<PlaceRowOptions>,
+  options: Readonly<{
+    row: WrappedRow;
+    topMm: number;
+    leftMm: number;
+    columnWidthMm: number;
+    isHeader: boolean;
+  }>,
 ): ExportFeatureTableText[] {
   const { row, topMm, leftMm, columnWidthMm, isHeader } = options;
   return row.cellLines.flatMap((lines, columnIndex) => {
@@ -174,17 +172,14 @@ function _placeRow(
  * The note is the column note when columns were left out, which also states
  * any row cut, and otherwise the row truncation note.
  */
-type PlaceIntroOptions = {
-  table: ExportFeatureTable;
-  shownColumnCount: number;
-  block: BlockMm;
-  measurer: ExportTextMeasurer;
-};
-
-function _placeIntro(options: Readonly<PlaceIntroOptions>): {
-  texts: ExportFeatureTableText[];
-  heightMm: number;
-} {
+function _placeIntro(
+  options: Readonly<{
+    table: ExportFeatureTable;
+    shownColumnCount: number;
+    block: BlockMm;
+    measurer: ExportTextMeasurer;
+  }>,
+): { texts: ExportFeatureTableText[]; heightMm: number } {
   const { table, shownColumnCount, block, measurer } = options;
   const totalColumnCount = table.headerLabels.length;
   const note =

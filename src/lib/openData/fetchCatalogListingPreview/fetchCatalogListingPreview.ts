@@ -133,17 +133,13 @@ type ApiResourcePreviewListing = Pick<
   "id" | "apiResourceFormat" | "parquetCacheFolderPath"
 >;
 
-type ReadApiResourcePreviewOptions = {
+/** Reads an API-backed listing's preview from its copy or from the API. */
+async function _readApiResourcePreview(options: {
   listing: ApiResourcePreviewListing;
   maxPreviewRows: number;
   source: CatalogListingPreviewSource | undefined;
   dependencies: CatalogListingPreviewDependencies;
-};
-
-/** Reads an API-backed listing's preview from its copy or from the API. */
-async function _readApiResourcePreview(
-  options: ReadApiResourcePreviewOptions,
-): Promise<CatalogListingPreview> {
+}): Promise<CatalogListingPreview> {
   const { listing, maxPreviewRows, dependencies } = options;
   const readLiveSample =
     options.source === "live-sample" ||
@@ -171,20 +167,6 @@ async function _readApiResourcePreview(
   );
 }
 
-type FetchCatalogListingPreviewOptions = {
-  listing: Pick<
-    DataCatalogListing.T,
-    | "id"
-    | "accessKind"
-    | "apiResourceFormat"
-    | "canonicalUrls"
-    | "parquetCacheFolderPath"
-  >;
-  maxPreviewRows: number;
-  source?: CatalogListingPreviewSource;
-  dependencies?: CatalogListingPreviewDependencies;
-};
-
 /**
  * Reads the first `maxPreviewRows` rows of a catalog listing's data, without
  * adding the listing to a workspace.
@@ -205,7 +187,19 @@ type FetchCatalogListingPreviewOptions = {
  * @throws When the listing's data cannot be fetched or read.
  */
 export async function fetchCatalogListingPreview(
-  options: Readonly<FetchCatalogListingPreviewOptions>,
+  options: Readonly<{
+    listing: Pick<
+      DataCatalogListing.T,
+      | "id"
+      | "accessKind"
+      | "apiResourceFormat"
+      | "canonicalUrls"
+      | "parquetCacheFolderPath"
+    >;
+    maxPreviewRows: number;
+    source?: CatalogListingPreviewSource;
+    dependencies?: CatalogListingPreviewDependencies;
+  }>,
 ): Promise<CatalogListingPreview> {
   const { listing, maxPreviewRows } = options;
   const dependencies = options.dependencies ?? DEFAULT_DEPENDENCIES;

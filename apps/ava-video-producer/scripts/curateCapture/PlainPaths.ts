@@ -18,14 +18,6 @@ async function _getOptionalStatFromPath(
     throw error;
   }
 }
-
-type _GetPlainPathFromRootOptions = {
-  root: string;
-  name: string;
-  isDirectory?: boolean;
-  shouldCreate?: boolean;
-};
-
 /**
  * Gets `name` joined onto `root`, guaranteed to be a real file or directory
  * with no symbolic link on the way (created when `shouldCreate`). Curation
@@ -36,7 +28,12 @@ async function _getPlainPathFromRoot({
   name,
   isDirectory = false,
   shouldCreate = false,
-}: Readonly<_GetPlainPathFromRootOptions>): Promise<string> {
+}: Readonly<{
+  root: string;
+  name: string;
+  isDirectory?: boolean;
+  shouldCreate?: boolean;
+}>): Promise<string> {
   CaptureFileSafety.validateRelativePath({ value: name });
   const parts = name.split("/");
   let currentPath = root;

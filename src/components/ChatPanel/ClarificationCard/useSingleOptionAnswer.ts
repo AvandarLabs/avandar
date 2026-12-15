@@ -3,15 +3,13 @@ import { ClarificationAnswer } from "./ClarificationAnswerModule/ClarificationAn
 import type { ClarificationSubmitAnswer } from "./ClarificationAnswerModule/ClarificationAnswer";
 import type { Dispatch, KeyboardEventHandler, SetStateAction } from "react";
 
-type CreateSubmitAnswerOptions = {
-  isCustomSelected: boolean;
-  onSubmit: (answer: ClarificationSubmitAnswer) => void;
-  selectedOption: string | undefined;
-  trimmedCustomText: string;
-};
-
 function _createSubmitAnswer(
-  parameters: Readonly<CreateSubmitAnswerOptions>,
+  parameters: Readonly<{
+    isCustomSelected: boolean;
+    onSubmit: (answer: ClarificationSubmitAnswer) => void;
+    selectedOption: string | undefined;
+    trimmedCustomText: string;
+  }>,
 ): () => void {
   const { isCustomSelected, onSubmit, selectedOption, trimmedCustomText } =
     parameters;
@@ -62,7 +60,10 @@ function _createSubmitOnEnterHandler(
   };
 }
 
-type UseSingleOptionAnswerResult = {
+/** Manages state and submission for a single-option clarification. */
+export function useSingleOptionAnswer(
+  onSubmit: (answer: ClarificationSubmitAnswer) => void,
+): {
   canSubmit: boolean;
   customText: string;
   isCustomSelected: boolean;
@@ -71,12 +72,7 @@ type UseSingleOptionAnswerResult = {
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
   onOptionChange: (value: string) => void;
   onSubmitAnswer: () => void;
-};
-
-/** Manages state and submission for a single-option clarification. */
-export function useSingleOptionAnswer(
-  onSubmit: (answer: ClarificationSubmitAnswer) => void,
-): UseSingleOptionAnswerResult {
+} {
   const [selectedOption, setSelectedOption] = useState<string>();
   const [customText, setCustomText] = useState("");
   const isCustomSelected = selectedOption === ClarificationAnswer.somethingElse;

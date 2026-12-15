@@ -84,14 +84,12 @@ function _toSoqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-type BuildPageUrlOptions = {
+function _buildPageUrl(args: {
   resourceUrl: string;
   columns: readonly ListingDownloadColumn[];
   pageRows: number;
   afterCursor: string | undefined;
-};
-
-function _buildPageUrl(args: BuildPageUrlOptions): string {
+}): string {
   const columnNames = args.columns.map((column) => {
     return column.name;
   });

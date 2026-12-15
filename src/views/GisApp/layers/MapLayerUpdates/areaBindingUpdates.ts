@@ -69,16 +69,14 @@ function _withSelectedPointColumns(
     }, layer);
 }
 
-type WithBoundaryJoinOptions = {
-  layer: MapLayer.T;
-  dataKeyColumn: QueryColumn.T;
-  matching: "exact" | "normalizedName";
-  boundary: MapLayer.BoundarySource;
-};
-
 /** Creates or updates a complete source-key boundary join. */
 function withBoundaryJoin(
-  options: Readonly<WithBoundaryJoinOptions>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    dataKeyColumn: QueryColumn.T;
+    matching: "exact" | "normalizedName";
+    boundary: MapLayer.BoundarySource;
+  }>,
 ): MapLayer.T {
   const { layer, dataKeyColumn, matching, boundary } = options;
   const withColumn = withQueryColumn({ layer, column: dataKeyColumn });
@@ -104,16 +102,14 @@ function withBoundaryJoin(
   } as MapLayer.T;
 }
 
-type WithPointAggregationOptions = {
-  layer: MapLayer.T;
-  points: MapLayer.PointBinding;
-  boundary: MapLayer.BoundarySource;
-  pointColumns?: readonly QueryColumn.T[];
-};
-
 /** Creates or updates a point-in-polygon boundary aggregation. */
 function withPointAggregation(
-  options: Readonly<WithPointAggregationOptions>,
+  options: Readonly<{
+    layer: MapLayer.T;
+    points: MapLayer.PointBinding;
+    boundary: MapLayer.BoundarySource;
+    pointColumns?: readonly QueryColumn.T[];
+  }>,
 ): MapLayer.T {
   const { layer, points, boundary, pointColumns } = options;
   const withPointColumns = _withSelectedPointColumns({

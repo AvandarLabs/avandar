@@ -160,18 +160,18 @@ async function _askToSend(
   return ackToken ? { text, ackToken } : undefined;
 }
 
-type ToOutcomeOptions = {
-  ruleTable: ExtractedTable;
-  regionId: string;
-  geometry: RegionGeometry;
-  response: { responseText: string; model: string };
-};
-
 /**
  * Reads the assistant's reply into rows and appends them to the rule-based
  * rows, or skips when it added nothing.
  */
-function _toOutcome(options: Readonly<ToOutcomeOptions>): RegionAssistOutcome {
+function _toOutcome(
+  options: Readonly<{
+    ruleTable: ExtractedTable;
+    regionId: string;
+    geometry: RegionGeometry;
+    response: { responseText: string; model: string };
+  }>,
+): RegionAssistOutcome {
   const modelTable = parseRegionResponse({
     regionId: options.regionId,
     pageIndex: options.geometry.pageIndex,
@@ -190,14 +190,6 @@ function _toOutcome(options: Readonly<ToOutcomeOptions>): RegionAssistOutcome {
   };
 }
 
-type RunRegionModelAssistOptions = {
-  pages: readonly PageGeometry[];
-  region: PdfRegion;
-  ruleTable: ExtractedTable;
-  workspaceId: Workspace.Id;
-  userId: string;
-};
-
 /**
  * Asks the assistant to finish what the rules could not read in one region.
  *
@@ -215,7 +207,13 @@ type RunRegionModelAssistOptions = {
  * makes "this works offline" a promise rather than a hope.
  */
 export async function runRegionModelAssist(
-  params: Readonly<RunRegionModelAssistOptions>,
+  params: Readonly<{
+    pages: readonly PageGeometry[];
+    region: PdfRegion;
+    ruleTable: ExtractedTable;
+    workspaceId: Workspace.Id;
+    userId: string;
+  }>,
 ): Promise<RegionAssistOutcome> {
   const geometry = _mergeRegionGeometry(params.pages, params.region);
   if (!geometry) {

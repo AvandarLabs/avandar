@@ -37,15 +37,6 @@ async function _deleteAndConfirm(
   }
 }
 
-type CreateDictionaryFromDraftOptions = {
-  workspaceId: Workspace.Id;
-  owner: Readonly<Pick<UserProfile.T, "userId" | "profileId">>;
-  name: string;
-  description: string;
-  datasetIds: readonly Dataset.Id[];
-  draft: DataDictionary.Draft;
-};
-
 /**
  * Creates a dictionary learned from datasets: the dictionary row, with the
  * datasets it was learned from, then its entries and code lists through the
@@ -55,7 +46,14 @@ type CreateDictionaryFromDraftOptions = {
  * `DictionaryLeftBehindError` is thrown instead, naming the empty dictionary.
  */
 export async function createDictionaryFromDraft(
-  options: Readonly<CreateDictionaryFromDraftOptions>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    owner: Readonly<Pick<UserProfile.T, "userId" | "profileId">>;
+    name: string;
+    description: string;
+    datasetIds: readonly Dataset.Id[];
+    draft: DataDictionary.Draft;
+  }>,
 ): Promise<DataDictionary.T> {
   const dictionary = await DataDictionaryClient.insert({
     data: Model.make("DataDictionary", {

@@ -12,16 +12,14 @@ type Props = {
   handlers: PlaceFeatureActionHandlers;
 };
 
-type OpenDeletePlaceConfirmModalOptions = {
-  title: string;
-  message: string;
-  confirmLabel: string;
-  cancelLabel: string;
-  onConfirm: () => void;
-};
-
 function _openDeletePlaceConfirmModal(
-  options: Readonly<OpenDeletePlaceConfirmModalOptions>,
+  options: Readonly<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    cancelLabel: string;
+    onConfirm: () => void;
+  }>,
 ): void {
   modals.openConfirmModal({
     title: options.title,

@@ -338,20 +338,6 @@ function _buildInstructions(
   return `${instructions.replace(RUN_QUERY_RULE, RUN_QUERY_OR_DASHBOARD_RULE)}${OFFLINE_CONTEXT_AND_DASHBOARD_RULES}`;
 }
 
-type BuildOfflineDataAgentSystemPromptOptions = {
-  datasets: readonly DataAgentDataset[];
-  profiles: readonly OfflineDatasetProfile[];
-  today: string;
-  /** `plan` teaches `plan_query`; `sql` (default) teaches SQL. */
-  queryStyle?: "sql" | "plan";
-  /**
-   * True when the turn can be about a dashboard (the page or an attached
-   * gadget is one, or the turn mentions or names one): adds how to read
-   * the blocks and use `add_dashboard_block`. Default false.
-   */
-  hasDashboardContext?: boolean;
-};
-
 /**
  * Builds the offline agent's system prompt for a question: instructions,
  * each dataset's profile, and today's date. It stays the same across plain
@@ -361,7 +347,19 @@ type BuildOfflineDataAgentSystemPromptOptions = {
  * dashboard context.
  */
 export function buildOfflineDataAgentSystemPrompt(
-  options: Readonly<BuildOfflineDataAgentSystemPromptOptions>,
+  options: Readonly<{
+    datasets: readonly DataAgentDataset[];
+    profiles: readonly OfflineDatasetProfile[];
+    today: string;
+    /** `plan` teaches `plan_query`; `sql` (default) teaches SQL. */
+    queryStyle?: "sql" | "plan";
+    /**
+     * True when the turn can be about a dashboard (the page or an attached
+     * gadget is one, or the turn mentions or names one): adds how to read
+     * the blocks and use `add_dashboard_block`. Default false.
+     */
+    hasDashboardContext?: boolean;
+  }>,
 ): string {
   const instructions = _buildInstructions(
     options.queryStyle,

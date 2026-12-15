@@ -64,17 +64,15 @@ export type PrefillLayoutHelpers = Readonly<{
   ) => CrosswalkMapping.Convert | undefined;
 }>;
 
-type _ToMatchedFillOptions = {
-  column: PrefillColumn;
-  source: ColumnProfile.T;
-  target: ColumnProfile.T;
-  entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-  dateFormat: string | undefined;
-  helpers: PrefillLayoutHelpers;
-};
-
 function _toMatchedFill(
-  options: Readonly<_ToMatchedFillOptions>,
+  options: Readonly<{
+    column: PrefillColumn;
+    source: ColumnProfile.T;
+    target: ColumnProfile.T;
+    entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
+    dateFormat: string | undefined;
+    helpers: PrefillLayoutHelpers;
+  }>,
 ): CrosswalkMapping.Fill {
   const { column, source, helpers } = options;
   const entry =

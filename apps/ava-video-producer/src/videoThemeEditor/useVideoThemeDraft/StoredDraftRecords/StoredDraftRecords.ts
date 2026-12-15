@@ -13,16 +13,6 @@ import type {
 import type { StoredThemeDraft } from "../../ThemeDraftStorage/ThemeDraftStorage";
 /** The stored record of one theme, or undefined when nothing is stored. */
 export type DraftRecord = StoredThemeDraft | undefined;
-
-type MakeEditedRecordFromDraftOptions = {
-  /** The hash the stored record was made against, if there is one. */
-  previousHash: string | undefined;
-  /** Whether the draft held edits before this one. */
-  hadEdits: boolean;
-  fileHash: string;
-  draft: ThemeDraft;
-};
-
 /**
  * The record after an edit. The edit is made against the file as it is now
  * when the draft had no edits, because an empty draft has no stale edits to
@@ -30,7 +20,14 @@ type MakeEditedRecordFromDraftOptions = {
  * so the banner can tell the file changed under those edits.
  */
 function _makeEditedRecordFromDraft(
-  options: Readonly<MakeEditedRecordFromDraftOptions>,
+  options: Readonly<{
+    /** The hash the stored record was made against, if there is one. */
+    previousHash: string | undefined;
+    /** Whether the draft held edits before this one. */
+    hadEdits: boolean;
+    fileHash: string;
+    draft: ThemeDraft;
+  }>,
 ): StoredThemeDraft {
   const { previousHash, hadEdits, fileHash, draft } = options;
   const baseHash = hadEdits
@@ -187,14 +184,6 @@ function _getLatestDraftOfTheme(
 ): ThemeDraft {
   return options.latestDrafts.get(options.themeId) ?? options.fallback;
 }
-
-type MakeDraftFromSaveOptions = {
-  themeId: string;
-  savedDraft: ThemeDraft;
-  savedDocument: VideoThemeDocument;
-  latestDrafts: ReadonlyMap<string, ThemeDraft>;
-};
-
 /**
  * The draft to keep once a save succeeded. When the saved theme's draft did
  * not change since the save started it is empty. Otherwise the edits made to
@@ -208,7 +197,12 @@ type MakeDraftFromSaveOptions = {
  * saved value stays.
  */
 function _makeDraftFromSave(
-  options: Readonly<MakeDraftFromSaveOptions>,
+  options: Readonly<{
+    themeId: string;
+    savedDraft: ThemeDraft;
+    savedDocument: VideoThemeDocument;
+    latestDrafts: ReadonlyMap<string, ThemeDraft>;
+  }>,
 ): ThemeDraft {
   const { themeId, savedDraft, savedDocument, latestDrafts } = options;
   const currentDraft = _getLatestDraftOfTheme({

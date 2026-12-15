@@ -96,14 +96,12 @@ function _hasManualChangeset(changedFiles: string[]): boolean {
   });
 }
 
-type WriteChangesetFileOptions = {
+function _writeChangesetFile(options: {
   changesetPath: string;
   packageNames: readonly string[];
   bump: SemverBump;
   summary: string;
-};
-
-function _writeChangesetFile(options: WriteChangesetFileOptions): void {
+}): void {
   const { changesetPath, packageNames, bump, summary } = options;
   mkdirSync(CHANGESET_DIR, { recursive: true });
   writeFileSync(

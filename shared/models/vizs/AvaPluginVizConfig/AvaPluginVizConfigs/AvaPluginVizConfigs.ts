@@ -52,13 +52,6 @@ function _isRequiredSettingMissing(
   );
 }
 
-type MakeAvaPluginVizConfigOptions = {
-  pluginId: string;
-  pluginVizId: string;
-  settings: readonly PluginVizSettingShape[];
-  columns: readonly QueryResult.ColumnWithId[];
-};
-
 /**
  * Builds and checks plugin chart configs from the settings a plugin's
  * manifest declares for the chart type. Use it wherever a plugin chart is
@@ -73,7 +66,12 @@ export const AvaPluginVizConfigs = {
    * roles.
    */
   makeConfig: (
-    options: Readonly<MakeAvaPluginVizConfigOptions>,
+    options: Readonly<{
+      pluginId: string;
+      pluginVizId: string;
+      settings: readonly PluginVizSettingShape[];
+      columns: readonly QueryResult.ColumnWithId[];
+    }>,
   ): AvaPluginVizConfig => {
     const { pluginId, pluginVizId, settings, columns } = options;
     return {

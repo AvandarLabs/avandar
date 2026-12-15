@@ -157,14 +157,6 @@ export async function deleteSeededCaseType(
     .throwOnError();
 }
 
-type InsertSeedRecordsOptions = {
-  supabaseAdminClient: AvaSupabaseDBClient;
-  workspaceId: string;
-  conceptId: string;
-  statusId: string;
-  recordKeys: readonly string[];
-};
-
 /**
  * Inserts one record per key, every one in the default status as a synced
  * record is. The spec's cleanup only sees a case type once its seed function
@@ -172,7 +164,13 @@ type InsertSeedRecordsOptions = {
  * leaving it behind.
  */
 async function _insertSeedRecords(
-  options: Readonly<InsertSeedRecordsOptions>,
+  options: Readonly<{
+    supabaseAdminClient: AvaSupabaseDBClient;
+    workspaceId: string;
+    conceptId: string;
+    statusId: string;
+    recordKeys: readonly string[];
+  }>,
 ): Promise<void> {
   const { supabaseAdminClient, workspaceId, conceptId } = options;
   try {

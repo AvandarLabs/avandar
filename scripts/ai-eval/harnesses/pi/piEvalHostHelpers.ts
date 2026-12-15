@@ -95,15 +95,13 @@ async function _runBlockSql(
     : { result: outcome.result };
 }
 
-type PlaceEvalBlockOptions = {
-  database: EvalDatabase;
-  recorder: QuestionRecorder;
-  target: AgentDashboardTarget;
-  block: ChatGeneratedDashboardBlock;
-};
-
 async function _placeEvalBlock(
-  options: Readonly<PlaceEvalBlockOptions>,
+  options: Readonly<{
+    database: EvalDatabase;
+    recorder: QuestionRecorder;
+    target: AgentDashboardTarget;
+    block: ChatGeneratedDashboardBlock;
+  }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { target, recorder } = options;
   if (target.kind !== "editor" && target.kind !== "card") {

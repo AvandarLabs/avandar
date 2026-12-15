@@ -37,14 +37,12 @@ type SyncedSqlMapping = {
   setPreviousSqlMappingState: Dispatch<SetStateAction<SyncedSqlMappingState>>;
 };
 
-type ParseSqlOrEmptyOptions = {
+function _parseSqlOrEmpty(options: {
   rawSql: string;
   isReady: boolean;
   parseSql: ParseSqlFn;
   previousQuery?: StructuredQuery.Partial;
-};
-
-function _parseSqlOrEmpty(options: ParseSqlOrEmptyOptions): SqlMappingResult {
+}): SqlMappingResult {
   if (options.isReady && options.rawSql.trim() !== "") {
     return options.parseSql({
       sql: options.rawSql,

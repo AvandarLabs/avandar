@@ -103,19 +103,6 @@ function useActiveLayoutId(
   return [activeLayoutId, setActiveId];
 }
 
-type UseLayoutListKeyboardOptions = {
-  layoutIds: readonly CrosswalkLayout.Id[];
-  selectedLayoutId: CrosswalkLayout.Id | undefined;
-  getOptionId: (layoutId: CrosswalkLayout.Id) => string;
-  onSelectLayout: (layoutId: CrosswalkLayout.Id) => void;
-  /**
-   * Scrolls a layout's row into view when the list renders only the rows
-   * in view, where the row may not be in the DOM. Without it the row is
-   * scrolled with `scrollIntoView`.
-   */
-  scrollToLayout?: (layoutId: CrosswalkLayout.Id) => void;
-};
-
 /**
  * Keyboard for a single-select listbox that keeps focus on itself and
  * points at its active option (`aria-activedescendant`). Arrows, Home, and
@@ -125,7 +112,18 @@ type UseLayoutListKeyboardOptions = {
  * into view as it moves.
  */
 export function useLayoutListKeyboard(
-  options: Readonly<UseLayoutListKeyboardOptions>,
+  options: Readonly<{
+    layoutIds: readonly CrosswalkLayout.Id[];
+    selectedLayoutId: CrosswalkLayout.Id | undefined;
+    getOptionId: (layoutId: CrosswalkLayout.Id) => string;
+    onSelectLayout: (layoutId: CrosswalkLayout.Id) => void;
+    /**
+     * Scrolls a layout's row into view when the list renders only the rows
+     * in view, where the row may not be in the DOM. Without it the row is
+     * scrolled with `scrollIntoView`.
+     */
+    scrollToLayout?: (layoutId: CrosswalkLayout.Id) => void;
+  }>,
 ): LayoutListKeyboard {
   const { layoutIds, selectedLayoutId } = options;
   const [activeLayoutId, setActiveLayoutId] = useActiveLayoutId(

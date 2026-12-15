@@ -17,14 +17,12 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-type ApplyPointAggregationOptions = {
+function _applyPointAggregation(options: {
   onLayerChange: LayerChangeHandler;
   points: MapLayer.PointBinding;
   boundary: MapLayer.BoundarySource;
   pointColumns: readonly QueryColumn.T[];
-};
-
-function _applyPointAggregation(options: ApplyPointAggregationOptions): void {
+}): void {
   const { onLayerChange, points, boundary, pointColumns } = options;
   onLayerChange((current) => {
     return MapLayerUpdates.withPointAggregation({

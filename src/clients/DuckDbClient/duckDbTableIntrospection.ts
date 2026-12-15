@@ -25,14 +25,6 @@ export async function getDuckDbRelationNames(
   return relationNames;
 }
 
-type DropDuckDbTableViewAndFileOptions = {
-  client: DuckDbClientOperations;
-  datasetDuckDbLease: DatasetDuckDbLease;
-  hasTable: (tableName: string) => Promise<boolean>;
-  hasView: (viewName: string) => Promise<boolean>;
-  tableOrViewName: string;
-};
-
 /**
  * Drops a table or view and its backing file, and clears any snapshot
  * ownership recorded for it.
@@ -41,7 +33,13 @@ type DropDuckDbTableViewAndFileOptions = {
  * does not exist this does nothing rather than throwing.
  */
 export async function dropDuckDbTableViewAndFile(
-  options: Readonly<DropDuckDbTableViewAndFileOptions>,
+  options: Readonly<{
+    client: DuckDbClientOperations;
+    datasetDuckDbLease: DatasetDuckDbLease;
+    hasTable: (tableName: string) => Promise<boolean>;
+    hasView: (viewName: string) => Promise<boolean>;
+    tableOrViewName: string;
+  }>,
 ): Promise<void> {
   const { client, datasetDuckDbLease, tableOrViewName } = options;
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(tableOrViewName);

@@ -170,17 +170,15 @@ function _layoutFeatureTable(
   });
 }
 
-type ComposeFeatureTablePageOptions = {
-  input: ExportPdfInput;
-  tablePage: ExportFeatureTablePage;
-  pageNumber: number;
-  totalPages: number;
-};
-
 /** Adds one feature table page with its header rule, footer, and number. */
 function _composeFeatureTablePage(
   document: jsPDF,
-  options: Readonly<ComposeFeatureTablePageOptions>,
+  options: Readonly<{
+    input: ExportPdfInput;
+    tablePage: ExportFeatureTablePage;
+    pageNumber: number;
+    totalPages: number;
+  }>,
 ): void {
   const { input, tablePage, pageNumber, totalPages } = options;
   const block = _getFullPageBlock(input.page);

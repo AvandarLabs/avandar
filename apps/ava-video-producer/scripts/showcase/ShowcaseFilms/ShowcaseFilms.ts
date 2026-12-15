@@ -170,7 +170,6 @@ function _renderOptions(
     annotations,
   });
 }
-
 type FilmOptions = z.infer<typeof optionsSchema>;
 /**
  * The fixed compositions authored on the starter palette. They render in the
@@ -201,7 +200,6 @@ async function _loadBaseFilm({
     showCaptions: options.captions ?? true,
   };
 }
-
 type BaseFilm = Awaited<ReturnType<typeof _loadBaseFilm>>;
 /** Refuses options the film's kind does not take. */
 function _assertOptionsFit({
@@ -234,21 +232,18 @@ function _assertOptionsFit({
     );
   }
 }
-
-type _LoadStockFilmOptions = {
-  base: BaseFilm;
-  stock: StockContractGeneration["STOCK_CATALOG"][number];
-  contracts: StockContractGeneration;
-  options: FilmOptions;
-};
-
 /** A stock film bound to the contract generation that validated its content. */
 function _loadStockFilm({
   base,
   stock,
   contracts,
   options,
-}: Readonly<_LoadStockFilmOptions>): Film {
+}: Readonly<{
+  base: BaseFilm;
+  stock: StockContractGeneration["STOCK_CATALOG"][number];
+  contracts: StockContractGeneration;
+  options: FilmOptions;
+}>): Film {
   const { STOCK_FPS, stockRequestSchema } = contracts;
   const film: Film = _freezeSnapshot({
     ...base,
@@ -290,21 +285,18 @@ async function _loadCompositionFilm({
     source: `apps/ava-video-producer/src/compositions/${id === "title-study" ? "TitleStudy" : "MotionLab"}.tsx`,
   };
 }
-
-type _LoadStoryboardFilmOptions = {
-  base: BaseFilm;
-  id: string;
-  options: FilmOptions;
-  isContinuity: boolean;
-};
-
 /** A storyboard film, with a continuity film's options applied to its shots. */
 async function _loadStoryboardFilm({
   base,
   id,
   options,
   isContinuity,
-}: Readonly<_LoadStoryboardFilmOptions>): Promise<Film> {
+}: Readonly<{
+  base: BaseFilm;
+  id: string;
+  options: FilmOptions;
+  isContinuity: boolean;
+}>): Promise<Film> {
   if (!Object.hasOwn(PLANS, id)) {
     throw new Error("Unknown showcase film");
   }
@@ -368,14 +360,6 @@ async function _loadFilm({
     ? _loadCompositionFilm({ base, id })
     : _loadStoryboardFilm({ base, id, options, isContinuity });
 }
-
-type ShowcaseFilmsApi = {
-  load: typeof _loadFilm;
-  retainContracts: typeof _retainFilmContracts;
-  getFingerprintFromFilm: typeof _fingerprintStockFilm;
-  assertExportable: typeof _assertExportable;
-};
-
 /** Related ShowcaseFilms operations. */
 export const ShowcaseFilms = {
   /**
@@ -392,4 +376,9 @@ export const ShowcaseFilms = {
   getFingerprintFromFilm: _fingerprintStockFilm,
   /** Helper previews play live in the gallery and are never rendered to MP4. */
   assertExportable: _assertExportable,
-} satisfies ShowcaseFilmsApi;
+} satisfies {
+  load: typeof _loadFilm;
+  retainContracts: typeof _retainFilmContracts;
+  getFingerprintFromFilm: typeof _fingerprintStockFilm;
+  assertExportable: typeof _assertExportable;
+};

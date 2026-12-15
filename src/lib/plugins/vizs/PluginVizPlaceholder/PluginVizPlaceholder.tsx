@@ -28,19 +28,17 @@ type Props = Readonly<{
 
 type PlaceholderCopy = Readonly<{ heading: string; message: string }>;
 
-type GetPlaceholderCopyOptions = {
-  reason: PluginVizPlaceholderReason;
-  pluginId: string;
-  title: string | undefined;
-  i18n: I18n;
-};
-
 /**
  * Resolves `msg` descriptors through `i18n` rather than taking the `t` from
  * `useLingui()`, so the extractor can still find every sentence.
  */
 function _getPlaceholderCopy(
-  options: Readonly<GetPlaceholderCopyOptions>,
+  options: Readonly<{
+    reason: PluginVizPlaceholderReason;
+    pluginId: string;
+    title: string | undefined;
+    i18n: I18n;
+  }>,
 ): PlaceholderCopy {
   const { reason, pluginId, title, i18n } = options;
   return matchLiteral(reason, {

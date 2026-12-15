@@ -35,21 +35,17 @@ function _buildYearCoverageFields(
   };
 }
 
-type MakeWdiParquetRelationOptions = {
-  tableBaseName: string;
-  csvPath: string;
-  csvColumns: readonly TransformedColumnDescription[];
-  yearCoverage: WdiYearCoverage | undefined;
-};
-
 /**
  * Builds the Parquet relation one WDI CSV becomes, with the World Bank's
  * descriptive fields and, when the table has a `Year` column, its coverage.
  * The engine adds the object's public URL to `canonicalUrls`.
  */
-export function makeWdiParquetRelation(
-  args: MakeWdiParquetRelationOptions,
-): PipelineParquetRelation {
+export function makeWdiParquetRelation(args: {
+  tableBaseName: string;
+  csvPath: string;
+  csvColumns: readonly TransformedColumnDescription[];
+  yearCoverage: WdiYearCoverage | undefined;
+}): PipelineParquetRelation {
   const presentation = getWdiCatalogDatasetPresentation({
     tableBaseName: args.tableBaseName,
   });

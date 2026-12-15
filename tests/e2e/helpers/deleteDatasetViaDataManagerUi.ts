@@ -44,23 +44,19 @@ async function _waitForDatasetDeletionCleanup(options: {
     .toBe(true);
 }
 
-type DeleteDatasetViaDataManagerUiAndVerifyOptions = {
-  admin: SupabaseClient;
-  datasetId: string;
-  page: Page;
-  workspaceId: string;
-  workspaceSlug: string;
-};
-
 /**
  * Deletes the dataset on the current Data Manager metadata page through the
  * header's overflow menu, confirms the modal, then verifies redirect to the
  * data sources list, removal of the dataset row, and Parquet object cleanup
  * in storage.
  */
-export async function deleteDatasetViaDataManagerUiAndVerify(
-  options: DeleteDatasetViaDataManagerUiAndVerifyOptions,
-): Promise<void> {
+export async function deleteDatasetViaDataManagerUiAndVerify(options: {
+  admin: SupabaseClient;
+  datasetId: string;
+  page: Page;
+  workspaceId: string;
+  workspaceSlug: string;
+}): Promise<void> {
   const { admin, datasetId, page, workspaceId, workspaceSlug } = options;
   const escapedSlug = workspaceSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const dataSourcesListUrl = new RegExp(

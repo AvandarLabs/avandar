@@ -73,15 +73,6 @@ function getIntlTimeZone(
   return zone;
 }
 
-type FormatLocalizedPartOptions = {
-  date: Date;
-  displayLocale: string;
-  intlTimeZone: string | undefined;
-  shapeKey: string;
-  fields: Intl.DateTimeFormatOptions;
-  partType: Intl.DateTimeFormatPart["type"];
-};
-
 function _formatLocalizedPart({
   date,
   displayLocale,
@@ -89,7 +80,14 @@ function _formatLocalizedPart({
   shapeKey,
   fields,
   partType,
-}: Readonly<FormatLocalizedPartOptions>): string {
+}: Readonly<{
+  date: Date;
+  displayLocale: string;
+  intlTimeZone: string | undefined;
+  shapeKey: string;
+  fields: Intl.DateTimeFormatOptions;
+  partType: Intl.DateTimeFormatPart["type"];
+}>): string {
   const parts = getDateTimeFormatter({
     locale: displayLocale,
     intlTimeZone,
@@ -109,18 +107,16 @@ const WALL_CLOCK_FIELDS: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-type GetLocalizedCalendarNamesResult = {
-  monthLong: string;
-  monthShort: string;
-  weekdayLong: string;
-  weekdayShort: string;
-};
-
 function _getLocalizedCalendarNames(
   date: Date,
   intlTimeZone: string | undefined,
   displayLocale: string,
-): GetLocalizedCalendarNamesResult {
+): {
+  monthLong: string;
+  monthShort: string;
+  weekdayLong: string;
+  weekdayShort: string;
+} {
   const readPart = (
     shapeKey: string,
     fields: Intl.DateTimeFormatOptions,

@@ -72,16 +72,12 @@ function useMembersLookup(
   }, [mentionCandidates]);
 }
 
-type UseComposerExtensionsOptions = {
+function useComposerExtensions(options: {
   placeholder: string;
   candidatesRef: MutableRefObject<readonly MentionCandidate[]>;
   workspaceIdRef: MutableRefObject<string | undefined>;
   submitRef: MutableRefObject<() => void>;
-};
-
-function useComposerExtensions(
-  options: UseComposerExtensionsOptions,
-): ReturnType<typeof createRichTextExtensions> {
+}): ReturnType<typeof createRichTextExtensions> {
   // Built once: `useEditor` calls `setOptions` whenever an option changes
   // identity, so a fresh array or object per render would do it per
   // keystroke.
@@ -114,16 +110,14 @@ function useComposerExtensions(
   return extensions;
 }
 
-type RunSaveDocumentOptions = {
+function _runSaveDocument(options: {
   editor: Editor;
   membersLookup: MembersLookup;
   isSavingRef: MutableRefObject<boolean>;
   setIsSaving: (isSaving: boolean) => void;
   setHasDisallowedLink: (hasDisallowedLink: boolean) => void;
   onSubmit: UseRichTextComposerOptions["onSubmit"];
-};
-
-function _runSaveDocument(options: RunSaveDocumentOptions): void {
+}): void {
   const { editor, membersLookup, isSavingRef, setIsSaving } = options;
   const document = editor.getJSON() as RichTextDocument.T;
   // The editor only makes documents the schema accepts, except for a
@@ -158,7 +152,7 @@ function _runSaveDocument(options: RunSaveDocumentOptions): void {
     });
 }
 
-type UseComposerEditorInstanceOptions = {
+function useComposerEditorInstance(options: {
   label: string;
   placeholder: string;
   initialContent?: RichTextDocument.T;
@@ -167,11 +161,7 @@ type UseComposerEditorInstanceOptions = {
   onChange?: (document: RichTextDocument.T) => void;
   submitRef: MutableRefObject<() => void>;
   onResetDisallowedLink: () => void;
-};
-
-function useComposerEditorInstance(
-  options: UseComposerEditorInstanceOptions,
-): Editor {
+}): Editor {
   const candidatesRef = useRef(options.mentionCandidates);
   candidatesRef.current = options.mentionCandidates;
   const workspaceIdRef = useRef(options.workspaceId);

@@ -51,14 +51,12 @@ function _subscribeToAuthSession(options: {
   };
 }
 
-type SyncRouterOnUserChangeOptions = {
+function _syncRouterOnUserChange(options: {
   user: SupabaseUser | undefined;
   router: AnyRouter;
   hadUserRef: RefObject<boolean>;
   pendingRedirectRef: RefObject<string | null>;
-};
-
-function _syncRouterOnUserChange(options: SyncRouterOnUserChangeOptions): void {
+}): void {
   const { user, router, hadUserRef, pendingRedirectRef } = options;
   if (user === undefined) {
     // Only invalidate on sign-out, not on the initial mount before

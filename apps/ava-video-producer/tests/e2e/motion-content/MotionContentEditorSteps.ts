@@ -46,19 +46,17 @@ async function _openTradeoffContentEditor(
   return { dialog, content };
 }
 
-type FillAuthoredWhitespaceOptions = {
-  content: Locator;
-  authoredApproach: string;
-  authoredPriority: string;
-  authoredGain: string;
-};
-
 async function _fillAuthoredWhitespace({
   content,
   authoredApproach,
   authoredPriority,
   authoredGain,
-}: Readonly<FillAuthoredWhitespaceOptions>): Promise<void> {
+}: Readonly<{
+  content: Locator;
+  authoredApproach: string;
+  authoredPriority: string;
+  authoredGain: string;
+}>): Promise<void> {
   await content
     .getByRole("textbox", { name: "approach", exact: true })
     .fill(authoredApproach);
@@ -199,19 +197,17 @@ async function _assertInvalidSelectedBranch({
   await expect(dialog.getByRole("img")).toContainText("Publish approved work");
 }
 
-type AssertContentResetAndDialogFocusOptions = {
-  page: Page;
-  dialog: Locator;
-  content: Locator;
-  opener: Locator;
-};
-
 async function _assertContentResetAndDialogFocus({
   page,
   dialog,
   content,
   opener,
-}: Readonly<AssertContentResetAndDialogFocusOptions>): Promise<void> {
+}: Readonly<{
+  page: Page;
+  dialog: Locator;
+  content: Locator;
+  opener: Locator;
+}>): Promise<void> {
   await content
     .getByRole("button", {
       name: "Reset content",

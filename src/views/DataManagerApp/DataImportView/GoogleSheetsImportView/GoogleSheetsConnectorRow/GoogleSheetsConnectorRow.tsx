@@ -62,19 +62,17 @@ function useGoogleSheetsConnect(): () => void {
   };
 }
 
-type UseGoogleSheetsAuthAndPickerResult = {
+function useGoogleSheetsAuthAndPicker({
+  onGoogleSheetPicked,
+  onPickerCancel,
+}: Props): {
   picker: GPicker | undefined;
   selectedGoogleAccount: GoogleToken | undefined;
   isLoadingAction: boolean;
   isGoogleAuthenticated: boolean;
   notifyPickerCouldNotOpen: () => void;
   onConnect: () => void;
-};
-
-function useGoogleSheetsAuthAndPicker({
-  onGoogleSheetPicked,
-  onPickerCancel,
-}: Props): UseGoogleSheetsAuthAndPickerResult {
+} {
   const { t } = useLingui();
   const onConnect = useGoogleSheetsConnect();
   const notifyPickerCouldNotOpen = useCallback(() => {

@@ -42,20 +42,18 @@ export type CatalogSearchState = {
   activeFilters: ReturnType<typeof useActiveCatalogFilters>;
 };
 
-type UseCatalogFacetsAndKeywordsResult = {
+function useCatalogFacetsAndKeywords(options: {
+  debouncedSearch: string;
+  filters: CatalogListingFilters;
+  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
+}): {
   facets: CatalogFacets | undefined;
   isCountLoading: boolean;
   isCatalogEmpty: boolean;
   keywordOptions: readonly CatalogFacetOption[];
   isKeywordCountLoading: boolean;
   onKeywordSearchChange: (keywordSearch: string) => void;
-};
-
-function useCatalogFacetsAndKeywords(options: {
-  debouncedSearch: string;
-  filters: CatalogListingFilters;
-  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
-}): UseCatalogFacetsAndKeywordsResult {
+} {
   const { debouncedSearch, filters, onCatalogEmptyChange } = options;
   const { facets, isCountLoading } = useDataCatalogFacets({
     query: debouncedSearch,

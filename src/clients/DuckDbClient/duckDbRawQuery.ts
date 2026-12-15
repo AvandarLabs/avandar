@@ -129,15 +129,13 @@ function _prepareRawQueryDatasetTables(
   );
 }
 
-type _ExecuteRawQueryOptions = {
-  client: DuckDbClientOperations;
-  options: RawQueryOptions;
-  queryString: string;
-  queryStringToUse: string;
-};
-
 async function _executeRawQuery<RowObject extends UnknownRow>(
-  input: Readonly<_ExecuteRawQueryOptions>,
+  input: Readonly<{
+    client: DuckDbClientOperations;
+    options: RawQueryOptions;
+    queryString: string;
+    queryStringToUse: string;
+  }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { client, options, queryString, queryStringToUse } = input;
   const conn = options.conn ?? (await client.connect());

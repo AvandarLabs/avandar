@@ -115,15 +115,13 @@ function _loadSessionState(
   };
 }
 
-type ApplyLoadedSessionOptions = {
+function _applyLoadedSession(options: {
   selectedId: string;
   loaded: LoadedSessionState;
   refs: ChatRuntimeRefs;
   chatPanelDispatch: ChatPanelDispatch;
   runtime: LocalRuntime;
-};
-
-function _applyLoadedSession(options: ApplyLoadedSessionOptions): void {
+}): void {
   const { selectedId, loaded, refs, chatPanelDispatch, runtime } = options;
   refs.activeSessionIdRef.current = selectedId;
   refs.activeSessionSnapshotRef.current = {
@@ -179,16 +177,12 @@ function _persistCompletedRunThread(
   }
 }
 
-type UsePersistContextTrayEffectOptions = {
+function usePersistContextTrayEffect(options: {
   refs: ChatRuntimeRefs;
   contextTray: ContextTrayRefs;
   user: User.T | undefined;
   workspaceId: Workspace.Id;
-};
-
-function usePersistContextTrayEffect(
-  options: UsePersistContextTrayEffectOptions,
-): void {
+}): void {
   const { refs, contextTray, user, workspaceId } = options;
   const { activeSessionIdRef, skipNextTrayPersistRef } = refs;
   useEffect(

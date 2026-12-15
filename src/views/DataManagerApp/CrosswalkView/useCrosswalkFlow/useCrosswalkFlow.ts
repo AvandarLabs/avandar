@@ -200,19 +200,17 @@ function useGoToStep(
   };
 }
 
-type CreateSavingActionsOptions = {
-  stateRef: RefObject<CrosswalkState>;
-  dispatch: (action: CrosswalkAction) => void;
-  saveLatest: () => Promise<boolean>;
-  goToStep: CrosswalkFlow["goToStep"];
-};
-
 /**
  * The actions that save: an action plus a save, and opening a step or layout
  * after saving what changed.
  */
 function createSavingActions(
-  options: Readonly<CreateSavingActionsOptions>,
+  options: Readonly<{
+    stateRef: RefObject<CrosswalkState>;
+    dispatch: (action: CrosswalkAction) => void;
+    saveLatest: () => Promise<boolean>;
+    goToStep: CrosswalkFlow["goToStep"];
+  }>,
 ): Pick<CrosswalkFlow, "dispatchAndSave" | "goToStepSaving" | "selectLayout"> {
   const { stateRef, dispatch, saveLatest, goToStep } = options;
   const goToStepSaving: CrosswalkFlow["goToStepSaving"] = async (

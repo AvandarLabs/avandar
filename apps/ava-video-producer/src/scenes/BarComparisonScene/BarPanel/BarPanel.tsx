@@ -7,16 +7,6 @@ import { BarHero } from "./BarHero/BarHero";
 import type { PanelProps as Props } from "../BarComparisonScene.types";
 import type { ReactNode } from "react";
 
-type _GetPanelLayoutFromPanelResult = {
-  scene: Props["theme"]["semantic"]["color"]["scene"];
-  beats: ReturnType<typeof BarComparisonMotion.getBarComparisonBeats>;
-  hero: ReturnType<typeof TextLayout.fitTextLines>;
-  heroHeight: number;
-  captionTop: number;
-  rowsTop: number;
-  pitch: number;
-};
-
 /** Fits the hero and reserves the caption and ranked row slots. */
 function _getPanelLayoutFromPanel({
   panel,
@@ -25,7 +15,15 @@ function _getPanelLayoutFromPanel({
   theme,
   motion,
   ...options
-}: Readonly<Props>): _GetPanelLayoutFromPanelResult {
+}: Readonly<Props>): {
+  scene: Props["theme"]["semantic"]["color"]["scene"];
+  beats: ReturnType<typeof BarComparisonMotion.getBarComparisonBeats>;
+  hero: ReturnType<typeof TextLayout.fitTextLines>;
+  heroHeight: number;
+  captionTop: number;
+  rowsTop: number;
+  pitch: number;
+} {
   const scene = theme.semantic.color.scene;
   const beats = BarComparisonMotion.getBarComparisonBeats({
     revealAtFrame: options.revealAtFrame ?? 1,

@@ -26,13 +26,6 @@ function _buildPublishErrorMessage(
   }
 }
 
-type MapSnapshotPublishErrorOptions = {
-  reason: MapSnapshotPublishReason;
-  mapId: AvaMap.Id;
-  mapName: string;
-  layerNames: readonly string[];
-};
-
 /**
  * Thrown while compiling a map for a public dashboard when publishing it
  * would show less restricted data than the map is saved with. The publish
@@ -51,7 +44,14 @@ export class MapSnapshotPublishError extends Error {
   readonly layerNames: readonly string[];
 
   /** Creates an error naming the map, its affected layers, and why. */
-  constructor(options: Readonly<MapSnapshotPublishErrorOptions>) {
+  constructor(
+    options: Readonly<{
+      reason: MapSnapshotPublishReason;
+      mapId: AvaMap.Id;
+      mapName: string;
+      layerNames: readonly string[];
+    }>,
+  ) {
     super(_buildPublishErrorMessage(options));
     this.name = "MapSnapshotPublishError";
     this.reason = options.reason;

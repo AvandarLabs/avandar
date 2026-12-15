@@ -11,18 +11,16 @@ import type {
 } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation.types";
 import type { I18n } from "@lingui/core";
 
-type DeriveSlugValidationStateOptions = {
-  normalisedSlug: string;
-  targetVisibility: Dashboard.Visibility;
-  isValidatingSlug: boolean;
-  lastValidatedSlug: string | undefined;
-  lastValidatedVisibility: Dashboard.Visibility | undefined;
-  slugValidationResult: SlugValidationResult | undefined;
-  i18n: I18n;
-};
-
 function _deriveSlugValidationState(
-  options: Readonly<DeriveSlugValidationStateOptions>,
+  options: Readonly<{
+    normalisedSlug: string;
+    targetVisibility: Dashboard.Visibility;
+    isValidatingSlug: boolean;
+    lastValidatedSlug: string | undefined;
+    lastValidatedVisibility: Dashboard.Visibility | undefined;
+    slugValidationResult: SlugValidationResult | undefined;
+    i18n: I18n;
+  }>,
 ): SlugValidationState {
   // A draft has no URL, so there is nothing to check and nothing to report.
   // Without this the flags would report a check that the debounced effect

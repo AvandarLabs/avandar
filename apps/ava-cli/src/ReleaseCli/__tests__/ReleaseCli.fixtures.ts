@@ -84,21 +84,19 @@ export function getStdoutText(): string {
   ].join("\n");
 }
 
-type InvokeReleaseActionOptions = {
-  version?: string;
-  nextVersion?: string;
-  yes?: boolean;
-  dryRun?: boolean;
-  skipCiCheck?: boolean;
-  skipChangelog?: boolean;
-};
-
 /**
  * Invoke `ReleaseCli`'s action with parsed Acclimate options.
  * Acclimate maps `--next` to the `next` property key.
  */
 export async function invokeReleaseAction(
-  options: Readonly<InvokeReleaseActionOptions>,
+  options: Readonly<{
+    version?: string;
+    nextVersion?: string;
+    yes?: boolean;
+    dryRun?: boolean;
+    skipCiCheck?: boolean;
+    skipChangelog?: boolean;
+  }>,
 ): Promise<void> {
   await ReleaseCli.state.action?.({
     version: options.version ?? "0.15.0",

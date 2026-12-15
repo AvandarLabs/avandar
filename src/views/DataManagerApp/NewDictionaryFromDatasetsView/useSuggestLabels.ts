@@ -16,16 +16,14 @@ import type {
 import type { RequestSuggestionReply } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type { Dispatch } from "react";
 
-type RequestLabelSuggestionsOptions = {
-  proposal: DictionaryProposal.T | undefined;
-  codeList: DictionaryProposal.CodeList;
-  locale: string;
-  model: DictionarySuggestionModel;
-  requestReply: RequestSuggestionReply;
-};
-
 async function _requestLabelSuggestions(
-  options: Readonly<RequestLabelSuggestionsOptions>,
+  options: Readonly<{
+    proposal: DictionaryProposal.T | undefined;
+    codeList: DictionaryProposal.CodeList;
+    locale: string;
+    model: DictionarySuggestionModel;
+    requestReply: RequestSuggestionReply;
+  }>,
 ): Promise<DictionaryProposal.LabelSuggestions | undefined> {
   const request = options.proposal
     ? DictionarySuggestions.makeLabelsRequestFromCodeList({
@@ -81,15 +79,13 @@ type SuggestRequest = {
   readId: ProposalReadId | undefined;
 };
 
-type GetLabelsBlockReasonOptions = {
-  proposal: DictionaryProposal.T | undefined;
-  codeList: DictionaryProposal.CodeList;
-  locale: string;
-  model: DictionarySuggestionModel;
-};
-
 function _getLabelsBlockReason(
-  options: Readonly<GetLabelsBlockReasonOptions>,
+  options: Readonly<{
+    proposal: DictionaryProposal.T | undefined;
+    codeList: DictionaryProposal.CodeList;
+    locale: string;
+    model: DictionarySuggestionModel;
+  }>,
 ): LabelsBlockReason | undefined {
   // Without a proposal there is no list to label, so nothing to block.
   return options.proposal

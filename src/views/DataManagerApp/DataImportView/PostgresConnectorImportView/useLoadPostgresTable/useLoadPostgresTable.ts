@@ -49,7 +49,7 @@ function _findFallbackSavedConnectionId(
   );
 }
 
-type UseDefaultMostRecentConnectionOptions = {
+function useDefaultMostRecentConnection(options: {
   savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined;
   selectedConnectionId: DatabaseConnection.Id | "new" | undefined;
   hasAutoSelectedRef: MutableRefObject<boolean>;
@@ -58,11 +58,7 @@ type UseDefaultMostRecentConnectionOptions = {
     id: DatabaseConnection.Id | "new" | undefined,
   ) => void;
   requestRelations: (connectionId: DatabaseConnection.Id) => void;
-};
-
-function useDefaultMostRecentConnection(
-  options: UseDefaultMostRecentConnectionOptions,
-): void {
+}): void {
   const {
     savedConnections,
     selectedConnectionId,
@@ -208,16 +204,12 @@ function useSelectPostgresConnectionCallback(options: {
   );
 }
 
-type UseCancelPostgresConnectionCallbackOptions = {
+function useCancelPostgresConnectionCallback(options: {
   savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined;
   state: PostgresSelectionState;
   clearActiveConnectionState: () => void;
   onSelectConnection: (id: DatabaseConnection.Id | "new") => void;
-};
-
-function useCancelPostgresConnectionCallback(
-  options: UseCancelPostgresConnectionCallbackOptions,
-): () => void {
+}): () => void {
   const {
     savedConnections,
     state,

@@ -100,21 +100,19 @@ function _assertSedimentFractionBalance({
   );
 }
 
-type AssertRibbonTreatmentClearanceOptions = {
-  left: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  width: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  treatment: ReturnType<typeof SvgAttributes.fromMarker>;
-  top: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  frame: number[][number];
-};
-
 function _assertRibbonTreatmentClearance({
   left,
   width,
   treatment,
   top,
   frame,
-}: Readonly<AssertRibbonTreatmentClearanceOptions>): void {
+}: Readonly<{
+  left: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+  width: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+  treatment: ReturnType<typeof SvgAttributes.fromMarker>;
+  top: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
+  frame: number[][number];
+}>): void {
   assert.ok(
     left + width <=
       SvgAttributes.getNumberFromMarkup({

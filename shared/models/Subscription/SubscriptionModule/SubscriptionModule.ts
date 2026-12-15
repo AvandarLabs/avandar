@@ -23,13 +23,6 @@ import type {
 import type { UserId } from "$/models/User/User.types.ts";
 import type { Tables, TablesInsert } from "$/types/database.types.ts";
 
-type ComputeSubscriptionLimitsForDBResult = {
-  max_seats_allowed: number;
-  max_datasets_allowed: number | null;
-  max_dashboards_allowed: number | null;
-  max_shareable_dashboards_allowed: number | null;
-};
-
 /** Shared subscription module configuration. */
 export const SubscriptionModule = {
   /** Feature plan types exposed by `SubscriptionModule`. */
@@ -251,7 +244,12 @@ export const SubscriptionModule = {
   }: {
     featurePlan: FeaturePlanType;
     numSeats: number;
-  }): ComputeSubscriptionLimitsForDBResult => {
+  }): {
+    max_seats_allowed: number;
+    max_datasets_allowed: number | null;
+    max_dashboards_allowed: number | null;
+    max_shareable_dashboards_allowed: number | null;
+  } => {
     if (featurePlan === "free") {
       return {
         max_seats_allowed: FreePlanLimitsConfig.maxSeatsAllowed,

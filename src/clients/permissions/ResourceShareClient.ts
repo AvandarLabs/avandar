@@ -36,7 +36,7 @@ export type ResourceSharingState = {
   shares: ResourceShareRow[];
 };
 
-type MapResourceShareRowOptions = {
+function _mapResourceShareRow(row: {
   id: string;
   workspace_id: string;
   resource_type: ResourceType;
@@ -45,11 +45,7 @@ type MapResourceShareRowOptions = {
   principal_id: string | null;
   role: RoleLevel;
   requires_app_access: boolean;
-};
-
-function _mapResourceShareRow(
-  row: MapResourceShareRowOptions,
-): ResourceShareRow {
+}): ResourceShareRow {
   return {
     id: row.id,
     workspaceId: row.workspace_id as WorkspaceId,
@@ -243,16 +239,14 @@ async function _deleteResourceShare(
     .throwOnError();
 }
 
-type SetResourceRestrictedOptions = {
-  workspaceId: WorkspaceId;
-  resourceType: ResourceType;
-  resourceId: string;
-  isRestricted: boolean;
-};
-
 async function _setResourceRestricted(
   { dbClient, baseLogger }: ShareOpDeps,
-  options: SetResourceRestrictedOptions,
+  options: {
+    workspaceId: WorkspaceId;
+    resourceType: ResourceType;
+    resourceId: string;
+    isRestricted: boolean;
+  },
 ): Promise<void> {
   const logger = baseLogger.appendName("setResourceRestricted");
   logger.log("set restricted", options);
@@ -298,7 +292,12 @@ function _buildResourceShareMembers(deps: ShareOpDeps) {
     deleteResourceShare: (options: { shareId: string }) => {
       return _deleteResourceShare(deps, options);
     },
-    setResourceRestricted: (options: SetResourceRestrictedOptions) => {
+    setResourceRestricted: (options: {
+      workspaceId: WorkspaceId;
+      resourceType: ResourceType;
+      resourceId: string;
+      isRestricted: boolean;
+    }) => {
       return _setResourceRestricted(deps, options);
     },
     makeResourcePrivate: (

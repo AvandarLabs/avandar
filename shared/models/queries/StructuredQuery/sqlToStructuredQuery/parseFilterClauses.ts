@@ -161,16 +161,12 @@ function _parseUnaryWhereNode(
   return undefined;
 }
 
-type _ParseIsComparisonOptions = {
+function _parseIsComparison(options: {
   columnName: string;
   operator: "IS" | "IS NOT";
   rightNode: unknown;
   unmappedReasons: SqlFailedMappingReason[];
-};
-
-function _parseIsComparison(
-  options: _ParseIsComparisonOptions,
-): QueryFilterRule | undefined {
+}): QueryFilterRule | undefined {
   const { columnName, operator, rightNode, unmappedReasons } = options;
   const rightType = (rightNode as { type?: string } | null)?.type;
   if (rightType === "null") {
@@ -195,17 +191,13 @@ function _parseIsComparison(
   return undefined;
 }
 
-type _ParseMultiValueComparisonOptions = {
+function _parseMultiValueComparison(options: {
   columnName: string;
   operator: "BETWEEN" | "NOT BETWEEN" | "IN" | "NOT IN";
   rightNode: unknown;
   isCaseFolded: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-};
-
-function _parseMultiValueComparison(
-  options: _ParseMultiValueComparisonOptions,
-): QueryFilterRule | undefined {
+}): QueryFilterRule | undefined {
   const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
     options;
   const valueList = extractValueList(rightNode);
@@ -238,17 +230,13 @@ function _parseMultiValueComparison(
   };
 }
 
-type _ParseScalarComparisonOptions = {
+function _parseScalarComparison(options: {
   columnName: string;
   operator: string;
   rightNode: unknown;
   isCaseFolded: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-};
-
-function _parseScalarComparison(
-  options: _ParseScalarComparisonOptions,
-): QueryFilterRule | undefined {
+}): QueryFilterRule | undefined {
   const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
     options;
   const filterOp = toFilterOperator(operator);
