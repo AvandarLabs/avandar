@@ -276,20 +276,42 @@ function _fitCodeLines(
 }
 
 /**
+ * The aliases the prompt lists datasets under. With
+ * `conversationDatasetIds`, those ids are numbered whether or not each
+ * dataset still exists, so a dataset added or deleted later moves no alias.
+ */
+function _getAliases(
+  datasets: readonly DataAgentDataset[],
+  conversationDatasetIds: readonly string[] | undefined,
+): SqlTableAlias.T[] {
+  return SqlTableAlias.fromSchema({
+    datasets:
+      conversationDatasetIds?.map((id) => {
+        return { id, name: "" };
+      }) ?? datasets,
+  });
+}
+
+/**
  * Builds the system prompt for one prompt version: that version's fixed
  * instructions, then the datasets (aliases in the app's `SqlTableAlias`
  * order), then today's date. Everything before the date stays the same
  * between turns, so providers can cache it. From v5, each dataset lists
  * its columns' code lists, within the prompt's code-list budget.
+ *
+ * `conversationDatasetIds` are the datasets the conversation started with.
+ * When set, aliases are numbered from them and only they are listed, so
+ * each alias names the same dataset on every turn.
  */
 export function buildDataAgentSystemPrompt(
   options: Readonly<{
     datasets: readonly DataAgentDataset[];
     today: string;
     promptId: DataAgentPromptId;
+    conversationDatasetIds?: readonly string[];
   }>,
 ): string {
-  const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
+  const aliases = _getAliases(options.datasets, options.conversationDatasetIds);
   const datasets = aliases.map((entry) => {
     return options.datasets.find((candidate) => {
       return entry.kind === "dataset" && candidate.id === entry.datasetId;
@@ -300,15 +322,17 @@ export function buildDataAgentSystemPrompt(
   ]
     ? _fitCodeLines(datasets)
     : { codeLinesByDataset: [], hiddenNote: undefined };
-  const datasetLines = aliases.map((entry, index) => {
+  const datasetLines = aliases.flatMap((entry, index) => {
     const dataset = datasets[index];
     return dataset
-      ? _formatDatasetLine(
-          entry.alias,
-          dataset,
-          codeLinesByDataset[index] ?? [],
-        )
-      : "";
+      ? [
+          _formatDatasetLine(
+            entry.alias,
+            dataset,
+            codeLinesByDataset[index] ?? [],
+          ),
+        ]
+      : [];
   });
   return `${INSTRUCTIONS_BY_PROMPT_ID[options.promptId]}
 

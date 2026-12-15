@@ -71,6 +71,7 @@ async function _loadProxyContext(options: {
   workspaceId: string;
   promptId: Parameters<typeof buildDataAgentProxyContext>[0]["promptId"];
   clientMessages: readonly unknown[];
+  conversationDatasetIds: readonly string[] | undefined;
 }): Promise<ReturnType<typeof buildDataAgentProxyContext>> {
   const datasets = await loadDataAgentDatasets({
     supabaseClient: options.supabaseClient,
@@ -86,6 +87,7 @@ async function _loadProxyContext(options: {
     today: new Date().toISOString().slice(0, 10),
     promptId: options.promptId,
     pluginTools,
+    conversationDatasetIds: options.conversationDatasetIds,
   });
 }
 
@@ -98,9 +100,11 @@ async function _loadProxyContext(options: {
  * The prompt and tools are the server's (decision D04): the path names the
  * prompt version (every version in `DATA_AGENT_PROMPT_IDS` is served), the
  * system prompt is built from the workspace's datasets, and the browser
- * contributes only the conversation. That keeps the prompt
- * private and stops the proxy from serving as a general-purpose model
- * endpoint. Only the options that change the answer pass through.
+ * contributes only the conversation and the ids of the datasets it started
+ * with, which keep the prompt's table aliases the same on every turn. That
+ * keeps the prompt private and stops the proxy from serving as a
+ * general-purpose model endpoint. Only the options that change the answer
+ * pass through.
  */
 export const PostAgentStream = POST({
   path: "/:workspaceId/agent/:promptId/api/stream",
@@ -108,7 +112,11 @@ export const PostAgentStream = POST({
 })
   .bodySchema({
     model: z.looseObject({ id: z.string() }),
-    context: z.looseObject({ messages: z.array(z.unknown()) }),
+    context: z.looseObject({
+      messages: z.array(z.unknown()),
+      // Absent from tabs opened before the browser started sending it.
+      conversationDatasetIds: z.array(z.uuid()).optional(),
+    }),
     options: z
       .looseObject({
         reasoning: z.enum(["minimal", "low", "medium"]).optional(),
@@ -144,6 +152,7 @@ export const PostAgentStream = POST({
       workspaceId: pathParams.workspaceId,
       promptId,
       clientMessages: body.context.messages,
+      conversationDatasetIds: body.context.conversationDatasetIds,
     });
     const stream = models.streamSimple(_resolveModel(body.model.id), context, {
       apiKey: openRouterApiKey,

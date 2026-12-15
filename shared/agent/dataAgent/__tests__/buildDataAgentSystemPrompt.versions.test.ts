@@ -28,6 +28,34 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
     );
   });
 
+  it("keeps a conversation's aliases when one of its datasets is deleted", () => {
+    const prompt = buildDataAgentSystemPrompt({
+      datasets: DATASETS.filter((dataset) => {
+        return dataset.name !== "deaths.csv";
+      }),
+      conversationDatasetIds: DATASETS.map((dataset) => {
+        return dataset.id;
+      }),
+      today: "2026-12-15",
+      promptId: "data-agent-v6",
+    });
+
+    expect(prompt).toContain(
+      'DATASETS\nt1 = "cases.csv": state text, date date, cases int\n',
+    );
+  });
+
+  it("lists no dataset for a conversation that started with none", () => {
+    const prompt = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      conversationDatasetIds: [],
+      today: "2026-12-15",
+      promptId: "data-agent-v6",
+    });
+
+    expect(prompt).not.toContain("cases.csv");
+  });
+
   it("ends with today's date so the rest of the prompt can be cached", () => {
     const first = buildDataAgentSystemPrompt({
       datasets: DATASETS,
