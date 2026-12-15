@@ -5,8 +5,9 @@ import {
 import { RELEASE_NOTCH } from "./ReleaseNotchGeometry.constants";
 
 /**
- * The notch's tip offset for the data face that prints the issue ordinal,
- * read by the notch drawing and the ordinal's bounds alike.
+ * Gets the notch's tip offset for the data face that prints the issue
+ * ordinal. `ReleaseIssueNotch` draws the notch with it and
+ * `getReleaseNotchBounds` fits the ordinal with it, so both use one shape.
  */
 export function getReleaseNotchTipXFromFontId(fontId: VideoFontId): number {
   return VIDEO_FONT_REGISTRY[fontId].source === "curated"

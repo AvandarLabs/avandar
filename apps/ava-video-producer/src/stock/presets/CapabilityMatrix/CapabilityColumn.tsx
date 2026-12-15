@@ -16,15 +16,18 @@ type Props = {
   height: number;
   isFocused: boolean;
 };
-function _getFocusContainer(
-  {
-    x,
-    columnWidth,
-    height,
-  }: Readonly<Pick<Props, "columnWidth" | "height"> & { x: number }>,
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
-): TextFitContainer {
+type FocusContainerOptions = Pick<Props, "columnWidth" | "height"> & {
+  x: number;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+};
+function _getFocusContainer({
+  x,
+  columnWidth,
+  height,
+  scales,
+  tokens,
+}: Readonly<FocusContainerOptions>): TextFitContainer {
   const box = getCapabilityColumnFocusBox({
     x,
     width: columnWidth,
@@ -54,7 +57,7 @@ export function CapabilityColumn({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const x = 302 + columnWidth * index;
   const container = isFocused
-    ? _getFocusContainer({ x, columnWidth, height }, scales, tokens)
+    ? _getFocusContainer({ x, columnWidth, height, scales, tokens })
     : undefined;
   const fit = {
     slotId: `options.${option.id}.label`,

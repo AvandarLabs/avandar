@@ -26,11 +26,15 @@ type Props = {
 const FOLDED_BAY_HEIGHT = { legacy: 8, curated: 16 } as const;
 
 /** The bay's height as an emptied host folds, under the data role's face. */
-function _getBayHeight(
-  fold: number,
-  capacityHeight: number,
-  dataFontId: VideoFontId,
-): number {
+function _getBayHeight({
+  fold,
+  capacityHeight,
+  dataFontId,
+}: Readonly<{
+  fold: number;
+  capacityHeight: number;
+  dataFontId: VideoFontId;
+}>): number {
   const foldedHeight =
     VIDEO_FONT_REGISTRY[dataFontId].source === "curated"
       ? Math.min(FOLDED_BAY_HEIGHT.curated, capacityHeight)
@@ -54,7 +58,7 @@ export function HostBay(props: Readonly<Props>): ReactNode {
   const fold = isEmpty ? motion.reveal(frame, 108) : 0;
   const x = 55 + index * 215;
   const { fontId } = tokens.text.graphic.data;
-  const height = _getBayHeight(fold, capacityHeight, fontId);
+  const height = _getBayHeight({ fold, capacityHeight, dataFontId: fontId });
   const bay = { x, y: 370 - height, width: 180, height };
   const strokeWidth = scales.stroke(tokens.stroke.hairline);
   const capacityBounds = {

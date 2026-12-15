@@ -23,10 +23,6 @@ type Props = {
 };
 
 const SETTLED_PARENT_Y = 120;
-/** The title's wrap width: the slab's width less its side inset each side. */
-const PARENT_WRAP_WIDTH = WORK_SLAB.width - 2 * WORK_SLAB.titleSideInset;
-/** The title's centre, which is the slab's centre. */
-const PARENT_CENTER_X = WORK_SLAB.x + WORK_SLAB.width / 2;
 
 /** Renders the work cut lines and parent label in authored paint order. */
 export function WorkCutLinesAndParentLabel(
@@ -62,9 +58,9 @@ export function WorkCutLinesAndParentLabel(
           fieldPath: ["parentLabel"],
           bounds: parentBounds,
         }}
-        x={PARENT_CENTER_X}
+        x={WORK_SLAB.x + WORK_SLAB.width / 2}
         y={parentY}
-        width={PARENT_WRAP_WIDTH}
+        width={WORK_SLAB.width - 2 * WORK_SLAB.titleSideInset}
         fontSize={20}
         maxLines={2}
         anchor="middle"

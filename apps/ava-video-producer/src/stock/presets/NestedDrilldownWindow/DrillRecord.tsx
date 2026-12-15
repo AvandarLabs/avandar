@@ -64,8 +64,9 @@ type CuratedRecordLabelOptions = {
 };
 
 /**
- * Whether a later record of the same subgroup stacks onto this slip in the
- * middle phase.
+ * Whether a later record of the same subgroup overlaps this slip in the
+ * stack the records form once the parent selection has opened. Tells
+ * `_getCuratedRecordLabel` to fit the label to the slip's visible band.
  */
 function _hasFollowingSubgroupSlip({
   input,
@@ -89,10 +90,13 @@ function _hasFollowingSubgroupSlip({
  * label's bottom edge plus the half stroke, and a tall label never grows
  * it past its starting height.
  */
-function _getSlipHeight(
-  layout: Readonly<RecordLayout>,
-  labelBottom: number,
-): number {
+function _getSlipHeight({
+  layout,
+  labelBottom,
+}: Readonly<{
+  layout: Readonly<RecordLayout>;
+  labelBottom: number;
+}>): number {
   if (layout.isDetail) {
     return layout.height;
   }
@@ -104,19 +108,26 @@ function _getSlipHeight(
 }
 
 /**
- * Classic admits at the setup width and rewraps as the slip widens. Each
- * line box starts one font size above its baseline and is one line tall,
- * so the label ends one font size above its first baseline plus its height.
+ * Gets the label props and drawn slip height for a record under a legacy
+ * data face, for `useDrillRecordLabel`. The label rewraps as the slip
+ * widens, and its fit was already admitted at the setup width.
  */
-function _getClassicRecordLabel(
-  layout: Readonly<RecordLayout>,
-  labelProps: Readonly<RecordLabelProps>,
-  measured: Readonly<StockTextLayout>,
-): RecordLabel {
+function _getClassicRecordLabel({
+  layout,
+  labelProps,
+  measured,
+}: Readonly<{
+  layout: Readonly<RecordLayout>;
+  labelProps: Readonly<RecordLabelProps>;
+  measured: Readonly<StockTextLayout>;
+}>): RecordLabel {
   const fontSize =
     measured.profile === "classic"
       ? measured.style.fontSize
       : measured.slot.fontSize;
+  // Each line box starts one font size above its baseline and is one line
+  // tall, so the label ends one font size above its first baseline plus its
+  // height.
   const labelBottom = RECORD_LABEL_BASELINE - fontSize + measured.height;
   return {
     labelProps: {
@@ -124,14 +135,14 @@ function _getClassicRecordLabel(
       width: layout.width - RECORD_LABEL_HORIZONTAL_PADDING,
       fit: { skip: true },
     },
-    height: _getSlipHeight(layout, labelBottom),
+    height: _getSlipHeight({ layout, labelBottom }),
   };
 }
 
 /**
- * A curated label's wrap and its inner box travel with the slip at the
- * setup width. Its box is the slip as drawn, or the band a following slip
- * of the same stack leaves visible.
+ * Gets the label props and drawn slip height for a record under a curated
+ * data face, for `useDrillRecordLabel`. The props keep the setup wrap width
+ * and carry the visible part of the slip as the label's fit container.
  */
 function _getCuratedRecordLabel({
   props,
@@ -147,7 +158,8 @@ function _getCuratedRecordLabel({
       return line.yMax - layout.y;
     }),
   );
-  const height = _getSlipHeight(layout, inkBottom);
+  const height = _getSlipHeight({ layout, labelBottom: inkBottom });
+  // A following slip of the same stack covers all but a band of this one.
   const container = {
     left: layout.x,
     top: layout.y,
@@ -161,11 +173,15 @@ function _getCuratedRecordLabel({
   return { labelProps: { ...labelProps, fit: { ...hint, container } }, height };
 }
 
-function useDrillRecordLabel(
-  props: Readonly<Props>,
-  layout: Readonly<RecordLayout>,
-  radius: number,
-): RecordLabel | undefined {
+function useDrillRecordLabel({
+  props,
+  layout,
+  radius,
+}: Readonly<{
+  props: Readonly<Props>;
+  layout: Readonly<RecordLayout>;
+  radius: number;
+}>): RecordLabel | undefined {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
   if (layout.opacity === 0) {
@@ -198,7 +214,7 @@ function useDrillRecordLabel(
   }
   const measured = measureSlotForPaint({ collector, slot });
   return measured
-    ? _getClassicRecordLabel(layout, labelProps, measured)
+    ? _getClassicRecordLabel({ layout, labelProps, measured })
     : undefined;
 }
 
@@ -216,7 +232,7 @@ export function DrillRecord(props: Readonly<Props>): ReactNode {
   });
   const { x, y, width, isDetail, opacity, isSettled } = layout;
   const radius = scales.corner(tokens.corner.chip);
-  const label = useDrillRecordLabel(props, layout, radius);
+  const label = useDrillRecordLabel({ props, layout, radius });
   if (!label) {
     return undefined;
   }

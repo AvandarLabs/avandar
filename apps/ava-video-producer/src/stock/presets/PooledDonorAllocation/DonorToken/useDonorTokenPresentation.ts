@@ -29,8 +29,9 @@ type Presentation = {
 };
 
 /**
- * Returns donor identity, request ordinal size, earmark tag, and theme values
- * for `DonorRequestOrdinal`, `DonorToken`, `DonorTokenOutline`.
+ * Returns donor identity, request ordinal size, earmark tag, and theme values.
+ * `DonorToken` calls it once per token and passes the result to
+ * `DonorTokenOutline`, `DonorMark`, and `DonorRequestOrdinal`.
  */
 export function useDonorTokenPresentation({
   token,

@@ -5,8 +5,9 @@
 export const WORK_SLAB_BRACKET_TOP_Y = 206;
 
 /**
- * The original work slab drawn by `OriginalWorkSlab`, which also holds the
- * parent title's width while the title sits on it.
+ * The original work slab. `OriginalWorkSlab` draws it, and
+ * `WorkCutLinesAndParentLabel` centres and wraps the parent title to it and
+ * takes the title's fit bounds from its sides.
  */
 export const WORK_SLAB = {
   /** Left edge of the slab. */

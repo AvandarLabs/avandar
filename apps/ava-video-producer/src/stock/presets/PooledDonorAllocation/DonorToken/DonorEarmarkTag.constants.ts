@@ -1,6 +1,8 @@
 /**
  * The earmark tag a donor token hangs, and the box its request ordinal is
  * held to, in token coordinates. The ordinal's baseline is at y 17.
+ * `useDonorTokenPresentation` picks the variant for the data face, then
+ * `DonorToken` draws its path and `DonorRequestOrdinal` fits to its bounds.
  */
 export const DONOR_EARMARK_TAG = {
   /**
