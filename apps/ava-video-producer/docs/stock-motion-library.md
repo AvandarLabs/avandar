@@ -528,4 +528,9 @@ text. What is particular to them:
   keeps only the few strings with the widest measured extremes. It covers finite positive
   ranges in `[1e-6, 1e21)` and reports `unsupported-numeric-domain` outside them.
 - Under a curated theme, text inside or next to a rough box or shape reports `unsupported-geometry`.
+- A pill, badge, chip, hub or card outline takes room from its label's box only if it
+  paints something: a stroke whose opacity or colour alpha is 0 takes none.
+- Under a curated theme, the moving row tokens in `coordinate-quality-triage` report
+  `unsupported-geometry` whenever the travel curve can leave 0 to 1, and the message names
+  the curve.
 - Neighbouring text and shapes are not checked.
