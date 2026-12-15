@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useDonorTokenPresentation>,
-  "requestOrdinal" | "tokens" | "ordinalSize" | "data" | "token"
+  "requestOrdinal" | "tokens" | "ordinalSize" | "data" | "token" | "earmarkTag"
 >;
 /** Render the donor request ordinal. */
 export function DonorRequestOrdinal(props: Readonly<Props>): ReactNode {
@@ -16,7 +16,7 @@ export function DonorRequestOrdinal(props: Readonly<Props>): ReactNode {
       fit={{
         slotId: `tokens.${token.donorIndex}.${token.unitIndex}.ordinal`,
         fieldPath: ["contributions", token.donorIndex, "earmarkedRequestId"],
-        bounds: { x: -7, y: 8, width: 14, height: 9 },
+        bounds: props.earmarkTag.ordinalBounds,
       }}
     >
       <text

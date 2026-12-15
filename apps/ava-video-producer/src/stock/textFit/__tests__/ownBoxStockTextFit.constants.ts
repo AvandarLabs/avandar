@@ -57,10 +57,7 @@ export const REJECTED_FIXTURES: Partial<
   "invalid-table-quarantine": ["dense"],
   "late-type-evidence": [],
   "person-led-support-calendar": [],
-  "pooled-donor-allocation":
-    "__default default minimum dense changed 1-13-fan 13-1-fan 1-13-side-by-side 13-1-side-by-side thirteen-to-one-envelope".split(
-      " ",
-    ),
+  "pooled-donor-allocation": [],
   "release-repair-obligations": ["changed"],
   "resumable-byte-transfer": [],
   "aquifer-allocation-balance": ["dense"],
