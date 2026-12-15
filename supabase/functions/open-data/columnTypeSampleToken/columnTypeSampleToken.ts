@@ -80,6 +80,13 @@ export async function buildCompleteSampleSha256(
   }).join("");
 }
 
+type SignColumnTypeSampleTokenOptions = {
+  catalogListingId: string;
+  secret: string;
+  now: number;
+  completeSampleSha256?: string;
+};
+
 /**
  * Signs a token that vouches for a sample of a listing this function
  * served, so a later write-back, or a report that the sample could not be
@@ -93,12 +100,9 @@ export async function buildCompleteSampleSha256(
  *   `buildCompleteSampleSha256`, when the sample is the whole source.
  * @returns `<claims>.<signature>`, both base64url.
  */
-export async function signColumnTypeSampleToken(args: {
-  catalogListingId: string;
-  secret: string;
-  now: number;
-  completeSampleSha256?: string;
-}): Promise<string> {
+export async function signColumnTypeSampleToken(
+  args: SignColumnTypeSampleTokenOptions,
+): Promise<string> {
   const claims: _TokenClaims = {
     catalogListingId: args.catalogListingId,
     expiresAtMs: args.now + COLUMN_TYPE_SAMPLE_TOKEN_LIFETIME_MS,

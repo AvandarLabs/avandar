@@ -96,14 +96,18 @@ export function createAreaSeriesElement(
   );
 }
 
-/** Builds Recharts margins and X/Y axis props for AreaChart. */
-export function buildAreaAxisConfig(options: {
+type BuildAreaAxisConfigOptions = {
   xAxisKey: string;
   tickFormatter: ((value: unknown) => string) | undefined;
   styleProps: ChartStyleProps;
   chartStyle: Readonly<ChartStyle> | undefined;
-}): {
-  margin: { top: number; right: number; bottom: number; left: number };
+};
+
+type ChartMargin = { top: number; right: number; bottom: number; left: number };
+
+/** Builds Recharts margins and X/Y axis props for AreaChart. */
+export function buildAreaAxisConfig(options: BuildAreaAxisConfigOptions): {
+  margin: ChartMargin;
   xAxisProps: Omit<XAxisProps, "ref">;
   yAxisProps: Omit<YAxisProps, "ref">;
 } {

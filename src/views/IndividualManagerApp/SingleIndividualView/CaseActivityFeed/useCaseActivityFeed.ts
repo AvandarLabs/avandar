@@ -103,17 +103,19 @@ function _hasLinkedComment(
   );
 }
 
+type UseSeekLinkedCommentOptions = {
+  seekKey: string;
+  canSeek: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+};
+
 /**
  * Loads earlier pages one at a time while `canSeek` holds, at most
  * `MAX_PAGES_FOR_LINKED_COMMENT - 1` times per `seekKey`. Returns whether it
  * is still seeking.
  */
-function useSeekLinkedComment(options: {
-  seekKey: string;
-  canSeek: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => Promise<unknown>;
-}): boolean {
+function useSeekLinkedComment(options: UseSeekLinkedCommentOptions): boolean {
   const { seekKey, canSeek, isFetchingNextPage, fetchNextPage } = options;
   const [seekState, setSeekState] = useState<SeekState>({
     seekKey,

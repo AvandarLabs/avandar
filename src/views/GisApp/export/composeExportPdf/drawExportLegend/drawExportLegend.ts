@@ -54,6 +54,13 @@ function _placeEntry(
   };
 }
 
+type ExportLegendBlock = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /**
  * Reflows legend entries into as many fixed-width columns as the block's
  * millimetre rectangle allows, filling each column top to bottom before
@@ -67,7 +74,7 @@ function _placeEntry(
  */
 export function drawExportLegend(
   options: Readonly<{
-    block: Readonly<{ x: number; y: number; width: number; height: number }>;
+    block: Readonly<ExportLegendBlock>;
     entries: readonly ExportLegendEntry[];
   }>,
 ): ExportLegendFit {

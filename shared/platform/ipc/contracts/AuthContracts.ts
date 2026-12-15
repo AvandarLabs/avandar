@@ -1,5 +1,20 @@
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 
+type SignInResult = {
+  userId: string;
+  email: string;
+  accessToken: string;
+  accessTokenExpiresAt: number;
+};
+
+type AuthSession = {
+  userId: string;
+  email: string;
+  accessToken: string;
+  accessTokenExpiresAt: number;
+  mode: "online" | "offline-cached";
+};
+
 /**
  * Auth IPC contracts. The Bun-main handler holds the refresh token in the OS
  * keychain and never exposes it to the webview; only short-lived access
@@ -9,15 +24,9 @@ import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts
  */
 export const AuthContracts = {
   /** Sign in exposed by `AuthContracts`. */
-  signIn: defineIpcContract<
-    { email: string; password: string },
-    {
-      userId: string;
-      email: string;
-      accessToken: string;
-      accessTokenExpiresAt: number;
-    }
-  >("auth.signIn"),
+  signIn: defineIpcContract<{ email: string; password: string }, SignInResult>(
+    "auth.signIn",
+  ),
   /** Sign out exposed by `AuthContracts`. */
   signOut: defineIpcContract<Record<string, never>, { ok: true }>(
     "auth.signOut",
@@ -28,13 +37,7 @@ export const AuthContracts = {
     {
       // null (not undefined) so the JSON wire envelope preserves the
       // "no active session" signal.
-      session: {
-        userId: string;
-        email: string;
-        accessToken: string;
-        accessTokenExpiresAt: number;
-        mode: "online" | "offline-cached";
-      } | null;
+      session: AuthSession | null;
     }
   >("auth.getSession"),
   /** Refresh if needed exposed by `AuthContracts`. */

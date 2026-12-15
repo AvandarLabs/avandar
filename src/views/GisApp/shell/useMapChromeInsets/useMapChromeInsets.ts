@@ -48,14 +48,16 @@ function _getInsets(elementRefs: ChromeElementRefs): MapChromeInsets {
   };
 }
 
+type ReplaceObservedElementOptions = {
+  element: HTMLDivElement | null;
+  elementRef: ElementRef;
+  observer: ResizeObserver | undefined;
+  readInsets: () => void;
+};
+
 /** Replaces one observed element and refreshes the current padding. */
 function _replaceObservedElement(
-  options: Readonly<{
-    element: HTMLDivElement | null;
-    elementRef: ElementRef;
-    observer: ResizeObserver | undefined;
-    readInsets: () => void;
-  }>,
+  options: Readonly<ReplaceObservedElementOptions>,
 ): void {
   const { element, elementRef, observer, readInsets } = options;
   if (elementRef.current) {

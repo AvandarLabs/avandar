@@ -75,14 +75,16 @@ function _buildHexExpressions(
   };
 }
 
+type MakeGridCellExpressionsFromGridOptions = {
+  grid: "hex" | "square";
+  xExpression: string;
+  yExpression: string;
+  sizeMeters: number;
+};
+
 /** Builds stable cell-id and polygon expressions for a projected point. */
 export function makeGridCellExpressionsFromGrid(
-  options: Readonly<{
-    grid: "hex" | "square";
-    xExpression: string;
-    yExpression: string;
-    sizeMeters: number;
-  }>,
+  options: Readonly<MakeGridCellExpressionsFromGridOptions>,
 ): GridCellExpressions {
   const sizeExpression = _buildQuotedSizeExpression(options.sizeMeters);
   if (options.grid === "square") {

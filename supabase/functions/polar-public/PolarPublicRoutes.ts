@@ -27,15 +27,17 @@ type MinimalPolarWebhookEvent = zInfer<typeof MinimalPolarWebhookEventSchema>;
 type PolarAdminClient =
   PolarWebhookHandlerOptions<object>["supabaseAdminClient"];
 
+type RunParsedPolarEventOptions<TData extends object> = {
+  schema: ZodType<TData>;
+  event: MinimalPolarWebhookEvent;
+  supabaseAdminClient: PolarAdminClient;
+  run: (
+    handlerOptions: PolarWebhookHandlerOptions<TData>,
+  ) => Promise<WebhookResponse> | WebhookResponse;
+};
+
 async function _runParsedPolarEvent<TData extends object>(
-  options: Readonly<{
-    schema: ZodType<TData>;
-    event: MinimalPolarWebhookEvent;
-    supabaseAdminClient: PolarAdminClient;
-    run: (
-      handlerOptions: PolarWebhookHandlerOptions<TData>,
-    ) => Promise<WebhookResponse> | WebhookResponse;
-  }>,
+  options: Readonly<RunParsedPolarEventOptions<TData>>,
 ): Promise<WebhookResponse> {
   const parsed = options.schema.safeParse(options.event.data);
   if (!parsed.success) {

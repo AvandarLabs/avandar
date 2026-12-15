@@ -28,6 +28,21 @@ export function makeGoogleSheetFreshnessCache(): GoogleSheetFreshnessCache {
 export const GOOGLE_SHEET_FRESHNESS_CACHE: GoogleSheetFreshnessCache =
   makeGoogleSheetFreshnessCache();
 
+type GetGoogleSheetFreshnessOptions = {
+  datasetId: DatasetId;
+
+  /** Reads the dataset's current version, uncached. */
+  readVersion: () => Promise<SourceVersion>;
+  cache?: GoogleSheetFreshnessCache;
+
+  /**
+   * Injected so the boundary can be asserted exactly rather than through fake
+   * timers, and so nothing in this module reads a clock at module scope.
+   */
+  now?: () => number;
+  debounceMs?: number;
+};
+
 /**
  * Reads a Google Sheet's source version, reusing a recent read.
  *
@@ -43,20 +58,7 @@ export const GOOGLE_SHEET_FRESHNESS_CACHE: GoogleSheetFreshnessCache =
  * @returns The dataset's source version, cached or freshly read.
  */
 export async function getGoogleSheetFreshness(
-  params: Readonly<{
-    datasetId: DatasetId;
-
-    /** Reads the dataset's current version, uncached. */
-    readVersion: () => Promise<SourceVersion>;
-    cache?: GoogleSheetFreshnessCache;
-
-    /**
-     * Injected so the boundary can be asserted exactly rather than through fake
-     * timers, and so nothing in this module reads a clock at module scope.
-     */
-    now?: () => number;
-    debounceMs?: number;
-  }>,
+  params: Readonly<GetGoogleSheetFreshnessOptions>,
 ): Promise<SourceVersion> {
   const cache = params.cache ?? GOOGLE_SHEET_FRESHNESS_CACHE;
   const now = (params.now ?? Date.now)();

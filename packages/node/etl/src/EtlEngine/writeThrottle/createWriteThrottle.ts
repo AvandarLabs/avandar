@@ -143,6 +143,13 @@ function _adaptToWrite(
   };
 }
 
+type BuildFailureEventOptions = {
+  error: unknown;
+  failureCount: number;
+  byteBudget: number;
+  random: () => number;
+};
+
 /**
  * The transient-failure event for the `failureCount`th failure in a row,
  * with the quartered budget and its wait.
@@ -150,12 +157,9 @@ function _adaptToWrite(
  * @throws When the failure is not transient, rethrowing it, and once it is
  *   the `MAX_TRANSIENT_FAILURES`th in a row, with it as the cause.
  */
-function _buildFailureEvent(args: {
-  error: unknown;
-  failureCount: number;
-  byteBudget: number;
-  random: () => number;
-}): EtlWriteThrottleEvent {
+function _buildFailureEvent(
+  args: BuildFailureEventOptions,
+): EtlWriteThrottleEvent {
   const { error, failureCount } = args;
   if (!isEtlTransientStoreError(error)) {
     throw error;

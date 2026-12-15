@@ -55,6 +55,14 @@ function _getPullBack({
     tilt: progress,
   };
 }
+
+type _GetFlipSplitResult = {
+  rotateY: number;
+  opacity: number;
+  translateX: number;
+  split: number;
+};
+
 /**
  * The pair layout's entrance: one joined card flips in on Y from nearly
  * edge-on (`components.WindowTilt.flipStartRotateY`) while travelling in
@@ -65,12 +73,7 @@ function _getFlipSplit({
   at,
   canvasWidth,
   stage = WindowReadingMotion.getClassicWindowStage(),
-}: Readonly<GetFlipSplitOptions>): {
-  rotateY: number;
-  opacity: number;
-  translateX: number;
-  split: number;
-} {
+}: Readonly<GetFlipSplitOptions>): _GetFlipSplitResult {
   const { motion } = stage;
   const easing = motion.entrance.easing;
   const press = motion.press.duration;
@@ -91,6 +94,14 @@ function _getFlipSplit({
     split: motion.ramp(frame, at + motion.panel + press - 1, press, easing),
   };
 }
+
+type _GetWindowCameraResult = {
+  scale: number;
+  originX: number;
+  originY: number;
+  blurX: number;
+};
+
 /**
  * A camera on the window layer only: the window scales by `zoom` about its
  * anchor point on the theme's camera curves, with horizontal blur up to
@@ -101,12 +112,7 @@ function _getWindowCamera({
   keys,
   box,
   stage = WindowReadingMotion.getClassicWindowStage(),
-}: Readonly<GetWindowCameraOptions>): {
-  scale: number;
-  originX: number;
-  originY: number;
-  blurX: number;
-} {
+}: Readonly<GetWindowCameraOptions>): _GetWindowCameraResult {
   const viewport = { width: 1, height: 1 };
   const { settings } = stage;
   const pose = CameraTrack.getPose({

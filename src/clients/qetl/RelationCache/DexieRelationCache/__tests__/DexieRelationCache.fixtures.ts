@@ -39,14 +39,16 @@ export const PUBLIC_PRINCIPAL = makePrincipalKeyFromPublicSession({
   snapshotRevision: "1",
 });
 
+type MakeWorkspaceCacheWriteOptions = {
+  payload?: Blob;
+  columns?: readonly string[] | "all";
+  identity?: Partial<RelationCacheWrite["identity"]>;
+  staleAt?: number;
+};
+
 /** Builds a workspace relation cache write payload with test defaults. */
 export function makeWorkspaceCacheWrite(
-  overrides: {
-    payload?: Blob;
-    columns?: readonly string[] | "all";
-    identity?: Partial<RelationCacheWrite["identity"]>;
-    staleAt?: number;
-  } = {},
+  overrides: MakeWorkspaceCacheWriteOptions = {},
 ): RelationCacheWrite {
   return {
     payload: overrides.payload ?? new Blob(["parquet-bytes"]),

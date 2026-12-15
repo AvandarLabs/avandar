@@ -76,15 +76,15 @@ type LegacyStoreState = {
   request: FitBoundsRequest | undefined;
 };
 
+type UpdateLegacyStoreOptions = {
+  state: LegacyStoreState;
+  listeners: ReadonlySet<() => void>;
+  bounds: MapBounds | undefined;
+  padding: MapChromeInsets;
+};
+
 /** Updates a legacy request store and notifies its subscribers. */
-function _updateLegacyStore(
-  options: Readonly<{
-    state: LegacyStoreState;
-    listeners: ReadonlySet<() => void>;
-    bounds: MapBounds | undefined;
-    padding: MapChromeInsets;
-  }>,
-): void {
+function _updateLegacyStore(options: Readonly<UpdateLegacyStoreOptions>): void {
   const { state, listeners, bounds, padding } = options;
   const hasBoundsChanged = !_areBoundsEqual({
     first: state.previousBounds,
@@ -178,6 +178,13 @@ function useLegacyStoreUpdate(
   );
 }
 
+type FitBoundsOptions = {
+  padding: MapChromeInsets;
+  animate: boolean;
+  duration: number;
+  maxZoom: number;
+};
+
 /** Legacy request adaptation and live map camera fitting. */
 export const FitMapBounds = {
   /**
@@ -212,12 +219,7 @@ export const FitMapBounds = {
         | {
             fitBounds: (
               bounds: MapBounds,
-              options: {
-                padding: MapChromeInsets;
-                animate: boolean;
-                duration: number;
-                maxZoom: number;
-              },
+              options: FitBoundsOptions,
             ) => unknown;
           }
         | undefined

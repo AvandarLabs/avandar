@@ -109,12 +109,16 @@ function useAnnounceSettledQuery(params: {
   );
 }
 
-function _buildExplorerProjections(params: {
+type BuildExplorerProjectionsOptions = {
   isStructuredQueryInSync: boolean;
   query: ReturnType<typeof DataExplorerStateManager.useState>["query"];
   savableSql: string | undefined;
   resultColumns: readonly QueryResult.Column[] | undefined;
-}): ReturnType<typeof makeProjectionDescriptorsFromSql> {
+};
+
+function _buildExplorerProjections(
+  params: BuildExplorerProjectionsOptions,
+): ReturnType<typeof makeProjectionDescriptorsFromSql> {
   const structured = params.isStructuredQueryInSync
     ? makeProjectionDescriptorsFromStructuredQuery(params.query)
     : [];
@@ -245,12 +249,16 @@ function useExplorerQueryRun(): Pick<
   return { queryResults, isLoadingResults };
 }
 
-function useExplorerPresentation(params: {
+type UseExplorerPresentationOptions = {
   queryResults: ReturnType<typeof useDataQuery>[0];
   isLoadingResults: boolean;
   queryResultColumns: readonly QueryResult.ColumnWithId[];
   savableSql: string | undefined;
-}): Pick<
+};
+
+function useExplorerPresentation(
+  params: UseExplorerPresentationOptions,
+): Pick<
   DataExplorerSession,
   | "queryResultData"
   | "pluginContext"

@@ -47,12 +47,14 @@ function _isChart(graphicKind: GraphicType | undefined): boolean {
   return graphicKind !== undefined && graphicKind !== "unknown";
 }
 
-function _getGroupLabel(options: {
+type GetGroupLabelOptions = {
   i18n: I18n;
   shape: PdfRegionShape | undefined;
   graphicKind: GraphicType | undefined;
   regionCount: number;
-}): string {
+};
+
+function _getGroupLabel(options: GetGroupLabelOptions): string {
   const { i18n, shape, graphicKind, regionCount } = options;
   if (shape === undefined) {
     return i18n._(msg`Rows from these ${regionCount} regions`);
@@ -111,12 +113,14 @@ function _getNormaliseLabel(
     : i18n._(msg`One row per number`);
 }
 
-function _getNote(options: {
+type GetNoteOptions = {
   i18n: I18n;
   resolution: PdfOutputModeResolution;
   isUserChosen: boolean;
   regionNames: readonly string[];
-}): string {
+};
+
+function _getNote(options: GetNoteOptions): string {
   const { i18n, resolution, isUserChosen, regionNames } = options;
   if (resolution.keepBlockedBy === "no_rows") {
     return i18n._(
@@ -133,6 +137,15 @@ function _getNote(options: {
     : i18n._(msg`Chosen from what we detected. Switch it if that reads wrong.`);
 }
 
+type GetOutputModeCopyOptions = {
+  i18n: I18n;
+  resolution: PdfOutputModeResolution;
+  observationColumns: readonly string[];
+  graphicKind: GraphicType | undefined;
+  isUserChosen: boolean;
+  regionNames: readonly string[];
+};
+
 /**
  * Names the two row shapes on offer in the words of what was detected.
  *
@@ -142,14 +155,9 @@ function _getNote(options: {
  * descriptions are read off the extracted header rather than written here, so
  * they cannot claim a column the dataset does not have.
  */
-export function getOutputModeCopy(options: {
-  i18n: I18n;
-  resolution: PdfOutputModeResolution;
-  observationColumns: readonly string[];
-  graphicKind: GraphicType | undefined;
-  isUserChosen: boolean;
-  regionNames: readonly string[];
-}): OutputModeCopy {
+export function getOutputModeCopy(
+  options: GetOutputModeCopyOptions,
+): OutputModeCopy {
   const { i18n, resolution, observationColumns, graphicKind } = options;
   const shape = _getSingleShape(resolution.populatedShapes);
   const namedColumns = observationColumns.slice(0, NAMED_OBSERVATION_COLUMNS);

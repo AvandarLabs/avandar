@@ -47,6 +47,14 @@ type PublishBlockedReason = {
   isBlockedByPlan: boolean;
 };
 
+type GetPublishBlockedReasonOptions = {
+  isOffline: boolean;
+  hasUnsavedChanges: boolean;
+  isBlockedByLimit: boolean;
+  publishing: PublishingControl;
+  copy: PublishBlockedCopy;
+};
+
 /**
  * Why the primary publish action is unavailable, if it is.
  *
@@ -59,13 +67,7 @@ type PublishBlockedReason = {
  * buying one would not unblock the button.
  */
 function _getPublishBlockedReason(
-  options: Readonly<{
-    isOffline: boolean;
-    hasUnsavedChanges: boolean;
-    isBlockedByLimit: boolean;
-    publishing: PublishingControl;
-    copy: PublishBlockedCopy;
-  }>,
+  options: Readonly<GetPublishBlockedReasonOptions>,
 ): PublishBlockedReason {
   const { isOffline, hasUnsavedChanges, isBlockedByLimit, publishing, copy } =
     options;
@@ -89,18 +91,20 @@ function _getPublishBlockedReason(
   };
 }
 
+type UsePublishBlockedReasonOptions = {
+  isOffline: boolean;
+  hasUnsavedChanges: boolean;
+  limit: ShareableDashboardLimit;
+  publishing: PublishingControl;
+};
+
 /**
  * `_getPublishBlockedReason` with its sentences localised. A hook rather than
  * arguments at the call site, so the component states WHAT blocks publishing
  * without also carrying every way of saying so.
  */
 function usePublishBlockedReason(
-  options: Readonly<{
-    isOffline: boolean;
-    hasUnsavedChanges: boolean;
-    limit: ShareableDashboardLimit;
-    publishing: PublishingControl;
-  }>,
+  options: Readonly<UsePublishBlockedReasonOptions>,
 ): PublishBlockedReason {
   const { t } = useLingui();
   const maxAllowed = options.limit.maxAllowed;
@@ -125,14 +129,16 @@ function usePublishBlockedReason(
   });
 }
 
+type GetPublishingPropsOptions = {
+  publishing: PublishingControl;
+  blocked: PublishBlockedReason;
+  publicOptionDisabledReason: string | undefined;
+  onUpgrade: () => void;
+};
+
 /** The dashboard-only half of the generic share modal. */
 function _getPublishingProps(
-  options: Readonly<{
-    publishing: PublishingControl;
-    blocked: PublishBlockedReason;
-    publicOptionDisabledReason: string | undefined;
-    onUpgrade: () => void;
-  }>,
+  options: Readonly<GetPublishingPropsOptions>,
 ): ShareResourcePublishing {
   const { publishing, blocked, publicOptionDisabledReason, onUpgrade } =
     options;

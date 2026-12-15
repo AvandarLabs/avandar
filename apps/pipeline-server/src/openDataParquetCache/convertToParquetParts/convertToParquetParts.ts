@@ -167,18 +167,22 @@ async function _sniffDialectOptions(
   ].join(", ");
 }
 
+type CopyQueryRowsToParquetPartsOptions = {
+  db: NodeDuckDb;
+  selectSql: string;
+  partsDir: string;
+  maxPartBytes: number;
+};
+
 /**
  * Writes a query's rows into ZSTD Parquet parts of about `maxPartBytes`
  * each, named `part-00000.parquet` onward in row order, and returns their
  * paths in that order. Every whole-file conversion ends here, such as a
  * CSV's or a JSON file's.
  */
-export async function copyQueryRowsToParquetParts(args: {
-  db: NodeDuckDb;
-  selectSql: string;
-  partsDir: string;
-  maxPartBytes: number;
-}): Promise<string[]> {
+export async function copyQueryRowsToParquetParts(
+  args: CopyQueryRowsToParquetPartsOptions,
+): Promise<string[]> {
   await args.db.execSQL(
     `COPY (${args.selectSql}) TO ${quoteSqlText(args.partsDir)} ` +
       `(FORMAT PARQUET, COMPRESSION ZSTD, ` +
@@ -280,6 +284,13 @@ function _toColumnTypesStruct(
   return `{${entries.join(", ")}}`;
 }
 
+type ConvertCsvPageToParquetFileOptions = {
+  csvPath: string;
+  parquetPath: string;
+  columns: readonly ListingDownloadColumn[];
+  cursorColumn: string;
+};
+
 /**
  * Converts one CSV page into a ZSTD Parquet file that keeps the cursor
  * column, and returns its row count and the cursor on its last row.
@@ -295,12 +306,7 @@ function _toColumnTypesStruct(
  *   text.
  */
 export async function convertCsvPageToParquetFile(
-  options: Readonly<{
-    csvPath: string;
-    parquetPath: string;
-    columns: readonly ListingDownloadColumn[];
-    cursorColumn: string;
-  }>,
+  options: Readonly<ConvertCsvPageToParquetFileOptions>,
 ): Promise<ParquetPage> {
   const types = _toColumnTypesStruct([
     { name: options.cursorColumn, dataType: "VARCHAR" },

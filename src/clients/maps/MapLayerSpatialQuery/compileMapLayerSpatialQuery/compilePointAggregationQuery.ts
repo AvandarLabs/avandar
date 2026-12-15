@@ -159,12 +159,16 @@ function _buildPointSpatialDiagnosticsCte(): string {
 )`;
 }
 
-function _buildPointFeatureRowsCte(options: {
+type BuildPointFeatureRowsCteOptions = {
   geometry: string;
   reportableDenominator: string;
   disputedStatusSql: string;
   aoi: AvaMapConfig.AoiPolygon | undefined;
-}): string {
+};
+
+function _buildPointFeatureRowsCte(
+  options: BuildPointFeatureRowsCteOptions,
+): string {
   const outputAoiWhere = options.aoi
     ? `\n  WHERE ${makeOutputAoiPredicateSql(options.geometry, options.aoi)}`
     : "";
@@ -210,13 +214,17 @@ function _buildPointAggregationSelect(): string {
 FROM diagnostic_summary CROSS JOIN spatial_diagnostics`;
 }
 
-function _buildPointAggregationOutput(options: {
+type BuildPointAggregationOutputOptions = {
   geometry: string;
   minimumCount: number;
   reportableDenominator: string;
   disputedStatusSql: string;
   aoi: AvaMapConfig.AoiPolygon | undefined;
-}): string {
+};
+
+function _buildPointAggregationOutput(
+  options: BuildPointAggregationOutputOptions,
+): string {
   return `${_buildClassifiedAreasCte(options.minimumCount)},
 ${_buildPointSpatialDiagnosticsCte()},
 ${_buildPointFeatureRowsCte({
@@ -251,16 +259,18 @@ function _getPointDisplayNameSql(boundary: ResolvedBoundarySource): string {
     : quoteSqlIdentifier(boundary.keyColumnName);
 }
 
+type BuildPointAggregationCtePartsOptions = {
+  binding: PointAggregationBinding;
+  boundary: ResolvedBoundarySource;
+  geometry: string;
+  denominatorSelect: string;
+  disputedStatusSelect: string;
+  aoi: AvaMapConfig.AoiPolygon | undefined;
+};
+
 function _buildPointAggregationCteParts(
   options: Readonly<CompileSourceOptions>,
-  resolved: {
-    binding: PointAggregationBinding;
-    boundary: ResolvedBoundarySource;
-    geometry: string;
-    denominatorSelect: string;
-    disputedStatusSelect: string;
-    aoi: AvaMapConfig.AoiPolygon | undefined;
-  },
+  resolved: BuildPointAggregationCtePartsOptions,
 ): PointAggregationCteParts {
   return {
     sourceSql: options.sourceSql,

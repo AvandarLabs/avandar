@@ -110,19 +110,21 @@ function _makeAvaMapRender(options: MakeAvaMapRenderOptions): AvaMapRender {
   };
 }
 
+type UseAvaMapRenderOptions = {
+  mapConfig: AvaMapConfig.T;
+  layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
+  hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
+  /** The map's secret key for jittered points. Never published. */
+  jitterSalt: string;
+};
+
 /** Derives rendering, interaction, status, and bounds for all map layers. */
 export function useAvaMapRender({
   mapConfig,
   layerQueryStates,
   hiddenAnnotationFeatureIds = [],
   jitterSalt,
-}: Readonly<{
-  mapConfig: AvaMapConfig.T;
-  layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
-  hiddenAnnotationFeatureIds?: readonly AvaMapConfig.AnnotationFeatureId[];
-  /** The map's secret key for jittered points. Never published. */
-  jitterSalt: string;
-}>): AvaMapRender {
+}: Readonly<UseAvaMapRenderOptions>): AvaMapRender {
   const [geometryCache] = useState(createLayerGeometryCache);
 
   return useMemo(() => {

@@ -1,6 +1,13 @@
 import { printError, printWarn } from "@ava-cli/utils/cliOutput/cliOutput";
 import { Acclimate } from "@avandar/acclimate";
 
+type RunPluginCommandActionOptions = {
+  commandName: string;
+  helpText: string;
+  isHelpRequested: boolean;
+  run: () => void | Promise<void>;
+};
+
 /**
  * Runs the body of an `ava plugin` subcommand with the behavior every one of
  * them shares. A help request prints the help text and does nothing else.
@@ -8,12 +15,9 @@ import { Acclimate } from "@avandar/acclimate";
  * nonzero exit code, so a script sees the failure and a person never sees a
  * stack trace.
  */
-export async function runPluginCommandAction(options: {
-  commandName: string;
-  helpText: string;
-  isHelpRequested: boolean;
-  run: () => void | Promise<void>;
-}): Promise<void> {
+export async function runPluginCommandAction(
+  options: RunPluginCommandActionOptions,
+): Promise<void> {
   const { commandName, helpText, isHelpRequested, run } = options;
   if (isHelpRequested) {
     Acclimate.log(helpText);

@@ -34,11 +34,8 @@ type SharingStateDouble = {
   shares: unknown[];
 };
 
-/**
- * Mutable query results, so a test can put the member lookup back into its
- * loading state or vary the stored sharing state.
- */
-const state: {
+/** Mutable query results held by the mocks, one entry per mocked hook. */
+type MockState = {
   membersResult: readonly [unknown, boolean];
   sharingState: SharingStateDouble;
   isSharingStateFetching: boolean;
@@ -47,7 +44,13 @@ const state: {
    * driven without a real PostgREST round trip.
    */
   upsertOnError: ((error: Error) => void) | undefined;
-} = {
+};
+
+/**
+ * Mutable query results, so a test can put the member lookup back into its
+ * loading state or vary the stored sharing state.
+ */
+const state: MockState = {
   membersResult: [undefined, true],
   sharingState: { isRestricted: false, ownerId: "user-owner", shares: [] },
   isSharingStateFetching: false,

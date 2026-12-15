@@ -8,12 +8,21 @@ type GetBarComparisonBeatsOptions = {
   panelStaggerFrames: number;
   motion?: VideoMotion;
 };
+
 type GetEraseStartFramesOptions = {
   atFrame: number;
   elementCounts: number[];
   staggerFrames: number;
   panelStaggerFrames: number;
 };
+
+type _GetBarComparisonBeatsResult = {
+  heroAt: number;
+  labelsAt: number;
+  barsAt: number;
+  valuesAt: number;
+};
+
 /**
  * When each layer of one `BarComparisonScene` panel starts: the hero number,
  * the row labels, the bars and the row values. Panels after the first start
@@ -25,12 +34,7 @@ function _getBarComparisonBeats({
   panelIndex,
   panelStaggerFrames,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetBarComparisonBeatsOptions>): {
-  heroAt: number;
-  labelsAt: number;
-  barsAt: number;
-  valuesAt: number;
-} {
+}: Readonly<GetBarComparisonBeatsOptions>): _GetBarComparisonBeatsResult {
   const heroAt = revealAtFrame + panelIndex * panelStaggerFrames;
   // Labels follow the hero, bars follow the first labels, and values land
   // once the bars have nearly finished growing.

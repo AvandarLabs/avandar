@@ -61,13 +61,15 @@ function _getDatasetIdFromPage(
   return datasetId;
 }
 
+type AssertParquetStorageOptions = {
+  admin: AdminClient;
+  datasetId: string;
+  isStored: boolean;
+  workspaceId: string;
+};
+
 async function _assertParquetStorage(
-  options: Readonly<{
-    admin: AdminClient;
-    datasetId: string;
-    isStored: boolean;
-    workspaceId: string;
-  }>,
+  options: Readonly<AssertParquetStorageOptions>,
 ): Promise<void> {
   await expect
     .poll(
@@ -83,13 +85,15 @@ async function _assertParquetStorage(
     .toBe(options.isStored);
 }
 
+type MakeDatasetOfflineOptions = {
+  admin: AdminClient;
+  datasetId: string;
+  page: Page;
+  workspaceId: string;
+};
+
 async function _makeDatasetOffline(
-  options: Readonly<{
-    admin: AdminClient;
-    datasetId: string;
-    page: Page;
-    workspaceId: string;
-  }>,
+  options: Readonly<MakeDatasetOfflineOptions>,
 ): Promise<void> {
   const { admin, datasetId, page, workspaceId } = options;
   await page.getByRole("button", { name: "More dataset actions" }).click();

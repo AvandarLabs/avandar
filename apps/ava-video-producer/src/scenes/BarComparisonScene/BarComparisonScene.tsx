@@ -26,6 +26,13 @@ function _countPanelElements(panel: BarComparisonPanel): number {
   return 1 + (panel.caption ? 1 : 0) + panel.rows.length * 3;
 }
 
+type _GetBarPanelLayoutFromSceneResult = {
+  bounds: Rect;
+  gap: number;
+  panelWidth: number;
+  eraseStarts: number[][] | undefined;
+};
+
 /** Measures the panel columns and keeps erase scheduling independent. */
 function _getBarPanelLayoutFromScene({
   panels,
@@ -35,12 +42,7 @@ function _getBarPanelLayoutFromScene({
   title,
   kicker,
   motion,
-}: Readonly<PanelLayoutOptions>): {
-  bounds: Rect;
-  gap: number;
-  panelWidth: number;
-  eraseStarts: number[][] | undefined;
-} {
+}: Readonly<PanelLayoutOptions>): _GetBarPanelLayoutFromSceneResult {
   const bounds = SceneGeometry.sceneBounds({
     width,
     height,

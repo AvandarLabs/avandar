@@ -20,19 +20,21 @@ import { StaticFiles } from "../StaticFiles/StaticFiles";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+type _OnReadRequestOptions = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  pathname: string;
+  jobs: ApiContext["jobs"];
+  media: ApiContext["media"];
+};
+
 async function _onReadRequest({
   request,
   response,
   pathname,
   jobs,
   media,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  pathname: string;
-  jobs: ApiContext["jobs"];
-  media: ApiContext["media"];
-}>): Promise<void> {
+}: Readonly<_OnReadRequestOptions>): Promise<void> {
   const filmMatch =
     /^\/api\/films\/([^/]+)(?:\/(transcript\.txt|captions\.srt))?$/.exec(
       pathname,
@@ -98,6 +100,7 @@ export type ApiContext = {
   media: Map<string, string>;
   getGeneration: () => number;
 };
+
 type FilmRequestOptions = {
   request: IncomingMessage;
   response: ServerResponse;
@@ -313,18 +316,21 @@ async function _onFilmRequest({
     fileName: match[2] === "captions.srt" ? "captions.srt" : "transcript.txt",
   });
 }
+
+type _OnExportJobRequestOptions = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  match: Readonly<RegExpExecArray>;
+  jobs: ExportJobs;
+};
+
 /** Answers an export job's status or download; false when it is unknown. */
 async function _onExportJobRequest({
   request,
   response,
   match,
   jobs,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  match: Readonly<RegExpExecArray>;
-  jobs: ExportJobs;
-}>): Promise<boolean> {
+}: Readonly<_OnExportJobRequestOptions>): Promise<boolean> {
   if (match[2]) {
     const file = jobs.file(match[1]);
     if (file) {
@@ -343,6 +349,14 @@ async function _onExportJobRequest({
   }
   return Boolean(job);
 }
+
+type OnApiRequestOptions = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  pathname: string;
+  context: Readonly<ApiContext>;
+};
+
 /**
  * Routes every `/api/` request of the showcase server: themes, exports,
  * captions, and films. It answers the response itself, with a 404 for a path
@@ -353,12 +367,7 @@ export async function onApiRequest({
   response,
   pathname,
   context,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  pathname: string;
-  context: Readonly<ApiContext>;
-}>): Promise<void> {
+}: Readonly<OnApiRequestOptions>): Promise<void> {
   const { themeStore, jobs, media } = context;
   if (
     await onThemeRequest({

@@ -118,6 +118,14 @@ export function getDefaultConceptFormValues(): ConceptFormValues {
   });
 }
 
+type MakeDefaultDatasetColumnAttributeOptions = {
+  conceptId: ConceptId;
+  name: string;
+  dataset: Dataset.T;
+  datasetColumn: DatasetColumnRead;
+  isIdentifier?: boolean;
+};
+
 /** Makes default dataset column attribute. */
 export function makeDefaultDatasetColumnAttribute({
   conceptId,
@@ -125,13 +133,7 @@ export function makeDefaultDatasetColumnAttribute({
   dataset,
   datasetColumn,
   isIdentifier = false,
-}: {
-  conceptId: ConceptId;
-  name: string;
-  dataset: Dataset.T;
-  datasetColumn: DatasetColumnRead;
-  isIdentifier?: boolean;
-}): AttributeFormValues {
+}: MakeDefaultDatasetColumnAttributeOptions): AttributeFormValues {
   const conceptAttributeId: ConceptAttributeId = uuid();
   return Model.make("ConceptAttribute", {
     id: conceptAttributeId,

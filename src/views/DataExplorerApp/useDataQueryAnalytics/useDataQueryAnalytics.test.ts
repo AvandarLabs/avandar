@@ -61,13 +61,15 @@ type AnalyticsRenderProps = {
   queryResult: FakeQueryResult;
 };
 
+type RenderAnalyticsOptions = {
+  surface?: QueryAnalyticsSurface;
+  workspaceId?: Workspace.Id;
+  runMetadata?: DataQueryRunMetadata;
+  queryResult: FakeQueryResult;
+};
+
 function _renderAnalytics(
-  options: Readonly<{
-    surface?: QueryAnalyticsSurface;
-    workspaceId?: Workspace.Id;
-    runMetadata?: DataQueryRunMetadata;
-    queryResult: FakeQueryResult;
-  }>,
+  options: Readonly<RenderAnalyticsOptions>,
 ): RenderHookResult<void, AnalyticsRenderProps> {
   const runMetadataRef = { current: options.runMetadata };
   const initialProps: AnalyticsRenderProps = {

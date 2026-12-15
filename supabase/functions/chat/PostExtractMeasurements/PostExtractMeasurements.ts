@@ -11,18 +11,20 @@ import { hashTextPayload } from "$/utils/privacy/sessionSecretUtils.ts";
 
 const openRouterApiKey = Deno.env.get("OPEN_ROUTER_API_KEY");
 
+type AssertConsentedOptions = {
+  ackToken: string;
+  regionText: string;
+  workspaceId: string;
+  userId: string;
+};
+
 /**
  * Refuses the request unless the user consented to sending exactly this
  * text. The browser always asks first for the PDF assistant, so a missing
  * or mismatched acknowledgment is never a normal request.
  */
 async function _assertConsented(
-  options: Readonly<{
-    ackToken: string;
-    regionText: string;
-    workspaceId: string;
-    userId: string;
-  }>,
+  options: Readonly<AssertConsentedOptions>,
 ): Promise<void> {
   const result = await verifyAckToken({
     token: options.ackToken,

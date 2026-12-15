@@ -85,13 +85,15 @@ function _makeHostFromCurrentGeneration(): InvocationHost {
   };
 }
 
+type QuerySlotOptions = {
+  plugin: ActivePlugin;
+  slotId: string;
+  host: InvocationHost;
+  rowsStore: SlotRowsStore;
+};
+
 async function _querySlot(
-  options: Readonly<{
-    plugin: ActivePlugin;
-    slotId: string;
-    host: InvocationHost;
-    rowsStore: SlotRowsStore;
-  }>,
+  options: Readonly<QuerySlotOptions>,
 ): Promise<QuerySlotResult> {
   const { plugin, slotId, host, rowsStore } = options;
   host.assertFromCurrentHost();

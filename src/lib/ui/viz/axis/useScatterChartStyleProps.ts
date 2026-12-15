@@ -9,18 +9,20 @@ import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartSty
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ScatterChartSeries } from "@mantine/charts";
 
+type UseScatterChartStylePropsOptions = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly ScatterSeries[];
+  scatterSeries: readonly ScatterChartSeries[];
+  chartStyle: Readonly<ChartStyle> | undefined;
+};
+
 /** Returns the resolved axis style props for a scatter chart. */
 export function useScatterChartStyleProps({
   data,
   series,
   scatterSeries,
   chartStyle,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly ScatterSeries[];
-  scatterSeries: readonly ScatterChartSeries[];
-  chartStyle: Readonly<ChartStyle> | undefined;
-}>): ChartStyleProps {
+}: Readonly<UseScatterChartStylePropsOptions>): ChartStyleProps {
   const xExtent = useAxisValueExtent({
     data,
     axisStyle: chartStyle?.xAxis,

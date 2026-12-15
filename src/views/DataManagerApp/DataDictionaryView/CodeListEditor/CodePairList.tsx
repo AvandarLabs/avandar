@@ -91,13 +91,15 @@ function usePairActions(
   };
 }
 
-/** Counts reorders and remembers which index the last reorder moved to. */
-function useReorderTracking(): {
+type UseReorderTrackingResult = {
   orderVersion: number;
   focusedIndex: number | undefined;
   onReordered: (movedToIndex: number | undefined) => void;
   clearFocusedIndex: () => void;
-} {
+};
+
+/** Counts reorders and remembers which index the last reorder moved to. */
+function useReorderTracking(): UseReorderTrackingResult {
   const [orderVersion, setOrderVersion] = useState(0);
   const [focusedIndex, setFocusedIndex] = useState<number | undefined>();
 

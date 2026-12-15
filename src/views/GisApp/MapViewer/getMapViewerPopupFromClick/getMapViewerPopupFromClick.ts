@@ -23,6 +23,14 @@ function _formatPropertyValue(value: unknown): string {
   return value === undefined || value === null ? "" : String(value);
 }
 
+type GetMapViewerPopupFromClickOptions = {
+  config: AvaMapConfig.T;
+  feature: GeoJSON.Feature;
+  renderedLayerId: string;
+  /** The workspace's places datasets, whose `place_id` stays hidden. */
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+};
+
 /**
  * The popup for a click on a read-only map: the clicked layer's popup
  * columns, in popup order, read from the feature. Render bookkeeping, bound
@@ -30,13 +38,7 @@ function _formatPropertyValue(value: unknown): string {
  * `undefined` when the click did not land on a data layer.
  */
 export function getMapViewerPopupFromClick(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    feature: GeoJSON.Feature;
-    renderedLayerId: string;
-    /** The workspace's places datasets, whose `place_id` stays hidden. */
-    placesDatasetIds: ReadonlySet<Dataset.Id>;
-  }>,
+  options: Readonly<GetMapViewerPopupFromClickOptions>,
 ): MapViewerPopup | undefined {
   const layer = options.config.layers.find((candidate) => {
     return (

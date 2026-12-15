@@ -96,13 +96,17 @@ function _reconcileSourceColumns(
   });
 }
 
-function _reconcileColumnsForMapping(options: {
+type _ReconcileColumnsForMappingOptions = {
   ast: Record<string, unknown>;
   input: SqlMappingInput;
   dataset: DatasetWithColumns | undefined;
   skipColumnHydration: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-}): {
+};
+
+function _reconcileColumnsForMapping(
+  options: _ReconcileColumnsForMappingOptions,
+): {
   queryColumns: QueryColumn.T[];
   aggregations: Record<QueryColumn.Id, QueryAggregationType.T>;
   sourceColumns: QueryColumn.T[];
@@ -135,12 +139,16 @@ function _reconcileColumnsForMapping(options: {
   };
 }
 
-function _buildStructuredQueryFromAst(options: {
+type _BuildStructuredQueryFromAstOptions = {
   ast: Record<string, unknown>;
   input: SqlMappingInput;
   fromResolution: NonNullable<ReturnType<typeof parseFromClause>>;
   unmappedReasons: SqlFailedMappingReason[];
-}): PartialStructuredQuery {
+};
+
+function _buildStructuredQueryFromAst(
+  options: _BuildStructuredQueryFromAstOptions,
+): PartialStructuredQuery {
   const { ast, input, fromResolution, unmappedReasons } = options;
   const { base: dataset, nestedSubquery, joins } = fromResolution;
   const columns = _reconcileColumnsForMapping({

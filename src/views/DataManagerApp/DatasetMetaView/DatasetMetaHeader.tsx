@@ -22,13 +22,15 @@ type Props = {
   onSaveName: (newName: string) => void;
 };
 
+type UseHeaderFactsOptions = {
+  dataset: Dataset.T;
+  datasetMeta: DatasetMetaResult | undefined;
+  isLoadingDatasetMeta: boolean;
+  numColumns: number | undefined;
+};
+
 function useHeaderFacts(
-  options: Readonly<{
-    dataset: Dataset.T;
-    datasetMeta: DatasetMetaResult | undefined;
-    isLoadingDatasetMeta: boolean;
-    numColumns: number | undefined;
-  }>,
+  options: Readonly<UseHeaderFactsOptions>,
 ): ReadonlyArray<ReactNode | undefined> {
   const { dataset, datasetMeta, isLoadingDatasetMeta, numColumns } = options;
   const { t, i18n } = useLingui();

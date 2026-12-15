@@ -61,6 +61,13 @@ function _mapActivityFeedRow(
   };
 }
 
+type GetCaseActivityPageOptions = {
+  individualId: Individual.Id;
+  kinds: readonly ActivityEvent.Kind[];
+  limit: number;
+  before: ActivityFeedCursor | undefined;
+};
+
 /** Reads a case's activity log. Only database triggers write it. */
 export const ActivityEventClient = createUsableServiceClient(
   createRdbCrudClient({
@@ -75,12 +82,9 @@ export const ActivityEventClient = createUsableServiceClient(
          * `before` cursor in `(occurredAt, recordedAt, id)` order, returned
          * oldest first.
          */
-        getCaseActivityPage: async (params: {
-          individualId: Individual.Id;
-          kinds: readonly ActivityEvent.Kind[];
-          limit: number;
-          before: ActivityFeedCursor | undefined;
-        }): Promise<ActivityFeedPage> => {
+        getCaseActivityPage: async (
+          params: GetCaseActivityPageOptions,
+        ): Promise<ActivityFeedPage> => {
           const logger = clientLogger.appendName("getCaseActivityPage");
           logger.log("Loading case activity", params);
           const { data } = await dbClient

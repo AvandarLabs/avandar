@@ -41,12 +41,16 @@ function _buildAllowedTableIdSet(
   return new Set([...datasetIds, ...conceptTableNames]);
 }
 
-function _applyForcedDatasetTableId(args: {
+type ApplyForcedDatasetTableIdOptions = {
   sql: string;
   datasetTableId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyForcedDatasetTableId(
+  args: ApplyForcedDatasetTableIdOptions,
+): string {
   if (!args.datasetTableId) {
     return args.sql;
   }
@@ -84,13 +88,15 @@ function _replaceForbiddenSystemTables(
   return current;
 }
 
-function _applyPreParseRepairs(args: {
+type ApplyPreParseRepairsOptions = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPreParseRepairs(args: ApplyPreParseRepairsOptions): string {
   let sql = args.sql.trim();
   const aliases = SqlTableAlias.fromSchema({
     datasets: args.schema.datasets,
@@ -135,14 +141,16 @@ function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
   return finalSub.sql;
 }
 
-function _applyPostParseRepairs(args: {
+type ApplyPostParseRepairsOptions = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   executionError?: string;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPostParseRepairs(args: ApplyPostParseRepairsOptions): string {
   const forcedOnce = _applyForcedDatasetTableId({
     sql: args.sql,
     datasetTableId: args.preferredDatasetId,
@@ -174,12 +182,14 @@ function _applyPostParseRepairs(args: {
   return columnRepair.sql;
 }
 
-function _logRepairStart(args: {
+type LogRepairStartOptions = {
   input: RepairOfflineGeneratedSqlArgs;
   resolvedFromPrompt?: string;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
-}): void {
+};
+
+function _logRepairStart(args: LogRepairStartOptions): void {
   devLogOfflineChat("repairOfflineGeneratedSql:start", {
     sqlIn: args.input.sql.trim(),
     datasetCount: args.input.schema.datasets.length,

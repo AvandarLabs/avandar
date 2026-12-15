@@ -147,13 +147,15 @@ function _buildPublishArgs({
       ];
 }
 
+type _GenerateNotesOrFailOptions = {
+  git: ReleaseCommands;
+  releaseTag: string;
+  commits: readonly ReleaseChangelogCommitInput[];
+  fetchImpl?: typeof fetch;
+};
+
 async function _generateNotesOrFail(
-  options: Readonly<{
-    git: ReleaseCommands;
-    releaseTag: string;
-    commits: readonly ReleaseChangelogCommitInput[];
-    fetchImpl?: typeof fetch;
-  }>,
+  options: Readonly<_GenerateNotesOrFailOptions>,
 ): Promise<{ ok: true; notes: string } | { ok: false; reason: string }> {
   const { git, releaseTag, commits, fetchImpl } = options;
   try {
@@ -175,14 +177,16 @@ async function _generateNotesOrFail(
   }
 }
 
+type _PublishGeneratedNotesArgs = {
+  git: ReleaseCommands;
+  releaseTag: string;
+  notes: string;
+  dryRun: boolean;
+  options: PublishReleaseNotesOptions;
+};
+
 function _publishGeneratedNotes(
-  args: Readonly<{
-    git: ReleaseCommands;
-    releaseTag: string;
-    notes: string;
-    dryRun: boolean;
-    options: PublishReleaseNotesOptions;
-  }>,
+  args: Readonly<_PublishGeneratedNotesArgs>,
 ): PublishReleaseNotesOutcome {
   const { git, releaseTag, notes, dryRun, options } = args;
   if (notes.trim().length === 0) {

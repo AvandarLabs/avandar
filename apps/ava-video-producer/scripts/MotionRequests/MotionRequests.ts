@@ -46,16 +46,19 @@ function _parseFlags(extra: readonly string[]): Record<string, string> {
   }
   return Object.fromEntries(pairs);
 }
-/**
- * Resolve stable CLI selections, the optional complete-input file, and the
- * theme.
- */
-function _parseMotionArgs(args: readonly string[]): {
+
+type _ParseMotionArgsResult = {
   command: string;
   entries: StockEntry[];
   inputFile: string | undefined;
   themeId: string;
-} {
+};
+
+/**
+ * Resolve stable CLI selections, the optional complete-input file, and the
+ * theme.
+ */
+function _parseMotionArgs(args: readonly string[]): _ParseMotionArgsResult {
   const [command, selection = "all", ...extra] =
     args[0] === "--" ? args.slice(1) : args;
   const flags = _parseFlags(extra);

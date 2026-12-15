@@ -3,6 +3,23 @@ import type { SelectOption } from "./Select";
 import type { UnknownObject } from "@avandar/utils";
 import type { ConditionalKeys } from "type-fest";
 
+type MakeSelectOptionsOptions<
+  T extends UnknownObject,
+  ValueKey extends ConditionalKeys<T, PropertyKey> | undefined,
+  Value extends (undefined extends ValueKey
+    ? string
+    : Extract<T[Extract<ValueKey, PropertyKey>], string>) =
+    undefined extends ValueKey
+      ? string
+      : Extract<T[Extract<ValueKey, PropertyKey>], string>,
+> = {
+  valueFn?: (value: T) => Value;
+  valueKey?: ValueKey;
+  labelKey?: ConditionalKeys<T, string>;
+  labelFn?: (value: T) => string;
+  isDisabledFn?: (value: T) => boolean;
+};
+
 /**
  * Given a list of objects, conver this to a list of objects with `value`
  * `label`, and `isDisabled` properties. Usable in a `Select` component.
@@ -30,13 +47,7 @@ export function makeSelectOptions<
       : Extract<T[Extract<ValueKey, PropertyKey>], string>,
 >(
   list: readonly T[],
-  options: {
-    valueFn?: (value: T) => Value;
-    valueKey?: ValueKey;
-    labelKey?: ConditionalKeys<T, string>;
-    labelFn?: (value: T) => string;
-    isDisabledFn?: (value: T) => boolean;
-  },
+  options: MakeSelectOptionsOptions<T, ValueKey, Value>,
 ): Array<SelectOption<Value>> {
   const {
     valueFn = identity as (item: T) => Value,

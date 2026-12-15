@@ -155,10 +155,17 @@ function _writtenText(): string[] {
   });
 }
 
+type CapturedMapFrameResult = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /** The millimetre rectangle `addImage` used to place the map canvas. */
 async function _capturedMapFrame(
   overrides: Parameters<typeof _options>[0],
-): Promise<Readonly<{ x: number; y: number; width: number; height: number }>> {
+): Promise<Readonly<CapturedMapFrameResult>> {
   fakeDocument.addImage.mockClear();
   await composeExportPdf(_options(overrides));
   const [, , x, y, width, height] = fakeDocument.addImage.mock.calls[0]!;

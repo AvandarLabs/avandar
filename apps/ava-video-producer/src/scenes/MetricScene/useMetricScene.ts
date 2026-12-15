@@ -85,6 +85,16 @@ function _assertMetricTiming({
   }
 }
 
+type _GetMetricDisplayFromFrameOptions = {
+  frame: number;
+  countAtFrame: number;
+  countDurationInFrames: number;
+  motion: ReturnType<typeof useVideoMotion>;
+  from: number;
+  value: number;
+  precision: number;
+};
+
 /** Formats the interpolated metric value at one frame. */
 function _getMetricDisplayFromFrame({
   frame,
@@ -94,15 +104,7 @@ function _getMetricDisplayFromFrame({
   from,
   value,
   precision,
-}: Readonly<{
-  frame: number;
-  countAtFrame: number;
-  countDurationInFrames: number;
-  motion: ReturnType<typeof useVideoMotion>;
-  from: number;
-  value: number;
-  precision: number;
-}>): string {
+}: Readonly<_GetMetricDisplayFromFrameOptions>): string {
   return TextLayout.formatMetric({
     value: Motion.mix({
       t: motion.ramp(

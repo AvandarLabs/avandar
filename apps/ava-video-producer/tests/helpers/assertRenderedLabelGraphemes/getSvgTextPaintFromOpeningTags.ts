@@ -55,10 +55,17 @@ function _getTextPaintFromNode({
   };
 }
 
+type GetSvgTextPaintFromOpeningTagsResult = {
+  fill: string;
+  fontSize: string;
+  fillOpacity: string;
+  isVisible: boolean;
+};
+
 /** Resolves filled text paint, visibility and composited ancestor hiding. */
 export function getSvgTextPaintFromOpeningTags(
   openingTags: readonly string[],
-): { fill: string; fontSize: string; fillOpacity: string; isVisible: boolean } {
+): GetSvgTextPaintFromOpeningTagsResult {
   const paint = openingTags.reduce(
     (inherited, tag) => {
       return _getTextPaintFromNode({ inherited, tag });

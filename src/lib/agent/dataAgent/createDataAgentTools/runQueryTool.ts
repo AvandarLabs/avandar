@@ -72,18 +72,20 @@ function _describeProblem(outcome: DataAgentQueryOutcome): string {
     : "No rows matched. Check the filter values, joins, and period, then run a fixed query, or tell the user what you looked for.";
 }
 
+type ToToolResultOptions = {
+  sql: string;
+  outcome: DataAgentQueryOutcome;
+  state: DataAgentRunState;
+  previewRowCount?: number;
+};
+
 /**
  * What the model gets back after a query ran: the shape and an end to the
  * turn for rows, the first rows to check for a model on the device, or the
  * problem to fix.
  */
 function _toToolResult(
-  options: Readonly<{
-    sql: string;
-    outcome: DataAgentQueryOutcome;
-    state: DataAgentRunState;
-    previewRowCount?: number;
-  }>,
+  options: Readonly<ToToolResultOptions>,
 ): AgentToolResult<{ sql: string; outcome: string }> {
   const { sql, outcome, state } = options;
   const isLastRun = state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER;

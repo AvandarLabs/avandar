@@ -44,14 +44,16 @@ function _makeDocsViewStub(
   return view;
 }
 
-function _makePickerBuilderStub(options: {
+type MakePickerBuilderStubOptions = {
   builderCalls: Map<string, unknown[]>;
   optionsByView: Map<object, Record<string, unknown>>;
   addedViews: unknown[];
   onCallbackRegistered: (
     callback: (response: GPickerResponseObject) => void,
   ) => void;
-}) {
+};
+
+function _makePickerBuilderStub(options: MakePickerBuilderStubOptions) {
   const { builderCalls, optionsByView, addedViews, onCallbackRegistered } =
     options;
   const record = (method: string) => {
@@ -96,17 +98,19 @@ export function makeTestGoogleToken(): GoogleToken {
   } as GoogleToken;
 }
 
+type MakeRecordingPickerAPIResult = {
+  pickerAPI: GooglePickerAPI;
+  getCallArgs: (method: string) => unknown[] | undefined;
+  getAddedViews: () => unknown[];
+  fireCallback: (response: GPickerResponseObject) => void;
+};
+
 /**
  * A `PickerBuilder` stand-in that records which builder methods were called
  * with which arguments, and captures the callback so a test can drive a Picker
  * response through it.
  */
-export function makeRecordingPickerAPI(): {
-  pickerAPI: GooglePickerAPI;
-  getCallArgs: (method: string) => unknown[] | undefined;
-  getAddedViews: () => unknown[];
-  fireCallback: (response: GPickerResponseObject) => void;
-} {
+export function makeRecordingPickerAPI(): MakeRecordingPickerAPIResult {
   let callback: ((response: GPickerResponseObject) => void) | undefined;
   const builderCalls = new Map<string, unknown[]>();
   const optionsByView = new Map<object, Record<string, unknown>>();

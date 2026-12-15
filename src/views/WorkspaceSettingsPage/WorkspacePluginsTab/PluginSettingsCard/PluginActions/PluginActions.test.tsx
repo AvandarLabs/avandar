@@ -23,12 +23,14 @@ function _makeActions(
   };
 }
 
-function _renderActions(options: {
+type RenderActionsOptions = {
   status: PluginInstallStatus;
   canManage?: boolean;
   importedDatasets?: ImportedDatasetsState;
   actions?: PluginInstallationActions;
-}): void {
+};
+
+function _renderActions(options: RenderActionsOptions): void {
   const {
     status,
     canManage = true,

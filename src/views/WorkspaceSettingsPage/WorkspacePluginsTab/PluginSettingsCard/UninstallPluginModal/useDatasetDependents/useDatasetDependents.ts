@@ -44,18 +44,20 @@ export type DatasetDependents = Readonly<{
 
 type SlotNames = Readonly<{ pluginName: string; slotTitle: string }>;
 
+type GetSlotNamesFromBindingOptions = {
+  binding: PluginDataSlotBinding.T;
+  pluginId: string;
+  manifestModule: PluginManifestModule | undefined;
+  locale: string;
+};
+
 /**
  * The plugin name and slot title of a binding in the reader's language, or
  * the plugin id and slot id when this build has no manifest for the plugin
  * or the manifest does not declare the slot.
  */
 function _getSlotNamesFromBinding(
-  options: Readonly<{
-    binding: PluginDataSlotBinding.T;
-    pluginId: string;
-    manifestModule: PluginManifestModule | undefined;
-    locale: string;
-  }>,
+  options: Readonly<GetSlotNamesFromBindingOptions>,
 ): SlotNames {
   const { binding, pluginId, manifestModule, locale } = options;
   if (manifestModule === undefined) {
@@ -72,18 +74,20 @@ function _getSlotNamesFromBinding(
   };
 }
 
+type ListOtherInstallSlotNamesOptions = {
+  bindings: readonly PluginDataSlotBinding.T[];
+  installations: readonly PluginInstallation.T[];
+  manifestModules: readonly PluginManifestModule[];
+  installationId: PluginInstallation.Id;
+  locale: string;
+};
+
 /**
  * The names of each data slot that reads the dataset, leaving out the
  * bindings of the install being uninstalled.
  */
 function _listOtherInstallSlotNames(
-  options: Readonly<{
-    bindings: readonly PluginDataSlotBinding.T[];
-    installations: readonly PluginInstallation.T[];
-    manifestModules: readonly PluginManifestModule[];
-    installationId: PluginInstallation.Id;
-    locale: string;
-  }>,
+  options: Readonly<ListOtherInstallSlotNamesOptions>,
 ): Array<Readonly<{ key: string; names: SlotNames }>> {
   const { installations, manifestModules } = options;
   return options.bindings

@@ -69,20 +69,22 @@ function _getDirectShares(
     });
 }
 
+type BuildDerivedShareViewOptions = {
+  sharingState: ResourceSharingState | undefined;
+  workspaceShare: ResourceShareRow | undefined;
+  resourceType: ResourceType;
+  resourceId: string;
+  workspaceId: WorkspaceId;
+  workspaceName: string;
+  publishing: ShareResourcePublishing | undefined;
+  members: WorkspaceMemberProfile[] | undefined;
+  userById: Readonly<Record<string, string>>;
+  groupById: Readonly<Record<string, string>>;
+  i18n: I18n;
+};
+
 function _buildDerivedShareView(
-  options: Readonly<{
-    sharingState: ResourceSharingState | undefined;
-    workspaceShare: ResourceShareRow | undefined;
-    resourceType: ResourceType;
-    resourceId: string;
-    workspaceId: WorkspaceId;
-    workspaceName: string;
-    publishing: ShareResourcePublishing | undefined;
-    members: WorkspaceMemberProfile[] | undefined;
-    userById: Readonly<Record<string, string>>;
-    groupById: Readonly<Record<string, string>>;
-    i18n: I18n;
-  }>,
+  options: Readonly<BuildDerivedShareViewOptions>,
 ): { displayShares: DisplayShare[]; summarySpans: SummarySpan[] } {
   const { sharingState, workspaceShare, publishing } = options;
   if (!sharingState) {
@@ -119,14 +121,18 @@ function _buildDerivedShareView(
   };
 }
 
-function useSharePrincipalLookups(workspaceId: WorkspaceId): {
+type UseSharePrincipalLookupsResult = {
   members: WorkspaceMemberProfile[] | undefined;
   userById: Record<string, string>;
   groupById: Record<string, string>;
   memberOptions: PrincipalOption[];
   groupOptions: PrincipalOption[];
   isLoadingLookups: boolean;
-} {
+};
+
+function useSharePrincipalLookups(
+  workspaceId: WorkspaceId,
+): UseSharePrincipalLookupsResult {
   const [members, isLoadingMembers] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId,
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,

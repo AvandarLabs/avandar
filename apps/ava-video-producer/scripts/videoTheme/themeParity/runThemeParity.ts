@@ -30,12 +30,15 @@ import type { Film } from "../../../src/showcase/showcase.types";
 
 const PARITY_ROOT = path.join(appRoot, "out/theme-parity");
 let parityDirectory = PARITY_ROOT;
+
 type ParityStage = "reference" | "current" | "diff";
+
 type LoadedTarget = Readonly<{
   target: ParityTarget;
   film: Film;
   frames: readonly number[];
 }>;
+
 type TargetResult = Readonly<{
   id: string;
   frames: number;
@@ -297,6 +300,16 @@ if ((mode === "capture" || mode === "compare") && themeId) {
   process.exitCode = 2;
 }
 
+type _RenderTargetOptions = {
+  target: ParityTarget;
+  film: Film;
+  frames: readonly number[];
+  stage: "reference" | "current";
+  serveUrl: string;
+  browser: Awaited<ReturnType<typeof openBrowser>>;
+  privateKey: string;
+};
+
 async function _renderTarget({
   target,
   film,
@@ -305,15 +318,7 @@ async function _renderTarget({
   serveUrl,
   browser,
   privateKey,
-}: Readonly<{
-  target: ParityTarget;
-  film: Film;
-  frames: readonly number[];
-  stage: "reference" | "current";
-  serveUrl: string;
-  browser: Awaited<ReturnType<typeof openBrowser>>;
-  privateKey: string;
-}>): Promise<void> {
+}: Readonly<_RenderTargetOptions>): Promise<void> {
   const options = SHOWCASE_STILL_BROWSER_OPTIONS;
   const inputProps = { film, withAudio: false };
   const composition = await selectComposition({

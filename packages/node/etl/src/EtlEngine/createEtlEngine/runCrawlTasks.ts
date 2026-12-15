@@ -127,13 +127,17 @@ type RunCrawlTaskArgs<
     progressCrawl: ProgressCrawl;
   }>;
 
-function _buildFailedUncrawledResult(options: {
+type BuildFailedUncrawledResultOptions = {
   driveKey: string;
   scopeKey: string;
   runOptions: EtlRunOptions;
   clock: EtlClock;
   error: unknown;
-}): CrawlScopeResult {
+};
+
+function _buildFailedUncrawledResult(
+  options: BuildFailedUncrawledResultOptions,
+): CrawlScopeResult {
   return buildUncrawledCrawlResult({
     driveKey: options.driveKey,
     scopeKey: options.scopeKey,

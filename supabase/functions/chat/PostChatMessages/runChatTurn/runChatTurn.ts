@@ -139,6 +139,14 @@ function _toChatResponse(
   });
 }
 
+type RunChatTurnResult = {
+  result: ChatResponse.T;
+  parsed: ParsedAttempt;
+  attemptCount: number;
+  usage: OpenRouterUsage;
+  lastUserPrompt: string;
+};
+
 /**
  * Runs one chat turn against a loaded workspace schema: builds the prompt and
  * tools for the page, calls OpenRouter (escalating on empty answers), and
@@ -148,13 +156,7 @@ function _toChatResponse(
  */
 export async function runChatTurn(
   options: Readonly<RunChatTurnOptions>,
-): Promise<{
-  result: ChatResponse.T;
-  parsed: ParsedAttempt;
-  attemptCount: number;
-  usage: OpenRouterUsage;
-  lastUserPrompt: string;
-}> {
+): Promise<RunChatTurnResult> {
   const lastUserPrompt = getLastUserPromptFromMessages(options.messages);
   const priorClarifications = countClarificationsInHistory(options.messages);
   const requestBody = _buildRequestBody({

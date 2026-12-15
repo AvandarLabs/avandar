@@ -60,12 +60,16 @@ function _createDashboardCategories(i18n: I18n): AvaPageConfig["categories"] {
   };
 }
 
-function _createDashboardComponents(options: {
+type CreateDashboardComponentsOptions = {
   i18n: I18n;
   dataVizFieldConfig: AvaPageConfig["components"]["DataViz"];
   filterFieldConfig: AvaPageConfig["components"]["Filter"];
   mapFieldConfig: AvaPageConfig["components"]["Map"];
-}): AvaPageConfig["components"] {
+};
+
+function _createDashboardComponents(
+  options: CreateDashboardComponentsOptions,
+): AvaPageConfig["components"] {
   const { i18n, dataVizFieldConfig, filterFieldConfig, mapFieldConfig } =
     options;
   return {
@@ -90,17 +94,21 @@ function _createDashboardComponents(options: {
   };
 }
 
+type UseDashboardPuckConfigOptions = {
+  dashboardTitle: string;
+  workspaceId: Workspace.Id | undefined;
+  dashboardId: Dashboard.Id;
+  i18n: I18n;
+};
+
 /**
  * Builds the Puck `AvaPageConfig` for a dashboard. Calls hooks for theme /
  * typography options and pblock/pfield configs, then memoizes the resulting
  * config so the Puck editor doesn't see a fresh reference on every render.
  */
-export function useDashboardPuckConfig(options: {
-  dashboardTitle: string;
-  workspaceId: Workspace.Id | undefined;
-  dashboardId: Dashboard.Id;
-  i18n: I18n;
-}): AvaPageConfig {
+export function useDashboardPuckConfig(
+  options: UseDashboardPuckConfigOptions,
+): AvaPageConfig {
   const { dashboardTitle, workspaceId, dashboardId, i18n } = options;
   const themeOptions = DashboardDesignTokens.useThemeOptions();
   const typographyOptions = DashboardDesignTokens.useTypographyOptions();

@@ -283,14 +283,16 @@ function _createBaselineConversation(
   };
 }
 
+type CreateBaselineHarnessOptions = {
+  repoRoot: string;
+  openRouterApiKey: string;
+  database: EvalDatabase;
+  model: string;
+};
+
 /** Creates the baseline harness: today's `chat` edge function on one model. */
 export function createBaselineHarness(
-  options: Readonly<{
-    repoRoot: string;
-    openRouterApiKey: string;
-    database: EvalDatabase;
-    model: string;
-  }>,
+  options: Readonly<CreateBaselineHarnessOptions>,
 ): EvalHarness {
   const runner = createDenoChatTurnRunner(options);
   return {

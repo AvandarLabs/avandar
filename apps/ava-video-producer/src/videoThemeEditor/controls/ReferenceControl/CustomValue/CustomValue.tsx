@@ -24,16 +24,19 @@ type Props = ReferenceControlProps &
   Readonly<{
     options: readonly ReferenceOption[];
   }>;
+
+type CustomDefinitionOptions = {
+  allowLiteral: boolean;
+  definition: ReferenceControlProps["definition"];
+  kind: ReferenceControlProps["kind"];
+  scale: string | undefined;
+};
+
 /**
  * The bounds a custom value is edited with: the token's own, or its scale's.
  */
 function _customDefinition(
-  options: Readonly<{
-    allowLiteral: boolean;
-    definition: ReferenceControlProps["definition"];
-    kind: ReferenceControlProps["kind"];
-    scale: string | undefined;
-  }>,
+  options: Readonly<CustomDefinitionOptions>,
 ): ValueControlProps["definition"] {
   const { allowLiteral, definition, kind, scale } = options;
   return allowLiteral
@@ -70,13 +73,16 @@ function useCustomValueWriter(
         });
   };
 }
-function useCustomValueState(props: Props): {
+
+type UseCustomValueStateResult = {
   write: (literal: unknown) => void;
   scale: string | undefined;
   isReference: boolean;
   isOpen: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
-} {
+};
+
+function useCustomValueState(props: Props): UseCustomValueStateResult {
   const { allowLiteral, value, kind } = props;
   const write = useCustomValueWriter(props);
   const isReference = ThemeReferences.isTokenReference(value);

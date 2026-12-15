@@ -26,12 +26,14 @@ function _fakeBlob(sizeBytes: number): Blob {
   return { size: sizeBytes, type: "application/octet-stream" } as Blob;
 }
 
-async function _putRow(params: {
+type _PutRowOptions = {
   datasetId: string;
   sizeBytes: number;
   lastSourceAccessedAt: number;
   isSourcePinned?: boolean;
-}): Promise<void> {
+};
+
+async function _putRow(params: _PutRowOptions): Promise<void> {
   await db.LocalDataset.put({
     datasetId: params.datasetId as DatasetId,
     workspaceId,

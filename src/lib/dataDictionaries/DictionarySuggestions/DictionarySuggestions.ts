@@ -47,14 +47,16 @@ function getModelFromRuntimeState(
   return options.navigatorOnLine ? "online" : "unavailable";
 }
 
+type ApproveRequestOptions = {
+  request: DictionarySuggestionsRequest;
+  workspaceId: Workspace.Id;
+  userId: string;
+  /** True once the user agreed to an earlier send in this flow. */
+  isConsentConfirmed: boolean;
+};
+
 async function approveRequest(
-  options: Readonly<{
-    request: DictionarySuggestionsRequest;
-    workspaceId: Workspace.Id;
-    userId: string;
-    /** True once the user agreed to an earlier send in this flow. */
-    isConsentConfirmed: boolean;
-  }>,
+  options: Readonly<ApproveRequestOptions>,
 ): Promise<DictionarySuggestionsApproval> {
   const { request } = options;
   const text = stringifyDictionarySuggestionsRequest(request);
@@ -89,15 +91,15 @@ async function approveRequest(
     : { type: "approved", ackToken };
 }
 
+type RequestReplyOptions = {
+  workspaceId: string;
+  request: DictionarySuggestionsRequest;
+  post: PostDictionarySuggestions;
+  completeOnDevice: CompleteDictionarySuggestionsOnDevice;
+} & ({ model: "on_device" } | { model: "online"; ackToken: string });
+
 async function requestReply(
-  options: Readonly<
-    {
-      workspaceId: string;
-      request: DictionarySuggestionsRequest;
-      post: PostDictionarySuggestions;
-      completeOnDevice: CompleteDictionarySuggestionsOnDevice;
-    } & ({ model: "on_device" } | { model: "online"; ackToken: string })
-  >,
+  options: Readonly<RequestReplyOptions>,
 ): Promise<string> {
   if (options.model === "on_device") {
     const completion = await options.completeOnDevice({

@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachPlaceGestures } from "@/views/GisApp/MapCanvas/useMapToolGestures/attachPlaceGestures/attachPlaceGestures";
 import { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/createFakeMap";
 
-function _attach(): {
+type AttachResult = {
   fakeMap: ReturnType<typeof createFakeMap>;
   onPlacePicked: ReturnType<typeof vi.fn>;
   onMapToolModeChange: ReturnType<typeof vi.fn>;
   detach: () => void;
-} {
+};
+
+function _attach(): AttachResult {
   const fakeMap = createFakeMap();
   const onPlacePicked = vi.fn();
   const onMapToolModeChange = vi.fn();

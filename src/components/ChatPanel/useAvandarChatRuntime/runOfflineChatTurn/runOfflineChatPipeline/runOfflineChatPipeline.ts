@@ -48,14 +48,16 @@ function _appendPhase(
   onPhase?.(label);
 }
 
+type HardenExtractedSqlOptions = {
+  sql: string;
+  analyzeTableName?: string;
+  resolvedDatasetId?: string;
+  executionError?: string;
+};
+
 function _hardenExtractedSql(
   args: OfflineChatPipelineArgs,
-  options: Readonly<{
-    sql: string;
-    analyzeTableName?: string;
-    resolvedDatasetId?: string;
-    executionError?: string;
-  }>,
+  options: Readonly<HardenExtractedSqlOptions>,
 ): string {
   const repaired = repairOfflineGeneratedSql({
     sql: options.sql,

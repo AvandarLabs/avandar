@@ -32,3 +32,19 @@ export type CompileSourceOptions = CompileOptions & {
 export type SpatialFilterCompileOptions = Omit<CompileOptions, "metadata"> & {
   resolveMetadata: (layer: MapLayer.T) => ResolvedMapLayerMetadata;
 };
+
+/** Inputs for the boundary feature rows CTE. */
+export type BuildBoundaryFeatureRowsCteOptions = {
+  geometry: string;
+  denominator: string;
+  disputedStatus: string;
+  aoi: AvaMapConfig.AoiPolygon | undefined;
+};
+
+/** Inputs for the boundary join GeoJSON output. */
+export type BuildBoundaryJoinOutputOptions = {
+  isAggregateOnly: boolean;
+  denominatorType: "queryColumn" | "boundaryColumn" | undefined;
+  disputedStatusType: "queryColumn" | "boundaryColumn" | undefined;
+  aoi: AvaMapConfig.AoiPolygon | undefined;
+};

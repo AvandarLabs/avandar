@@ -206,13 +206,15 @@ describe("getGoogleSheetXlsxExport", () => {
   });
 });
 
+type DriveErrorMappingCase = {
+  label: string;
+  status: number;
+  reason?: string;
+  code: GoogleDriveErrorCode;
+};
+
 describe("Drive error mapping", () => {
-  const cases: Array<{
-    label: string;
-    status: number;
-    reason?: string;
-    code: GoogleDriveErrorCode;
-  }> = [
+  const cases: DriveErrorMappingCase[] = [
     {
       label: "the Drive API is not enabled on the project",
       status: 403,

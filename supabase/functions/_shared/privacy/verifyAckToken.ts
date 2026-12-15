@@ -126,16 +126,20 @@ async function _computeExpectedSignature(options: {
   );
 }
 
-/**
- * Verifies an ack token against the authenticated workspace, user, and
- * approved payload hash. Returns a discriminated union for failure handling.
- */
-export async function verifyAckToken(args: {
+type VerifyAckTokenOptions = {
   token: string;
   expectedWorkspaceId: string;
   expectedUserId: string;
   expectedPayloadHash: string;
-}): Promise<VerifyAckTokenResult> {
+};
+
+/**
+ * Verifies an ack token against the authenticated workspace, user, and
+ * approved payload hash. Returns a discriminated union for failure handling.
+ */
+export async function verifyAckToken(
+  args: VerifyAckTokenOptions,
+): Promise<VerifyAckTokenResult> {
   const parsed = _parseAckTokenParts(args.token);
   if (!parsed) {
     return { valid: false, reason: "malformed" };

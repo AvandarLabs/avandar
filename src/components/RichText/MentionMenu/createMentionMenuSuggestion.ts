@@ -53,20 +53,20 @@ function _getQueryRangeWithSpace(editor: Editor, range: Range): Range {
     : range;
 }
 
+type InsertSelectionOptions = {
+  editor: Editor;
+  range: Range;
+  selection: MentionMenuSelection;
+  variant: MentionMenuVariant;
+};
+
 /**
  * Inserts what the author chose, in place of the typed `@` query: a member
  * as a mention followed by a space, or a gadget as a link or an embed. An
  * embed that cannot go at the cursor is inserted as a link instead. The
  * chat variant always inserts a link.
  */
-function _insertSelection(
-  options: Readonly<{
-    editor: Editor;
-    range: Range;
-    selection: MentionMenuSelection;
-    variant: MentionMenuVariant;
-  }>,
-): void {
+function _insertSelection(options: Readonly<InsertSelectionOptions>): void {
   const { editor, selection, variant } = options;
   const queryRange = _getQueryRangeWithSpace(editor, options.range);
   if (selection.kind === "person") {
@@ -94,6 +94,13 @@ function _insertSelection(
     .run();
 }
 
+type StartGadgetSearchOptions = {
+  workspaceId: string;
+  query: string;
+  previous: GadgetSearchState;
+  onChange: (state: GadgetSearchState) => void;
+};
+
 /**
  * Runs one gadget search for `query` after the debounce pause, reporting
  * each state through `onChange`: searching at once, keeping `previous`
@@ -102,12 +109,7 @@ function _insertSelection(
  * reported.
  */
 function _startGadgetSearch(
-  options: Readonly<{
-    workspaceId: string;
-    query: string;
-    previous: GadgetSearchState;
-    onChange: (state: GadgetSearchState) => void;
-  }>,
+  options: Readonly<StartGadgetSearchOptions>,
 ): () => void {
   const { workspaceId, query, onChange } = options;
   const controller = new AbortController();

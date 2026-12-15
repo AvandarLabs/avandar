@@ -86,17 +86,19 @@ function _getCloudSyncStatus(
   return options.isInCloudStorage ? "synced_online" : "offline_only";
 }
 
+type OpenCloudSyncConfirmModalOptions = {
+  isInCloudStorage: boolean;
+  isPending: boolean;
+  labels: Readonly<{
+    title: string;
+    confirm: string;
+    cancel: string;
+  }>;
+  onConfirm: () => unknown;
+};
+
 function _openCloudSyncConfirmModal(
-  options: Readonly<{
-    isInCloudStorage: boolean;
-    isPending: boolean;
-    labels: Readonly<{
-      title: string;
-      confirm: string;
-      cancel: string;
-    }>;
-    onConfirm: () => unknown;
-  }>,
+  options: Readonly<OpenCloudSyncConfirmModalOptions>,
 ): void {
   const { isInCloudStorage, isPending, labels, onConfirm } = options;
 

@@ -47,14 +47,16 @@ function _applyParseFailureHeuristics(
   return { sql: current, applied };
 }
 
+type RemapTableInFromListOptions = {
+  datasets: OfflineChatSchema["datasets"];
+  concepts: OfflineChatSchema["concepts"];
+  lastUserPrompt: string;
+  preferredDatasetId?: string;
+};
+
 function _remapTableInFromList(
   fromList: unknown,
-  args: {
-    datasets: OfflineChatSchema["datasets"];
-    concepts: OfflineChatSchema["concepts"];
-    lastUserPrompt: string;
-    preferredDatasetId?: string;
-  },
+  args: RemapTableInFromListOptions,
 ): boolean {
   if (!Array.isArray(fromList)) {
     return false;
@@ -99,12 +101,16 @@ function _parseSingleSelectAst(
   return { ast };
 }
 
-function _tryParseRemapAndSqlify(args: {
+type TryParseRemapAndSqlifyOptions = {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
   preferredDatasetId?: string;
-}): ParseRemapResult {
+};
+
+function _tryParseRemapAndSqlify(
+  args: TryParseRemapAndSqlifyOptions,
+): ParseRemapResult {
   const parser = new Parser();
   try {
     const parsed = _parseSingleSelectAst(parser, args.sql);
@@ -136,17 +142,21 @@ function _tryParseRemapAndSqlify(args: {
   }
 }
 
-/**
- * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
- * failure heuristics until SQL parses cleanly or reaches a fixed point.
- */
-export function runOfflineSqlParseRepairRounds(args: {
+type RunOfflineSqlParseRepairRoundsOptions = {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
   preferredDatasetId?: string;
   appliedSteps: string[];
-}): string {
+};
+
+/**
+ * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
+ * failure heuristics until SQL parses cleanly or reaches a fixed point.
+ */
+export function runOfflineSqlParseRepairRounds(
+  args: RunOfflineSqlParseRepairRoundsOptions,
+): string {
   let sql = args.sql;
   for (let round = 0; round < MAX_REPAIR_ROUNDS; round += 1) {
     const before = sql;

@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "./makeDashboardPublishAnalyticsEventFromDashboards";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
-function _makeDashboard(
-  options: Readonly<{
-    isPublic?: boolean;
-    slug?: string | undefined;
-    blockCount?: number;
-    visibility?: Dashboard.Visibility;
-  }>,
-): Dashboard.T {
+type MakeDashboardOptions = {
+  isPublic?: boolean;
+  slug?: string | undefined;
+  blockCount?: number;
+  visibility?: Dashboard.Visibility;
+};
+
+function _makeDashboard(options: Readonly<MakeDashboardOptions>): Dashboard.T {
   const visibility =
     options.visibility ?? (options.isPublic ? "public" : "draft");
   return Model.make("Dashboard", {

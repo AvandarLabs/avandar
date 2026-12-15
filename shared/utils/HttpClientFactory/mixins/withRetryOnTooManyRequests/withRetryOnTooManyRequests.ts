@@ -21,12 +21,16 @@ function _sleep(ms: number): Promise<void> {
   });
 }
 
-async function _sendWithRetries(args: {
+type _SendWithRetriesOptions = {
   request: Readonly<HttpMiddlewareRequest>;
   sendNext: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
   options: _RetryOptions;
   attempt: number;
-}): Promise<Response> {
+};
+
+async function _sendWithRetries(
+  args: _SendWithRetriesOptions,
+): Promise<Response> {
   const response = await args.sendNext(args.request);
   if (response.status !== 429 || args.attempt >= args.options.maxRetries) {
     return response;

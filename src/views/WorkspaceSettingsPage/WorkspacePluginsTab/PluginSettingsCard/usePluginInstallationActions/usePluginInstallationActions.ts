@@ -123,17 +123,21 @@ function _makeActionsFromContext(
   };
 }
 
+type UsePluginInstallationActionsOptions = {
+  pluginName: string;
+  manifestModule: PluginManifestModule | undefined;
+  installation: PluginInstallation.T | undefined;
+  headingId: string;
+};
+
 /**
  * Install, enable, disable, approve, and uninstall for one plugin. The
  * Plugins settings tab gives each plugin card one, so the card's buttons only
  * call the returned actions.
  */
-export function usePluginInstallationActions(options: {
-  pluginName: string;
-  manifestModule: PluginManifestModule | undefined;
-  installation: PluginInstallation.T | undefined;
-  headingId: string;
-}): PluginInstallationActions {
+export function usePluginInstallationActions(
+  options: UsePluginInstallationActionsOptions,
+): PluginInstallationActions {
   const mutations = usePluginInstallationMutations(options.pluginName);
   return _makeActionsFromContext({ ...options, mutations });
 }

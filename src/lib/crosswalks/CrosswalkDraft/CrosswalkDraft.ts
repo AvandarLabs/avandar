@@ -290,17 +290,19 @@ function getDatasetIds(draft: CrosswalkDraftT): Dataset.Id[] {
   });
 }
 
+type CountDatasetsResult = {
+  total: number;
+  mapped: number;
+  skipped: number;
+  unconfirmed: number;
+};
+
 /**
  * How many datasets the crosswalk holds and where they stand. `mapped`
  * counts the reference layout's datasets and every mapped layout's;
  * `unconfirmed` is everything neither mapped nor skipped.
  */
-function countDatasets(draft: CrosswalkDraftT): {
-  total: number;
-  mapped: number;
-  skipped: number;
-  unconfirmed: number;
-} {
+function countDatasets(draft: CrosswalkDraftT): CountDatasetsResult {
   const countWhere = (isCounted: (layout: CrosswalkDraftLayout) => boolean) => {
     return draft.layouts.filter(isCounted).reduce((sum, layout) => {
       return sum + layout.datasetIds.length;

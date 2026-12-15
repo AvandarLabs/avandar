@@ -14,16 +14,20 @@ type Props = {
 
 type SpatialFilterOption = { value: MapLayer.Id; label: string };
 
-/**
- * Lists the candidate layers, plus the saved filter layer when it is no
- * longer a candidate, so a stale filter is visible and can be cleared.
- */
-function _buildSpatialFilterOptions(params: {
+type BuildSpatialFilterOptionsOptions = {
   candidates: readonly MapLayer.T[];
   layers: readonly MapLayer.T[];
   currentFilterLayerId: MapLayer.Id | undefined;
   unavailableLabel: string;
-}): SpatialFilterOption[] {
+};
+
+/**
+ * Lists the candidate layers, plus the saved filter layer when it is no
+ * longer a candidate, so a stale filter is visible and can be cleared.
+ */
+function _buildSpatialFilterOptions(
+  params: BuildSpatialFilterOptionsOptions,
+): SpatialFilterOption[] {
   const { candidates, layers, currentFilterLayerId, unavailableLabel } = params;
   const candidateOptions = candidates.map((candidate) => {
     return { value: candidate.id, label: candidate.name };

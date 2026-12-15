@@ -230,6 +230,28 @@ function useAppStateContext<
   return context;
 }
 
+type CreateAppStateManagerOptions<
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+> = {
+  name: string;
+  initialState: State;
+  defaultState?: State | undefined;
+  actions: ActionRegistry;
+};
+
+type CreateAppStateManagerInitFnOptions<
+  InitArg,
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+> = {
+  name: string;
+  initArg: InitArg;
+  initFn: (initArg: InitArg) => State;
+  defaultState?: State | undefined;
+  actions: ActionRegistry;
+};
+
 /**
  * Creates an app state manager.
  *
@@ -288,23 +310,16 @@ function useAppStateContext<
 export function createAppStateManager<
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(options: {
-  name: string;
-  initialState: State;
-  defaultState?: State | undefined;
-  actions: ActionRegistry;
-}): AppStateManager<undefined, State, ActionRegistry>;
+>(
+  options: CreateAppStateManagerOptions<State, ActionRegistry>,
+): AppStateManager<undefined, State, ActionRegistry>;
 export function createAppStateManager<
   InitArg,
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(options: {
-  name: string;
-  initArg: InitArg;
-  initFn: (initArg: InitArg) => State;
-  defaultState?: State | undefined;
-  actions: ActionRegistry;
-}): AppStateManager<InitArg, State, ActionRegistry>;
+>(
+  options: CreateAppStateManagerInitFnOptions<InitArg, State, ActionRegistry>,
+): AppStateManager<InitArg, State, ActionRegistry>;
 export function createAppStateManager<
   InitArg,
   State,

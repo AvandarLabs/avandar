@@ -22,13 +22,15 @@ type ModelTemplateSpec = Readonly<{
   outputFileName: string;
 }>;
 
+type BuildSupabaseModelFileSpecsOptions = {
+  modelName: string;
+  outputDir: string;
+  clientsDir: string;
+  addModule: boolean;
+};
+
 function _buildSupabaseModelFileSpecs(
-  options: Readonly<{
-    modelName: string;
-    outputDir: string;
-    clientsDir: string;
-    addModule: boolean;
-  }>,
+  options: Readonly<BuildSupabaseModelFileSpecsOptions>,
 ): readonly ModelTemplateSpec[] {
   const { modelName, outputDir, clientsDir, addModule } = options;
   const baseSpecs: ModelTemplateSpec[] = [

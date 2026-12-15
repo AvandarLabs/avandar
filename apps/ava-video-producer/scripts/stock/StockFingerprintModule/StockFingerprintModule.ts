@@ -61,6 +61,7 @@ export type StockFingerprint = {
   sourceHash: string;
   configurationHash: string;
 };
+
 type StockPreviewOptions = {
   root: string;
   preset: string;
@@ -319,6 +320,16 @@ async function _requireStockPreview(
   return directory;
 }
 
+type StockFingerprintModuleApi = {
+  SAMPLE_PARAMETERS: StockSampleParameters;
+  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
+  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
+  fromRequest: typeof _makeStockFingerprintFromRequest;
+  verifySources: typeof _verifyStockSources;
+  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
+  requirePreview: typeof _requireStockPreview;
+};
+
 /** Related stock fingerprint module operations. */
 export const StockFingerprintModule = {
   /**
@@ -346,12 +357,4 @@ export const StockFingerprintModule = {
   getPreviewDirectoryFromOptions: _getStockPreviewDirectoryFromOptions,
   /** Locate complete evidence only for the exact selected configuration. */
   requirePreview: _requireStockPreview,
-} satisfies {
-  SAMPLE_PARAMETERS: StockSampleParameters;
-  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
-  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
-  fromRequest: typeof _makeStockFingerprintFromRequest;
-  verifySources: typeof _verifyStockSources;
-  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
-  requirePreview: typeof _requireStockPreview;
-};
+} satisfies StockFingerprintModuleApi;

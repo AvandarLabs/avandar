@@ -186,12 +186,14 @@ function toContext(codes: Readonly<ColumnCodesContext>): ColumnCodesContext {
   };
 }
 
-function _isStoredPair(value: unknown): value is {
+type _StoredColumnCodePair = {
   code: string;
   label: string;
   accepted_spellings?: unknown;
   is_missing?: unknown;
-} {
+};
+
+function _isStoredPair(value: unknown): value is _StoredColumnCodePair {
   const pair = value as { code?: unknown; label?: unknown } | null;
   return typeof pair?.code === "string" && typeof pair.label === "string";
 }

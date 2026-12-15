@@ -5,6 +5,13 @@ import type { AxisStyle } from "$/models/vizs/ChartStyle.types";
 import type { ValueExtent } from "@/lib/ui/viz/axis/getValueExtentFromSeries/getValueExtentFromSeries";
 import type { UnknownDataFrame } from "@avandar/utils";
 
+type UseAxisValueExtentOptions<K extends string> = {
+  data: Readonly<UnknownDataFrame>;
+  axisStyle: Readonly<AxisStyle> | undefined;
+  series: ReadonlyArray<Readonly<Record<K, string>>>;
+  seriesKey: K;
+};
+
 /**
  * The value extent for one axis, or `undefined` when the axis has no
  * setting that needs it.
@@ -16,12 +23,7 @@ export function useAxisValueExtent<K extends string>({
   axisStyle,
   series,
   seriesKey,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  axisStyle: Readonly<AxisStyle> | undefined;
-  series: ReadonlyArray<Readonly<Record<K, string>>>;
-  seriesKey: K;
-}>): ValueExtent | undefined {
+}: Readonly<UseAxisValueExtentOptions<K>>): ValueExtent | undefined {
   return useMemo(() => {
     if (!doesAxisNeedValueExtent(axisStyle)) {
       return undefined;

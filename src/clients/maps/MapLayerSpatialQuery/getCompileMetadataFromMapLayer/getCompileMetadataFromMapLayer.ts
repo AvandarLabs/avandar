@@ -32,6 +32,13 @@ export function getLeafSourceLayerFromMapLayer(
   return current;
 }
 
+type GetCompileMetadataFromMapLayerOptions = {
+  layer: MapLayer.T;
+  stack: readonly MapLayer.T[];
+  datasets: readonly Dataset.T[];
+  datasetColumns: readonly DatasetColumn.T[];
+};
+
 /**
  * The column names a spatial compile of `layer` reads, resolved against the
  * workspace's datasets. A buffer resolves against the layer it buffers. Use
@@ -40,12 +47,7 @@ export function getLeafSourceLayerFromMapLayer(
  * @throws When a saved reference must be rebound before the layer can run.
  */
 export function getCompileMetadataFromMapLayer(
-  options: Readonly<{
-    layer: MapLayer.T;
-    stack: readonly MapLayer.T[];
-    datasets: readonly Dataset.T[];
-    datasetColumns: readonly DatasetColumn.T[];
-  }>,
+  options: Readonly<GetCompileMetadataFromMapLayerOptions>,
 ): ResolvedMapLayerMetadata {
   const metadata = getResolvedMapLayerMetadata({
     layer: getLeafSourceLayerFromMapLayer(options.layer, options.stack),

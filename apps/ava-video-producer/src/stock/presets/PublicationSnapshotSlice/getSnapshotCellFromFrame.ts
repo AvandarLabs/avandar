@@ -59,12 +59,7 @@ type GetSnapshotCellFromFrameYOptions = {
   progress: DurationResult["progress"];
 };
 
-/** Finds the source cell and its position within the authored selection. */
-function _getCellSelection({
-  input,
-  rowIndex,
-  columnIndex,
-}: Readonly<Pick<Params, "input" | "rowIndex" | "columnIndex">>): {
+type GetCellSelectionResult = {
   row: Input["table"]["rows"][number];
   column: Input["table"]["columns"][number];
   selectedRow: number;
@@ -72,7 +67,16 @@ function _getCellSelection({
   selected: boolean;
   sourceWidth: number;
   destinationWidth: number;
-} {
+};
+
+/** Finds the source cell and its position within the authored selection. */
+function _getCellSelection({
+  input,
+  rowIndex,
+  columnIndex,
+}: Readonly<
+  Pick<Params, "input" | "rowIndex" | "columnIndex">
+>): GetCellSelectionResult {
   const row = input.table.rows[rowIndex],
     column = input.table.columns[columnIndex];
   const selectedRow = input.selection.rowIds.indexOf(row.id),

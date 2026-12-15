@@ -82,18 +82,20 @@ async function _refreshQueriesOrLog(queryClient: QueryClient): Promise<void> {
   }
 }
 
+type UninstallAndRefreshOptions = {
+  installationId: PluginInstallation.Id;
+  datasetIds: readonly Dataset.Id[];
+  rows: readonly UninstallContentRow[];
+  queryClient: QueryClient;
+};
+
 /**
  * Uninstalls the plugin, deletes the chosen datasets, and refreshes the lists
  * that showed them, whether or not the uninstall succeeded. Throws when the
  * uninstall itself fails.
  */
 async function _uninstallAndRefresh(
-  options: Readonly<{
-    installationId: PluginInstallation.Id;
-    datasetIds: readonly Dataset.Id[];
-    rows: readonly UninstallContentRow[];
-    queryClient: QueryClient;
-  }>,
+  options: Readonly<UninstallAndRefreshOptions>,
 ): Promise<UninstallSummary> {
   const { datasetIds, rows } = options;
   try {
@@ -216,6 +218,13 @@ type RunUninstall = {
   isRunning: boolean;
 };
 
+type UseRunUninstallOptions = {
+  pluginName: string;
+  installationId: PluginInstallation.Id;
+  rows: readonly UninstallContentRow[];
+  onDone: () => void;
+};
+
 /**
  * Runs an uninstall from the uninstall modal: uninstalls, deletes the
  * chosen datasets, refreshes the lists they appear in, says how it went,
@@ -223,12 +232,7 @@ type RunUninstall = {
  * leaves the modal open.
  */
 export function useRunUninstall(
-  options: Readonly<{
-    pluginName: string;
-    installationId: PluginInstallation.Id;
-    rows: readonly UninstallContentRow[];
-    onDone: () => void;
-  }>,
+  options: Readonly<UseRunUninstallOptions>,
 ): RunUninstall {
   const { t } = useLingui();
   const { pluginName } = options;

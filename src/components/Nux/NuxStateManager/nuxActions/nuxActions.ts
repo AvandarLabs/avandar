@@ -13,6 +13,13 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxEventName } from "@/components/Nux/NuxEvents/NuxEvents";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 
+type HydrateOptions = {
+  progressId: NuxProgress.Id;
+  status: NuxProgress.Status;
+  completedMilestones: readonly NuxProgress.MilestoneKey[];
+  isCatchUpSuppressed: boolean;
+};
+
 /**
  * Every transition the tutorial can make, as pure functions.
  *
@@ -21,15 +28,7 @@ import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.t
  */
 export const nuxActions = {
   /** Seeds state from the persisted row plus the one-shot auto-check. */
-  hydrate: (
-    state: NuxAppState,
-    payload: {
-      progressId: NuxProgress.Id;
-      status: NuxProgress.Status;
-      completedMilestones: readonly NuxProgress.MilestoneKey[];
-      isCatchUpSuppressed: boolean;
-    },
-  ): NuxAppState => {
+  hydrate: (state: NuxAppState, payload: HydrateOptions): NuxAppState => {
     return {
       ...state,
       isHydrated: true,

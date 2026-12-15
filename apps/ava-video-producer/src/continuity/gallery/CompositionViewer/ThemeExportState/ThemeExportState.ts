@@ -46,6 +46,19 @@ function _reasonFromIssues(
     ? first.message
     : "theme-issues";
 }
+
+type _GetThemeExportStateOptions = {
+  isScene: boolean;
+  hasDraftIssues: boolean;
+  /**
+   * The hash the gallery resolves for its snapshot, or undefined if it
+   * cannot.
+   */
+  expectedHash: string | undefined;
+  acknowledgement: ThemeAcknowledgement | undefined;
+  isTimedOut: boolean;
+};
+
 /**
  * Where a composition's export stands against its live player. Scene
  * studies take no theme, so they are always ready. Otherwise draft issues
@@ -54,17 +67,7 @@ function _reasonFromIssues(
  * than pending forever.
  */
 function _getThemeExportState(
-  input: Readonly<{
-    isScene: boolean;
-    hasDraftIssues: boolean;
-    /**
-     * The hash the gallery resolves for its snapshot, or undefined if it
-     * cannot.
-     */
-    expectedHash: string | undefined;
-    acknowledgement: ThemeAcknowledgement | undefined;
-    isTimedOut: boolean;
-  }>,
+  input: Readonly<_GetThemeExportStateOptions>,
 ): ThemeExportState {
   const { isScene, hasDraftIssues, expectedHash, acknowledgement } = input;
   if (isScene) {

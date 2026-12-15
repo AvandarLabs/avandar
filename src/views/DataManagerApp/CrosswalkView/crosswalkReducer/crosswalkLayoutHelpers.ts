@@ -61,17 +61,19 @@ export function withLayoutMappings(
   };
 }
 
+type DeriveColumnDataTypeOptions = {
+  dataType: AvaDataType.T;
+  entryId: DataDictionaryEntry.Id | undefined;
+  codesOutputAs: Crosswalk.CodesOutput;
+  context: CrosswalkContext;
+};
+
 /**
  * A column's type: a governed column (its entry has a code list) takes the
  * type its codes come out as; any other column keeps `dataType`.
  */
 export function deriveColumnDataType(
-  options: Readonly<{
-    dataType: AvaDataType.T;
-    entryId: DataDictionaryEntry.Id | undefined;
-    codesOutputAs: Crosswalk.CodesOutput;
-    context: CrosswalkContext;
-  }>,
+  options: Readonly<DeriveColumnDataTypeOptions>,
 ): AvaDataType.T {
   const entry = options.entryId
     ? options.context.entriesById.get(options.entryId)

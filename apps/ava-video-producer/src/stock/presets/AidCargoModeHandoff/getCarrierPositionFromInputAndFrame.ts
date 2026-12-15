@@ -1,6 +1,14 @@
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./AidCargoModeHandoff.schema";
+
+type GetCarrierPositionFromInputAndFrameOptions = {
+  input: Input;
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+};
+
 /**
  * A receiving carrier waits, travels with its complete load, then stops to
  * unload.
@@ -10,12 +18,7 @@ export function getCarrierPositionFromInputAndFrame({
   frame,
   index,
   motion,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>): {
+}: Readonly<GetCarrierPositionFromInputAndFrameOptions>): {
   x: number;
   y: number;
 } {

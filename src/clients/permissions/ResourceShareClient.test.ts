@@ -37,14 +37,16 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 
 const { ResourceShareClient } = await import("./ResourceShareClient");
 
-function _createQuery(result: unknown): {
+type CreateQueryResult = {
   eq: ReturnType<typeof vi.fn>;
   is: ReturnType<typeof vi.fn>;
   select: ReturnType<typeof vi.fn>;
   single: ReturnType<typeof vi.fn>;
   throwOnError: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
-} {
+};
+
+function _createQuery(result: unknown): CreateQueryResult {
   const query = {
     select: vi.fn(() => {
       return query;

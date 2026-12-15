@@ -67,12 +67,14 @@ function _buildScatterSeries(
   });
 }
 
+type ChartMargin = { top: number; right: number; bottom: number; left: number };
+
 function _buildScatterAxisConfig(
   series: readonly ScatterSeries[],
   styleProps: ChartStyleProps,
   chartStyle: Readonly<ChartStyle> | undefined,
 ): {
-  margin: { top: number; right: number; bottom: number; left: number };
+  margin: ChartMargin;
   xAxisProps: Omit<XAxisProps, "ref">;
   yAxisProps: Omit<YAxisProps, "ref">;
 } {

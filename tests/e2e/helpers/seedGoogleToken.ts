@@ -5,6 +5,15 @@ import { createSupabaseAdminClient } from "./supabaseAdminClient";
 const DRIVE_FILE_SCOPE =
   "openid email https://www.googleapis.com/auth/drive.file";
 
+type SeedGoogleTokenOptions = {
+  email: string;
+  accessToken: string;
+  refreshToken: string;
+  expiryDate: Date;
+  googleEmail?: string;
+  googleAccountId?: string;
+};
+
 /**
  * Connects a Google account to an e2e user by writing the row the OAuth
  * callback would have written.
@@ -25,14 +34,7 @@ const DRIVE_FILE_SCOPE =
  * decides whether the route refreshes.
  */
 export async function seedGoogleToken(
-  options: Readonly<{
-    email: string;
-    accessToken: string;
-    refreshToken: string;
-    expiryDate: Date;
-    googleEmail?: string;
-    googleAccountId?: string;
-  }>,
+  options: Readonly<SeedGoogleTokenOptions>,
 ): Promise<void> {
   const admin = createSupabaseAdminClient();
   const userId = await getUserIdByEmail({

@@ -222,15 +222,17 @@ function useResyncDataset(
   return [resyncDataset, isResyncing];
 }
 
+type DeleteConfirmModalProps = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => Promise<void>;
+};
+
 function useDeleteConfirmModalProps(dataset: Dataset.T): {
   isDeleting: boolean;
-  confirmModalProps: {
-    title: string;
-    message: string;
-    confirmLabel: string;
-    cancelLabel: string;
-    onConfirm: () => Promise<void>;
-  };
+  confirmModalProps: DeleteConfirmModalProps;
 } {
   const { t } = useLingui();
   const [deleteDataset, isDeleting] = useDeleteDataset();

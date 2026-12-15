@@ -66,6 +66,13 @@ function _createAccessQuery(datasetId: Dataset.Id) {
   };
 }
 
+type UseCanDeleteByDatasetIdResult = {
+  canDeleteById: ReadonlyMap<Dataset.Id, boolean>;
+  isLoading: boolean;
+  hasFailed: boolean;
+  retry: () => void;
+};
+
 /**
  * Whether the user may delete each dataset, by the same rule as the
  * `datasets` DELETE policy. A check that failed is not read as "not allowed":
@@ -73,12 +80,9 @@ function _createAccessQuery(datasetId: Dataset.Id) {
  *
  * Called only by `useUninstallContentRows`, which lists the result.
  */
-function useCanDeleteByDatasetId(datasetIds: readonly Dataset.Id[]): {
-  canDeleteById: ReadonlyMap<Dataset.Id, boolean>;
-  isLoading: boolean;
-  hasFailed: boolean;
-  retry: () => void;
-} {
+function useCanDeleteByDatasetId(
+  datasetIds: readonly Dataset.Id[],
+): UseCanDeleteByDatasetIdResult {
   const results = useQueries({ queries: datasetIds.map(_createAccessQuery) });
   const failedResults = results.filter((result) => {
     return result.isError && !result.isFetching;
@@ -133,6 +137,13 @@ function _listTrustedDatasetIds(imported: ImportedPluginContent): Dataset.Id[] {
   });
 }
 
+type UseReadableDatasetsResult = {
+  readable: ReadonlyArray<{ id: Dataset.Id; name: string }>;
+  isFetching: boolean;
+  hasFailed: boolean;
+  retry: () => void;
+};
+
 /**
  * The imported datasets the user can read, loaded by id. It lists nothing
  * while the lookup is in flight or after it failed, since a restored cache
@@ -140,12 +151,9 @@ function _listTrustedDatasetIds(imported: ImportedPluginContent): Dataset.Id[] {
  *
  * Called only by `useUninstallContentRows`.
  */
-function useReadableDatasets(importedIds: readonly Dataset.Id[]): {
-  readable: ReadonlyArray<{ id: Dataset.Id; name: string }>;
-  isFetching: boolean;
-  hasFailed: boolean;
-  retry: () => void;
-} {
+function useReadableDatasets(
+  importedIds: readonly Dataset.Id[],
+): UseReadableDatasetsResult {
   const hasImports = importedIds.length > 0;
   const [datasets, , query] = DatasetClient.useGetAll({
     where: { id: { in: [...importedIds] } },

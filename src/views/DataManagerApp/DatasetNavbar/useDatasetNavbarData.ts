@@ -47,13 +47,15 @@ function _filterByName<TItem extends { name: string }>(
   });
 }
 
+type BuildDatasetGroupsOptions = {
+  datasets: readonly Dataset.T[];
+  localDatasetIds: ReadonlySet<Dataset.Id>;
+  workspaceSlug: string;
+  isOnline: boolean;
+};
+
 function _buildDatasetGroups(
-  options: Readonly<{
-    datasets: readonly Dataset.T[];
-    localDatasetIds: ReadonlySet<Dataset.Id>;
-    workspaceSlug: string;
-    isOnline: boolean;
-  }>,
+  options: Readonly<BuildDatasetGroupsOptions>,
 ): DatasetGroup[] {
   const { datasets, localDatasetIds, workspaceSlug, isOnline } = options;
   const datasetsByType = makeBucketMap(datasets, {

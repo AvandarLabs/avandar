@@ -18,13 +18,17 @@ import type {
 
 export type { GoogleSheetLoad } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
 
-function useProcessSelectedGoogleSheetTab(options: {
+type UseProcessSelectedGoogleSheetTabOptions = {
   pickedSheet: PickedGoogleSheet | undefined;
   availableTabs: GoogleSheetTab[] | undefined;
   selectedTabId: number | undefined;
   datasetIdToDrop: Dataset.Id | undefined;
   importGoogleSheetTab: (params: Readonly<GoogleSheetTabImportRequest>) => void;
-}): () => void {
+};
+
+function useProcessSelectedGoogleSheetTab(
+  options: UseProcessSelectedGoogleSheetTabOptions,
+): () => void {
   const {
     pickedSheet,
     availableTabs,
@@ -55,12 +59,16 @@ function useProcessSelectedGoogleSheetTab(options: {
   ]);
 }
 
-function useReparseGoogleSheetTab(options: {
+type UseReparseGoogleSheetTabOptions = {
   pickedSheet: PickedGoogleSheet | undefined;
   availableTabs: GoogleSheetTab[] | undefined;
   dataSourceMetadata: GoogleSheetsDataSourceMetadata | undefined;
   importGoogleSheetTab: (params: Readonly<GoogleSheetTabImportRequest>) => void;
-}): (parseOptions: FileParseOptions) => Promise<void> {
+};
+
+function useReparseGoogleSheetTab(
+  options: UseReparseGoogleSheetTabOptions,
+): (parseOptions: FileParseOptions) => Promise<void> {
   const {
     pickedSheet,
     availableTabs,
@@ -145,7 +153,7 @@ function useGoogleSheetPickerCallbacks(
   return { onGoogleSheetPicked, onPickerCancel };
 }
 
-function useGoogleSheetSelectionState(): {
+type UseGoogleSheetSelectionStateResult = {
   pickedSheet: PickedGoogleSheet | undefined;
   setPickedSheet: (sheet: PickedGoogleSheet | undefined) => void;
   availableTabs: GoogleSheetTab[] | undefined;
@@ -156,7 +164,9 @@ function useGoogleSheetSelectionState(): {
   setDataSourceMetadata: (
     metadata: GoogleSheetsDataSourceMetadata | undefined,
   ) => void;
-} {
+};
+
+function useGoogleSheetSelectionState(): UseGoogleSheetSelectionStateResult {
   const [pickedSheet, setPickedSheet] = useState<PickedGoogleSheet>();
   const [availableTabs, setAvailableTabs] = useState<GoogleSheetTab[]>();
   const [selectedTabId, setSelectedTabId] = useState<number>();

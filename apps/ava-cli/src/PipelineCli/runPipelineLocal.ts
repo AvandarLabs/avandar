@@ -162,16 +162,18 @@ type _ChildOutput = Readonly<{
   error?: Error;
 }>;
 
-/**
- * Spawns the runner and collects its output. Progress lines on stderr go to
- * `onProgress` as they arrive and are left out of the collected stderr.
- */
-function _spawnRunner(args: {
+type _SpawnRunnerArgs = {
   commandArgs: string[];
   repoRoot: string;
   env: NodeJS.ProcessEnv | undefined;
   onProgress: ((progress: unknown) => void) | undefined;
-}): Promise<_ChildOutput> {
+};
+
+/**
+ * Spawns the runner and collects its output. Progress lines on stderr go to
+ * `onProgress` as they arrive and are left out of the collected stderr.
+ */
+function _spawnRunner(args: _SpawnRunnerArgs): Promise<_ChildOutput> {
   return new Promise((resolve) => {
     const child = spawn("pnpm", args.commandArgs, {
       cwd: args.repoRoot,
@@ -203,19 +205,23 @@ function _spawnRunner(args: {
   });
 }
 
+type RunPipelineLocalOptions = {
+  pipelineName: string;
+  repoRoot: string;
+  runOptions: PipelineRunRequestOptions;
+  invocation?: CliInvocation;
+  onProgress?: (progress: unknown) => void;
+};
+
 /**
  * Runs a pipeline module via `pnpm exec vite-node` (no HTTP server). With
  * `invocation`, the run is recorded with the CLI's argv, actor, host, and
  * commit. Each progress event the runner reports goes to `onProgress`, as
  * parsed JSON, while the run is still going.
  */
-export async function runPipelineLocal(options: {
-  pipelineName: string;
-  repoRoot: string;
-  runOptions: PipelineRunRequestOptions;
-  invocation?: CliInvocation;
-  onProgress?: (progress: unknown) => void;
-}): Promise<RunPipelineLocalResult> {
+export async function runPipelineLocal(
+  options: RunPipelineLocalOptions,
+): Promise<RunPipelineLocalResult> {
   const scriptPath = join(options.repoRoot, "scripts", "runPipelineOnce.ts");
   const spawnResult = await _spawnRunner({
     commandArgs: [

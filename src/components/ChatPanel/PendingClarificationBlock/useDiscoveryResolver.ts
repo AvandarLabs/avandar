@@ -27,18 +27,20 @@ async function _runFirstColumnQuery(
     });
 }
 
+type FindCandidateMatchesOptions = {
+  discoveryQuery: string;
+  column: string;
+  candidateValues: readonly string[];
+  workspaceId: Workspace.Id;
+};
+
 /**
  * The stored values that match the prompt-derived candidates. A failed
  * lookup finds nothing rather than failing the discovery, since the
  * discovery's own list is still usable.
  */
 async function _findCandidateMatches(
-  options: Readonly<{
-    discoveryQuery: string;
-    column: string;
-    candidateValues: readonly string[];
-    workspaceId: Workspace.Id;
-  }>,
+  options: Readonly<FindCandidateMatchesOptions>,
 ): Promise<string[]> {
   const sql = buildCandidateLookupSqlFromDiscovery(options);
   if (sql === undefined) {

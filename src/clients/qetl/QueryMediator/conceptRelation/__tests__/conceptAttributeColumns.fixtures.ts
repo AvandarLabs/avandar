@@ -53,15 +53,17 @@ export type MappedColumn = {
   datasetColumn: DatasetColumn.T;
 };
 
+type BuildMappingOptions = {
+  attributeName: string;
+  datasetId: Dataset.Id;
+  columnName: string;
+  ruleType?: DatasetColumnMapping["valuePickerRuleType"];
+  columnDataType?: AvaDataType.T;
+};
+
 /** Builds one dataset-column mapping, plus the dataset column it names. */
 export function buildMapping(
-  options: Readonly<{
-    attributeName: string;
-    datasetId: Dataset.Id;
-    columnName: string;
-    ruleType?: DatasetColumnMapping["valuePickerRuleType"];
-    columnDataType?: AvaDataType.T;
-  }>,
+  options: Readonly<BuildMappingOptions>,
 ): MappedColumn {
   const datasetColumnId =
     `col-${options.datasetId}-${options.columnName}` as DatasetColumn.Id;

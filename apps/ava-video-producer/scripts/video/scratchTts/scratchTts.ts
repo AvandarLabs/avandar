@@ -82,17 +82,20 @@ async function _synthesizeNarration({
   }
   return { cues, metadata };
 }
+
+type _WriteScratchMetadataOptions = {
+  directory: string;
+  options: ScratchTtsParameters["options"];
+  namespace: string;
+  metadata: ReadonlyArray<Awaited<ReturnType<typeof synthesizeCue>>>;
+};
+
 async function _writeScratchMetadata({
   directory,
   options,
   namespace,
   metadata,
-}: Readonly<{
-  directory: string;
-  options: ScratchTtsParameters["options"];
-  namespace: string;
-  metadata: ReadonlyArray<Awaited<ReturnType<typeof synthesizeCue>>>;
-}>): Promise<void> {
+}: Readonly<_WriteScratchMetadataOptions>): Promise<void> {
   await writeJson({
     filename: path.join(directory, "metadata.json"),
     value: {

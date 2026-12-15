@@ -1,18 +1,20 @@
 import { useMemo } from "react";
 import type { UnknownDataFrame } from "@avandar/utils";
 
+type UseXTickLabelsOptions = {
+  data: Readonly<UnknownDataFrame>;
+  xAxisKey: string;
+  tickAngle: number | undefined;
+  tickFormatter: ((value: unknown) => string) | undefined;
+};
+
 /** Returns formatted X tick labels when rotation needs them for axis sizing. */
 export function useXTickLabels({
   data,
   xAxisKey,
   tickAngle,
   tickFormatter,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  xAxisKey: string;
-  tickAngle: number | undefined;
-  tickFormatter: ((value: unknown) => string) | undefined;
-}>): string[] | undefined {
+}: Readonly<UseXTickLabelsOptions>): string[] | undefined {
   return useMemo(() => {
     if (tickAngle === undefined) {
       return undefined;

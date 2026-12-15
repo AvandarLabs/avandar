@@ -38,18 +38,20 @@ export async function prepareMapSnapshots(
   return snapshots;
 }
 
+type UploadMapSnapshotsOptions = {
+  bucket: SnapshotBucketName;
+  dashboardId: Dashboard.Id;
+  snapshotRevision: string;
+  mapSnapshots: readonly MapSnapshot[];
+};
+
 /**
  * Writes compiled map snapshots into a staged snapshot generation. Every
  * upload settles before the first failure is rethrown, so the publish never
  * cleans up a generation while a map is still being written into it.
  */
 export async function uploadMapSnapshots(
-  options: Readonly<{
-    bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
-    snapshotRevision: string;
-    mapSnapshots: readonly MapSnapshot[];
-  }>,
+  options: Readonly<UploadMapSnapshotsOptions>,
 ): Promise<void> {
   const uploadResults = await Promise.allSettled(
     options.mapSnapshots.map((snapshot) => {

@@ -55,6 +55,13 @@ export function routeOfflineMessageByRules(
   return DATA_PATTERN.test(text) || namesDataset ? "data" : undefined;
 }
 
+type ClassifyOfflineMessageOptions = {
+  modelId: string;
+  message: string;
+  datasetNames: readonly string[];
+  previousMessage?: string;
+};
+
 /**
  * Routes one message: by rules when they settle it, otherwise with a short,
  * schema-constrained call to a local model. Most Data Explorer messages are
@@ -65,12 +72,7 @@ export function routeOfflineMessageByRules(
  */
 export async function classifyOfflineMessage(
   llm: LocalLlm,
-  options: Readonly<{
-    modelId: string;
-    message: string;
-    datasetNames: readonly string[];
-    previousMessage?: string;
-  }>,
+  options: Readonly<ClassifyOfflineMessageOptions>,
 ): Promise<OfflineMessageRoute> {
   const byRules = routeOfflineMessageByRules(
     options.message,

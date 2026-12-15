@@ -10,6 +10,13 @@ import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
  */
 const TEMPORAL_DATA_TYPES = new Set(["date", "timestamp"]);
 
+type BuildTimeComparisonSqlOptions = {
+  columnSql: string;
+  startSql: string;
+  endSql: string;
+  isTemporalColumn: boolean;
+};
+
 /**
  * The comparison applied to the time column.
  *
@@ -21,18 +28,22 @@ const TEMPORAL_DATA_TYPES = new Set(["date", "timestamp"]);
  * narrow time window reads only the row groups it can overlap. A text column
  * still has to be cast, since there is nothing else to compare.
  */
-function _buildTimeComparisonSql(options: {
-  columnSql: string;
-  startSql: string;
-  endSql: string;
-  isTemporalColumn: boolean;
-}): string {
+function _buildTimeComparisonSql(
+  options: BuildTimeComparisonSqlOptions,
+): string {
   const { columnSql, startSql, endSql } = options;
   if (options.isTemporalColumn) {
     return `${columnSql} >= ${startSql} AND ${columnSql} <= ${endSql}`;
   }
   return `TRY_CAST(${columnSql} AS TIMESTAMP) BETWEEN ${startSql} AND ${endSql}`;
 }
+
+type ApplyTimePredicateToSourceSqlOptions = {
+  sourceSql: string;
+  timeColumnName: string | undefined;
+  timeRange: AvaMapConfig.TimeRange | undefined;
+  timeColumnDataType?: string;
+};
 
 /**
  * Wraps source SQL with an inclusive time-range filter on the time column.
@@ -45,12 +56,9 @@ function _buildTimeComparisonSql(options: {
  * skip row groups outside the window; anything else is cast per row.
  * @returns The original SQL when the time column or range is unset.
  */
-export function applyTimePredicateToSourceSql(options: {
-  sourceSql: string;
-  timeColumnName: string | undefined;
-  timeRange: AvaMapConfig.TimeRange | undefined;
-  timeColumnDataType?: string;
-}): string {
+export function applyTimePredicateToSourceSql(
+  options: ApplyTimePredicateToSourceSqlOptions,
+): string {
   const { sourceSql, timeColumnName, timeRange } = options;
   if (!timeColumnName || !timeRange) {
     return sourceSql;

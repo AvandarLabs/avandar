@@ -6,12 +6,10 @@ import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import { ValuePickerRule } from "$/models/ontology/ValuePickerRule/ValuePickerRule";
 import { makeDefaultManualEntryAttribute } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import { makeStatusSetValueFromChatStatuses } from "@/views/OntologyDesignerApp/makeStatusSetValueFromChatStatuses/makeStatusSetValueFromChatStatuses";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
 import type { ConceptAttributeId } from "$/models/ontology/ConceptAttribute/ConceptAttribute.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
-  ChatCaseSourceDataset,
   ChatCreatedCaseAttribute,
   ChatCreatedCaseType,
 } from "$/types/chat.types";
@@ -19,11 +17,15 @@ import type {
   AttributeFormValues,
   ConceptFormSubmitValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-
-type CatalogColumn = Pick<
-  DatasetColumn.T,
-  "id" | "datasetId" | "name" | "dataType"
->;
+import type {
+  CatalogColumn,
+  CreateMappingsFromColumnOptions,
+  GetShapeForAttributeOptions,
+  MakeAttributesFromDatasetColumnAttributeOptions,
+  MakeMappedAttributeOptions,
+  MakeMissingIdentifierAttributesOptions,
+  MappedAttributeShape,
+} from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/createdCaseTypeToFormValues.types";
 
 function _findColumn(
   columns: readonly CatalogColumn[],
@@ -33,18 +35,6 @@ function _findColumn(
     return column.id === columnId;
   });
 }
-
-/**
- * How a mapped attribute keeps its values. A per-period attribute carries
- * its period and its date column, already checked against the catalog.
- */
-type MappedAttributeShape =
-  | { valueShape: "single" | "list" }
-  | {
-      valueShape: "bucketed_list";
-      bucketGrain: ConceptAttribute.BucketGrain;
-      bucketColumnId: DatasetColumn.Id;
-    };
 
 /**
  * A chat attribute's shape, checked against the catalog, or `undefined` for
@@ -87,12 +77,9 @@ function _getShapeFromCatalog(
 }
 
 /** The mappings of a field that reads one dataset column. */
-function _createMappingsFromColumn(options: {
-  conceptAttributeId: ConceptAttributeId;
-  ruleType: ValuePickerRule.T;
-  column: CatalogColumn;
-  bucketColumnId: DatasetColumn.Id | undefined;
-}): AttributeFormValues["mappings"] {
+function _createMappingsFromColumn(
+  options: CreateMappingsFromColumnOptions,
+): AttributeFormValues["mappings"] {
   const { conceptAttributeId, ruleType, column } = options;
   return {
     manualEntry: {
@@ -130,16 +117,9 @@ function _getStoredRuleType(
       });
 }
 
-function _makeMappedAttribute(options: {
-  conceptId: ConceptId;
-  name: string;
-  description: string | undefined;
-  column: CatalogColumn;
-  isIdentifier: boolean;
-  isLabel: boolean;
-  shape: MappedAttributeShape;
-  valuePickerRuleType: ValuePickerRule.T;
-}): AttributeFormValues {
+function _makeMappedAttribute(
+  options: MakeMappedAttributeOptions,
+): AttributeFormValues {
   const conceptAttributeId = uuid<ConceptAttributeId>();
   // An identifier matches rows to a record and the label names it, so
   // neither is ever a list of either kind.
@@ -183,12 +163,9 @@ function _makeMappedAttribute(options: {
  * concept throw when its relation is built. So a join key the caller did not
  * already map as an attribute is added here rather than left out.
  */
-function _makeMissingIdentifierAttributes(options: {
-  identities: readonly ChatCaseSourceDataset[];
-  mapped: readonly AttributeFormValues[];
-  conceptId: ConceptId;
-  columns: readonly CatalogColumn[];
-}): AttributeFormValues[] {
+function _makeMissingIdentifierAttributes(
+  options: MakeMissingIdentifierAttributesOptions,
+): AttributeFormValues[] {
   const { identities, mapped, conceptId, columns } = options;
   const identifiedDatasetIds = new Set<string>(
     mapped
@@ -228,12 +205,7 @@ function _makeMissingIdentifierAttributes(options: {
  * attribute's shape is checked against the catalog.
  */
 function _getShapeForAttribute(
-  options: Readonly<{
-    attribute: Extract<ChatCreatedCaseAttribute, { kind: "dataset_column" }>;
-    column: CatalogColumn;
-    columns: readonly CatalogColumn[];
-    isIdentifier: boolean;
-  }>,
+  options: Readonly<GetShapeForAttributeOptions>,
 ): MappedAttributeShape | undefined {
   return options.isIdentifier || options.attribute.isLabel === true
     ? { valueShape: "single" }
@@ -246,12 +218,7 @@ function _getShapeForAttribute(
  * the catalog.
  */
 function _makeAttributesFromDatasetColumnAttribute(
-  options: Readonly<{
-    attribute: Extract<ChatCreatedCaseAttribute, { kind: "dataset_column" }>;
-    conceptId: ConceptId;
-    columns: readonly CatalogColumn[];
-    primaryKeyColumnIds: ReadonlySet<string>;
-  }>,
+  options: Readonly<MakeAttributesFromDatasetColumnAttributeOptions>,
 ): AttributeFormValues[] {
   const { attribute, columns } = options;
   const column = _findColumn(columns, attribute.columnId);

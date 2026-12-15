@@ -130,17 +130,19 @@ function _buildUnmappedColumn(
   };
 }
 
+type BuildMappedAttributeColumnOptions = {
+  attribute: ConceptAttribute.T;
+  mapping: DatasetColumnMapping;
+  metadata: ConceptRelationMetadata;
+  primaryKeyColumnNameByDatasetId: PrimaryKeyColumnNameByDatasetId;
+};
+
 /**
  * The column a dataset-column attribute becomes, once its mapping, dataset
  * column, value rule, and dataset key have each been checked.
  */
 function _buildMappedAttributeColumn(
-  options: Readonly<{
-    attribute: ConceptAttribute.T;
-    mapping: DatasetColumnMapping;
-    metadata: ConceptRelationMetadata;
-    primaryKeyColumnNameByDatasetId: PrimaryKeyColumnNameByDatasetId;
-  }>,
+  options: Readonly<BuildMappedAttributeColumnOptions>,
 ): ConceptAttributeColumn {
   const { attribute, mapping, metadata } = options;
   const datasetColumn = getDatasetColumnForMapping({

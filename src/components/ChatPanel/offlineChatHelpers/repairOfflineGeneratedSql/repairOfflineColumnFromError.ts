@@ -94,17 +94,21 @@ export function extractMissingColumnFromError(
   return match?.[1]?.trim();
 }
 
+type RepairOfflineColumnFromErrorOptions = {
+  sql: string;
+  error: string;
+  schema: OfflineChatSchema;
+  datasetId: string;
+};
+
 /**
  * Attempts to repair a missing column in SQL using the dataset schema.
  * Returns the SQL and repair status, with the replacement column on success.
  * Use it, for example, when handling a missing-column error from generated SQL.
  */
-export function repairOfflineColumnFromError(args: {
-  sql: string;
-  error: string;
-  schema: OfflineChatSchema;
-  datasetId: string;
-}): { sql: string; repaired: boolean; repairedColumn?: string } {
+export function repairOfflineColumnFromError(
+  args: RepairOfflineColumnFromErrorOptions,
+): { sql: string; repaired: boolean; repairedColumn?: string } {
   const missing = extractMissingColumnFromError(args.error);
   if (!missing) {
     return { sql: args.sql, repaired: false };

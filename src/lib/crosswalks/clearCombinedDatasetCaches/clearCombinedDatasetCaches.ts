@@ -10,6 +10,13 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryClient } from "@tanstack/react-query";
 
+type ClearCombinedDatasetCachesOptions = {
+  queryClient: QueryClient;
+  datasetId: Dataset.Id;
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+};
+
 /**
  * Drops every copy of a combined dataset's rows this tab holds after its
  * SQL, columns, or bindings were written: the cached rows and loaded table
@@ -21,12 +28,7 @@ import type { QueryClient } from "@tanstack/react-query";
  * combined dataset.
  */
 export async function clearCombinedDatasetCaches(
-  options: Readonly<{
-    queryClient: QueryClient;
-    datasetId: Dataset.Id;
-    userId: User.Id;
-    workspaceId: Workspace.Id;
-  }>,
+  options: Readonly<ClearCombinedDatasetCachesOptions>,
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
   await clearCachedDatasetRows({ datasetId, userId, workspaceId });

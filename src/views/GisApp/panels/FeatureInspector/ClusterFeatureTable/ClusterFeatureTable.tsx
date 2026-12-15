@@ -43,17 +43,19 @@ function useClusterZoomAction(
   return { hasZoomError, onZoomToCluster };
 }
 
+type UseClusterTablePaginationResult = {
+  page: number;
+  setPage: (page: number) => void;
+  totalPages: number;
+  pageState: ReturnType<typeof useClusterLeavesPage>;
+};
+
 function useClusterTablePagination(
   options: Readonly<{
     mapRef: RefObject<MapLibreMap | undefined>;
     cluster: ClusterSelection;
   }>,
-): {
-  page: number;
-  setPage: (page: number) => void;
-  totalPages: number;
-  pageState: ReturnType<typeof useClusterLeavesPage>;
-} {
+): UseClusterTablePaginationResult {
   const [page, setPage] = useState(1);
   const totalPages = Math.max(
     1,

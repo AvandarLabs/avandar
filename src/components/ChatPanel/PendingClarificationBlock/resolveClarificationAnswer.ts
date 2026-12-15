@@ -18,13 +18,15 @@ async function _recordCancelledClarification(
   }
 }
 
+type ResolveCustomAnswerOptions = {
+  answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "custom" }>>;
+  request: Readonly<ChatClarifyRequestWithAudit>;
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+};
+
 async function _resolveCustomAnswer(
-  parameters: Readonly<{
-    answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "custom" }>>;
-    request: Readonly<ChatClarifyRequestWithAudit>;
-    userId: User.Id;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: Readonly<ResolveCustomAnswerOptions>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
   const { answer, request, userId, workspaceId } = parameters;
   const result = await decideIfDataCanCrossBoundary({
@@ -42,18 +44,20 @@ async function _resolveCustomAnswer(
     : answer;
 }
 
+type ResolveDiscoveryAnswerOptions = {
+  answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "preset" }>>;
+  request: Readonly<ChatClarifyRequestWithAudit> & {
+    responseShape: Extract<
+      ChatClarifyRequestWithAudit["responseShape"],
+      { kind: "discovery" }
+    >;
+  };
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+};
+
 async function _resolveDiscoveryAnswer(
-  parameters: Readonly<{
-    answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "preset" }>>;
-    request: Readonly<ChatClarifyRequestWithAudit> & {
-      responseShape: Extract<
-        ChatClarifyRequestWithAudit["responseShape"],
-        { kind: "discovery" }
-      >;
-    };
-    userId: User.Id;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: Readonly<ResolveDiscoveryAnswerOptions>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
   const { answer, request, userId, workspaceId } = parameters;
   const answerValues = Array.isArray(answer.value)
@@ -80,14 +84,16 @@ async function _resolveDiscoveryAnswer(
   };
 }
 
+type ResolveClarificationAnswerOptions = {
+  answer: Readonly<ClarificationSubmitAnswer>;
+  request: Readonly<ChatClarifyRequestWithAudit>;
+  userId: User.Id | undefined;
+  workspaceId: Workspace.Id;
+};
+
 /** Validates a clarification answer and returns its approved form. */
 export async function resolveClarificationAnswer(
-  parameters: Readonly<{
-    answer: Readonly<ClarificationSubmitAnswer>;
-    request: Readonly<ChatClarifyRequestWithAudit>;
-    userId: User.Id | undefined;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: Readonly<ResolveClarificationAnswerOptions>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
   const { answer, request, userId, workspaceId } = parameters;
   if (

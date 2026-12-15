@@ -20,18 +20,21 @@ export type OverlayPose = {
   opacity: number;
   scale: number;
 };
+
+type _GetOverlayTravelFromCueOptions = {
+  frame: number;
+  cue: OverlayCue;
+  theme: MotionSettingsTheme;
+  exit: number;
+};
+
 /** Samples an overlay's combined departure and arrival progress. */
 function _getOverlayTravelFromCue({
   frame,
   cue,
   theme,
   exit,
-}: Readonly<{
-  frame: number;
-  cue: OverlayCue;
-  theme: MotionSettingsTheme;
-  exit: number;
-}>): number {
+}: Readonly<_GetOverlayTravelFromCueOptions>): number {
   const departure = MotionSettings.getMotionProgress({
     frame,
     at: cue.at,

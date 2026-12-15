@@ -29,21 +29,21 @@ function _makeQueryResult(
   } as unknown as QueryResult.T<UnknownRow>;
 }
 
+type MakeRunnerOptions = {
+  sourceRowCount: number;
+  mappableRowCount?: number;
+  distinctCoordinateCount?: number;
+  dropNullCoordinateCount?: number;
+  /** Cells the grid produces, by the resolution asked for. */
+  cellCountByCellsAcross?: (cellsAcross: number) => number;
+};
+
 /**
  * A runner that answers each of the three query shapes the loader can issue,
  * dispatching on the result column each shape is defined by rather than on
  * call order, so a reordering of the loader's steps does not silently pass.
  */
-function _makeRunner(
-  options: Readonly<{
-    sourceRowCount: number;
-    mappableRowCount?: number;
-    distinctCoordinateCount?: number;
-    dropNullCoordinateCount?: number;
-    /** Cells the grid produces, by the resolution asked for. */
-    cellCountByCellsAcross?: (cellsAcross: number) => number;
-  }>,
-): {
+function _makeRunner(options: Readonly<MakeRunnerOptions>): {
   runQuery: (rawSql: string) => Promise<QueryResult.T<UnknownRow>>;
   calls: string[];
 } {

@@ -79,13 +79,17 @@ function usePreview(
   return { preview, buttonRef, toggle };
 }
 
-/** The labels, facts, and lookups the frame shows. */
-function useFrame(props: Readonly<Props & { flow: ApplyFlow }>): {
+type UseFrameResult = {
   counts: ApplyCounts;
   facts: string[];
   labels: Record<ApplyStep, string>;
   lookups: ApplyLookups;
-} {
+};
+
+/** The labels, facts, and lookups the frame shows. */
+function useFrame(
+  props: Readonly<Props & { flow: ApplyFlow }>,
+): UseFrameResult {
   const { flow, data } = props;
   const counts = countPicks(flow.state.picks);
   const facts = useApplyFacts({

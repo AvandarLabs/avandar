@@ -20,6 +20,13 @@ function _isKeyExcluded(
   return isInExcludeKeySet || isExcludedByKeyPattern;
 }
 
+type GetOrderedKeysOptions<T extends string> = {
+  allKeys: readonly T[];
+  includeKeys?: ReadonlyArray<T | typeof REST_KEY>;
+  excludeKeys?: readonly T[];
+  excludeKeysPattern?: RegExp | string;
+};
+
 /**
  * Returns a new array with the keys in the order specified by the `includeKeys`
  * and `excludeKeys` parameters.
@@ -34,12 +41,7 @@ export function getOrderedKeys<T extends string>({
   includeKeys = [],
   excludeKeys = [],
   excludeKeysPattern,
-}: {
-  allKeys: readonly T[];
-  includeKeys?: ReadonlyArray<T | typeof REST_KEY>;
-  excludeKeys?: readonly T[];
-  excludeKeysPattern?: RegExp | string;
-}): T[] {
+}: GetOrderedKeysOptions<T>): T[] {
   const allKeysSet = new Set(allKeys);
   const excludeKeySet = new Set(excludeKeys);
   const [head = [], tail = []] = splitArray(

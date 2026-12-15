@@ -92,15 +92,17 @@ export function drawExportPdfFooter(
   });
 }
 
+type DrawExportPdfPageNumberOptions = {
+  block: ExportRectMm;
+  input: ExportPdfInput;
+  page: number;
+  total: number;
+};
+
 /** Draws the page number label at the footer's trailing edge, when shown. */
 export function drawExportPdfPageNumber(
   document: jsPDF,
-  options: Readonly<{
-    block: ExportRectMm;
-    input: ExportPdfInput;
-    page: number;
-    total: number;
-  }>,
+  options: Readonly<DrawExportPdfPageNumberOptions>,
 ): void {
   const { block, input, page, total } = options;
   if (total <= 1) {
@@ -203,18 +205,20 @@ function _drawScaleBar(
   document.text(toPdfSafeText(scaleLabel), block.x, block.y + block.height - 1);
 }
 
+type DrawExportPdfLegendBlockOptions = {
+  block: ExportRectMm;
+  rows: ReadonlyArray<{ entry: ExportLegendEntry; xMm: number; yMm: number }>;
+  layout: AvaMapConfig.ExportLayout;
+  scaleLabel: string | undefined;
+};
+
 /**
  * Draws the legend (rows plus north arrow and scale bar) into the given
  * block, assuming its entries already fit that block.
  */
 export function drawExportPdfLegendBlock(
   document: jsPDF,
-  options: Readonly<{
-    block: ExportRectMm;
-    rows: ReadonlyArray<{ entry: ExportLegendEntry; xMm: number; yMm: number }>;
-    layout: AvaMapConfig.ExportLayout;
-    scaleLabel: string | undefined;
-  }>,
+  options: Readonly<DrawExportPdfLegendBlockOptions>,
 ): void {
   const { block, rows, layout, scaleLabel } = options;
   _drawLegendRows(document, rows);

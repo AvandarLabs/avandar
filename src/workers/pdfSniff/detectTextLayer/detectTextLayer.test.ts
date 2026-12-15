@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { detectTextLayer } from "./detectTextLayer";
 import type { PageGeometry } from "../pdfSniff.types";
 
-function makePage(options: {
+type MakePageOptions = {
   pageIndex: number;
   textItemCount: number;
   looksScanned: boolean;
   unmappedCharRatio?: number;
-}): PageGeometry {
+};
+
+function makePage(options: MakePageOptions): PageGeometry {
   return {
     pageIndex: options.pageIndex,
     width: 595,

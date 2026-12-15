@@ -51,12 +51,14 @@ function _makeQueryColumn(
   });
 }
 
-function _mapAggregateItem(options: {
+type _MapAggregateItemOptions = {
   exprObj: Record<string, unknown>;
   outputAlias: string | undefined;
   columns: readonly DatasetColumnRead[];
   projectionAccumulator: ProjectionAccumulator;
-}): void {
+};
+
+function _mapAggregateItem(options: _MapAggregateItemOptions): void {
   const { exprObj, outputAlias, columns, projectionAccumulator } = options;
   const funcName = String(exprObj.name ?? "");
   const agg = matchAggregation(funcName);
@@ -89,12 +91,14 @@ function _mapAggregateItem(options: {
   projectionAccumulator.aggregations[queryColumn.id] = agg;
 }
 
-function _mapColumnRefItem(options: {
+type _MapColumnRefItemOptions = {
   columnNode: unknown;
   outputAlias: string | undefined;
   columns: readonly DatasetColumnRead[];
   projectionAccumulator: ProjectionAccumulator;
-}): void {
+};
+
+function _mapColumnRefItem(options: _MapColumnRefItemOptions): void {
   const { columnNode, outputAlias, columns, projectionAccumulator } = options;
   const columnName = identifierToString(columnNode);
   if (!columnName) {

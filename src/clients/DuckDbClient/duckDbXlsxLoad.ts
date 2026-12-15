@@ -162,17 +162,19 @@ async function _detectLastPopulatedColumn(
   }
 }
 
+type _TranscodeXlsxToParquetOptions = {
+  client: DuckDbClientOperations;
+  conn: duckdb.AsyncDuckDBConnection;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  hasHeader: boolean;
+  parquetStagingFile: string;
+  rowsToSkip: number;
+  sheet: string | undefined;
+  xlsxStagingFile: string;
+};
+
 async function _transcodeXlsxToParquet(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    conn: duckdb.AsyncDuckDBConnection;
-    datasetDuckDbLease: DatasetDuckDbLease;
-    hasHeader: boolean;
-    parquetStagingFile: string;
-    rowsToSkip: number;
-    sheet: string | undefined;
-    xlsxStagingFile: string;
-  }>,
+  options: Readonly<_TranscodeXlsxToParquetOptions>,
 ): Promise<void> {
   // A range is only needed to skip a title block, and detecting the sheet's
   // width costs a read of its own, so neither happens without a skip.

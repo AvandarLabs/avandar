@@ -6,6 +6,13 @@ import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.ty
 import type { PluginAiToolArgs } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import type { AgentToolContext, AvandarApi } from "@avandar/plugin-sdk";
 
+type InvokePluginAiToolHandlerOptions = {
+  declaration: PluginAiToolDeclaration;
+  context: AgentToolContext;
+  args: PluginAiToolArgs;
+  workspace: AvandarApi["workspace"];
+};
+
 /**
  * Loads a bundled plugin's code and calls the handler it declares for the
  * AI tool, with an `avandar` API that has no data slot members. Throws when
@@ -18,12 +25,7 @@ import type { AgentToolContext, AvandarApi } from "@avandar/plugin-sdk";
  * this module is one of its lazy runtimes.
  */
 export async function invokePluginAiToolHandler(
-  options: Readonly<{
-    declaration: PluginAiToolDeclaration;
-    context: AgentToolContext;
-    args: PluginAiToolArgs;
-    workspace: AvandarApi["workspace"];
-  }>,
+  options: Readonly<InvokePluginAiToolHandlerOptions>,
 ): Promise<unknown> {
   const { pluginId, name } = options.declaration;
   const entry = getPluginIndexEntry(pluginId);

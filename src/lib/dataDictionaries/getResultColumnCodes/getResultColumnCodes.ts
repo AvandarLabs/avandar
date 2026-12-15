@@ -70,6 +70,16 @@ function _findNameIgnoringCase(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+type GetResultColumnCodesOptions = {
+  projections: ReadonlyArray<
+    Pick<ProjectionDescriptor, "sqlExpressionKey" | "queryResultColumnName">
+  >;
+  datasetId: Dataset.Id;
+  codesByColumnName: ReadonlyMap<string, ColumnCodes.T>;
+  /** The names of the query result's columns, as the grid shows them. */
+  resultColumnNames: readonly string[];
+};
+
 /**
  * The code list of each result column that is a bound dataset column
  * selected as is, keyed by the result column's own name. DuckDB matches
@@ -79,15 +89,7 @@ function _findNameIgnoringCase(
  * gets none, and so does one missing from `resultColumnNames`.
  */
 export function getResultColumnCodes(
-  options: Readonly<{
-    projections: ReadonlyArray<
-      Pick<ProjectionDescriptor, "sqlExpressionKey" | "queryResultColumnName">
-    >;
-    datasetId: Dataset.Id;
-    codesByColumnName: ReadonlyMap<string, ColumnCodes.T>;
-    /** The names of the query result's columns, as the grid shows them. */
-    resultColumnNames: readonly string[];
-  }>,
+  options: Readonly<GetResultColumnCodesOptions>,
 ): Map<string, ColumnCodes.T> {
   const result = new Map<string, ColumnCodes.T>();
   options.projections.forEach((projection) => {

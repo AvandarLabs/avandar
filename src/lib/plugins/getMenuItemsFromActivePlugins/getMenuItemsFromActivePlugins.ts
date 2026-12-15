@@ -23,12 +23,16 @@ export type PluginMenuItem = Readonly<{
   Icon: PluginIconComponent | undefined;
 }>;
 
-function _getItemsFromPlugin(options: {
+type GetItemsFromPluginOptions = {
   plugin: ActivePlugin;
   slotId: SlotId;
   facts: WhenFacts;
   locale: string;
-}): PluginMenuItem[] {
+};
+
+function _getItemsFromPlugin(
+  options: GetItemsFromPluginOptions,
+): PluginMenuItem[] {
   const { plugin, slotId, facts, locale } = options;
   const { manifest, strings, icons } = plugin.manifestModule;
   const pluginName = getLocalizedTextFromManifestStrings({
@@ -77,18 +81,22 @@ function _getFirstItemOfEachKey(
   });
 }
 
+type GetMenuItemsFromActivePluginsOptions = {
+  activePlugins: readonly ActivePlugin[];
+  slotId: SlotId;
+  facts: WhenFacts;
+  locale: string;
+};
+
 /**
  * Gets the commands that active plugins place in a slot and whose `when`
  * condition holds for the slot's current facts. A command a manifest lists
  * more than once in a slot appears once. Lets a slot decide what to render,
  * for example the plugin buttons in the Data Explorer toolbar.
  */
-export function getMenuItemsFromActivePlugins(options: {
-  activePlugins: readonly ActivePlugin[];
-  slotId: SlotId;
-  facts: WhenFacts;
-  locale: string;
-}): PluginMenuItem[] {
+export function getMenuItemsFromActivePlugins(
+  options: GetMenuItemsFromActivePluginsOptions,
+): PluginMenuItem[] {
   const { activePlugins, slotId, facts, locale } = options;
   return _getFirstItemOfEachKey(
     activePlugins.flatMap((plugin) => {

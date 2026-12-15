@@ -1,6 +1,13 @@
 /** Decimal places a coordinate keeps in a seed: about one centimeter. */
 const SEED_COORDINATE_DECIMALS = 7;
 
+type BuildJitterSeedOptions = {
+  layerId: string;
+  radiusMeters: number;
+  longitude: number;
+  latitude: number;
+};
+
 /**
  * Builds the public seed a displaced point is keyed by: its layer, the
  * displacement radius, and its own original coordinates, rounded so float
@@ -18,12 +25,7 @@ const SEED_COORDINATE_DECIMALS = 7;
  * @returns The seed to pass to `jitterCoordinate`.
  */
 export function buildJitterSeed(
-  params: Readonly<{
-    layerId: string;
-    radiusMeters: number;
-    longitude: number;
-    latitude: number;
-  }>,
+  params: Readonly<BuildJitterSeedOptions>,
 ): string {
   const longitude = params.longitude.toFixed(SEED_COORDINATE_DECIMALS);
   const latitude = params.latitude.toFixed(SEED_COORDINATE_DECIMALS);

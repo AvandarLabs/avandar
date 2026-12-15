@@ -172,13 +172,17 @@ export async function readCombinedOnDuckDb(sql: string): Promise<{
   });
 }
 
-/** A one-layout draft that fills `case_id` from the layout's `CaseNo`. */
-export function makeSingleLayoutDraft(options: {
+type MakeSingleLayoutDraftOptions = {
   columns: CrosswalkDraftT["columns"];
   fills: Record<string, CrosswalkMapping.Fill>;
   datasetIds: readonly string[];
   columnNames: readonly string[];
-}): CrosswalkDraftT {
+};
+
+/** A one-layout draft that fills `case_id` from the layout's `CaseNo`. */
+export function makeSingleLayoutDraft(
+  options: MakeSingleLayoutDraftOptions,
+): CrosswalkDraftT {
   const layoutId = "layout-1" as CrosswalkLayout.Id;
   return {
     crosswalkId: "crosswalk-1" as Crosswalk.Id,

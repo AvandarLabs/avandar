@@ -50,12 +50,16 @@ type SplitSingleSelectProps = {
   selectProps: Omit<Props, OwnSingleSelectPropKeys>;
 };
 
-function _buildSingleSelectOptions(params: {
+type BuildSingleSelectOptionsOptions = {
   datasetColumns: readonly DatasetColumn.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
   currentSelectedColumn: QueryColumnRead | null;
   isColumnSelectable: ((column: QueryColumnRead) => boolean) | undefined;
-}): SingleSelectOptions {
+};
+
+function _buildSingleSelectOptions(
+  params: BuildSingleSelectOptionsOptions,
+): SingleSelectOptions {
   const {
     datasetColumns,
     conceptAttributes,

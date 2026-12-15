@@ -110,16 +110,20 @@ function _bareMediaType(header: string | null): string {
     : mediaType;
 }
 
-/**
- * Downloads one public http(s) URL. Each redirect is checked again before it
- * is followed, and a body past `maxBytes` is refused before it is buffered.
- */
-export async function fetchPublicBytes(input: {
+type FetchPublicBytesOptions = {
   url: string;
   fetch: typeof fetch;
   assertPublicHost: (host: string) => Promise<void>;
   maxBytes: number;
-}): Promise<PublicFetch> {
+};
+
+/**
+ * Downloads one public http(s) URL. Each redirect is checked again before it
+ * is followed, and a body past `maxBytes` is refused before it is buffered.
+ */
+export async function fetchPublicBytes(
+  input: FetchPublicBytesOptions,
+): Promise<PublicFetch> {
   let current = input.url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const guarded = await _guardHost(current, input.assertPublicHost);

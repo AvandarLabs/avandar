@@ -90,13 +90,15 @@ async function _computeTruth(
   return Object.fromEntries(entries);
 }
 
+type RunConversationOptions = {
+  harness: EvalHarness;
+  database: EvalDatabase;
+  questions: readonly EvalQuestion[];
+  onGraded: (graded: GradedAnswer) => void;
+};
+
 async function _runConversation(
-  options: Readonly<{
-    harness: EvalHarness;
-    database: EvalDatabase;
-    questions: readonly EvalQuestion[];
-    onGraded: (graded: GradedAnswer) => void;
-  }>,
+  options: Readonly<RunConversationOptions>,
 ): Promise<void> {
   const conversation = options.harness.startConversation();
   // Each answer's result by question id, so a follow-up's grader reads its

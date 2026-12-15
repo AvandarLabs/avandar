@@ -69,12 +69,16 @@ function _getSpatialDescription(
   return undefined;
 }
 
-function _getBindingTypeData(options: {
+type GetBindingTypeDataOptions = {
   i18n: I18n;
   isAggregateOnly: boolean;
   availability: DuckDbSpatialAvailability;
   hasBoundary: boolean;
-}): Array<{ value: string; label: string; disabled?: boolean }> {
+};
+
+function _getBindingTypeData(
+  options: GetBindingTypeDataOptions,
+): Array<{ value: string; label: string; disabled?: boolean }> {
   const { i18n, isAggregateOnly, availability, hasBoundary } = options;
   const spatialDisabled = availability !== "available";
   const boundaryDisabled = spatialDisabled || !hasBoundary;
@@ -181,12 +185,16 @@ function _withGeometryColumnChoice(options: {
   });
 }
 
-function _applyBoundaryBinding(options: {
+type ApplyBoundaryBindingOptions = {
   layer: MapLayer.T;
   value: string;
   sourceColumns: readonly QueryColumnModel.T[];
   boundaryOptions: readonly BoundarySourceOption[];
-}): MapLayer.T | undefined {
+};
+
+function _applyBoundaryBinding(
+  options: ApplyBoundaryBindingOptions,
+): MapLayer.T | undefined {
   const { layer, value, sourceColumns, boundaryOptions } = options;
   const boundaryOption = boundaryOptions.find(({ columns }) => {
     return columns.length >= 2;
@@ -213,13 +221,17 @@ function _applyBoundaryBinding(options: {
   });
 }
 
-function _applyBindingTypeChange(options: {
+type ApplyBindingTypeChangeOptions = {
   layer: MapLayer.T;
   value: string;
   sourceColumns: readonly QueryColumnModel.T[];
   boundaryOptions: readonly BoundarySourceOption[];
   geometryGuess: GeometryBindingGuess | undefined;
-}): MapLayer.T {
+};
+
+function _applyBindingTypeChange(
+  options: ApplyBindingTypeChangeOptions,
+): MapLayer.T {
   const { layer, value, sourceColumns, boundaryOptions } = options;
   if (value === "binPointsToGrid") {
     return MapLayerUpdates.withGridBin(layer);

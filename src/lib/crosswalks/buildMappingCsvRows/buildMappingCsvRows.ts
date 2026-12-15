@@ -85,16 +85,16 @@ function _getStatus(
   return mapping ? mapping.status : "not_filled";
 }
 
-function _toRow(
-  options: Readonly<{
-    layout: CrosswalkDraft.Layout;
-    layoutName: string;
-    datasetName: string;
-    column: CrosswalkDraft.Column;
-    mapping: CrosswalkDraft.Mapping | undefined;
-    codeListNamesById: ReadonlyMap<string, string>;
-  }>,
-): MappingCsvRow {
+type ToRowOptions = {
+  layout: CrosswalkDraft.Layout;
+  layoutName: string;
+  datasetName: string;
+  column: CrosswalkDraft.Column;
+  mapping: CrosswalkDraft.Mapping | undefined;
+  codeListNamesById: ReadonlyMap<string, string>;
+};
+
+function _toRow(options: Readonly<ToRowOptions>): MappingCsvRow {
   const { layout, mapping } = options;
   const fill = mapping?.fill;
   return {

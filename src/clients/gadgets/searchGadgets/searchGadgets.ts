@@ -47,6 +47,13 @@ function _rowToResult(row: unknown): GadgetSearchResult | undefined {
   };
 }
 
+type SearchGadgetsOptions = {
+  workspaceId: string;
+  query: string;
+  limit: number;
+  signal?: AbortSignal;
+};
+
 /**
  * Searches the workspace's gadgets the current user can read, most relevant
  * first. Use it to suggest gadgets to reference, for example while typing
@@ -55,12 +62,7 @@ function _rowToResult(row: unknown): GadgetSearchResult | undefined {
  * when a newer query replaces it.
  */
 export async function searchGadgets(
-  params: Readonly<{
-    workspaceId: string;
-    query: string;
-    limit: number;
-    signal?: AbortSignal;
-  }>,
+  params: Readonly<SearchGadgetsOptions>,
 ): Promise<GadgetSearchResult[]> {
   const request = AvaSupabase.db().rpc("rpc_gadgets__search", {
     p_workspace_id: params.workspaceId,

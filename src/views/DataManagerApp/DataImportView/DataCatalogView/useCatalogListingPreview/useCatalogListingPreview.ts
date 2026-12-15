@@ -50,17 +50,19 @@ function _shouldReadStoredCopy(
   );
 }
 
+type ShouldReadLiveSampleOptions = {
+  listing: DataCatalogListing.T | undefined;
+  isAvailable: boolean;
+  isRecheckingColumns: boolean;
+  recheckedListingId: DataCatalogListing.Id | undefined;
+};
+
 /**
  * The source API. A CSV or OData listing with no copy has no other preview.
  * One that has a copy is read from the API only when a column recheck is
  * reading it, and that read stays put so its rows can replace the copy.
  */
-function _shouldReadLiveSample(options: {
-  listing: DataCatalogListing.T | undefined;
-  isAvailable: boolean;
-  isRecheckingColumns: boolean;
-  recheckedListingId: DataCatalogListing.Id | undefined;
-}): boolean {
+function _shouldReadLiveSample(options: ShouldReadLiveSampleOptions): boolean {
   const { listing } = options;
   if (
     !options.isAvailable ||
@@ -134,13 +136,17 @@ function _toPreviewListing(listing: DataCatalogListing.T): PreviewListing {
   };
 }
 
-function _toPreviewState(options: {
+type ToPreviewStateOptions = {
   isAvailable: boolean;
   readStoredCopy: boolean;
   readLiveSample: boolean;
   storedQuery: UseQueryResult<CatalogListingPreview>;
   liveQuery: UseQueryResult<CatalogListingPreview>;
-}): CatalogListingPreviewState {
+};
+
+function _toPreviewState(
+  options: ToPreviewStateOptions,
+): CatalogListingPreviewState {
   const preview = _resolveShownPreview(
     options.storedQuery.data,
     options.liveQuery.data,

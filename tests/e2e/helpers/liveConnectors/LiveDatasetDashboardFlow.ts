@@ -103,13 +103,15 @@ async function _publishToWorkspace(
   await expect(dialog).toBeHidden({ timeout: MEDIUM_WAIT });
 }
 
+type ExpectLinkShowsPublishedRowsOptions = {
+  page: Page;
+  session: LiveConnectorSession;
+  workspaceSlug: string;
+  dashboardId: string;
+};
+
 async function _expectLinkShowsPublishedRows(
-  options: Readonly<{
-    page: Page;
-    session: LiveConnectorSession;
-    workspaceSlug: string;
-    dashboardId: string;
-  }>,
+  options: Readonly<ExpectLinkShowsPublishedRowsOptions>,
 ): Promise<void> {
   const { page, session } = options;
   const readCountBeforeVisit = session.getDatasetReadUrls().length;

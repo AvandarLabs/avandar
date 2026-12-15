@@ -16,15 +16,7 @@ function _clampLimit(requestedLimit: number | undefined): number {
   return Math.min(Math.max(limit, 1), MAX_FETCH_ROWS_LIMIT);
 }
 
-/**
- * Implements `avandar.data.fetchRows` under `data:context`: only the handle
- * of the current invocation, or a handle `querySlot` issued during it, is
- * readable (an issued handle whose rows were evicted is `InvalidHandle`),
- * and only the requested columns are returned, read from each row's own
- * properties. A limit above `MAX_FETCH_ROWS_LIMIT` is clamped to
- * it, and a NaN limit is treated as not provided.
- */
-export function fetchRowsForInvocation(options: {
+type FetchRowsForInvocationOptions = {
   invocationHandle: QueryHandle;
   queryHandle: QueryHandle;
   columns: readonly string[];
@@ -37,7 +29,19 @@ export function fetchRowsForInvocation(options: {
 
   /** Whether `querySlot` issued the handle here, evicted or not. */
   wasSlotHandleIssued?: (handle: QueryHandle) => boolean;
-}): FetchRowsResult {
+};
+
+/**
+ * Implements `avandar.data.fetchRows` under `data:context`: only the handle
+ * of the current invocation, or a handle `querySlot` issued during it, is
+ * readable (an issued handle whose rows were evicted is `InvalidHandle`),
+ * and only the requested columns are returned, read from each row's own
+ * properties. A limit above `MAX_FETCH_ROWS_LIMIT` is clamped to
+ * it, and a NaN limit is treated as not provided.
+ */
+export function fetchRowsForInvocation(
+  options: FetchRowsForInvocationOptions,
+): FetchRowsResult {
   const { invocationHandle, queryHandle, columns } = options;
   const isInvocationHandle = queryHandle === invocationHandle;
   const isSlotHandle =

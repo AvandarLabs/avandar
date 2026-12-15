@@ -92,18 +92,20 @@ function withReversedRamp(layer: MapLayer.T): MapLayer.T {
   });
 }
 
+type WithHighlightBelowOptions = {
+  layer: MapLayer.T;
+  breakValue: number;
+  belowLabel: string;
+  aboveLabel: string;
+};
+
 /**
  * Flags values below one number: a manual classification with that single
  * break, the threshold preset, and the two given legend labels. The labels
  * arrive already localized.
  */
 function withHighlightBelow(
-  options: Readonly<{
-    layer: MapLayer.T;
-    breakValue: number;
-    belowLabel: string;
-    aboveLabel: string;
-  }>,
+  options: Readonly<WithHighlightBelowOptions>,
 ): MapLayer.T {
   const { layer, breakValue, belowLabel, aboveLabel } = options;
   return _withGraduatedColor({

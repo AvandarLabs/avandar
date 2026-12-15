@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { Motion } from "../motion";
 
+type AssertLoopFrameOptions = {
+  frame: number;
+  offset: number;
+  frames: readonly number[];
+  values: ReadonlyArray<readonly number[]>;
+};
+
 /** Assertions for periodic motion bounds, seek stability and invalid timing. */
 export const MotionLoopAssertions = {
   /** Checks bounds, periodicity and seek determinism for one loop frame. */
@@ -9,12 +16,7 @@ export const MotionLoopAssertions = {
     offset,
     frames,
     values,
-  }: Readonly<{
-    frame: number;
-    offset: number;
-    frames: readonly number[];
-    values: ReadonlyArray<readonly number[]>;
-  }>): void => {
+  }: Readonly<AssertLoopFrameOptions>): void => {
     const phase = Motion.loopPhase({
       frame,
       period: 180,

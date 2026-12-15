@@ -38,6 +38,15 @@ function _getSpineGroupStartFromInput({
   );
 }
 
+type GetContributionPoseFromRowsAndFrameOptions = {
+  entityRows: Input["observations"];
+  observation: Input["observations"][number];
+  groupStart: number;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+};
+
 /** A contribution's across, stacking, and collapse positions. */
 function _getContributionPoseFromRowsAndFrame({
   entityRows,
@@ -46,14 +55,10 @@ function _getContributionPoseFromRowsAndFrame({
   index,
   frame,
   motion,
-}: Readonly<{
-  entityRows: Input["observations"];
-  observation: Input["observations"][number];
-  groupStart: number;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-}>): { x: number; y: number } {
+}: Readonly<GetContributionPoseFromRowsAndFrameOptions>): {
+  x: number;
+  y: number;
+} {
   const rank = entityRows.findIndex(({ id }) => {
     return id === observation.id;
   });

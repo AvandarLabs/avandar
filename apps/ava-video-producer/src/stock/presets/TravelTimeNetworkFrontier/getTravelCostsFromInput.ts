@@ -10,18 +10,20 @@ type GetTravelCostsFromInputResult = {
   y: number;
 };
 
+type SettleTravelCostsFromInputOptions = {
+  input: Input;
+  costs: Map<string, number>;
+  predecessors: Map<string, string>;
+  settled: Set<string>;
+};
+
 /** Relaxes authored roads in stable node and neighbor order. */
 function _settleTravelCostsFromInput({
   input,
   costs,
   predecessors,
   settled,
-}: Readonly<{
-  input: Input;
-  costs: Map<string, number>;
-  predecessors: Map<string, string>;
-  settled: Set<string>;
-}>): void {
+}: Readonly<SettleTravelCostsFromInputOptions>): void {
   input.nodes.forEach(() => {
     const current = input.nodes
       .filter((node) => {

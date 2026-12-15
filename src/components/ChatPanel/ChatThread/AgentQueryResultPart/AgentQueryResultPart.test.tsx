@@ -11,24 +11,20 @@ const { useAgentQueryResultViewMock } = vi.hoisted(() => {
 
 // Renders the link target into `href`, as GadgetCard.test.tsx does, so a
 // test can assert params and search without a router.
+type Props = {
+  children: ReactNode;
+  to: string;
+  params?: Record<string, string>;
+  search?: Record<string, string>;
+};
+
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const { createElement } = await import("react");
   const actual =
     await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    Link: ({
-      children,
-      to,
-      params = {},
-      search,
-      ...rest
-    }: {
-      children: ReactNode;
-      to: string;
-      params?: Record<string, string>;
-      search?: Record<string, string>;
-    }) => {
+    Link: ({ children, to, params = {}, search, ...rest }: Props) => {
       const path = Object.entries(params).reduce((href, [name, value]) => {
         return href.replace(`$${name}`, value);
       }, to);

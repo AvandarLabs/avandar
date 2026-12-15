@@ -8,15 +8,21 @@ import type { MeasurementRun } from "./measureAvandar.types";
 function _hash(bytes: Readonly<Buffer>): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
-async function _captureSeekRoute({
-  run,
-  frame,
-}: Readonly<{ run: MeasurementRun; frame: number }>): Promise<{
+
+type _CaptureSeekRouteResult = {
   direct: Buffer;
   directText: string;
   afterSeeks: Buffer;
   afterSeeksText: string;
-}> {
+};
+
+async function _captureSeekRoute({
+  run,
+  frame,
+}: Readonly<{
+  run: MeasurementRun;
+  frame: number;
+}>): Promise<_CaptureSeekRouteResult> {
   const stage = run.page.locator(".avandar-film");
   const [direct, directText] = await Promise.all([
     stage.screenshot(),

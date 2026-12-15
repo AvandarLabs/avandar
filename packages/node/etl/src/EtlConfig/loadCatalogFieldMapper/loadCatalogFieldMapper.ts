@@ -222,12 +222,12 @@ async function _importScripts(args: {
   return new Map(entries);
 }
 
-function _compileField(args: {
+type CompileFieldOptions = {
   field: CatalogMappableField;
   source: CatalogFieldSource;
-  configDir: string;
-  scripts: ReadonlyMap<string, _LoadedScript>;
-}): _CompiledField {
+} & Pick<CompileDriveOptions, "configDir" | "scripts">;
+
+function _compileField(args: CompileFieldOptions): _CompiledField {
   const { field, source } = args;
   if ("from" in source) {
     const readPath = buildCatalogFieldPathReader(source.from);
@@ -264,16 +264,18 @@ function _compileField(args: {
   };
 }
 
-/**
- * Compiles one drive's fields, merged over the pipeline's, and collects the
- * paths its listings leave out of `additional_source_metadata`.
- */
-function _compileDrive(args: {
+type CompileDriveOptions = {
   config: PipelineConfig;
   drive: PipelineConfig["drives"][number];
   configDir: string;
   scripts: ReadonlyMap<string, _LoadedScript>;
-}): _CompiledDrive {
+};
+
+/**
+ * Compiles one drive's fields, merged over the pipeline's, and collects the
+ * paths its listings leave out of `additional_source_metadata`.
+ */
+function _compileDrive(args: CompileDriveOptions): _CompiledDrive {
   const merged: CatalogFieldMappings = {
     ...args.config.fields,
     ...args.drive.fields,

@@ -71,12 +71,16 @@ async function _lookupGlobalViewerRoleGroupId(options: {
   return viewerGroup.id;
 }
 
-async function _insertViewerMembershipAndProfile(options: {
+type InsertViewerMembershipAndProfileOptions = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
   viewerUserId: string;
   viewerRoleGroupId: string;
-}): Promise<void> {
+};
+
+async function _insertViewerMembershipAndProfile(
+  options: InsertViewerMembershipAndProfileOptions,
+): Promise<void> {
   const { supabaseAdminClient, workspaceId, viewerUserId, viewerRoleGroupId } =
     options;
 

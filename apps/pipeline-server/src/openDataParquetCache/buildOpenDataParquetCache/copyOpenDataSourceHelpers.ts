@@ -72,12 +72,16 @@ function _getSourceFileName(download: WholeFileListingDownload): string {
     .exhaustive();
 }
 
-async function _convertWholeFile(args: {
+type ConvertWholeFileOptions = {
   format: SourceFileFormat;
   sourcePath: string;
   partsDir: string;
   maxPartBytes: number;
-}): Promise<string[]> {
+};
+
+async function _convertWholeFile(
+  args: ConvertWholeFileOptions,
+): Promise<string[]> {
   const { format, sourcePath, ...partOptions } = args;
   return await match(format)
     .with({ contentKind: "csv" }, async () => {
@@ -139,17 +143,21 @@ async function _sleep(ms: number): Promise<void> {
   });
 }
 
+type DownloadPageOptions = {
+  context: CopyContext;
+  download: PagedListingDownload;
+  afterCursor: string | undefined;
+  pageIndex: number;
+};
+
 /**
  * Downloads one page to disk and converts it to Parquet, trying again after
  * a failed download, so one dropped connection costs a page rather than the
  * whole build.
  */
-async function _downloadPage(args: {
-  context: CopyContext;
-  download: PagedListingDownload;
-  afterCursor: string | undefined;
-  pageIndex: number;
-}): Promise<{ parquetPath: string; rowCount: number; lastCursor?: string }> {
+async function _downloadPage(
+  args: DownloadPageOptions,
+): Promise<{ parquetPath: string; rowCount: number; lastCursor?: string }> {
   const { context, download, pageIndex } = args;
   const csvPath = join(context.tempDir, `page-${pageIndex}.csv`);
   const parquetPath = join(context.tempDir, `page-${pageIndex}.parquet`);
@@ -175,13 +183,17 @@ async function _downloadPage(args: {
   return { parquetPath, ...page };
 }
 
-/** Merges the staged pages into the next part, uploads it, and clears them. */
-async function _uploadStagedPages(args: {
+type UploadStagedPagesOptions = {
   context: CopyContext;
   staged: StagedPages;
   partIndex: number;
   cursorColumn: string;
-}): Promise<number> {
+};
+
+/** Merges the staged pages into the next part, uploads it, and clears them. */
+async function _uploadStagedPages(
+  args: UploadStagedPagesOptions,
+): Promise<number> {
   const { context, staged } = args;
   const partPath = join(
     context.tempDir,

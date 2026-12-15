@@ -155,18 +155,20 @@ function _getFloorTileGeometryFromInputAndFrameUnrollState({
   return { unroll, isSleeping, rank, lift };
 }
 
+type GetFloorTileGeometryOptions = {
+  input: Input;
+  tile: Input["floorTiles"][number];
+  frame: number;
+  motion: VideoMotion;
+};
+
 /** Sleeping tiles alone move into a continuous strip of exact usable area. */
 export function getFloorTileGeometryFromInputAndFrame({
   input,
   tile,
   frame,
   motion,
-}: Readonly<{
-  input: Input;
-  tile: Input["floorTiles"][number];
-  frame: number;
-  motion: VideoMotion;
-}>): GetFloorTileGeometryResult {
+}: Readonly<GetFloorTileGeometryOptions>): GetFloorTileGeometryResult {
   const { unroll, isSleeping, rank, lift } =
     _getFloorTileGeometryFromInputAndFrameUnrollState({
       input,

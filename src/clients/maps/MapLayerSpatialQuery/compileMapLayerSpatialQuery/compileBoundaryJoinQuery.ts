@@ -16,7 +16,6 @@ import {
   makeSimplifiedGeometrySql,
   makeSpatialQueryPlan,
 } from "./compileMapLayerSpatialQueryHelpers";
-import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type {
   MapLayerSpatialQueryPlan,
@@ -24,6 +23,8 @@ import type {
   ResolvedMapLayerMetadata,
 } from "../MapLayerSpatialQuery.types";
 import type {
+  BuildBoundaryFeatureRowsCteOptions,
+  BuildBoundaryJoinOutputOptions,
   CompileOptions,
   CompileSourceOptions,
 } from "./compileMapLayerSpatialQuery.types";
@@ -270,12 +271,9 @@ function _buildMatchDiagnostics(isAggregateOnly: boolean): string {
 )`;
 }
 
-function _buildBoundaryFeatureRowsCte(options: {
-  geometry: string;
-  denominator: string;
-  disputedStatus: string;
-  aoi: AvaMapConfig.AoiPolygon | undefined;
-}): string {
+function _buildBoundaryFeatureRowsCte(
+  options: BuildBoundaryFeatureRowsCteOptions,
+): string {
   const properties = MapLayerSpatialFeatureProperties;
   const outputAoiWhere = options.aoi
     ? `\n  WHERE ${makeOutputAoiPredicateSql(options.geometry, options.aoi)}`
@@ -334,12 +332,9 @@ function _getJoinDisputedStatusSql(
 }
 
 /** Builds GeoJSON features and the stable join diagnostic envelope. */
-function _buildBoundaryJoinOutput(options: {
-  isAggregateOnly: boolean;
-  denominatorType: "queryColumn" | "boundaryColumn" | undefined;
-  disputedStatusType: "queryColumn" | "boundaryColumn" | undefined;
-  aoi: AvaMapConfig.AoiPolygon | undefined;
-}): string {
+function _buildBoundaryJoinOutput(
+  options: BuildBoundaryJoinOutputOptions,
+): string {
   const { isAggregateOnly, denominatorType, disputedStatusType, aoi } = options;
   const geometry = quoteSqlIdentifier(GEOMETRY_COLUMN);
   const featureAlias = quoteSqlIdentifier(

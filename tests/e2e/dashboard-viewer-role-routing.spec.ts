@@ -7,13 +7,15 @@ import type { Page } from "@playwright/test";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
+type ShareDashboardWithViewerOptions = {
+  admin: AdminClient;
+  dashboardId: string;
+  viewerUserId: string;
+  workspaceId: string;
+};
+
 async function _shareDashboardWithViewer(
-  options: Readonly<{
-    admin: AdminClient;
-    dashboardId: string;
-    viewerUserId: string;
-    workspaceId: string;
-  }>,
+  options: Readonly<ShareDashboardWithViewerOptions>,
 ): Promise<void> {
   const { error } = await options.admin.from("resource_shares").insert({
     resource_type: "dashboard",
@@ -28,13 +30,15 @@ async function _shareDashboardWithViewer(
   }
 }
 
+type DeleteViewerDashboardOptions = {
+  admin: AdminClient;
+  dashboardId: string | undefined;
+  viewerUserId: string;
+  workspaceId: string;
+};
+
 async function _deleteViewerDashboard(
-  options: Readonly<{
-    admin: AdminClient;
-    dashboardId: string | undefined;
-    viewerUserId: string;
-    workspaceId: string;
-  }>,
+  options: Readonly<DeleteViewerDashboardOptions>,
 ): Promise<void> {
   if (options.dashboardId === undefined) {
     return;

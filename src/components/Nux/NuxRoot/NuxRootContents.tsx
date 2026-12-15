@@ -17,12 +17,16 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
-function _startFirstDashboardTour(options: {
+type StartFirstDashboardTourOptions = {
   completedMilestones: readonly NuxProgress.MilestoneKey[];
   openMilestone: (key: NuxProgress.MilestoneKey) => void;
   startTour: () => void;
   workspaceId: Workspace.Id;
-}): void {
+};
+
+function _startFirstDashboardTour(
+  options: StartFirstDashboardTourOptions,
+): void {
   const firstUnfinished = nuxSelectors.getFirstUnfinishedMilestoneKey(
     options.completedMilestones,
   );

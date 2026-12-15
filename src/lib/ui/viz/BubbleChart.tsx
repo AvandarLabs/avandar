@@ -79,11 +79,13 @@ function _buildBubbleSeriesData(
   });
 }
 
+type ChartMargin = { top: number; right: number; bottom: number; left: number };
+
 function _buildBubbleAxisConfig(
   styleProps: ChartStyleProps,
   chartStyle: Readonly<ChartStyle> | undefined,
 ): {
-  margin: { top: number; right: number; bottom: number; left: number };
+  margin: ChartMargin;
   xAxisProps: Omit<XAxisProps, "ref">;
   yAxisProps: Omit<YAxisProps, "ref">;
 } {

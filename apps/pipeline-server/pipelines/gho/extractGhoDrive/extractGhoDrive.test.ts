@@ -34,12 +34,16 @@ async function _collectPages(
   return pages;
 }
 
-async function _extract(args: {
+type ExtractOptions = {
   scopeKey: GhoScope["key"];
   indicators?: readonly FakeGhoIndicator[];
   dimensions?: readonly FakeGhoDimension[];
   batchSize?: number;
-}): Promise<{ pages: GhoConnection[][]; requestedUrls: string[] }> {
+};
+
+async function _extract(
+  args: ExtractOptions,
+): Promise<{ pages: GhoConnection[][]; requestedUrls: string[] }> {
   const api = createFakeGhoApi(args);
   const indicatorSchemas = await readGhoIndicatorSchemas({
     http: api.http,

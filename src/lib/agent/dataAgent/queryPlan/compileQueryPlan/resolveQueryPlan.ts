@@ -274,13 +274,15 @@ function _needsSeries(plan: QueryPlan): boolean {
   );
 }
 
-/** The plan's time bucket and explicit dates, and whether it needs dates. */
-function _resolvePeriod(plan: QueryPlan): {
+type ResolvePeriodResult = {
   timeGrain: QueryPlan["timeGrain"];
   from: string;
   to: string;
   needsDates: boolean;
-} {
+};
+
+/** The plan's time bucket and explicit dates, and whether it needs dates. */
+function _resolvePeriod(plan: QueryPlan): ResolvePeriodResult {
   const timeGrain =
     plan.timeGrain === "none" && _needsSeries(plan) ? "day" : plan.timeGrain;
   const isExplicit = plan.relativePeriod === "none";

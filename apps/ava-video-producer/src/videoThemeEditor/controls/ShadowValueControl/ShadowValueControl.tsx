@@ -17,18 +17,22 @@ type Props = ValueControlProps;
 
 const MAX_SHADOW_LAYERS = 4;
 
+type UseShadowLayersResult = {
+  layerIds: readonly string[];
+  layers: readonly ShadowLayer[];
+  setLayers: (layers: readonly ShadowLayer[]) => void;
+  removeLayer: (index: number) => void;
+};
+
 /**
  * A shadow token: up to four layers, previewed in the theme's shadow colour.
  */
 function useShadowLayers({
   value,
   onChange,
-}: Readonly<Pick<Props, "value" | "onChange">>): Readonly<{
-  layerIds: readonly string[];
-  layers: readonly ShadowLayer[];
-  setLayers: (layers: readonly ShadowLayer[]) => void;
-  removeLayer: (index: number) => void;
-}> {
+}: Readonly<
+  Pick<Props, "value" | "onChange">
+>): Readonly<UseShadowLayersResult> {
   const [layerIds, setLayerIds] = useState(() => {
     return Array.from({ length: MAX_SHADOW_LAYERS }, () => {
       return crypto.randomUUID();

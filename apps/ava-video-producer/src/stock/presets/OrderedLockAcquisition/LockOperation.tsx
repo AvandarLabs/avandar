@@ -21,16 +21,8 @@ const LIFT_CUE = 53;
 const SORT_CUE = 61;
 /** The cue the strips are sorted and the lifted request drops back on. */
 const SORTED_CUE = 82;
-/** The lifted request pose preserves the cue-to-cue strip sorting. */
-function _getRequestPoseFromInputAndFrame({
-  input,
-  resourceId,
-  requestIndex,
-  sorting,
-  frame,
-  travel,
-  motion,
-}: Readonly<{
+
+type GetRequestPoseFromInputAndFrameOptions = {
   input: Input;
   resourceId: string;
   requestIndex: number;
@@ -40,7 +32,22 @@ function _getRequestPoseFromInputAndFrame({
     typeof GraphicThemeHooks.useGraphicMotion
   >["travel"]["easing"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): { resource: Input["resources"][number]; x: number; arc: number } {
+};
+
+/** The lifted request pose preserves the cue-to-cue strip sorting. */
+function _getRequestPoseFromInputAndFrame({
+  input,
+  resourceId,
+  requestIndex,
+  sorting,
+  frame,
+  travel,
+  motion,
+}: Readonly<GetRequestPoseFromInputAndFrameOptions>): {
+  resource: Input["resources"][number];
+  x: number;
+  arc: number;
+} {
   const canonicalIndex = input.resources.findIndex(propEq("id", resourceId)),
     resource = input.resources[canonicalIndex];
   const x = Motion.mix({
@@ -106,18 +113,20 @@ function _getRequestsFromInputAndFrame({
   });
 }
 
+type GetOriginalOrderFromOperationOptions = {
+  input: Input;
+  operation: Input["operations"][number];
+  y: number;
+  atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
+};
+
 /** Optional original-order IDs remain at their authored row positions. */
 function _getOriginalOrderFromOperation({
   input,
   operation,
   y,
   atomic,
-}: Readonly<{
-  input: Input;
-  operation: Input["operations"][number];
-  y: number;
-  atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
-}>): ReactNode {
+}: Readonly<GetOriginalOrderFromOperationOptions>): ReactNode {
   return input.showOriginalOrder ? (
     <g
       opacity={atomic.opacity["45"]}

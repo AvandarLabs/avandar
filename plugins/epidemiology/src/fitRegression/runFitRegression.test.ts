@@ -15,12 +15,14 @@ const EXACT_LINE_ROWS: Row[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => {
   return { x, y: 2 * x + 1 };
 });
 
-function _makeAvandarWithRows(options: {
+type MakeAvandarWithRowsOptions = {
   rows: Row[];
   columnNames: string[];
   isTruncated?: boolean;
   dataTypes?: Readonly<Record<string, PluginColumnDataType>>;
-}): AvandarApi {
+};
+
+function _makeAvandarWithRows(options: MakeAvandarWithRowsOptions): AvandarApi {
   return {
     context: {
       slotId: "agent.tool",

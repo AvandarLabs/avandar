@@ -24,18 +24,24 @@ type Props = {
   withControls?: boolean;
 };
 
-function useTruncationHarnessState(options: {
+type UseTruncationHarnessStateOptions = {
   measureKey: number;
   text: string;
   singleDep: boolean;
   withControls: boolean;
-}): {
+};
+
+type UseTruncationHarnessStateResult = {
   isTruncated: boolean;
   setRef: (element: HTMLDivElement | null) => void;
   showTarget: boolean;
   onRemeasure: () => void;
   onHide: () => void;
-} {
+};
+
+function useTruncationHarnessState(
+  options: UseTruncationHarnessStateOptions,
+): UseTruncationHarnessStateResult {
   const [internalKey, setInternalKey] = useState(0);
   const [showTarget, setShowTarget] = useState(true);
   const activeKey = options.withControls ? internalKey : options.measureKey;

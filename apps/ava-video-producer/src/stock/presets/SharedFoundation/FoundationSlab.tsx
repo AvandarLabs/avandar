@@ -12,15 +12,17 @@ type GetFoundationSlabRightOptions = { joining: number };
 
 type GetJoiningFoundationBoundsOptions = { joining: number; reveal: number };
 
-/** Samples the foundation slab right for the current authored frame. */
-function _getFoundationSlabRight(
-  joining: Readonly<Readonly<GetFoundationSlabRightOptions>["joining"]>,
-): {
+type FoundationSlabBounds = {
   x: number;
   y: number;
   width: number;
   height: number;
-} {
+};
+
+/** Samples the foundation slab right for the current authored frame. */
+function _getFoundationSlabRight(
+  joining: Readonly<Readonly<GetFoundationSlabRightOptions>["joining"]>,
+): FoundationSlabBounds {
   return {
     x: Motion.mix({
       t: joining,
@@ -42,14 +44,9 @@ function _getJoiningFoundationBounds({
   joining,
   reveal,
 }: Readonly<GetJoiningFoundationBoundsOptions>): {
-  left: { x: number; y: number; width: number; height: number };
-  right: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-  continuous: { x: number; y: number; width: number; height: number };
+  left: FoundationSlabBounds;
+  right: FoundationSlabBounds;
+  continuous: FoundationSlabBounds;
 } {
   return {
     left: {

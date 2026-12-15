@@ -101,13 +101,17 @@ export function buildDuckDbCsvSniffResultFromRejectScan(options: {
   });
 }
 
-/** Builds duck db CSV sniff result from resolved. */
-export function buildDuckDbCsvSniffResultFromResolved(options: {
+type BuildDuckDbCsvSniffResultFromResolvedOptions = {
   tableName: string;
   parseOptions: CsvParseResolvedOptions;
   columns: ReadonlyArray<{ name: string; type: DuckDbDataType }>;
   userArguments: string;
-}): DuckDbCsvSniffResult {
+};
+
+/** Builds duck db CSV sniff result from resolved. */
+export function buildDuckDbCsvSniffResultFromResolved(
+  options: BuildDuckDbCsvSniffResultFromResolvedOptions,
+): DuckDbCsvSniffResult {
   const { tableName, parseOptions, columns, userArguments } = options;
 
   return {

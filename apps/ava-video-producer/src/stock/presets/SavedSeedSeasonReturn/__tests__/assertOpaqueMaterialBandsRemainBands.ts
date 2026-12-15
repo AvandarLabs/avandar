@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 
+type OpaqueMaterialBand = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
 /**
  * Asserts opaque material bands remain disjoint and visible across
  * fractional transfers.
  */
 export function assertOpaqueMaterialBandsRemainBands(
-  bands: Readonly<
-    Array<{
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-    }>
-  >,
+  bands: Readonly<OpaqueMaterialBand[]>,
 ): void {
   assert.ok(
     Math.abs(

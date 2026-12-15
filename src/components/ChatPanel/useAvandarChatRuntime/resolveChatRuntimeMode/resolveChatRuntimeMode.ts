@@ -1,5 +1,12 @@
 import type { ChatRuntimeMode } from "$/types/offlineChat.types";
 
+type ResolveChatRuntimeModeOptions = {
+  navigatorOnLine: boolean;
+  isOfflineModeOn: boolean;
+  isBundleDownloaded: boolean;
+  chatPostFailed?: boolean;
+};
+
 /**
  * Picks where a chat turn runs: on the server, on the offline models, or
  * (after a failed cloud request) an offer to switch to the offline models.
@@ -10,12 +17,7 @@ import type { ChatRuntimeMode } from "$/types/offlineChat.types";
  * chat turn would.
  */
 export function resolveChatRuntimeMode(
-  options: Readonly<{
-    navigatorOnLine: boolean;
-    isOfflineModeOn: boolean;
-    isBundleDownloaded: boolean;
-    chatPostFailed?: boolean;
-  }>,
+  options: Readonly<ResolveChatRuntimeModeOptions>,
 ): ChatRuntimeMode {
   if (options.isOfflineModeOn) {
     return { kind: "local" };

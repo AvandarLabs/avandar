@@ -71,14 +71,14 @@ function _getNearestBuffer(
   return { binding, sourceLayer, labelColumn };
 }
 
-function _compileListSql(
-  options: Readonly<{
-    listOptions: FetchMapLayerFeatureListOptions;
-    layer: MapLayer.T;
-    queryColumns: readonly QueryColumn.T[];
-    nearest: NearestBuffer | undefined;
-  }>,
-): string {
+type _CompileListSqlOptions = {
+  listOptions: FetchMapLayerFeatureListOptions;
+  layer: MapLayer.T;
+  queryColumns: readonly QueryColumn.T[];
+  nearest: NearestBuffer | undefined;
+};
+
+function _compileListSql(options: Readonly<_CompileListSqlOptions>): string {
   const { listOptions, nearest } = options;
   const shared = {
     config: listOptions.config,

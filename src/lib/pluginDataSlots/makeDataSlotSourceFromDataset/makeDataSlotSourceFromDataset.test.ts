@@ -10,14 +10,14 @@ const DATASET = Model.make("Dataset", {
   name: "line_list.csv",
 }) as Dataset.T;
 
-function _makeColumn(
-  options: Readonly<{
-    id: string;
-    name: string;
-    columnIdx: number;
-    dataType: AvaDataType.T;
-  }>,
-): DatasetColumn.T {
+type MakeColumnOptions = {
+  id: string;
+  name: string;
+  columnIdx: number;
+  dataType: AvaDataType.T;
+};
+
+function _makeColumn(options: Readonly<MakeColumnOptions>): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     ...options,
     datasetId: DATASET.id,

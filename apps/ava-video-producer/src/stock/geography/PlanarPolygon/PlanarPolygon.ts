@@ -346,6 +346,13 @@ function _getDiskClassificationFromPolygon({
   return pointState === "inside" ? "inside" : "outside";
 }
 
+type PlanarPolygonApi = {
+  isSimple: typeof _isSimplePolygon;
+  getPointClassification: typeof _getPointClassificationFromPolygon;
+  doInteriorsOverlap: typeof _doPolygonInteriorsOverlap;
+  getDiskClassification: typeof _getDiskClassificationFromPolygon;
+};
+
 /**
  * Validates polygon rings and classifies points, disks, and overlap for spatial
  * diagrams, such as catchment membership or location uncertainty.
@@ -381,9 +388,4 @@ export const PlanarPolygon = {
    * size.
    */
   getDiskClassification: _getDiskClassificationFromPolygon,
-} satisfies {
-  isSimple: typeof _isSimplePolygon;
-  getPointClassification: typeof _getPointClassificationFromPolygon;
-  doInteriorsOverlap: typeof _doPolygonInteriorsOverlap;
-  getDiskClassification: typeof _getDiskClassificationFromPolygon;
-};
+} satisfies PlanarPolygonApi;

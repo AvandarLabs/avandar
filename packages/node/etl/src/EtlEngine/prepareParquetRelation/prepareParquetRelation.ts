@@ -154,17 +154,21 @@ function _isStoredObjectCurrent(options: {
   });
 }
 
-/**
- * Uploads the object unless the stored row already records it, timing the
- * upload and counting its bytes and rows, or counting the skip.
- */
-async function _uploadUnlessCurrent(args: {
+type UploadUnlessCurrentOptions = {
   prepareArgs: _PrepareParquetRelationArgs;
   objects: ObjectStore;
   parquet: _ParquetFile;
   storagePath: string;
   metadata: Readonly<Record<string, unknown>>;
-}): Promise<void> {
+};
+
+/**
+ * Uploads the object unless the stored row already records it, timing the
+ * upload and counting its bytes and rows, or counting the skip.
+ */
+async function _uploadUnlessCurrent(
+  args: UploadUnlessCurrentOptions,
+): Promise<void> {
   const { metrics, stored } = args.prepareArgs;
   if (_isStoredObjectCurrent({ stored, metadata: args.metadata })) {
     metrics.count("parquetUploadsSkipped", 1);

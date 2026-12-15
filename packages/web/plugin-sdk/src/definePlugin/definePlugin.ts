@@ -18,12 +18,14 @@ export function isPluginDefinition(value: unknown): value is PluginDefinition {
   if (!_isObject(value)) {
     return false;
   }
-  const { kind, commands, vizTypes, aiTools } = value as {
+  type PluginDefinitionShape = {
     kind?: unknown;
     commands?: unknown;
     vizTypes?: unknown;
     aiTools?: unknown;
   };
+
+  const { kind, commands, vizTypes, aiTools } = value as PluginDefinitionShape;
   return (
     kind === "avandar-plugin" &&
     _isObject(commands) &&

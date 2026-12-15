@@ -123,12 +123,16 @@ function _buildBaseSelectQuery(
     : undefined;
 }
 
-function _applyFilterClause(options: {
+type _ApplyFilterClauseOptions = {
   sqlQuery: Knex.QueryBuilder;
   query: PartialStructuredQuery;
   clause: "where" | "having";
   columnTypes: StructuredQueryToSqlOptions["columnTypes"];
-}): Knex.QueryBuilder {
+};
+
+function _applyFilterClause(
+  options: _ApplyFilterClauseOptions,
+): Knex.QueryBuilder {
   const { sqlQuery, query, clause, columnTypes } = options;
   const filter = clause === "where" ? query.filters : query.having;
   if (!filter || isEmptyQueryFilter(filter)) {
@@ -143,13 +147,15 @@ function _applyFilterClause(options: {
   });
 }
 
-function _applyClauses(options: {
+type _ApplyClausesOptions = {
   sqlQuery: Knex.QueryBuilder;
   query: PartialStructuredQuery;
   groupByColumnNames: readonly string[];
   orderByColumnName: string | undefined;
   columnTypes: StructuredQueryToSqlOptions["columnTypes"];
-}): Knex.QueryBuilder {
+};
+
+function _applyClauses(options: _ApplyClausesOptions): Knex.QueryBuilder {
   const { query, groupByColumnNames, orderByColumnName, columnTypes } = options;
   let sqlQuery =
     query.joins.length > 0

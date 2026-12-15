@@ -1,5 +1,26 @@
 import { identity } from "@utils/misc/identity.ts";
 
+type MakeMapOptions<
+  T,
+  InK extends keyof T | undefined,
+  ValueKey extends keyof T | undefined,
+  OutK extends (undefined extends InK
+    ? unknown
+    : T[Extract<InK, PropertyKey>]) = undefined extends InK
+    ? T
+    : T[Extract<InK, PropertyKey>],
+  OutV extends (undefined extends ValueKey
+    ? unknown
+    : T[Extract<ValueKey, PropertyKey>]) = undefined extends ValueKey
+    ? T
+    : T[Extract<ValueKey, PropertyKey>],
+> = {
+  key?: InK;
+  valueKey?: ValueKey;
+  keyFn?: (item: T) => OutK;
+  valueFn?: (item: T) => OutV;
+};
+
 /**
  * Creates a map from a list of items, given a function to extract the key
  * and a function to extract the value.
@@ -37,12 +58,7 @@ export function makeMap<
     valueKey,
     keyFn = identity as (item: T) => OutK,
     valueFn = identity as (item: T) => OutV,
-  }: {
-    key?: InK;
-    valueKey?: ValueKey;
-    keyFn?: (item: T) => OutK;
-    valueFn?: (item: T) => OutV;
-  },
+  }: MakeMapOptions<T, InK, ValueKey, OutK, OutV>,
 ): Map<OutK, OutV> {
   const map = new Map<OutK, OutV>();
   list.forEach((item) => {

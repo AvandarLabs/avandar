@@ -63,19 +63,19 @@ function _loadWorkspaceDashboardsOnce(
   return loading;
 }
 
+type QueueIntoEditorOptions = {
+  turn: DataAgentTurnOptions;
+  editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
+  block: ChatGeneratedDashboardBlock;
+  dashboardId: string;
+};
+
 /**
  * Queues the block unsaved into the open editor and logs that it reached
  * the dashboard. The payload is built first, so its count reads the
  * editor's content before the block lands.
  */
-function _queueIntoEditor(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    editor: NonNullable<DataAgentTurnOptions["dashboardEditor"]>;
-    block: ChatGeneratedDashboardBlock;
-    dashboardId: string;
-  }>,
-): void {
+function _queueIntoEditor(options: Readonly<QueueIntoEditorOptions>): void {
   const { editor, block, dashboardId } = options;
   const payload = ChatAnalyticsPayloads.fromDashboardBlock({
     block,

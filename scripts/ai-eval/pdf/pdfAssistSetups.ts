@@ -84,14 +84,16 @@ function _createExtractRouteSetup(
   };
 }
 
+type CreatePdfAssistSetupOptions = {
+  name: string;
+  model: string;
+  repoRoot: string;
+  openRouterApiKey: string;
+};
+
 /** Builds the named setup. */
 export function createPdfAssistSetup(
-  options: Readonly<{
-    name: string;
-    model: string;
-    repoRoot: string;
-    openRouterApiKey: string;
-  }>,
+  options: Readonly<CreatePdfAssistSetupOptions>,
 ): PdfAssistSetup {
   if (options.name === "chat-route") {
     return _createChatRouteSetup(options);

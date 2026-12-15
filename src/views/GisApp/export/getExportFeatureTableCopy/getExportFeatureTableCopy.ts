@@ -46,19 +46,19 @@ function _formatBufferDistance(
   return i18n._(msg`${distance} ${unit}`);
 }
 
+type GetSummaryLineOptions = {
+  totalCount: number;
+  layerName: string;
+  bufferFilter: BufferFilter | undefined;
+  i18n: I18n;
+};
+
 /**
  * "{count} features in {layer}", or "{count} features in {layer} within
  * {distance} of {source}" when a buffer filters the layer. The count is
  * pluralized and digit-grouped for the active locale.
  */
-function _getSummaryLine(
-  options: Readonly<{
-    totalCount: number;
-    layerName: string;
-    bufferFilter: BufferFilter | undefined;
-    i18n: I18n;
-  }>,
-): string {
+function _getSummaryLine(options: Readonly<GetSummaryLineOptions>): string {
   const { totalCount, layerName, bufferFilter, i18n } = options;
   if (bufferFilter === undefined) {
     return i18n._(
@@ -84,18 +84,20 @@ function _getSummaryLine(
 /** How many of a table's columns the PDF prints, out of how many chosen. */
 export type ExportColumnCounts = { shownCount: number; totalCount: number };
 
+type MakeColumnLimitNoteBuilderOptions = {
+  countText: string;
+  shownText: string;
+  isRowCut: boolean;
+  i18n: I18n;
+};
+
 /**
  * Builds the note printed when the page is too narrow for every column. When
  * the row cap also cut the list, one sentence states both cuts, so the reader
  * is pointed at the CSV once.
  */
 function _makeColumnLimitNoteBuilder(
-  options: Readonly<{
-    countText: string;
-    shownText: string;
-    isRowCut: boolean;
-    i18n: I18n;
-  }>,
+  options: Readonly<MakeColumnLimitNoteBuilderOptions>,
 ): (columnCounts: ExportColumnCounts) => string {
   const { countText, shownText, isRowCut, i18n } = options;
   return (columnCounts) => {
@@ -111,6 +113,14 @@ function _makeColumnLimitNoteBuilder(
   };
 }
 
+type GetExportFeatureTableCopyOptions = {
+  config: AvaMapConfig.T;
+  layer: MapLayer.T;
+  totalCount: number;
+  shownCount: number;
+  i18n: I18n;
+};
+
 /**
  * The line printed above the PDF feature table, the note printed under it
  * when the row cap cut the list, and a builder for the note that replaces it
@@ -118,13 +128,7 @@ function _makeColumnLimitNoteBuilder(
  * `msg`, because this runs at download time outside any component.
  */
 export function getExportFeatureTableCopy(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    layer: MapLayer.T;
-    totalCount: number;
-    shownCount: number;
-    i18n: I18n;
-  }>,
+  options: Readonly<GetExportFeatureTableCopyOptions>,
 ): {
   summaryLine: string;
   truncationNote: string | undefined;

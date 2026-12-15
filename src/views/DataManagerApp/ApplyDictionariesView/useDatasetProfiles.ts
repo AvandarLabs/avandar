@@ -90,17 +90,19 @@ function _buildReadKey(
   return `${dataset.id}:${columnKeys.join(",")}`;
 }
 
+type StartProfileReadOptions = {
+  workspaceId: Workspace.Id;
+  dataset: Dataset.T;
+  profileColumns: readonly ProfileColumn[];
+  onRead: (profiles: DatasetProfiles) => void;
+};
+
 /**
  * Profiles the columns as stored and reports the result, unless the
  * returned cancel ran first.
  */
 function _startProfileRead(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dataset: Dataset.T;
-    profileColumns: readonly ProfileColumn[];
-    onRead: (profiles: DatasetProfiles) => void;
-  }>,
+  options: Readonly<StartProfileReadOptions>,
 ): () => void {
   let isCurrent = true;
   profileDatasetColumns({

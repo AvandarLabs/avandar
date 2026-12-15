@@ -60,16 +60,18 @@ const DASHBOARD = ChatViewEvent.makeSnapshotFromPageContext({
   route: "/acme/dashboards/edit/11111111-1111-4111-8111-111111111111",
 });
 
-function _fakeThreadMessage(options: {
-  id: string;
-  text: string;
-  custom?: Record<string, unknown>;
-}): {
+type FakeThreadMessageResult = {
   id: string;
   role: "user";
   content: [{ type: "text"; text: string }];
   metadata: { custom: Record<string, unknown> };
-} {
+};
+
+function _fakeThreadMessage(options: {
+  id: string;
+  text: string;
+  custom?: Record<string, unknown>;
+}): FakeThreadMessageResult {
   return {
     id: options.id,
     role: "user",

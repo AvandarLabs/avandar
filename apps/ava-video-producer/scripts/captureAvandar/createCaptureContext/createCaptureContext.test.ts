@@ -41,12 +41,16 @@ test("version one persisted manifests retain null evidence fields before recordi
       method: "GET",
       reason: "test",
     });
-    const manifest: {
+    type CaptureManifestSnapshot = {
       schemaVersion: number;
       video: { rawPath: unknown };
       browser: { version: unknown };
       networkPolicy: { suppressedRequests: Array<{ videoAtMs: unknown }> };
-    } = JSON.parse(await fs.readFile(context.manifestPath, "utf8"));
+    };
+
+    const manifest: CaptureManifestSnapshot = JSON.parse(
+      await fs.readFile(context.manifestPath, "utf8"),
+    );
     assert.equal(manifest.schemaVersion, 1);
     assert.equal(manifest.video.rawPath, null);
     assert.equal(manifest.browser.version, null);

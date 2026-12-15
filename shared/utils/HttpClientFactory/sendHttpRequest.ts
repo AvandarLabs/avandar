@@ -32,12 +32,14 @@ function _resolveRequestUrl(params: {
   return resolved.toString();
 }
 
-function _buildRequestHeaders(params: {
+type _BuildRequestHeadersOptions = {
   defaultHeaders: HttpClientState["defaultHeaders"];
   headers: HttpRequestWithBodyOptions["headers"];
   accept: string | undefined;
   hasBody: boolean;
-}): Headers {
+};
+
+function _buildRequestHeaders(params: _BuildRequestHeadersOptions): Headers {
   const headers = new Headers(params.defaultHeaders);
   Object.entries(params.headers ?? {}).forEach(([name, value]) => {
     headers.set(name, value);
@@ -223,6 +225,14 @@ function _buildMiddlewareChain(
   );
 }
 
+type SendHttpRequestOptions = {
+  state: Readonly<HttpClientState>;
+  method: HttpMethod;
+  url: string;
+  options: Readonly<HttpRequestWithBodyOptions>;
+  accept: string | undefined;
+};
+
 /**
  * Sends one HttpClient request through the client's middlewares and returns
  * the 2xx response. Credentials are added after the middlewares, only for
@@ -230,13 +240,9 @@ function _buildMiddlewareChain(
  * Credentialed redirects are followed by hand, which needs a server runtime
  * (Node or Deno): browsers return opaque responses for `redirect: "manual"`.
  */
-export async function sendHttpRequest(params: {
-  state: Readonly<HttpClientState>;
-  method: HttpMethod;
-  url: string;
-  options: Readonly<HttpRequestWithBodyOptions>;
-  accept: string | undefined;
-}): Promise<Response> {
+export async function sendHttpRequest(
+  params: SendHttpRequestOptions,
+): Promise<Response> {
   const { state, method, options } = params;
   const body =
     options.body === undefined ? undefined : JSON.stringify(options.body);

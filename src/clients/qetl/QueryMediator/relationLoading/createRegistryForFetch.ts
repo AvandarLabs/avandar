@@ -82,14 +82,16 @@ function _getDependencyStaleAt(rawSql: string): number | undefined {
   }
 }
 
+type CreateRegistryForFetchOptions = {
+  relationSources: readonly RelationSource[];
+  datasetDuckDbLease: DatasetDuckDbLease;
+  runQuery: QetlRunQuery;
+  onRelationFetched?: RelationFetchedListener;
+};
+
 /** Creates registry for fetch. */
 export function createRegistryForFetch(
-  options: Readonly<{
-    relationSources: readonly RelationSource[];
-    datasetDuckDbLease: DatasetDuckDbLease;
-    runQuery: QetlRunQuery;
-    onRelationFetched?: RelationFetchedListener;
-  }>,
+  options: Readonly<CreateRegistryForFetchOptions>,
 ): RelationRegistry {
   const lookups = _lookupsForFetch(options.relationSources);
   return createDefaultRegistry({

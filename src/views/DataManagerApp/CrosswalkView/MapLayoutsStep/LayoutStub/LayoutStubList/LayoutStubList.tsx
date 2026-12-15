@@ -98,6 +98,13 @@ function _renderRow(
   );
 }
 
+type GetActiveDescendantIdOptions = {
+  activeLayoutId: CrosswalkLayout.Id | undefined;
+  layouts: readonly CrosswalkDraft.Layout[];
+  virtualizer: LayoutVirtualizer | undefined;
+  getOptionId: (layoutId: CrosswalkLayout.Id) => string;
+};
+
 /**
  * The id the listbox points at: the active row's, unless a long list has
  * scrolled it out of the rendered window. An id with no element behind it
@@ -105,12 +112,7 @@ function _renderRow(
  * row is rendered again.
  */
 function _getActiveDescendantId(
-  options: Readonly<{
-    activeLayoutId: CrosswalkLayout.Id | undefined;
-    layouts: readonly CrosswalkDraft.Layout[];
-    virtualizer: LayoutVirtualizer | undefined;
-    getOptionId: (layoutId: CrosswalkLayout.Id) => string;
-  }>,
+  options: Readonly<GetActiveDescendantIdOptions>,
 ): string | undefined {
   const { activeLayoutId, virtualizer } = options;
   if (!activeLayoutId) {

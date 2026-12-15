@@ -25,12 +25,16 @@ async function _lookupOwnerIdByEmail(options: {
   return ownerId;
 }
 
-async function _createSeedCaseTypeWithOpenStatus(options: {
+type CreateSeedCaseTypeWithOpenStatusOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   ownerId: string;
   caseTypeName: string;
-}): Promise<{ conceptId: string; statusId: string }> {
+};
+
+async function _createSeedCaseTypeWithOpenStatus(
+  options: CreateSeedCaseTypeWithOpenStatusOptions,
+): Promise<{ conceptId: string; statusId: string }> {
   // A case type and its default status reference each other, so they are
   // created together in one transaction.
   const conceptId = randomUUID();
@@ -63,17 +67,21 @@ async function _createSeedCaseTypeWithOpenStatus(options: {
   return { conceptId, statusId };
 }
 
-/**
- * Inserts a case type and one record. This is pre-test setup: creating a
- * case type through the UI is covered by its own specs and is slow.
- */
-export async function seedCaseRecord(options: {
+type SeedCaseRecordOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   ownerEmail: string;
   caseTypeName: string;
   recordName: string;
-}): Promise<SeededCaseRecord> {
+};
+
+/**
+ * Inserts a case type and one record. This is pre-test setup: creating a
+ * case type through the UI is covered by its own specs and is slow.
+ */
+export async function seedCaseRecord(
+  options: SeedCaseRecordOptions,
+): Promise<SeededCaseRecord> {
   const { admin, workspaceId, ownerEmail, caseTypeName, recordName } = options;
   const ownerId = await _lookupOwnerIdByEmail({ admin, ownerEmail });
   const { conceptId, statusId } = await _createSeedCaseTypeWithOpenStatus({

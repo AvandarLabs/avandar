@@ -10,6 +10,14 @@ export type EdgeFunctionFetch = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+type FetchEdgeFunctionRouteOptions = {
+  path: string;
+  fetch?: EdgeFunctionFetch;
+  method?: "GET" | "POST";
+  body?: BodyInit;
+  headers?: Record<string, string>;
+};
+
 /**
  * Calls one edge function route with the caller's own Supabase session and
  * returns the raw `Response`, for a route whose body `APIClient` cannot hand
@@ -22,13 +30,7 @@ export type EdgeFunctionFetch = (
  * @throws When there is no signed-in session to call the route with.
  */
 export async function fetchEdgeFunctionRoute(
-  options: Readonly<{
-    path: string;
-    fetch?: EdgeFunctionFetch;
-    method?: "GET" | "POST";
-    body?: BodyInit;
-    headers?: Record<string, string>;
-  }>,
+  options: Readonly<FetchEdgeFunctionRouteOptions>,
 ): Promise<Response> {
   const { data } = await AvaSupabase.db().auth.getSession();
   const accessToken = data.session?.access_token;

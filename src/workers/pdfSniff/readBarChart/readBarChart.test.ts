@@ -45,12 +45,14 @@ function text(value: string, x: number, y: number): TextItem {
   };
 }
 
-function region(parts: {
+type RegionOptions = {
   marks: readonly PathMark[];
   textItems?: readonly TextItem[];
   rules?: readonly RuleSegment[];
   bbox?: BBox;
-}): RegionGeometry {
+};
+
+function region(parts: RegionOptions): RegionGeometry {
   return {
     pageIndex: 0,
     bbox: parts.bbox ?? [0, 0, 200, 200],

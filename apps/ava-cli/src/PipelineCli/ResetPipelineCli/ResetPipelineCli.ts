@@ -106,18 +106,20 @@ async function _resolveInUseListings(
   };
 }
 
-/**
- * Deletes what the user chose, notes each delete as it completes, reports
- * how much was deleted, and resolves to the counts.
- */
-async function _deleteChosenRows(options: {
+type _DeleteChosenRowsOptions = {
   name: string;
   target: PostgrestTarget;
   filter: ListingFilter;
   datasetIds: readonly string[];
   keepListingIds: readonly string[];
   noteDeletions: _NoteDeletions;
-}): Promise<
+};
+
+/**
+ * Deletes what the user chose, notes each delete as it completes, reports
+ * how much was deleted, and resolves to the counts.
+ */
+async function _deleteChosenRows(options: _DeleteChosenRowsOptions): Promise<
   Readonly<{
     listingsDeleted: number;
     listingsKeptInUse: number;
@@ -156,16 +158,20 @@ async function _deleteChosenRows(options: {
   };
 }
 
-/**
- * Deletes a pipeline's checkpoints, then the listings and workspace
- * datasets the user chooses, and resolves to what was deleted.
- */
-async function _deleteWholePipeline(options: {
+type _DeleteWholePipelineOptions = {
   name: string;
   target: PostgrestTarget;
   filter: ListingFilter;
   noteDeletions: _NoteDeletions;
-}): Promise<_ResetDeletions> {
+};
+
+/**
+ * Deletes a pipeline's checkpoints, then the listings and workspace
+ * datasets the user chooses, and resolves to what was deleted.
+ */
+async function _deleteWholePipeline(
+  options: _DeleteWholePipelineOptions,
+): Promise<_ResetDeletions> {
   const { name, target, filter, noteDeletions } = options;
   const inUseListings = await findInUseListings({ target, filter });
   const { datasetIds, keepListingIds } =
@@ -262,17 +268,21 @@ async function _deleteScopeDatasetsIfChosen(options: {
   return datasetIds.length;
 }
 
+type _ResetScopeOptions = {
+  name: string;
+  scope: string;
+  target: PostgrestTarget;
+  noteDeletions: _NoteDeletions;
+};
+
 /**
  * Removes one scope from a pipeline's listings and checkpoints on every
  * drive, after showing a dry run's counts and asking. Resolves to how the
  * reset ended and what it deleted, or for a declined one, what it showed.
  */
-async function _resetScope(options: {
-  name: string;
-  scope: string;
-  target: PostgrestTarget;
-  noteDeletions: _NoteDeletions;
-}): Promise<CliCommandResult> {
+async function _resetScope(
+  options: _ResetScopeOptions,
+): Promise<CliCommandResult> {
   const { name, scope, target, noteDeletions } = options;
   const pruneArgs = {
     target,

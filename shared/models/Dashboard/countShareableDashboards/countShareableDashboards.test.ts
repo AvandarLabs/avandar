@@ -6,23 +6,27 @@ const OWNER = "00000000-0000-4000-8000-0000000000a1";
 const OTHER_USER = "00000000-0000-4000-8000-0000000000a2";
 const GROUP = "00000000-0000-4000-8000-0000000000b1";
 
+type DashboardFixtureOverrides = {
+  id: string;
+  visibility: DashboardVisibility;
+  isRestricted: boolean;
+  ownerId?: string;
+};
+
+type DashboardFixture = {
+  id: string;
+  ownerId: string;
+  visibility: DashboardVisibility;
+  isRestricted: boolean;
+};
+
 /**
  * Builds a dashboard row. Defaults are the harmless case (a private draft), so
  * every test only states the fields the rule under test actually turns on.
  */
 function dashboard(
-  overrides: Readonly<{
-    id: string;
-    visibility: DashboardVisibility;
-    isRestricted: boolean;
-    ownerId?: string;
-  }>,
-): {
-  id: string;
-  ownerId: string;
-  visibility: DashboardVisibility;
-  isRestricted: boolean;
-} {
+  overrides: Readonly<DashboardFixtureOverrides>,
+): DashboardFixture {
   return {
     id: overrides.id,
     ownerId: overrides.ownerId ?? OWNER,

@@ -6,14 +6,14 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-function _makeStatus(
-  options: Readonly<{
-    id: string;
-    name: string;
-    description: string;
-    position: number;
-  }>,
-): ConceptStatus.T {
+type MakeStatusOptions = {
+  id: string;
+  name: string;
+  description: string;
+  position: number;
+};
+
+function _makeStatus(options: Readonly<MakeStatusOptions>): ConceptStatus.T {
   return Model.make("ConceptStatus", {
     id: options.id as ConceptStatus.Id,
     workspaceId: "00000000-0000-4000-8000-0000000000e1" as Workspace.Id,

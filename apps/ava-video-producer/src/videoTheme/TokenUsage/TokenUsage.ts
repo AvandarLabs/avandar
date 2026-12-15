@@ -41,6 +41,13 @@ function _makeCollector(): TokenUsageCollector {
   };
 }
 
+type MakeProxyFromTargetOptions<Value extends object> = {
+  value: Value;
+  catalog: CatalogNode;
+  basePath: readonly string[];
+  report: TokenUsageReporter;
+};
+
 /**
  * Wraps resolved tokens so reading one reports its catalog path. Reads stop
  * at a token: reading `heading.fontSize` reports `text.stage.heading`. The
@@ -48,12 +55,7 @@ function _makeCollector(): TokenUsageCollector {
  * different object for a frozen property.
  */
 function _makeProxyFromTarget<Value extends object>(
-  options: Readonly<{
-    value: Value;
-    catalog: CatalogNode;
-    basePath: readonly string[];
-    report: TokenUsageReporter;
-  }>,
+  options: Readonly<MakeProxyFromTargetOptions<Value>>,
 ): Value {
   const { value, catalog, basePath, report } = options;
   return new Proxy(value, {

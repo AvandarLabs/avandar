@@ -39,17 +39,20 @@ function _getFilmPlan(
       })
     : undefined;
 }
+
+type _GetEncodingArgumentsOptions = {
+  film: Film;
+  frames: string;
+  digits: number;
+  picture: string;
+};
+
 function _getEncodingArguments({
   film,
   frames,
   digits,
   picture,
-}: Readonly<{
-  film: Film;
-  frames: string;
-  digits: number;
-  picture: string;
-}>): string[] {
+}: Readonly<_GetEncodingArgumentsOptions>): string[] {
   return [
     "-y",
     "-loglevel",
@@ -327,18 +330,21 @@ async function _writeDeliveryRecord(
     JSON.stringify(record, null, 2),
   );
 }
+
+type RenderFilmOptions = {
+  film: Readonly<Film>;
+  id: string;
+  progress: (message: string) => void;
+  expectedStockSourceHash?: string;
+};
+
 /** Capture previews and frames from one immutable bundle, then run the gate. */
 export async function renderFilm({
   film,
   id,
   progress,
   expectedStockSourceHash,
-}: Readonly<{
-  film: Readonly<Film>;
-  id: string;
-  progress: (message: string) => void;
-  expectedStockSourceHash?: string;
-}>): Promise<string> {
+}: Readonly<RenderFilmOptions>): Promise<string> {
   const { privateKey } = requireLicense();
   const stockFingerprint = await _getStockFingerprint({
     film,

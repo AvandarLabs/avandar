@@ -58,12 +58,16 @@ function _parseTranslationContent(content: string): TranslationBatch {
   return makeObjectFromEntries(translations);
 }
 
-function _buildTranslationRequestBody(args: {
+type BuildTranslationRequestBodyOptions = {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
   model: string;
-}): string {
+};
+
+function _buildTranslationRequestBody(
+  args: BuildTranslationRequestBodyOptions,
+): string {
   const { locale, localeLabel, entries, model } = args;
   const userPayload = {
     target_language: localeLabel,
@@ -87,7 +91,7 @@ function _buildTranslationRequestBody(args: {
   });
 }
 
-async function _translateBatch(args: {
+type TranslateBatchOptions = {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
@@ -95,7 +99,11 @@ async function _translateBatch(args: {
   model: string;
   /** Allows tests to inject a custom fetch. Defaults to `globalThis.fetch`. */
   fetchImpl?: typeof fetch;
-}): Promise<TranslationBatch> {
+};
+
+async function _translateBatch(
+  args: TranslateBatchOptions,
+): Promise<TranslationBatch> {
   const { locale, localeLabel, entries, apiKey, model } = args;
   const fetchImpl = args.fetchImpl ?? globalThis.fetch;
 
@@ -140,12 +148,16 @@ function _buildMissingBatches(
   );
 }
 
-async function _writeTranslatedCatalog(options: {
+type WriteTranslatedCatalogOptions = {
   poPath: string;
   parsed: ParsedPo;
   translatedCount: number;
   dryRun: boolean;
-}): Promise<void> {
+};
+
+async function _writeTranslatedCatalog(
+  options: WriteTranslatedCatalogOptions,
+): Promise<void> {
   const { poPath, parsed, translatedCount, dryRun } = options;
   if (dryRun) {
     console.log(`  · DRY RUN: not writing ${translatedCount} translations`);
@@ -168,12 +180,16 @@ async function _readLocaleCatalog(
   }
 }
 
-function _applyBatchTranslations(options: {
+type ApplyBatchTranslationsOptions = {
   batch: ReadonlyArray<{ id: string; source: string }>;
   missing: PoEntry[];
   batchOffset: number;
   translations: TranslationBatch;
-}): number {
+};
+
+function _applyBatchTranslations(
+  options: ApplyBatchTranslationsOptions,
+): number {
   const { batch, missing, batchOffset, translations } = options;
   let filledCount = 0;
   batch.forEach((item, entryIndex) => {
@@ -187,14 +203,18 @@ function _applyBatchTranslations(options: {
   return filledCount;
 }
 
-async function _translateMissingEntries(args: {
+type TranslateMissingEntriesOptions = {
   locale: string;
   localeLabel: string;
   missing: PoEntry[];
   apiKey: string;
   model: string;
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
+};
+
+async function _translateMissingEntries(
+  args: TranslateMissingEntriesOptions,
+): Promise<{ translated: number; remaining: number }> {
   const { locale, localeLabel, missing, apiKey, model, fetchImpl } = args;
   const batches = _buildMissingBatches(missing);
   let translatedCount = 0;
@@ -234,14 +254,18 @@ function _findMissingEntries(
   });
 }
 
-async function _processLocale(args: {
+type ProcessLocaleOptions = {
   locale: string;
   apiKey: string;
   model: string;
   dryRun: boolean;
   scopes: string[];
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
+};
+
+async function _processLocale(
+  args: ProcessLocaleOptions,
+): Promise<{ translated: number; remaining: number }> {
   const { locale, apiKey, model, dryRun, scopes } = args;
   const localeLabel = TARGET_LOCALE_NAMES[locale];
   if (!localeLabel) {

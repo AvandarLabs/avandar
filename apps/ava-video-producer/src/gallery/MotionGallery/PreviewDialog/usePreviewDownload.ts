@@ -4,6 +4,13 @@ import { ThemeDrafts } from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
 import type { Props as PreviewProps } from "./PreviewDialogContent/PreviewDialogContent";
 
+type UsePreviewDownloadResult = {
+  exporting: boolean;
+  exportStatus: string;
+  canExport: boolean;
+  download: () => Promise<void>;
+};
+
 /**
  * Tracks an MP4 download of the previewed motion with the theme the preview
  * shows, unsaved edits included, and surfaces progress and failures. An
@@ -12,12 +19,9 @@ import type { Props as PreviewProps } from "./PreviewDialogContent/PreviewDialog
 export function usePreviewDownload({
   preset,
   contentState,
-}: Readonly<Pick<PreviewProps, "preset" | "contentState">>): {
-  exporting: boolean;
-  exportStatus: string;
-  canExport: boolean;
-  download: () => Promise<void>;
-} {
+}: Readonly<
+  Pick<PreviewProps, "preset" | "contentState">
+>): UsePreviewDownloadResult {
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState("");

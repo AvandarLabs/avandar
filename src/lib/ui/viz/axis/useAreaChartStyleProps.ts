@@ -16,19 +16,21 @@ import type { AreaLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/get
 import type { ValueExtent } from "@/lib/ui/viz/axis/getValueExtentFromSeries/getValueExtentFromSeries";
 import type { UnknownDataFrame } from "@avandar/utils";
 
+type ComputeAreaValueExtentOptions = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly XYSeries[];
+  axisStyle: Readonly<AxisStyle> | undefined;
+  layout: AreaLayout;
+  allAreas: boolean;
+};
+
 function _computeAreaValueExtent({
   data,
   series,
   axisStyle,
   layout,
   allAreas,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly XYSeries[];
-  axisStyle: Readonly<AxisStyle> | undefined;
-  layout: AreaLayout;
-  allAreas: boolean;
-}>): ValueExtent | undefined {
+}: Readonly<ComputeAreaValueExtentOptions>): ValueExtent | undefined {
   if (!doesAxisNeedValueExtent(axisStyle)) {
     return undefined;
   }
@@ -47,6 +49,17 @@ function _computeAreaValueExtent({
   });
 }
 
+type UseAreaChartStylePropsOptions = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly XYSeries[];
+  chartStyle: Readonly<ChartStyle> | undefined;
+  xAxisKey: string;
+  tickFormatter: ((value: unknown) => string) | undefined;
+  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
+  layout: AreaLayout;
+  allAreas: boolean;
+};
+
 /** Returns the resolved axis style props for an area chart. */
 export function useAreaChartStyleProps({
   data,
@@ -57,16 +70,7 @@ export function useAreaChartStyleProps({
   baseXAxisProps,
   layout,
   allAreas,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly XYSeries[];
-  chartStyle: Readonly<ChartStyle> | undefined;
-  xAxisKey: string;
-  tickFormatter: ((value: unknown) => string) | undefined;
-  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
-  layout: AreaLayout;
-  allAreas: boolean;
-}>): ChartStyleProps {
+}: Readonly<UseAreaChartStylePropsOptions>): ChartStyleProps {
   const yExtent = useMemo(() => {
     return _computeAreaValueExtent({
       data,

@@ -7,6 +7,13 @@ export type NuxTourCloseEventType =
   | "error"
   | "tour:end";
 
+type ShouldCloseTourOnTargetNotFoundOptions = {
+  eventType: NuxTourCloseEventType;
+  eventStepIndex: number;
+  activeStepIndex: number;
+  isDocumentVisible: boolean;
+};
+
 /**
  * Whether a Joyride close-class event should collapse the tutorial.
  *
@@ -16,12 +23,9 @@ export type NuxTourCloseEventType =
  * the previous target in the same tick as the payoff jump); TOUR_END and
  * ERROR always close.
  */
-export function shouldCloseTourOnTargetNotFound(options: {
-  eventType: NuxTourCloseEventType;
-  eventStepIndex: number;
-  activeStepIndex: number;
-  isDocumentVisible: boolean;
-}): boolean {
+export function shouldCloseTourOnTargetNotFound(
+  options: ShouldCloseTourOnTargetNotFoundOptions,
+): boolean {
   if (!options.isDocumentVisible) {
     return false;
   }

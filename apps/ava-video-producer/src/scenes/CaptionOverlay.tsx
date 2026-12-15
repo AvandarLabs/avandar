@@ -6,6 +6,14 @@ import { StageTheme } from "./StageTheme/StageTheme";
 import type { VideoMotion } from "../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CaptionOverlayProps as Props } from "./scenes.types";
 import type { CSSProperties, ReactNode } from "react";
+
+type _GetCaptionGeometryOptions = {
+  options: Props;
+  tokens: ReturnType<typeof useVideoTokens>;
+  scales: ReturnType<typeof useVideoShapeScales>;
+  text: string;
+};
+
 /**
  * The caption box, hung from the bottom centre of the canvas and sized by
  * its fitted geometry, through its line height.
@@ -15,12 +23,9 @@ function _getCaptionGeometry({
   tokens,
   scales,
   text,
-}: Readonly<{
-  options: Props;
-  tokens: ReturnType<typeof useVideoTokens>;
-  scales: ReturnType<typeof useVideoShapeScales>;
-  text: string;
-}>): ReturnType<typeof CaptionLayout.captionGeometry> {
+}: Readonly<_GetCaptionGeometryOptions>): ReturnType<
+  typeof CaptionLayout.captionGeometry
+> {
   const caption = tokens.text.stage.caption;
   return CaptionLayout.captionGeometry({
     text,

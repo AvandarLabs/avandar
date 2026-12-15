@@ -70,6 +70,13 @@ export async function readCrawlStart(args: {
   };
 }
 
+type AdvanceCrawlCheckpointOptions = {
+  checkpoint: CrawlCheckpoint | undefined;
+  pageTimestamps: readonly Date[];
+  syncedAt: Date;
+  pipelineRunId: EtlPipelineRunId;
+};
+
 /**
  * Moves a crawl's checkpoint past a page that finished loading, and writes
  * it, when the page's timestamps carry it forward (see
@@ -82,12 +89,9 @@ export async function readCrawlStart(args: {
  * @returns The checkpoint as it now stands.
  * @throws Whatever writing the checkpoint throws.
  */
-export async function advanceCrawlCheckpoint(args: {
-  checkpoint: CrawlCheckpoint | undefined;
-  pageTimestamps: readonly Date[];
-  syncedAt: Date;
-  pipelineRunId: EtlPipelineRunId;
-}): Promise<CrawlCheckpoint | undefined> {
+export async function advanceCrawlCheckpoint(
+  args: AdvanceCrawlCheckpointOptions,
+): Promise<CrawlCheckpoint | undefined> {
   const { checkpoint } = args;
   if (checkpoint === undefined || !checkpoint.canAdvance) {
     return checkpoint;

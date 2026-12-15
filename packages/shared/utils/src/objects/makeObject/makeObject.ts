@@ -40,6 +40,63 @@ type MakeObjectImplOptions<T, InK, ValueKey, OutK, OutV> =
       defaultValue: OutV;
     };
 
+type MakeObjectKeyAndValueKeyOptions<
+  T,
+  InK extends ConditionalKeys<T, PropertyKey>,
+  ValueKey extends ConditionalKeys<T, PropertyKey>,
+> = {
+  key: InK;
+  keyFn?: (item: T) => ObjectKeyValue<T, InK>;
+  valueKey: ValueKey;
+  valueFn?: (item: T) => ObjectValue<T, ValueKey>;
+};
+
+type MakeObjectKeyAndValueFnOptions<
+  T,
+  InK extends ConditionalKeys<T, PropertyKey>,
+  OutV = T,
+> = {
+  key: InK;
+  keyFn?: (item: T) => ObjectKeyValue<T, InK>;
+  valueKey?: undefined;
+  valueFn?: (item: T) => OutV;
+};
+
+type MakeObjectKeyFnAndValueKeyOptions<
+  T,
+  OutK extends PropertyKey,
+  ValueKey extends ConditionalKeys<T, PropertyKey>,
+> = {
+  key?: undefined;
+  keyFn: (item: T) => OutK;
+  valueKey: ValueKey;
+  valueFn?: (item: T) => ObjectValue<T, ValueKey>;
+};
+
+type MakeObjectKeyFnAndValueFnOptions<T, OutK extends PropertyKey, OutV = T> = {
+  key?: undefined;
+  keyFn: (item: T) => OutK;
+  valueKey?: undefined;
+  valueFn?: (item: T) => OutV;
+};
+
+type MakeObjectValueKeyOptions<
+  T,
+  ValueKey extends ConditionalKeys<T, PropertyKey>,
+> = {
+  key?: undefined;
+  keyFn?: undefined;
+  valueKey: ValueKey;
+  valueFn?: (item: T) => ObjectValue<T, ValueKey>;
+};
+
+type MakeObjectValueFnOptions<T, OutV = T> = {
+  key?: undefined;
+  keyFn?: undefined;
+  valueKey?: undefined;
+  valueFn?: (item: T) => OutV;
+};
+
 /**
  * Creates an object from a list of items, given a function to extract the key
  * and a function to extract the value.
@@ -67,12 +124,7 @@ export function makeObject<
   const ValueKey extends ConditionalKeys<T, PropertyKey>,
 >(
   list: readonly T[],
-  options: {
-    key: InK;
-    keyFn?: (item: T) => ObjectKeyValue<T, InK>;
-    valueKey: ValueKey;
-    valueFn?: (item: T) => ObjectValue<T, ValueKey>;
-  },
+  options: MakeObjectKeyAndValueKeyOptions<T, InK, ValueKey>,
 ): Record<ObjectKeyValue<T, InK>, ObjectValue<T, ValueKey>>;
 export function makeObject<
   T,
@@ -80,12 +132,7 @@ export function makeObject<
   OutV = T,
 >(
   list: readonly T[],
-  options: {
-    key: InK;
-    keyFn?: (item: T) => ObjectKeyValue<T, InK>;
-    valueKey?: undefined;
-    valueFn?: (item: T) => OutV;
-  },
+  options: MakeObjectKeyAndValueFnOptions<T, InK, OutV>,
 ): Record<ObjectKeyValue<T, InK>, OutV>;
 export function makeObject<
   T,
@@ -105,21 +152,11 @@ export function makeObject<
   const ValueKey extends ConditionalKeys<T, PropertyKey>,
 >(
   list: readonly T[],
-  options: {
-    key?: undefined;
-    keyFn: (item: T) => OutK;
-    valueKey: ValueKey;
-    valueFn?: (item: T) => ObjectValue<T, ValueKey>;
-  },
+  options: MakeObjectKeyFnAndValueKeyOptions<T, OutK, ValueKey>,
 ): Record<OutK, ObjectValue<T, ValueKey>>;
 export function makeObject<T, const OutK extends PropertyKey, OutV = T>(
   list: readonly T[],
-  options: {
-    key?: undefined;
-    keyFn: (item: T) => OutK;
-    valueKey?: undefined;
-    valueFn?: (item: T) => OutV;
-  },
+  options: MakeObjectKeyFnAndValueFnOptions<T, OutK, OutV>,
 ): Record<OutK, OutV>;
 export function makeObject<T, const OutK extends PropertyKey, OutV>(
   list: readonly T[],
@@ -134,21 +171,11 @@ export function makeObject<
   const ValueKey extends ConditionalKeys<T, PropertyKey>,
 >(
   list: readonly T[],
-  options: {
-    key?: undefined;
-    keyFn?: undefined;
-    valueKey: ValueKey;
-    valueFn?: (item: T) => ObjectValue<T, ValueKey>;
-  },
+  options: MakeObjectValueKeyOptions<T, ValueKey>,
 ): Record<DefaultObjectKey<T>, ObjectValue<T, ValueKey>>;
 export function makeObject<T, OutV = T>(
   list: readonly T[],
-  options: {
-    key?: undefined;
-    keyFn?: undefined;
-    valueKey?: undefined;
-    valueFn?: (item: T) => OutV;
-  },
+  options: MakeObjectValueFnOptions<T, OutV>,
 ): Record<DefaultObjectKey<T>, OutV>;
 export function makeObject<T, OutV>(
   list: readonly T[],

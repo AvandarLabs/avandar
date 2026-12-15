@@ -87,14 +87,16 @@ async function _inlierFitsPixelRing(page: Page): Promise<boolean> {
   );
 }
 
+type ClickMapAtPixelOffsetOptions = {
+  isDoubleClick?: boolean;
+  offset: readonly [number, number];
+  origin: readonly [number, number];
+  page: Page;
+};
+
 /** Clicks a canvas offset from where MapLibre currently projects `origin`. */
 async function _clickMapAtPixelOffset(
-  options: Readonly<{
-    isDoubleClick?: boolean;
-    offset: readonly [number, number];
-    origin: readonly [number, number];
-    page: Page;
-  }>,
+  options: Readonly<ClickMapAtPixelOffsetOptions>,
 ): Promise<void> {
   const { isDoubleClick = false, offset, origin, page } = options;
   const mapRegion = page.getByRole("region", { name: new RegExp(MAP_NAME) });

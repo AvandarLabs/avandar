@@ -104,17 +104,19 @@ export async function getResourceEffectiveRole(
   return role;
 }
 
+type SaveMemberWorkspaceRolesOptions = {
+  workspaceId: Workspace.Id;
+  membershipId: string;
+  userId: User.Id;
+  targetMatrix: UserAppRolesMatrix;
+  userGroupIds: readonly string[];
+  knownRoleGroups: readonly RoleGroupWithMatrix[];
+};
+
 /** Persists a member's role group and tag memberships. */
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  params: {
-    workspaceId: Workspace.Id;
-    membershipId: string;
-    userId: User.Id;
-    targetMatrix: UserAppRolesMatrix;
-    userGroupIds: readonly string[];
-    knownRoleGroups: readonly RoleGroupWithMatrix[];
-  },
+  params: SaveMemberWorkspaceRolesOptions,
 ): Promise<void> {
   const logger = baseLogger.appendName("saveMemberWorkspaceRoles");
   logger.log("save member roles", {
@@ -194,15 +196,17 @@ export async function createCustomRoleGroup(
   };
 }
 
+type UpdateCustomRoleGroupOptions = {
+  workspaceId: Workspace.Id;
+  roleGroupId: string;
+  name: string;
+  roleMatrix: UserAppRolesMatrix;
+};
+
 /** Replaces name and matrix rows for a non-built-in role group. */
 export async function updateCustomRoleGroup(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  params: {
-    workspaceId: Workspace.Id;
-    roleGroupId: string;
-    name: string;
-    roleMatrix: UserAppRolesMatrix;
-  },
+  params: UpdateCustomRoleGroupOptions,
 ): Promise<void> {
   const logger = baseLogger.appendName("updateCustomRoleGroup");
   logger.log("update role group", { roleGroupId: params.roleGroupId });
@@ -233,20 +237,17 @@ export async function updateCustomRoleGroup(
   );
 }
 
+type SaveUserGroupOptions = {
+  workspaceId: Workspace.Id;
+  userGroupId?: string;
+  name: string;
+  color: string;
+};
+
 /** Creates or updates a user-group tag. */
 export async function saveUserGroup(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  {
-    workspaceId,
-    userGroupId,
-    name,
-    color,
-  }: {
-    workspaceId: Workspace.Id;
-    userGroupId?: string;
-    name: string;
-    color: string;
-  },
+  { workspaceId, userGroupId, name, color }: SaveUserGroupOptions,
 ): Promise<UserGroupRow> {
   const logger = baseLogger.appendName("saveUserGroup");
   logger.log("save user group", { userGroupId, name });

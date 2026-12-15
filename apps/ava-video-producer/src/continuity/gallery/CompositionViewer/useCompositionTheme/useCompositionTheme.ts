@@ -18,15 +18,20 @@ type Options = {
   isScene: boolean;
   hasDraftIssues: boolean;
 };
-function useThemeRequest({
-  snapshot,
-  id,
-}: Readonly<Pick<Options, "snapshot" | "id">>): Readonly<{
+
+type UseThemeRequestResult = {
   snapshotKey: string;
   expected: ReturnType<typeof _expectedTheme>;
   requestKey: string | undefined;
   setAttempt: import("react").Dispatch<import("react").SetStateAction<number>>;
-}> {
+};
+
+function useThemeRequest({
+  snapshot,
+  id,
+}: Readonly<
+  Pick<Options, "snapshot" | "id">
+>): Readonly<UseThemeRequestResult> {
   const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";
   const expected = useMemo(() => {
     return _expectedTheme({

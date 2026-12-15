@@ -1,5 +1,26 @@
 import { identity } from "@utils/misc/identity.ts";
 
+type MakeBucketMapOptions<
+  T,
+  InK extends keyof T | undefined,
+  ValueKey extends keyof T | undefined,
+  OutK extends (undefined extends InK
+    ? unknown
+    : T[Extract<InK, PropertyKey>]) = undefined extends InK
+    ? T
+    : T[Extract<InK, PropertyKey>],
+  OutV extends (undefined extends ValueKey
+    ? unknown
+    : T[Extract<ValueKey, PropertyKey>]) = undefined extends ValueKey
+    ? T
+    : T[Extract<ValueKey, PropertyKey>],
+> = {
+  key?: InK;
+  keyFn?: (item: T) => OutK;
+  valueFn?: (item: T, key: OutK) => OutV;
+  valueKey?: ValueKey;
+};
+
 /**
  * Creates a map of buckets from a list. The `keyFn` extracts the bucket
  * key. The `valueFn` extracts the value to place in the bucket. Buckets hold
@@ -37,12 +58,7 @@ export function makeBucketMap<
     valueKey,
     keyFn = identity as (item: T) => OutK,
     valueFn = identity as (item: T, key: OutK) => OutV,
-  }: {
-    key?: InK;
-    keyFn?: (item: T) => OutK;
-    valueFn?: (item: T, key: OutK) => OutV;
-    valueKey?: ValueKey;
-  } = {},
+  }: MakeBucketMapOptions<T, InK, ValueKey, OutK, OutV> = {},
 ): Map<OutK, OutV[]> {
   const buckets = new Map<OutK, OutV[]>();
   list.forEach((item) => {

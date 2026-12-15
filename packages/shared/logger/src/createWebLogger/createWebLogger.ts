@@ -73,6 +73,16 @@ function _getCallerFromConfig(callerName: string | undefined): LogCaller {
   return stack[0]!;
 }
 
+type EmitStyledConsoleMessageOptions = {
+  method: "warn" | "log";
+  logType: "WARN" | "LOG";
+  headerBg: string;
+  caller: LogCaller;
+  styledMsgTemplate: string;
+  trailingSpace: string;
+  args: readonly unknown[];
+};
+
 function _emitStyledConsoleMessage({
   method,
   logType,
@@ -81,15 +91,7 @@ function _emitStyledConsoleMessage({
   styledMsgTemplate,
   trailingSpace,
   args,
-}: Readonly<{
-  method: "warn" | "log";
-  logType: "WARN" | "LOG";
-  headerBg: string;
-  caller: LogCaller;
-  styledMsgTemplate: string;
-  trailingSpace: string;
-  args: readonly unknown[];
-}>): void {
+}: Readonly<EmitStyledConsoleMessageOptions>): void {
   const styles = [
     `background: ${headerBg}; ${LOG_HEADER_STYLES}`,
     args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
@@ -102,13 +104,15 @@ function _emitStyledConsoleMessage({
   );
 }
 
+type BuildLoggerOutputMethodsOptions = {
+  state: { enabled: boolean };
+  suppressConsoleLog: boolean;
+  callerName: string | undefined;
+  styledMsgTemplate: string;
+};
+
 function _buildLoggerOutputMethods(
-  opts: Readonly<{
-    state: { enabled: boolean };
-    suppressConsoleLog: boolean;
-    callerName: string | undefined;
-    styledMsgTemplate: string;
-  }>,
+  opts: Readonly<BuildLoggerOutputMethodsOptions>,
 ): Pick<ILogger, "error" | "warn" | "log"> {
   const { state, suppressConsoleLog, callerName, styledMsgTemplate } = opts;
   return {
@@ -148,6 +152,13 @@ function _buildLoggerOutputMethods(
   };
 }
 
+type CreateWebLoggerConfig = {
+  loggerName?: string;
+  callerName?: string;
+  enabled?: boolean;
+  suppressConsoleLog?: boolean;
+};
+
 /**
  * Creates a new logger instance.
  *
@@ -157,12 +168,7 @@ function _buildLoggerOutputMethods(
  * @param config.suppressConsoleLog - Avoid printing to console for `log` calls.
  * @returns A new logger instance.
  */
-export function createWebLogger(config?: {
-  loggerName?: string;
-  callerName?: string;
-  enabled?: boolean;
-  suppressConsoleLog?: boolean;
-}): ILogger {
+export function createWebLogger(config?: CreateWebLoggerConfig): ILogger {
   const {
     loggerName,
     callerName,

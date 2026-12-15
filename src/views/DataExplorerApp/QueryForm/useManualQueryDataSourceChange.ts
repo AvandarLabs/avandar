@@ -67,7 +67,7 @@ function _shouldCheckDatasetRowCount(
   );
 }
 
-function _commitDataSourceWithRowCount(params: {
+type CommitDataSourceWithRowCountOptions = {
   dataSource: QueryDataSource.T;
   query: StructuredQuery.Partial;
   workspaceId: Workspace.Id;
@@ -75,7 +75,11 @@ function _commitDataSourceWithRowCount(params: {
   applyRequestIdRef: { current: number };
   handlers: ManualQueryFormHandlers;
   showHint: () => void;
-}): void {
+};
+
+function _commitDataSourceWithRowCount(
+  params: CommitDataSourceWithRowCountOptions,
+): void {
   void buildDataSourceCommitOptions({
     dataSource: params.dataSource,
     query: params.query,

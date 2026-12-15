@@ -25,16 +25,20 @@ export async function openWorkspaceSettingsTab(options: {
   await tab.click();
 }
 
-/**
- * Creates a workspace user group through settings and waits for it to appear.
- * Use it, for example, to prepare a group for an E2E sharing flow.
- */
-export async function createWorkspaceTagViaSettings(options: {
+type CreateWorkspaceTagViaSettingsOptions = {
   page: Page;
   workspaceSlug: string;
   tagName: string;
   tagColor?: string;
-}): Promise<void> {
+};
+
+/**
+ * Creates a workspace user group through settings and waits for it to appear.
+ * Use it, for example, to prepare a group for an E2E sharing flow.
+ */
+export async function createWorkspaceTagViaSettings(
+  options: CreateWorkspaceTagViaSettingsOptions,
+): Promise<void> {
   const { page, workspaceSlug, tagName, tagColor = "#228be6" } = options;
 
   await openWorkspaceSettingsTab({
@@ -58,16 +62,20 @@ export async function createWorkspaceTagViaSettings(options: {
   await expect(page.getByText(tagName)).toBeVisible({ timeout: MEDIUM_WAIT });
 }
 
-/**
- * Assigns an existing user group to a member and waits for it to appear.
- * Use it, for example, to prepare a member for an E2E sharing flow.
- */
-export async function assignWorkspaceTagToMember(options: {
+type AssignWorkspaceTagToMemberOptions = {
   page: Page;
   workspaceSlug: string;
   memberDisplayName: string;
   tagName: string;
-}): Promise<void> {
+};
+
+/**
+ * Assigns an existing user group to a member and waits for it to appear.
+ * Use it, for example, to prepare a member for an E2E sharing flow.
+ */
+export async function assignWorkspaceTagToMember(
+  options: AssignWorkspaceTagToMemberOptions,
+): Promise<void> {
   const { page, workspaceSlug, memberDisplayName, tagName } = options;
 
   await openWorkspaceSettingsTab({ page, workspaceSlug, tabName: "Members" });

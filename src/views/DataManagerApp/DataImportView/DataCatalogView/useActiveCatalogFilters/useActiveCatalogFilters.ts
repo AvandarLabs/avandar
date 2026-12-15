@@ -7,15 +7,19 @@ import type {
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import type { ActiveCatalogFilter } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsHeader";
 
-/** One chip per chosen value of a filter that holds a list of values. */
-function _buildValueChips(options: {
+type BuildValueChipsOptions = {
   filters: Readonly<CatalogListingFilters>;
   onFiltersChange: (filters: CatalogListingFilters) => void;
   key: CatalogValueFilterKey;
 
   /** Labels a chip, which shows the raw value when not set. */
   toLabel?: (value: string) => string;
-}): ActiveCatalogFilter[] {
+};
+
+/** One chip per chosen value of a filter that holds a list of values. */
+function _buildValueChips(
+  options: BuildValueChipsOptions,
+): ActiveCatalogFilter[] {
   const { filters, onFiltersChange, key, toLabel } = options;
   return filters[key].map((value) => {
     return {
@@ -28,15 +32,19 @@ function _buildValueChips(options: {
   });
 }
 
+type BuildSettingChipsOptions = {
+  filters: Readonly<CatalogListingFilters>;
+  onFiltersChange: (filters: CatalogListingFilters) => void;
+  labels: { updatedWithin: string; showingUnloadable: string };
+};
+
 /**
  * A chip for the update window and the loadable switch, each only when it
  * differs from the catalog's default.
  */
-function _buildSettingChips(options: {
-  filters: Readonly<CatalogListingFilters>;
-  onFiltersChange: (filters: CatalogListingFilters) => void;
-  labels: { updatedWithin: string; showingUnloadable: string };
-}): ActiveCatalogFilter[] {
+function _buildSettingChips(
+  options: BuildSettingChipsOptions,
+): ActiveCatalogFilter[] {
   const { filters, onFiltersChange, labels } = options;
   return [
     ...(filters.updatedWithin === "any"

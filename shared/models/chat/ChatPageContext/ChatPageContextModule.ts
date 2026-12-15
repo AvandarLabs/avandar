@@ -1,6 +1,13 @@
 import { Model } from "@avandar/models";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
+type CreateDataExplorerViewContextOptions = {
+  openDatasetId?: string;
+  lastSql?: string;
+  lastResultColumns?: readonly ChatPageContext.ResultColumn[];
+  lastError?: string;
+};
+
 /** Shared chat page context module configuration. */
 export const ChatPageContextModule = {
   /**
@@ -15,12 +22,9 @@ export const ChatPageContextModule = {
    * @param options.lastError - Runtime error from the most recent SQL run, if
    *   any. Sent so the model can offer to fix the prior SQL.
    */
-  createDataExplorerViewContext: (options?: {
-    openDatasetId?: string;
-    lastSql?: string;
-    lastResultColumns?: readonly ChatPageContext.ResultColumn[];
-    lastError?: string;
-  }): ChatPageContext.T => {
+  createDataExplorerViewContext: (
+    options?: CreateDataExplorerViewContextOptions,
+  ): ChatPageContext.T => {
     const { openDatasetId, lastSql, lastResultColumns, lastError } =
       options ?? {};
     const resultColumns =

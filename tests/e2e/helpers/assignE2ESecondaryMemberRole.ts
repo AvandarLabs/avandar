@@ -17,17 +17,21 @@ type AssignResult = {
   insertedCustomRoleGroupId: string | null;
 };
 
+type AssignE2ESecondaryMemberBuiltinRoleGroupOptions = {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  viewerUserId: string;
+  builtinName: BuiltinRoleGroupName;
+};
+
 /**
  * Assigns the secondary E2E member a built-in role group and returns IDs for
  * cleanup.
  * Use it, for example, when testing access with a global viewer role.
  */
-export async function assignE2ESecondaryMemberBuiltinRoleGroup(options: {
-  supabaseAdminClient: AvaSupabaseDBClient;
-  workspaceId: string;
-  viewerUserId: string;
-  builtinName: BuiltinRoleGroupName;
-}): Promise<AssignResult> {
+export async function assignE2ESecondaryMemberBuiltinRoleGroup(
+  options: AssignE2ESecondaryMemberBuiltinRoleGroupOptions,
+): Promise<AssignResult> {
   const previousRoleGroupId = await _getMembershipRoleGroupId(options);
 
   const { data: roleGroup, error: groupError } =
@@ -103,17 +107,21 @@ async function _insertCustomRoleGroupWithAppRoles(options: {
   return roleGroup.id;
 }
 
+type AssignE2ESecondaryMemberCustomMatrixOptions = {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  viewerUserId: string;
+  rolesMatrix: UserAppRolesMatrix;
+};
+
 /**
  * Assigns the secondary E2E member a custom role matrix and returns IDs for
  * cleanup.
  * Use it, for example, when testing access for one app role.
  */
-export async function assignE2ESecondaryMemberCustomMatrix(options: {
-  supabaseAdminClient: AvaSupabaseDBClient;
-  workspaceId: string;
-  viewerUserId: string;
-  rolesMatrix: UserAppRolesMatrix;
-}): Promise<AssignResult> {
+export async function assignE2ESecondaryMemberCustomMatrix(
+  options: AssignE2ESecondaryMemberCustomMatrixOptions,
+): Promise<AssignResult> {
   const previousRoleGroupId = await _getMembershipRoleGroupId(options);
   const customRoleGroupId = await _insertCustomRoleGroupWithAppRoles({
     supabaseAdminClient: options.supabaseAdminClient,
@@ -132,17 +140,21 @@ export async function assignE2ESecondaryMemberCustomMatrix(options: {
   };
 }
 
-/**
- * Restores a non-null previous role group and deletes a supplied custom group.
- * Use it, for example, to clean up a temporary E2E permission assignment.
- */
-export async function restoreE2ESecondaryMemberRoleGroup(options: {
+type RestoreE2ESecondaryMemberRoleGroupOptions = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
   viewerUserId: string;
   previousRoleGroupId: string | null;
   insertedCustomRoleGroupId: string | null;
-}): Promise<void> {
+};
+
+/**
+ * Restores a non-null previous role group and deletes a supplied custom group.
+ * Use it, for example, to clean up a temporary E2E permission assignment.
+ */
+export async function restoreE2ESecondaryMemberRoleGroup(
+  options: RestoreE2ESecondaryMemberRoleGroupOptions,
+): Promise<void> {
   if (options.previousRoleGroupId) {
     await _setMembershipRoleGroupId({
       supabaseAdminClient: options.supabaseAdminClient,
@@ -185,12 +197,16 @@ async function _getMembershipRoleGroupId(options: {
   return data?.role_group_id ?? null;
 }
 
-async function _setMembershipRoleGroupId(options: {
+type SetMembershipRoleGroupIdOptions = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
   viewerUserId: string;
   roleGroupId: string;
-}): Promise<void> {
+};
+
+async function _setMembershipRoleGroupId(
+  options: SetMembershipRoleGroupIdOptions,
+): Promise<void> {
   const { error } = await options.supabaseAdminClient
     .from("workspace_memberships")
     .update({ role_group_id: options.roleGroupId })

@@ -177,16 +177,18 @@ function _readSnapshotOrExit(
   }
 }
 
-/**
- * Everything a run needs before it can compare anything: where the repo is,
- * how to reach the database, and what `supabase/schemas/` declares.
- */
-function _getRunContext(databaseUrl: string | undefined): {
+type GetRunContextResult = {
   repoRoot: string;
   runSql: (sql: string) => string;
   declarations: Declarations;
   scope: Scope;
-} {
+};
+
+/**
+ * Everything a run needs before it can compare anything: where the repo is,
+ * how to reach the database, and what `supabase/schemas/` declares.
+ */
+function _getRunContext(databaseUrl: string | undefined): GetRunContextResult {
   const repoRoot = process.cwd();
   const runSql = makeSqlRunner({
     ...getLocalDatabaseConfigFromRepoRoot(repoRoot),

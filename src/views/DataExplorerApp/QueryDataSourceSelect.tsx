@@ -79,13 +79,17 @@ function _buildDatasetSelectOptions(
   });
 }
 
-function _buildGroupedDataSourceOptions(params: {
+type BuildGroupedDataSourceOptionsOptions = {
   datasets: readonly Dataset.T[] | undefined;
   concepts: readonly Concept.T[] | undefined;
   unqueryableOfflineIds: ReadonlySet<QueryDataSourceId>;
   groupLabels: Readonly<Record<DatasetSource.SourceType, string>>;
   profilesLabel: string;
-}): SelectData<QueryDataSourceId> {
+};
+
+function _buildGroupedDataSourceOptions(
+  params: BuildGroupedDataSourceOptionsOptions,
+): SelectData<QueryDataSourceId> {
   const datasetList = params.datasets ?? [];
   const datasetBucketsByType = makeBucketMap(datasetList, {
     key: "sourceType",

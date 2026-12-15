@@ -16,19 +16,21 @@ import { writeJson } from "./writeJson";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { Options } from "./video.types";
 
+type _CopyAlignedAudioOptions = {
+  workspace: string;
+  plan: Storyboard;
+  src: string;
+  recording: string;
+  digest: string;
+};
+
 async function _copyAlignedAudio({
   workspace,
   plan,
   src,
   recording,
   digest,
-}: Readonly<{
-  workspace: string;
-  plan: Storyboard;
-  src: string;
-  recording: string;
-  digest: string;
-}>): Promise<void> {
+}: Readonly<_CopyAlignedAudioOptions>): Promise<void> {
   const assetDirectory = await ensureDirectory({
     root: workspace,
     relative: `public/audio/${plan.id}`,
@@ -51,6 +53,15 @@ async function _copyAlignedAudio({
   }
 }
 
+type _WriteAlignmentArtifactsOptions = {
+  directory: string;
+  derived: Storyboard;
+  srtFile: string;
+  options: Options;
+  digest: string;
+  src: string;
+};
+
 async function _writeAlignmentArtifacts({
   directory,
   derived,
@@ -58,14 +69,7 @@ async function _writeAlignmentArtifacts({
   options,
   digest,
   src,
-}: Readonly<{
-  directory: string;
-  derived: Storyboard;
-  srtFile: string;
-  options: Options;
-  digest: string;
-  src: string;
-}>): Promise<string> {
+}: Readonly<_WriteAlignmentArtifactsOptions>): Promise<string> {
   const filename = path.join(directory, "storyboard.json");
   await writeJson({
     filename,

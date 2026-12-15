@@ -76,12 +76,16 @@ function _parseSearchParamsFromURL<
   }
 }
 
-function _findMatchingRoute(options: {
+type FindMatchingRouteOptions = {
   functionName: string;
   routeNames: readonly string[];
   routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
   request: Request;
-}): MatchedRoute | undefined {
+};
+
+function _findMatchingRoute(
+  options: FindMatchingRouteOptions,
+): MatchedRoute | undefined {
   const { functionName, routeNames, routeHandlers, request } = options;
   return routeNames.reduce<MatchedRoute | undefined>((matched, routeName) => {
     if (matched) {
@@ -153,13 +157,15 @@ async function _invokeMatchedRoute(options: {
   });
 }
 
-async function _serveRequest(options: {
+type ServeRequestOptions = {
   functionName: string;
   routeNames: readonly string[];
   routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
   request: Request;
   info: Deno.ServeHandlerInfo<Deno.NetAddr>;
-}): Promise<Response> {
+};
+
+async function _serveRequest(options: ServeRequestOptions): Promise<Response> {
   const { request, info, functionName, routeNames, routeHandlers } = options;
   // This is needed for functions invoked from a browser.
   if (request.method === "OPTIONS") {

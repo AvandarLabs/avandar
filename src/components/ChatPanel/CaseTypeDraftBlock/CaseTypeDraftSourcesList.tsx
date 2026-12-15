@@ -18,17 +18,21 @@ type Props = {
   >;
 };
 
+type DatasetOptionsOptions = {
+  datasets: ReadonlyArray<{ id: string; name: string }>;
+  datasetId: string;
+  datasetName: string;
+  usedDatasetIds: ReadonlySet<string>;
+};
+
 /**
  * Datasets this section may switch to: the one it uses, plus any the draft
  * does not already pull from. The current one stays listed even before the
  * catalog has loaded its name.
  */
-function _datasetOptions(options: {
-  datasets: ReadonlyArray<{ id: string; name: string }>;
-  datasetId: string;
-  datasetName: string;
-  usedDatasetIds: ReadonlySet<string>;
-}): Array<{ value: string; label: string }> {
+function _datasetOptions(
+  options: DatasetOptionsOptions,
+): Array<{ value: string; label: string }> {
   const available = options.datasets
     .filter((dataset) => {
       return (

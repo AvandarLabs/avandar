@@ -16,6 +16,13 @@ export class SourceDownloadFailedError extends Error {
   }
 }
 
+type StreamUrlToFileOptions = {
+  url: string;
+  filePath: string;
+  isGzipped?: boolean;
+  fetchUrl?: (url: string) => Promise<Response>;
+};
+
 /**
  * Streams a URL's response body to a file, never holding the whole body in
  * memory, so a source of any size can be downloaded.
@@ -32,12 +39,7 @@ export class SourceDownloadFailedError extends Error {
  * @throws `SourceDownloadFailedError` when the source answers with an error.
  */
 export async function streamUrlToFile(
-  options: Readonly<{
-    url: string;
-    filePath: string;
-    isGzipped?: boolean;
-    fetchUrl?: (url: string) => Promise<Response>;
-  }>,
+  options: Readonly<StreamUrlToFileOptions>,
 ): Promise<number> {
   const fetchUrl = options.fetchUrl ?? fetch;
   const response = await fetchUrl(options.url);

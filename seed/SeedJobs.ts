@@ -58,13 +58,15 @@ async function _addSeedWorkspaceUser(
   });
 }
 
+type _AddSeedWorkspaceMembersOptions = {
+  workspace: Readonly<SeedWorkspace>;
+  workspaceId: string;
+  dbClient: SeedJobContext["dbClient"];
+  helpers: SeedJobContext["helpers"];
+};
+
 async function _addSeedWorkspaceMembers(
-  options: Readonly<{
-    workspace: Readonly<SeedWorkspace>;
-    workspaceId: string;
-    dbClient: SeedJobContext["dbClient"];
-    helpers: SeedJobContext["helpers"];
-  }>,
+  options: Readonly<_AddSeedWorkspaceMembersOptions>,
 ): Promise<void> {
   const { workspace, workspaceId, dbClient, helpers } = options;
   await promiseMap(workspace.otherMembers, async (member) => {

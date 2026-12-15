@@ -262,6 +262,13 @@ function _getColumnRefAtIndex(
   };
 }
 
+type GetAliasReferenceColumnsOptions = {
+  aliasScopeIndex: number | undefined;
+  columnName: string;
+  index: number;
+  orderByIndex: number | undefined;
+};
+
 /**
  * The column set an occurrence of an alias name contributes.
  *
@@ -274,12 +281,7 @@ function _getColumnRefAtIndex(
  * bytes; picking wrong costs the whole query, so that middle case fails wide.
  */
 function _getAliasReferenceColumns(
-  options: Readonly<{
-    aliasScopeIndex: number | undefined;
-    columnName: string;
-    index: number;
-    orderByIndex: number | undefined;
-  }>,
+  options: Readonly<GetAliasReferenceColumnsOptions>,
 ): ColumnSet {
   const { aliasScopeIndex, columnName, index, orderByIndex } = options;
   return orderByIndex !== undefined && index > orderByIndex

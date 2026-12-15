@@ -210,6 +210,13 @@ function _redactGadgetSql(
     : context;
 }
 
+type RedactAgentContextInputsOptions = {
+  page?: AgentPageContext;
+  attached: readonly AgentGadgetContext[];
+  mentioned: readonly AgentGadgetContext[];
+  redactSql?: HideText;
+};
+
 /**
  * Every piece of SQL of every gadget whose name or title the blocks may
  * send, redacted: the page's charts past 12, every attached and mentioned
@@ -217,12 +224,7 @@ function _redactGadgetSql(
  * cap leaves out. Called by `buildAgentContextBlocks` before masking names.
  */
 export function redactAgentContextInputs(
-  options: Readonly<{
-    page?: AgentPageContext;
-    attached: readonly AgentGadgetContext[];
-    mentioned: readonly AgentGadgetContext[];
-    redactSql?: HideText;
-  }>,
+  options: Readonly<RedactAgentContextInputsOptions>,
 ): RedactedInputs {
   const redact = (context: AgentGadgetContext): AgentGadgetContext => {
     return _redactGadgetSql(context, options.redactSql);

@@ -262,13 +262,15 @@ function useGisAppUiState(
   };
 }
 
+type UseGisAppCanvasRuntimeOptions = {
+  avaMap: AvaMap.T;
+  jitterSalt: string;
+  editor: ReturnType<typeof useAvaMapEditor>;
+  ui: GisAppUiState;
+};
+
 function useGisAppCanvasRuntime(
-  options: Readonly<{
-    avaMap: AvaMap.T;
-    jitterSalt: string;
-    editor: ReturnType<typeof useAvaMapEditor>;
-    ui: GisAppUiState;
-  }>,
+  options: Readonly<UseGisAppCanvasRuntimeOptions>,
 ): GisAppCanvasRuntime {
   const { avaMap, jitterSalt, editor, ui } = options;
   const rendering = useGisAppRendering({

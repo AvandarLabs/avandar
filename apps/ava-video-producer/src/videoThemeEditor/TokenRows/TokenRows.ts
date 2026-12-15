@@ -107,16 +107,19 @@ function _groupFromSegments({
       ? `mantine:${MANTINE_GROUPS[segments[0]] ?? segments[0]}`
       : `semantic:${segments[0]}`;
 }
+
+type SavedOverrideOptions = {
+  library: VideoThemeLibrary;
+  themeId: string;
+  draft: ThemeDraft;
+  itemId: string;
+};
+
 // A built-in theme with a draft previews as an unsaved theme with no
 // overrides of its own (see makeDraftThemeTargetFromLibrary), so none show as
 // saved.
 function _savedOverride(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    itemId: string;
-  }>,
+  options: Readonly<SavedOverrideOptions>,
 ): VideoThemePatch {
   const target = makeDraftThemeTargetFromLibrary({
     library: options.library,

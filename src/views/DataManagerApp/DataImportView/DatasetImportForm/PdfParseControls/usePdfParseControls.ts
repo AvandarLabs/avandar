@@ -45,16 +45,20 @@ type PdfParseControlsState = {
   ) => void;
 };
 
-/**
- * Folds one region's reviewed table back into the combined result and merges
- * any accompanying parse-option patch in a single metadata update.
- */
-function _mergeReviewedTable(options: {
+type MergeReviewedTableOptions = {
   metadata: PdfDataSourceMetadata;
   regions: readonly PdfRegion[];
   table: ExtractedTable;
   parseOptionsPatch: Partial<PdfDataSourceMetadata["parseOptions"]>;
-}): PdfDataSourceMetadata {
+};
+
+/**
+ * Folds one region's reviewed table back into the combined result and merges
+ * any accompanying parse-option patch in a single metadata update.
+ */
+function _mergeReviewedTable(
+  options: MergeReviewedTableOptions,
+): PdfDataSourceMetadata {
   const { metadata, regions, table, parseOptionsPatch } = options;
   const loadResult = metadata.datasetLoadResult;
   const tables = loadResult.tables.map((currentTable) => {

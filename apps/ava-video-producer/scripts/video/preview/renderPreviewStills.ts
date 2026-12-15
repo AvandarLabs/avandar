@@ -13,6 +13,13 @@ type Props = Readonly<{
   directory: string;
 }>;
 
+type _RenderSamplesOptions = Props & {
+  browser: Awaited<ReturnType<typeof openBrowser>>;
+  composition: Awaited<ReturnType<typeof selectComposition>>;
+  frames: readonly number[];
+  samples: PreviewSample[];
+};
+
 async function _renderSamples({
   plan,
   theme,
@@ -22,14 +29,7 @@ async function _renderSamples({
   composition,
   frames,
   samples,
-}: Readonly<
-  Props & {
-    browser: Awaited<ReturnType<typeof openBrowser>>;
-    composition: Awaited<ReturnType<typeof selectComposition>>;
-    frames: readonly number[];
-    samples: PreviewSample[];
-  }
->): Promise<void> {
+}: Readonly<_RenderSamplesOptions>): Promise<void> {
   for (const [index, frame] of frames.entries()) {
     samples.push(
       // All stills share one Chromium renderer, which must stay serial to

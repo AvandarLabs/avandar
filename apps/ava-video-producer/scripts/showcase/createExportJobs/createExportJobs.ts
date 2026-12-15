@@ -10,17 +10,20 @@ function _getJobStatus(job: ExportJob | undefined): ExportStatus | undefined {
       }
     : undefined;
 }
+
+type _RenderJobOptions<T> = {
+  render: Parameters<typeof createExportJobs<T>>[0];
+  job: ExportJob;
+  input: T;
+  onSettled: () => void;
+};
+
 function _renderJob<T>({
   render,
   job,
   input,
   onSettled,
-}: Readonly<{
-  render: Parameters<typeof createExportJobs<T>>[0];
-  job: ExportJob;
-  input: T;
-  onSettled: () => void;
-}>): void {
+}: Readonly<_RenderJobOptions<T>>): void {
   void render({
     input: input,
     directoryId: job.id,
@@ -51,6 +54,7 @@ export type ExportStatus = {
   message: string;
   download?: string;
 };
+
 type RenderJob<T> = (
   options: Readonly<{
     input: T;
@@ -58,7 +62,9 @@ type RenderJob<T> = (
     progress: (message: string) => void;
   }>,
 ) => Promise<string>;
+
 type ExportJob = ExportStatus & { key: string; filename?: string };
+
 type ExportJobs<T> = {
   start: (key: string, input: T) => ExportStatus;
   get: (id: string) => ExportStatus | undefined;

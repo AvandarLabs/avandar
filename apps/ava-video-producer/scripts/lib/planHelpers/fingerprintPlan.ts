@@ -233,6 +233,14 @@ async function _hashFiles({
   });
   return hash.digest("hex");
 }
+
+type FingerprintPlanOptions = {
+  root: string;
+  filename: string;
+  plan: Readonly<Storyboard>;
+  assetRoot?: string;
+};
+
 /**
  * Computes a `PlanFingerprint` hashing the source JSON, parsed plan, every
  * referenced public asset, and renderer/support source files. Used by
@@ -243,12 +251,7 @@ export async function fingerprintPlan({
   filename,
   plan,
   assetRoot = root,
-}: Readonly<{
-  root: string;
-  filename: string;
-  plan: Readonly<Storyboard>;
-  assetRoot?: string;
-}>): Promise<PlanFingerprint> {
+}: Readonly<FingerprintPlanOptions>): Promise<PlanFingerprint> {
   root = await fs.realpath(root);
   const sourcePlanSha256 = await getSha256FromFile(
     await safeInputFile({

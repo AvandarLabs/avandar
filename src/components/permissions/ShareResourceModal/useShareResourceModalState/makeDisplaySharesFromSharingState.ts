@@ -23,6 +23,13 @@ type MakeDisplaySharesOptions = Readonly<{
   i18n: I18n;
 }>;
 
+type GetOwnerDisplayNameOptions = {
+  ownerId: string;
+  members: WorkspaceMemberProfile[] | undefined;
+  userById: Readonly<Record<string, string>>;
+  i18n: I18n;
+};
+
 /**
  * Resolves the display name for the resource owner from the available
  * lookup tables. Fallback chain: `userById[ownerId]` (preferred display
@@ -33,12 +40,7 @@ type MakeDisplaySharesOptions = Readonly<{
  * as a confusing "Owner Owner" pair.
  */
 function _getOwnerDisplayName(
-  options: Readonly<{
-    ownerId: string;
-    members: WorkspaceMemberProfile[] | undefined;
-    userById: Readonly<Record<string, string>>;
-    i18n: I18n;
-  }>,
+  options: Readonly<GetOwnerDisplayNameOptions>,
 ): string {
   const { ownerId, members, userById, i18n } = options;
   return (

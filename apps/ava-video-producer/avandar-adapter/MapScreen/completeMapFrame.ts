@@ -3,18 +3,21 @@ import { cancelRender } from "remotion";
 import { selectedCoordinates } from "./mapFixtures";
 import type { Map } from "maplibre-gl";
 import type { RefObject } from "react";
+
+type CompleteMapFrameOptions = {
+  map: Map;
+  root: RefObject<HTMLDivElement | null>;
+  pointTarget: RefObject<HTMLSpanElement | null>;
+  completeRender: () => void;
+};
+
 /** Require real loaded geography and place the measured feature pointer. */
 export function completeMapFrame({
   map,
   root,
   pointTarget,
   completeRender,
-}: Readonly<{
-  map: Map;
-  root: RefObject<HTMLDivElement | null>;
-  pointTarget: RefObject<HTMLSpanElement | null>;
-  completeRender: () => void;
-}>): void {
+}: Readonly<CompleteMapFrameOptions>): void {
   // Idle alone is insufficient if a provider returned an empty/failed
   // style. Require the actual vector source, loaded tiles and rendered
   // geography.

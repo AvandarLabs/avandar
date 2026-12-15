@@ -14,14 +14,16 @@ export type ClusterLeavesPage =
   | { status: "error"; error: unknown }
   | { status: "success"; leaves: GeoJSON.Feature[] };
 
+type GetClusterLeavesPageOptions = {
+  map: MapLibreMap | undefined;
+  sourceId: string;
+  clusterId: number;
+  page: number;
+};
+
 /** Requests one page of a cluster's leaves from its live MapLibre source. */
 function _getClusterLeavesPage(
-  options: Readonly<{
-    map: MapLibreMap | undefined;
-    sourceId: string;
-    clusterId: number;
-    page: number;
-  }>,
+  options: Readonly<GetClusterLeavesPageOptions>,
 ): Promise<GeoJSON.Feature[]> {
   const source = options.map?.getSource<GeoJSONSource>(options.sourceId);
   if (!source || !("getClusterLeaves" in source)) {
@@ -37,6 +39,13 @@ function _getClusterLeavesPage(
   );
 }
 
+type UseClusterLeavesPageOptions = {
+  mapRef: RefObject<MapLibreMap | undefined>;
+  sourceId: string;
+  clusterId: number;
+  page: number;
+};
+
 /**
  * Fetches one page of a cluster's member features.
  *
@@ -46,12 +55,7 @@ function _getClusterLeavesPage(
  * out-of-order response can never overwrite a newer selection.
  */
 export function useClusterLeavesPage(
-  options: Readonly<{
-    mapRef: RefObject<MapLibreMap | undefined>;
-    sourceId: string;
-    clusterId: number;
-    page: number;
-  }>,
+  options: Readonly<UseClusterLeavesPageOptions>,
 ): ClusterLeavesPage {
   const { mapRef, sourceId, clusterId, page } = options;
   const [pageState, setPageState] = useState<ClusterLeavesPage>({

@@ -135,7 +135,7 @@ function _getModalTitle(mode: ConsentModalMode): string {
   }
 }
 
-function _openModal(args: {
+type OpenModalOptions = {
   mode: ConsentModalMode;
   pii: PiiDetectionResult;
   biasHits: BiasHit[];
@@ -143,7 +143,9 @@ function _openModal(args: {
   sampleValues: readonly unknown[] | undefined;
   totalCount: number | undefined;
   columnName: string | undefined;
-}): Promise<ConsentDecision> {
+};
+
+function _openModal(args: OpenModalOptions): Promise<ConsentDecision> {
   return new Promise((resolve) => {
     const title = _getModalTitle(args.mode);
     let settled = false;
@@ -222,12 +224,16 @@ async function _approveCleanSend(
   };
 }
 
-async function _recordCancelledDecision(args: {
+type RecordCancelledDecisionOptions = {
   req: CrossBoundaryRequest;
   mode: ConsentModalMode;
   isMedical: boolean;
   detected: { pii: string[]; bias: string[] };
-}): Promise<CrossBoundaryResult> {
+};
+
+async function _recordCancelledDecision(
+  args: RecordCancelledDecisionOptions,
+): Promise<CrossBoundaryResult> {
   const { req, mode, isMedical, detected } = args;
   await ConsentAuditEntryClient.recordConsentDecision({
     workspaceId: req.workspaceId,

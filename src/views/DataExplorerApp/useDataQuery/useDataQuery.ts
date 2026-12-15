@@ -201,12 +201,14 @@ async function _executeTrackedDataQuery(params: {
   }
 }
 
-function _buildDataQueryKey(params: {
+type BuildDataQueryKeyOptions = {
   queryAuth: StructuredQueryAuth;
   query: StructuredQuery.Partial;
   rawSql: string | undefined;
   isStructuredQueryInSync: boolean;
-}): QueryKey {
+};
+
+function _buildDataQueryKey(params: BuildDataQueryKeyOptions): QueryKey {
   const sortedQueryColumns = sortObjList(params.query.queryColumns, {
     sortBy: prop("id"),
   });

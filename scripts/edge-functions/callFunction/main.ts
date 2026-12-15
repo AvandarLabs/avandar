@@ -124,12 +124,16 @@ async function _reportInvokeError(error: unknown): Promise<void> {
   }
 }
 
-async function _invokeEdgeFunction(options: {
+type InvokeEdgeFunctionOptions = {
   functionName: string;
   methodName: string | undefined;
   bodyParams: Record<string, string>;
   queryParams: Record<string, string>;
-}): Promise<void> {
+};
+
+async function _invokeEdgeFunction(
+  options: InvokeEdgeFunctionOptions,
+): Promise<void> {
   const { functionName, methodName, bodyParams, queryParams } = options;
   const isBodyEmpty = Object.keys(bodyParams).length === 0;
   const queryString = Object.entries(queryParams)
@@ -175,12 +179,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  const options = program.opts<{
+  type CallFunctionCliOptions = {
     body?: string[];
     query?: string[];
     user: string;
     password: string;
-  }>();
+  };
+
+  const options = program.opts<CallFunctionCliOptions>();
   const bodyParams = _parseKeyValueParams({
     params: options.body,
     label: "body",

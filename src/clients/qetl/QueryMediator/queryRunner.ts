@@ -122,14 +122,16 @@ async function _getConceptRelationPlans(
   });
 }
 
+type ToLeasedQueryOptionsOptions = {
+  queryOptions: RunQetlQueryOptions;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  queryDependencies: readonly Dataset.Id[];
+  conceptRelations: readonly ConceptRelationPlan[];
+};
+
 /** The options the leased part of one query runs with. */
 function _toLeasedQueryOptions(
-  options: Readonly<{
-    queryOptions: RunQetlQueryOptions;
-    datasetDuckDbLease: DatasetDuckDbLease;
-    queryDependencies: readonly Dataset.Id[];
-    conceptRelations: readonly ConceptRelationPlan[];
-  }>,
+  options: Readonly<ToLeasedQueryOptionsOptions>,
 ): RunLeasedQueryOptions {
   const { queryOptions } = options;
   return {

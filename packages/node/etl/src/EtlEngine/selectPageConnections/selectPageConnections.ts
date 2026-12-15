@@ -51,13 +51,17 @@ function _dropRepeats<TConnection>(args: {
   return { unseen, knownIds };
 }
 
-function _assertOldestFirst<TConnection>(args: {
+type AssertOldestFirstOptions<TConnection> = {
   connections: readonly TConnection[];
   driveKey: string;
   lastTimestamp: Date | undefined;
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: (connection: TConnection) => Date;
-}): Date | undefined {
+};
+
+function _assertOldestFirst<TConnection>(
+  args: AssertOldestFirstOptions<TConnection>,
+): Date | undefined {
   return args.connections.reduce<Date | undefined>(
     (previousTimestamp, connection) => {
       const timestamp = args.getConnectionTimestamp(connection);
@@ -91,6 +95,15 @@ function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
   );
 }
 
+type SelectPageConnectionsOptions<TConnection> = {
+  page: readonly TConnection[];
+  driveKey: string;
+  window: EtlRunWindow;
+  state: ConnectionSelectionState;
+  getConnectionId: (connection: TConnection) => string;
+  getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
+};
+
 /**
  * Picks which of a page's connections to process: repeats are dropped,
  * then (when timestamps are read) the rest must be oldest first and inside
@@ -104,14 +117,9 @@ function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
  * @throws Error when a connection's timestamp is not a valid date, because
  * it would otherwise disable the order check for the rest of the drive.
  */
-export function selectPageConnections<TConnection>(args: {
-  page: readonly TConnection[];
-  driveKey: string;
-  window: EtlRunWindow;
-  state: ConnectionSelectionState;
-  getConnectionId: (connection: TConnection) => string;
-  getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
-}): Readonly<{
+export function selectPageConnections<TConnection>(
+  args: SelectPageConnectionsOptions<TConnection>,
+): Readonly<{
   connections: readonly TConnection[];
   state: ConnectionSelectionState;
 }> {

@@ -16,21 +16,17 @@ type CatalogOpDeps = {
   dbClient: AvaSupabaseDBClient;
 };
 
+type _SearchListingsOptions = {
+  query: string;
+  filters: Readonly<DataCatalogListing.SearchFilters>;
+  sortBy: DataCatalogListing.SortBy;
+  pageSize: number;
+  pageNum: number;
+};
+
 async function _searchListings(
   { clientLogger, dbClient }: CatalogOpDeps,
-  {
-    query,
-    filters,
-    sortBy,
-    pageSize,
-    pageNum,
-  }: {
-    query: string;
-    filters: Readonly<DataCatalogListing.SearchFilters>;
-    sortBy: DataCatalogListing.SortBy;
-    pageSize: number;
-    pageNum: number;
-  },
+  { query, filters, sortBy, pageSize, pageNum }: _SearchListingsOptions,
 ): Promise<DataCatalogSearchPage> {
   const logger = clientLogger.appendName("search");
   logger.log("Searching catalog listings", {

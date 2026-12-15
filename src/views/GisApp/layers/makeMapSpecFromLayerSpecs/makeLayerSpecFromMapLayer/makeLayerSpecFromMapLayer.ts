@@ -152,13 +152,15 @@ function _shouldPaintAsClusters(options: {
   );
 }
 
+type BuildLayerSourceSpecOptions = {
+  featureCollection: GeoJSON.FeatureCollection;
+  symbology: MapLayer.Symbology;
+  paintsAsClusters: boolean;
+  isAggregated: boolean;
+};
+
 function _buildLayerSourceSpec(
-  options: Readonly<{
-    featureCollection: GeoJSON.FeatureCollection;
-    symbology: MapLayer.Symbology;
-    paintsAsClusters: boolean;
-    isAggregated: boolean;
-  }>,
+  options: Readonly<BuildLayerSourceSpecOptions>,
 ): MapSpec["sources"][string] {
   const { featureCollection, symbology, paintsAsClusters, isAggregated } =
     options;
@@ -177,15 +179,17 @@ function _buildLayerSourceSpec(
   };
 }
 
+type BuildPaintLayerSpecsOptions = {
+  layer: MapLayer.T;
+  stats: LayerStats;
+  valueColumnName: string | undefined;
+  sourceId: string;
+  isAggregated: boolean;
+  paintsAsClusters: boolean;
+};
+
 function _buildPaintLayerSpecs(
-  options: Readonly<{
-    layer: MapLayer.T;
-    stats: LayerStats;
-    valueColumnName: string | undefined;
-    sourceId: string;
-    isAggregated: boolean;
-    paintsAsClusters: boolean;
-  }>,
+  options: Readonly<BuildPaintLayerSpecsOptions>,
 ): MapLayerSpec[] {
   const { layer, stats, valueColumnName, sourceId } = options;
   const countSource: ClusterCountSource = options.isAggregated

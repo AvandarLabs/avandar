@@ -73,6 +73,13 @@ function _getOverlapKeys(
   return new Set([...tailKeys, ...skippedIds]);
 }
 
+type AssertOverlapKeptOptions = {
+  drive: Readonly<ConfiguredDrive>;
+  offset: number;
+  previousOverlapKeys: ReadonlySet<string> | undefined;
+  matchKeys: ReadonlySet<string>;
+};
+
 /**
  * Fails the drive when a page shares no dataset with the previous page's
  * overlap. More datasets moved or were deleted between the two fetches than
@@ -82,12 +89,7 @@ function _getOverlapKeys(
  * purpose: it may also fail a drive where nothing was skipped, such as when
  * exactly the whole overlap moved.
  */
-function _assertOverlapKept(args: {
-  drive: Readonly<ConfiguredDrive>;
-  offset: number;
-  previousOverlapKeys: ReadonlySet<string> | undefined;
-  matchKeys: ReadonlySet<string>;
-}): void {
+function _assertOverlapKept(args: AssertOverlapKeptOptions): void {
   const { previousOverlapKeys, matchKeys } = args;
   if (previousOverlapKeys === undefined) {
     return;

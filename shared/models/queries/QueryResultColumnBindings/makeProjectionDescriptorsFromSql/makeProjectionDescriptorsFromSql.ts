@@ -169,6 +169,13 @@ function _parseAggregateCall(
   return { aggregation, argument, argumentNode: args.expr };
 }
 
+type _GetAggregateProjectionOptions = {
+  expression: Readonly<Record<string, unknown>>;
+  alias: string | undefined;
+  source: Readonly<Source>;
+  columns: readonly QueryResult.Column[];
+};
+
 // One aggregate of a column, or `count(*)`, which is keyed as a count of
 // the column `*`.
 function _getAggregateProjection({
@@ -176,12 +183,7 @@ function _getAggregateProjection({
   alias,
   source,
   columns,
-}: {
-  expression: Readonly<Record<string, unknown>>;
-  alias: string | undefined;
-  source: Readonly<Source>;
-  columns: readonly QueryResult.Column[];
-}): ProjectionDescriptor | undefined {
+}: _GetAggregateProjectionOptions): ProjectionDescriptor | undefined {
   const parsed = _parseAggregateCall(expression, source);
   if (!parsed) {
     return undefined;

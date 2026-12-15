@@ -42,15 +42,17 @@ async function _getOwnerProfile(
   return profile;
 }
 
+type SeedCodeListOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entryId: string;
+  codeList: SeedCodeList;
+  isPrimary: boolean;
+};
+
 async function _seedCodeList(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entryId: string;
-    codeList: SeedCodeList;
-    isPrimary: boolean;
-  }>,
+  options: Readonly<SeedCodeListOptions>,
 ): Promise<void> {
   const { admin, workspaceId, dictionaryId } = options;
   const { data: codeList } = await admin
@@ -76,15 +78,15 @@ async function _seedCodeList(
     .throwOnError();
 }
 
-async function _seedEntry(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entry: SeedEntry;
-    position: number;
-  }>,
-): Promise<void> {
+type SeedEntryOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entry: SeedEntry;
+  position: number;
+};
+
+async function _seedEntry(options: Readonly<SeedEntryOptions>): Promise<void> {
   const { admin, workspaceId, dictionaryId, entry } = options;
   const { data: entryRow } = await admin
     .from("data_dictionaries__entries")
@@ -118,6 +120,13 @@ async function _seedEntry(
   }
 }
 
+type SeedDataDictionaryOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  name: string;
+  entries: readonly SeedEntry[];
+};
+
 /**
  * Seeds a dictionary owned by the workspace owner, with its entries and
  * code lists, through the service role. Use it before the first page load
@@ -125,12 +134,7 @@ async function _seedEntry(
  * for example a spec that applies a dictionary. Returns the dictionary id.
  */
 export async function seedDataDictionary(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    name: string;
-    entries: readonly SeedEntry[];
-  }>,
+  options: Readonly<SeedDataDictionaryOptions>,
 ): Promise<DataDictionary.Id> {
   const { admin, workspaceId } = options;
   const owner = await _getOwnerProfile(admin, workspaceId);

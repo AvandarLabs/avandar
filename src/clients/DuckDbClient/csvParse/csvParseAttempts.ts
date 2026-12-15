@@ -53,14 +53,16 @@ type EvaluateCsvParseAttemptOptions = Omit<
   state: CsvParseAttemptState;
 };
 
+type _CopyCsvAttemptToParquetOptions = {
+  client: DuckDbClientOperations;
+  conn: duckdb.AsyncDuckDBConnection;
+  csvStagingFile: string;
+  parquetStagingFile: string;
+  parseOptions: CsvParseResolvedOptions;
+};
+
 async function _copyCsvAttemptToParquet(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    conn: duckdb.AsyncDuckDBConnection;
-    csvStagingFile: string;
-    parquetStagingFile: string;
-    parseOptions: CsvParseResolvedOptions;
-  }>,
+  options: Readonly<_CopyCsvAttemptToParquetOptions>,
 ): Promise<void> {
   const readCsvArgs = buildReadCsvArgList({
     parseOptions: options.parseOptions,

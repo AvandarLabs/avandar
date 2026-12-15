@@ -54,19 +54,22 @@ function _createDissolveLayers({
     },
   };
 }
+
+type CreateSteppedWipeLayersOptions = {
+  transition: Extract<ShotTransition, { kind: "stepped-column-wipe" }>;
+  localFrame: number;
+  transitionInFrames: number;
+  width: number;
+  motion: VideoMotion;
+};
+
 /** Columns cover the outgoing shot while it drifts and blurs away. */
 function _createSteppedWipeLayers({
   frame,
   options,
 }: Readonly<{
   frame: number;
-  options: Readonly<{
-    transition: Extract<ShotTransition, { kind: "stepped-column-wipe" }>;
-    localFrame: number;
-    transitionInFrames: number;
-    width: number;
-    motion: VideoMotion;
-  }>;
+  options: Readonly<CreateSteppedWipeLayersOptions>;
 }>): ShotTransitionLayers {
   const { transition, localFrame, transitionInFrames, width, motion } = options;
   // The outgoing layer accelerates away while the columns cover it.

@@ -19,17 +19,19 @@ type UseDataVizRuntimeColumnBindingsOptions = Readonly<{
   auth: StructuredQueryAuth;
 }>;
 
+type UseRememberRuntimeTargetsOptions = {
+  id: string;
+  auth: StructuredQueryAuth;
+  rawSql: string;
+  runtime: DataVizRuntimeColumnBindings | undefined;
+};
+
 function useRememberRuntimeTargets({
   id,
   auth,
   rawSql,
   runtime,
-}: {
-  id: string;
-  auth: StructuredQueryAuth;
-  rawSql: string;
-  runtime: DataVizRuntimeColumnBindings | undefined;
-}): void {
+}: UseRememberRuntimeTargetsOptions): void {
   const queryClient = useQueryClient();
   useLayoutEffect(
     function rememberRuntimeTargets() {

@@ -7,12 +7,14 @@ function _copyVertex(vertex: Vertex): [number, number] {
   return [vertex[0], vertex[1]];
 }
 
-function _paintDefaults(): {
+type PaintDefaultsResult = {
   color: string;
   sizePx: number;
   strokeWidthPx: number;
   opacity: number;
-} {
+};
+
+function _paintDefaults(): PaintDefaultsResult {
   const defaults = AvaMapConfig.GisWaveDDefaults;
   return {
     color: defaults.annotationColor,

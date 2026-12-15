@@ -222,12 +222,14 @@ function _getContentIssues(options: {
   });
 }
 
-function _getFileIssues(options: {
+type GetFileIssuesOptions = {
   directory: string;
   repoRoot: string;
   compiled: CompiledPluginManifest;
   packageJson: PackageJson;
-}): string[] {
+};
+
+function _getFileIssues(options: GetFileIssuesOptions): string[] {
   const { directory, repoRoot, compiled, packageJson } = options;
   const dependencyIssues = getUnapprovedDependenciesFromPackageJson(
     packageJson,

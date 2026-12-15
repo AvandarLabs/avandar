@@ -9,6 +9,13 @@ const DAYS_PER_UNIT = { day: 1, week: 7 } as const;
 /** The part of the column name that says the window's unit. */
 const UNIT_NAME_SUFFIXES = { day: "d", week: "w" } as const;
 
+type RollingAverageColumnOptions = {
+  valueColumn: string | undefined;
+  dateColumn: string;
+  window: RollingWindow;
+  groupByColumn: string | undefined;
+};
+
 /**
  * Makes the column the "Rolling average" command adds. With a value column
  * it is the average of that column over the window ending at each row's
@@ -22,12 +29,7 @@ const UNIT_NAME_SUFFIXES = { day: "d", week: "w" } as const;
  * with no rows counts as zero.
  */
 export function makeRollingAverageColumnFromOptions(
-  options: Readonly<{
-    valueColumn: string | undefined;
-    dateColumn: string;
-    window: RollingWindow;
-    groupByColumn: string | undefined;
-  }>,
+  options: Readonly<RollingAverageColumnOptions>,
 ): DerivedColumn {
   const { valueColumn, dateColumn, window: rollingWindow } = options;
   const { size, unit } = rollingWindow;

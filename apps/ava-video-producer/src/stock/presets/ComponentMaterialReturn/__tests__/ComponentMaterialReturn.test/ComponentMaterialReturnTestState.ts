@@ -54,8 +54,15 @@ type GetMaterialMassTotalsResult = {
   assembled: number;
 };
 
+type ReturnedLidBounds = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
 function _getReturnedLidBounds(markup: string): {
-  lid: { left: number; right: number; top: number; bottom: number };
+  lid: ReturnedLidBounds;
 } {
   const shell = SvgAttributes.fromMarker({
     markup,

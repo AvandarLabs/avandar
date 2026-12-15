@@ -169,14 +169,18 @@ function _toFilterGroup(
     : { type: "group", combinator: "AND", rules: [parsed] };
 }
 
-/** Parses WHERE and HAVING AST nodes against query columns. */
-export function parseNormalizedFilterClauses(options: {
+type ParseNormalizedFilterClausesOptions = {
   whereNode: unknown;
   havingNode: unknown;
   sourceColumns: readonly QueryColumn.T[];
   queryColumns: readonly QueryColumn.T[];
   unmappedReasons: SqlFailedMappingReason[];
-}): { filters: QueryFilterGroup; having: QueryFilterGroup } {
+};
+
+/** Parses WHERE and HAVING AST nodes against query columns. */
+export function parseNormalizedFilterClauses(
+  options: ParseNormalizedFilterClausesOptions,
+): { filters: QueryFilterGroup; having: QueryFilterGroup } {
   const { unmappedReasons } = options;
   const filters = _toFilterGroup(
     options.whereNode

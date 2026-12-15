@@ -8,6 +8,13 @@ type GetDonorTrayResult = {
   sine: number;
 };
 
+type GetDonorTrayFromInputAndFrameOptions = {
+  input: Input;
+  frame: number;
+  donorIndex: number;
+  motion: VideoMotion;
+};
+
 /**
  * The contributor tips the support while token identities stay upright and
  * readable.
@@ -17,12 +24,7 @@ export function getDonorTrayFromInputAndFrame({
   frame,
   donorIndex,
   motion,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  donorIndex: number;
-  motion: VideoMotion;
-}>): GetDonorTrayResult {
+}: Readonly<GetDonorTrayFromInputAndFrameOptions>): GetDonorTrayResult {
   const angle =
     0.22 *
     motion.reveal(frame, 18) *

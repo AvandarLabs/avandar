@@ -32,19 +32,21 @@ function _formatYAxisTick(value: unknown): string {
   return formatChartNumber(value, { compact: true });
 }
 
+type BuildXAxisPropsOptions = {
+  xAxisStyle: Readonly<AxisStyle> | undefined;
+  baseXAxisProps: Readonly<Omit<XAxisProps, "ref">> | undefined;
+  xExtent: Readonly<ValueExtent> | undefined;
+  xTickLabels: readonly string[];
+  role: AxisRole;
+};
+
 function _buildXAxisProps({
   xAxisStyle,
   baseXAxisProps,
   xExtent,
   xTickLabels,
   role,
-}: Readonly<{
-  xAxisStyle: Readonly<AxisStyle> | undefined;
-  baseXAxisProps: Readonly<Omit<XAxisProps, "ref">> | undefined;
-  xExtent: Readonly<ValueExtent> | undefined;
-  xTickLabels: readonly string[];
-  role: AxisRole;
-}>): Omit<XAxisProps, "ref"> {
+}: Readonly<BuildXAxisPropsOptions>): Omit<XAxisProps, "ref"> {
   const rotation = makeTickRotationFromAngle({
     angle: xAxisStyle?.tickAngle,
     tickLabels: xTickLabels,

@@ -52,6 +52,16 @@ function _getAliasFromAttribute(
     : options.attributeKey;
 }
 
+type MakeDataSlotSqlFromBindingOptions = {
+  slot: PluginDataSlot;
+  source: DataSlotSource;
+  fieldsByAttributeKey: Readonly<
+    Record<string, DataSlotSourceField | undefined>
+  >;
+  limit?: number;
+  aliasStyle?: DataSlotColumnAliasStyle;
+};
+
 /**
  * Makes the SQL that reads a bound data slot: one column per slot attribute,
  * in manifest order, from the case type's view or the dataset's relation.
@@ -71,15 +81,7 @@ function _getAliasFromAttribute(
  *   so would bind `foo` to a `Foo` column.
  */
 export function makeDataSlotSqlFromBinding(
-  options: Readonly<{
-    slot: PluginDataSlot;
-    source: DataSlotSource;
-    fieldsByAttributeKey: Readonly<
-      Record<string, DataSlotSourceField | undefined>
-    >;
-    limit?: number;
-    aliasStyle?: DataSlotColumnAliasStyle;
-  }>,
+  options: Readonly<MakeDataSlotSqlFromBindingOptions>,
 ): string {
   const {
     slot,

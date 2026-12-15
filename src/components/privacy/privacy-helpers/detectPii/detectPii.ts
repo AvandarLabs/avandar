@@ -154,7 +154,7 @@ export const PII_COLUMN_NAME_KEYWORDS: readonly string[] =
 // double-firing.
 const STANDALONE_NAME_PATTERN = /^name$|_name$|^name_/i;
 
-const CONTENT_PATTERNS: Array<{
+type ContentPattern = {
   category: PiiCategory;
   label: string;
   regex: RegExp;
@@ -163,7 +163,9 @@ const CONTENT_PATTERNS: Array<{
    * true if the match should be kept.
    */
   validate?: (match: string) => boolean;
-}> = [
+};
+
+const CONTENT_PATTERNS: ContentPattern[] = [
   {
     category: "direct_identifier",
     label: "Email",

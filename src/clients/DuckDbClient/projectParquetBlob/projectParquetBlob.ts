@@ -21,6 +21,13 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
   return normalized;
 }
 
+type _GetColumnsInFileOptions = {
+  client: DuckDbClientOperations;
+  columns: readonly string[];
+  datasetDuckDbLease: DatasetDuckDbLease;
+  fileName: string;
+};
+
 /**
  * The requested names that are real columns of the file, spelled as the file
  * spells them.
@@ -32,12 +39,7 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
  * identifiers without regard to case, so the match here does too.
  */
 async function _getColumnsInFile(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    columns: readonly string[];
-    datasetDuckDbLease: DatasetDuckDbLease;
-    fileName: string;
-  }>,
+  options: Readonly<_GetColumnsInFileOptions>,
 ): Promise<string[]> {
   const schema = await options.client.runRawQuery<{ column_name: string }>(
     `DESCRIBE SELECT * FROM read_parquet('$fileName$')`,
@@ -60,6 +62,13 @@ async function _getColumnsInFile(
   return [...new Set(columnsInFile)].sort();
 }
 
+type ProjectParquetBlobOptions = {
+  client: DuckDbClientOperations;
+  columns: readonly string[];
+  datasetDuckDbLease: DatasetDuckDbLease;
+  parquetBlob: Blob;
+};
+
 /**
  * A new Parquet blob holding only `columns`, in the source file's row order.
  *
@@ -69,12 +78,7 @@ async function _getColumnsInFile(
  * The COPY is a bare `SELECT` list: no `DISTINCT`, `GROUP BY`, or `ORDER BY`.
  */
 export async function projectParquetBlob(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    columns: readonly string[];
-    datasetDuckDbLease: DatasetDuckDbLease;
-    parquetBlob: Blob;
-  }>,
+  options: Readonly<ProjectParquetBlobOptions>,
 ): Promise<Blob> {
   const requestedColumns = _getNormalizedColumns(options.columns);
   const fileName = `ava_proj_${uuid()}`;

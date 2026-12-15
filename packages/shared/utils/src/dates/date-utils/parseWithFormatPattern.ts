@@ -255,9 +255,16 @@ function _toHour24(hour12: number, period: "AM" | "PM"): number {
   return hour12 === 12 ? 12 : hour12 + 12;
 }
 
+type GetValidatedTimePartsResult = {
+  hour24: number;
+  minute: number;
+  second: number;
+  ms: number;
+};
+
 function _getValidatedTimeParts(
   parsed: ParsedCapture,
-): { hour24: number; minute: number; second: number; ms: number } | undefined {
+): GetValidatedTimePartsResult | undefined {
   let hour24 = parsed.hour24;
   if (hour24 === undefined && parsed.hour12 !== undefined && parsed.dayPeriod) {
     hour24 = _toHour24(parsed.hour12, parsed.dayPeriod);

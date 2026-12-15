@@ -16,13 +16,17 @@ type LatestAutoLimitRefs = {
   rawSqlRef: { current: string | undefined };
 };
 
-function _resolveAndApplyAutoLimit(params: {
+type ResolveAndApplyAutoLimitOptions = {
   datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
   requestId: number;
   syncRequestIdRef: { current: number };
   refs: LatestAutoLimitRefs;
-}): void {
+};
+
+function _resolveAndApplyAutoLimit(
+  params: ResolveAndApplyAutoLimitOptions,
+): void {
   void fetchDatasetRowCount({
     datasetId: params.datasetId,
     workspaceId: params.workspaceId,

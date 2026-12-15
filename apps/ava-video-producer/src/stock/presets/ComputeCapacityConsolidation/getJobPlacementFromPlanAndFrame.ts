@@ -40,18 +40,21 @@ function _getTravelPoint({
     }),
   };
 }
+
+type GetJobPlacementFromPlanAndFrameOptions = {
+  plan: JobTransferPlan;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+};
+
 /** Intact blocks move one at a time along full-rectangle clearance routes. */
 export function getJobPlacementFromPlanAndFrame({
   plan,
   index,
   frame,
   motion,
-}: Readonly<{
-  plan: JobTransferPlan;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-}>):
+}: Readonly<GetJobPlacementFromPlanAndFrameOptions>):
   | JobRectangle
   | {
       height: number;

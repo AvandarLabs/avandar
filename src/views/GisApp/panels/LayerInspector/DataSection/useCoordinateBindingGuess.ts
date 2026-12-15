@@ -120,12 +120,16 @@ function _boundColumnHasGeometry(
   );
 }
 
-function _decisionInput(options: {
+type DecisionInputOptions = {
   layer: MapLayer.T;
   sourceColumns: readonly QueryColumnModel.T[];
   latLngGuess: GeoBindingGuess | undefined;
   geometrySample: ReturnType<typeof useGeometryBindingGuess>;
-}): MapBindingDecisionInput {
+};
+
+function _decisionInput(
+  options: DecisionInputOptions,
+): MapBindingDecisionInput {
   const { layer, sourceColumns, latLngGuess, geometrySample } = options;
   const boundGeometryColumnName = _boundGeometryColumnName(
     layer,
@@ -197,12 +201,14 @@ function useDecidedAction(
   ]);
 }
 
-function useBindingAction(options: {
+type UseBindingActionOptions = {
   layer: MapLayer.T;
   sourceColumns: readonly QueryColumnModel.T[];
   latLngGuess: GeoBindingGuess | undefined;
   geometrySample: ReturnType<typeof useGeometryBindingGuess>;
-}): {
+};
+
+function useBindingAction(options: UseBindingActionOptions): {
   action: MapBindingAction | undefined;
   isDetectingGeometry: boolean;
 } {

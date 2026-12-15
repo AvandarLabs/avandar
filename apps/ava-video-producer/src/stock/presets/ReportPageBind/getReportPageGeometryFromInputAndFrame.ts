@@ -1,6 +1,14 @@
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ReportPageBind.schema";
+
+type GetReportPageGeometryFromInputAndFrameOptions = {
+  input: Input;
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+};
+
 /**
  * Both first-page header and section paper share the same physical position.
  */
@@ -9,12 +17,7 @@ export function getReportPageGeometryFromInputAndFrame({
   frame,
   index,
   motion,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>): {
+}: Readonly<GetReportPageGeometryFromInputAndFrameOptions>): {
   x: number;
   y: number;
   margins: number;

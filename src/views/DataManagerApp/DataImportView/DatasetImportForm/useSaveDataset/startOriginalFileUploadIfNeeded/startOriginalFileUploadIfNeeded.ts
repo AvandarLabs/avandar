@@ -8,6 +8,13 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+type StartOriginalFileUploadIfNeededOptions = {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  sourceType: DatasetSource.SourceType;
+  onlineStorageAllowed: boolean;
+};
+
 /**
  * Uploads a newly-saved dataset's retained original file (e.g. the source
  * PDF a table was extracted from) to object storage, alongside the parquet
@@ -34,12 +41,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
  * for this dataset.
  */
 export async function startOriginalFileUploadIfNeeded(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    datasetId: DatasetId;
-    sourceType: DatasetSource.SourceType;
-    onlineStorageAllowed: boolean;
-  }>,
+  options: Readonly<StartOriginalFileUploadIfNeededOptions>,
 ): Promise<void> {
   const { workspaceId, datasetId, sourceType, onlineStorageAllowed } = options;
 
