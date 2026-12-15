@@ -26,7 +26,7 @@ export const REJECTED_FIXTURES: Partial<
   "argument-bridge": ["dense"],
   "paired-contrast": ["dense"],
   "geometry-detail-budget": [],
-  "capability-matrix": ["dense", "inter-studio:changed"],
+  "capability-matrix": ["dense"],
   "contribution-weave": [],
   "provenance-peelback": [],
   "qualify-apparent-conflict": ["dense"],

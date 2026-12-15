@@ -6,6 +6,7 @@ import {
   CAPABILITY_FOCUS_CORNER,
   getCapabilityColumnFocusBox,
 } from "./getCapabilityColumnFocusBox";
+import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -36,6 +37,7 @@ type GetCapabilityFocusGeometryOptions = {
   input: Input;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  dataFontId: VideoFontId;
 };
 /** Samples the authored capability focus geometry. */
 function _getCapabilityFocusGeometry({
@@ -43,6 +45,7 @@ function _getCapabilityFocusGeometry({
   input,
   scales,
   motion,
+  dataFontId,
 }: Readonly<GetCapabilityFocusGeometryOptions>): CapabilityFocusGeometry {
   const columnWidth = 606 / input.options.length;
   const height = input.capabilities.length * 66;
@@ -76,6 +79,7 @@ function _getCapabilityFocusGeometry({
         width: columnWidth,
         tableHeight: height,
         radius,
+        dataFontId,
       });
   return { focus, y, bounds };
 }
@@ -94,6 +98,7 @@ export function CapabilityFocus({
     input,
     scales,
     motion,
+    dataFontId: tokens.text.graphic.data.fontId,
   });
   return (
     <g>
