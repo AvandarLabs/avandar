@@ -13,6 +13,11 @@ export type Props = GraphicProps & {
   input: Input;
 };
 
+/** The frame the added header starts to open from the seam. */
+const HEADER_OPEN_CUE = 12;
+/** Frames the added header takes to open, before the theme's tempo. */
+const HEADER_OPEN_FRAMES = 36;
+
 /** A new field leaves earlier collection gaps explicit. */
 export function SchemaColumnEvolution({
   frame,
@@ -20,10 +25,11 @@ export function SchemaColumnEvolution({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const headerOpenAt = HEADER_OPEN_CUE + motion.scale(HEADER_OPEN_FRAMES);
   const expansion = motion.ramp(
     frame,
-    12,
-    motion.scale(36),
+    HEADER_OPEN_CUE,
+    motion.scale(HEADER_OPEN_FRAMES),
     motion.travel.easing,
   );
   const x = Motion.mix({
@@ -40,6 +46,7 @@ export function SchemaColumnEvolution({
         accent={accent}
         motion={motion}
         expansion={expansion}
+        addedLabelOpacity={motion.reveal(frame, headerOpenAt)}
         x={x}
       />
       <LaterEvolutionRow {...{ input, frame, x, accent, expansion }} />

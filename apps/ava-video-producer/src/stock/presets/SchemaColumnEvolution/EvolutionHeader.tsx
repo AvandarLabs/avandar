@@ -7,7 +7,14 @@ import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./SchemaColumnEvolution.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; x: number; expansion: number; accent: string };
+type Props = {
+  input: Input;
+  x: number;
+  expansion: number;
+  /** The added header label's fade, 0 until the header has opened. */
+  addedLabelOpacity: number;
+  accent: string;
+};
 
 function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
   const { boxHalfStroke, headerTop, headerHeight, originalWidth, addedWidth } =
@@ -29,8 +36,8 @@ function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
         stroke: boxHalfStroke,
       },
     },
-    // The text uses the settled box while the header opens from the seam.
-    // The width also keeps the text inside the canvas at the opening pose.
+    // The label is drawn only once its header has opened, so its box is the
+    // open header. The width also keeps the text inside the canvas.
     added: {
       slotId: "fields.addedLabel",
       fieldPath: ["fields", "addedLabel"],
@@ -48,7 +55,7 @@ function _createHeaderFits(x: number, radius: number, hasRoughBox: boolean) {
 
 /** The additional header opens from the retained field's seam. */
 export function EvolutionHeader(props: Readonly<Props>): ReactNode {
-  const { input, x, expansion, accent } = props;
+  const { input, x, expansion, addedLabelOpacity, accent } = props;
   const { headerTop, headerHeight, originalWidth, addedWidth } =
     EVOLUTION_TABLE;
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -81,12 +88,14 @@ export function EvolutionHeader(props: Readonly<Props>): ReactNode {
         labels={[[input.fields.existingLabel, x + 310, 162, 195, 12, 3]]}
         fits={[fits.existing]}
       />
-      <g opacity={expansion}>
-        <LabelSlots
-          labels={[[input.fields.addedLabel, x + 535, 162, 230, 12, 3]]}
-          fits={[fits.added]}
-        />
-      </g>
+      {addedLabelOpacity > 0 ? (
+        <g opacity={addedLabelOpacity}>
+          <LabelSlots
+            labels={[[input.fields.addedLabel, x + 535, 162, 230, 12, 3]]}
+            fits={[fits.added]}
+          />
+        </g>
+      ) : undefined}
     </g>
   );
 }

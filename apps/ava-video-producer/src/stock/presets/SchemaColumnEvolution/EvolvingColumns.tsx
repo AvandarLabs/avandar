@@ -17,6 +17,8 @@ type Props = {
   accent: Readonly<ParentProps>["accent"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   expansion: number;
+  /** The added header label's fade, 0 until the header has opened. */
+  addedLabelOpacity: number;
   x: number;
 };
 
@@ -28,6 +30,7 @@ export function EvolvingColumns(options: Readonly<Props>): ReactNode {
         input={options.input}
         x={options.x}
         expansion={options.expansion}
+        addedLabelOpacity={options.addedLabelOpacity}
         accent={options.accent}
       />
       {options.input.earlierRecords.map((record, index) => {
