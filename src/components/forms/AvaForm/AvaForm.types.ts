@@ -192,6 +192,32 @@ export type FormFieldSchema<
   | SelectFieldSchema<FieldKey, SelectData<string>>
 >;
 
+/**
+ * The form operations that `AvaForm` hands to its inputs, in place of the
+ * whole `FormType`. An input can only name the fields in `FieldKey`, and can
+ * only write a `FieldValue`.
+ *
+ * `FieldValue` is `never` until a field's schema type says what the field
+ * holds, so `AvaFormElementList` and `UnknownAvaInput` can pass the form on
+ * but cannot write to it. `AvaTextInput` gets a form that takes strings, and
+ * `AvaSelectInput` one that takes its options or `null`.
+ */
+export type AvaFieldsForm<
+  FieldKey extends string,
+  FieldValue extends ValidBaseValueType = never,
+> = {
+  /** The props that bind an input element to a field. */
+  getInputProps: (
+    fieldKey: FieldKey,
+  ) => ReturnType<FormType<AnyFormValues>["getInputProps"]>;
+
+  /** Whether the user has interacted with a field. */
+  isTouched: (fieldKey: FieldKey) => boolean;
+
+  /** Writes a field's value. */
+  setFieldValue: (fieldKey: FieldKey, value: FieldValue) => void;
+};
+
 /** Public type for ava form ref. */
 export type AvaFormRef<FormValues extends AnyFormValues> = {
   getForm: () => FormType<FormValues>;

@@ -1,20 +1,19 @@
 import { Text } from "@mantine/core";
 import { UnknownAvaInput } from "@/components/forms/AvaForm/UnknownAvaInput";
 import type {
+  AvaFieldsForm,
   FormFieldSchema,
   GenericFormSchemaRecord,
   ValuesOfFieldRecord,
 } from "@/components/forms/AvaForm/AvaForm.types";
-import type { FormType } from "@avandar/ui/hooks";
 import type { StringKeyOf } from "@avandar/utils";
 import type { ReactElement, ReactNode } from "react";
 
 type Props<
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FieldKey extends StringKeyOf<FieldSchemaRecord>,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
 > = {
-  form: FormType<FormValues>;
+  form: AvaFieldsForm<StringKeyOf<FieldSchemaRecord>>;
   fields: FieldSchemaRecord;
   improvedFields: FieldSchemaRecord;
   formElements: ReadonlyArray<FieldKey | ReactElement | null | undefined>;
@@ -48,8 +47,7 @@ function _withLiveTextFieldProps<
 export function AvaFormElementList<
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FieldKey extends StringKeyOf<FieldSchemaRecord>,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
->(props: Props<FieldSchemaRecord, FieldKey, FormValues>): ReactNode {
+>(props: Props<FieldSchemaRecord, FieldKey>): ReactNode {
   const { form, fields, improvedFields, formElements } = props;
   const { introContent, outroContent } = props;
   return (
@@ -67,10 +65,10 @@ export function AvaFormElementList<
           return <Text key={formElement}>{formElement}</Text>;
         }
         const fieldKey = formElement as FieldKey;
-        const field = _withLiveTextFieldProps<FieldKey, FormValues>(
-          improvedFields[fieldKey]!,
-          fields[fieldKey]!,
-        );
+        const field = _withLiveTextFieldProps<
+          FieldKey,
+          ValuesOfFieldRecord<FieldSchemaRecord>
+        >(improvedFields[fieldKey]!, fields[fieldKey]!);
         return (
           <UnknownAvaInput
             key={field.key}

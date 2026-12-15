@@ -9,6 +9,7 @@ import {
   hydrateAvaFormFields,
 } from "@/components/forms/AvaForm/buildAvaFormConfig";
 import type {
+  AvaFieldsForm,
   AvaFormRef,
   FormFieldSchema,
   GenericFormSchemaRecord,
@@ -154,7 +155,11 @@ export function AvaForm<
     >
       <Stack gap="md">
         <AvaFormElementList
-          form={form}
+          // TypeScript cannot tell that a field key is one of the paths of a
+          // generic `FormValues`. `AvaFormTypeTests` proves it for real ones.
+          form={
+            form as unknown as AvaFieldsForm<StringKeyOf<FieldSchemaRecord>>
+          }
           fields={props.fields}
           improvedFields={improvedFields}
           formElements={props.formElements}

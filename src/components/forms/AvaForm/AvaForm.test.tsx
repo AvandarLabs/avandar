@@ -1,6 +1,94 @@
 import { describe, expect, it, vi } from "vitest";
 import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import type {
+  AvaFieldsForm,
+  AvaFormRef,
+} from "@/components/forms/AvaForm/AvaForm.types";
+import type { FormType } from "@avandar/ui/hooks";
+import type { Expect, IsEqual } from "@avandar/utils";
+
+type SignupValues = { fullName: string; nickname: string | null };
+
+type IsAssignable<Source, Target> = [Source] extends [Target] ? true : false;
+
+/** Type-level assertions: each fails to compile if AvaForm loses a type. */
+export type AvaFormTypeTests = [
+  // A caller holding the ref gets the full form, with typed paths and values.
+  Expect<
+    IsEqual<
+      ReturnType<AvaFormRef<SignupValues>["getForm"]>,
+      FormType<SignupValues>
+    >
+  >,
+
+  // AvaForm casts its form to the one its inputs get. The cast is only sound
+  // if a real form already is one, for every field and no other key.
+  Expect<
+    IsAssignable<FormType<SignupValues>, AvaFieldsForm<keyof SignupValues>>
+  >,
+  Expect<
+    IsEqual<
+      IsAssignable<FormType<SignupValues>, AvaFieldsForm<"lastName">>,
+      false
+    >
+  >,
+];
+
+/**
+ * Compile-only: AvaForm's inputs can only name their form's fields, and can
+ * only write the value their kind of field holds.
+ */
+export function writeAvaFields(options: {
+  anyForm: AvaFieldsForm<"fullName" | "role">;
+  textForm: AvaFieldsForm<"fullName", string>;
+  selectForm: AvaFieldsForm<"role", "viewer" | "editor" | null>;
+}): void {
+  const { anyForm, textForm, selectForm } = options;
+  // @ts-expect-error - nothing can be written before the field's type is known
+  anyForm.setFieldValue("fullName", "Ada");
+
+  textForm.setFieldValue("fullName", "Ada");
+  // @ts-expect-error - a text field cannot hold `null`
+  textForm.setFieldValue("fullName", null);
+  // @ts-expect-error - no field is named `lastName`
+  textForm.setFieldValue("lastName", "Lovelace");
+  // @ts-expect-error - no field is named `lastName`
+  textForm.getInputProps("lastName");
+
+  selectForm.setFieldValue("role", null);
+  // @ts-expect-error - `owner` is not an option
+  selectForm.setFieldValue("role", "owner");
+}
+
+/**
+ * Compile-only: AvaForm infers its submitted values from `fields`, and only
+ * renders fields that `fields` declares.
+ */
+export function renderTypedAvaForm(): JSX.Element {
+  const fullName = {
+    key: "fullName",
+    type: "text" as const,
+    initialValue: "",
+  };
+  return (
+    <>
+      <AvaForm
+        fields={{ fullName }}
+        formElements={["fullName"]}
+        onSubmit={(values) => {
+          const submittedName: string = values.fullName;
+          // @ts-expect-error - `fullName` is a string
+          const submittedNumber: number = values.fullName;
+          // @ts-expect-error - no field is named `lastName`
+          return [submittedName, submittedNumber, values.lastName];
+        }}
+      />
+      {/* @ts-expect-error - no field is named `lastName` */}
+      <AvaForm fields={{ fullName }} formElements={["lastName"]} />
+    </>
+  );
+}
 
 function expectAnyEvent() {
   return expect.objectContaining({

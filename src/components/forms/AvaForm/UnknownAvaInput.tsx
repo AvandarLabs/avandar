@@ -2,28 +2,24 @@ import { match } from "ts-pattern";
 import { AvaSelectInput } from "@/components/forms/AvaForm/AvaSelectInput/AvaSelectInput";
 import { AvaTextInput } from "@/components/forms/AvaForm/AvaTextInput/AvaTextInput";
 import type {
+  AvaFieldsForm,
   FormFieldSchema,
   GenericFormSchemaRecord,
-  ValidBaseValueType,
   ValuesOfFieldRecord,
 } from "@/components/forms/AvaForm/AvaForm.types";
-import type { SelectData } from "@avandar/ui";
-import type { FormType } from "@avandar/ui/hooks";
+import type { StringKeyOf } from "@avandar/utils";
 
 type Props<
-  FieldKey extends string,
-  FieldValue extends ValidBaseValueType,
   FieldSchemaRecord extends GenericFormSchemaRecord,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
-    Record<FieldKey, FieldValue>,
+  FieldKey extends StringKeyOf<FieldSchemaRecord>,
 > = {
   fieldKey: FieldKey;
 
   /** The field schema representing this input */
-  field: FormFieldSchema<FieldKey, FormValues>;
+  field: FormFieldSchema<FieldKey, ValuesOfFieldRecord<FieldSchemaRecord>>;
 
-  /** The form instance, returned by `useForm` */
-  parentForm: FormType<FormValues>;
+  /** The form that holds this field */
+  parentForm: AvaFieldsForm<StringKeyOf<FieldSchemaRecord>>;
 
   /** The record of all field schemas */
   fields: FieldSchemaRecord;
@@ -31,14 +27,9 @@ type Props<
 
 /** Renders the input component matching a field's discriminated schema type. */
 export function UnknownAvaInput<
-  FieldKey extends string,
-  FieldValue extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,
-  FormValues extends ValuesOfFieldRecord<FieldSchemaRecord> &
-    Record<FieldKey, FieldValue>,
->(
-  props: Props<FieldKey, FieldValue, FieldSchemaRecord, FormValues>,
-): JSX.Element | null {
+  FieldKey extends StringKeyOf<FieldSchemaRecord>,
+>(props: Props<FieldSchemaRecord, FieldKey>): JSX.Element | null {
   const { fieldKey, fields, field, parentForm } = props;
   return match(field)
     .with({ type: "text" }, (fieldSchema) => {
@@ -48,19 +39,26 @@ export function UnknownAvaInput<
         <AvaTextInput
           fieldKey={fieldKey}
           fields={fields}
-          form={parentForm}
+          // A text field holds a string, and so do the fields that sync from it
+          form={
+            parentForm as AvaFieldsForm<StringKeyOf<FieldSchemaRecord>, string>
+          }
           {...textInputProps}
         />
       );
     })
     .with({ type: "select" }, (fieldSchema) => {
-      const { key, data, ...selectInputProps } = fieldSchema;
+      const { key, initialValue, ...selectInputProps } = fieldSchema;
       return (
         <AvaSelectInput
           fieldKey={fieldKey}
-          fields={fields}
-          form={parentForm}
-          data={data as SelectData<FormValues[FieldKey]>}
+          // A select field holds one of its options, or `null` when cleared
+          form={
+            parentForm as AvaFieldsForm<
+              StringKeyOf<FieldSchemaRecord>,
+              string | null
+            >
+          }
           {...selectInputProps}
         />
       );
