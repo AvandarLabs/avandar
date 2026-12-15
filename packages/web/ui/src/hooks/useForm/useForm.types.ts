@@ -26,15 +26,18 @@ type RemoveListItemFn<FormValues extends UnknownObject> = <
  * argument limited to the real paths of `FormValues` and every value typed by
  * its path. Use it to type a prop or parameter that receives a form.
  *
- * This must stay an `interface`. Do not rewrite it as
- * `type FormType = Simplify<Omit<...> & {...}>`, even though the repo prefers
- * `type`. TypeScript compares two forms of an interface by their type
- * arguments, but compares two forms of that alias member by member, expanding
- * every path each time. With Mantine's form types, the alias makes `tsc` run
- * out of memory in CI, and it also accepts a form whose values do not match.
+ * This must stay an `interface`, even though the repo prefers `type`. Do not
+ * rewrite it as `type FormType = Simplify<Omit<...> & {...}>`:
+ * - The alias is less safe. It accepts a form of `{ name: string }` where one
+ *   of `{ name: string | null }` is expected, so `null` can be written to a
+ *   string field.
+ * - The alias is far slower to check. TypeScript compares two such forms
+ *   member by member, expanding every path, which costs up to a million types
+ *   each time a component passes on a form whose values are generic. A few of
+ *   those run `tsc` out of memory in CI.
  */
 /* oxlint-disable-next-line avandar/object-type-style --
-   As a `type`, this makes `tsc` run out of memory. See the docstring. */
+   A `type` is less safe here and can exhaust `tsc`'s memory. See above. */
 export interface FormType<
   FormValues extends UnknownObject,
   TransformedValues = FormValues,
