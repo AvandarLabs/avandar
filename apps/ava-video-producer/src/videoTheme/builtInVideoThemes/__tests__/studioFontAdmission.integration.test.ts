@@ -247,21 +247,14 @@ test("studio themes preserve admitted measured faces across nested override scop
   });
 });
 
-const KNOWN_SVG_OVERLAP_PRESETS = new Set([
-  "compute-capacity-consolidation",
-  "pooled-donor-allocation",
-]);
-
-test("studio themes pass every geometry-clean default stock preset with zero font-metric regressions", () => {
+test("studio themes pass every default stock preset with zero font-metric regressions", () => {
   const entries = objectEntries(stockContracts);
   STUDIO_THEMES.forEach(({ id }) => {
-    const unexpectedFailures: string[] = [];
-    const unexpectedlyPassing: string[] = [];
-    entries.forEach(([presetId, contract]) => {
-      const snapshot = VideoThemeSnapshots.fromLibrary({
-        library: BUILT_IN_VIDEO_THEMES,
-        themeId: id,
-      });
+    const snapshot = VideoThemeSnapshots.fromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId: id,
+    });
+    const failures = entries.flatMap(([presetId, contract]) => {
       const report = getStockRequestTextFitReport({
         request: {
           preset: presetId,
@@ -272,22 +265,13 @@ test("studio themes pass every geometry-clean default stock preset with zero fon
         item: presetId,
         overrideIds: [presetId],
       });
-      const isKnownOverlap = KNOWN_SVG_OVERLAP_PRESETS.has(presetId);
-      if (!isKnownOverlap && !report.ok) {
-        unexpectedFailures.push(
-          `${presetId}: ${report.issues[0]?.slotId} (${report.issues[0]?.reason})`,
-        );
-      }
-      if (isKnownOverlap && report.ok) {
-        unexpectedlyPassing.push(presetId);
-      }
+      return report.ok
+        ? []
+        : [
+            `${presetId}: ${report.issues[0]?.slotId} (${report.issues[0]?.reason})`,
+          ];
     });
-    assert.deepEqual(unexpectedFailures, [], `${id} unexpected failures`);
-    assert.deepEqual(
-      unexpectedlyPassing,
-      [],
-      `${id} resolved known overlaps (remove from KNOWN_SVG_OVERLAP_PRESETS)`,
-    );
+    assert.deepEqual(failures, [], `${id} failures`);
   });
 });
 
