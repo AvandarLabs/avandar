@@ -55,6 +55,7 @@ export const CAPABILITIES = [
     "missing-boundary-return-types",
     "explicit-module-boundary-types",
   ],
+  ["avlint-ts-032", "positional-parameters", "function-signature-shape"],
   ["avlint-ts-033", "multiple-components", "no-multi-comp"],
   ["avlint-ts-041", "unconstrained-classes", "class-declarations"],
 ] as const;
@@ -199,6 +200,7 @@ export const JS_RULE_IDS: readonly string[] = [
   "avlint-ts-021",
   "avlint-ts-022",
   "avlint-ts-023",
+  "avlint-ts-032",
   "avlint-ts-033",
   "avlint-ts-041",
 ];

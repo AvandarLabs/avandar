@@ -132,6 +132,10 @@ const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
 const FUNCTION_STYLE_SEED: string = `
 const _avandarFunctionStyleSeed = function () { return 1; };
 `;
+const SIGNATURE_SEED: string = `
+function _avandarSignatureSeed(first, second) { return first + second; }
+_avandarSignatureSeed(1, 2);
+`;
 const TEST_SEED: string = `
 it("avandar seed", () => {});
 test("avandar seed", () => {});
@@ -271,6 +275,7 @@ function _getGuidedSeedSections({
     ["unconstrained-classes", CLASS_SEED],
     ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],
+    ["positional-parameters", SIGNATURE_SEED],
     ["assertion-free-tests", TEST_SEED],
     ...(/\.[jt]sx$/.test(path)
       ? ([["multiple-components", COMPONENTS_SEED]] as const)

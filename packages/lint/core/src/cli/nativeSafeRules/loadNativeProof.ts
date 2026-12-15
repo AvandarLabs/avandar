@@ -171,10 +171,13 @@ async function _provePath({
     : _proveSeed({ path, cwd, localPath, invocation });
 }
 
-function _hasUsableOutput(
-  result: Readonly<EngineResult>,
-  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>,
-): boolean {
+function _hasUsableOutput({
+  result,
+  diagnostics,
+}: {
+  result: Readonly<EngineResult>;
+  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>;
+}): boolean {
   return (
     !result.error &&
     !result.stderr.trim() &&
@@ -203,7 +206,7 @@ function _createProofFromEngine({
   suppressedRuleNames: string[];
 }>): Proof {
   const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
-  const operational = _hasUsableOutput(result, diagnostics);
+  const operational = _hasUsableOutput({ result, diagnostics });
   return {
     ...witnesses,
     suppressedRuleNames,
