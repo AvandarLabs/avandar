@@ -60,7 +60,7 @@ Each label is faint at its worst frame (the added header label's group opacity i
 | Pipeline Step Splice | whitespace | both | `preview.inputValue`, `preview.outputValue` | `invalid-input` | tab and newline characters in a single-line literal; not geometry | all |
 | Nested Drilldown Window | dense | both | `records.0.label`, `records.3.label` | `height-overflow`, `word-overflow` | see the Nested Drilldown Window section | all |
 
-Under Classic, Compute Capacity Consolidation draws the capacity digit of a folded host over its bay: the line box 354.0 to 369.6 sits over a folded bay 362 to 370 (8 units above it; the digit's ink, about 8.6 units tall above the baseline at 366, rises about 4.6 units above the bay) in the default, changed, dense and available-several-empty examples, from frame 110 to 178. In `dense` and `available-several-empty` the line box of the smallest host (capacity 1 of 8, a bay 13.75 tall) is above its bay from frame 1. Classic stays as it is for this preset by the kickoff default (open question 3).
+Under Classic, Compute Capacity Consolidation draws the capacity digit of a folded host over its bay: the line box 354.0 to 369.6 sits over a folded bay 362 to 370 (8 units above it; the digit's ink, about 8.6 units tall above the baseline at 366, rises about 4.6 units above the bay) in the default, changed, dense and available-several-empty examples, from frame 110 to 178. In `dense` and `available-several-empty` the line box of the smallest host (capacity 1 of 8, a bay 13.75 tall) is above its bay from frame 1. Classic stays as it is for this preset by the kickoff default (settled question 3).
 
 ### What causes each failure
 
@@ -110,8 +110,8 @@ A Studio-only change branches on the font source of the role that paints the lab
 - The curated container for every record becomes the slip as drawn at that frame, or the visible band above the next slip where a following slip in the same middle-phase stack covers it (28 today). The constant 20 for a selected-parent record that is not a detail goes away.
 - Effect under Classic: the receding strip in `default` and `changed` settles at about 21.7 instead of 20 (the one-line label's line box ends 21.2 below the slip top); in `dense`, receding record 3 stays about 39.9 tall instead of flattening to 20. The plan records the exact heights from the Classic measurement. Under the Studio themes a one-line receding label already fits in 20, so `default` and `changed` draw as before.
 - The `dense` example stays refused under both Studio themes. Measured with the change drawn: `records.0.label` (`word-overflow`, `height-overflow`) and `records.3.label` (`word-overflow`, at the slip's corner: ink starts at x 52.0, the container allows 52.5). In the middle phase, records 0 and 6 stack 28 apart and record 6 covers record 0's second line. That pitch is what lets eight records fit the canvas: eight slips 28 apart from y 324 end at 560, while 42 apart the last would start at 618, below the 600 unit canvas. The acceptance test pins exactly those two fields.
-- Under Classic, `dense` draws record 0's second line partly covered by record 6's slip during the middle phase (about frames 40 to 118). That is a neighbouring slip covering a label, which neither issue names and which the docs already say is not checked; M8 leaves it (open question 2).
-- **Alternative:** stop receding slips shrinking at all (`to: isDetail ? 50 : 40`). Simpler, with no measured geometry, but every receding slip in every two-level example would stay 40 tall under all themes, and the creative direction describes groups receding "into a parent strip" (open question 1).
+- Under Classic, `dense` draws record 0's second line partly covered by record 6's slip during the middle phase (about frames 40 to 118). That is a neighbouring slip covering a label, which neither issue names and which the docs already say is not checked; M8 leaves it (settled question 2).
+- **Alternative:** stop receding slips shrinking at all (`to: isDetail ? 50 : 40`). Simpler, with no measured geometry, but every receding slip in every two-level example would stay 40 tall under all themes, and the creative direction describes groups receding "into a parent strip" (settled question 1).
 
 ### 4. Pooled Donor Allocation: widen the box under the Studio themes (M8-D4)
 
@@ -122,7 +122,7 @@ A Studio-only change branches on the font source of the role that paints the lab
 ### 5. Compute Capacity Consolidation: widen the box under the Studio themes (M8-D5)
 
 - Under a curated data role, an emptied host's bay folds to 16 units, or to its capacity height when that is smaller, instead of 8, so a fold never grows a bay. With the bay's one-unit hairline, a 16 unit bay's box top is at 354.5 and the tallest Studio digit's ink top is at 357.14 (Inter `2`), a clearance of about 2.6. The smallest host in any example (capacity 1 of 8 in `dense`, `unchanged-all-occupied` and `available-several-empty`, height 13.75) keeps its height; its digit fits it under both Studio themes today with 0.5 (Inter) to 0.8 (Figtree) to spare. A host whose capacity height is shorter than its digit is refused at `hosts.N.capacityCpuHours` before and after M8.
-- Classic keeps the 8 unit fold and draws the digit over it as today (open question 3).
+- Classic keeps the 8 unit fold and draws the digit over it as today (settled question 3).
 - A theme edit that makes the digit taller than the folded bay is refused at `hosts.N.capacityCpuHours`, as today. A fold height derived from the measured digit was rejected: the bay would depend on the label's measurement and need it before the bay is drawn, for no gain over a constant the check already guards.
 
 ### 6. Lower-priority examples (M8-D6)
