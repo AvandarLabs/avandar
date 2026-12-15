@@ -4,4 +4,9 @@ export const RELEASE_NOTCH = {
   halfHeight: 12,
   /** Horizontal offset from the notch origin to the right tip. */
   tipX: 16,
+  /**
+   * The right tip's offset under a curated data face, whose tabular digits
+   * are wider than Arial's and need the deeper notch.
+   */
+  curatedTipX: 20,
 } as const;

@@ -1,4 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getReleaseNotchTipXFromFontId } from "./getReleaseNotchTipXFromFontId";
 import { RELEASE_NOTCH } from "./ReleaseNotchGeometry.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
@@ -25,7 +26,10 @@ type Props = {
 
 /** Renders the release issue notch in authored paint order. */
 export function ReleaseIssueNotch(options: Readonly<Props>): ReactNode {
-  const { tipX, halfHeight } = RELEASE_NOTCH;
+  const { halfHeight } = RELEASE_NOTCH;
+  const tipX = getReleaseNotchTipXFromFontId(
+    options.tokens.text.graphic.data.fontId,
+  );
   return (
     <SketchedShape
       shape={{

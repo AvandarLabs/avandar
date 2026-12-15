@@ -58,7 +58,7 @@ export const REJECTED_FIXTURES: Partial<
   "late-type-evidence": [],
   "person-led-support-calendar": [],
   "pooled-donor-allocation": [],
-  "release-repair-obligations": ["changed"],
+  "release-repair-obligations": [],
   "resumable-byte-transfer": [],
   "aquifer-allocation-balance": ["dense"],
   "battery-dispatch-balance": ["dense", "vertical-dense"],
