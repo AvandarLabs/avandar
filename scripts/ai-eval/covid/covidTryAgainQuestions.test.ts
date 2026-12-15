@@ -19,16 +19,25 @@ function _source(id: string): EvalQuestion {
 
 const SOURCES = ["B04", "B05", "S01", "N06", "D02"].map(_source);
 
-function _byId(questions: readonly EvalQuestion[], id: string): EvalQuestion {
+function _byId({
+  questions,
+  id,
+}: {
+  questions: readonly EvalQuestion[];
+  id: string;
+}): EvalQuestion {
   return questions.find((question) => {
     return question.id === id;
   })!;
 }
 
-function _result(
-  columns: readonly string[],
-  rows: ReadonlyArray<readonly unknown[]>,
-): EvalQueryResult {
+function _result({
+  columns,
+  rows,
+}: {
+  columns: readonly string[];
+  rows: ReadonlyArray<readonly unknown[]>;
+}): EvalQueryResult {
   return {
     columns: columns.map((name) => {
       return { name, type: "VARCHAR" };
@@ -44,8 +53,8 @@ describe("createTryAgainQuestions", () => {
     ["T03", "S01"],
     ["T05", "D02"],
   ])("gives %s the prompt, truth, and grader of %s", (id, sourceId) => {
-    const question = _byId(createTryAgainQuestions(SOURCES), id);
-    const source = _byId(SOURCES, sourceId);
+    const question = _byId({ questions: createTryAgainQuestions(SOURCES), id });
+    const source = _byId({ questions: SOURCES, id: sourceId });
 
     expect(question).toMatchObject({
       id,
@@ -58,7 +67,10 @@ describe("createTryAgainQuestions", () => {
   });
 
   it("leaves T04's first card unanswered", () => {
-    const question = _byId(createTryAgainQuestions(SOURCES), "T04");
+    const question = _byId({
+      questions: createTryAgainQuestions(SOURCES),
+      id: "T04",
+    });
 
     expect(question).toMatchObject({
       category: "try_again",
@@ -69,7 +81,10 @@ describe("createTryAgainQuestions", () => {
   });
 
   it("adds Georgia the country to N06's truth", () => {
-    const question = _byId(createTryAgainQuestions(SOURCES), "T04");
+    const question = _byId({
+      questions: createTryAgainQuestions(SOURCES),
+      id: "T04",
+    });
 
     expect(Object.keys(question.truth)).toEqual([
       "total",
@@ -91,17 +106,29 @@ describe("createTryAgainQuestions", () => {
     const sources = SOURCES.map((source) => {
       return source.id === "N06" ? failingN06 : source;
     });
-    const question = _byId(createTryAgainQuestions(sources), "T04");
+    const question = _byId({
+      questions: createTryAgainQuestions(sources),
+      id: "T04",
+    });
     const truth = {
-      countryTotal: _result(["value"], [[1234]]),
-      countryMonthly: _result(["month", "value"], [["2021-01", 1234]]),
+      countryTotal: _result({ columns: ["value"], rows: [[1234]] }),
+      countryMonthly: _result({
+        columns: ["month", "value"],
+        rows: [["2021-01", 1234]],
+      }),
     };
 
     expect(
-      question.grade({ result: _result(["deaths"], [[1234]]), truth }).pass,
+      question.grade({
+        result: _result({ columns: ["deaths"], rows: [[1234]] }),
+        truth,
+      }).pass,
     ).toBe(true);
     expect(
-      question.grade({ result: _result(["deaths"], [[99]]), truth }).pass,
+      question.grade({
+        result: _result({ columns: ["deaths"], rows: [[99]] }),
+        truth,
+      }).pass,
     ).toBe(false);
   });
 
@@ -118,29 +145,38 @@ describe("createTryAgainQuestions", () => {
 
 describe("T06", () => {
   const TRUTH = {
-    deathsTop: _result(["name", "value"], [["California", 100]]),
-    casesTop: _result(["name", "value"], [["California", 5000]]),
-    deathsMonthly: _result(
-      ["month", "value"],
-      [
+    deathsTop: _result({
+      columns: ["name", "value"],
+      rows: [["California", 100]],
+    }),
+    casesTop: _result({
+      columns: ["name", "value"],
+      rows: [["California", 5000]],
+    }),
+    deathsMonthly: _result({
+      columns: ["month", "value"],
+      rows: [
         ["2020-03", 10],
         ["2020-04", 90],
       ],
-    ),
-    casesMonthly: _result(
-      ["month", "value"],
-      [
+    }),
+    casesMonthly: _result({
+      columns: ["month", "value"],
+      rows: [
         ["2020-03", 1000],
         ["2020-04", 4000],
       ],
-    ),
+    }),
   };
-  const T06 = _byId(createTryAgainQuestions(SOURCES), "T06");
+  const T06 = _byId({ questions: createTryAgainQuestions(SOURCES), id: "T06" });
 
-  function _grade(
-    result: EvalQueryResult,
-    parentResult: EvalQueryResult | undefined,
-  ): boolean {
+  function _grade({
+    result,
+    parentResult,
+  }: {
+    result: EvalQueryResult;
+    parentResult: EvalQueryResult | undefined;
+  }): boolean {
     return T06.grade({ result, truth: TRUTH, parentResult }).pass;
   }
 
@@ -154,24 +190,38 @@ describe("T06", () => {
   });
 
   it("passes the deaths series after T01 read deaths", () => {
-    expect(_grade(TRUTH.deathsMonthly, TRUTH.deathsTop)).toBe(true);
+    expect(
+      _grade({ result: TRUTH.deathsMonthly, parentResult: TRUTH.deathsTop }),
+    ).toBe(true);
   });
 
   it("passes the cases series after T01 read cases", () => {
-    expect(_grade(TRUTH.casesMonthly, TRUTH.casesTop)).toBe(true);
+    expect(
+      _grade({ result: TRUTH.casesMonthly, parentResult: TRUTH.casesTop }),
+    ).toBe(true);
   });
 
   it("fails the cases series after T01 read deaths", () => {
-    expect(_grade(TRUTH.casesMonthly, TRUTH.deathsTop)).toBe(false);
+    expect(
+      _grade({ result: TRUTH.casesMonthly, parentResult: TRUTH.deathsTop }),
+    ).toBe(false);
   });
 
   it("fails when T01's result matched neither reading", () => {
     expect(
-      _grade(TRUTH.deathsMonthly, _result(["name", "value"], [["Texas", 7]])),
+      _grade({
+        result: TRUTH.deathsMonthly,
+        parentResult: _result({
+          columns: ["name", "value"],
+          rows: [["Texas", 7]],
+        }),
+      }),
     ).toBe(false);
   });
 
   it("fails when T01 showed no result", () => {
-    expect(_grade(TRUTH.deathsMonthly, undefined)).toBe(false);
+    expect(
+      _grade({ result: TRUTH.deathsMonthly, parentResult: undefined }),
+    ).toBe(false);
   });
 });

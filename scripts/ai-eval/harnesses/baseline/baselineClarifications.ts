@@ -67,11 +67,15 @@ type DiscoveryShape = Extract<
   { kind: "discovery" }
 >;
 
-async function _resolveDiscoveryAnswer(
-  database: EvalDatabase,
-  shape: DiscoveryShape,
-  question: EvalQuestion,
-): Promise<{ userAnswer: SimulatedAnswer; isAutomatic: boolean }> {
+async function _resolveDiscoveryAnswer({
+  database,
+  shape,
+  question,
+}: {
+  database: EvalDatabase;
+  shape: DiscoveryShape;
+  question: EvalQuestion;
+}): Promise<{ userAnswer: SimulatedAnswer; isAutomatic: boolean }> {
   const candidateGroups = shape.candidateGroups ?? [];
   const resolved = await resolveEvalDiscovery(database, {
     query: shape.query,
@@ -117,11 +121,11 @@ async function _answerDiscovery(
   if (shape.kind !== "discovery") {
     return;
   }
-  const { userAnswer, isAutomatic } = await _resolveDiscoveryAnswer(
+  const { userAnswer, isAutomatic } = await _resolveDiscoveryAnswer({
     database,
     shape,
     question,
-  );
+  });
   _recordUserAnswer({
     messages,
     clarification,

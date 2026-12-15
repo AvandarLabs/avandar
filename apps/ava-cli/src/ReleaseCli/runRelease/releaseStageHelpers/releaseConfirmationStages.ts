@@ -33,14 +33,6 @@ import type { ReleasePlan } from "@ava-cli/ReleaseCli/runRelease/releaseStageHel
  */
 
 /** What {@link confirmCiVerdict} checks, and whether it may ask or skip. */
-type ConfirmCiVerdictOptions = {
-  /** The source-branch commit being released. */
-  commitSha: string;
-  /** Stop on anything other than a pass instead of asking (`--yes`). */
-  assumeYes: boolean;
-  /** Skip the check entirely (`--skip-ci-check`). */
-  skip: boolean;
-};
 
 /** The warning printed when `--skip-ci-check` skips the source branch's CI. */
 const SKIP_CI_CHECK_WARNING = `Skipping ${RELEASE_SOURCE_BRANCH}'s CI check.`;
@@ -61,7 +53,14 @@ function _buildCiStopMessage(verdict: string): string {
  */
 export async function confirmCiVerdict(
   git: ReleaseCommands,
-  options: Readonly<ConfirmCiVerdictOptions>,
+  options: Readonly<{
+    /** The source-branch commit being released. */
+    commitSha: string;
+    /** Stop on anything other than a pass instead of asking (`--yes`). */
+    assumeYes: boolean;
+    /** Skip the check entirely (`--skip-ci-check`). */
+    skip: boolean;
+  }>,
 ): Promise<void> {
   const { commitSha, assumeYes, skip } = options;
 

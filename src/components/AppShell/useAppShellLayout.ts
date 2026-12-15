@@ -57,10 +57,13 @@ export type AppShellLayoutState = ShellSlotProps & {
   collapseComposer: () => void;
 };
 
-function _buildSlotStyles(
-  isMobileViewSize: boolean,
-  isChatComposerOpen: boolean,
-): Pick<
+function _buildSlotStyles({
+  isMobileViewSize,
+  isChatComposerOpen,
+}: {
+  isMobileViewSize: boolean;
+  isChatComposerOpen: boolean;
+}): Pick<
   ShellSlotProps,
   "mainOffsetTopPx" | "navbarStyle" | "mainStyle" | "asideStyle"
 > {
@@ -110,7 +113,10 @@ function _buildShellSlotProps(params: {
       breakpoint: "sm",
       collapsed: { mobile: true, desktop: !params.isChatPanelOpen },
     },
-    ..._buildSlotStyles(params.isMobileViewSize, params.isChatComposerOpen),
+    ..._buildSlotStyles({
+      isMobileViewSize: params.isMobileViewSize,
+      isChatComposerOpen: params.isChatComposerOpen,
+    }),
   };
 }
 

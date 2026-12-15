@@ -20,7 +20,7 @@ function _getDeclarationName(node) {
   return undefined;
 }
 
-function _getDocumentation(sourceCode, declaration) {
+function _getDocumentation({ sourceCode, declaration }) {
   const comments = sourceCode.getCommentsBefore(declaration);
   const comment = comments.at(-1);
   if (
@@ -68,7 +68,7 @@ function _hasUniqueStaticKeys(object) {
   return !names.includes(undefined) && new Set(names).size === names.length;
 }
 
-function _buildDocumentationFromComment(sourceCode, comment, layout) {
+function _buildDocumentationFromComment({ sourceCode, comment, layout }) {
   const documentation =
     buildCollapsedJsdocFromComment(comment, layout.indent) ??
     sourceCode.getText(comment);
@@ -83,7 +83,7 @@ function _buildDocumentationFromComment(sourceCode, comment, layout) {
   return lines.join(`${layout.newline}${layout.indent}`);
 }
 
-function _hasInterveningComment(sourceCode, comment, property) {
+function _hasInterveningComment({ sourceCode, comment, property }) {
   return sourceCode.getAllComments().some((intervening) => {
     return (
       intervening.range[0] >= comment.range[1] &&
@@ -92,8 +92,8 @@ function _hasInterveningComment(sourceCode, comment, property) {
   });
 }
 
-function _getMove(sourceCode, declaration, property) {
-  const comment = _getDocumentation(sourceCode, declaration);
+function _getMove({ sourceCode, declaration, property }) {
+  const comment = _getDocumentation({ sourceCode, declaration });
   const layout = getStandaloneLayoutFromComment(sourceCode, property, true);
   const references = sourceCode
     .getDeclaredVariables(declaration)
@@ -109,15 +109,15 @@ function _getMove(sourceCode, declaration, property) {
     sourceCode.getCommentsBefore(property).length ||
     references.length !== 1 ||
     references[0].identifier.range[0] !== property.value.range[0] ||
-    _hasInterveningComment(sourceCode, comment, property)
+    _hasInterveningComment({ sourceCode, comment, property })
   ) {
     return undefined;
   }
-  const documentation = _buildDocumentationFromComment(
+  const documentation = _buildDocumentationFromComment({
     sourceCode,
     comment,
     layout,
-  );
+  });
   if (!documentation) {
     return undefined;
   }
@@ -146,7 +146,8 @@ export function getExportKeyMovesFromProgram(program, sourceCode) {
         return [];
       }
       const declaration = declarations.get(property.value.name);
-      const move = declaration && _getMove(sourceCode, declaration, property);
+      const move =
+        declaration && _getMove({ sourceCode, declaration, property });
       return move ? [{ ...move, property }] : [];
     });
   });

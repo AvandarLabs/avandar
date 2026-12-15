@@ -25,7 +25,13 @@ const OPERATORS_BY_FACT_TYPE = {
   string: ["eq", "ne", "in"],
 } as const satisfies Readonly<Record<FactType, readonly WhenOperator[]>>;
 
-function _isValueOfFactType(value: unknown, factType: FactType): boolean {
+function _isValueOfFactType({
+  value,
+  factType,
+}: {
+  value: unknown;
+  factType: FactType;
+}): boolean {
   return typeof value === factType;
 }
 
@@ -84,7 +90,7 @@ function _collectOperatorIssues(options: {
   }
   const values = Array.isArray(value) ? value : [value];
   const isValid = values.every((item: unknown) => {
-    return _isValueOfFactType(item, factType);
+    return _isValueOfFactType({ value: item, factType });
   });
   return isValid
     ? []

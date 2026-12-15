@@ -17,7 +17,11 @@ function _createUnallocatedBudgetTerms({
   input,
   copy,
   flows,
-}: Readonly<CreateUnallocatedBudgetTermsOptions>): AquiferBudgetTerm[] {
+}: Readonly<{
+  input: Input;
+  copy: Input["copy"];
+  flows: Input["flows"];
+}>): AquiferBudgetTerm[] {
   return input.showUnallocatedRequest
     ? [
         {
@@ -98,12 +102,6 @@ export function AquiferBudget({ input }: Readonly<Props>): ReactNode {
     </g>
   );
 }
-
-type CreateUnallocatedBudgetTermsOptions = {
-  input: Input;
-  copy: Input["copy"];
-  flows: Input["flows"];
-};
 
 type CreateAquiferBudgetTermsOptions = {
   input: Input;

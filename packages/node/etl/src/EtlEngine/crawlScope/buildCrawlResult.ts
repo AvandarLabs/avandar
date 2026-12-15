@@ -52,15 +52,15 @@ export function buildCrawlResult(args: CrawlResultArgs): CrawlScopeResult {
  * skipped for the limit, one whose checkpoint could not be read, or a drive
  * that failed before its scopes were known. It reports zero metrics.
  *
- * @param args.driveKey - The drive, or `listDrives[<index>]`.
- * @param args.scopeKey - The scope, or `ETL_UNLISTED_SCOPE_KEY`.
- * @param args.options - The run's options, for the reported window.
- * @param args.outcome - Skipped, or failed with what was thrown.
- * @param args.startedAt - When the crawl was reached.
- * @param args.finishedAt - When it was given up.
+ * @param params.driveKey - The drive, or `listDrives[<index>]`.
+ * @param params.scopeKey - The scope, or `ETL_UNLISTED_SCOPE_KEY`.
+ * @param params.options - The run's options, for the reported window.
+ * @param params.outcome - Skipped, or failed with what was thrown.
+ * @param params.startedAt - When the crawl was reached.
+ * @param params.finishedAt - When it was given up.
  * @returns The result, with zero counts.
  */
-export function buildUncrawledCrawlResult(args: {
+export function buildUncrawledCrawlResult(params: {
   driveKey: string;
   scopeKey: string;
   options: EtlRunOptions;
@@ -69,17 +69,17 @@ export function buildUncrawledCrawlResult(args: {
   finishedAt: Date;
 }): CrawlScopeResult {
   return buildCrawlResult({
-    driveKey: args.driveKey,
-    scopeKey: args.scopeKey,
+    driveKey: params.driveKey,
+    scopeKey: params.scopeKey,
     // With no checkpoint read, the window is the run's own bounds.
     window: resolveRunWindow({
-      options: args.options,
+      options: params.options,
       checkpoint: undefined,
     }),
     counts: NO_CRAWL_COUNTS,
-    outcome: args.outcome,
-    startedAt: args.startedAt,
-    finishedAt: args.finishedAt,
+    outcome: params.outcome,
+    startedAt: params.startedAt,
+    finishedAt: params.finishedAt,
     checkpointBefore: undefined,
     checkpointAfter: undefined,
     metrics: NO_CRAWL_METRICS,

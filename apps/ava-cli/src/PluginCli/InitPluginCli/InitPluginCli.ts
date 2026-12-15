@@ -257,7 +257,9 @@ export const InitPluginCli = Acclimate.createCli("init")
     description: HELP_DESCRIPTION,
   })
   .action(
-    (args: Readonly<{ name?: string; publisher?: string; help?: boolean }>) => {
-      return runInitPluginCli(args);
+    (
+      options: Readonly<{ name?: string; publisher?: string; help?: boolean }>,
+    ) => {
+      return runInitPluginCli(options);
     },
   );

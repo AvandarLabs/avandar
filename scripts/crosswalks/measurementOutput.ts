@@ -17,7 +17,13 @@ const THEME = {
   heading: "1",
 } as const;
 
-function _paint(role: keyof typeof THEME, text: string): string {
+function _paint({
+  role,
+  text,
+}: {
+  role: keyof typeof THEME;
+  text: string;
+}): string {
   return IS_PLAIN ? text : `\u001b[${THEME[role]}m${text}\u001b[0m`;
 }
 
@@ -29,22 +35,27 @@ function _write(line: string): void {
 export const MeasurementOutput = {
   /** Announces work before it starts. */
   step: (message: string): void => {
-    _write(`${_paint("accent", "→")} ${message}`);
+    _write(`${_paint({ role: "accent", text: "→" })} ${message}`);
   },
   /** Success exposed by `MeasurementOutput`. */
   success: (message: string): void => {
-    _write(_paint("success", `✅ ${message}`));
+    _write(_paint({ role: "success", text: `✅ ${message}` }));
   },
   /** Warn exposed by `MeasurementOutput`. */
   warn: (message: string): void => {
-    _write(_paint("warning", `⚠️ ${message}`));
+    _write(_paint({ role: "warning", text: `⚠️ ${message}` }));
   },
   /** Prints an error and how to recover, and marks the run as failed. */
   fail: (
     options: Readonly<{ script: string; message: string; hint: string }>,
   ): void => {
-    _write(_paint("error", `❌ ${options.script}: ${options.message}`));
-    _write(_paint("warning", `  ⚠️ ${options.hint}`));
+    _write(
+      _paint({
+        role: "error",
+        text: `❌ ${options.script}: ${options.message}`,
+      }),
+    );
+    _write(_paint({ role: "warning", text: `  ⚠️ ${options.hint}` }));
     process.exitCode = 1;
   },
 };

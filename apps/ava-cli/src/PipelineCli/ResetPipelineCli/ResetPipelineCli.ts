@@ -46,10 +46,13 @@ type _ResetDeletions = NonNullable<ExecutionOutcome["deletions"]>;
 type _NoteDeletions = CliCommandContext["noteDeletions"];
 
 /** A scope reset's prune counts and deleted workspace datasets. */
-function _toResetDeletions(
-  counts: ScopePruneCounts,
-  workspaceDatasetsDeleted: number,
-): _ResetDeletions {
+function _toResetDeletions({
+  counts,
+  workspaceDatasetsDeleted,
+}: Readonly<{
+  counts: ScopePruneCounts;
+  workspaceDatasetsDeleted: number;
+}>): _ResetDeletions {
   return {
     ...scopePruneCountsToDeletionCounts(counts),
     workspaceDatasetsDeleted,
@@ -262,6 +265,15 @@ async function _deleteScopeDatasetsIfChosen(options: {
   return datasetIds.length;
 }
 
+/** The arguments that prune one scope of a pipeline on every drive. */
+function _makeScopePruneArgs({
+  target,
+  name,
+  scope,
+}: Readonly<{ target: PostgrestTarget; name: string; scope: string }>) {
+  return { target, pipelineName: name, scopeKey: scope, driveKey: undefined };
+}
+
 /**
  * Removes one scope from a pipeline's listings and checkpoints on every
  * drive, after showing a dry run's counts and asking. Resolves to how the
@@ -274,12 +286,7 @@ async function _resetScope(options: {
   noteDeletions: _NoteDeletions;
 }): Promise<CliCommandResult> {
   const { name, scope, target, noteDeletions } = options;
-  const pruneArgs = {
-    target,
-    pipelineName: name,
-    scopeKey: scope,
-    driveKey: undefined,
-  };
+  const pruneArgs = _makeScopePruneArgs({ target, name, scope });
   const planned = await pruneScope({ ...pruneArgs, isDryRun: true });
   if (isScopePruneEmpty(planned)) {
     printSuccess(`No ${name} listings or checkpoints have the scope ${scope}.`);
@@ -291,7 +298,13 @@ async function _resetScope(options: {
   );
   if (!isConfirmed) {
     printInfo("Reset cancelled. Nothing was deleted.");
-    return { status: "cancelled", deletions: _toResetDeletions(planned, 0) };
+    return {
+      status: "cancelled",
+      deletions: _toResetDeletions({
+        counts: planned,
+        workspaceDatasetsDeleted: 0,
+      }),
+    };
   }
   const workspaceDatasetsDeleted =
     planned.listings_kept_in_use > 0
@@ -305,7 +318,7 @@ async function _resetScope(options: {
   );
   return {
     status: "succeeded",
-    deletions: _toResetDeletions(pruned, workspaceDatasetsDeleted),
+    deletions: _toResetDeletions({ counts: pruned, workspaceDatasetsDeleted }),
   };
 }
 

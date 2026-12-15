@@ -27,15 +27,19 @@ it("uses an explicit output alias for an aggregate projection", () => {
   ).toBe("total");
 });
 
-function _conceptAttribute(
-  id: string,
-  name: string,
-  options: Readonly<{
+function _conceptAttribute({
+  id,
+  name,
+  options = {},
+}: {
+  id: string;
+  name: string;
+  options?: Readonly<{
     dataType?: AvaDataType.T;
     isArray?: boolean;
     bucketGrain?: ConceptAttribute.BucketGrain;
-  }> = {},
-): ConceptAttribute.T {
+  }>;
+}): ConceptAttribute.T {
   return Model.make("ConceptAttribute", {
     id,
     conceptId: "concept_1",
@@ -57,8 +61,8 @@ function _conceptAttribute(
 describe("QueryColumn.makeFromConceptAttributes", () => {
   it("reads a renamed field from its view column", () => {
     const [county, keyNamed] = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_county", "County"),
-      _conceptAttribute("attr_key", "external_id"),
+      _conceptAttribute({ id: "attr_county", name: "County" }),
+      _conceptAttribute({ id: "attr_key", name: "external_id" }),
     ]);
 
     expect(county?.sourceColumnName).toBeUndefined();
@@ -68,7 +72,7 @@ describe("QueryColumn.makeFromConceptAttributes", () => {
 
   it("keeps a field named like the record key under its own name in the result", () => {
     const [keyNamed] = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_key", "external_id"),
+      _conceptAttribute({ id: "attr_key", name: "external_id" }),
     ]);
 
     expect(QueryColumn.getDerivedColumnName(keyNamed!)).toBe("external_id");
@@ -78,8 +82,8 @@ describe("QueryColumn.makeFromConceptAttributes", () => {
   // named after its view column to stay a column of its own.
   it("names the result of a field that matches another without case after its view column", () => {
     const [age, secondAge] = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_a", "age"),
-      _conceptAttribute("attr_b", "Age"),
+      _conceptAttribute({ id: "attr_a", name: "age" }),
+      _conceptAttribute({ id: "attr_b", name: "Age" }),
     ]);
 
     expect(QueryColumn.getDerivedColumnName(age!)).toBe("age");
@@ -93,10 +97,10 @@ describe("QueryColumn.makeFromConceptAttributes", () => {
 describe("QueryColumn.refreshFromSourceColumn", () => {
   it("gives a column saved before a rename the view column its field has now", () => {
     const saved = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_key", "county"),
+      _conceptAttribute({ id: "attr_key", name: "county" }),
     ])[0]!;
     const [fresh] = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_key", "external_id"),
+      _conceptAttribute({ id: "attr_key", name: "external_id" }),
     ]);
 
     const refreshed = QueryColumn.refreshFromSourceColumn({
@@ -114,11 +118,11 @@ describe("QueryColumn.refreshFromSourceColumn", () => {
 
   it("drops a source column name and result name the field no longer needs", () => {
     const saved = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_a", "age"),
-      _conceptAttribute("attr_b", "Age"),
+      _conceptAttribute({ id: "attr_a", name: "age" }),
+      _conceptAttribute({ id: "attr_b", name: "Age" }),
     ])[1]!;
     const [fresh] = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_b", "Age"),
+      _conceptAttribute({ id: "attr_b", name: "Age" }),
     ]);
 
     const refreshed = QueryColumn.refreshFromSourceColumn({
@@ -132,11 +136,11 @@ describe("QueryColumn.refreshFromSourceColumn", () => {
 
   it("takes the result name its field has now", () => {
     const saved = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_b", "Age"),
+      _conceptAttribute({ id: "attr_b", name: "Age" }),
     ])[0]!;
     const fresh = QueryColumn.makeFromConceptAttributes([
-      _conceptAttribute("attr_a", "age"),
-      _conceptAttribute("attr_b", "Age"),
+      _conceptAttribute({ id: "attr_a", name: "age" }),
+      _conceptAttribute({ id: "attr_b", name: "Age" }),
     ])[1]!;
 
     const refreshed = QueryColumn.refreshFromSourceColumn({
@@ -156,7 +160,7 @@ function _fieldColumn(
   }>,
 ): QueryColumn.T {
   return QueryColumn.makeFromConceptAttributes([
-    _conceptAttribute("attr_cases", "Cases", options),
+    _conceptAttribute({ id: "attr_cases", name: "Cases", options }),
   ])[0]!;
 }
 

@@ -32,10 +32,13 @@ function _hasPrompt(nlQuery: unknown): boolean {
   return isString(prompt) && prompt.trim() !== "";
 }
 
-function _buildTileRefs(
-  dashboardId: string,
-  editorData: unknown,
-): Gadget.Ref[] {
+function _buildTileRefs({
+  dashboardId,
+  editorData,
+}: {
+  dashboardId: string;
+  editorData: unknown;
+}): Gadget.Ref[] {
   return collectDataVizNodes(editorData)
     .flatMap(({ props }): Gadget.Ref[] => {
       const id = props["id"];
@@ -47,26 +50,38 @@ function _buildTileRefs(
 }
 
 /** A ref to one gadget by id, or nothing when the id is not a uuid. */
-function _buildSingleRef(
-  gadgetType: Gadget.Type,
-  id: string | undefined,
-): Gadget.Ref[] {
+function _buildSingleRef({
+  gadgetType,
+  id,
+}: {
+  gadgetType: Gadget.Type;
+  id: string | undefined;
+}): Gadget.Ref[] {
   return id !== undefined && UUID_SHAPED.test(id)
     ? [{ gadgetType, gadgetId: id.toLowerCase(), subId: null }]
     : [];
 }
 
-function _buildDashboardRefs(
-  dashboardId: string,
-  editorState: BuildChatContextPageRefsOptions["dashboardEditorState"],
-): Gadget.Ref[] {
-  const dashboardRefs = _buildSingleRef("dashboard", dashboardId);
+function _buildDashboardRefs({
+  dashboardId,
+  editorState,
+}: {
+  dashboardId: string;
+  editorState: BuildChatContextPageRefsOptions["dashboardEditorState"];
+}): Gadget.Ref[] {
+  const dashboardRefs = _buildSingleRef({
+    gadgetType: "dashboard",
+    id: dashboardId,
+  });
   const isEditorOnThisDashboard =
     dashboardRefs.length > 0 && editorState.activeDashboardId === dashboardId;
   return isEditorOnThisDashboard
     ? [
         ...dashboardRefs,
-        ..._buildTileRefs(dashboardId.toLowerCase(), editorState.editorData),
+        ..._buildTileRefs({
+          dashboardId: dashboardId.toLowerCase(),
+          editorData: editorState.editorData,
+        }),
       ]
     : dashboardRefs;
 }
@@ -84,17 +99,23 @@ export function buildChatContextPageRefs(
   const route = parseAgentPageRoute(options.pathname);
   switch (route.app) {
     case "dashboard":
-      return _buildDashboardRefs(route.id, options.dashboardEditorState);
+      return _buildDashboardRefs({
+        dashboardId: route.id,
+        editorState: options.dashboardEditorState,
+      });
     case "data-explorer":
-      return _buildSingleRef("dataset", options.chatPageContext.openDatasetId);
+      return _buildSingleRef({
+        gadgetType: "dataset",
+        id: options.chatPageContext.openDatasetId,
+      });
     case "dataset":
-      return _buildSingleRef("dataset", route.id);
+      return _buildSingleRef({ gadgetType: "dataset", id: route.id });
     case "map":
-      return _buildSingleRef("map", route.id);
+      return _buildSingleRef({ gadgetType: "map", id: route.id });
     case "case-type":
-      return _buildSingleRef("concept", route.id);
+      return _buildSingleRef({ gadgetType: "concept", id: route.id });
     case "case":
-      return _buildSingleRef("concept", route.parentId);
+      return _buildSingleRef({ gadgetType: "concept", id: route.parentId });
     default:
       return [];
   }

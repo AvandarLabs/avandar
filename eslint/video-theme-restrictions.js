@@ -208,7 +208,7 @@ function _isRendererFile(appRelativeFile) {
   }, false);
 }
 
-function _withOptions(context, options) {
+function _withOptions({ context, options }) {
   return new Proxy(
     {},
     {
@@ -243,7 +243,7 @@ const videoThemeRestrictionsPlugin = {
         const options = _isRendererFile(appRelativeFile)
           ? RENDERER_IMPORT_OPTIONS
           : APP_IMPORT_OPTIONS;
-        return IMPORT_RULE.create(_withOptions(context, options));
+        return IMPORT_RULE.create(_withOptions({ context, options }));
       },
     },
     "no-restricted-syntax": {
@@ -257,7 +257,7 @@ const videoThemeRestrictionsPlugin = {
           return {};
         }
         return SYNTAX_RULE.create(
-          _withOptions(context, RENDERER_SYNTAX_OPTIONS),
+          _withOptions({ context, options: RENDERER_SYNTAX_OPTIONS }),
         );
       },
     },

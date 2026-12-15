@@ -193,10 +193,13 @@ async function _getSupersededIdentityKeys(
     });
 }
 
-async function _writeOnce(
-  entry: RelationCacheEntry,
-  payload: Blob,
-): Promise<void> {
+async function _writeOnce({
+  entry,
+  payload,
+}: {
+  entry: RelationCacheEntry;
+  payload: Blob;
+}): Promise<void> {
   await AvaDexie.DB.transaction(
     "rw",
     AvaDexie.DB.RelationCacheEntry,
@@ -235,14 +238,14 @@ async function _write(write: RelationCacheWrite): Promise<void> {
   };
 
   try {
-    await _writeOnce(entry, write.payload);
+    await _writeOnce({ entry, payload: write.payload });
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
     await DexieRelationCacheEviction.evictToMakeRoomFor(write.payload.size);
     try {
-      await _writeOnce(entry, write.payload);
+      await _writeOnce({ entry, payload: write.payload });
     } catch {
       throw new RelationCacheWriteFailedError(firstError);
     }

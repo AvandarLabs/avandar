@@ -32,10 +32,13 @@ type QueryCatalog = {
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
 };
 
-function _hasFiniteColumnSet(
-  neededByDatasetId: NeededColumnsByDatasetId,
-  datasetIds: readonly Dataset.Id[],
-): boolean {
+function _hasFiniteColumnSet({
+  neededByDatasetId,
+  datasetIds,
+}: {
+  neededByDatasetId: NeededColumnsByDatasetId;
+  datasetIds: readonly Dataset.Id[];
+}): boolean {
   return datasetIds.some((datasetId) => {
     return (neededByDatasetId[datasetId] ?? "all") !== "all";
   });
@@ -55,7 +58,10 @@ async function _getParquetNeededByDatasetId(
 ): Promise<NeededColumnsByDatasetId> {
   if (
     options.datasetColumnSource === "stored" ||
-    !_hasFiniteColumnSet(options.neededByDatasetId, options.datasetIds)
+    !_hasFiniteColumnSet({
+      neededByDatasetId: options.neededByDatasetId,
+      datasetIds: options.datasetIds,
+    })
   ) {
     return options.neededByDatasetId;
   }

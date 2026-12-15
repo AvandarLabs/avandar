@@ -5,7 +5,13 @@ import { toParquetCopyFailure } from "@pipeline-server/openDataParquetCache/toPa
 import { describe, expect, it } from "vitest";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors";
 
-function _namedError(name: string, message = "failed"): Error {
+function _namedError({
+  name,
+  message = "failed",
+}: {
+  name: string;
+  message?: string;
+}): Error {
   const error = new Error(message);
   error.name = name;
   return error;
@@ -83,7 +89,7 @@ describe("toParquetCopyFailure", () => {
     ],
     [
       "a pipeline whose listings cannot be copied",
-      _namedError(PIPELINE_DOWNLOAD_MISSING_ERROR_NAME),
+      _namedError({ name: PIPELINE_DOWNLOAD_MISSING_ERROR_NAME }),
       { code: "copy-unsupported" },
     ],
     [

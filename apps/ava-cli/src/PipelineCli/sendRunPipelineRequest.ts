@@ -151,7 +151,7 @@ function _getFetchErrorCode(error: unknown): string | undefined {
  * how to start the server or run locally instead.
  */
 async function _postRunRequest(
-  args: Readonly<{
+  options: Readonly<{
     url: string;
     baseURL: string;
     serverSecret: string;
@@ -161,29 +161,29 @@ async function _postRunRequest(
     supabase: Readonly<{ apiUrl: string; secretKey: string }>;
   }>,
 ): Promise<Response> {
-  const { body } = args;
+  const { body } = options;
   try {
     const requestOptions: RequestInit & { dispatcher: Agent } = {
       method: "POST",
-      dispatcher: args.dispatcher,
+      dispatcher: options.dispatcher,
       headers: {
-        authorization: `Bearer ${args.serverSecret}`,
-        [_SUPABASE_URL_HEADER]: args.supabase.apiUrl,
-        [_SUPABASE_KEY_HEADER]: args.supabase.secretKey,
+        authorization: `Bearer ${options.serverSecret}`,
+        [_SUPABASE_URL_HEADER]: options.supabase.apiUrl,
+        [_SUPABASE_KEY_HEADER]: options.supabase.secretKey,
         // Fastify rejects an empty body sent as JSON, so a body is only sent
         // when there is an option to carry.
         ...(body === undefined ? {} : { "content-type": "application/json" }),
-        ...(args.invocationHeader === undefined
+        ...(options.invocationHeader === undefined
           ? {}
-          : { [_INVOCATION_HEADER]: args.invocationHeader }),
+          : { [_INVOCATION_HEADER]: options.invocationHeader }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     };
-    return await fetch(args.url, requestOptions);
+    return await fetch(options.url, requestOptions);
   } catch (error: unknown) {
     if (_getFetchErrorCode(error) === "ECONNREFUSED") {
       throw new Error(
-        `Cannot reach pipeline server at ${args.baseURL}. Start it with ` +
+        `Cannot reach pipeline server at ${options.baseURL}. Start it with ` +
           "`pnpm dev:pipeline-server` from the repo root, or run without a " +
           "server: `ava pipeline run <name> --local`.",
       );

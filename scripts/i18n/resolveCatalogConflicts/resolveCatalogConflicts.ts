@@ -48,7 +48,7 @@ function _git(args: string[]): string {
   });
 }
 
-function _run(command: string, args: string[]): void {
+function _run({ command, args }: { command: string; args: string[] }): void {
   execFileSync(command, args, {
     cwd: PROJECT_ROOT,
     stdio: "inherit",
@@ -183,9 +183,12 @@ function main(): void {
   }
 
   console.log("\nNormalizing catalogs (lingui extract --clean)...");
-  _run("pnpm", ["exec", "lingui", "extract", "--clean"]);
+  _run({ command: "pnpm", args: ["exec", "lingui", "extract", "--clean"] });
   console.log("\nCompiling catalogs (lingui compile --typescript)...");
-  _run("pnpm", ["exec", "lingui", "compile", "--typescript"]);
+  _run({
+    command: "pnpm",
+    args: ["exec", "lingui", "compile", "--typescript"],
+  });
 
   _git(["add", "--", CATALOG_DIR]);
   _printDivergentEntries(divergentByPath);

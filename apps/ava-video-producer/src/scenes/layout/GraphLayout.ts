@@ -132,14 +132,27 @@ function _edgeEndpoints({
   if (!dx && !dy) {
     throw new Error("Connected graph nodes cannot share a center");
   }
-  const intersect = (box: Rect, origin: Point, x: number, y: number): Point => {
+  const intersect = ({
+    box,
+    origin,
+    x,
+    y,
+  }: {
+    box: Rect;
+    origin: Point;
+    x: number;
+    y: number;
+  }): Point => {
     const t = Math.min(
       x === 0 ? Infinity : box.width / 2 / Math.abs(x),
       y === 0 ? Infinity : box.height / 2 / Math.abs(y),
     );
     return { x: origin.x + x * t, y: origin.y + y * t };
   };
-  return { start: intersect(from, a, dx, dy), end: intersect(to, b, -dx, -dy) };
+  return {
+    start: intersect({ box: from, origin: a, x: dx, y: dy }),
+    end: intersect({ box: to, origin: b, x: -dx, y: -dy }),
+  };
 }
 /** Vertical space a node reserves per list item, in pixels. */
 export const GRAPH_ITEM_PITCH = 34;

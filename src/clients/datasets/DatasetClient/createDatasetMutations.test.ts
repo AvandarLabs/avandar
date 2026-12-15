@@ -166,11 +166,15 @@ describe("fullDelete", () => {
     return createDatasetMutations(config).fullDelete({ id: datasetId });
   };
 
-  const _recordCall = (
-    name: string,
-    mock: ReturnType<typeof vi.fn>,
-    result: unknown,
-  ): void => {
+  const _recordCall = ({
+    name,
+    mock,
+    result,
+  }: {
+    name: string;
+    mock: ReturnType<typeof vi.fn>;
+    result: unknown;
+  }): void => {
     mock.mockImplementation(async () => {
       callOrder.push(name);
       return result;
@@ -201,12 +205,32 @@ describe("fullDelete", () => {
     Object.values(mocks).forEach((mock) => {
       mock.mockReset();
     });
-    _recordCall("canAccess", mocks.canAccessResourceMock, true);
-    _recordCall("deleteParquet", mocks.deleteParquetMock, undefined);
-    _recordCall("deleteOriginal", mocks.deleteOriginalFileMock, undefined);
-    _recordCall("deleteRow", deleteRowMock, undefined);
-    _recordCall("deleteLocal", mocks.deleteLocalDatasetMock, undefined);
-    _recordCall("dropDuckDb", mocks.dropDuckDbTableMock, undefined);
+    _recordCall({
+      name: "canAccess",
+      mock: mocks.canAccessResourceMock,
+      result: true,
+    });
+    _recordCall({
+      name: "deleteParquet",
+      mock: mocks.deleteParquetMock,
+      result: undefined,
+    });
+    _recordCall({
+      name: "deleteOriginal",
+      mock: mocks.deleteOriginalFileMock,
+      result: undefined,
+    });
+    _recordCall({ name: "deleteRow", mock: deleteRowMock, result: undefined });
+    _recordCall({
+      name: "deleteLocal",
+      mock: mocks.deleteLocalDatasetMock,
+      result: undefined,
+    });
+    _recordCall({
+      name: "dropDuckDb",
+      mock: mocks.dropDuckDbTableMock,
+      result: undefined,
+    });
     mocks.getLocalDatasetMock.mockResolvedValue(undefined);
     _stubRowReads({ sourceType: "csv_file" });
   });
@@ -240,7 +264,11 @@ describe("fullDelete", () => {
     // A pdf dataset, so the retained original is in play and a check moved
     // after its deletion would turn this red.
     _stubRowReads({ sourceType: "pdf_file" });
-    _recordCall("canAccess", mocks.canAccessResourceMock, false);
+    _recordCall({
+      name: "canAccess",
+      mock: mocks.canAccessResourceMock,
+      result: false,
+    });
 
     await expect(_fullDelete()).rejects.toMatchObject({
       name: "DatasetDeleteError",

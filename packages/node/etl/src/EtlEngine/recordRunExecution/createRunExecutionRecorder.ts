@@ -74,17 +74,17 @@ function _buildRunArguments(
  * How a run's execution starts: the run's id, mode, flags, and parsed
  * options.
  */
-export function buildRunExecutionStart(args: {
+export function buildRunExecutionStart(params: {
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
   options: EtlRunOptions;
   invocation: ExecutionInvocation;
   startedAt: Date;
 }): ExecutionStart {
-  const { options } = args;
+  const { options } = params;
   return {
-    id: args.pipelineRunId,
-    pipelineName: args.pipelineName,
+    id: params.pipelineRunId,
+    pipelineName: params.pipelineName,
     command: "run",
     runMode: options.mode,
     isDryRun: false,
@@ -92,8 +92,8 @@ export function buildRunExecutionStart(args: {
     isLimited: options.limit !== undefined,
     isWindowed: options.since !== undefined || options.until !== undefined,
     arguments: _buildRunArguments(options),
-    invocation: args.invocation,
-    startedAt: args.startedAt,
+    invocation: params.invocation,
+    startedAt: params.startedAt,
   };
 }
 
@@ -141,11 +141,11 @@ export function getRunExecutionStatus(
 }
 
 /** A recorder that writes one execution through a never-fatal store. */
-function _createStoreRecorder(args: {
+function _createStoreRecorder(options: {
   store: ExecutionStore;
   executionStart: ExecutionStart;
 }): RunExecutionRecorder {
-  const { store, executionStart } = args;
+  const { store, executionStart } = options;
   const executionId = executionStart.id;
   return {
     start: () => {
@@ -189,7 +189,7 @@ function _createStoreRecorder(args: {
  * passed to `warn` (default `console.warn`), and after a failed start the
  * rest is skipped.
  */
-export function createRunExecutionRecorder(args: {
+export function createRunExecutionRecorder(params: {
   store: ExecutionStore | undefined;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
@@ -199,20 +199,20 @@ export function createRunExecutionRecorder(args: {
   /** Paces retries of failed recording calls. Defaults to `SYSTEM_CLOCK`. */
   clock?: EtlClock;
 }): RunExecutionRecorder {
-  const { invocation } = args.options;
-  if (args.store === undefined || invocation === undefined) {
+  const { invocation } = params.options;
+  if (params.store === undefined || invocation === undefined) {
     return NO_RECORDING;
   }
   return _createStoreRecorder({
     store: createNeverFatalExecutionStore({
-      store: args.store,
+      store: params.store,
       warn:
-        args.warn ??
+        params.warn ??
         ((message) => {
           console.warn(message);
         }),
-      ...(args.clock === undefined ? {} : { clock: args.clock }),
+      ...(params.clock === undefined ? {} : { clock: params.clock }),
     }),
-    executionStart: buildRunExecutionStart({ ...args, invocation }),
+    executionStart: buildRunExecutionStart({ ...params, invocation }),
   });
 }

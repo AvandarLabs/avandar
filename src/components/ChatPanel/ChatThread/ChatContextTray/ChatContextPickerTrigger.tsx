@@ -17,11 +17,15 @@ type TriggerProps = {
   triggerRef: RefObject<HTMLButtonElement | null>;
 };
 
-function _onTriggerClick(
-  event: MouseEvent<HTMLButtonElement>,
-  isTrayFull: boolean,
-  combobox: ComboboxStore,
-): void {
+function _onTriggerClick({
+  event,
+  isTrayFull,
+  combobox,
+}: {
+  event: MouseEvent<HTMLButtonElement>;
+  isTrayFull: boolean;
+  combobox: ComboboxStore;
+}): void {
   if (isTrayFull) {
     event.preventDefault();
     return;
@@ -63,7 +67,7 @@ export function ChatContextPickerTrigger(props: TriggerProps): ReactNode {
             data-disabled={isTrayFull || undefined}
             aria-describedby={isTrayFull ? reasonId : undefined}
             onClick={(event) => {
-              _onTriggerClick(event, isTrayFull, combobox);
+              _onTriggerClick({ event, isTrayFull, combobox });
             }}
           >
             <Trans>Add context</Trans>

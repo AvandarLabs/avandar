@@ -60,7 +60,13 @@ function _getFunctionsFromLoggerStack(callStackString: string): LogCaller[] {
   return stack;
 }
 
-function _makeLogHeading(logType: "WARN" | "LOG", caller: LogCaller): string {
+function _makeLogHeading({
+  logType,
+  caller,
+}: {
+  logType: "WARN" | "LOG";
+  caller: LogCaller;
+}): string {
   const baseHeading = `%c [${logType}] ${caller.fnName}`;
   return caller.location ? `${baseHeading} [${caller.location}]` : baseHeading;
 }
@@ -94,7 +100,7 @@ function _emitStyledConsoleMessage({
     `background: ${headerBg}; ${LOG_HEADER_STYLES}`,
     args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
   ];
-  const logHeading = _makeLogHeading(logType, caller);
+  const logHeading = _makeLogHeading({ logType, caller });
   console[method](
     `${logHeading}\n${styledMsgTemplate}${trailingSpace}`,
     ...styles,
@@ -103,14 +109,14 @@ function _emitStyledConsoleMessage({
 }
 
 function _buildLoggerOutputMethods(
-  opts: Readonly<{
+  options: Readonly<{
     state: { enabled: boolean };
     suppressConsoleLog: boolean;
     callerName: string | undefined;
     styledMsgTemplate: string;
   }>,
 ): Pick<ILogger, "error" | "warn" | "log"> {
-  const { state, suppressConsoleLog, callerName, styledMsgTemplate } = opts;
+  const { state, suppressConsoleLog, callerName, styledMsgTemplate } = options;
   return {
     error: (error: unknown, extraData?: unknown): void => {
       if (state.enabled) {

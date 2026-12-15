@@ -70,7 +70,7 @@ function _getEligiblePrefixCandidate({ sourceCode, node, caller }) {
   return { helper, name, binding };
 }
 
-function _reportMissingPrefix(context, program) {
+function _reportMissingPrefix({ context, program }) {
   const sourceCode = context.sourceCode;
   program.body.forEach((node, index) => {
     const candidate = _getEligiblePrefixCandidate({
@@ -124,7 +124,7 @@ export const privateHelperPrefix = {
   createOnce: (context) => {
     return {
       Program: (program) => {
-        _reportMissingPrefix(context, program);
+        _reportMissingPrefix({ context, program });
       },
     };
   },

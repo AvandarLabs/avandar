@@ -96,16 +96,16 @@ async function _convertCsvToParquetBytes(
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-async function _buildParquetFile(args: {
+async function _buildParquetFile(options: {
   relation: PipelineParquetRelation;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<_ParquetFile> {
-  const { relation } = args;
+  const { relation } = options;
   const bytes = await _convertCsvToParquetBytes(relation);
   const parquetPath = getLoadParquetPathForTable({
-    pipelineName: args.pipelineName,
-    pipelineRunId: args.pipelineRunId,
+    pipelineName: options.pipelineName,
+    pipelineRunId: options.pipelineRunId,
     tableBaseName: relation.tableBaseName,
   });
   await mkdir(dirname(parquetPath), { recursive: true });
@@ -158,27 +158,27 @@ function _isStoredObjectCurrent(options: {
  * Uploads the object unless the stored row already records it, timing the
  * upload and counting its bytes and rows, or counting the skip.
  */
-async function _uploadUnlessCurrent(args: {
+async function _uploadUnlessCurrent(options: {
   prepareArgs: _PrepareParquetRelationArgs;
   objects: ObjectStore;
   parquet: _ParquetFile;
   storagePath: string;
   metadata: Readonly<Record<string, unknown>>;
 }): Promise<void> {
-  const { metrics, stored } = args.prepareArgs;
-  if (_isStoredObjectCurrent({ stored, metadata: args.metadata })) {
+  const { metrics, stored } = options.prepareArgs;
+  if (_isStoredObjectCurrent({ stored, metadata: options.metadata })) {
     metrics.count("parquetUploadsSkipped", 1);
     return;
   }
   await metrics.time("loadParquetUploadMs", () => {
-    return args.objects.upload({
-      path: args.storagePath,
-      bytes: args.parquet.bytes,
+    return options.objects.upload({
+      path: options.storagePath,
+      bytes: options.parquet.bytes,
       contentType: PARQUET_CONTENT_TYPE,
     });
   });
-  metrics.count("parquetBytesWritten", args.parquet.bytes.byteLength);
-  metrics.count("parquetRowsWritten", args.parquet.rowCount);
+  metrics.count("parquetBytesWritten", options.parquet.bytes.byteLength);
+  metrics.count("parquetRowsWritten", options.parquet.rowCount);
 }
 
 function _requireObjectStore(

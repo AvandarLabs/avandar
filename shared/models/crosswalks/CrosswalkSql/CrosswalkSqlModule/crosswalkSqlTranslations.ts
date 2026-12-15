@@ -15,10 +15,13 @@ function _normalize(text: string): string {
 }
 
 /** The first primary pair whose label or accepted spelling is `label`. */
-function _findCounterpart(
-  label: string,
-  primaryPairs: Pairs,
-): DataDictionaryCodeList.Pair | undefined {
+function _findCounterpart({
+  label,
+  primaryPairs,
+}: {
+  label: string;
+  primaryPairs: Pairs;
+}): DataDictionaryCodeList.Pair | undefined {
   const key = _normalize(label);
   if (key === "") {
     return undefined;
@@ -38,11 +41,15 @@ function _getSpellings(pair: DataDictionaryCodeList.Pair): string[] {
   });
 }
 
-function _toTranslatedPair(
-  pair: DataDictionaryCodeList.Pair,
-  output: string,
-  holdsLabels: boolean,
-): DataDictionaryCodeList.Pair {
+function _toTranslatedPair({
+  pair,
+  output,
+  holdsLabels,
+}: {
+  pair: DataDictionaryCodeList.Pair;
+  output: string;
+  holdsLabels: boolean;
+}): DataDictionaryCodeList.Pair {
   return holdsLabels
     ? { ...pair, code: output }
     : { ...pair, label: output, acceptedSpellings: [] };
@@ -71,7 +78,10 @@ export function getTranslationOutputs(
     // the first primary pair with the same label or accepted spelling.
     const counterpart = options.isPrimaryList
       ? pair
-      : _findCounterpart(pair.label, options.primaryPairs);
+      : _findCounterpart({
+          label: pair.label,
+          primaryPairs: options.primaryPairs,
+        });
     if (options.codesOutputAs === "codes") {
       return { pair, output: counterpart?.code };
     }
@@ -101,7 +111,13 @@ export function toTranslation(
   const pairs = outputs.flatMap(({ pair, output }) => {
     return output === undefined || output.trim() === ""
       ? []
-      : [_toTranslatedPair(pair, output, options.holdsLabels)];
+      : [
+          _toTranslatedPair({
+            pair,
+            output,
+            holdsLabels: options.holdsLabels,
+          }),
+        ];
   });
   // In codes mode a pair with no counterpart becomes empty rather than
   // passing through as a code of another list.

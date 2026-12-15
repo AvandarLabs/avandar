@@ -31,17 +31,16 @@ const DRAW_ON_LENGTH = 1;
 const CHANNEL_WIDTH = 8;
 const LOSS_CHANNEL_WIDTH = 5;
 
-type GetBatteryChargeStateOptions = {
-  frame: number;
-  input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
 /** Samples the authored battery charge state. */
 function _getBatteryChargeState({
   frame,
   input,
   motion,
-}: Readonly<GetBatteryChargeStateOptions>): BatteryChargeState {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): BatteryChargeState {
   const charge = motion.ramp(frame, 36, motion.scale(30), motion.travel.easing),
     dispatch = motion.ramp(frame, 80, motion.scale(28), motion.travel.easing);
   const { battery, cycle } = input;
@@ -59,14 +58,12 @@ function _getBatteryChargeState({
     x = vertical ? 320 : 398,
     y = vertical ? 195 : 220;
   const fillHeight = 150 * (stored / battery.capacityKwh);
-  const paths = _createBatteryPathsFromOrientation({ vertical });
+  const paths = _createBatteryPathsFromOrientation(vertical);
   return { charge, dispatch, cycle, x, y, fillHeight, paths };
 }
 
 /** Builds the charge, delivery and loss routes for the selected orientation. */
-function _createBatteryPathsFromOrientation({
-  vertical,
-}: Readonly<CreateBatteryPathsFromOrientationOptions>): BatteryPaths {
+function _createBatteryPathsFromOrientation(vertical: boolean): BatteryPaths {
   return vertical
     ? {
         charge: "M 400 165 V 195",
@@ -135,7 +132,3 @@ export type BatteryVesselDrawOnLengthValue = typeof DRAW_ON_LENGTH;
 export type BatteryVesselChannelWidthValue = typeof CHANNEL_WIDTH;
 /** The type of `LOSS_CHANNEL_WIDTH` used by BatteryVessel. */
 export type BatteryVesselLossChannelWidthValue = typeof LOSS_CHANNEL_WIDTH;
-
-type CreateBatteryPathsFromOrientationOptions = {
-  vertical: boolean;
-};

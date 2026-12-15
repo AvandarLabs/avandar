@@ -81,10 +81,11 @@ type RunResultOptions = {
   dashboardCards: readonly AgentDashboardBlockData[];
 };
 
-function _buildPromptText(
-  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>,
-  isNewAgent: boolean,
-): string {
+function _buildPromptText(options: {
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  isNewAgent: boolean;
+}): string {
+  const { apiMessages, isNewAgent } = options;
   const latest = apiMessages.at(-1)?.content ?? "";
   if (!isNewAgent || apiMessages.length <= 1) {
     return latest;
@@ -98,11 +99,12 @@ function _buildPromptText(
   return `Earlier in this conversation:\n${recap}\n\n${latest}`;
 }
 
-function _namedMessages(
-  turn: Readonly<DataAgentTurnOptions>,
-  inputs: AgentTurnInputs | undefined,
-  isNewConversation: boolean,
-): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
+function _namedMessages(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  inputs: AgentTurnInputs | undefined;
+  isNewConversation: boolean;
+}): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
+  const { turn, inputs, isNewConversation } = options;
   if (!inputs) {
     return turn.apiMessages;
   }
@@ -140,22 +142,53 @@ function _toRunResult(options: Readonly<RunResultOptions>): ChatModelRunResult {
   };
 }
 
-function _replyTextOf(
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
-  turn: Readonly<DataAgentTurnOptions>,
-): string {
+function _replyTextOf(options: {
+  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
+  turn: Readonly<DataAgentTurnOptions>;
+}): string {
+  const { reply, turn } = options;
   return reply.failure === "chart_not_built"
     ? turn.copy.chartNotBuilt
     : reply.text;
 }
 
-function _reportReplyIfKept(
-  turn: Readonly<DataAgentTurnOptions>,
-  inputs: AgentTurnInputs | undefined,
-): void {
+function _reportReplyIfKept(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  inputs: AgentTurnInputs | undefined;
+}): void {
+  const { turn, inputs } = options;
   if (!turn.isStale?.()) {
     inputs?.onReplied?.();
   }
+}
+
+/** The turn's text for the agent: its prompt, page, and card lines. */
+function _buildTurnText(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  inputs: AgentTurnInputs | undefined;
+  conversation: DataAgentConversation;
+  blocks: AgentContextBlocks;
+  isNew: boolean;
+  isRetry: boolean;
+}): string {
+  const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
+  return buildAgentTurnText({
+    message: _buildPromptText({
+      apiMessages: _namedMessages({
+        turn,
+        inputs,
+        isNewConversation: isNew,
+      }),
+      isNewAgent: isNew,
+    }),
+    pageBlock: blocks.pageBlock,
+    previousPageBlock: conversation.lastPageBlock,
+    attachedBlock: blocks.attachedBlock,
+    previousAttachedBlock: conversation.lastAttachedBlock,
+    mentionedBlock: blocks.mentionedBlock,
+    dashboardCardLines: inputs?.dashboardCardLines,
+    isRetry,
+  });
 }
 
 /**
@@ -182,14 +215,12 @@ export async function askConversationDataAgent(
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const text = buildAgentTurnText({
-    message: _buildPromptText(_namedMessages(turn, inputs, isNew), isNew),
-    pageBlock: blocks.pageBlock,
-    previousPageBlock: conversation.lastPageBlock,
-    attachedBlock: blocks.attachedBlock,
-    previousAttachedBlock: conversation.lastAttachedBlock,
-    mentionedBlock: blocks.mentionedBlock,
-    dashboardCardLines: inputs?.dashboardCardLines,
+  const text = _buildTurnText({
+    turn,
+    inputs,
+    conversation,
+    blocks,
+    isNew,
     isRetry,
   });
   const reply = await recordConversationAsk({
@@ -199,10 +230,10 @@ export async function askConversationDataAgent(
       return askAndRememberBlocks(conversation, blocks, text);
     },
   });
-  _reportReplyIfKept(turn, inputs);
+  _reportReplyIfKept({ turn, inputs });
   logShownQuery({ conversation, turn });
   return _toRunResult({
-    replyText: _replyTextOf(reply, turn),
+    replyText: _replyTextOf({ reply, turn }),
     inputs,
     results,
     dashboardCards,

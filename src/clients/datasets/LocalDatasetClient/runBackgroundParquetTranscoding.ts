@@ -142,10 +142,13 @@ export function makeTranscodeCompletionUpdateFromParquet(params: {
   };
 }
 
-function _loadSourceIntoDuckDb(
-  datasetId: DatasetId,
-  source: BackgroundTranscodeSource,
-): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
+function _loadSourceIntoDuckDb({
+  datasetId,
+  source,
+}: {
+  datasetId: DatasetId;
+  source: BackgroundTranscodeSource;
+}): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   if (source.kind === "csv") {
     return DuckDbClient.loadCsv({
       tableName: datasetId,
@@ -163,10 +166,13 @@ function _loadSourceIntoDuckDb(
   });
 }
 
-function _notifyTranscodeSuccess(
-  displayName: string,
-  changedCount: number,
-): void {
+function _notifyTranscodeSuccess({
+  displayName,
+  changedCount,
+}: {
+  displayName: string;
+  changedCount: number;
+}): void {
   notifySuccess({
     title: i18n._(msg`Dataset ready`),
     message: i18n._(
@@ -189,11 +195,15 @@ function _notifyTranscodeSuccess(
   });
 }
 
-async function _onTranscodeFailure(
-  datasetId: DatasetId,
-  displayName: string,
-  err: unknown,
-): Promise<void> {
+async function _onTranscodeFailure({
+  datasetId,
+  displayName,
+  err,
+}: {
+  datasetId: DatasetId;
+  displayName: string;
+  err: unknown;
+}): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
   await AvaDexie.DB.LocalDataset.update(datasetId, {
     parseStatus: "failed",
@@ -222,7 +232,7 @@ export async function runBackgroundParquetTranscoding(params: {
   displayName?: string;
   source: BackgroundTranscodeSource;
 }): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
-  const { datasetId } = params;
+  const { datasetId, source } = params;
   const startedAt = Date.now();
   const displayName = params.displayName ?? params.source.file.name;
 
@@ -238,7 +248,7 @@ export async function runBackgroundParquetTranscoding(params: {
   });
 
   try {
-    const result = await _loadSourceIntoDuckDb(datasetId, params.source);
+    const result = await _loadSourceIntoDuckDb({ datasetId, source });
     const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
     await AvaDexie.DB.LocalDataset.update(
       datasetId,
@@ -252,7 +262,7 @@ export async function runBackgroundParquetTranscoding(params: {
       transcodeColumns: result.columns,
     });
     ImportJobsManager.markSucceeded(datasetId);
-    _notifyTranscodeSuccess(displayName, changedCount);
+    _notifyTranscodeSuccess({ displayName, changedCount });
     // Hold the terminal job entry briefly so the upload coordinator can
     // observe success before the entry disappears.
     setTimeout(() => {
@@ -260,7 +270,7 @@ export async function runBackgroundParquetTranscoding(params: {
     }, 2000);
     return result;
   } catch (err) {
-    await _onTranscodeFailure(datasetId, displayName, err);
+    await _onTranscodeFailure({ datasetId, displayName, err });
     throw err;
   }
 }

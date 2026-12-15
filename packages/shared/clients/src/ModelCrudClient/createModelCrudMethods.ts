@@ -30,11 +30,15 @@ type FetchPageParams<M extends CrudModelSpec> = {
   totalRows: number | undefined;
 };
 
-async function _getTotalRowCount<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: FetchPageParams<M>,
-  pageRowCount: number,
-): Promise<number> {
+async function _getTotalRowCount<M extends CrudModelSpec>({
+  ctx,
+  params,
+  pageRowCount,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: FetchPageParams<M>;
+  pageRowCount: number;
+}): Promise<number> {
   if (params.totalRows !== undefined) {
     return params.totalRows;
   }
@@ -50,17 +54,24 @@ async function _getTotalRowCount<M extends CrudModelSpec>(
   );
 }
 
-async function _fetchPage<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: FetchPageParams<M>,
-): Promise<ModelCrudPage<M["Read"]>> {
+async function _fetchPage<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: FetchPageParams<M>;
+}): Promise<ModelCrudPage<M["Read"]>> {
   const { pageNum, pageSize, logger } = params;
   logger.log("Calling `getPage` with params", omit(params, "logger"));
   const pageRows = await ctx.crudFunctions.getPage(params);
   logger.log(
     `Received ${ctx.modelName} DBRead page[${pageNum}] from database. Row count: ${pageRows.length}`,
   );
-  const totalRows = await _getTotalRowCount(ctx, params, pageRows.length);
+  const totalRows = await _getTotalRowCount({
+    ctx,
+    params,
+    pageRowCount: pageRows.length,
+  });
   // Special case for 0 rows: we still report 1 page.
   const totalPages = totalRows === 0 ? 1 : Math.ceil(totalRows / pageSize);
   const nextPage = pageNum + 1 === totalPages ? undefined : pageNum + 1;
@@ -74,10 +85,13 @@ async function _fetchPage<M extends CrudModelSpec>(
   return { rows: pageModels, nextPage, prevPage, totalRows, totalPages };
 }
 
-async function _getById<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: { id: M["modelPrimaryKeyType"] | null | undefined },
-): Promise<M["Read"] | undefined> {
+async function _getById<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: { id: M["modelPrimaryKeyType"] | null | undefined };
+}): Promise<M["Read"] | undefined> {
   const logger = ctx.baseLogger.appendName("getById");
   logger.log("Calling `getById` with params", params);
   const dbRow = await ctx.crudFunctions.getById({ id: params.id, logger });
@@ -90,29 +104,38 @@ async function _getById<M extends CrudModelSpec>(
   return model;
 }
 
-async function _getAll<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: { where?: FiltersByColumn<M["DBRead"]>; batchSize?: number } = {},
-): Promise<Array<M["Read"]>> {
+async function _getAll<M extends CrudModelSpec>({
+  ctx,
+  params = {},
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params?: { where?: FiltersByColumn<M["DBRead"]>; batchSize?: number };
+}): Promise<Array<M["Read"]>> {
   const logger = ctx.baseLogger.appendName("getAll");
   logger.log("Calling `getAll` with params", params);
   const { where, batchSize = ctx.defaultGetAllBatchSize } = params;
-  const firstPage = await _fetchPage(ctx, {
-    where,
-    pageSize: batchSize,
-    pageNum: 0,
-    logger,
-    totalRows: undefined,
+  const firstPage = await _fetchPage({
+    ctx,
+    params: {
+      where,
+      pageSize: batchSize,
+      pageNum: 0,
+      logger,
+      totalRows: undefined,
+    },
   });
   let nextPage = firstPage.nextPage;
   const allRows = firstPage.rows;
   while (nextPage !== undefined) {
-    const newPage = await _fetchPage(ctx, {
-      where,
-      pageSize: batchSize,
-      pageNum: nextPage,
-      totalRows: firstPage.totalRows,
-      logger,
+    const newPage = await _fetchPage({
+      ctx,
+      params: {
+        where,
+        pageSize: batchSize,
+        pageNum: nextPage,
+        totalRows: firstPage.totalRows,
+        logger,
+      },
     });
     allRows.push(...newPage.rows);
     nextPage = newPage.nextPage;
@@ -121,10 +144,13 @@ async function _getAll<M extends CrudModelSpec>(
   return allRows;
 }
 
-async function _insert<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: UpsertOptions & { data: M["Insert"] },
-): Promise<M["Read"]> {
+async function _insert<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: UpsertOptions & { data: M["Insert"] };
+}): Promise<M["Read"]> {
   const logger = ctx.baseLogger.appendName("insert");
   logger.log("Calling `insert` with params", params);
   const { data, ...upsertOptions } = params;
@@ -141,10 +167,13 @@ async function _insert<M extends CrudModelSpec>(
   return insertedModel;
 }
 
-async function _bulkInsert<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: UpsertOptions & { data: ReadonlyArray<M["Insert"]> },
-): Promise<Array<M["Read"]>> {
+async function _bulkInsert<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: UpsertOptions & { data: ReadonlyArray<M["Insert"]> };
+}): Promise<Array<M["Read"]>> {
   const logger = ctx.baseLogger.appendName("bulkInsert");
   logger.log("Calling `bulkInsert` with params", params);
   const { data, ...upsertOptions } = params;
@@ -166,10 +195,13 @@ async function _bulkInsert<M extends CrudModelSpec>(
   return insertedModels;
 }
 
-async function _update<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: { id: M["modelPrimaryKeyType"]; data: M["Update"] },
-): Promise<M["Read"]> {
+async function _update<M extends CrudModelSpec>({
+  ctx,
+  params,
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params: { id: M["modelPrimaryKeyType"]; data: M["Update"] };
+}): Promise<M["Read"]> {
   const logger = ctx.baseLogger.appendName("update");
   logger.log("Calling `update` with params", params);
   const dbDataToUpdate = ctx.parsers.fromModelUpdateToDBUpdate(params.data);
@@ -185,10 +217,13 @@ async function _update<M extends CrudModelSpec>(
   return updatedModel;
 }
 
-async function _getCount<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: { where?: FiltersByColumn<M["DBRead"]> } = {},
-): Promise<number | null> {
+async function _getCount<M extends CrudModelSpec>({
+  ctx,
+  params = {},
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params?: { where?: FiltersByColumn<M["DBRead"]> };
+}): Promise<number | null> {
   const logger = ctx.baseLogger.appendName("getCount");
   logger.log("Calling `getCount` with params", params);
   const count = await ctx.crudFunctions.getCount({
@@ -199,18 +234,24 @@ async function _getCount<M extends CrudModelSpec>(
   return count;
 }
 
-async function _getOne<M extends CrudModelSpec>(
-  ctx: Readonly<ModelCrudMethodContext<M>>,
-  params: { where?: FiltersByColumn<M["DBRead"]> } = {},
-): Promise<M["Read"] | undefined> {
+async function _getOne<M extends CrudModelSpec>({
+  ctx,
+  params = {},
+}: {
+  ctx: Readonly<ModelCrudMethodContext<M>>;
+  params?: { where?: FiltersByColumn<M["DBRead"]> };
+}): Promise<M["Read"] | undefined> {
   const logger = ctx.baseLogger.appendName("getOne");
   logger.log("Calling `getOne` with params", params);
-  const page = await _fetchPage(ctx, {
-    where: params.where,
-    pageSize: 1,
-    pageNum: 0,
-    logger,
-    totalRows: 1,
+  const page = await _fetchPage({
+    ctx,
+    params: {
+      where: params.where,
+      pageSize: 1,
+      pageNum: 0,
+      logger,
+      totalRows: 1,
+    },
   });
   const model = page.rows[0];
   logger.log(`Received ${ctx.modelName} Read`, model);
@@ -266,28 +307,31 @@ export function createModelCrudReadMethods<M extends CrudModelSpec>(
 ): ModelCrudReadMethods<M> {
   return {
     getById: (params) => {
-      return _getById(ctx, params);
+      return _getById({ ctx, params });
     },
     getCount: (params) => {
-      return _getCount(ctx, params);
+      return _getCount({ ctx, params });
     },
     getPage: (params) => {
       const logger = ctx.baseLogger.appendName("getPage");
       const { where, pageNum = 0, pageSize } = params;
-      return _fetchPage(ctx, {
-        pageNum,
-        pageSize,
-        where,
-        orderBy: params.orderBy,
-        logger,
-        totalRows: undefined,
+      return _fetchPage({
+        ctx,
+        params: {
+          pageNum,
+          pageSize,
+          where,
+          orderBy: params.orderBy,
+          logger,
+          totalRows: undefined,
+        },
       });
     },
     getAll: (params) => {
-      return _getAll(ctx, params);
+      return _getAll({ ctx, params });
     },
     getOne: (params) => {
-      return _getOne(ctx, params);
+      return _getOne({ ctx, params });
     },
   };
 }
@@ -301,13 +345,13 @@ export function createModelCrudWriteMethods<M extends CrudModelSpec>(
 ): ModelCrudWriteMethods<M> {
   return {
     insert: (params) => {
-      return _insert(ctx, params);
+      return _insert({ ctx, params });
     },
     bulkInsert: (params) => {
-      return _bulkInsert(ctx, params);
+      return _bulkInsert({ ctx, params });
     },
     update: (params) => {
-      return _update(ctx, params);
+      return _update({ ctx, params });
     },
     delete: async (params): Promise<void> => {
       const logger = ctx.baseLogger.appendName("delete");

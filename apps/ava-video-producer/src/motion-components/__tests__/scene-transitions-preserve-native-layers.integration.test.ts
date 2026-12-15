@@ -47,7 +47,7 @@ test("native UI scene movement has bounded blur, exact rests and an opaque outgo
     }).filter,
     undefined,
   );
-  _assertNonSpatialTransitionStyles({ props });
+  _assertNonSpatialTransitionStyles(props);
 });
 
 test("a spatial transition's peak blur comes from the motion options", () => {
@@ -77,11 +77,9 @@ test("a morph starts from its themed radius and an aperture opens to its themed 
   );
 });
 
-function _assertNonSpatialTransitionStyles({
-  props,
-}: Readonly<{
-  props: Parameters<typeof getSceneTransitionStyle>[0]["props"];
-}>): void {
+function _assertNonSpatialTransitionStyles(
+  props: Parameters<typeof getSceneTransitionStyle>[0]["props"],
+): void {
   assert.equal(
     getSceneTransitionStyle({
       progress: 0.5,

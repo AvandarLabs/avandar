@@ -113,11 +113,15 @@ export function stampFilterColumnTypes(
   return dataType === undefined ? node : { ...node, columnDataType: dataType };
 }
 
-function _appendToGroup(
-  rules: QueryFilter[],
-  child: QueryFilter | undefined,
-  combinator: QueryFilterCombinator,
-): void {
+function _appendToGroup({
+  rules,
+  child,
+  combinator,
+}: {
+  rules: QueryFilter[];
+  child: QueryFilter | undefined;
+  combinator: QueryFilterCombinator;
+}): void {
   if (!child) {
     return;
   }
@@ -130,23 +134,30 @@ function _appendToGroup(
   rules.push(child);
 }
 
-function _parseWhereGroup(
-  obj: Record<string, unknown>,
-  combinator: QueryFilterCombinator,
-  unmappedReasons: SqlFailedMappingReason[],
-): QueryFilterGroup | undefined {
+function _parseWhereGroup({
+  obj,
+  combinator,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  combinator: QueryFilterCombinator;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterGroup | undefined {
   const left = parseWhereNode(obj.left, unmappedReasons);
   const right = parseWhereNode(obj.right, unmappedReasons);
   const rules: QueryFilter[] = [];
-  _appendToGroup(rules, left, combinator);
-  _appendToGroup(rules, right, combinator);
+  _appendToGroup({ rules, child: left, combinator });
+  _appendToGroup({ rules, child: right, combinator });
   return rules.length === 0 ? undefined : { type: "group", combinator, rules };
 }
 
-function _parseUnaryWhereNode(
-  obj: Record<string, unknown>,
-  unmappedReasons: SqlFailedMappingReason[],
-): QueryFilterRule | undefined {
+function _parseUnaryWhereNode({
+  obj,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterRule | undefined {
   const inner = _parseFunctionPredicate(obj.expr);
   if (inner) {
     return {
@@ -259,11 +270,26 @@ function _parseScalarComparison(options: {
   };
 }
 
-function _parseLeafComparison(
-  obj: Record<string, unknown>,
+function _isMultiValueOperator(
   operator: string,
-  unmappedReasons: SqlFailedMappingReason[],
-): QueryFilterRule | undefined {
+): operator is "BETWEEN" | "NOT BETWEEN" | "IN" | "NOT IN" {
+  return (
+    operator === "BETWEEN" ||
+    operator === "NOT BETWEEN" ||
+    operator === "IN" ||
+    operator === "NOT IN"
+  );
+}
+
+function _parseLeafComparison({
+  obj,
+  operator,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  operator: string;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilterRule | undefined {
   // Leaf comparison. The left side may be wrapped in `lower(...)` when the
   // rule folds case, which is how `matchCase` survives the round trip.
   const unwrappedLeft = unwrapLowerCall(obj.left);
@@ -281,12 +307,7 @@ function _parseLeafComparison(
       unmappedReasons,
     });
   }
-  if (
-    operator === "BETWEEN" ||
-    operator === "NOT BETWEEN" ||
-    operator === "IN" ||
-    operator === "NOT IN"
-  ) {
+  if (_isMultiValueOperator(operator)) {
     return _parseMultiValueComparison({
       columnName,
       operator,
@@ -304,10 +325,13 @@ function _parseLeafComparison(
   });
 }
 
-function _parseBlankCheckComparison(
-  obj: Record<string, unknown>,
-  operator: string,
-): QueryFilterRule | undefined {
+function _parseBlankCheckComparison({
+  obj,
+  operator,
+}: {
+  obj: Record<string, unknown>;
+  operator: string;
+}): QueryFilterRule | undefined {
   const blankColumn = getBlankCheckColumnNameFromAstNode(obj.left);
   if (
     blankColumn === undefined ||
@@ -337,7 +361,7 @@ export function parseWhereNode(
     obj.type === "unary_expr" &&
     String(obj.operator ?? "").toUpperCase() === "NOT"
   ) {
-    return _parseUnaryWhereNode(obj, unmappedReasons);
+    return _parseUnaryWhereNode({ obj, unmappedReasons });
   }
   if (obj.type === "function") {
     const rule = _parseFunctionPredicate(obj);
@@ -358,10 +382,10 @@ export function parseWhereNode(
   }
   const operator = String(obj.operator ?? "").toUpperCase();
   if (operator === "AND" || operator === "OR") {
-    return _parseWhereGroup(obj, operator, unmappedReasons);
+    return _parseWhereGroup({ obj, combinator: operator, unmappedReasons });
   }
   return (
-    _parseBlankCheckComparison(obj, operator) ??
-    _parseLeafComparison(obj, operator, unmappedReasons)
+    _parseBlankCheckComparison({ obj, operator }) ??
+    _parseLeafComparison({ obj, operator, unmappedReasons })
   );
 }

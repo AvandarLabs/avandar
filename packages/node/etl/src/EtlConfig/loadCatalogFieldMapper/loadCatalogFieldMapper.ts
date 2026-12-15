@@ -151,10 +151,13 @@ function _listScriptPaths(config: PipelineConfig): readonly string[] {
 }
 
 /** Imports one script, rethrowing any failure with the script's path. */
-async function _importOrExplain(
-  importScript: CatalogFieldScriptImporter,
-  absolutePath: string,
-): Promise<unknown> {
+async function _importOrExplain({
+  importScript,
+  absolutePath,
+}: {
+  importScript: CatalogFieldScriptImporter;
+  absolutePath: string;
+}): Promise<unknown> {
   try {
     return await importScript(pathToFileURL(absolutePath).href);
   } catch (error) {
@@ -166,10 +169,13 @@ async function _importOrExplain(
 }
 
 /** A script module's `reads` export, or an empty list when it has none. */
-function _readScriptReads(
-  module: Readonly<{ reads?: unknown }>,
-  absolutePath: string,
-): readonly string[] {
+function _readScriptReads({
+  module,
+  absolutePath,
+}: {
+  module: Readonly<{ reads?: unknown }>;
+  absolutePath: string;
+}): readonly string[] {
   if (module.reads === undefined) {
     return [];
   }
@@ -190,31 +196,31 @@ function _readScriptReads(
  * Imports every distinct script the config names, once each, keyed by its
  * absolute path.
  */
-async function _importScripts(args: {
+async function _importScripts(options: {
   config: PipelineConfig;
   configDir: string;
   importScript: CatalogFieldScriptImporter;
 }): Promise<ReadonlyMap<string, _LoadedScript>> {
   const absolutePaths = [
     ...new Set(
-      _listScriptPaths(args.config).map((scriptPath) => {
-        return resolve(args.configDir, scriptPath);
+      _listScriptPaths(options.config).map((scriptPath) => {
+        return resolve(options.configDir, scriptPath);
       }),
     ),
   ];
   const entries = await Promise.all(
     absolutePaths.map(async (absolutePath) => {
-      const module = (await _importOrExplain(
-        args.importScript,
+      const module = (await _importOrExplain({
+        importScript: options.importScript,
         absolutePath,
-      )) as Readonly<Record<string, unknown>>;
+      })) as Readonly<Record<string, unknown>>;
       const script: _LoadedScript = {
         run: readNamedScriptExport({
           module,
           absolutePath,
           signature: "(record, context) => value",
         }) as CatalogFieldScript,
-        reads: _readScriptReads(module, absolutePath),
+        reads: _readScriptReads({ module, absolutePath }),
       };
       return [absolutePath, script] as const;
     }),
@@ -222,13 +228,13 @@ async function _importScripts(args: {
   return new Map(entries);
 }
 
-function _compileField(args: {
+function _compileField(options: {
   field: CatalogMappableField;
   source: CatalogFieldSource;
   configDir: string;
   scripts: ReadonlyMap<string, _LoadedScript>;
 }): _CompiledField {
-  const { field, source } = args;
+  const { field, source } = options;
   if ("from" in source) {
     const readPath = buildCatalogFieldPathReader(source.from);
     return {
@@ -250,7 +256,7 @@ function _compileField(args: {
       consumedPaths: [],
     };
   }
-  const script = args.scripts.get(resolve(args.configDir, source.script));
+  const script = options.scripts.get(resolve(options.configDir, source.script));
   if (script === undefined) {
     throw new Error(`Script ${source.script} was not imported.`);
   }
@@ -268,15 +274,15 @@ function _compileField(args: {
  * Compiles one drive's fields, merged over the pipeline's, and collects the
  * paths its listings leave out of `additional_source_metadata`.
  */
-function _compileDrive(args: {
+function _compileDrive(options: {
   config: PipelineConfig;
   drive: PipelineConfig["drives"][number];
   configDir: string;
   scripts: ReadonlyMap<string, _LoadedScript>;
 }): _CompiledDrive {
   const merged: CatalogFieldMappings = {
-    ...args.config.fields,
-    ...args.drive.fields,
+    ...options.config.fields,
+    ...options.drive.fields,
   };
   const fields = Object.entries(merged).flatMap(([field, source]) => {
     return source === undefined
@@ -285,8 +291,8 @@ function _compileDrive(args: {
           _compileField({
             field: field as CatalogMappableField,
             source,
-            configDir: args.configDir,
-            scripts: args.scripts,
+            configDir: options.configDir,
+            scripts: options.scripts,
           }),
         ];
   });
@@ -294,36 +300,33 @@ function _compileDrive(args: {
     ...fields.flatMap((compiled) => {
       return compiled.consumedPaths;
     }),
-    ...(args.config.additionalSourceMetadata?.omit ?? []),
+    ...(options.config.additionalSourceMetadata?.omit ?? []),
   ];
   return { fields, omittedPaths: [...new Set(omittedPaths)] };
 }
 
-function _readField(
-  compiled: _CompiledField,
-  record: unknown,
-  driveKey: string,
-): Readonly<{ value: unknown; problem?: string }> {
-  try {
-    return { value: compiled.read(record, driveKey) };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      value: undefined,
-      problem: `${compiled.sourceLabel} threw: ${message}`,
-    };
-  }
-}
-
-function _mapRecord(
-  compiledFields: readonly _CompiledField[],
-  record: unknown,
-  driveKey: string,
-): CatalogFieldMapResult {
+function _mapRecord({
+  drive,
+  record,
+  driveKey,
+}: {
+  drive: _CompiledDrive;
+  record: unknown;
+  driveKey: string;
+}): CatalogFieldMapResult {
   const fields: Partial<Record<_MappedFieldKey, unknown>> = {};
   const problems: CatalogFieldMapProblem[] = [];
-  compiledFields.forEach((compiled) => {
-    const read = _readField(compiled, record, driveKey);
+  drive.fields.forEach((compiled) => {
+    let read: Readonly<{ value: unknown; problem?: string }>;
+    try {
+      read = { value: compiled.read(record, driveKey) };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      read = {
+        value: undefined,
+        problem: `${compiled.sourceLabel} threw: ${message}`,
+      };
+    }
     const coerced =
       read.problem === undefined
         ? coerceCatalogFieldValue({ field: compiled.field, value: read.value })
@@ -351,25 +354,25 @@ function _mapRecord(
  * server) and vite-node (`ava pipeline run`) resolve the same way, and both
  * run `.ts` with no build step.
  *
- * @param args.config - The parsed pipeline config.
- * @param args.configDir - The config file's directory. Script paths are
+ * @param options.config - The parsed pipeline config.
+ * @param options.configDir - The config file's directory. Script paths are
  *   relative to it.
- * @param args.importScript - Replaces the module import, for tests.
+ * @param options.importScript - Replaces the module import, for tests.
  * @returns The mapper.
  * @throws When a script cannot be imported, its file name is not a valid
  * identifier, or it does not export a function named after its file's base
  * name.
  */
-export async function loadCatalogFieldMapper(args: {
+export async function loadCatalogFieldMapper(options: {
   config: PipelineConfig;
   configDir: string;
   importScript?: CatalogFieldScriptImporter;
 }): Promise<CatalogFieldMapper> {
-  const { config, configDir } = args;
+  const { config, configDir } = options;
   const scripts = await _importScripts({
     config,
     configDir,
-    importScript: args.importScript ?? _importModule,
+    importScript: options.importScript ?? _importModule,
   });
   const compiledByDrive = new Map(
     config.drives.map((drive) => {
@@ -388,7 +391,7 @@ export async function loadCatalogFieldMapper(args: {
   };
   return {
     mapFields: (record, driveKey) => {
-      return _mapRecord(getDrive(driveKey).fields, record, driveKey);
+      return _mapRecord({ drive: getDrive(driveKey), record, driveKey });
     },
     omitMappedPaths: (record, driveKey) => {
       return omitRecordPaths(record, getDrive(driveKey).omittedPaths);

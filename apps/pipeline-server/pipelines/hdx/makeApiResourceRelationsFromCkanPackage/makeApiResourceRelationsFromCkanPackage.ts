@@ -35,10 +35,13 @@ const UNLOADABLE: _ResourceReadability = {
  * the scope with no format, none of the formats the other scopes take.
  * Formats compare case-insensitively.
  */
-function _isInScope(
-  resource: Readonly<CkanResource>,
-  scope: HdxScope,
-): boolean {
+function _isInScope({
+  resource,
+  scope,
+}: {
+  resource: Readonly<CkanResource>;
+  scope: HdxScope;
+}): boolean {
   const format = resource.format.toLowerCase();
   if (scope.resourceFormat !== undefined) {
     return format === scope.resourceFormat.toLowerCase();
@@ -107,7 +110,13 @@ function _isNonEmptyObject(value: unknown): value is object {
   );
 }
 
-function _findRawResource(record: object, resourceId: string): unknown {
+function _findRawResource({
+  record,
+  resourceId,
+}: {
+  record: object;
+  resourceId: string;
+}): unknown {
   const { resources } = record as { resources?: unknown };
   if (!Array.isArray(resources)) {
     return undefined;
@@ -124,10 +133,13 @@ function _findRawResource(record: object, resourceId: string): unknown {
  * only leaves out the fields mapped in code and the resource's copies. A
  * part with nothing left is left out, and so is the whole when both are.
  */
-function _buildAdditionalSourceMetadata(
-  unmappedSourceRecord: unknown,
-  resourceId: string,
-): unknown {
+function _buildAdditionalSourceMetadata({
+  unmappedSourceRecord,
+  resourceId,
+}: {
+  unmappedSourceRecord: unknown;
+  resourceId: string;
+}): unknown {
   if (
     typeof unmappedSourceRecord !== "object" ||
     unmappedSourceRecord === null
@@ -139,7 +151,7 @@ function _buildAdditionalSourceMetadata(
     PACKAGE_FIELDS_MAPPED_IN_CODE,
   );
   const resourcePart = omitRecordPaths(
-    _findRawResource(unmappedSourceRecord, resourceId),
+    _findRawResource({ record: unmappedSourceRecord, resourceId }),
     RESOURCE_FIELDS_LEFT_OUT,
   );
   const parts = {
@@ -159,10 +171,10 @@ function _toRelation(params: {
   mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
 }): ApiResourceRelation {
   const { drive, ckanPackage, resource, readability } = params;
-  const additionalSourceMetadata = _buildAdditionalSourceMetadata(
-    params.unmappedSourceRecord,
-    resource.id,
-  );
+  const additionalSourceMetadata = _buildAdditionalSourceMetadata({
+    unmappedSourceRecord: params.unmappedSourceRecord,
+    resourceId: resource.id,
+  });
   return {
     ...params.mappedFields,
     ...(additionalSourceMetadata === undefined
@@ -232,7 +244,7 @@ export async function makeApiResourceRelationsFromCkanPackage(params: {
 }): Promise<ApiResourceRelation[]> {
   const { drive, ckanPackage } = params;
   const scopedResources = ckanPackage.resources.filter((resource) => {
-    return _isInScope(resource, params.scope);
+    return _isInScope({ resource, scope: params.scope });
   });
   if (scopedResources.length === 0) {
     return [];

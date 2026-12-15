@@ -33,21 +33,25 @@ type Props = {
   accent: string;
 };
 
-type GetServiceParticipantPoseOptions = {
-  input: Input;
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
+/** Horizontal centre of the chosen service door on the access floor. */
+function _getChosenDoorX(input: Input): number {
+  const chosenIndex = input.services.findIndex(
+    propEq("id", input.chosenServiceId),
+  );
+  return 160 + ((chosenIndex + 0.5) * 640) / input.services.length;
+}
+
 /** Samples the authored service participant pose. */
 function _getServiceParticipantPose({
   input,
   frame,
   motion,
-}: Readonly<GetServiceParticipantPoseOptions>): ServiceParticipantPose {
-  const chosenIndex = input.services.findIndex(
-    propEq("id", input.chosenServiceId),
-  );
-  const doorX = 160 + ((chosenIndex + 0.5) * 640) / input.services.length;
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): ServiceParticipantPose {
+  const doorX = _getChosenDoorX(input);
   const travel = motion.ramp(frame, 78, motion.scale(42), motion.travel.easing);
   const approach = motion.ramp(
     frame,

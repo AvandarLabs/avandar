@@ -34,13 +34,13 @@ async function _collectPages(
   return pages;
 }
 
-async function _extract(args: {
+async function _extract(options: {
   scopeKey: GhoScope["key"];
   indicators?: readonly FakeGhoIndicator[];
   dimensions?: readonly FakeGhoDimension[];
   batchSize?: number;
 }): Promise<{ pages: GhoConnection[][]; requestedUrls: string[] }> {
-  const api = createFakeGhoApi(args);
+  const api = createFakeGhoApi(options);
   const indicatorSchemas = await readGhoIndicatorSchemas({
     http: api.http,
     baseUrl: FAKE_GHO_BASE_URL,
@@ -52,9 +52,11 @@ async function _extract(args: {
       indicatorSchemas,
       checkedAt: new Date("2026-11-09T06:00:00.000Z"),
     },
-    scope: { key: args.scopeKey },
+    scope: { key: options.scopeKey },
     http: api.http,
-    ...(args.batchSize === undefined ? {} : { batchSize: args.batchSize }),
+    ...(options.batchSize === undefined
+      ? {}
+      : { batchSize: options.batchSize }),
   });
   return {
     pages: await _collectPages(extraction),

@@ -59,22 +59,6 @@ type GetFloorTileGeometryFromInputAndFrameYOptions = {
   lift: UnrollResult["lift"];
 };
 
-type GetFloorTileGeometryFromInputAndFrameWidthOptions = {
-  input: Readonly<{
-    input: Input;
-    tile: Input["floorTiles"][number];
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  unroll: UnrollResult["unroll"];
-  isSleeping: UnrollResult["isSleeping"];
-};
-
-type GetFloorTileGeometryFromInputAndFrameHeightOptions = {
-  unroll: UnrollResult["unroll"];
-  isSleeping: UnrollResult["isSleeping"];
-};
-
 /**
  * Samples the floor tile geometry from input and frame height for the current
  * authored frame.
@@ -82,7 +66,10 @@ type GetFloorTileGeometryFromInputAndFrameHeightOptions = {
 function _getFloorTileGeometryFromInputAndFrameHeight({
   unroll,
   isSleeping,
-}: Readonly<GetFloorTileGeometryFromInputAndFrameHeightOptions>): number {
+}: Readonly<{
+  unroll: UnrollResult["unroll"];
+  isSleeping: UnrollResult["isSleeping"];
+}>): number {
   return isSleeping
     ? Motion.mix({
         t: unroll,
@@ -100,7 +87,16 @@ function _getFloorTileGeometryFromInputAndFrameWidth({
   input,
   unroll,
   isSleeping,
-}: Readonly<GetFloorTileGeometryFromInputAndFrameWidthOptions>): number {
+}: Readonly<{
+  input: Readonly<{
+    input: Input;
+    tile: Input["floorTiles"][number];
+    frame: number;
+    motion: VideoMotion;
+  }>["input"];
+  unroll: UnrollResult["unroll"];
+  isSleeping: UnrollResult["isSleeping"];
+}>): number {
   return isSleeping
     ? Motion.mix({
         t: unroll,

@@ -255,6 +255,6 @@ export const ValidatePluginCli = Acclimate.createCli("validate")
     required: false,
     description: HELP_DESCRIPTION,
   })
-  .action((args: Readonly<{ name?: string; help?: boolean }>) => {
-    return runValidatePluginCli(args);
+  .action((options: Readonly<{ name?: string; help?: boolean }>) => {
+    return runValidatePluginCli(options);
   });

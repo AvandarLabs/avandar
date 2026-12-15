@@ -35,10 +35,13 @@ type _FetchedPage = Readonly<{
  * `metadata_modified asc, name asc` order. Names compare by code unit, which
  * matches Solr's byte order for CKAN's lowercase ASCII slugs.
  */
-function _isAfterCursor(
-  position: CkanDatasetSearchCursor,
-  cursor: CkanDatasetSearchCursor | undefined,
-): boolean {
+function _isAfterCursor({
+  position,
+  cursor,
+}: {
+  position: CkanDatasetSearchCursor;
+  cursor: CkanDatasetSearchCursor | undefined;
+}): boolean {
   if (cursor === undefined) {
     return true;
   }
@@ -49,10 +52,13 @@ function _isAfterCursor(
   );
 }
 
-function _warnAboutSkippedDatasets(
-  drive: Readonly<HdxDrive>,
-  page: CkanDatasetSearchPage,
-): void {
+function _warnAboutSkippedDatasets({
+  drive,
+  page,
+}: {
+  drive: Readonly<HdxDrive>;
+  page: CkanDatasetSearchPage;
+}): void {
   page.skippedDatasets.forEach((skipped) => {
     console.warn(
       `[hdx] drive ${drive.baseUrl}: skipped dataset ${skipped.name}: ${skipped.reason}`,
@@ -67,10 +73,13 @@ function _warnAboutSkippedDatasets(
  * silently. A window with a lower bound often holds less than a page, so it
  * is not warned about.
  */
-function _warnIfFirstPageIsShort(
-  args: _ExtractArgs,
-  page: CkanDatasetSearchPage,
-): void {
+function _warnIfFirstPageIsShort({
+  args,
+  page,
+}: {
+  args: _ExtractArgs;
+  page: CkanDatasetSearchPage;
+}): void {
   const isCrawlFromStart = args.window.since === undefined;
   const isShortPage = page.resultCount < args.pageSize;
   if (isCrawlFromStart && isShortPage && page.nextCursor !== undefined) {
@@ -89,10 +98,13 @@ function _warnIfFirstPageIsShort(
  *
  * @throws When a full page does not move the cursor forward.
  */
-async function _fetchPageAfter(
-  args: _ExtractArgs,
-  cursor: CkanDatasetSearchCursor | undefined,
-): Promise<_FetchedPage> {
+async function _fetchPageAfter({
+  args,
+  cursor,
+}: {
+  args: _ExtractArgs;
+  cursor: CkanDatasetSearchCursor | undefined;
+}): Promise<_FetchedPage> {
   const page = await args.discovery.searchDatasets({
     baseUrl: args.drive.baseUrl,
     modifiedSince: args.window.since,
@@ -101,15 +113,16 @@ async function _fetchPageAfter(
     rows: args.pageSize,
     resourceFormats: args.resourceFormats,
   });
-  _warnAboutSkippedDatasets(args.drive, page);
+  _warnAboutSkippedDatasets({ drive: args.drive, page });
   if (cursor === undefined) {
-    _warnIfFirstPageIsShort(args, page);
+    _warnIfFirstPageIsShort({ args, page });
   }
   const isFullPage = page.resultCount === args.pageSize;
   const { nextCursor } = page;
   if (
     isFullPage &&
-    (nextCursor === undefined || !_isAfterCursor(nextCursor, cursor))
+    (nextCursor === undefined ||
+      !_isAfterCursor({ position: nextCursor, cursor }))
   ) {
     throw new Error(
       `HDX drive ${args.drive.baseUrl} returned a full page with nothing after ` +
@@ -123,7 +136,7 @@ async function _fetchPageAfter(
         modifiedAt: getHdxDatasetTimestamp(ckanPackage),
         name: ckanPackage.name,
       };
-      return _isAfterCursor(position, cursor);
+      return _isAfterCursor({ position, cursor });
     }),
     nextCursor: isFullPage ? nextCursor : undefined,
   };
@@ -137,7 +150,7 @@ async function* _pages(
   // cursor, and a loop holds only the current page, so a page is released
   // as soon as the engine has loaded it.
   do {
-    const page = await _fetchPageAfter(args, cursor);
+    const page = await _fetchPageAfter({ args, cursor });
     yield page.datasets;
     cursor = page.nextCursor;
   } while (cursor !== undefined);
@@ -153,12 +166,12 @@ async function* _pages(
  * the start is logged too, since a server row cap below the page size would
  * end the crawl there.
  *
- * @param args.resourceFormats - Only datasets with a resource in one of
+ * @param options.resourceFormats - Only datasets with a resource in one of
  *   these formats, as CKAN labels them.
  * @throws When a full page has nothing after the cursor, which would
  * otherwise request the same page forever.
  */
-export function extractHdxDatasets(args: {
+export function extractHdxDatasets(options: {
   drive: Readonly<HdxDrive>;
   window: EtlRunWindow;
   discovery: CkanDiscoveryClient;
@@ -166,10 +179,10 @@ export function extractHdxDatasets(args: {
   resourceFormats?: readonly string[];
 }): AsyncGenerator<readonly CkanPackage[]> {
   return _pages({
-    drive: args.drive,
-    window: args.window,
-    discovery: args.discovery,
-    pageSize: args.pageSize ?? HDX_PAGE_SIZE,
-    resourceFormats: args.resourceFormats,
+    drive: options.drive,
+    window: options.window,
+    discovery: options.discovery,
+    pageSize: options.pageSize ?? HDX_PAGE_SIZE,
+    resourceFormats: options.resourceFormats,
   });
 }

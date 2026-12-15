@@ -29,12 +29,6 @@ type ColleagueXResult = {
   handX: number;
 };
 
-type GetColleagueJoinPoseOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type GetColleagueJoinPoseResult = {
   colleagueX: ColleagueXResult["colleagueX"];
   chairX: ColleagueXResult["chairX"];
@@ -87,7 +81,11 @@ function _getColleagueJoinPose({
   input,
   frame,
   motion,
-}: Readonly<GetColleagueJoinPoseOptions>): GetColleagueJoinPoseResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): GetColleagueJoinPoseResult {
   const join =
     input.response.state === "joins"
       ? motion.ramp(frame, 97, motion.scale(20), motion.travel.easing)

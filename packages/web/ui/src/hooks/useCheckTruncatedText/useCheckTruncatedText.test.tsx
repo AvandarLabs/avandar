@@ -3,17 +3,22 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useCheckTruncatedText } from "./useCheckTruncatedText";
 
-function _mockElementWidths(
-  element: HTMLElement,
-  options: { clientWidth: number; scrollWidth: number },
-): void {
+function _mockElementWidths({
+  element,
+  clientWidth,
+  scrollWidth,
+}: {
+  element: HTMLElement;
+  clientWidth: number;
+  scrollWidth: number;
+}): void {
   Object.defineProperty(element, "clientWidth", {
     configurable: true,
-    value: options.clientWidth,
+    value: clientWidth,
   });
   Object.defineProperty(element, "scrollWidth", {
     configurable: true,
-    value: options.scrollWidth,
+    value: scrollWidth,
   });
 }
 
@@ -95,7 +100,7 @@ describe("useCheckTruncatedText", () => {
     const { rerender } = render(<TruncationHarness measureKey={0} />);
     const target = screen.getByTestId("truncation-target");
 
-    _mockElementWidths(target, { clientWidth: 40, scrollWidth: 200 });
+    _mockElementWidths({ element: target, clientWidth: 40, scrollWidth: 200 });
     rerender(<TruncationHarness measureKey={1} />);
 
     await waitFor(() => {
@@ -107,7 +112,7 @@ describe("useCheckTruncatedText", () => {
     const { rerender } = render(<TruncationHarness measureKey={0} />);
     const target = screen.getByTestId("truncation-target");
 
-    _mockElementWidths(target, { clientWidth: 200, scrollWidth: 80 });
+    _mockElementWidths({ element: target, clientWidth: 200, scrollWidth: 80 });
     rerender(<TruncationHarness measureKey={1} />);
 
     await waitFor(() => {
@@ -121,7 +126,7 @@ describe("useCheckTruncatedText", () => {
     );
     const target = screen.getByTestId("truncation-target");
 
-    _mockElementWidths(target, { clientWidth: 10, scrollWidth: 50 });
+    _mockElementWidths({ element: target, clientWidth: 10, scrollWidth: 50 });
     rerender(<TruncationHarness measureKey={1} text="fixed" singleDep />);
 
     await waitFor(() => {
@@ -134,7 +139,7 @@ describe("useCheckTruncatedText", () => {
     const inner = screen.getByTestId("truncation-target");
     const flag = screen.getByTestId("truncation-flag");
 
-    _mockElementWidths(inner, { clientWidth: 5, scrollWidth: 100 });
+    _mockElementWidths({ element: inner, clientWidth: 5, scrollWidth: 100 });
     await act(async () => {
       screen.getByRole("button", { name: "remeasure" }).click();
     });

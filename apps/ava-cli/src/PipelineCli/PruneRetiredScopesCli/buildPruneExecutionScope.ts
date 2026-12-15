@@ -14,11 +14,11 @@ import type {
  * counts, with the zero timings and denominators of a step that crawled
  * nothing.
  *
- * @param args.status - `succeeded` for a pair pruned or dry-run, `skipped`
+ * @param options.status - `succeeded` for a pair pruned or dry-run, `skipped`
  * for one a declined prune left alone, `failed` for one whose prune threw.
- * @param args.error - Why a `failed` pair's prune threw.
+ * @param options.error - Why a `failed` pair's prune threw.
  */
-export function buildPruneExecutionScope(args: {
+export function buildPruneExecutionScope(options: {
   driveKey: string;
   scopeKey: string;
   counts: ScopePruneCounts;
@@ -28,19 +28,19 @@ export function buildPruneExecutionScope(args: {
   finishedAt: Date;
 }): ExecutionScope {
   return {
-    driveKey: args.driveKey,
-    scopeKey: args.scopeKey,
-    status: args.status,
-    error: args.error,
+    driveKey: options.driveKey,
+    scopeKey: options.scopeKey,
+    status: options.status,
+    error: options.error,
     windowSince: undefined,
     windowUntil: undefined,
     checkpointBefore: undefined,
     checkpointAfter: undefined,
-    startedAt: args.startedAt,
-    finishedAt: args.finishedAt,
+    startedAt: options.startedAt,
+    finishedAt: options.finishedAt,
     timings: NO_STAGE_TIMINGS,
     denominators: NO_DENOMINATORS,
-    deletions: scopePruneCountsToDeletionCounts(args.counts),
+    deletions: scopePruneCountsToDeletionCounts(options.counts),
     pipelineMetrics: {},
   };
 }

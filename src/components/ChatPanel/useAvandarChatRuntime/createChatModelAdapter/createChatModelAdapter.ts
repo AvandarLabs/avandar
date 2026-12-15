@@ -173,14 +173,15 @@ function _buildDataAgentTurnOptions(
   };
 }
 
-function _createOfflineTurnRunner(
-  args: DispatchTurnArgs,
-  dataAgentTurn: DataAgentTurnOptions,
+function _createOfflineTurnRunner(params: {
+  turnArgs: DispatchTurnArgs;
+  dataAgentTurn: DataAgentTurnOptions;
   applyResponseIfCurrent: (
     response: ChatResponse.T,
-  ) => Promise<ChatModelRunResult>,
-): () => Promise<ChatModelRunResult> {
-  const { options, snapshot, turnMessages } = args;
+  ) => Promise<ChatModelRunResult>;
+}): () => Promise<ChatModelRunResult> {
+  const { dataAgentTurn, applyResponseIfCurrent } = params;
+  const { options, snapshot, turnMessages } = params.turnArgs;
   return () => {
     return runOfflineModelTurn({
       adapterOptions: options,
@@ -207,11 +208,11 @@ async function _dispatchTurnByMode(
     turnMessages,
   });
   const dataAgentTurn = _buildDataAgentTurnOptions(args);
-  const runOfflineTurn = _createOfflineTurnRunner(
-    args,
+  const runOfflineTurn = _createOfflineTurnRunner({
+    turnArgs: args,
     dataAgentTurn,
     applyResponseIfCurrent,
-  );
+  });
   if (args.isLocalMode) {
     return runOfflineTurn();
   }
@@ -240,7 +241,7 @@ async function _dispatchTurnByMode(
   });
 }
 
-async function _verifyConsentAndCollectAcks(args: {
+async function _verifyConsentAndCollectAcks(params: {
   options: Readonly<CreateChatModelAdapterOptions>;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
@@ -252,7 +253,7 @@ async function _verifyConsentAndCollectAcks(args: {
     }
   | { status: "stop"; result: ChatModelRunResult }
 > {
-  const { options, snapshot, turnMessages } = args;
+  const { options, snapshot, turnMessages } = params;
   const consentMessages = snapshot.isAgentTurn
     ? turnMessages.localMessages
     : turnMessages.hostedChatMessages;
@@ -276,11 +277,12 @@ async function _verifyConsentAndCollectAcks(args: {
   return { status: "ok", lastUserMessage, consentAcks };
 }
 
-async function _runChatModelTurn(
-  options: Readonly<CreateChatModelAdapterOptions>,
-  messages: ThreadMessages,
-  getPluginAiTools: () => readonly PluginAiToolDeclaration[],
-): Promise<ChatModelRunResult> {
+async function _runChatModelTurn(params: {
+  options: Readonly<CreateChatModelAdapterOptions>;
+  messages: ThreadMessages;
+  getPluginAiTools: () => readonly PluginAiToolDeclaration[];
+}): Promise<ChatModelRunResult> {
+  const { options, messages, getPluginAiTools } = params;
   if (options.titleMaskRef) {
     options.titleMaskRef.current = undefined;
   }
@@ -331,7 +333,7 @@ export function createChatModelAdapter(
   const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
   return {
     run: async ({ messages }): Promise<ChatModelRunResult> => {
-      return _runChatModelTurn(options, messages, getPluginAiTools);
+      return _runChatModelTurn({ options, messages, getPluginAiTools });
     },
   };
 }

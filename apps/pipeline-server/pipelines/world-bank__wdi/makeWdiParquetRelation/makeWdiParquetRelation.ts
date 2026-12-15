@@ -40,21 +40,21 @@ function _buildYearCoverageFields(
  * descriptive fields and, when the table has a `Year` column, its coverage.
  * The engine adds the object's public URL to `canonicalUrls`.
  */
-export function makeWdiParquetRelation(args: {
+export function makeWdiParquetRelation(options: {
   tableBaseName: string;
   csvPath: string;
   csvColumns: readonly TransformedColumnDescription[];
   yearCoverage: WdiYearCoverage | undefined;
 }): PipelineParquetRelation {
   const presentation = getWdiCatalogDatasetPresentation({
-    tableBaseName: args.tableBaseName,
+    tableBaseName: options.tableBaseName,
   });
   return {
     kind: "pipeline_parquet",
-    tableBaseName: args.tableBaseName,
-    csvPath: args.csvPath,
-    csvColumns: args.csvColumns,
-    externalDatasetId: args.tableBaseName,
+    tableBaseName: options.tableBaseName,
+    csvPath: options.csvPath,
+    csvColumns: options.csvColumns,
+    externalDatasetId: options.tableBaseName,
     displayName: presentation.display_name,
     description: presentation.description,
     organization1Name: "World Bank",
@@ -68,6 +68,6 @@ export function makeWdiParquetRelation(args: {
     license: "CC BY 4.0",
     updateFrequency: "Annual",
     sourceUpdatedAt: undefined,
-    ..._buildYearCoverageFields(args.yearCoverage),
+    ..._buildYearCoverageFields(options.yearCoverage),
   };
 }

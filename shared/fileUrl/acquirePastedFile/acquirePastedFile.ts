@@ -10,14 +10,17 @@ import type { AcquiredPastedFile } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { PublicBytes } from "$/fileUrl/fetchPublicBytes.ts";
 import type { ResolvedPastedFileUrl } from "$/fileUrl/PastedFileUrl.ts";
 
-async function _downloadWithDriveConfirm(
-  url: string,
+async function _downloadWithDriveConfirm({
+  url,
+  input,
+}: {
+  url: string;
   input: {
     fetch: typeof fetch;
     assertPublicHost: (host: string) => Promise<void>;
     maxBytes: number;
-  },
-): Promise<Awaited<ReturnType<typeof fetchPublicBytes>>> {
+  };
+}): Promise<Awaited<ReturnType<typeof fetchPublicBytes>>> {
   const first = await fetchPublicBytes({ ...input, url });
   if (!first.ok || !_isDriveConfirmPage(first)) {
     return first;
@@ -37,13 +40,16 @@ function _isDriveConfirmPage(download: PublicBytes): boolean {
   );
 }
 
-function _matchingResources(
-  bytes: Uint8Array,
+function _matchingResources({
+  bytes,
+  resolved,
+}: {
+  bytes: Uint8Array;
   resolved: Extract<
     ResolvedPastedFileUrl,
     { kind: "ckan-package" | "ckan-resource" }
-  >,
-): ReturnType<typeof ckanImportResources> {
+  >;
+}): ReturnType<typeof ckanImportResources> {
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(bytes));
@@ -56,6 +62,30 @@ function _matchingResources(
   }
   return resources.filter((resource) => {
     return resource.id === resolved.resourceId;
+  });
+}
+
+/** Downloads a CKAN package's JSON listing from its API. */
+async function _fetchCkanPackageListing({
+  resolved,
+  input,
+}: {
+  resolved: Extract<
+    ResolvedPastedFileUrl,
+    { kind: "ckan-package" | "ckan-resource" }
+  >;
+  input: {
+    fetch: typeof fetch;
+    assertPublicHost: (host: string) => Promise<void>;
+    maxBytes: number;
+  };
+}): Promise<Awaited<ReturnType<typeof fetchPublicBytes>>> {
+  const packageUrl = `${resolved.baseUrl}/api/3/action/package_show?id=${encodeURIComponent(resolved.packageId)}`;
+  return await fetchPublicBytes({
+    fetch: input.fetch,
+    assertPublicHost: input.assertPublicHost,
+    maxBytes: input.maxBytes,
+    url: packageUrl,
   });
 }
 
@@ -78,12 +108,18 @@ export async function acquirePastedFile(input: {
   }
   const maxBytes = input.maxBytes ?? FILE_URL_MAX_BYTES;
   if (resolved.kind === "ckan-package" || resolved.kind === "ckan-resource") {
-    return await _acquireCkan(resolved, { ...input, maxBytes });
+    return await _acquireCkan({
+      resolved,
+      input: { ...input, maxBytes },
+    });
   }
-  const downloaded = await _downloadWithDriveConfirm(resolved.url, {
-    fetch: input.fetch,
-    assertPublicHost: input.assertPublicHost,
-    maxBytes,
+  const downloaded = await _downloadWithDriveConfirm({
+    url: resolved.url,
+    input: {
+      fetch: input.fetch,
+      assertPublicHost: input.assertPublicHost,
+      maxBytes,
+    },
   });
   if (!downloaded.ok) {
     return { outcome: "error", reason: downloaded.reason };
@@ -98,29 +134,26 @@ export async function acquirePastedFile(input: {
   });
 }
 
-async function _acquireCkan(
+async function _acquireCkan({
+  resolved,
+  input,
+}: {
   resolved: Extract<
     ResolvedPastedFileUrl,
     { kind: "ckan-package" | "ckan-resource" }
-  >,
+  >;
   input: {
     fetch: typeof fetch;
     assertPublicHost: (host: string) => Promise<void>;
     maxBytes: number;
     memberPath?: string;
-  },
-): Promise<AcquiredPastedFile> {
-  const packageUrl = `${resolved.baseUrl}/api/3/action/package_show?id=${encodeURIComponent(resolved.packageId)}`;
-  const listed = await fetchPublicBytes({
-    fetch: input.fetch,
-    assertPublicHost: input.assertPublicHost,
-    maxBytes: input.maxBytes,
-    url: packageUrl,
-  });
+  };
+}): Promise<AcquiredPastedFile> {
+  const listed = await _fetchCkanPackageListing({ resolved, input });
   if (!listed.ok) {
     return { outcome: "error", reason: listed.reason };
   }
-  const resources = _matchingResources(listed.bytes, resolved);
+  const resources = _matchingResources({ bytes: listed.bytes, resolved });
   if (resources.length === 0) {
     return { outcome: "error", reason: "unsupported-type" };
   }

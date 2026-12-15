@@ -16,11 +16,11 @@ export type ConnectionSelectionState = Readonly<{
   remaining: number;
 }>;
 
-function _buildRepeatKeyReader<TConnection>(args: {
+function _buildRepeatKeyReader<TConnection>(options: {
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
 }): (connection: TConnection) => string {
-  const { getConnectionId, getConnectionTimestamp } = args;
+  const { getConnectionId, getConnectionTimestamp } = options;
   if (getConnectionTimestamp === undefined) {
     return getConnectionId;
   }
@@ -34,14 +34,14 @@ function _buildRepeatKeyReader<TConnection>(args: {
   };
 }
 
-function _dropRepeats<TConnection>(args: {
+function _dropRepeats<TConnection>(options: {
   page: readonly TConnection[];
   seenIds: ReadonlySet<string>;
   getRepeatKey: (connection: TConnection) => string;
 }): Readonly<{ unseen: TConnection[]; knownIds: ReadonlySet<string> }> {
-  const knownIds = new Set(args.seenIds);
-  const unseen = args.page.filter((connection) => {
-    const repeatKey = args.getRepeatKey(connection);
+  const knownIds = new Set(options.seenIds);
+  const unseen = options.page.filter((connection) => {
+    const repeatKey = options.getRepeatKey(connection);
     if (knownIds.has(repeatKey)) {
       return false;
     }
@@ -51,19 +51,19 @@ function _dropRepeats<TConnection>(args: {
   return { unseen, knownIds };
 }
 
-function _assertOldestFirst<TConnection>(args: {
+function _assertOldestFirst<TConnection>(options: {
   connections: readonly TConnection[];
   driveKey: string;
   lastTimestamp: Date | undefined;
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: (connection: TConnection) => Date;
 }): Date | undefined {
-  return args.connections.reduce<Date | undefined>(
+  return options.connections.reduce<Date | undefined>(
     (previousTimestamp, connection) => {
-      const timestamp = args.getConnectionTimestamp(connection);
+      const timestamp = options.getConnectionTimestamp(connection);
       if (Number.isNaN(timestamp.getTime())) {
         throw new Error(
-          `Drive ${args.driveKey} returned ${args.getConnectionId(connection)} with a timestamp that is not a valid date.`,
+          `Drive ${options.driveKey} returned ${options.getConnectionId(connection)} with a timestamp that is not a valid date.`,
         );
       }
       if (
@@ -71,24 +71,51 @@ function _assertOldestFirst<TConnection>(args: {
         timestamp.getTime() < previousTimestamp.getTime()
       ) {
         throw new OutOfOrderConnectionError({
-          driveKey: args.driveKey,
-          connectionId: args.getConnectionId(connection),
+          driveKey: options.driveKey,
+          connectionId: options.getConnectionId(connection),
           timestamp,
           previousTimestamp,
         });
       }
       return timestamp;
     },
-    args.lastTimestamp,
+    options.lastTimestamp,
   );
 }
 
-function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
+function _isInWindow({
+  timestamp,
+  window,
+}: {
+  timestamp: Date;
+  window: EtlRunWindow;
+}): boolean {
   const time = timestamp.getTime();
   return (
     (window.since === undefined || time >= window.since.getTime()) &&
     (window.until === undefined || time < window.until.getTime())
   );
+}
+
+/**
+ * Keeps the connections inside the window. Without a timestamp reader every
+ * connection is kept, since there is no timestamp to compare.
+ */
+function _keepInWindow<TConnection>(options: {
+  connections: readonly TConnection[];
+  getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
+  window: EtlRunWindow;
+}): readonly TConnection[] {
+  const { connections, getConnectionTimestamp, window } = options;
+  if (getConnectionTimestamp === undefined) {
+    return connections;
+  }
+  return connections.filter((connection) => {
+    return _isInWindow({
+      timestamp: getConnectionTimestamp(connection),
+      window,
+    });
+  });
 }
 
 /**
@@ -104,7 +131,7 @@ function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
  * @throws Error when a connection's timestamp is not a valid date, because
  * it would otherwise disable the order check for the rest of the drive.
  */
-export function selectPageConnections<TConnection>(args: {
+export function selectPageConnections<TConnection>(options: {
   page: readonly TConnection[];
   driveKey: string;
   window: EtlRunWindow;
@@ -115,28 +142,27 @@ export function selectPageConnections<TConnection>(args: {
   connections: readonly TConnection[];
   state: ConnectionSelectionState;
 }> {
-  const { state, getConnectionId, getConnectionTimestamp } = args;
+  const { state, getConnectionId, getConnectionTimestamp } = options;
   const { unseen, knownIds } = _dropRepeats({
-    page: args.page,
+    page: options.page,
     seenIds: state.seenIds,
-    getRepeatKey: _buildRepeatKeyReader(args),
+    getRepeatKey: _buildRepeatKeyReader(options),
   });
   const lastTimestamp =
     getConnectionTimestamp === undefined
       ? undefined
       : _assertOldestFirst({
           connections: unseen,
-          driveKey: args.driveKey,
+          driveKey: options.driveKey,
           lastTimestamp: state.lastTimestamp,
           getConnectionId,
           getConnectionTimestamp,
         });
-  const inWindow =
-    getConnectionTimestamp === undefined
-      ? unseen
-      : unseen.filter((connection) => {
-          return _isInWindow(getConnectionTimestamp(connection), args.window);
-        });
+  const inWindow = _keepInWindow({
+    connections: unseen,
+    getConnectionTimestamp,
+    window: options.window,
+  });
   const connections = inWindow.slice(0, state.remaining);
   return {
     connections,

@@ -163,17 +163,16 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateObservationReadingsOptions = {
-  cells: z.output<typeof baseInputSchema>["cells"];
-  metric: z.output<typeof baseInputSchema>["metric"];
-  context: z.RefinementCtx;
-};
 /** Checks authored cell readings against the metric bounds. */
 function _validateObservationReadings({
   cells,
   metric,
   context,
-}: Readonly<ValidateObservationReadingsOptions>): void {
+}: Readonly<{
+  cells: z.output<typeof baseInputSchema>["cells"];
+  metric: z.output<typeof baseInputSchema>["metric"];
+  context: z.RefinementCtx;
+}>): void {
   cells.forEach((cell, index) => {
     if (
       cell.value !== null &&

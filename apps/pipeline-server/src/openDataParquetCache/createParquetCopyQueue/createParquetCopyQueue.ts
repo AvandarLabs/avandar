@@ -19,10 +19,10 @@ export type ParquetCopyQueue<Job extends QueuedJob> = Readonly<{
  * one runs. The queue lives in the server's memory, so a restart drops it;
  * a dropped build is claimed again once its claim is given up as lost.
  *
- * @param args.runJob - Runs one build.
- * @param args.onJobError - Reports a build that threw.
+ * @param options.runJob - Runs one build.
+ * @param options.onJobError - Reports a build that threw.
  */
-export function createParquetCopyQueue<Job extends QueuedJob>(args: {
+export function createParquetCopyQueue<Job extends QueuedJob>(options: {
   runJob: (job: Job) => Promise<unknown>;
   onJobError: (job: Job, error: unknown) => void;
 }): ParquetCopyQueue<Job> {
@@ -37,9 +37,9 @@ export function createParquetCopyQueue<Job extends QueuedJob>(args: {
       queuedBuildIds.add(job.buildId);
       tail = tail.then(async () => {
         try {
-          await args.runJob(job);
+          await options.runJob(job);
         } catch (error) {
-          args.onJobError(job, error);
+          options.onJobError(job, error);
         } finally {
           queuedBuildIds.delete(job.buildId);
         }

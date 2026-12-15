@@ -136,10 +136,13 @@ function _refuseFailedFetch(
  * branch's CI never ran, and would leave origin describing a release it does
  * not contain.
  */
-function _refuseOutOfSyncSourceBranch(
-  git: ReleaseCommands,
-  originSha: string,
-): PreflightRefusal | undefined {
+function _refuseOutOfSyncSourceBranch({
+  git,
+  originSha,
+}: Readonly<{
+  git: ReleaseCommands;
+  originSha: string;
+}>): PreflightRefusal | undefined {
   // Fully qualified: the fetch brings in tags, and a tag named like the source
   // branch would otherwise shadow it and hide unpushed commits.
   const localSourceRef = `refs/heads/${RELEASE_SOURCE_BRANCH}`;
@@ -193,7 +196,10 @@ function _readReleaseRefs(git: ReleaseCommands): PreflightResult {
     };
   }
 
-  const outOfSync = _refuseOutOfSyncSourceBranch(git, originSourceSha);
+  const outOfSync = _refuseOutOfSyncSourceBranch({
+    git,
+    originSha: originSourceSha,
+  });
   if (outOfSync !== undefined) {
     return { ok: false, ...outOfSync };
   }

@@ -24,10 +24,13 @@ type CompileLatLngOverlayOptions = {
 };
 
 /** The WHERE predicates the AOI and the spatial filter add to point rows. */
-function _getPointPredicates(
-  options: Readonly<CompileLatLngOverlayOptions>,
-  pointSql: string,
-): string[] {
+function _getPointPredicates({
+  options,
+  pointSql,
+}: {
+  options: Readonly<CompileLatLngOverlayOptions>;
+  pointSql: string;
+}): string[] {
   const aoi = options.layer.applyAoiFilter ? options.overlay.aoi : undefined;
   return [
     ...(aoi ? [makeSourceAoiPredicateSql(pointSql, aoi)] : []),
@@ -56,7 +59,7 @@ export function compileLatLngOverlaySql(
     timeColumnDataType: options.timeColumnDataType,
   });
   const pointSql = `ST_Point(${quoteSqlIdentifier(options.longitudeColumnName)}, ${quoteSqlIdentifier(options.latitudeColumnName)})`;
-  const predicates = _getPointPredicates(options, pointSql);
+  const predicates = _getPointPredicates({ options, pointSql });
   if (predicates.length === 0) {
     return wrappedSql;
   }

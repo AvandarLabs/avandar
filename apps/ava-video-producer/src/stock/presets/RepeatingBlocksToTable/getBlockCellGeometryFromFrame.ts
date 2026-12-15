@@ -11,19 +11,7 @@ type Params = {
   motion: VideoMotion;
 };
 
-type XAndTopOptions = {
-  blockIndex: Readonly<Params>["blockIndex"];
-  fieldIndex: Readonly<Params>["fieldIndex"];
-  compression: number;
-};
-
 type XAndTopResult = { x: number; top: number };
-
-type GetBlockCellBoundsOptions = {
-  compression: number;
-  x: XAndTopResult["x"];
-  top: XAndTopResult["top"];
-};
 
 type CellGeometry = { x: number; y: number; width: number };
 
@@ -65,7 +53,11 @@ function _getBlockCellBounds({
   compression,
   x,
   top,
-}: Readonly<GetBlockCellBoundsOptions>): {
+}: Readonly<{
+  compression: number;
+  x: XAndTopResult["x"];
+  top: XAndTopResult["top"];
+}>): {
   x: XAndTopResult["x"];
   y: number;
   width: number;
@@ -89,7 +81,11 @@ function _getBlockCellGeometryFromFrameXAndTop({
   blockIndex,
   fieldIndex,
   compression,
-}: Readonly<XAndTopOptions>): XAndTopResult {
+}: Readonly<{
+  blockIndex: Readonly<Params>["blockIndex"];
+  fieldIndex: Readonly<Params>["fieldIndex"];
+  compression: number;
+}>): XAndTopResult {
   const x = Motion.mix({
       t: compression,
       from: 52 + blockIndex * 294,

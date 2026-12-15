@@ -60,14 +60,14 @@ function _relation(
   };
 }
 
-function _prepare(args: {
+function _prepare(options: {
   relation?: PipelineParquetRelation;
   stored?: StoredListingRow;
   objects?: InMemoryObjectStore | undefined;
   bucket?: string | undefined;
   metrics?: CrawlMetricsRecorder;
 }) {
-  const relation = args.relation ?? _relation();
+  const relation = options.relation ?? _relation();
   return prepareParquetRelation({
     relation,
     row: buildListingRowFromRelation({
@@ -80,12 +80,13 @@ function _prepare(args: {
       syncedAt: new Date("2026-10-20T12:00:00.000Z"),
       scopeKey: "all",
     }),
-    stored: args.stored,
+    stored: options.stored,
     pipelineName: PIPELINE_NAME,
     pipelineRunId: RUN_ID,
-    objects: "objects" in args ? args.objects : createInMemoryObjectStore(),
-    bucket: "bucket" in args ? args.bucket : "opendata",
-    metrics: args.metrics ?? createCrawlMetricsRecorder(SYSTEM_CLOCK),
+    objects:
+      "objects" in options ? options.objects : createInMemoryObjectStore(),
+    bucket: "bucket" in options ? options.bucket : "opendata",
+    metrics: options.metrics ?? createCrawlMetricsRecorder(SYSTEM_CLOCK),
   });
 }
 

@@ -35,14 +35,14 @@ export const inputSchema = z
     scenarioCaption: z.string().min(1).max(48),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
 
     if (
       new Set(input.contents.map(prop("id"))).size !== input.contents.length
     ) {
-      issue("contents", "Content IDs must be unique.");
+      issue({ path: "contents", message: "Content IDs must be unique." });
     }
     const offered = input.contents.reduce((sum, item) => {
       return sum + item.offeredUnits;
@@ -60,10 +60,11 @@ export const inputSchema = z
       selected > 5 ||
       selected >= offered
     ) {
-      issue(
-        "contents",
-        "Selected must not exceed offered per line; total offered 2..10, total selected 1..5, and at least one retained unit.",
-      );
+      issue({
+        path: "contents",
+        message:
+          "Selected must not exceed offered per line; total offered 2..10, total selected 1..5, and at least one retained unit.",
+      });
     }
   }) satisfies z.ZodType;
 /** Input inferred from runtime validation. */

@@ -32,10 +32,13 @@ export type PreparedPdfAssistCase = {
 
 const pageCache = new Map<string, Promise<PageGeometry>>();
 
-async function _loadPage(
-  path: string,
-  pageNumber: number,
-): Promise<PageGeometry> {
+async function _loadPage({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const document = await loadPdfDocument(new Uint8Array(await readFile(path)));
   const page = await extractPageGeometry({
     page: await document.getPage(pageNumber),
@@ -59,7 +62,7 @@ export async function preparePdfAssistCase(
   const path = isAbsolute(file) ? file : join(repoRoot, file);
   const key = `${path}#${testCase.page}`;
   if (!pageCache.has(key)) {
-    pageCache.set(key, _loadPage(path, testCase.page));
+    pageCache.set(key, _loadPage({ path, pageNumber: testCase.page }));
   }
   const region = clipToRegion({
     page: await pageCache.get(key)!,

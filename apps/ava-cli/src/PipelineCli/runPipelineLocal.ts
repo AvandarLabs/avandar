@@ -93,15 +93,15 @@ function _isReportLine(line: string): boolean {
  * it is returned on its own and left out of the error text. Otherwise the
  * error text keeps all of stdout.
  */
-function _buildFailedResult(args: {
+function _buildFailedResult(options: {
   stdout: string;
   stderr: string;
   status: number | null;
 }): RunPipelineLocalResult {
-  const { earlierOutput, lastLine } = _splitLastStdoutLine(args.stdout);
+  const { earlierOutput, lastLine } = _splitLastStdoutLine(options.stdout);
   const hasReport = _isReportLine(lastLine);
-  const output = hasReport ? earlierOutput : args.stdout;
-  const combined = [args.stderr.trim(), output.trim()]
+  const output = hasReport ? earlierOutput : options.stdout;
+  const combined = [options.stderr.trim(), output.trim()]
     .filter((text) => {
       return text !== "";
     })
@@ -109,7 +109,7 @@ function _buildFailedResult(args: {
   return {
     ok: false,
     reportJson: hasReport ? lastLine : "",
-    errorText: combined || `Exit code ${String(args.status)}`,
+    errorText: combined || `Exit code ${String(options.status)}`,
   };
 }
 
@@ -117,10 +117,13 @@ function _buildFailedResult(args: {
  * Splits a stream's chunks into lines and passes each complete line to
  * `onLine`. Returns a function that passes the last, unterminated line.
  */
-function _readLines(
-  stream: NodeJS.ReadableStream | null,
-  onLine: (line: string) => void,
-): () => void {
+function _readLines({
+  stream,
+  onLine,
+}: Readonly<{
+  stream: NodeJS.ReadableStream | null;
+  onLine: (line: string) => void;
+}>): () => void {
   let pendingText = "";
   stream?.setEncoding("utf8");
   stream?.on("data", (chunk: string) => {
@@ -140,10 +143,13 @@ function _readLines(
  * returns false for any other line. A progress line that is not JSON is
  * dropped.
  */
-function _onProgressLine(
-  line: string,
-  onProgress: ((progress: unknown) => void) | undefined,
-): boolean {
+function _onProgressLine({
+  line,
+  onProgress,
+}: Readonly<{
+  line: string;
+  onProgress: ((progress: unknown) => void) | undefined;
+}>): boolean {
   if (!line.startsWith(_PROGRESS_LINE_PREFIX)) {
     return false;
   }
@@ -166,39 +172,48 @@ type _ChildOutput = Readonly<{
  * Spawns the runner and collects its output. Progress lines on stderr go to
  * `onProgress` as they arrive and are left out of the collected stderr.
  */
-function _spawnRunner(args: {
+function _spawnRunner(options: {
   commandArgs: string[];
   repoRoot: string;
   env: NodeJS.ProcessEnv | undefined;
   onProgress: ((progress: unknown) => void) | undefined;
 }): Promise<_ChildOutput> {
   return new Promise((resolve) => {
-    const child = spawn("pnpm", args.commandArgs, {
-      cwd: args.repoRoot,
-      env: args.env ?? process.env,
+    const child = spawn("pnpm", options.commandArgs, {
+      cwd: options.repoRoot,
+      env: options.env ?? process.env,
       stdio: ["ignore", "pipe", "pipe"],
     });
     const stdoutLines: string[] = [];
     const stderrLines: string[] = [];
-    const flushStdout = _readLines(child.stdout, (line) => {
-      stdoutLines.push(line);
+    const flushStdout = _readLines({
+      stream: child.stdout,
+      onLine: (line) => {
+        stdoutLines.push(line);
+      },
     });
-    const flushStderr = _readLines(child.stderr, (line) => {
-      if (!_onProgressLine(line, args.onProgress)) {
-        stderrLines.push(line);
-      }
+    const flushStderr = _readLines({
+      stream: child.stderr,
+      onLine: (line) => {
+        if (!_onProgressLine({ line, onProgress: options.onProgress })) {
+          stderrLines.push(line);
+        }
+      },
     });
-    const finish = (status: number | null, error?: Error): void => {
+    const finish = ({
+      status,
+      error,
+    }: Readonly<{ status: number | null; error?: Error }>): void => {
       flushStdout();
       flushStderr();
       const stdout = stdoutLines.join("\n");
       resolve({ status, stdout, stderr: stderrLines.join("\n"), error });
     };
     child.on("error", (error) => {
-      finish(null, error);
+      finish({ status: null, error });
     });
     child.on("close", (status: number | null) => {
-      finish(status);
+      finish({ status });
     });
   });
 }

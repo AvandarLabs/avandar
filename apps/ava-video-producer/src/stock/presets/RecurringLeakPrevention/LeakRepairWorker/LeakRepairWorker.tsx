@@ -28,12 +28,6 @@ type TrayXResult = {
   handY: number;
 };
 
-type RepairOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type RepairResult = {
   repair: number;
   trayX: TrayXResult["trayX"];
@@ -91,7 +85,11 @@ function _getLeakRepairWorkerRepairState({
   input,
   frame,
   motion,
-}: Readonly<RepairOptions>): RepairResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): RepairResult {
   const containment = motion.ramp(
     frame,
     39,

@@ -39,7 +39,13 @@ type EvalDataset = Pick<CovidDataset, "id" | "fileName" | "truthViewName"> & {
   }>;
 };
 
-function _buildCreateTableSql(dataset: EvalDataset, dataDir: string): string {
+function _buildCreateTableSql({
+  dataset,
+  dataDir,
+}: {
+  dataset: EvalDataset;
+  dataDir: string;
+}): string {
   const castColumns = dataset.columns
     .map((column) => {
       const duckDbType = DUCKDB_TYPE_BY_APP_TYPE[column.dataType] ?? "VARCHAR";
@@ -63,20 +69,27 @@ function _toPlainValue(value: unknown): unknown {
   return value;
 }
 
-async function _createTables(
-  connection: DuckDBConnection,
-  dataDir: string,
-  datasets: readonly EvalDataset[],
-): Promise<void> {
+async function _createTables({
+  connection,
+  dataDir,
+  datasets,
+}: {
+  connection: DuckDBConnection;
+  dataDir: string;
+  datasets: readonly EvalDataset[];
+}): Promise<void> {
   for (const dataset of datasets) {
-    await connection.run(_buildCreateTableSql(dataset, dataDir));
+    await connection.run(_buildCreateTableSql({ dataset, dataDir }));
   }
 }
 
-async function _createTruthViews(
-  connection: DuckDBConnection,
-  datasets: readonly EvalDataset[],
-): Promise<void> {
+async function _createTruthViews({
+  connection,
+  datasets,
+}: {
+  connection: DuckDBConnection;
+  datasets: readonly EvalDataset[];
+}): Promise<void> {
   for (const dataset of datasets) {
     await connection.run(
       `CREATE OR REPLACE VIEW ${dataset.truthViewName} AS SELECT * FROM "${dataset.id}"`,
@@ -97,11 +110,15 @@ function _buildDatasetsKey(datasets: readonly EvalDataset[]): string {
  * Whether a built database is out of date: a CSV is newer than it, or the
  * datasets it was built from (ids, files, columns, codes) have changed.
  */
-function _isStale(
-  databasePath: string,
-  dataDir: string,
-  datasets: readonly EvalDataset[],
-): boolean {
+function _isStale({
+  databasePath,
+  dataDir,
+  datasets,
+}: {
+  databasePath: string;
+  dataDir: string;
+  datasets: readonly EvalDataset[];
+}): boolean {
   const keyPath = _buildDatasetsKeyPath(databasePath);
   if (
     !existsSync(keyPath) ||
@@ -122,17 +139,21 @@ function _remove(databasePath: string): void {
   });
 }
 
-async function _build(
-  databasePath: string,
-  dataDir: string,
-  datasets: readonly EvalDataset[],
-): Promise<void> {
+async function _build({
+  databasePath,
+  dataDir,
+  datasets,
+}: {
+  databasePath: string;
+  dataDir: string;
+  datasets: readonly EvalDataset[];
+}): Promise<void> {
   mkdirSync(dirname(databasePath), { recursive: true });
   const instance = await DuckDBInstance.create(databasePath);
   const connection = await instance.connect();
   try {
-    await _createTables(connection, dataDir, datasets);
-    await _createTruthViews(connection, datasets);
+    await _createTables({ connection, dataDir, datasets });
+    await _createTruthViews({ connection, datasets });
   } finally {
     connection.closeSync();
     instance.closeSync();
@@ -162,10 +183,10 @@ async function _open(
   const datasets = options.datasets ?? COVID_DATASETS;
   if (
     !existsSync(options.databasePath) ||
-    _isStale(options.databasePath, dataDir, datasets)
+    _isStale({ databasePath: options.databasePath, dataDir, datasets })
   ) {
     _remove(options.databasePath);
-    await _build(options.databasePath, dataDir, datasets);
+    await _build({ databasePath: options.databasePath, dataDir, datasets });
   }
   const instance = await DuckDBInstance.create(options.databasePath, {
     access_mode: "READ_ONLY",

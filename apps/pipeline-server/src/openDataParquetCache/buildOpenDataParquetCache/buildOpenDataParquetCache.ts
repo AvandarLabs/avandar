@@ -40,10 +40,13 @@ export const PARQUET_COPY_TEMP_PREFIX = "odc-parquet-cache-";
 type BuildListing = DownloadableListing & Readonly<{ pipelineName: string }>;
 
 /** The listing's probe token, or `undefined` when it has no probe. */
-async function _readProbeToken(
-  listing: BuildListing,
-  dependencies: OpenDataParquetCacheDependencies,
-): Promise<string | undefined> {
+async function _readProbeToken({
+  listing,
+  dependencies,
+}: {
+  listing: BuildListing;
+  dependencies: OpenDataParquetCacheDependencies;
+}): Promise<string | undefined> {
   if (listing.freshnessProbe === undefined) {
     return undefined;
   }
@@ -59,13 +62,17 @@ async function _readProbeToken(
  * freshness check compares a copy against, so its token, when the listing
  * has one, wins over the download script's.
  */
-async function _readStartingSourceVersion(
-  listing: BuildListing,
-  download: ListingDownload,
-  dependencies: OpenDataParquetCacheDependencies,
-): Promise<string> {
+async function _readStartingSourceVersion({
+  listing,
+  download,
+  dependencies,
+}: {
+  listing: BuildListing;
+  download: ListingDownload;
+  dependencies: OpenDataParquetCacheDependencies;
+}): Promise<string> {
   return (
-    (await _readProbeToken(listing, dependencies)) ??
+    (await _readProbeToken({ listing, dependencies })) ??
     download.sourceVersion ??
     `built:${new Date().toISOString()}`
   );
@@ -79,27 +86,33 @@ async function _readStartingSourceVersion(
  *
  * @throws `ParquetCopyError` `source-changed` when it moved.
  */
-async function _assertSourceUnchanged(args: {
+async function _assertSourceUnchanged(options: {
   listing: BuildListing;
   download: ListingDownload;
   dependencies: OpenDataParquetCacheDependencies;
   sourceVersion: string;
 }): Promise<void> {
-  const { listing, download, sourceVersion } = args;
+  const { listing, download, sourceVersion } = options;
   const isChanged =
     listing.freshnessProbe === undefined
       ? download.paging &&
         (await download.readSourceVersion()) !== sourceVersion
-      : (await _readProbeToken(listing, args.dependencies)) !== sourceVersion;
+      : (await _readProbeToken({
+          listing,
+          dependencies: options.dependencies,
+        })) !== sourceVersion;
   if (isChanged) {
     throw new ParquetCopyError("source-changed");
   }
 }
 
-async function _readDownload(
-  listing: BuildListing,
-  dependencies: OpenDataParquetCacheDependencies,
-) {
+async function _readDownload({
+  listing,
+  dependencies,
+}: {
+  listing: BuildListing;
+  dependencies: OpenDataParquetCacheDependencies;
+}) {
   const { download: config, script } = await dependencies.loadPipelineDownload(
     listing.pipelineName,
   );
@@ -114,7 +127,7 @@ async function _readDownload(
 }
 
 async function _runCopyIntoFolder(
-  args: Readonly<{
+  options: Readonly<{
     context: CopyContext;
     listing: BuildListing;
     download: ListingDownload;
@@ -123,11 +136,11 @@ async function _runCopyIntoFolder(
     completeSampleCsv?: string;
   }>,
 ): Promise<OpenDataParquetCache> {
-  const { context, listing, download, pageRows, sourceVersion } = args;
-  if (args.completeSampleCsv !== undefined) {
+  const { context, listing, download, pageRows, sourceVersion } = options;
+  if (options.completeSampleCsv !== undefined) {
     const parts = await copyCompleteSample({
       context,
-      completeSampleCsv: args.completeSampleCsv,
+      completeSampleCsv: options.completeSampleCsv,
     });
     return { folderPath: context.folderPath, sourceVersion, ...parts };
   }
@@ -187,12 +200,12 @@ export async function buildOpenDataParquetCache(
   options: BuildOpenDataParquetCacheOptions,
 ): Promise<OpenDataParquetCache> {
   const { listing, dependencies } = options;
-  const { download, pageRows } = await _readDownload(listing, dependencies);
-  const sourceVersion = await _readStartingSourceVersion(
+  const { download, pageRows } = await _readDownload({ listing, dependencies });
+  const sourceVersion = await _readStartingSourceVersion({
     listing,
     download,
     dependencies,
-  );
+  });
   const folderPath = buildParquetCacheFolderPath({
     catalogListingId: listing.id,
     buildId: options.buildId,

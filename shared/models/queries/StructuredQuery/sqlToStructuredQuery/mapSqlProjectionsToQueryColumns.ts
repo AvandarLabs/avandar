@@ -29,20 +29,27 @@ type ProjectionAccumulator = {
   unmappedReasons: SqlFailedMappingReason[];
 };
 
-function _matchColumn(
-  columnName: string,
-  columns: readonly DatasetColumnRead[],
-): DatasetColumnRead | undefined {
+function _matchColumn({
+  columnName,
+  columns,
+}: {
+  columnName: string;
+  columns: readonly DatasetColumnRead[];
+}): DatasetColumnRead | undefined {
   return columns.find((col) => {
     return col.name === columnName || col.originalName === columnName;
   });
 }
 
-function _makeQueryColumn(
-  baseColumn: DatasetColumnRead,
-  aggregation: QueryAggregationTypeT | undefined,
-  outputAlias?: string,
-): QueryColumnRead {
+function _makeQueryColumn({
+  baseColumn,
+  aggregation,
+  outputAlias,
+}: {
+  baseColumn: DatasetColumnRead;
+  aggregation: QueryAggregationTypeT | undefined;
+  outputAlias?: string;
+}): QueryColumnRead {
   return Model.make("QueryColumn", {
     id: uuid<QueryColumnId>(),
     baseColumn,
@@ -76,7 +83,7 @@ function _mapAggregateItem(options: {
     });
     return;
   }
-  const matched = _matchColumn(colName, columns);
+  const matched = _matchColumn({ columnName: colName, columns });
   if (!matched) {
     projectionAccumulator.unmappedReasons.push({
       code: "aggregateUnknownColumn",
@@ -84,7 +91,11 @@ function _mapAggregateItem(options: {
     });
     return;
   }
-  const queryColumn = _makeQueryColumn(matched, agg, outputAlias);
+  const queryColumn = _makeQueryColumn({
+    baseColumn: matched,
+    aggregation: agg,
+    outputAlias,
+  });
   projectionAccumulator.queryColumns.push(queryColumn);
   projectionAccumulator.aggregations[queryColumn.id] = agg;
 }
@@ -103,7 +114,7 @@ function _mapColumnRefItem(options: {
     });
     return;
   }
-  const matched = _matchColumn(columnName, columns);
+  const matched = _matchColumn({ columnName, columns });
   if (!matched) {
     projectionAccumulator.unmappedReasons.push({
       code: "selectUnknownColumn",
@@ -112,15 +123,30 @@ function _mapColumnRefItem(options: {
     return;
   }
   projectionAccumulator.queryColumns.push(
-    _makeQueryColumn(matched, undefined, outputAlias),
+    _makeQueryColumn({
+      baseColumn: matched,
+      aggregation: undefined,
+      outputAlias,
+    }),
   );
 }
 
-function _mapSelectItem(
-  item: unknown,
-  columns: readonly DatasetColumnRead[],
-  projectionAccumulator: ProjectionAccumulator,
-): void {
+function _isStarExpression(exprObj: Record<string, unknown>): boolean {
+  return (
+    exprObj.type === "star" ||
+    (exprObj.type === "column_ref" && exprObj.column === "*")
+  );
+}
+
+function _mapSelectItem({
+  item,
+  columns,
+  projectionAccumulator,
+}: {
+  item: unknown;
+  columns: readonly DatasetColumnRead[];
+  projectionAccumulator: ProjectionAccumulator;
+}): void {
   const expr = (item as { expr?: unknown }).expr;
   const outputAlias = identifierToString((item as { as?: unknown }).as);
   if (!expr || typeof expr !== "object") {
@@ -135,12 +161,11 @@ function _mapSelectItem(
   // Star "*": expand all columns. node-sql-parser represents `*` as a
   // column_ref whose `column` is the literal string "*", or as a
   // separate `star` node depending on dialect.
-  if (
-    exprType === "star" ||
-    (exprType === "column_ref" && exprObj.column === "*")
-  ) {
+  if (_isStarExpression(exprObj)) {
     columns.forEach((col) => {
-      projectionAccumulator.queryColumns.push(_makeQueryColumn(col, undefined));
+      projectionAccumulator.queryColumns.push(
+        _makeQueryColumn({ baseColumn: col, aggregation: undefined }),
+      );
     });
     return;
   }
@@ -166,10 +191,13 @@ function _mapSelectItem(
   });
 }
 
-function _applyGroupByAggregations(
-  groupBy: unknown,
-  projectionAccumulator: ProjectionAccumulator,
-): void {
+function _applyGroupByAggregations({
+  groupBy,
+  projectionAccumulator,
+}: {
+  groupBy: unknown;
+  projectionAccumulator: ProjectionAccumulator;
+}): void {
   const groupby = groupBy as { columns?: unknown } | null;
   const groupbyColumns = groupby?.columns;
   if (!Array.isArray(groupbyColumns)) {
@@ -219,7 +247,11 @@ export function mapSqlProjectionsToQueryColumns({
   // of truth.
   if (Array.isArray(columnsList) && !skipColumnHydration && dataset) {
     columnsList.forEach((item) => {
-      _mapSelectItem(item, dataset.columns, projectionAccumulator);
+      _mapSelectItem({
+        item,
+        columns: dataset.columns,
+        projectionAccumulator,
+      });
     });
   }
 
@@ -229,6 +261,6 @@ export function mapSqlProjectionsToQueryColumns({
     }
   });
 
-  _applyGroupByAggregations(groupBy, projectionAccumulator);
+  _applyGroupByAggregations({ groupBy, projectionAccumulator });
   return projectionAccumulator;
 }

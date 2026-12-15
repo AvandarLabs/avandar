@@ -95,7 +95,11 @@ function _createWidgetTitleFromGeometry({
   widget,
   rect,
   compact,
-}: Readonly<CreateWidgetTitleFromGeometryOptions>): WidgetTitle {
+}: Readonly<{
+  widget: Input["widgets"][number];
+  rect: ReturnType<typeof getWidgetRectFromInput>;
+  compact: boolean;
+}>): WidgetTitle {
   return {
     text: widget.title,
     x: rect.x + 12,
@@ -162,12 +166,6 @@ export function DashboardWidgetPanel({
     </g>
   );
 }
-
-type CreateWidgetTitleFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-};
 
 type CreateWidgetContentFromGeometryOptions = {
   widget: Input["widgets"][number];

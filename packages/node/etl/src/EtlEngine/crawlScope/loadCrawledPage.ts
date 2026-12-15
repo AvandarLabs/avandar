@@ -20,18 +20,18 @@ function _assertRelationsNotNewer<
   TDrive,
   TConnection,
   TScope extends EtlScope,
->(args: {
+>(options: {
   pagesArgs: CrawlPagesArgs<TDrive, TConnection, TScope>;
   connection: TConnection;
   relations: readonly Relation[];
 }): void {
-  const { config, driveKey } = args.pagesArgs;
+  const { config, driveKey } = options.pagesArgs;
   const getConnectionTimestamp = config.incremental?.getConnectionTimestamp;
   if (getConnectionTimestamp === undefined) {
     return;
   }
-  const connectionTime = getConnectionTimestamp(args.connection);
-  const newerUpdate = args.relations
+  const connectionTime = getConnectionTimestamp(options.connection);
+  const newerUpdate = options.relations
     .map((relation) => {
       return relation.sourceUpdatedAt;
     })
@@ -43,7 +43,7 @@ function _assertRelationsNotNewer<
     });
   if (newerUpdate !== undefined) {
     throw new Error(
-      `Drive ${driveKey} returned ${config.getConnectionId(args.connection)} with a relation updated at ${newerUpdate.toISOString()}, later than the connection's timestamp ${connectionTime.toISOString()}. A relation's sourceUpdatedAt must not be later than its connection's timestamp.`,
+      `Drive ${driveKey} returned ${config.getConnectionId(options.connection)} with a relation updated at ${newerUpdate.toISOString()}, later than the connection's timestamp ${connectionTime.toISOString()}. A relation's sourceUpdatedAt must not be later than its connection's timestamp.`,
     );
   }
 }
@@ -55,10 +55,13 @@ function _countRelationColumns(relation: Relation): number {
     : relation.csvColumns.length;
 }
 
-function _countPage(
-  connections: readonly unknown[],
-  relations: readonly Relation[],
-): CrawledPageCounts {
+function _countPage({
+  connections,
+  relations,
+}: {
+  connections: readonly unknown[];
+  relations: readonly Relation[];
+}): CrawledPageCounts {
   return {
     connections: connections.length,
     relations: relations.length,
@@ -156,6 +159,6 @@ export async function loadCrawledPage<
       checkpoint: progress.checkpoint,
     },
     pageTimestamps,
-    pageCounts: _countPage(connections, relations),
+    pageCounts: _countPage({ connections, relations }),
   };
 }

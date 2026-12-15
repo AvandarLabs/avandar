@@ -251,8 +251,11 @@ function _getPointDisplayNameSql(boundary: ResolvedBoundarySource): string {
     : quoteSqlIdentifier(boundary.keyColumnName);
 }
 
-function _buildPointAggregationCteParts(
-  options: Readonly<CompileSourceOptions>,
+function _buildPointAggregationCteParts({
+  options,
+  resolved,
+}: {
+  options: Readonly<CompileSourceOptions>;
   resolved: {
     binding: PointAggregationBinding;
     boundary: ResolvedBoundarySource;
@@ -260,8 +263,8 @@ function _buildPointAggregationCteParts(
     denominatorSelect: string;
     disputedStatusSelect: string;
     aoi: AvaMapConfig.AoiPolygon | undefined;
-  },
-): PointAggregationCteParts {
+  };
+}): PointAggregationCteParts {
   return {
     sourceSql: options.sourceSql,
     pointParser: makePointExpressionFromBinding({
@@ -297,13 +300,16 @@ export function compilePointAggregationQuery(
     options.metadata,
   );
   const aoi = getAppliedAoiFromCompileOptions(options);
-  const cteParts = _buildPointAggregationCteParts(options, {
-    binding,
-    boundary,
-    geometry,
-    denominatorSelect: denominator.selectSql,
-    disputedStatusSelect: disputedStatus.selectSql,
-    aoi,
+  const cteParts = _buildPointAggregationCteParts({
+    options,
+    resolved: {
+      binding,
+      boundary,
+      geometry,
+      denominatorSelect: denominator.selectSql,
+      disputedStatusSelect: disputedStatus.selectSql,
+      aoi,
+    },
   });
   const rawSql = `WITH ${_buildPointAggregationCtes(cteParts)},
 ${_buildPointAggregationOutput({

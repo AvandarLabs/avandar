@@ -1,5 +1,9 @@
 import { FORMAT_TOKEN_ORDER as TOKEN_ORDER } from "@utils/dates/date-utils/formatPatternConstants.ts";
 import { parseFormatSegments } from "@utils/dates/date-utils/parseFormatSegments.ts";
+import {
+  TOKEN_EMITTERS,
+  type ZonedFieldBag,
+} from "@utils/dates/formatDate/formatDateTokenEmitters.ts";
 import { getDateTimeFormatter } from "@utils/dates/formatDate/getDateTimeFormatter.ts";
 import {
   getDisplayLocale,
@@ -42,25 +46,6 @@ function _coerceToDate(value: unknown): Date | undefined {
   return undefined;
 }
 
-type ZonedFieldBag = {
-  dayPeriodLower: string;
-  dayPeriodUpper: string;
-  dayOfMonth: number;
-  hour12: number;
-  hour24: number;
-  millisecond: number;
-  minute: number;
-  month: number;
-  monthLong: string;
-  monthShort: string;
-  offsetIso: string;
-  second: number;
-  weekdayIndex: number;
-  weekdayLong: string;
-  weekdayShort: string;
-  year: number;
-};
-
 function getIntlTimeZone(
   zone: FormattableTimezone | null | undefined,
 ): string | undefined {
@@ -94,7 +79,7 @@ function _formatLocalizedPart({
     shapeKey,
     fields,
   }).formatToParts(date);
-  return _part(parts, partType);
+  return _part({ parts, type: partType });
 }
 
 const WALL_CLOCK_FIELDS: Intl.DateTimeFormatOptions = {
@@ -107,52 +92,79 @@ const WALL_CLOCK_FIELDS: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-function _getLocalizedCalendarNames(
-  date: Date,
-  intlTimeZone: string | undefined,
-  displayLocale: string,
-): {
+/** The `Intl` read behind each localized calendar name in a zoned field bag. */
+type CalendarNameRead = {
+  shapeKey: string;
+  fields: Intl.DateTimeFormatOptions;
+  partType: Intl.DateTimeFormatPart["type"];
+};
+
+const CALENDAR_NAME_READS = {
+  monthLong: {
+    shapeKey: "month-long",
+    fields: { month: "long" },
+    partType: "month",
+  },
+  monthShort: {
+    shapeKey: "month-short",
+    fields: { month: "short" },
+    partType: "month",
+  },
+  weekdayLong: {
+    shapeKey: "weekday-long",
+    fields: { weekday: "long" },
+    partType: "weekday",
+  },
+  weekdayShort: {
+    shapeKey: "weekday-short",
+    fields: { weekday: "short" },
+    partType: "weekday",
+  },
+} satisfies Record<string, CalendarNameRead>;
+
+function _getLocalizedCalendarNames({
+  date,
+  intlTimeZone,
+  displayLocale,
+}: {
+  date: Date;
+  intlTimeZone: string | undefined;
+  displayLocale: string;
+}): {
   monthLong: string;
   monthShort: string;
   weekdayLong: string;
   weekdayShort: string;
 } {
-  const readPart = (
-    shapeKey: string,
-    fields: Intl.DateTimeFormatOptions,
-    partType: Intl.DateTimeFormatPart["type"],
-  ) => {
-    return _formatLocalizedPart({
-      date,
-      displayLocale,
-      intlTimeZone,
-      shapeKey,
-      fields,
-      partType,
-    });
+  const readName = (read: CalendarNameRead): string => {
+    return _formatLocalizedPart({ date, displayLocale, intlTimeZone, ...read });
   };
   return {
-    monthLong: readPart("month-long", { month: "long" }, "month"),
-    monthShort: readPart("month-short", { month: "short" }, "month"),
-    weekdayLong: readPart("weekday-long", { weekday: "long" }, "weekday"),
-    weekdayShort: readPart("weekday-short", { weekday: "short" }, "weekday"),
+    monthLong: readName(CALENDAR_NAME_READS.monthLong),
+    monthShort: readName(CALENDAR_NAME_READS.monthShort),
+    weekdayLong: readName(CALENDAR_NAME_READS.weekdayLong),
+    weekdayShort: readName(CALENDAR_NAME_READS.weekdayShort),
   };
 }
 
-function _buildZonedFieldBag(
-  date: Date,
-  intlTimeZone: string | undefined,
-  displayLocale: string,
-): ZonedFieldBag {
+function _buildZonedFieldBag({
+  date,
+  intlTimeZone,
+  displayLocale,
+}: {
+  date: Date;
+  intlTimeZone: string | undefined;
+  displayLocale: string;
+}): ZonedFieldBag {
   const wall = getDateTimeFormatter({
     locale: PARSE_LOCALE,
     intlTimeZone,
     shapeKey: "wall",
     fields: WALL_CLOCK_FIELDS,
   }).formatToParts(date);
-  const year = Number(_part(wall, "year"));
-  const month = Number(_part(wall, "month"));
-  const dayOfMonth = Number(_part(wall, "day"));
+  const year = Number(_part({ parts: wall, type: "year" }));
+  const month = Number(_part({ parts: wall, type: "month" }));
+  const dayOfMonth = Number(_part({ parts: wall, type: "day" }));
   const wall12 = getDateTimeFormatter({
     locale: PARSE_LOCALE,
     intlTimeZone,
@@ -160,28 +172,33 @@ function _buildZonedFieldBag(
     fields: { hour: "numeric", hour12: true },
   }).formatToParts(date);
   const dayPeriodUpper =
-    (_part(wall12, "dayPeriod") ?? "").toUpperCase() === "PM" ? "PM" : "AM";
+    (_part({ parts: wall12, type: "dayPeriod" }) ?? "").toUpperCase() === "PM"
+      ? "PM"
+      : "AM";
   return {
-    ..._getLocalizedCalendarNames(date, intlTimeZone, displayLocale),
+    ..._getLocalizedCalendarNames({ date, intlTimeZone, displayLocale }),
     dayOfMonth,
     dayPeriodLower: dayPeriodUpper === "PM" ? "pm" : "am",
     dayPeriodUpper,
-    hour12: Number(_part(wall12, "hour")),
-    hour24: Number(_part(wall, "hour")),
+    hour12: Number(_part({ parts: wall12, type: "hour" })),
+    hour24: Number(_part({ parts: wall, type: "hour" })),
     millisecond: _millisecondRemainder(date),
-    minute: Number(_part(wall, "minute")),
+    minute: Number(_part({ parts: wall, type: "minute" })),
     month,
-    offsetIso: getOffsetIso(date, intlTimeZone),
-    second: Number(_part(wall, "second")),
+    offsetIso: getOffsetIso({ date, intlTimeZone }),
+    second: Number(_part({ parts: wall, type: "second" })),
     weekdayIndex: new Date(Date.UTC(year, month - 1, dayOfMonth)).getUTCDay(),
     year,
   };
 }
 
-function _part(
-  parts: Intl.DateTimeFormatPart[],
-  type: Intl.DateTimeFormatPart["type"],
-): string {
+function _part({
+  parts,
+  type,
+}: {
+  parts: Intl.DateTimeFormatPart[];
+  type: Intl.DateTimeFormatPart["type"];
+}): string {
   return (
     parts.find((p) => {
       return p.type === type;
@@ -194,7 +211,13 @@ function _millisecondRemainder(date: Date): number {
   return ms < 0 ? ms + 1000 : ms;
 }
 
-function getOffsetIso(date: Date, intlTimeZone: string | undefined): string {
+function getOffsetIso({
+  date,
+  intlTimeZone,
+}: {
+  date: Date;
+  intlTimeZone: string | undefined;
+}): string {
   const formatter = getDateTimeFormatter({
     locale: PARSE_LOCALE,
     intlTimeZone,
@@ -223,91 +246,13 @@ function gmtOffsetLabelToIsoOffset(value: string | undefined): string {
 
 const TOKEN_REGEX = new RegExp(TOKEN_ORDER.join("|"), "g");
 
-const TOKEN_EMITTERS: Record<
-  Token,
-  (bag: ZonedFieldBag, msPadded: string) => string
-> = {
-  M: (bag) => {
-    return String(bag.month);
-  },
-  MM: (bag) => {
-    return String(bag.month).padStart(2, "0");
-  },
-  MMM: (bag) => {
-    return bag.monthShort;
-  },
-  MMMM: (bag) => {
-    return bag.monthLong;
-  },
-  YY: (bag) => {
-    return String(bag.year).slice(-2);
-  },
-  YYYY: (bag) => {
-    return String(bag.year).padStart(4, "0");
-  },
-  D: (bag) => {
-    return String(bag.dayOfMonth);
-  },
-  DD: (bag) => {
-    return String(bag.dayOfMonth).padStart(2, "0");
-  },
-  d: (bag) => {
-    return String(bag.weekdayIndex);
-  },
-  dd: (bag) => {
-    return String(bag.weekdayIndex).padStart(2, "0");
-  },
-  ddd: (bag) => {
-    return bag.weekdayShort;
-  },
-  dddd: (bag) => {
-    return bag.weekdayLong;
-  },
-  H: (bag) => {
-    return String(bag.hour24);
-  },
-  HH: (bag) => {
-    return String(bag.hour24).padStart(2, "0");
-  },
-  h: (bag) => {
-    return String(bag.hour12);
-  },
-  hh: (bag) => {
-    return String(bag.hour12).padStart(2, "0");
-  },
-  m: (bag) => {
-    return String(bag.minute);
-  },
-  mm: (bag) => {
-    return String(bag.minute).padStart(2, "0");
-  },
-  s: (bag) => {
-    return String(bag.second);
-  },
-  ss: (bag) => {
-    return String(bag.second).padStart(2, "0");
-  },
-  S: (_bag, msPadded) => {
-    return msPadded.slice(0, 1);
-  },
-  SS: (_bag, msPadded) => {
-    return msPadded.slice(0, 2);
-  },
-  SSS: (_bag, msPadded) => {
-    return msPadded;
-  },
-  A: (bag) => {
-    return bag.dayPeriodUpper;
-  },
-  a: (bag) => {
-    return bag.dayPeriodLower;
-  },
-  Z: (bag) => {
-    return bag.offsetIso;
-  },
-};
-
-function _renderFormat(expandedFormat: string, bag: ZonedFieldBag): string {
+function _renderFormat({
+  expandedFormat,
+  bag,
+}: {
+  expandedFormat: string;
+  bag: ZonedFieldBag;
+}): string {
   const msPadded = String(bag.millisecond).padStart(3, "0");
   return expandedFormat.replace(TOKEN_REGEX, (token) => {
     return TOKEN_EMITTERS[token as Token](bag, msPadded);
@@ -371,13 +316,17 @@ export function formatDate(
   }
 
   const intlTimeZone = getIntlTimeZone(zone);
-  const bag = _buildZonedFieldBag(date, intlTimeZone, getDisplayLocale(locale));
+  const bag = _buildZonedFieldBag({
+    date,
+    intlTimeZone,
+    displayLocale: getDisplayLocale(locale),
+  });
   return parseFormatSegments(format)
     .map((segment) => {
       if (segment.kind === "literal") {
         return segment.text;
       }
-      return _renderFormat(segment.text, bag);
+      return _renderFormat({ expandedFormat: segment.text, bag });
     })
     .join("");
 }

@@ -71,10 +71,13 @@ function _buildSlopePattern(slope: number): RegExp {
 }
 
 /** A fitRegression question: the tool ran and the reply has the slope. */
-function _gradeFitRegression(
-  slope: number,
-  answer: EvalAnswer,
-): { pass: boolean; detail: string } {
+function _gradeFitRegression({
+  slope,
+  answer,
+}: {
+  slope: number;
+  answer: EvalAnswer;
+}): { pass: boolean; detail: string } {
   if (!answer.toolNames.includes("fitRegression")) {
     return { pass: false, detail: "did not call fitRegression" };
   }
@@ -83,14 +86,22 @@ function _gradeFitRegression(
     : { pass: false, detail: `reply does not state the slope ${slope}` };
 }
 
-function _gradeResult(
-  question: EvalQuestion,
-  answer: EvalAnswer,
-  truth: Readonly<Record<string, EvalQueryResult>>,
-  parentResult: EvalQueryResult | undefined,
-): { pass: boolean; detail: string } {
+/** The inputs `_gradeResult` grades one answer with. */
+type GradeResultOptions = {
+  question: EvalQuestion;
+  answer: EvalAnswer;
+  truth: Readonly<Record<string, EvalQueryResult>>;
+  parentResult: EvalQueryResult | undefined;
+};
+
+function _gradeResult({
+  question,
+  answer,
+  truth,
+  parentResult,
+}: GradeResultOptions): { pass: boolean; detail: string } {
   if (question.fitRegression) {
-    return _gradeFitRegression(question.fitRegression.slope, answer);
+    return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
   }
   const writeVerdict = gradeDashboardWrites(question, answer, truth);
   if (writeVerdict) {
@@ -138,7 +149,7 @@ export function gradeEvalAnswer(
   truth: Readonly<Record<string, EvalQueryResult>>,
   parentResult?: EvalQueryResult,
 ): GradedAnswer {
-  const verdict = _gradeResult(question, answer, truth, parentResult);
+  const verdict = _gradeResult({ question, answer, truth, parentResult });
   const questionsAsked = answer.clarifications.filter((clarification) => {
     return !clarification.isAutomatic;
   }).length;

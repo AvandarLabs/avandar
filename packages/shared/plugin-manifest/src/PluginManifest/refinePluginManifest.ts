@@ -31,10 +31,13 @@ type ManifestForRefinement = {
   };
 };
 
-function _refineCommands(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineCommands({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const seenIds = new Set<string>();
   manifest.contributes.commands.forEach((command, index) => {
     if (seenIds.has(command.id)) {
@@ -48,10 +51,13 @@ function _refineCommands(
   });
 }
 
-function _refineAiTools(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineAiTools({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const seenNames = new Set<string>();
   manifest.contributes.aiTools.forEach((tool, index) => {
     const path = ["contributes", "aiTools", index, "name"];
@@ -79,10 +85,13 @@ function _refineAiTools(
   });
 }
 
-function _refineMenus(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineMenus({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const commandIds = new Set(
     manifest.contributes.commands.map((command) => {
       return command.id;
@@ -116,10 +125,13 @@ function _refineMenus(
   });
 }
 
-function _refineVizTypes(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineVizTypes({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   getIssuesFromVizTypes({
     vizTypes: manifest.contributes.vizTypes,
     path: ["contributes", "vizTypes"],
@@ -136,11 +148,15 @@ function _refineVizTypes(
  * Rejects an attribute key that differs from an earlier one in the same slot
  * only by case, because DuckDB ignores identifier case on slot query columns.
  */
-function _refineAttributeKeyCases(
-  slotId: string,
-  slot: Readonly<ManifestDataSlot>,
-  context: z.RefinementCtx,
-): void {
+function _refineAttributeKeyCases({
+  slotId,
+  slot,
+  context,
+}: {
+  slotId: string;
+  slot: Readonly<ManifestDataSlot>;
+  context: z.RefinementCtx;
+}): void {
   const keysByLowerCase = new Map<string, string>();
   Object.keys(slot.attributes).forEach((attributeKey) => {
     const lowerCaseKey = attributeKey.toLowerCase();
@@ -159,10 +175,13 @@ function _refineAttributeKeyCases(
   });
 }
 
-function _refineDataSlots(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineDataSlots({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const slotEntries = Object.entries(manifest.dataSlots);
   const hasPermission = manifest.permissions.includes("data:slots");
   if (slotEntries.length > 0 && !hasPermission) {
@@ -187,14 +206,17 @@ function _refineDataSlots(
         message: "must declare at least one attribute",
       });
     }
-    _refineAttributeKeyCases(slotId, slot, context);
+    _refineAttributeKeyCases({ slotId, slot, context });
   });
 }
 
-function _refineContent(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineContent({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const seenIds = new Set<string>();
   manifest.contributes.content.forEach((item, index) => {
     if (seenIds.has(item.id)) {
@@ -208,10 +230,13 @@ function _refineContent(
   });
 }
 
-function _refineEntry(
-  manifest: Readonly<ManifestForRefinement>,
-  context: z.RefinementCtx,
-): void {
+function _refineEntry({
+  manifest,
+  context,
+}: {
+  manifest: Readonly<ManifestForRefinement>;
+  context: z.RefinementCtx;
+}): void {
   const { commands, vizTypes, aiTools } = manifest.contributes;
   const hasCode =
     commands.length > 0 || vizTypes.length > 0 || aiTools.length > 0;
@@ -234,11 +259,11 @@ export function refinePluginManifest(
   manifest: Readonly<ManifestForRefinement>,
   context: z.RefinementCtx,
 ): void {
-  _refineCommands(manifest, context);
-  _refineMenus(manifest, context);
-  _refineVizTypes(manifest, context);
-  _refineAiTools(manifest, context);
-  _refineDataSlots(manifest, context);
-  _refineContent(manifest, context);
-  _refineEntry(manifest, context);
+  _refineCommands({ manifest, context });
+  _refineMenus({ manifest, context });
+  _refineVizTypes({ manifest, context });
+  _refineAiTools({ manifest, context });
+  _refineDataSlots({ manifest, context });
+  _refineContent({ manifest, context });
+  _refineEntry({ manifest, context });
 }

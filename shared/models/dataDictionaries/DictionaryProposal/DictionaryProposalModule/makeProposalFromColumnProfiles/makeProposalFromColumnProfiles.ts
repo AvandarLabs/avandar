@@ -57,10 +57,13 @@ function _getOutcome(match: ColumnProfile.MatchScore): Outcome | undefined {
   return match.band === "suggestion" ? "similar_name" : undefined;
 }
 
-function _isBetter(
-  candidate: Readonly<Placement>,
-  current: Readonly<Placement> | undefined,
-): boolean {
+function _isBetter({
+  candidate,
+  current,
+}: {
+  candidate: Readonly<Placement>;
+  current: Readonly<Placement> | undefined;
+}): boolean {
   if (!current) {
     return true;
   }
@@ -110,7 +113,9 @@ function _getMemberPlacement(
   const candidate = outcome
     ? { cluster, outcome, score: match.score }
     : undefined;
-  return candidate && _isBetter(candidate, best) ? candidate : best;
+  return candidate && _isBetter({ candidate, current: best })
+    ? candidate
+    : best;
 }
 
 /**
@@ -123,11 +128,15 @@ type PlacementSearch = {
   minimumScore: number;
 };
 
-function _findPlacement(
-  clusters: readonly Cluster[],
-  member: Member,
-  search: PlacementSearch,
-): Placement | undefined {
+function _findPlacement({
+  clusters,
+  member,
+  search,
+}: {
+  clusters: readonly Cluster[];
+  member: Member;
+  search: PlacementSearch;
+}): Placement | undefined {
   const datasetId = member.match.profile.datasetId;
   return clusters.reduce<Placement | undefined>((bestOfAll, cluster) => {
     // Two columns of one dataset are two different things, whatever they share.
@@ -160,7 +169,13 @@ function _findPlacement(
   }, undefined);
 }
 
-function _addToCluster(placement: Readonly<Placement>, member: Member): void {
+function _addToCluster({
+  placement,
+  member,
+}: {
+  placement: Readonly<Placement>;
+  member: Member;
+}): void {
   const { cluster, outcome } = placement;
   cluster.datasetIds.add(member.match.profile.datasetId);
   if (outcome === "same") {
@@ -211,17 +226,24 @@ function _compareMembers(memberA: Member, memberB: Member): number {
  * cluster of its own, so a later column of the same name can still find it.
  * Guesses are left for `_placeSingleColumns`.
  */
-function _placeCertainMembers(
-  members: readonly Member[],
-  nameScorer: ColumnProfile.NameScorer,
-): Cluster[] {
+function _placeCertainMembers({
+  members,
+  nameScorer,
+}: {
+  members: readonly Member[];
+  nameScorer: ColumnProfile.NameScorer;
+}): Cluster[] {
   return members.reduce<Cluster[]>((clusters, member) => {
-    const placement = _findPlacement(clusters, member, {
-      nameScorer,
-      minimumScore: ColumnProfile.MATCH_SCORE,
+    const placement = _findPlacement({
+      clusters,
+      member,
+      search: {
+        nameScorer,
+        minimumScore: ColumnProfile.MATCH_SCORE,
+      },
     });
     if (placement?.outcome === "same") {
-      _addToCluster(placement, member);
+      _addToCluster({ placement, member });
     } else {
       clusters.push(_createCluster(member));
     }
@@ -236,10 +258,13 @@ function _placeCertainMembers(
  * single columns the one in the dataset first by name keeps the entry.
  * Returns the clusters that are left.
  */
-function _placeSingleColumns(
-  clusters: readonly Cluster[],
-  nameScorer: ColumnProfile.NameScorer,
-): Cluster[] {
+function _placeSingleColumns({
+  clusters,
+  nameScorer,
+}: {
+  clusters: readonly Cluster[];
+  nameScorer: ColumnProfile.NameScorer;
+}): Cluster[] {
   const isMultiColumn = clusters.map((cluster) => {
     return cluster.columns.length > 1;
   });
@@ -254,12 +279,16 @@ function _placeSingleColumns(
         (isMultiColumn[candidatePosition] || candidatePosition < position)
       );
     });
-    const placement = _findPlacement(candidates, cluster.columns[0], {
-      nameScorer,
-      minimumScore: ColumnProfile.SUGGESTION_SCORE,
+    const placement = _findPlacement({
+      clusters: candidates,
+      member: cluster.columns[0],
+      search: {
+        nameScorer,
+        minimumScore: ColumnProfile.SUGGESTION_SCORE,
+      },
     });
     if (placement) {
-      _addToCluster(placement, cluster.columns[0]);
+      _addToCluster({ placement, member: cluster.columns[0] });
       movedClusters.add(cluster);
     }
   });
@@ -268,10 +297,13 @@ function _placeSingleColumns(
   });
 }
 
-function _prepareMembers(
-  profiles: readonly ColumnProfile.T[],
-  nameScorer: ColumnProfile.NameScorer,
-): Member[] {
+function _prepareMembers({
+  profiles,
+  nameScorer,
+}: {
+  profiles: readonly ColumnProfile.T[];
+  nameScorer: ColumnProfile.NameScorer;
+}): Member[] {
   // Every name gets its id before any scoring, so score rows are sized once.
   return profiles.map((profile, index) => {
     return {
@@ -303,13 +335,15 @@ export function makeProposalFromColumnProfiles(
   options: Readonly<{ takenNames?: readonly string[] }> = {},
 ): DictionaryProposalT {
   const nameScorer = ColumnProfile.createNameScorer();
-  const members = _prepareMembers(profiles, nameScorer).sort(_compareMembers);
+  const members = _prepareMembers({ profiles, nameScorer }).sort(
+    _compareMembers,
+  );
   // Certain matches are placed first, so a guess never takes the dataset
   // slot a certain match needed. The guesses are placed second.
-  const clusters = _placeSingleColumns(
-    _placeCertainMembers(members, nameScorer),
+  const clusters = _placeSingleColumns({
+    clusters: _placeCertainMembers({ members, nameScorer }),
     nameScorer,
-  );
+  });
   const takenNames = new Set(
     (options.takenNames ?? []).map((name) => {
       return name.trim().toLowerCase();

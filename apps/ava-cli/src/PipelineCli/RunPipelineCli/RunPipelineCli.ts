@@ -46,7 +46,7 @@ function _readReportLine(reportLine: string): ReceivedPipelineRunReport {
  * @throws PipelineRunFailedError, carrying the report, when every crawl
  * failed.
  */
-async function _runLocally(args: {
+async function _runLocally(options: {
   name: string;
   runOptions: PipelineRunRequestOptions;
   invocation: CliInvocation;
@@ -61,10 +61,10 @@ async function _runLocally(args: {
   }
   const progressPrinter = createPipelineProgressPrinter();
   const localResult = await runPipelineLocal({
-    pipelineName: args.name,
+    pipelineName: options.name,
     repoRoot,
-    runOptions: args.runOptions,
-    invocation: args.invocation,
+    runOptions: options.runOptions,
+    invocation: options.invocation,
     onProgress: progressPrinter.print,
   }).finally(progressPrinter.stop);
   if (localResult.ok) {
@@ -83,7 +83,7 @@ async function _runLocally(args: {
  * Runs the pipeline on the pipeline-server. The server sends no progress,
  * so the CLI only says the run is still going while it waits.
  */
-async function _runOnServer(args: {
+async function _runOnServer(options: {
   name: string;
   runOptions: PipelineRunRequestOptions;
   invocation: CliInvocation;
@@ -92,9 +92,9 @@ async function _runOnServer(args: {
     waitingLabel: "waiting on the pipeline server",
   });
   return await sendRunPipelineRequest({
-    pipelineName: args.name,
-    runOptions: args.runOptions,
-    invocation: args.invocation,
+    pipelineName: options.name,
+    runOptions: options.runOptions,
+    invocation: options.invocation,
   }).finally(progressPrinter.stop);
 }
 
@@ -234,7 +234,7 @@ export const RunPipelineCli = Acclimate.createCli("run")
   })
   .action(
     (
-      args: Readonly<{
+      options: Readonly<{
         name: string;
         local: boolean;
         incremental: boolean;
@@ -244,6 +244,6 @@ export const RunPipelineCli = Acclimate.createCli("run")
         scope?: string;
       }>,
     ) => {
-      return runPipelineCommand(args);
+      return runPipelineCommand(options);
     },
   );
