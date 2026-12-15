@@ -13,6 +13,13 @@ const DATASETS = [
   },
 ];
 
+/** Sorts before the dataset in `DATASETS`, so it would take alias `t0`. */
+const ADDED_DATASET = {
+  id: "00000000-2222-4222-8222-000000000000",
+  name: "beds.csv",
+  columns: [{ name: "beds", dataType: "bigint" }],
+};
+
 const EPIDEMIOLOGY_TOOL: PluginAiToolDeclaration = {
   pluginId: "avandar.epidemiology",
   permissions: ["data:context", "query:addColumns"],
@@ -65,6 +72,28 @@ describe("buildDataAgentProxyContext", () => {
       }),
     );
     expect(context.messages).toEqual([USER]);
+  });
+
+  it("keeps the system prompt the same when a dataset is added between turns", () => {
+    const options = {
+      clientMessages: [USER],
+      conversationDatasetIds: [DATASETS[0]!.id],
+      today: "2026-12-15",
+      promptId: "data-agent-v6",
+      pluginTools: [],
+    } as const;
+
+    const firstTurn = buildDataAgentProxyContext({
+      ...options,
+      datasets: DATASETS,
+    });
+    const secondTurn = buildDataAgentProxyContext({
+      ...options,
+      datasets: [ADDED_DATASET, ...DATASETS],
+    });
+
+    expect(firstTurn.systemPrompt).toContain('t0 = "deaths.csv"');
+    expect(secondTurn.systemPrompt).toBe(firstTurn.systemPrompt);
   });
 
   it("refuses a call to a tool the agent does not have", () => {

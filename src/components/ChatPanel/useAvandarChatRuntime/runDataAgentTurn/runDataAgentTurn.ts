@@ -56,11 +56,24 @@ function _createModelPolicy(): DataAgentModelPolicy {
   };
 }
 
-/** Streams each model request through the `chat` edge function's proxy. */
-function _createProxyStreamFn(workspaceId: Workspace.Id): StreamFn {
+/**
+ * Streams each model request through the `chat` edge function's proxy. The
+ * request names the conversation's datasets, so the proxy's prompt gives
+ * each one the alias this conversation's host rewrites.
+ */
+function _createProxyStreamFn(
+  workspaceId: Workspace.Id,
+  datasets: readonly DataAgentDataset[],
+): StreamFn {
+  const conversationDatasetIds = datasets.map((dataset) => {
+    return dataset.id;
+  });
   return async (model, context, streamOptions) => {
     const { data } = await AvaSupabase.db().auth.getSession();
-    return streamProxy(model, context, {
+    // `streamProxy` sends only the model, the context, and a fixed set of
+    // options, so the ids travel in the context.
+    const proxyContext = { ...context, conversationDatasetIds };
+    return streamProxy(model, proxyContext, {
       ...streamOptions,
       authToken: data.session?.access_token ?? "",
       proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${workspaceId}/agent/${DATA_AGENT_PROMPT_ID}`,
@@ -121,7 +134,7 @@ function _createConversation(
         datasets,
         host,
         policy: _createModelPolicy(),
-        streamFn: _createProxyStreamFn(turnRef.current.workspaceId),
+        streamFn: _createProxyStreamFn(turnRef.current.workspaceId, datasets),
         today: new Date().toISOString().slice(0, 10),
         sessionId: crypto.randomUUID(),
         getPluginAiTools: turnRef.current.getPluginAiTools,
