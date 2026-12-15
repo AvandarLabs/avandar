@@ -22,15 +22,19 @@ type RemoveListItemFn<FormValues extends UnknownObject> = <
 ) => void;
 
 /**
- * An improved version of Mantine's `UseFormReturnType` with
- * significantly better type safety.
+ * The form `useForm` returns: Mantine's `UseFormReturnType`, with every path
+ * argument limited to the real paths of `FormValues` and every value typed by
+ * its path. Use it to type a prop or parameter that receives a form.
  *
- * This is an interface on purpose. Written as `Simplify<Omit<...> & {...}>`,
- * passing one generic form where another is expected makes TypeScript compare
- * the two member by member, expanding Mantine's `Path<FormValues>` each time.
- * With Mantine 10 that created millions of types and ran `tsc` out of memory.
+ * This must stay an `interface`. Do not rewrite it as
+ * `type FormType = Simplify<Omit<...> & {...}>`, even though the repo prefers
+ * `type`. TypeScript compares two forms of an interface by their type
+ * arguments, but compares two forms of that alias member by member, expanding
+ * every path each time. With Mantine's form types, the alias makes `tsc` run
+ * out of memory in CI, and it also accepts a form whose values do not match.
  */
-// oxlint-disable-next-line avandar/object-type-style -- Avoids type-check OOM
+/* oxlint-disable-next-line avandar/object-type-style --
+   As a `type`, this makes `tsc` run out of memory. See the docstring. */
 export interface FormType<
   FormValues extends UnknownObject,
   TransformedValues = FormValues,
