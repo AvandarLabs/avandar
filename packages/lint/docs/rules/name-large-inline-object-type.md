@@ -1,13 +1,13 @@
 # Name large inline object types
 
 `avandar/name-large-inline-object-type` (avlint-ts-029) reports an object
-type with four or more properties written inline in code instead of in a
+type with five or more properties written inline in code instead of in a
 named type. A named type keeps a long signature readable. It reports each
 inline object type once, with no fix.
 
 ```text
-avlint-ts-029: Name object types that have four or more properties. This
-inline object type has 4 properties. Extract it into a named type alias, such
+avlint-ts-029: Name object types that have five or more properties. This
+inline object type has 5 properties. Extract it into a named type alias, such
 as `Props` for a component's props or `<Function>Options` for an options
 object. See packages/lint/docs/rules/name-large-inline-object-type.md.
 ```
@@ -21,6 +21,7 @@ export function save(options: {
   age: number;
   email: string;
   isAdmin: boolean;
+  isActive: boolean;
 }): void {}
 
 // Expected
@@ -29,6 +30,7 @@ type SaveOptions = {
   age: number;
   email: string;
   isAdmin: boolean;
+  isActive: boolean;
 };
 
 export function save(options: SaveOptions): void {}
@@ -46,7 +48,7 @@ export function save(options: SaveOptions): void {}
 
 ## What is reported
 
-An object type literal with four or more property or method signatures that
+An object type literal with five or more property or method signatures that
 sits in code: a parameter, a return type, a variable, an assertion or
 `satisfies`, a type argument, or a function's type parameter constraint,
 including inside `Readonly<...>`, unions, arrays and function type

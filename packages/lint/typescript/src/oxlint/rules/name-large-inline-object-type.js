@@ -60,7 +60,7 @@ function _isInDeclaredClass(node) {
 }
 
 /**
- * Reports an object type literal with four or more property or method
+ * Reports an object type literal with five or more property or method
  * signatures that is written inline in code: in a parameter, a return type,
  * a variable, an assertion, a type argument or a type parameter constraint
  * of a function, for example. Index signatures do not count. A literal in a
@@ -79,7 +79,7 @@ export const nameLargeInlineObjectType = {
     messages: {
       largeInlineObjectType: buildDiagnosticMessage({
         ruleId: RULE_ID,
-        requirement: "Name object types that have four or more properties",
+        requirement: "Name object types that have five or more properties",
         fact: "This inline object type has {{propertyCount}} properties",
         objective:
           "Extract it into a named type alias, such as `Props` for a component's props or `<Function>Options` for an options object",
