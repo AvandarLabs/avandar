@@ -10,6 +10,8 @@
 function _findEndOfSignificantSql(sql: string): number {
   let end = 0;
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that skips comments and quoted text */
   while (index < sql.length) {
     const char = sql[index]!;
     const pair = sql.slice(index, index + 2);
@@ -38,6 +40,8 @@ function _findEndOfSignificantSql(sql: string): number {
  */
 function _skipQuoted(sql: string, start: number, quote: string): number {
   let index = start + 1;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan to the closing quote */
   while (index < sql.length) {
     if (sql[index] === quote) {
       if (sql[index + 1] === quote) {

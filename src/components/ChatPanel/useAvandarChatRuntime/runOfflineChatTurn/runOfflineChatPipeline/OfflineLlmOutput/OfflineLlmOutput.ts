@@ -71,7 +71,10 @@ function _stripSqlFence(raw: string): string {
 
 /** Parsers and normalizers for text returned by an offline model. */
 export const OfflineLlmOutput = {
+  /** Parses analyze JSON. */
   parseAnalyzeJson: _parseAnalyzeJson,
+  /** Extracts SQL. */
   extractSql: _extractSql,
+  /** Strip SQL fence exposed by `OfflineLlmOutput`. */
   stripSqlFence: _stripSqlFence,
 };

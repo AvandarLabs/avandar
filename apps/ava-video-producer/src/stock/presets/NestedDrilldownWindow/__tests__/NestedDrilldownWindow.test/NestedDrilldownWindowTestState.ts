@@ -5,7 +5,6 @@ import { DEFAULT_INPUT } from "../../NestedDrilldownWindow.fixtures";
 import { type Input } from "../../NestedDrilldownWindow.schema";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertDenseSetupSelectedDetailXOptions = {
   x: number;
   rect: ReturnType<typeof _slips>[number];
@@ -37,4 +36,9 @@ function _slips(markup: string) {
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const NestedDrilldownWindowTestState = { render, slips: _slips };
+export const NestedDrilldownWindowTestState = {
+  /** Render used by the nested drilldown window test assertions. */
+  render,
+  /** Slips used by the nested drilldown window test assertions. */
+  slips: _slips,
+};

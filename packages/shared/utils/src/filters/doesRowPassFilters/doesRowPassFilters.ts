@@ -6,6 +6,7 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
+/** Does row pass filters available to does row pass filters callers. */
 export function doesRowPassFilters<T extends UnknownObject>(
   row: T,
   filters: FiltersByColumn<T>,

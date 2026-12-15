@@ -1,6 +1,7 @@
 import { prop } from "@avandar/utils";
 import type { LocalModelRuntime } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/createLocalModelRuntime";
 
+/** Result returned by mock offline chat. */
 export type MockOfflineChatResponse = {
   match: RegExp | string;
   response: string;

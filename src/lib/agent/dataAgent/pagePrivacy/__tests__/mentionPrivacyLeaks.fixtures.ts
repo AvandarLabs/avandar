@@ -10,6 +10,7 @@ import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 
+/** Personal SQL available to page privacy tests. */
 export const PERSONAL_SQL = `SELECT count(*) FROM t WHERE "patient_name" = 'Jane Doe'`;
 
 /** The turn's blocks and every mention's model name, as the turn sends. */
@@ -66,6 +67,7 @@ function _uuid(): string {
   return `aaaaaaaa-1111-4111-8111-${tail}`;
 }
 
+/** Makes ref. */
 export function makeRef(
   gadgetType: Gadget.Type,
   subId: string | null = null,
@@ -73,10 +75,12 @@ export function makeRef(
   return { gadgetType, gadgetId: _uuid(), subId };
 }
 
+/** Makes dataset. */
 export function makeDataset(name: string): AgentGadgetContext {
   return { kind: "dataset", ref: makeRef("dataset"), name };
 }
 
+/** Makes tile. */
 export function makeTile(
   title: string,
   sql: string,

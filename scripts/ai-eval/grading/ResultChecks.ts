@@ -279,9 +279,14 @@ function _anyOf(verdicts: ReadonlyArray<() => Verdict>): Verdict {
 
 /** Comparisons between a model's result and the ground truth. */
 export const ResultChecks = {
+  /** Matches truth rows. */
   matchTruthRows: _matchTruthRows,
+  /** Checks whether value is present. */
   hasValue: _hasValue,
+  /** Checks whether column sum is present. */
   hasColumnSum: _hasColumnSum,
+  /** Checks whether key set is present. */
   hasKeySet: _hasKeySet,
+  /** Any of exposed by `ResultChecks`. */
   anyOf: _anyOf,
 };

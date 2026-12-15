@@ -232,7 +232,10 @@ async function _loadRelationBytes(
 
 /** Probes the storage cache, fetches misses, then loads bytes for a query. */
 export const RelationLoading = {
+  /** Probe storage relation cache exposed by `RelationLoading`. */
   probeStorageRelationCache,
+  /** Fetches relation bytes. */
   fetchRelationBytes: _fetchRelationBytes,
+  /** Loads relation bytes. */
   loadRelationBytes: _loadRelationBytes,
 };

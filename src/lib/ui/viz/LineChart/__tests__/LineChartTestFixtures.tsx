@@ -66,10 +66,16 @@ const LINE_BASELINE: UiVizConfigLine = {
  * and `renderLine` and `lastProps` render a config and read them back.
  */
 export const LineChartTestFixtures = {
+  /** Expect used by the line chart test assertions. */
   expect,
+  /** It used by the line chart test assertions. */
   it,
+  /** Mantine line chart mock used by the line chart test assertions. */
   mantineLineChartMock,
+  /** Last props used by the line chart test assertions. */
   lastProps,
+  /** Renders line. */
   renderLine,
+  /** Line baseline used by the line chart test assertions. */
   LINE_BASELINE,
 };

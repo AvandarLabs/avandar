@@ -73,6 +73,7 @@ export const objectTypeStyle = {
       }),
     },
   },
+  /** Checks interfaces whose declarations can use type aliases. */
   createOnce: (context) => {
     const candidates = [];
     const thisTypeInterfaces = new Set();

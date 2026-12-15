@@ -4,6 +4,7 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional, Simplify } from "type-fest";
 
+/** Public type for manual entry mapping ID. */
 export type ManualEntryMappingId = UUID<"ManualEntryMapping">;
 
 /** CRUD type definition for the manual entry attribute mapping */
@@ -34,6 +35,7 @@ type ManualEntryMappingInsert = SetOptional<
 
 type ManualEntryMappingUpdate = Partial<ManualEntryMappingRead>;
 
+/** Public type for manual entry mapping model. */
 export type ManualEntryMappingModel = SupabaseCrudModelSpec<
   {
     tableName: "attribute_mappings__manual_entry";

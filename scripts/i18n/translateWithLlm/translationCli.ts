@@ -8,6 +8,7 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { PROJECT_ROOT } from "./config";
 
+/** Inputs accepted by CLI. */
 export type CliOptions = {
   help: boolean;
   all: boolean;
@@ -17,6 +18,7 @@ export type CliOptions = {
   model: string | undefined;
 };
 
+/** Result returned by parse args. */
 export type ParseArgsResult =
   | { ok: true; options: CliOptions }
   | { ok: false; error: string };
@@ -176,6 +178,8 @@ function _parseArgs(argv: string[]): ParseArgsResult {
   };
 
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Argument parser where a flag can consume the next value */
   while (index < argv.length) {
     const step = _applyArgAt({ argv, index, options });
     if (!step.ok) {

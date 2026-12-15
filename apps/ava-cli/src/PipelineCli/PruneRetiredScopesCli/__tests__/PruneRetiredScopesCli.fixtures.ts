@@ -25,35 +25,57 @@ export type PruneCounts = Readonly<{
 
 /** Default counts returned by `mockScopeRpcs` for a pruned scope. */
 export const DEFAULT_COUNTS: PruneCounts = {
+  /** Listings deleted used by the prune retired scopes CLI test assertions. */
   listings_deleted: 2,
+  /**
+   * Listings kept in use used by the prune retired scopes CLI test assertions.
+   */
   listings_kept_in_use: 0,
+  /** Listings detached used by the prune retired scopes CLI test assertions. */
   listings_detached: 1,
+  /**
+   * Checkpoints deleted used by the prune retired scopes CLI test assertions.
+   */
   checkpoints_deleted: 1,
 };
 
 /** Counts for a retired scope whose listings workspaces all still use. */
 export const IN_USE_ONLY_COUNTS: PruneCounts = {
+  /** Listings deleted used by the prune retired scopes CLI test assertions. */
   listings_deleted: 0,
+  /**
+   * Listings kept in use used by the prune retired scopes CLI test assertions.
+   */
   listings_kept_in_use: 4,
+  /** Listings detached used by the prune retired scopes CLI test assertions. */
   listings_detached: 0,
+  /**
+   * Checkpoints deleted used by the prune retired scopes CLI test assertions.
+   */
   checkpoints_deleted: 0,
 };
 
 /** Primary retired scope fixture. */
 export const RETIRED = {
+  /** Drive key used by the prune retired scopes CLI test assertions. */
   drive_key: "https://data.humdata.org",
+  /** Scope key used by the prune retired scopes CLI test assertions. */
   scope_key: "format:parquet",
 };
 
 /** Secondary retired scope fixture on another drive. */
 export const OTHER_RETIRED = {
+  /** Drive key used by the prune retired scopes CLI test assertions. */
   drive_key: "https://retired.invalid",
+  /** Scope key used by the prune retired scopes CLI test assertions. */
   scope_key: "all",
 };
 
 /** Active live scope fixture. */
 export const LIVE = {
+  /** Drive key used by the prune retired scopes CLI test assertions. */
   drive_key: "https://data.humdata.org",
+  /** Scope key used by the prune retired scopes CLI test assertions. */
   scope_key: "format:csv",
 };
 

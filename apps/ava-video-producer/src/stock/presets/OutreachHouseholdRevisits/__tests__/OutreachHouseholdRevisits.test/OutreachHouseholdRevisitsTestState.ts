@@ -90,7 +90,10 @@ const ASSERTIONS = {
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const OutreachHouseholdRevisitsTestState = {
+  /** Render used by the outreach household revisits test assertions. */
   render: _render,
+  /** Attributes used by the outreach household revisits test assertions. */
   attributes: _attributes,
+  /** Assertions used by the outreach household revisits test assertions. */
   ASSERTIONS,
 };

@@ -70,8 +70,11 @@ export type QueryFilter = QueryFilterGroup | QueryFilterRule;
 
 /** The empty filter the manual form starts with. */
 export const EMPTY_QUERY_FILTER: QueryFilterGroup = {
+  /** Type exposed by `EMPTY_QUERY_FILTER`. */
   type: "group",
+  /** Combinator exposed by `EMPTY_QUERY_FILTER`. */
   combinator: "AND",
+  /** Rules exposed by `EMPTY_QUERY_FILTER`. */
   rules: [],
 };
 

@@ -338,18 +338,32 @@ function findPairByLabel(
  * described, for example a code-list popover or the data agent's schema.
  */
 export const ColumnCodesModule = {
+  /** Max prompt pairs exposed by `ColumnCodesModule`. */
   MAX_PROMPT_PAIRS,
+  /** Max prompt description chars exposed by `ColumnCodesModule`. */
   MAX_PROMPT_DESCRIPTION_CHARS,
+  /** Max prompt value chars exposed by `ColumnCodesModule`. */
   MAX_PROMPT_VALUE_CHARS,
+  /** Max prompt codes chars exposed by `ColumnCodesModule`. */
   MAX_PROMPT_CODES_CHARS,
+  /** From rows exposed by `ColumnCodesModule`. */
   fromRows,
+  /** Returns row ids from bindings. */
   getRowIdsFromBindings,
+  /** Converts the input to context. */
   toContext,
+  /** From stored pairs exposed by `ColumnCodesModule`. */
   fromStoredPairs,
+  /** Formats pairs. */
   formatPairs,
+  /** Formats description. */
   formatDescription,
+  /** Converts the input to prompt text. */
   toPromptText,
+  /** Fit to prompt budget exposed by `ColumnCodesModule`. */
   fitToPromptBudget,
+  /** Formats hidden codes note. */
   formatHiddenCodesNote,
+  /** Finds pair by label. */
   findPairByLabel,
 };

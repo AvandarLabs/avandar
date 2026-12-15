@@ -94,7 +94,13 @@ function _getRecipientLabelBounds(markup: string): TextBox[] {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const VaccinationSessionBalanceTestState = {
+  /** Render used by the vaccination session balance test assertions. */
   render: _render,
+  /**
+   * Text layout options used by the vaccination session balance test
+   * assertions.
+   */
   textLayoutOptions,
+  /** Returns recipient label bounds. */
   getRecipientLabelBounds: _getRecipientLabelBounds,
 };

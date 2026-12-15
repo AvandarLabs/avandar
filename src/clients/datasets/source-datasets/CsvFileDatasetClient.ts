@@ -2,6 +2,7 @@ import { CsvFileDatasetParsers } from "$/models/datasets/CsvFileDataset/CsvFileD
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates CSV file dataset client data at the model boundary. */
 export const CsvFileDatasetClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "CsvFileDataset",

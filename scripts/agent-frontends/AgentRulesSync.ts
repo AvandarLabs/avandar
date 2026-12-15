@@ -58,8 +58,12 @@ function planRuleLinks(options: {
   });
 }
 
+/** Shared agent rules sync configuration. */
 export const AgentRulesSync = {
+  /** Agents file name exposed by `AgentRulesSync`. */
   AGENTS_FILE_NAME,
+  /** Finds agents files. */
   findAgentsFiles,
+  /** Plan rule links exposed by `AgentRulesSync`. */
   planRuleLinks,
 };

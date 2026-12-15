@@ -117,4 +117,5 @@ export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   );
 };
 
+/** Inputs accepted by nav link. */
 export type NavLinkProps = LinkComponentProps<typeof MantineRouterNavLink>;

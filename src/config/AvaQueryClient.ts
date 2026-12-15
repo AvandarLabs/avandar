@@ -8,6 +8,7 @@ import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/concept
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
+/** Ava query client available to config callers. */
 export const AvaQueryClient = new QueryClient({
   defaultOptions: {
     queries: {

@@ -28,6 +28,7 @@ export type CaseTypeDraftSourceGroup = {
   attributes: ChatProposedCaseAttribute[];
 };
 
+/** Public type for case type draft editor. */
 export type CaseTypeDraftEditor = {
   /** The draft as edited, with the card's status set written back into it. */
   draft: ChatProposedCaseType;

@@ -7,17 +7,21 @@ import type { VirtualDatasetModel } from "$/models/datasets/VirtualDataset/Virtu
 import type { XlsxFileDatasetModel } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset.types.ts";
 import type { Enums } from "$/types/database.types.ts";
 
+/** Public type for dataset source type. */
 export type DatasetSourceType = Enums<"datasets__source_type">;
+/** Public type for importable dataset source type. */
 export type ImportableDatasetSourceType = Exclude<
   DatasetSourceType,
   "virtual" | "open_data"
 >;
 
+/** Public type for can be offline only dataset source type. */
 export type CanBeOfflineOnlyDatasetSourceType = Extract<
   DatasetSourceType,
   "csv_file" | "xlsx_file" | "pdf_file"
 >;
 
+/** Public type for manually uploadable dataset source type. */
 export type ManuallyUploadableDatasetSourceType = Extract<
   DatasetSourceType,
   "csv_file" | "xlsx_file" | "pdf_file"
@@ -45,6 +49,7 @@ export type NonReconstructableDatasetSourceType = Extract<
   "pdf_file"
 >;
 
+/** Public type for dataset source registry. */
 export type DatasetSourceRegistry<
   K extends "Read" | "Insert" | "Update" = "Read",
 > = {
@@ -57,6 +62,7 @@ export type DatasetSourceRegistry<
   xlsx_file: XlsxFileDatasetModel[K];
 };
 
+/** Public type for can be offline only dataset source model. */
 export type CanBeOfflineOnlyDatasetSourceModel =
   DatasetSourceRegistry[CanBeOfflineOnlyDatasetSourceType];
 

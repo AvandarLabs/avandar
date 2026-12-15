@@ -11,6 +11,7 @@
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import type { Expect, IsEqual } from "@avandar/utils";
 
+/** Public type for chat dashboard viz type. */
 export type ChatDashboardVizType =
   | "table"
   | "bar"
@@ -19,14 +20,19 @@ export type ChatDashboardVizType =
   | "scatter"
   | "pie";
 
+/** Public type for chat dashboard block align. */
 export type ChatDashboardBlockAlign = "left" | "center" | "right";
 
+/** Public type for chat dashboard heading level. */
 export type ChatDashboardHeadingLevel = 1 | 2 | 3 | 4;
 
+/** Public type for chat dashboard callout tone. */
 export type ChatDashboardCalloutTone = "info" | "warning" | "neutral";
 
+/** Public type for chat dashboard list type. */
 export type ChatDashboardListType = "ordered" | "unordered";
 
+/** Public type for chat dashboard table delimiter. */
 export type ChatDashboardTableDelimiter = "comma" | "tab" | "pipe";
 
 /**
@@ -308,6 +314,7 @@ export type ChatProposedCaseType = {
   defaultStatusName?: string;
 };
 
+/** Public type for chat clarify request. */
 export type ChatClarifyRequest = {
   /** ≤ 25 words, neutrally phrased. */
   question: string;

@@ -17,6 +17,71 @@ import { runPictureCommand } from "./runPictureCommand";
 import { scratchTts } from "./scratchTts/scratchTts";
 import { validate } from "./validate";
 import { HELP, ROOT } from "./video.constants";
+
+async function _runCommand({
+  options,
+  plan,
+  workspace,
+}: VideoCommandRequest): Promise<void> {
+  await match(options.command)
+    .with("tts", async () => {
+      console.log(
+        "Derived scratch plan:",
+        await scratchTts({
+          plan,
+          options,
+          workspace,
+        }),
+      );
+    })
+    .with("align", async () => {
+      console.log(
+        "Derived aligned plan:",
+        await alignRecording({
+          plan,
+          options,
+          workspace,
+        }),
+      );
+    })
+    .with("validate", "plan", "preview", "render", (command) => {
+      return _runValidatedCommand({ command, options, plan, workspace });
+    })
+    .exhaustive();
+}
+
+async function _runValidatedCommand({
+  command,
+  options,
+  plan,
+  workspace,
+}: VideoCommandRequest &
+  Readonly<{
+    command: "validate" | "plan" | "preview" | "render";
+  }>): Promise<void> {
+  await validate({
+    plan,
+    workspace,
+  });
+  await match(command)
+    .with("validate", () => {
+      console.log(makeValidationSummaryFromStoryboard(plan));
+    })
+    .with("plan", async () => {
+      console.log(
+        "Plan artifacts:",
+        await exportPlan({
+          plan,
+          workspace,
+        }),
+      );
+    })
+    .with("preview", "render", () => {
+      return runPictureCommand({ options, plan, workspace });
+    })
+    .exhaustive();
+}
+
 /** Dispatch local pipeline stages; source plans are never edited in place. */
 export async function runVideoCommand(
   argv: readonly string[] = process.argv.slice(2),
@@ -58,65 +123,3 @@ type VideoCommandRequest = Readonly<{
   plan: Storyboard;
   workspace: string;
 }>;
-async function _runCommand({
-  options,
-  plan,
-  workspace,
-}: VideoCommandRequest): Promise<void> {
-  await match(options.command)
-    .with("tts", async () => {
-      console.log(
-        "Derived scratch plan:",
-        await scratchTts({
-          plan,
-          options,
-          workspace,
-        }),
-      );
-    })
-    .with("align", async () => {
-      console.log(
-        "Derived aligned plan:",
-        await alignRecording({
-          plan,
-          options,
-          workspace,
-        }),
-      );
-    })
-    .with("validate", "plan", "preview", "render", (command) => {
-      return _runValidatedCommand({ command, options, plan, workspace });
-    })
-    .exhaustive();
-}
-async function _runValidatedCommand({
-  command,
-  options,
-  plan,
-  workspace,
-}: VideoCommandRequest &
-  Readonly<{
-    command: "validate" | "plan" | "preview" | "render";
-  }>): Promise<void> {
-  await validate({
-    plan,
-    workspace,
-  });
-  await match(command)
-    .with("validate", () => {
-      console.log(makeValidationSummaryFromStoryboard(plan));
-    })
-    .with("plan", async () => {
-      console.log(
-        "Plan artifacts:",
-        await exportPlan({
-          plan,
-          workspace,
-        }),
-      );
-    })
-    .with("preview", "render", () => {
-      return runPictureCommand({ options, plan, workspace });
-    })
-    .exhaustive();
-}

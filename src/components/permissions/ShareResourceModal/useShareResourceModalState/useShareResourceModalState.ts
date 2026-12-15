@@ -28,6 +28,7 @@ import type { I18n } from "@lingui/core";
 /** One entry in the "add a person or group" combobox. */
 type PrincipalOption = { value: string; label: string };
 
+/** Public type for share resource modal state. */
 export type ShareResourceModalState = ShareRowCallbacks & {
   /**
    * True until the sharing rows AND both principal lookups have landed. Every

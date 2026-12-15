@@ -76,24 +76,28 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
+/** Dashboard ref available to chat context tray tests. */
 export const DASHBOARD_REF: Gadget.Ref = {
   gadgetType: "dashboard",
   gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   subId: null,
 };
 
+/** Tile ref available to chat context tray tests. */
 export const TILE_REF: Gadget.Ref = {
   gadgetType: "dashboard_tile",
   gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   subId: "DataViz-weekly",
 };
 
+/** Dataset ref available to chat context tray tests. */
 export const DATASET_REF: Gadget.Ref = {
   gadgetType: "dataset",
   gadgetId: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
   subId: null,
 };
 
+/** Map ref available to chat context tray tests. */
 export const MAP_REF: Gadget.Ref = {
   gadgetType: "map",
   gadgetId: "eeeeeeee-5555-4555-8555-eeeeeeeeeeee",

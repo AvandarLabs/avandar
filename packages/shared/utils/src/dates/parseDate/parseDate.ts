@@ -6,6 +6,7 @@ import {
 } from "@utils/dates/date-utils/parseDateFallbackFormats.ts";
 import { parseWithFormatPattern } from "@utils/dates/date-utils/parseWithFormatPattern.ts";
 
+/** Inputs accepted by parse date. */
 export type ParseDateOptions = {
   /** When set, parse using this token pattern (same tokens as `formatDate`). */
   format?: string;

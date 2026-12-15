@@ -29,6 +29,7 @@ export function matchAggregation(
   return undefined;
 }
 
+/** Identifier to string available to SQL to structured query callers. */
 export function identifierToString(value: unknown): string | undefined {
   if (typeof value === "string") {
     return value;
@@ -97,6 +98,7 @@ export function toFilterOperator(
   return _FILTER_OPERATOR_BY_SQL[operator.toUpperCase()];
 }
 
+/** Literal value available to SQL to structured query callers. */
 export function literalValue(
   node: unknown,
 ): string | number | boolean | null | undefined {
@@ -135,6 +137,7 @@ export function literalValue(
   return undefined;
 }
 
+/** Extracts value list. */
 export function extractValueList(
   node: unknown,
 ): ReadonlyArray<string | number> | undefined {

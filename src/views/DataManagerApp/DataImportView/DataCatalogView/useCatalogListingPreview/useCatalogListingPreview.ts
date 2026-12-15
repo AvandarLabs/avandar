@@ -31,62 +31,6 @@ type PreviewListing = Pick<
 >;
 
 /**
- * Reads the first rows of the open catalog listing, the same number a
- * workspace dataset's preview shows. A listing that is invalid, or that a
- * workspace cannot load, has no preview to read.
- *
- * A stored Parquet copy is shown as soon as it loads, and it is not read
- * again from the source API. While a column-type recheck is reading the
- * source, the copy stays up, and the recheck's rows replace it only if
- * they differ. The rows are kept for the page's life: a listing's data
- * changes on the pipeline's schedule, not while someone is browsing.
- *
- * @param listing The open listing, or undefined when none is open.
- * @param options.isRecheckingColumns True while this listing's column
- * types are being read from the source API.
- */
-export function useCatalogListingPreview(
-  listing: DataCatalogListing.T | undefined,
-  options?: { isRecheckingColumns?: boolean },
-): CatalogListingPreviewState {
-  const isAvailable =
-    listing !== undefined && listing.isWorkspaceLoadable && !listing.isInvalid;
-  const isRecheckingColumns = options?.isRecheckingColumns ?? false;
-  const recheckedListingId = useRecheckedListingId(
-    listing?.id,
-    isRecheckingColumns,
-  );
-  const readStoredCopy = _shouldReadStoredCopy(listing, isAvailable);
-  const readLiveSample = _shouldReadLiveSample({
-    listing,
-    isAvailable,
-    isRecheckingColumns,
-    recheckedListingId,
-  });
-  // Only the fields the read uses. A column recheck updates the listing
-  // without reading a copy that is already shown.
-  const previewListing =
-    listing === undefined ? undefined : _toPreviewListing(listing);
-  const storedQuery = usePreviewQuery({
-    listing: previewListing,
-    source: "stored-copy",
-    enabled: readStoredCopy,
-  });
-  const liveQuery = usePreviewQuery({
-    listing: previewListing,
-    source: "live-sample",
-    enabled: readLiveSample,
-  });
-  return _toPreviewState({
-    isAvailable,
-    readStoredCopy,
-    readLiveSample,
-    storedQuery,
-    liveQuery,
-  });
-}
-
-/**
  * A stored copy, or a pipeline listing's own Parquet URL. A CSV or OData
  * listing with no copy yet has nothing stored to read.
  */
@@ -267,5 +211,61 @@ function _sameRow(
   }
   return columnNames.every((columnName) => {
     return left[columnName] === right[columnName];
+  });
+}
+
+/**
+ * Reads the first rows of the open catalog listing, the same number a
+ * workspace dataset's preview shows. A listing that is invalid, or that a
+ * workspace cannot load, has no preview to read.
+ *
+ * A stored Parquet copy is shown as soon as it loads, and it is not read
+ * again from the source API. While a column-type recheck is reading the
+ * source, the copy stays up, and the recheck's rows replace it only if
+ * they differ. The rows are kept for the page's life: a listing's data
+ * changes on the pipeline's schedule, not while someone is browsing.
+ *
+ * @param listing The open listing, or undefined when none is open.
+ * @param options.isRecheckingColumns True while this listing's column
+ * types are being read from the source API.
+ */
+export function useCatalogListingPreview(
+  listing: DataCatalogListing.T | undefined,
+  options?: { isRecheckingColumns?: boolean },
+): CatalogListingPreviewState {
+  const isAvailable =
+    listing !== undefined && listing.isWorkspaceLoadable && !listing.isInvalid;
+  const isRecheckingColumns = options?.isRecheckingColumns ?? false;
+  const recheckedListingId = useRecheckedListingId(
+    listing?.id,
+    isRecheckingColumns,
+  );
+  const readStoredCopy = _shouldReadStoredCopy(listing, isAvailable);
+  const readLiveSample = _shouldReadLiveSample({
+    listing,
+    isAvailable,
+    isRecheckingColumns,
+    recheckedListingId,
+  });
+  // Only the fields the read uses. A column recheck updates the listing
+  // without reading a copy that is already shown.
+  const previewListing =
+    listing === undefined ? undefined : _toPreviewListing(listing);
+  const storedQuery = usePreviewQuery({
+    listing: previewListing,
+    source: "stored-copy",
+    enabled: readStoredCopy,
+  });
+  const liveQuery = usePreviewQuery({
+    listing: previewListing,
+    source: "live-sample",
+    enabled: readLiveSample,
+  });
+  return _toPreviewState({
+    isAvailable,
+    readStoredCopy,
+    readLiveSample,
+    storedQuery,
+    liveQuery,
   });
 }

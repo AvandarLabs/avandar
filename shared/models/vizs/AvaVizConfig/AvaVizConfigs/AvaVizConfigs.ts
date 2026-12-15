@@ -34,6 +34,7 @@ const AvaVizConfigModulesRegistry = {
   bubble: AvaBubbleChartVizConfigs,
 } as const satisfies AvaVizConfigUtilRegistry;
 
+/** Viz types available to ava viz configs callers. */
 export const VizTypes = registry<BuiltInVizType>().keys(
   "table",
   "bar",
@@ -59,6 +60,7 @@ function _getVizTypeModule<VType extends BuiltInVizType>(
   >;
 }
 
+/** Shared ava viz configs configuration. */
 export const AvaVizConfigs = {
   /**
    * Get the descriptor registry for a viz type. Used by the
@@ -72,6 +74,7 @@ export const AvaVizConfigs = {
     return _getVizTypeModule(type).descriptors;
   },
 
+  /** Makes empty config. */
   makeEmptyConfig: <VType extends BuiltInVizType>(
     type: VType,
   ): AvaVizConfigType<VType> => {

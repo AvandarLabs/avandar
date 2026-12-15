@@ -5,6 +5,7 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for individual ID. */
 export type IndividualId = UUID<"Individual">;
 
 type IndividualRead = {

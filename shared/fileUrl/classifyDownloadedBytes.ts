@@ -10,25 +10,6 @@ import type {
 } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-/**
- * Turns downloaded bytes into one importable file, a choice among the data
- * files in an archive, or a refusal. A nested archive is not opened.
- */
-export function classifyDownloadedBytes(input: {
-  bytes: Uint8Array;
-  fileName: string | undefined;
-  mediaType: string;
-  sourceLabel: string;
-  finalUrl: string;
-  memberPath?: string;
-}): AcquiredPastedFile {
-  const fileName = input.fileName ?? "download";
-  if (isArchiveDownload(fileName, input.mediaType)) {
-    return _classifyArchive({ ...input, fileName });
-  }
-  return _classifyFile(input, fileName);
-}
-
 function _classifyFile(
   input: {
     bytes: Uint8Array;
@@ -194,4 +175,23 @@ function _isLoginPage(
   }
   const preview = new TextDecoder().decode(bytes.subarray(0, 2000));
   return preview.includes("accounts.google.com");
+}
+
+/**
+ * Turns downloaded bytes into one importable file, a choice among the data
+ * files in an archive, or a refusal. A nested archive is not opened.
+ */
+export function classifyDownloadedBytes(input: {
+  bytes: Uint8Array;
+  fileName: string | undefined;
+  mediaType: string;
+  sourceLabel: string;
+  finalUrl: string;
+  memberPath?: string;
+}): AcquiredPastedFile {
+  const fileName = input.fileName ?? "download";
+  if (isArchiveDownload(fileName, input.mediaType)) {
+    return _classifyArchive({ ...input, fileName });
+  }
+  return _classifyFile(input, fileName);
 }

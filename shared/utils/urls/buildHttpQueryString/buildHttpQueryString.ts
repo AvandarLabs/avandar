@@ -7,6 +7,7 @@ type ValidUrlQueryParamPrimitiveValue =
   | null
   | undefined;
 
+/** Public type for valid URL query param value. */
 export type ValidUrlQueryParamValue =
   | ValidUrlQueryParamPrimitiveValue
   | ValidUrlQueryParamPrimitiveValue[];

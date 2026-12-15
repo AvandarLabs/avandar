@@ -14,6 +14,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 type Vertex = [number, number];
 
+/** Public type for annotate gesture callbacks. */
 export type AnnotateGestureCallbacks = {
   invalidRingMessage: string;
   onEditingTextFeatureIdChange: (

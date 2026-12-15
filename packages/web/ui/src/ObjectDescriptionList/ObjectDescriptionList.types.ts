@@ -8,6 +8,7 @@ import type {
 } from "@avandar/utils";
 import type { ReactNode } from "react";
 
+/** Public type for object key transformation type. */
 export type ObjectKeyTransformationType = "camel-to-title-case" | "none";
 
 /**
@@ -133,6 +134,10 @@ export type PrimitiveValueRenderOptions<
   dateTimeZone?: FormattableTimezone;
 };
 
+/**
+ * Primitive value render options keys available to object description list
+ * callers.
+ */
 export const PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS = registry<
   keyof PrimitiveValueRenderOptions<unknown, GenericRootData>
 >().keys(
@@ -311,11 +316,13 @@ export type ObjectRenderOptions<
         : PrimitiveValueRenderOptions<unknown, RootData>;
 };
 
+/** Inputs accepted by any describable value render. */
 export type AnyDescribableValueRenderOptions =
   | PrimitiveValueRenderOptions<unknown, GenericRootData>
   | ObjectRenderOptions<DescribableObject, GenericRootData>
   | DescribableValueArrayRenderOptions<unknown, GenericRootData>;
 
+/** Public type for get child objects helper. */
 export type _GetChildObjectsHelper<T extends GenericRootData> =
   T extends DescribableObject
     ?

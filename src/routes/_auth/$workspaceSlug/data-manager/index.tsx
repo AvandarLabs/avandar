@@ -8,10 +8,6 @@ import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { ReactNode } from "react";
 
-export const Route = createFileRoute("/_auth/$workspaceSlug/data-manager/")({
-  component: DataManagerRoot,
-});
-
 /**
  * The detail region before a dataset is picked.
  *
@@ -49,3 +45,11 @@ function DataManagerRoot(): ReactNode {
     </AppView>
   );
 }
+
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager` route and its page
+ * component.
+ */
+export const Route = createFileRoute("/_auth/$workspaceSlug/data-manager/")({
+  component: DataManagerRoot,
+});

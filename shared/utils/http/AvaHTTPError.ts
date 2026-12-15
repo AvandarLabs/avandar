@@ -64,6 +64,7 @@ export class AvaHTTPError extends Error {
     );
   }
 
+  /** From zod error available to HTTP callers. */
   static fromZodError(error: z.ZodError): AvaHTTPError {
     return new AvaHTTPError(
       error.issues
@@ -75,6 +76,7 @@ export class AvaHTTPError extends Error {
     );
   }
 
+  /** From error available to HTTP callers. */
   static fromError(error: Error): AvaHTTPError {
     if (error instanceof AvaHTTPError) {
       return error;
@@ -91,6 +93,7 @@ export class AvaHTTPError extends Error {
     );
   }
 
+  /** From unknown value available to HTTP callers. */
   static fromUnknownValue(error: unknown): AvaHTTPError {
     if (error instanceof Error) {
       return AvaHTTPError.fromError(error as Error);

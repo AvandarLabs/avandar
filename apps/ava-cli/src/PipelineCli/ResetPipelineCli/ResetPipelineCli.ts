@@ -351,6 +351,7 @@ export async function resetPipelineCommand(options: {
   }
 }
 
+/** Resets pipeline CLI. */
 export const ResetPipelineCli = Acclimate.createCli("reset")
   .description(
     "Delete the data catalog listings a pipeline wrote, so it can be run " +

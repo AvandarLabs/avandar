@@ -101,6 +101,7 @@ export const propertyHelperCallbacks = {
       helper: "avlint-ts-012: Use the exact property helper callback.",
     },
   },
+  /** Checks callbacks that read or compare an object property. */
   createOnce: (context) => {
     return {
       CallExpression: (node) => {

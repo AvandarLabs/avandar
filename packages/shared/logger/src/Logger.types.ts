@@ -1,5 +1,6 @@
 import type { UnknownModule } from "@avandar/modules";
 
+/** Public type for i logger. */
 export type ILogger = {
   error: (error: unknown, extraData?: unknown) => void;
   warn: (...args: unknown[]) => void;
@@ -35,6 +36,7 @@ export type ILogger = {
   setCallerName: (callerName: string) => ILogger;
 };
 
+/** Public type for with logger. */
 export type WithLogger<M extends UnknownModule> = M & {
   /**
    * @returns A new instance of the module with the logger enabled.

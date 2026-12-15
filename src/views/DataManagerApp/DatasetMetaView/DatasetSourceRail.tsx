@@ -17,6 +17,7 @@ import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFile
 import type { LinkedDataset } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import type { ReactNode } from "react";
 
+/** Public type for dataset source record. */
 export type DatasetSourceRecord =
   | CsvFileDataset.T
   | GoogleSheetsDataset.T

@@ -138,54 +138,6 @@ function useFlowUnmatchedValues(
   });
 }
 
-/**
- * The apply flow: reads the dataset's columns on the device, matches them
- * against every dictionary, opens with the default picks in the mode this
- * dataset's targets allow, and keeps the user's choices. Used by the apply
- * view.
- */
-export function useApplyFlow(
-  options: Readonly<{
-    data: ApplyDictionariesData;
-    preselectedDictionaryId: DataDictionary.Id | undefined;
-    targets: ApplyTargets | undefined;
-  }>,
-): ApplyFlow {
-  const { data, preselectedDictionaryId, targets } = options;
-  const [state, dispatch] = useReducer(
-    applyDictionariesReducer,
-    undefined,
-    makeInitialApplyState,
-  );
-  const { read, profiles, matchesByColumnName } = useColumnMatches(data);
-  const isReady =
-    read.status === "ready" && !data.isLoading && targets !== undefined;
-  useOpenWithDefaults({
-    data,
-    matchesByColumnName,
-    isReady,
-    dispatch,
-    preselectedDictionaryId,
-    targets,
-  });
-  const { rows, unmatchedRows } = useMemo(() => {
-    return _buildRows(data, { state, profiles, matchesByColumnName });
-  }, [data, state, profiles, matchesByColumnName]);
-  const unmatched = useFlowUnmatchedValues(data, state.picks, isReady);
-  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
-  return {
-    state,
-    dispatch,
-    rows,
-    unmatchedRows,
-    addDictionary,
-    isMatching: !isReady,
-    hasReadFailed: read.status === "failed",
-    targets,
-    unmatched,
-  };
-}
-
 /** Adds a dictionary with the picks it brings to columns with none. */
 function useAddDictionary(
   data: Readonly<ApplyDictionariesData>,
@@ -274,4 +226,52 @@ function useOpenWithDefaults(
     targets,
     dispatch,
   ]);
+}
+
+/**
+ * The apply flow: reads the dataset's columns on the device, matches them
+ * against every dictionary, opens with the default picks in the mode this
+ * dataset's targets allow, and keeps the user's choices. Used by the apply
+ * view.
+ */
+export function useApplyFlow(
+  options: Readonly<{
+    data: ApplyDictionariesData;
+    preselectedDictionaryId: DataDictionary.Id | undefined;
+    targets: ApplyTargets | undefined;
+  }>,
+): ApplyFlow {
+  const { data, preselectedDictionaryId, targets } = options;
+  const [state, dispatch] = useReducer(
+    applyDictionariesReducer,
+    undefined,
+    makeInitialApplyState,
+  );
+  const { read, profiles, matchesByColumnName } = useColumnMatches(data);
+  const isReady =
+    read.status === "ready" && !data.isLoading && targets !== undefined;
+  useOpenWithDefaults({
+    data,
+    matchesByColumnName,
+    isReady,
+    dispatch,
+    preselectedDictionaryId,
+    targets,
+  });
+  const { rows, unmatchedRows } = useMemo(() => {
+    return _buildRows(data, { state, profiles, matchesByColumnName });
+  }, [data, state, profiles, matchesByColumnName]);
+  const unmatched = useFlowUnmatchedValues(data, state.picks, isReady);
+  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
+  return {
+    state,
+    dispatch,
+    rows,
+    unmatchedRows,
+    addDictionary,
+    isMatching: !isReady,
+    hasReadFailed: read.status === "failed",
+    targets,
+    unmatched,
+  };
 }

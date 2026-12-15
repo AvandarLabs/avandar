@@ -22,4 +22,7 @@ function _render({
   );
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const ReportPageBindTestState = { render: _render };
+export const ReportPageBindTestState = {
+  /** Render used by the report page bind test assertions. */
+  render: _render,
+};

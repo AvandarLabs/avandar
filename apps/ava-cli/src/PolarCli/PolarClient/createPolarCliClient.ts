@@ -2,8 +2,10 @@ import { AvaEnv } from "@ava-cli/AvaEnv/AvaEnv";
 import { getItemsFromListPage } from "@ava-cli/PolarCli/PolarClient/listUtils";
 import { Polar } from "@polar-sh/sdk";
 
+/** Public type for polar server type. */
 export type PolarServerType = "sandbox" | "production";
 
+/** Public type for polar CLI client. */
 export type PolarCliClient = {
   polar: Polar;
   organizationId: string;

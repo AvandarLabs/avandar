@@ -10,6 +10,55 @@ import type { AcquiredPastedFile } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { PublicBytes } from "$/fileUrl/fetchPublicBytes.ts";
 import type { ResolvedPastedFileUrl } from "$/fileUrl/PastedFileUrl.ts";
 
+async function _downloadWithDriveConfirm(
+  url: string,
+  input: {
+    fetch: typeof fetch;
+    assertPublicHost: (host: string) => Promise<void>;
+    maxBytes: number;
+  },
+): Promise<Awaited<ReturnType<typeof fetchPublicBytes>>> {
+  const first = await fetchPublicBytes({ ...input, url });
+  if (!first.ok || !_isDriveConfirmPage(first)) {
+    return first;
+  }
+  const confirmed = new URL(first.finalUrl);
+  confirmed.searchParams.set("confirm", "t");
+  return await fetchPublicBytes({ ...input, url: confirmed.href });
+}
+
+function _isDriveConfirmPage(download: PublicBytes): boolean {
+  if (!download.mediaType.includes("html")) {
+    return false;
+  }
+  const preview = new TextDecoder().decode(download.bytes.subarray(0, 8000));
+  return (
+    preview.includes("uc-download-link") || preview.includes("download_warning")
+  );
+}
+
+function _matchingResources(
+  bytes: Uint8Array,
+  resolved: Extract<
+    ResolvedPastedFileUrl,
+    { kind: "ckan-package" | "ckan-resource" }
+  >,
+): ReturnType<typeof ckanImportResources> {
+  let body: unknown;
+  try {
+    body = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return [];
+  }
+  const resources = ckanImportResources(body);
+  if (resolved.kind !== "ckan-resource") {
+    return resources;
+  }
+  return resources.filter((resource) => {
+    return resource.id === resolved.resourceId;
+  });
+}
+
 /**
  * Downloads a link pasted on the upload page and returns the one data file
  * it points at, or the list of data files to choose from. The link is not
@@ -47,33 +96,6 @@ export async function acquirePastedFile(input: {
     finalUrl: downloaded.finalUrl,
     memberPath: input.memberPath,
   });
-}
-
-async function _downloadWithDriveConfirm(
-  url: string,
-  input: {
-    fetch: typeof fetch;
-    assertPublicHost: (host: string) => Promise<void>;
-    maxBytes: number;
-  },
-): Promise<Awaited<ReturnType<typeof fetchPublicBytes>>> {
-  const first = await fetchPublicBytes({ ...input, url });
-  if (!first.ok || !_isDriveConfirmPage(first)) {
-    return first;
-  }
-  const confirmed = new URL(first.finalUrl);
-  confirmed.searchParams.set("confirm", "t");
-  return await fetchPublicBytes({ ...input, url: confirmed.href });
-}
-
-function _isDriveConfirmPage(download: PublicBytes): boolean {
-  if (!download.mediaType.includes("html")) {
-    return false;
-  }
-  const preview = new TextDecoder().decode(download.bytes.subarray(0, 8000));
-  return (
-    preview.includes("uc-download-link") || preview.includes("download_warning")
-  );
 }
 
 async function _acquireCkan(
@@ -119,27 +141,5 @@ async function _acquireCkan(
     fetch: input.fetch,
     assertPublicHost: input.assertPublicHost,
     maxBytes: input.maxBytes,
-  });
-}
-
-function _matchingResources(
-  bytes: Uint8Array,
-  resolved: Extract<
-    ResolvedPastedFileUrl,
-    { kind: "ckan-package" | "ckan-resource" }
-  >,
-): ReturnType<typeof ckanImportResources> {
-  let body: unknown;
-  try {
-    body = JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return [];
-  }
-  const resources = ckanImportResources(body);
-  if (resolved.kind !== "ckan-resource") {
-    return resources;
-  }
-  return resources.filter((resource) => {
-    return resource.id === resolved.resourceId;
   });
 }

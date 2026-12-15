@@ -1,7 +1,9 @@
 # The style check runs in a subagent
 
 The last review pass, per [Review passes](../modes/walkthrough.md#review-passes), dispatched once the
-content review's changes have been accepted or rejected. Nothing runs after it.
+content review's changes have been accepted or rejected. No other pass runs
+after it. The parent re-runs it only when a later fix changes prose, headings,
+or diagrams.
 It reads the document against the walkthrough contract and fixes what it
 finds, so the pass is done by a reader who did not choose the words. The
 parent dispatches it with the walkthrough's path, the branch and comparison,
@@ -177,7 +179,8 @@ own draft.
    A sentence saying a capture was not taken counts as a miss unless it names
    a block, per [Screenshots](figures.md#screenshots). Report every miss
    rather than fixing it: this pass cannot drive the app, so the author takes
-   the capture and runs this pass again.
+   the capture, and runs this pass again when that adds or changes a caption
+   or other prose.
 
 7. **Run the deletion test on every section,** per
    [How much to explain](writing.md#how-much-to-explain): name what a reviewer would get
@@ -203,8 +206,11 @@ own draft.
    [Glossary](glossary.md). No Background row runs past two sentences, per
    [Background technical context](background-context.md). Both tables
    and the whole of Manual testing sit inside a `<small>` wrapper. The
-   [Blast radius](structure.md#blast-radius) callout sits between the title
-   and section 1, exactly as `scripts/blast-radius.py` prints it. Every Manual testing step is runnable as
+   prepared-date line is the first non-blank line after the title, in the
+   form `scripts/prepared-date.py` prints: month, day, and year, and no time
+   of day. The
+   [Blast radius](structure.md#blast-radius) callout sits after that line
+   and before section 1, exactly as `scripts/blast-radius.py` prints it. Every Manual testing step is runnable as
    written, setup comes first, and each fixed defect has its before-and-after,
    per [Manual testing](manual-testing.md).
 

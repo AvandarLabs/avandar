@@ -10,6 +10,7 @@ export type RelationCachePayloadRead = {
   parquetBlob: Blob;
 };
 
+/** Public type for relation cache payload model. */
 export type RelationCachePayloadModel = DexieCrudModelSpec<{
   modelName: "RelationCachePayload";
   primaryKey: "identityKey";

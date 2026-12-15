@@ -90,6 +90,39 @@ function _getSowingHand({
     action: frame <= 144 ? "sowing" : undefined,
   };
 }
+/** The hand moves from its reserved seed to loss handling and sowing. */
+function _getHandAfterReservationFromSceneAndFrame({
+  scene,
+  frame,
+  motion,
+}: Readonly<{
+  scene: ReturnType<typeof getSeedSceneFromFrame>;
+  frame: number;
+  motion: VideoMotion;
+}>): Hand {
+  const { reserve, loss, sown, remaining, scale } = scene;
+  const reserveEnd = { x: 288 + (reserve * scale) / 2, y: 385 };
+  const lossStart = { x: 288 + (remaining + sown + loss / 2) * scale, y: 385 };
+  const lossEnd =
+    loss > 0 ? { x: 518 + (loss * scale) / 2, y: 385 } : reserveEnd;
+  return frame < 74
+    ? _travel({
+        frame,
+        at: 68,
+        duration: 6,
+        from: reserveEnd,
+        to: loss > 0 ? lossStart : reserveEnd,
+        motion,
+      })
+    : frame <= 100 && loss > 0
+      ? {
+          x: scene.lossPosition.x + (loss * scale) / 2,
+          y: scene.lossPosition.y,
+          action: "loss",
+        }
+      : _getSowingHand({ scene, frame, lossEnd, motion });
+}
+
 /**
  * Continuous empty-hand travel connects contact with each real material band.
  */
@@ -122,36 +155,4 @@ export function getCultivatorHandFromFrame({
     : frame <= 48
       ? { ...reserveHand, action: "reservation" }
       : _getHandAfterReservationFromSceneAndFrame({ scene, frame, motion });
-}
-/** The hand moves from its reserved seed to loss handling and sowing. */
-function _getHandAfterReservationFromSceneAndFrame({
-  scene,
-  frame,
-  motion,
-}: Readonly<{
-  scene: ReturnType<typeof getSeedSceneFromFrame>;
-  frame: number;
-  motion: VideoMotion;
-}>): Hand {
-  const { reserve, loss, sown, remaining, scale } = scene;
-  const reserveEnd = { x: 288 + (reserve * scale) / 2, y: 385 };
-  const lossStart = { x: 288 + (remaining + sown + loss / 2) * scale, y: 385 };
-  const lossEnd =
-    loss > 0 ? { x: 518 + (loss * scale) / 2, y: 385 } : reserveEnd;
-  return frame < 74
-    ? _travel({
-        frame,
-        at: 68,
-        duration: 6,
-        from: reserveEnd,
-        to: loss > 0 ? lossStart : reserveEnd,
-        motion,
-      })
-    : frame <= 100 && loss > 0
-      ? {
-          x: scene.lossPosition.x + (loss * scale) / 2,
-          y: scene.lossPosition.y,
-          action: "loss",
-        }
-      : _getSowingHand({ scene, frame, lossEnd, motion });
 }

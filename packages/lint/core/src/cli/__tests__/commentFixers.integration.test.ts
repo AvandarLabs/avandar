@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
+import { disableGuidedDocumentationRules } from "../../__tests__/disableGuidedDocumentationRules";
 import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
@@ -229,6 +230,10 @@ async function _fix({
   extension = "ts",
 }: Readonly<{ source: string; extension?: string }>): Promise<string> {
   const directory = _createRepository(extension);
+  const configPath = join(directory, ".oxlintrc.json");
+  const config = JSON.parse(readFileSync(configPath, "utf8"));
+  disableGuidedDocumentationRules(config);
+  writeFileSync(configPath, JSON.stringify(config));
   const path = join(directory, `src/reviewed.${extension}`);
   writeFileSync(path, source);
   const run = async () => {

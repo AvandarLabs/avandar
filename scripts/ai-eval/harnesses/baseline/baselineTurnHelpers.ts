@@ -11,9 +11,13 @@ import type { DenoChatTurnResponse } from "./DenoChatTurnRunner";
 
 /** Standard assistant fallback copy mirrored from the app's chat adapter. */
 export const BASELINE_COPY = {
+  /** Rows exposed by `BASELINE_COPY`. */
   rows: "I ran the query. Your results are ready.",
+  /** Empty exposed by `BASELINE_COPY`. */
   empty: "I ran the query, but no data matched it.",
+  /** Failed exposed by `BASELINE_COPY`. */
   failed: "I ran the query, but it failed.",
+  /** Dashboard only exposed by `BASELINE_COPY`. */
   dashboardOnly:
     "I can only add that to a dashboard. Open a dashboard and ask me again there.",
 };

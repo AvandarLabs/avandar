@@ -1,6 +1,7 @@
 /** Normalized route points stay within the authored rectangular stage. */
 export type RoutePoint = { x: number; y: number };
 
+/** Public type for route travel. */
 type RouteTravel = { points: readonly RoutePoint[]; progress: number };
 
 function _validateRouteTravel({

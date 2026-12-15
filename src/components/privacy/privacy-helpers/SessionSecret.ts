@@ -66,21 +66,25 @@ function _getSessionSecret(workspaceId: Workspace.Id): Promise<CachedSecret> {
  * `ackTokenRoundtrip.test.ts`). Call `clearAll()` on logout / workspace switch.
  */
 export const SessionSecret = {
+  /** Returns session secret. */
   getSessionSecret: (workspaceId: Workspace.Id): Promise<CachedSecret> => {
     return _getSessionSecret(workspaceId);
   },
 
+  /** Clears all. */
   clearAll: (): void => {
     CACHE.clear();
   },
 
   // Re-exposes the shared `hashTextPayload` (from `sessionSecretUtils`) so
   // this module stays the single client entry point for the `payloadHash`.
+  /** Hashes text before binding its payload to an acknowledgement. */
   hashTextPayload,
 
   // Issue a signed ack token. Header is base64url-encoded JSON; signature
   // is hex-encoded HMAC-SHA256 over the encoded header. The two are joined
   // by a `.`.
+  /** Signs a five-minute acknowledgement for a user, workspace and payload. */
   issueAckToken: async (args: {
     workspaceId: Workspace.Id;
     userId: string;

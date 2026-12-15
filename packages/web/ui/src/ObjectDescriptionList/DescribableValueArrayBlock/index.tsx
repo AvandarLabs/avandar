@@ -19,6 +19,7 @@ import type {
 } from "../ObjectDescriptionList.types";
 import type { PartitionedDescribableValues } from "./DescribableValueArrayContent/DescribableValueArraySections";
 
+/** Inputs accepted by props. */
 type Props<T, RootData extends GenericRootData> = {
   data: readonly T[];
   rootData: RootData;

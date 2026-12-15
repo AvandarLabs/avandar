@@ -8,6 +8,7 @@ export type CommandResult = {
   stderr: string;
 };
 
+/** Public type for release commands. */
 export type ReleaseCommands = Readonly<{
   /** Absolute path to the repo the release operates on. */
   repoRoot: string;

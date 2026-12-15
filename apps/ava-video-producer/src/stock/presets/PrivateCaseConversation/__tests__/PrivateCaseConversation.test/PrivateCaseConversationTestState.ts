@@ -67,8 +67,14 @@ function _escape(value: string): string {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PrivateCaseConversationTestState = {
+  /** Render used by the private case conversation test assertions. */
   render: _render,
+  /**
+   * Excluded text fields used by the private case conversation test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Visible used by the private case conversation test assertions. */
   visible: _visible,
+  /** Escape used by the private case conversation test assertions. */
   escape: _escape,
 };

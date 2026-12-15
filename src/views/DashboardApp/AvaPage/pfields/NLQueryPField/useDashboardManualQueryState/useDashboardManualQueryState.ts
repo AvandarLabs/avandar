@@ -10,6 +10,7 @@ import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sq
 import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 import type { Dispatch, SetStateAction } from "react";
 
+/** Public type for dashboard manual query state. */
 export type DashboardManualQueryState = {
   query: StructuredQuery.Partial;
   isStructuredQueryInSync: boolean;

@@ -8,6 +8,7 @@ import { repairOfflineColumnFromError } from "@/components/ChatPanel/offlineChat
 import { runOfflineSqlParseRepairRounds } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/repairOfflineSqlAst";
 import type { OfflineChatSchema } from "$/types/offlineChat.types";
 
+/** Public type for repair offline generated SQL args. */
 export type RepairOfflineGeneratedSqlArgs = {
   sql: string;
   schema: OfflineChatSchema;
@@ -20,6 +21,7 @@ export type RepairOfflineGeneratedSqlArgs = {
   executionError?: string;
 };
 
+/** Result returned by repair offline generated SQL. */
 export type RepairOfflineGeneratedSqlResult = {
   sql: string;
   /** Human-readable steps applied (for debugging and future UI). */

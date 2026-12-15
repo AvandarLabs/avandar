@@ -1,3 +1,4 @@
+/** Public type for conventional commit title. */
 export type ConventionalCommitTitle = {
   type: string;
   scope: string | undefined;

@@ -17,16 +17,23 @@ import type {
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactNode } from "react";
 
+/** Region ID available to plugin viz renderer tests. */
 export const REGION_ID = "region-id" as QueryColumn.Id;
+/** Columns available to plugin viz renderer tests. */
 export const COLUMNS: readonly QueryResult.ColumnWithId[] = [
   { id: REGION_ID, name: "region", dataType: "varchar" },
   { id: "cases-id" as QueryColumn.Id, name: "cases", dataType: "bigint" },
 ];
+/** Data available to plugin viz renderer tests. */
 export const DATA: UnknownDataFrame = [
   { region: "North", cases: 3 },
   { region: "South", cases: 5 },
 ];
-export const MESSAGES = { en: { heading: "Cases by region" } };
+/** Messages available to plugin viz renderer tests. */
+export const MESSAGES = {
+  /** En used by the plugin viz renderer test assertions. */
+  en: { heading: "Cases by region" },
+};
 
 /** Builds a bar chart transform output from plugin rows. */
 export function makeCaseBarsFromRows(

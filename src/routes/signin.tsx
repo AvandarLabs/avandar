@@ -19,25 +19,6 @@ import type { SignInFormValues } from "@/components/forms/SignInForm";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 import type { UseFormReturnType } from "@mantine/form";
 
-// TODO(jpsyx): move this to some shared utility file.
-export const Route = createFileRoute("/signin")({
-  component: SignInPage,
-  validateSearch: z.object({
-    redirect: z.string().optional().catch("/"),
-  }),
-  beforeLoad: async ({ search }) => {
-    const session = await AuthClient.getCurrentSession();
-    if (session?.user) {
-      // if we're already authenticated and there's a valid redirect,
-      // let's go to it
-      if (search.redirect && isValidRedirectPath(search.redirect)) {
-        throw redirect({ to: search.redirect });
-      }
-      throw redirect({ to: "/" });
-    }
-  },
-});
-
 /**
  * The sign-in request's mutation state, plus the captcha widget and any captcha
  * failure.
@@ -139,6 +120,26 @@ function useSignInForm(redirectTarget: string | undefined) {
     captchaErrorMessage,
   };
 }
+
+// TODO(jpsyx): move this to some shared utility file.
+/** Loads the sign-in form and its route checks. */
+export const Route = createFileRoute("/signin")({
+  component: SignInPage,
+  validateSearch: z.object({
+    redirect: z.string().optional().catch("/"),
+  }),
+  beforeLoad: async ({ search }) => {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user) {
+      // if we're already authenticated and there's a valid redirect,
+      // let's go to it
+      if (search.redirect && isValidRedirectPath(search.redirect)) {
+        throw redirect({ to: search.redirect });
+      }
+      throw redirect({ to: "/" });
+    }
+  },
+});
 
 function SignInPage() {
   const searchParams = Route.useSearch();

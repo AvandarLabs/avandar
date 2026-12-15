@@ -8,6 +8,7 @@ import type {
 import type { BarComparisonMotion } from "./BarComparisonMotion/BarComparisonMotion";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by erasable. */
 export type ErasableOptions = {
   frame: number;
   startFrame?: number;
@@ -15,6 +16,7 @@ export type ErasableOptions = {
   motion: VideoMotion;
   children: ReactNode;
 };
+/** Inputs accepted by panel. */
 export type PanelProps = BarComparisonSceneProps & {
   panel: BarComparisonPanel;
   panelIndex: number;
@@ -23,6 +25,7 @@ export type PanelProps = BarComparisonSceneProps & {
   theme: ResolvedVideoTheme;
   motion: VideoMotion;
 };
+/** Inputs accepted by render row. */
 export type RenderRowOptions = PanelProps & {
   row: BarComparisonPanel["rows"][number];
   rowIndex: number;

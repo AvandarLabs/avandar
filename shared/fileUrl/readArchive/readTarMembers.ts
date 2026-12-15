@@ -1,30 +1,6 @@
 import { archiveMemberFromPath } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-/**
- * Lists the regular files in a ustar archive. Directory entries and pax
- * headers are skipped. Names are the ustar prefix plus the header name.
- */
-export function readTarMembers(bytes: Uint8Array): ArchiveMember[] {
-  const members: ArchiveMember[] = [];
-  let offset = 0;
-  while (offset + 512 <= bytes.byteLength) {
-    const header = bytes.subarray(offset, offset + 512);
-    offset += 512;
-    if (_isZeroBlock(header)) {
-      break;
-    }
-    const size = _octal(header, 124, 12);
-    const fileBytes = bytes.subarray(offset, offset + size);
-    offset += Math.ceil(size / 512) * 512;
-    const member = _memberFromHeader(header, fileBytes);
-    if (member) {
-      members.push(member);
-    }
-  }
-  return members;
-}
-
 function _memberFromHeader(
   header: Uint8Array,
   fileBytes: Uint8Array,
@@ -59,4 +35,28 @@ function _text(bytes: Uint8Array, start: number, length: number): string {
   const end = slice.indexOf(0);
   const text = end === -1 ? slice : slice.subarray(0, end);
   return new TextDecoder().decode(text);
+}
+
+/**
+ * Lists the regular files in a ustar archive. Directory entries and pax
+ * headers are skipped. Names are the ustar prefix plus the header name.
+ */
+export function readTarMembers(bytes: Uint8Array): ArchiveMember[] {
+  const members: ArchiveMember[] = [];
+  let offset = 0;
+  while (offset + 512 <= bytes.byteLength) {
+    const header = bytes.subarray(offset, offset + 512);
+    offset += 512;
+    if (_isZeroBlock(header)) {
+      break;
+    }
+    const size = _octal(header, 124, 12);
+    const fileBytes = bytes.subarray(offset, offset + size);
+    offset += Math.ceil(size / 512) * 512;
+    const member = _memberFromHeader(header, fileBytes);
+    if (member) {
+      members.push(member);
+    }
+  }
+  return members;
 }

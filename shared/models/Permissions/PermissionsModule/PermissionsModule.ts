@@ -18,8 +18,11 @@ import type {
  * @property PermissionCatalog Frozen keys per `(app_type, role_level)`.
  */
 export const PermissionsModule = {
+  /** Restrictable apps exposed by `PermissionsModule`. */
   RestrictableApps: RESTRICTABLE_APPS,
+  /** Builtin role group names exposed by `PermissionsModule`. */
   BuiltinRoleGroupNames: BUILTIN_ROLE_GROUP_NAMES,
+  /** Roles matrix exposed by `PermissionsModule`. */
   RolesMatrix: RolesMatrixModule,
 
   /**
@@ -29,6 +32,7 @@ export const PermissionsModule = {
    */
   buildInitialCustomRoleGroupName,
 
+  /** Permission catalog exposed by `PermissionsModule`. */
   PermissionCatalog: PermissionRegistry,
 
   /**

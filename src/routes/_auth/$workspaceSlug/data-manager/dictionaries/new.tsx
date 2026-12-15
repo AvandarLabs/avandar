@@ -4,6 +4,10 @@ import { NewDictionaryFromDatasetsView } from "@/views/DataManagerApp/NewDiction
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-manager/dictionaries/new` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/data-manager/dictionaries/new",
 )({

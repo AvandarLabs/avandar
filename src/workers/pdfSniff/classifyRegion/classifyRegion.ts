@@ -10,6 +10,7 @@ import type {
   TextLine,
 } from "../pdfSniff.types";
 
+/** Public type for region classification. */
 export type RegionClassification = {
   shape: PdfRegionShape;
   confidence: "high" | "medium" | "low";

@@ -221,7 +221,15 @@ class SaveArtifactTests(unittest.TestCase):
 
     def test_walkthrough_must_open_with_an_h1(self) -> None:
         self.assertEqual(self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "Intro\n# Title\n"))[0], 1)
-        self.assertEqual(self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "\n# Title\n\nBody\n"))[0], 0)
+
+    def test_walkthrough_needs_a_prepared_date_under_the_title(self) -> None:
+        missing = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "\n# Title\n\nBody\n"))
+        self.assertEqual(missing[0], 1)
+        self.assertIn("prepared-date", missing[2])
+        dated = "\n# Title\n\n<small>Prepared December 11, 2026</small>\n\nBody\n"
+        self.assertEqual(self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", dated))[0], 0)
+        padded = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "# Title\n\n<small>Prepared December 01, 2026</small>\n"))
+        self.assertEqual(padded[0], 1)
 
     def test_stdin_is_read_for_a_dash_source(self) -> None:
         code, _, _ = self.run_save("--comparison", "develop", "summary.md", "-", stdin_text="- Adds a guide.\n")

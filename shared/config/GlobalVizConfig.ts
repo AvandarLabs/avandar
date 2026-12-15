@@ -16,6 +16,7 @@ export type VizRenderLimit = {
   noun: string;
 };
 
+/** Viz render limits available to config callers. */
 export const VIZ_RENDER_LIMITS = {
   table: undefined,
   bar: { max: 200, noun: "bars" },
@@ -28,4 +29,5 @@ export const VIZ_RENDER_LIMITS = {
   radar: { max: 50, noun: "axes" },
 } as const satisfies Record<BuiltInVizType, VizRenderLimit | undefined>;
 
+/** Public type for viz render limit key. */
 export type VizRenderLimitKey = keyof typeof VIZ_RENDER_LIMITS;

@@ -8,6 +8,20 @@ import type { Input } from "./WideTableToObservations.schema";
 import type { ReactNode } from "react";
 /** Inputs for WideLedgerCaptions. */
 type Props = { input: Input; frame: number };
+/** How many missing cells the ledger records as omitted. */
+function _countOmittedCells(input: Input): number {
+  return input.missingPolicy === "omit-with-ledger"
+    ? input.subjects.reduce((total, subject) => {
+        return (
+          total +
+          subject.values.filter(({ value }) => {
+            return value === null;
+          }).length
+        );
+      }, 0)
+    : 0;
+}
+
 /**
  * Explicit long-table headings and a persistent missing-cell omission ledger.
  */
@@ -46,17 +60,4 @@ export function WideLedgerCaptions({
       </g>
     </g>
   );
-}
-/** How many missing cells the ledger records as omitted. */
-function _countOmittedCells(input: Input): number {
-  return input.missingPolicy === "omit-with-ledger"
-    ? input.subjects.reduce((total, subject) => {
-        return (
-          total +
-          subject.values.filter(({ value }) => {
-            return value === null;
-          }).length
-        );
-      }, 0)
-    : 0;
 }

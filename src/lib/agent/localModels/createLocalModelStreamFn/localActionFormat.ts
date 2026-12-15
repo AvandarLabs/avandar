@@ -126,6 +126,8 @@ const THINKING_BLOCK_PATTERN = /^\s*<think>[\s\S]*?<\/think>\s*/;
 export function closeOpenJson(text: string): string {
   const closers: string[] = [];
   let isInString = false;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that skips the character after an escape */
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
     if (isInString) {

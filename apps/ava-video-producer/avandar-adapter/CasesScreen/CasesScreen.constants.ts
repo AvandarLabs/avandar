@@ -4,8 +4,11 @@ import type { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/Concept
 import type { ComponentProps } from "react";
 /** Approved fictional case fixture caseType. */
 export const caseType = {
+  /** ID exposed by `caseType`. */
   id: "0239e74b-cd03-4b78-8fa3-5cb10ff02919",
+  /** Name exposed by `caseType`. */
   name: "Video - Harborfield response case - pilot",
+  /** Description exposed by `caseType`. */
   description:
     "Fictional Harborfield response records linked to visit activity by case_id.",
 };

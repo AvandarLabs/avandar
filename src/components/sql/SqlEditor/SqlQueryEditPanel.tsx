@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AvaSqlBlock } from "@/components/sql/AvaSqlBlock/AvaSqlBlock";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by SQL query edit panel. */
 export type SqlQueryEditPanelProps = {
   initialSql: string;
   submitButtonLabel: string;

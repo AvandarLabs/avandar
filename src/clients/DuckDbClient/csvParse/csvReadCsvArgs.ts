@@ -130,6 +130,7 @@ export function buildSniffCsvConstraintArgs(
   return args;
 }
 
+/** Builds read CSV prompt from resolved. */
 export function buildReadCsvPromptFromResolved(options: {
   tableName: string;
   parseOptions: CsvParseResolvedOptions;

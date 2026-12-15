@@ -3,6 +3,7 @@ import type { MatchModelFn } from "@models/Model/matchModel/matchModel.ts";
 import type { ModelBase, ModelTypedId } from "@models/Model/Model.types.ts";
 import type { EmptyObject, Simplify } from "type-fest";
 
+/** Public type for i model module. */
 export type IModelModule = {
   /**
    * Make a new model instance.
@@ -80,6 +81,7 @@ export type IModelModule = {
   ) => v is MaybeModel & ModelBase<MType>;
 };
 
+/** Shared model module configuration. */
 export const ModelModule: IModelModule = {
   make: <
     MType extends string,

@@ -72,10 +72,16 @@ function _accounting(markup: string): Array<{ kind: string; content: string }> {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PredicatePushdownBoundaryTestState = {
+  /** Render used by the predicate pushdown boundary test assertions. */
   render,
+  /** Marks used by the predicate pushdown boundary test assertions. */
   marks: _marks,
+  /** Attribute used by the predicate pushdown boundary test assertions. */
   attribute: _attribute,
+  /** Number used by the predicate pushdown boundary test assertions. */
   number: _number,
+  /** Returns visible texts. */
   getVisibleTexts,
+  /** Accounting used by the predicate pushdown boundary test assertions. */
   accounting: _accounting,
 };

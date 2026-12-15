@@ -19,50 +19,6 @@ const TILE_FRAMES = 30;
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
-/**
- * Ordered source tile with literal identity, nullable value and selection edge.
- */
-export function PickerObservation({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const observation = input.observations[index],
-    x = 48 + index * 144;
-  const selected = input.rule === "first" && index === 0 && frame >= 56;
-  return (
-    <g
-      data-picker-observation={observation.id}
-      opacity={Motion.ramp({
-        frame,
-        at: 13 + index * motion.stagger.list,
-        dur: motion.scale(TILE_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
-      {_getTileFromObservation({
-        observation,
-        x,
-        selected,
-        accent,
-        tokens,
-        scales,
-      })}
-      {_getIdentityLinesFromObservation({ observation, x })}
-      {_getValueLabelsFromObservation({
-        observation,
-        x,
-        missingLabel: input.labels.missing,
-      })}
-      {_getFlowArrowFromPosition({ x, tokens })}
-    </g>
-  );
-}
-
 /** Grapheme-safe identity rows for the literal observation ID. */
 function _getIdentityLinesFromObservation({
   observation,
@@ -88,6 +44,7 @@ function _getIdentityLinesFromObservation({
       );
     });
 }
+
 /** Missing marks and formatted source values share the original tile slots. */
 function _getValueLabelsFromObservation({
   observation,
@@ -171,5 +128,49 @@ function _getFlowArrowFromPosition({
       fill="none"
       stroke={tokens.color.line}
     />
+  );
+}
+
+/**
+ * Ordered source tile with literal identity, nullable value and selection edge.
+ */
+export function PickerObservation({
+  input,
+  index,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const observation = input.observations[index],
+    x = 48 + index * 144;
+  const selected = input.rule === "first" && index === 0 && frame >= 56;
+  return (
+    <g
+      data-picker-observation={observation.id}
+      opacity={Motion.ramp({
+        frame,
+        at: 13 + index * motion.stagger.list,
+        dur: motion.scale(TILE_FRAMES),
+        easing: motion.reveal.easing,
+      })}
+    >
+      {_getTileFromObservation({
+        observation,
+        x,
+        selected,
+        accent,
+        tokens,
+        scales,
+      })}
+      {_getIdentityLinesFromObservation({ observation, x })}
+      {_getValueLabelsFromObservation({
+        observation,
+        x,
+        missingLabel: input.labels.missing,
+      })}
+      {_getFlowArrowFromPosition({ x, tokens })}
+    </g>
   );
 }

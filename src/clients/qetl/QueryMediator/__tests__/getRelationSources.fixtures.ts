@@ -4,17 +4,25 @@ import { vi } from "vitest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
+/** CSV ID available to query mediator tests. */
 export const CSV_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
+/** Xlsx ID available to query mediator tests. */
 export const XLSX_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Virtual ID available to query mediator tests. */
 export const VIRTUAL_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+/** Open data ID available to query mediator tests. */
 export const OPEN_DATA_ID =
   "44444444-4444-4444-8444-444444444444" as Dataset.Id;
+/** Google sheets ID available to query mediator tests. */
 export const GOOGLE_SHEETS_ID =
   "55555555-5555-4555-8555-555555555555" as Dataset.Id;
+/** Missing ID available to query mediator tests. */
 export const MISSING_ID = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
+/** Postgres table ID available to query mediator tests. */
 export const POSTGRES_TABLE_ID =
   "88888888-8888-4888-8888-888888888888" as Dataset.Id;
 
+/** Dataset get all mock available to query mediator tests. */
 const {
   datasetGetAllMock,
   csvGetAllMock,

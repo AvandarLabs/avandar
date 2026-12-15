@@ -24,7 +24,9 @@ export const SAMPLE_VIZ_INPUT: PluginVizInput = {
 
 /** Localized message bundle for PluginVizRuntime tests. */
 export const SAMPLE_VIZ_MESSAGES = {
+  /** En used by the plugin viz runtime test assertions. */
   en: { "series.cases": "Cases", heading: "Cases by region" },
+  /** Es used by the plugin viz runtime test assertions. */
   es: { "series.cases": "Casos", heading: "Casos por región" },
 };
 

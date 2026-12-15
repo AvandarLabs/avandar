@@ -11,6 +11,7 @@ import { join, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, expect } from "vitest";
+import { disableGuidedDocumentationRules } from "../../__tests__/disableGuidedDocumentationRules";
 import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
@@ -99,6 +100,7 @@ export async function fixComponentSource({
       return plugin.name === "avandar";
     });
   }
+  disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
   const run = async () => {

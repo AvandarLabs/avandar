@@ -10,11 +10,14 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Database } from "$/types/database.types";
 import type { ILogger } from "@avandar/logger";
 
+/** Public type for resource type. */
 export type ResourceType = Database["public"]["Enums"]["resource_type"];
 
+/** Public type for share principal type. */
 export type SharePrincipalType =
   Database["public"]["Enums"]["share_principal_type"];
 
+/** Public type for resource share row. */
 export type ResourceShareRow = {
   id: string;
   workspaceId: WorkspaceId;
@@ -26,6 +29,7 @@ export type ResourceShareRow = {
   requiresAppAccess: boolean;
 };
 
+/** Public type for resource sharing state. */
 export type ResourceSharingState = {
   isRestricted: boolean;
   ownerId: string;
@@ -330,4 +334,5 @@ function _createResourceShareClient(supabaseClient: AvaSupabaseDBClient) {
   });
 }
 
+/** Resource share client available to permissions callers. */
 export const ResourceShareClient = _createResourceShareClient(AvaSupabase.db());

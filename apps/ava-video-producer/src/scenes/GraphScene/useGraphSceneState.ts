@@ -16,48 +16,6 @@ type GraphInput = GraphSceneProps &
   Required<
     Pick<GraphSceneProps, "width" | "height" | "traversal" | "revealAtFrame">
   >;
-/** Keeps graph validation and renderer hook reads in their original order. */
-export function useGraphSceneState({
-  input,
-}: Readonly<{ input: GraphInput }>): ComponentProps<typeof GraphCanvas> {
-  const { rects, indices } = _getGraphLayoutFromScene(input);
-  const markerId = `arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const fontSizes = useVideoTheme().mantine.fontSizes;
-  const spacing = useVideoTheme().mantine.spacing;
-  const scene = tokens.color.scene;
-  const cardTitle = tokens.text.stage.cardTitle;
-  const edgeWidth = scales.stroke(tokens.stroke.emphasis);
-  const nodeBorderWidth = scales.stroke(tokens.stroke.default);
-
-  return {
-    ...input,
-    rects,
-    indices,
-    markerId,
-    tokens,
-    motion,
-    scales,
-    fontSizes,
-    spacing,
-    scene,
-    cardTitle,
-    edgeWidth,
-    nodeBorderWidth,
-  };
-}
-
-type GraphLayoutOptions = Pick<
-  GraphSceneProps,
-  "nodes" | "edges" | "title" | "kicker"
-> & {
-  traversal: NonNullable<GraphSceneProps["traversal"]>;
-  revealAtFrame: number;
-  width: number;
-  height: number;
-};
 /** Validates graph data before deriving normalized node geometry. */
 function _getGraphLayoutFromScene({
   nodes,
@@ -104,3 +62,46 @@ function _getGraphLayoutFromScene({
   );
   return { rects, indices };
 }
+
+/** Keeps graph validation and renderer hook reads in their original order. */
+export function useGraphSceneState({
+  input,
+}: Readonly<{ input: GraphInput }>): ComponentProps<typeof GraphCanvas> {
+  const { rects, indices } = _getGraphLayoutFromScene(input);
+  const markerId = `arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const tokens = useVideoTokens();
+  const motion = useVideoMotion();
+  const scales = useVideoShapeScales();
+  const fontSizes = useVideoTheme().mantine.fontSizes;
+  const spacing = useVideoTheme().mantine.spacing;
+  const scene = tokens.color.scene;
+  const cardTitle = tokens.text.stage.cardTitle;
+  const edgeWidth = scales.stroke(tokens.stroke.emphasis);
+  const nodeBorderWidth = scales.stroke(tokens.stroke.default);
+
+  return {
+    ...input,
+    rects,
+    indices,
+    markerId,
+    tokens,
+    motion,
+    scales,
+    fontSizes,
+    spacing,
+    scene,
+    cardTitle,
+    edgeWidth,
+    nodeBorderWidth,
+  };
+}
+
+type GraphLayoutOptions = Pick<
+  GraphSceneProps,
+  "nodes" | "edges" | "title" | "kicker"
+> & {
+  traversal: NonNullable<GraphSceneProps["traversal"]>;
+  revealAtFrame: number;
+  width: number;
+  height: number;
+};

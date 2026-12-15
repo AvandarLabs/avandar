@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect } from "vitest";
+import { disableGuidedDocumentationRules } from "../../__tests__/disableGuidedDocumentationRules";
 import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
@@ -128,6 +129,7 @@ export async function fixSource({
       return plugin.name === "avandar";
     });
   }
+  disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
   const run = async () => {

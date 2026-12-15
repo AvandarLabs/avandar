@@ -8,6 +8,10 @@ import { RouteMiddleware } from "@/utils/RouteMiddleware";
 import { IndividualManagerApp } from "@/views/IndividualManagerApp";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 
+/**
+ * Registers the `_auth/$workspaceSlug/individual-manager/$conceptId` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/individual-manager/$conceptId",
 )({

@@ -11,16 +11,6 @@ import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { ResetPasswordFormValues } from "@/components/forms/ResetPasswordForm";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
 
-export const Route = createFileRoute("/forgot-password")({
-  component: ForgotPasswordPage,
-  beforeLoad: async () => {
-    const session = await AuthClient.getCurrentSession();
-    if (session?.user) {
-      throw redirect({ to: "/" });
-    }
-  },
-});
-
 /**
  * The reset request's mutation state, plus the captcha widget and any captcha
  * failure.
@@ -149,3 +139,14 @@ function ForgotPasswordPage() {
     </AuthLayout>
   );
 }
+
+/** Handles requests for a password reset link. */
+export const Route = createFileRoute("/forgot-password")({
+  component: ForgotPasswordPage,
+  beforeLoad: async () => {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user) {
+      throw redirect({ to: "/" });
+    }
+  },
+});

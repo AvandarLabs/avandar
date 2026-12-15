@@ -5,6 +5,7 @@ type PlanFeaturesProps = {
   features: readonly string[];
 };
 
+/** Renders plan features. */
 export function PlanFeatures({ features }: PlanFeaturesProps): JSX.Element {
   return (
     <Stack gap="xs">

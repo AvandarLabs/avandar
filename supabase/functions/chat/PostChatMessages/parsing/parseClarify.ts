@@ -7,6 +7,7 @@ import { containsClarificationAnswerLine } from "$/utils/chat/clarificationAnswe
 import { isReadOnlyDiscoveryQuery } from "$/utils/privacy/isReadOnlyDiscoveryQuery.ts";
 import type { ChatClarifyRequest } from "$/types/chat.types.ts";
 
+/** Max clarifications per question available to parsing callers. */
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
 type RawClarifyResponseShape = {

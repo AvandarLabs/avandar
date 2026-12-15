@@ -3,6 +3,7 @@ import type { RelationRefT } from "$/models/relations/RelationRef/RelationRef.ty
 
 export { RelationRefModule as RelationRef } from "$/models/relations/RelationRef/RelationRefModule.ts";
 
+/** Relation ref available to relation ref callers. */
 export namespace RelationRef {
   /**
    * Anything the query engine can treat as a queryable relation: a dataset

@@ -60,6 +60,7 @@ type ExtractRequest = {
 
 type PdfWorkerRequest = SniffRequest | ExtractRequest;
 
+/** Result returned by PDF sniff. */
 export type PdfSniffResult = {
   type: "result";
   pageCount: number;
@@ -73,6 +74,7 @@ export type PdfSniffResult = {
   documentMetadata: DocumentMetadata;
 };
 
+/** Result returned by PDF extract. */
 export type PdfExtractResult = {
   type: "extract_result";
   /** One per region, in the order they were supplied. */
@@ -92,12 +94,14 @@ export type PdfExtractResult = {
   combined: CombinedTable;
 };
 
+/** Public type for PDF sniff progress. */
 export type PdfSniffProgress = {
   type: "progress";
   pagesScanned: number;
   totalPages: number;
 };
 
+/** Public type for PDF sniff error. */
 export type PdfSniffError = {
   type: "error";
   /**

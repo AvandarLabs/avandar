@@ -23,14 +23,34 @@ export const AUTH_HEADER = `Bearer ${SECRET}`;
 
 /** Test Supabase target sent in pipeline run headers. */
 export const SUPABASE_TARGET = {
+  /**
+   * URL used by the pipeline-name/__tests__/registerPipelineRoutes.fixtures
+   * test assertions.
+   */
   url: "https://abcd.supabase.co",
+  /**
+   * Service role key used by the
+   * pipeline-name/__tests__/registerPipelineRoutes.fixtures test assertions.
+   */
   serviceRoleKey: "service-role-key",
 };
 
 /** What a caller sends with every run: the server secret and its target. */
 export const RUN_HEADERS = {
+  /**
+   * Authorization used by the
+   * pipeline-name/__tests__/registerPipelineRoutes.fixtures test assertions.
+   */
   authorization: AUTH_HEADER,
+  /**
+   * X ava supabase URL used by the
+   * pipeline-name/__tests__/registerPipelineRoutes.fixtures test assertions.
+   */
   "x-ava-supabase-url": SUPABASE_TARGET.url,
+  /**
+   * X ava supabase service role key used by the
+   * pipeline-name/__tests__/registerPipelineRoutes.fixtures test assertions.
+   */
   "x-ava-supabase-service-role-key": SUPABASE_TARGET.serviceRoleKey,
 };
 

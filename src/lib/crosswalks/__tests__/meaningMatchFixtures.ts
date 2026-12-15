@@ -13,17 +13,22 @@ import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDr
 /** The combined dataset's columns. */
 export const CASE_ID =
   "c0000000-0000-4000-8000-000000000001" as CrosswalkColumn.Id;
+/** Sex available to crosswalks tests. */
 export const SEX = "c0000000-0000-4000-8000-000000000002" as CrosswalkColumn.Id;
+/** Dob available to crosswalks tests. */
 export const DOB = "c0000000-0000-4000-8000-000000000003" as CrosswalkColumn.Id;
 
 /** The reference layout (Kings) and the layout being mapped (Queens). */
 export const REFERENCE_LAYOUT =
   "a0000000-0000-4000-8000-000000000001" as CrosswalkLayout.Id;
+/** Queens layout available to crosswalks tests. */
 export const QUEENS_LAYOUT =
   "a0000000-0000-4000-8000-000000000002" as CrosswalkLayout.Id;
 
+/** Kings dataset available to crosswalks tests. */
 export const KINGS_DATASET =
   "d0000000-0000-4000-8000-000000000001" as Dataset.Id;
+/** Queens dataset available to crosswalks tests. */
 export const QUEENS_DATASET =
   "d0000000-0000-4000-8000-000000000002" as Dataset.Id;
 
@@ -167,6 +172,7 @@ export const MEANING_CONTEXT: {
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
   entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
 } = {
+  /** Datasets by ID used by the crosswalks test assertions. */
   datasetsById: new Map([
     [
       KINGS_DATASET,
@@ -194,6 +200,7 @@ export const MEANING_CONTEXT: {
       },
     ],
   ]),
+  /** Entries by ID used by the crosswalks test assertions. */
   entriesById: new Map(),
 };
 

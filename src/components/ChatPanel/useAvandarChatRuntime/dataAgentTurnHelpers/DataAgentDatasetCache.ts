@@ -47,6 +47,8 @@ function _write(
  * connection drops. Same lifetime as the offline chat's schema cache.
  */
 export const DataAgentDatasetCache = {
+  /** Read exposed by `DataAgentDatasetCache`. */
   read: _read,
+  /** Write exposed by `DataAgentDatasetCache`. */
   write: _write,
 };

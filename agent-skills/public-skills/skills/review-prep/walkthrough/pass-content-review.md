@@ -1,6 +1,6 @@
 # The content review runs in a subagent
 
-The third pass, per [Review passes](../modes/walkthrough.md#review-passes). It reads the draft for
+The third pass, or the first in the small tier, per [Review passes](../modes/walkthrough.md#review-passes). It reads the draft for
 ACCURACY. Its question is never "does this read well", it is "is this true, and
 is it what the code does". The parent dispatches it with the walkthrough's
 path, the branch and comparison, so it can read the diff itself rather than

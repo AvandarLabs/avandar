@@ -12,32 +12,6 @@ import type { WindowCardPlane } from "./WindowCardPlane/WindowCardPlane";
 import type { ComponentProps } from "react";
 
 type WindowInput = Props & Required<Pick<Props, "tilt" | "chrome">>;
-/** Keeps window identity and theme reads in the original hook order. */
-export function useWindowCardState({
-  input,
-}: Readonly<{ input: WindowInput }>): ComponentProps<typeof WindowCardPlane> {
-  const filterId = `window-blur-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const stage = useWindowStage();
-  const tokens = useVideoTokens();
-  const { atomic } = useVideoTheme();
-  const scales = useVideoShapeScales();
-  return _makeWindowPlaneFromTheme({
-    input,
-    filterId,
-    stage,
-    tokens,
-    atomic,
-    scales,
-  });
-}
-type WindowPlaneOptions = {
-  input: WindowInput;
-  filterId: string;
-  stage: WindowStage;
-  tokens: ReturnType<typeof useVideoTokens>;
-  atomic: ReturnType<typeof useVideoTheme>["atomic"];
-  scales: ReturnType<typeof useVideoShapeScales>;
-};
 /** Samples the window plane, titlebar, shadow and perspective transform. */
 function _makeWindowPlaneFromTheme({
   input,
@@ -84,3 +58,30 @@ function _makeWindowPlaneFromTheme({
     transform,
   };
 }
+
+/** Keeps window identity and theme reads in the original hook order. */
+export function useWindowCardState({
+  input,
+}: Readonly<{ input: WindowInput }>): ComponentProps<typeof WindowCardPlane> {
+  const filterId = `window-blur-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const stage = useWindowStage();
+  const tokens = useVideoTokens();
+  const { atomic } = useVideoTheme();
+  const scales = useVideoShapeScales();
+  return _makeWindowPlaneFromTheme({
+    input,
+    filterId,
+    stage,
+    tokens,
+    atomic,
+    scales,
+  });
+}
+type WindowPlaneOptions = {
+  input: WindowInput;
+  filterId: string;
+  stage: WindowStage;
+  tokens: ReturnType<typeof useVideoTokens>;
+  atomic: ReturnType<typeof useVideoTheme>["atomic"];
+  scales: ReturnType<typeof useVideoShapeScales>;
+};

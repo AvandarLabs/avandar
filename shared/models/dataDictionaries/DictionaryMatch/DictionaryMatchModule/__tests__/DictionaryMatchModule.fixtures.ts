@@ -63,8 +63,11 @@ export function makeEntry(
 
 /** Numeric sex code list fixture. */
 export const SEX_129 = {
+  /** ID used by the dictionary match module test assertions. */
   id: "list-129" as DataDictionaryCodeList.Id,
+  /** Name used by the dictionary match module test assertions. */
   name: "Sex (1/2/9)",
+  /** Pairs used by the dictionary match module test assertions. */
   pairs: makePairs([
     ["1", "Male"],
     ["2", "Female"],
@@ -74,8 +77,11 @@ export const SEX_129 = {
 
 /** Letter sex code list fixture. */
 export const SEX_MFU = {
+  /** ID used by the dictionary match module test assertions. */
   id: "list-mfu" as DataDictionaryCodeList.Id,
+  /** Name used by the dictionary match module test assertions. */
   name: "Sex (M/F/U)",
+  /** Pairs used by the dictionary match module test assertions. */
   pairs: makePairs([
     ["M", "Male"],
     ["F", "Female"],

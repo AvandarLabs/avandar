@@ -280,6 +280,7 @@ export const earlyExitLoops = {
       }),
     },
   },
+  /** Checks loops whose bodies exit before iterating every value. */
   createOnce: (context) => {
     const unsafeLoops = new Set();
     const checkLoop = (loop) => {

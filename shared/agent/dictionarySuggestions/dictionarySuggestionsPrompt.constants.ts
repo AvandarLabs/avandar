@@ -137,7 +137,9 @@ export const MATCHES_SYSTEM_PROMPT = [
 
 /** JSON schema constraining a coded-value labels reply. */
 export const LABELS_JSON_SCHEMA = {
+  /** Type exposed by `LABELS_JSON_SCHEMA`. */
   type: "object",
+  /** Properties exposed by `LABELS_JSON_SCHEMA`. */
   properties: {
     labels: {
       type: "array",
@@ -154,21 +156,29 @@ export const LABELS_JSON_SCHEMA = {
     },
     description: { type: "string" },
   },
+  /** Required exposed by `LABELS_JSON_SCHEMA`. */
   required: ["labels", "description"],
+  /** Additional properties exposed by `LABELS_JSON_SCHEMA`. */
   additionalProperties: false,
 };
 
 /** JSON schema constraining a column description reply. */
 export const DESCRIBE_JSON_SCHEMA = {
+  /** Type exposed by `DESCRIBE_JSON_SCHEMA`. */
   type: "object",
+  /** Properties exposed by `DESCRIBE_JSON_SCHEMA`. */
   properties: { description: { type: "string" } },
+  /** Required exposed by `DESCRIBE_JSON_SCHEMA`. */
   required: ["description"],
+  /** Additional properties exposed by `DESCRIBE_JSON_SCHEMA`. */
   additionalProperties: false,
 };
 
 /** JSON schema constraining a meaning-matches reply. */
 export const MATCHES_JSON_SCHEMA = {
+  /** Type exposed by `MATCHES_JSON_SCHEMA`. */
   type: "object",
+  /** Properties exposed by `MATCHES_JSON_SCHEMA`. */
   properties: {
     matches: {
       type: "array",
@@ -180,6 +190,8 @@ export const MATCHES_JSON_SCHEMA = {
       },
     },
   },
+  /** Required exposed by `MATCHES_JSON_SCHEMA`. */
   required: ["matches"],
+  /** Additional properties exposed by `MATCHES_JSON_SCHEMA`. */
   additionalProperties: false,
 };

@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+/** Configures the package's Vitest environment and test discovery. */
 export default defineConfig({
   resolve: {
     alias: {

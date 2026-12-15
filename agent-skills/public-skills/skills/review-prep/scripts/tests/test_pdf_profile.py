@@ -197,6 +197,15 @@ class BuildConverterArgsTests(ProfileTestCase):
             ],
         )
 
+    def test_header_text_maps_to_its_converter_option(self) -> None:
+        self.assertEqual(
+            self.build({"headerText": {"template": "pages ${pageNum} of ${totalPages}", "x": 66, "y": 746, "width": 480, "opacity": 1}}),
+            [
+                "--header-text=pages ${pageNum} of ${totalPages}",
+                "--header-text-x", "66", "--header-text-y", "746", "--header-text-width", "480", "--header-text-opacity", "1",
+            ],
+        )
+
     def test_optional_placement_keys_are_omitted(self) -> None:
         self.assertEqual(self.build({"header": {"image": "assets/header.png"}}), [f"--header={self.assets / 'header.png'}"])
 
@@ -238,6 +247,9 @@ class BuildConverterArgsTests(ProfileTestCase):
             {"footer": {"template": "  "}},
             {"footer": {"template": "Example Inc\u0000"}},
             {"footer": {"template": "Example Inc \ud800"}},
+            {"headerText": {"x": 1}},
+            {"headerText": {"template": "  "}},
+            {"headerText": {"template": "pages ${pageNum}\u0000"}},
             {"callout": ""},
             {"callout": 3},
             {"callout": "**Copyright\u0000**"},

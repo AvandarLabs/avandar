@@ -26,6 +26,7 @@ type Props<
   ) => void;
 } & Omit<SelectProps<FormValues[FieldKey]>, "onChange" | "form">;
 
+/** Renders ava select input. */
 export function AvaSelectInput<
   FieldKey extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,

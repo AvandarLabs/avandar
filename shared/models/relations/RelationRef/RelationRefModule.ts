@@ -50,6 +50,7 @@ function _isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
+/** Shared relation ref module configuration. */
 export const RelationRefModule = {
   /**
    * Converts a relation reference to the DuckDB table name it is queried

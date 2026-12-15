@@ -1,5 +1,6 @@
 import { escapeSqlSingleQuotedLiteral } from "@/clients/DuckDbClient/duckDbSqlText";
 
+/** Inputs accepted by read xlsx args. */
 export type ReadXlsxArgsOptions = {
   /** When true, the first row of the range supplies the column names. */
   hasHeader: boolean;

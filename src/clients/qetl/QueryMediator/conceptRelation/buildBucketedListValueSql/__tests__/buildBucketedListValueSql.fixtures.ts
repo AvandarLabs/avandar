@@ -9,8 +9,11 @@ import { withDuckDb } from "../../../../../../../tests/integration/queries/execu
 import type { BucketedListValueSqlOptions } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql";
 import type { DuckDBConnection } from "@duckdb/node-api";
 
+/** Visits available to build bucketed list value SQL tests. */
 export const VISITS = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+/** Readings available to build bucketed list value SQL tests. */
 export const READINGS = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
+/** Spine available to build bucketed list value SQL tests. */
 export const SPINE =
   "concept_cccccccc-3333-4333-8333-cccccccccccc__individuals";
 

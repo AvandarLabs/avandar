@@ -37,6 +37,7 @@ const DBReadSchema = z.object({
   column_idx: z.number(),
 });
 
+/** Validates dataset column data at the model boundary. */
 export const DatasetColumnParsers =
   makeParserRegistry<DatasetColumnModel>().build({
     modelName: "DatasetColumn",

@@ -16,7 +16,7 @@ const ASCII_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/≤/g, "<="], // ≤
   [/≠/g, "!="], // ≠
   [/−/g, "-"], // − minus sign
-  [/[–—]/g, "-"], // – en dash, — em dash
+  [/[–—]/g, "-"], // En dash and em dash
   [/…/g, "..."], // …
   [/\u00a0/g, " "], // non-breaking space
 ];

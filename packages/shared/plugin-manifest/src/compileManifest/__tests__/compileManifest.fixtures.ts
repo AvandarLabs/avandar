@@ -23,12 +23,14 @@ contributes:
 
 /** Default locale map shared by `compileManifest` test suites. */
 export const LOCALES = {
+  /** En used by the compile manifest test assertions. */
   en: {
     "plugin.name": "Epidemiology",
     "plugin.description": "Statistical tools.",
     "regression.linear.title": "Linear regression",
     "regression.unused": "Not referenced by the manifest",
   },
+  /** Es used by the compile manifest test assertions. */
   es: { "plugin.name": "Epidemiología" },
 };
 

@@ -9,7 +9,6 @@ import { isArray } from "@utils/guards/isArray/isArray.ts";
  * @param value - The value to check.
  * @returns `true` if `value` is a non-empty array, `false` otherwise.
  */
-
 export function isNonEmptyArray<T>(
   value: readonly T[] | null | undefined,
 ): value is readonly [T, ...T[]] {

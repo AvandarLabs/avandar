@@ -13,6 +13,7 @@ import type {
 import type { ILogger } from "@avandar/logger";
 import type { EmptyObject } from "@avandar/utils";
 
+/** Public type for dexie crud client. */
 export type DexieCrudClient<
   M extends DexieCrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises,

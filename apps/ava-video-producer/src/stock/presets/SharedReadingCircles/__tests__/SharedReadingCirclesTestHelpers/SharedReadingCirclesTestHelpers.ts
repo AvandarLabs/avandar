@@ -17,18 +17,14 @@ import {
 import { inputSchema, type Input } from "../../SharedReadingCircles.schema";
 import { getPointsFromSvgPath } from "./getPointsFromSvgPath";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
-/**
- * Rendered markup with each marked sketch-aware shape read as one element.
- * `SketchedShape` draws its plain shape inside a group that carries the
- * shape's markers (`data-*`, `aria-label`, `transform`), so the group's
- * attributes move onto the shape these assertions read.
- */
+/** Moves group markers onto shapes for geometry assertions. */
 function _joinMarkedShapes(markup: string): string {
   return markup.replace(
     /<g((?:\s+(?:data-[\w-]+|aria-label|transform)="[^"]*")+)><(path|line|circle|rect|ellipse)\b([^>]*)><\/\2><\/g>/g,
     "<$2$1$3></$2>",
   );
 }
+/** Render available to shared reading circles tests. */
 function _render({
   frame,
   input,
@@ -44,6 +40,7 @@ function _render({
     ),
   );
 }
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -61,6 +58,7 @@ function _getVisibleTexts({
     }),
   ];
 }
+/** Options available to shared reading circles tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -72,6 +70,7 @@ const options = {
   getVisibleTexts: _getVisibleTexts,
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
+/** Book positions available to shared reading circles tests. */
 function _bookPositions(markup: string): number[][] {
   return [
     ...markup.matchAll(
@@ -81,6 +80,7 @@ function _bookPositions(markup: string): number[][] {
     return [Number(match[1]), Number(match[2])];
   });
 }
+/** Creates crossing input. */
 function _createCrossingInput(): Input {
   return {
     ...DEFAULT_INPUT,
@@ -103,6 +103,7 @@ function _createCrossingInput(): Input {
     showGroupCounts: false,
   };
 }
+/** Returns reader position. */
 function _getReaderPosition({
   markup,
   id,
@@ -118,7 +119,9 @@ function _getReaderPosition({
   assert.ok(reader);
   return [Number(reader[1]), Number(reader[2])];
 }
+/** Bounds used when testing shared reading circles. */
 type Bounds = { left: number; right: number; top: number; bottom: number };
+/** Returns bounds from points. */
 function _getBoundsFromPoints({
   points,
   stroke,
@@ -153,6 +156,7 @@ function _getBoundsFromPoints({
       ) + stroke,
   };
 }
+/** Returns reader shape bounds. */
 function _getReaderShapeBounds(segment: string): Bounds[] {
   const person = segment.match(
     /scale\(([-.\d]+)\)"[^>]*stroke-width="([-.\d]+)"[^>]*>[\s\S]*?<circle[^>]*cy="([-.\d]+)" r="([-.\d]+)"[^>]*><\/circle><path d="([^"]+)"/,
@@ -180,6 +184,7 @@ function _getReaderShapeBounds(segment: string): Bounds[] {
     _getBoundsFromPoints({ points: getPointsFromSvgPath(seat[1]), stroke: 1 }),
   ];
 }
+/** Returns reader key bounds. */
 function _getReaderKeyBounds({
   segment,
   key,
@@ -203,6 +208,7 @@ function _getReaderKeyBounds({
     bottom: y + fontSize / 4,
   };
 }
+/** Returns reader bounds. */
 function _getReaderBounds({
   markup,
   id,
@@ -235,6 +241,7 @@ function _getReaderBounds({
     bottom: Math.max(...shapes.map(prop("bottom"))),
   };
 }
+/** Asserts reader separation. */
 function _assertReaderSeparation({
   input,
   frame,
@@ -258,6 +265,7 @@ function _assertReaderSeparation({
   });
   _assertReaderSceneClearance({ input, frame, markup, bounds });
 }
+/** Creates route inputs. */
 function _createRouteInputs(): Input[] {
   const exact = _createCrossingInput();
   const books = [
@@ -314,7 +322,6 @@ export {
   _createRouteInputs,
 };
 export type { Bounds };
-
 /** Checks reader envelopes clear moving books and one another. */
 function _assertReaderSceneClearance(
   scene: Readonly<ReaderSceneClearanceOptions>,
@@ -353,7 +360,6 @@ function _assertReaderSceneClearance(
     });
   });
 }
-
 /** Reader envelopes and the scene state used for collision assertions. */
 type ReaderSceneClearanceOptions = {
   input: Input;
@@ -361,7 +367,6 @@ type ReaderSceneClearanceOptions = {
   markup: string;
   bounds: Array<ReturnType<typeof _getReaderBounds>>;
 };
-
 /** Returns one dense route while retaining the supplied group order. */
 function _createGroupedReadingRoute({
   exact,

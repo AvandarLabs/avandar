@@ -5,6 +5,7 @@ import { ComponentTokenDefinitions } from "./ComponentTokenDefinitions";
  * product frame.
  */
 export const STAGE_TOKENS = {
+  /** Theme value for heading. */
   Heading: {
     entranceDuration: ComponentTokenDefinitions.makeDurationToken({
       label: "Heading entrance duration",
@@ -22,6 +23,7 @@ export const STAGE_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for subtitle. */
   Subtitle: {
     gap: ComponentTokenDefinitions.makeLengthToken({
       label: "Subtitle gap",
@@ -29,6 +31,7 @@ export const STAGE_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for shared object. */
   SharedObject: {
     borderWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Shared object border",
@@ -52,6 +55,7 @@ export const STAGE_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for evidence chip. */
   EvidenceChip: {
     padding: TokenDefinitions.token({
       kind: "box",
@@ -61,6 +65,7 @@ export const STAGE_TOKENS = {
         "Space inside an evidence chip: x on the sides and y above and below.",
     }),
   },
+  /** Theme value for product frame. */
   ProductFrame: {
     backdrop: ComponentTokenDefinitions.makeColorToken({
       label: "Reenactment backdrop",

@@ -27,6 +27,7 @@ function _joinMarkedShapes(markup: string): string {
   );
 }
 
+/** Render available to mobile clinic relocation tests. */
 function _render({
   frame,
   input,
@@ -47,6 +48,7 @@ function _render({
   );
 }
 
+/** Attributes available to mobile clinic relocation tests. */
 function _attributes({
   markup,
   attribute,
@@ -63,6 +65,7 @@ function _attributes({
   return element;
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   return [
     input.sceneLabel,
@@ -84,6 +87,7 @@ function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   ];
 }
 
+/** Assertions available to mobile clinic relocation tests. */
 const ASSERTIONS = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -104,6 +108,7 @@ type ClearanceBox = {
   bottom: number;
 };
 
+/** Returns label line boxes. */
 function _getLabelLineBoxes({
   markup,
   label,
@@ -145,6 +150,7 @@ function _getLabelLineBoxes({
   return boxes;
 }
 
+/** Returns open vehicle envelope. */
 function _getOpenVehicleEnvelope(markup: string): ClearanceBox {
   const vehicle = _attributes({
     markup,
@@ -165,6 +171,7 @@ function _getOpenVehicleEnvelope(markup: string): ClearanceBox {
   return { left: x - 53, right: x + 43, top: y - 45, bottom: y + 28 };
 }
 
+/** Asserts clearance. */
 function _assertClearance({
   box,
   other,
@@ -183,6 +190,7 @@ function _assertClearance({
   );
 }
 
+/** Asserts site label clearance. */
 function _assertSiteLabelClearance({
   input,
   markup,
@@ -222,8 +230,10 @@ function _assertSiteLabelClearance({
   });
 }
 
+/** Point used when testing mobile clinic relocation. */
 type Point = { x: number; y: number };
 
+/** Sample segment available to mobile clinic relocation tests. */
 function _sampleSegment({
   start,
   end,
@@ -257,6 +267,7 @@ function _sampleSegment({
   });
 }
 
+/** Returns booking samples. */
 function _getBookingSamples(path: string): Point[] {
   const geometry = path.match(/ d="([^"]+)"/)?.[1];
   assert.ok(geometry);
@@ -290,6 +301,7 @@ function _getBookingSamples(path: string): Point[] {
   return samples;
 }
 
+/** Asserts booking clears labels. */
 function _assertBookingClearsLabels({
   path,
   boxes,

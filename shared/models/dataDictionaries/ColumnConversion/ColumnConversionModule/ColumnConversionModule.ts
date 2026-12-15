@@ -303,13 +303,22 @@ function toUnmatchedValuesSql(
  * preview and Unmatched values step, and their tests.
  */
 export const ColumnConversionModule = {
+  /** From rows exposed by `ColumnConversionModule`. */
   fromRows,
+  /** Returns cases. */
   getCases,
+  /** Returns output type. */
   getOutputType,
+  /** Returns output data type. */
   getOutputDataType,
+  /** Checks whether same code applies. */
   isSameCode,
+  /** Converts the input to value key SQL. */
   toValueKeySql,
+  /** Converts the input to case SQL. */
   toCaseSql,
+  /** Converts the input to kept values SQL. */
   toKeptValuesSql,
+  /** Converts the input to unmatched values SQL. */
   toUnmatchedValuesSql,
 };

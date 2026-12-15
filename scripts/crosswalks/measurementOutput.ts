@@ -31,9 +31,11 @@ export const MeasurementOutput = {
   step: (message: string): void => {
     _write(`${_paint("accent", "→")} ${message}`);
   },
+  /** Success exposed by `MeasurementOutput`. */
   success: (message: string): void => {
     _write(_paint("success", `✅ ${message}`));
   },
+  /** Warn exposed by `MeasurementOutput`. */
   warn: (message: string): void => {
     _write(_paint("warning", `⚠️ ${message}`));
   },

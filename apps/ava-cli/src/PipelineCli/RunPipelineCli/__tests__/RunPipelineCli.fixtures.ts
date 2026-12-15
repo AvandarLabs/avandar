@@ -5,8 +5,11 @@ import { vi } from "vitest";
 
 /** Successful run report payload returned by fake server and local runs. */
 export const REPORT = {
+  /** Pipeline run ID used by the run pipeline CLI test assertions. */
   pipelineRunId: "00000000-0000-4000-8000-000000000001",
+  /** Mode used by the run pipeline CLI test assertions. */
   mode: "full",
+  /** Crawls used by the run pipeline CLI test assertions. */
   crawls: [
     {
       driveKey: "https://data.cityofnewyork.us",
@@ -24,6 +27,7 @@ export const REPORT = {
 /** A report where every drive failed, as an all-failed run sends it. */
 export const FAILED_REPORT = {
   ...REPORT,
+  /** Crawls used by the run pipeline CLI test assertions. */
   crawls: [
     {
       ...REPORT.crawls[0],

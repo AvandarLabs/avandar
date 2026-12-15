@@ -44,7 +44,9 @@ async function _ensureMetaTableSynced(): Promise<void> {
   }
 }
 
+/** Shared ava dexie configuration. */
 export const AvaDexie = {
+  /** Db exposed by `AvaDexie`. */
   DB: currentDexieDBVersion,
 
   /** Deletes the Avandar IndexedDB from the browser. */
@@ -94,4 +96,5 @@ export const AvaDexie = {
   },
 };
 
+/** Public type for ava dexie db. */
 export type AvaDexieDB = typeof currentDexieDBVersion;

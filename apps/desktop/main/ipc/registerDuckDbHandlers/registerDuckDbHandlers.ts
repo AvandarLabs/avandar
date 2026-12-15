@@ -5,15 +5,6 @@ import { getUserDataDir } from "../../platform/getUserDataDir";
 import type { DuckDbService } from "../../services/createDuckDbService/createDuckDbService";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 
-/*
- * Path layout in `loadFromSourcePath` / `loadParquetFromDatasetBlobStore`
- * is a stopgap. Soon, the canonical
- * `workspaces/<wsId>/datasets/<dsId>/data.parquet` layout will arrive
- * with the `FileSystemDatasetBlobStore`, and these handlers will rebase
- * on that store. Keeping the path concerns local to this file makes the
- * follow-up edit a single grep.
- */
-
 function _parquetPathForDataset(datasetId: string): string {
   return join(getUserDataDir(), "datasets", datasetId, "data.parquet");
 }
@@ -125,6 +116,14 @@ async function _loadDatasetFromSourcePath(
  * The handlers treat all `params` as positional prepared-statement
  * bindings; they never interpolate user input into the SQL string. Native
  * DuckDB errors propagate back to the caller through the reply envelope.
+ *
+ *
+ * Path layout in `loadFromSourcePath` / `loadParquetFromDatasetBlobStore`
+ * is a stopgap. Soon, the canonical
+ * `workspaces/<wsId>/datasets/<dsId>/data.parquet` layout will arrive
+ * with the `FileSystemDatasetBlobStore`, and these handlers will rebase
+ * on that store. Keeping the path concerns local to this file makes the
+ * follow-up edit a single grep.
  *
  * @param ipcServer - Server returned by `createIpcServer`.
  * @param duckDbService - Native DuckDB service from `createDuckDbService`.

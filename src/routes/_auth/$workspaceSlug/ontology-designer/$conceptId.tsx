@@ -6,6 +6,10 @@ import { createRouteLoadErrorComponent } from "@/components/RouteLoadErrorView/c
 import { ConceptMetaView } from "@/views/OntologyDesignerApp/ConceptMetaView";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer/$conceptId` route and
+ * its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/ontology-designer/$conceptId",
 )({

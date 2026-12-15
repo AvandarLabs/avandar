@@ -9,7 +9,7 @@ reviewed now, after the fact.
 The promotion PR, titled `feat: promote the measles demo to develop`, merged
 the `demo/measles` branch into `develop`. That branch held the work behind a
 measles outbreak demo: 787 commits, grouped into the features F1 to F141 of
-the [feature log](../measles-demo/pr-feature-log.md). The promotion PR's
+the [feature log](pr-feature-log.md). The promotion PR's
 description summarizes what it brought in.
 
 Most of those commits were never reviewed. The demo was built quickly on a

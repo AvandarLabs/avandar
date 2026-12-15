@@ -18,6 +18,27 @@ const FLIGHT = {
   rect: getDiagramNodeRect("model"),
 };
 
+/** Formats the live readouts displayed by ObjectDepartureDemo. */
+function _getDepartureReadouts(
+  flight: ReturnType<typeof getObjectFlight>,
+): DemoReadout[] {
+  return [
+    {
+      name: "x",
+      value: DemoTheme.formatReadout({ value: flight.x, digits: 1 }),
+    },
+    {
+      name: "y",
+      value: DemoTheme.formatReadout({ value: flight.y, digits: 1 }),
+    },
+    {
+      name: "opacity",
+      value: DemoTheme.formatReadout({ value: flight.opacity }),
+    },
+    { name: "active", value: String(flight.active) },
+  ];
+}
+
 /** Renders ObjectDepartureDemo for live helper catalog previews. */
 export function ObjectDepartureDemo({
   frame,
@@ -50,27 +71,6 @@ export function ObjectDepartureDemo({
       </div>
     </HelperDemoFrame>
   );
-}
-
-/** Formats the live readouts displayed by ObjectDepartureDemo. */
-function _getDepartureReadouts(
-  flight: ReturnType<typeof getObjectFlight>,
-): DemoReadout[] {
-  return [
-    {
-      name: "x",
-      value: DemoTheme.formatReadout({ value: flight.x, digits: 1 }),
-    },
-    {
-      name: "y",
-      value: DemoTheme.formatReadout({ value: flight.y, digits: 1 }),
-    },
-    {
-      name: "opacity",
-      value: DemoTheme.formatReadout({ value: flight.opacity }),
-    },
-    { name: "active", value: String(flight.active) },
-  ];
 }
 
 type Props = HelperDemoProps;

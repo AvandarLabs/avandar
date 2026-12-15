@@ -11,7 +11,6 @@ import { inputSchema, type Input } from "../../SupportRequestResponse.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertResponseTailClearsEveryAttributesOptions = {
   attributes: RegExpExecArray[][number][1];
   line: RegExpExecArray[][number][2];
@@ -96,4 +95,9 @@ const options = {
   textFrames: [50, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const SupportRequestResponseTestState = { render, options };
+export const SupportRequestResponseTestState = {
+  /** Render used by the support request response test assertions. */
+  render,
+  /** Options used by the support request response test assertions. */
+  options,
+};

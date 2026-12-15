@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -16,21 +15,12 @@ import {
   createDefaultExportFixtures,
   DEFAULT_EXPORT_SOURCE,
 } from "./nativeGuidedRules.fixtures";
+import { runOxlintWithFixes } from "./OxlintRuleTestHelpers";
+import { writeRootConfigCopy } from "./writeRootConfigCopy";
 import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
-
-type OxlintDiagnostic = Readonly<{
-  code: string;
-  filename: string;
-  message: string;
-}>;
-
-type OxlintJsonOutput = {
-  diagnostics: readonly OxlintDiagnostic[];
-  number_of_files: number;
-};
+import type { OxlintJsonOutput } from "./OxlintRuleTestHelpers";
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
-const OXLINT_BINARY: string = join(ROOT, "node_modules/.bin/oxlint");
 const NAMING_CODES: ReadonlySet<string> = new Set([
   "avandar(identifier-names)",
   "avandar(handler-names)",
@@ -140,7 +130,8 @@ const FIXTURES: readonly GuidedFixture[] = [
   },
   {
     path: "src/declarations.d.ts",
-    source: "declare const value: number;\n\nexport default value;\n",
+    source:
+      "/** External default value. */\ndeclare const value: number;\n\nexport default value;\n",
     codes: [],
   },
   {
@@ -268,37 +259,6 @@ const FIXTURES: readonly GuidedFixture[] = [
   },
 ];
 
-function _resolvePluginSpecifier(plugin: unknown): unknown {
-  if (
-    typeof plugin === "object" &&
-    plugin !== null &&
-    "specifier" in plugin &&
-    typeof plugin.specifier === "string" &&
-    plugin.specifier.startsWith(".")
-  ) {
-    return { ...plugin, specifier: resolve(ROOT, plugin.specifier) };
-  }
-  return plugin;
-}
-
-/**
- * Copies the root configuration into the fixture directory so its override
- * paths match fixtures at the same relative paths, with local plugin
- * specifiers resolved against the repository root.
- */
-function _writeDerivedConfig(directory: string): void {
-  const { $schema: _schema, ...config } = JSON.parse(
-    readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"),
-  ) as Record<string, unknown> & { jsPlugins: unknown[] };
-  writeFileSync(
-    join(directory, ".oxlintrc.json"),
-    JSON.stringify({
-      ...config,
-      jsPlugins: config.jsPlugins.map(_resolvePluginSpecifier),
-    }),
-  );
-}
-
 function _writeFixtures(directory: string): void {
   writeFileSync(
     join(directory, "tsconfig.json"),
@@ -314,28 +274,11 @@ function _writeFixtures(directory: string): void {
   });
 }
 
-/** Runs oxlint over every fixture and fails unless each one was linted. */
-function _runOxlint({
-  directory,
-  args,
-}: Readonly<{
-  directory: string;
-  args: readonly string[];
-}>): OxlintJsonOutput {
-  const result = spawnSync(
-    OXLINT_BINARY,
-    ["--config", ".oxlintrc.json", "--format", "json", ...args, "."],
-    { cwd: directory, encoding: "utf8" },
-  );
-  expect(result.error, result.stderr).toBeUndefined();
-  expect(result.stderr).toBe("");
-  const output = JSON.parse(result.stdout) as OxlintJsonOutput;
-  expect(output.number_of_files).toBe(FIXTURES.length);
-  return output;
-}
-
 /** Reads a code, followed by the name a naming rule's message quotes. */
-function _describeDiagnostic({ code, message }: OxlintDiagnostic): string {
+function _describeDiagnostic({
+  code = "(no code)",
+  message,
+}: Readonly<OxlintJsonOutput["diagnostics"][number]>): string {
   const quotedName = NAMING_CODES.has(code) && /`(.+?)`/.exec(message)?.[1];
   return quotedName ? `${code} ${quotedName}` : code;
 }
@@ -357,20 +300,27 @@ let fixtureDirectory: string = "";
 let codesByPath: Map<string, string[]> = new Map();
 let sourcesAfterFix: Map<string, string> = new Map();
 
-beforeAll(() => {
+beforeAll(async () => {
   directory = mkdtempSync(join(tmpdir(), "native-guided-rules-"));
   symlinkSync(join(ROOT, "node_modules"), join(directory, "node_modules"));
   fixtureDirectory = join(directory, "fixtures");
   mkdirSync(fixtureDirectory);
-  _writeDerivedConfig(fixtureDirectory);
+  // Load only the JS plugins whose codes the fixtures assert, with type-aware
+  // linting off: no fixture asserts a type-aware rule, and CI's lint job
+  // already runs the root configuration's type-aware rules over the
+  // repository.
+  writeRootConfigCopy({
+    directory: fixtureDirectory,
+    jsPluginNames: new Set(["avandar", "eslint-js"]),
+    typeAware: false,
+  });
   _writeFixtures(fixtureDirectory);
   codesByPath = _getCodesByPath(
-    _runOxlint({ directory: fixtureDirectory, args: [] }),
+    await runOxlintWithFixes({
+      directory: fixtureDirectory,
+      fileCount: FIXTURES.length,
+    }),
   );
-  _runOxlint({
-    directory: fixtureDirectory,
-    args: ["--fix", "--fix-suggestions", "--fix-dangerously"],
-  });
   sourcesAfterFix = new Map(
     FIXTURES.map((fixture) => {
       return [

@@ -20,7 +20,11 @@ import type { ReactElement, ReactNode } from "react";
 
 /** A test-and-save result whose connection has two tables to pick from. */
 export const TWO_RELATIONS_SAVE_RESULT = {
+  /**
+   * Connection ID used by the postgres connector import view test assertions.
+   */
   connectionId: "10000000-0000-4000-8000-000000000001",
+  /** Relations used by the postgres connector import view test assertions. */
   relations: [
     {
       relationId: "public.customers",
@@ -31,6 +35,7 @@ export const TWO_RELATIONS_SAVE_RESULT = {
   ],
 };
 
+/** Returns all postgres mock. */
 const { getAllPostgresMock, apiPostMock, apiGetMock } = vi.hoisted(() => {
   return {
     getAllPostgresMock: vi.fn(),

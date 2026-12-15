@@ -15,8 +15,11 @@ import type { Film } from "../../src/showcase/showcase.types";
  * for example Atlas posters and theme parity frames.
  */
 export const SHOWCASE_STILL_BROWSER_OPTIONS = {
+  /** Chrome mode exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   chromeMode: "headless-shell",
+  /** Chromium options exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   chromiumOptions: { headless: true, gl: "angle" },
+  /** Log level exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   logLevel: "error",
 } as const;
 /**

@@ -36,6 +36,7 @@ const PART_NAME = "agent-dashboard-block";
 
 /** Creates, stores, and reads the agent's dashboard cards in the chat. */
 export const AgentDashboardBlock = {
+  /** Part name exposed by `AgentDashboardBlock`. */
   PART_NAME,
 
   /** A new card with its own id. */

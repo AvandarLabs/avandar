@@ -11,6 +11,7 @@ type PipelineRunModule = Readonly<{
   run: (options: PipelineRunOptions) => Promise<EtlRunReport>;
 }>;
 
+/** Run available to pipeline-name/run/run callers. */
 export async function run(options: RunPipelineOptions): Promise<EtlRunReport> {
   const pipelineModule: unknown = await import(
     buildPipelineModuleUrl(options.pipelineName).href

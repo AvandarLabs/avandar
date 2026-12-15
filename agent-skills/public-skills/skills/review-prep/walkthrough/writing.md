@@ -46,7 +46,8 @@ the code that runs it, per
 [Explaining a multi-step algorithm or pipeline](code-and-citations.md#explaining-a-multi-step-algorithm-or-pipeline),
 so the grounding moves to that step's first sentence, which the test still
 applies to. The [clarity pass](pass-clarity.md) applies
-this test to the whole draft.
+this test to the whole draft; for a small diff, which skips that pass, the
+author applies it while drafting.
 
 ## How much to explain
 

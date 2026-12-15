@@ -100,6 +100,7 @@ function _fitColorToClassCount(color: GraduatedColor): GraduatedColor {
  * select or a layer update that adds a manual break.
  */
 export const GraduatedRamps = {
+  /** Presets exposed by `GraduatedRamps`. */
   presets: GRADUATED_RAMP_PRESETS,
 
   /** Every preset color once, offered as swatches by a class color picker. */

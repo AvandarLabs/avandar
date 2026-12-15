@@ -7,6 +7,7 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
+/** Where available to where callers. */
 export function where<T extends UnknownObject, K extends keyof T>(
   column: K,
   operator: SingleValueOperator,

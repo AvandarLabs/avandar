@@ -3,7 +3,9 @@ import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
+/** Dataset ID available to create data agent tools tests. */
 export const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+/** Aliases available to create data agent tools tests. */
 export const ALIASES = SqlTableAlias.fromSchema({
   datasets: [{ id: DATASET_ID, name: "deaths.csv" }],
 });
@@ -37,6 +39,7 @@ export function createCodedDatasets(
   ];
 }
 
+/** Creates host. */
 export function createHost(
   overrides: Partial<DataAgentHost> = {},
 ): DataAgentHost {
@@ -49,6 +52,7 @@ export function createHost(
   };
 }
 
+/** Text of available to create data agent tools tests. */
 export function textOf(result: { content: Array<{ type: string }> }): string {
   return result.content
     .map((block) => {

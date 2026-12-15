@@ -17,6 +17,7 @@ type Props = {
   footer?: ReactNode;
 };
 
+/** Renders auth layout. */
 export function AuthLayout({
   title,
   subtitle,

@@ -49,6 +49,7 @@ export type AxisStyle = {
   tickAngle?: number;
 };
 
+/** Public type for grid style. */
 export type GridStyle = {
   /** CSS color for the grid lines. */
   color?: string;
@@ -60,12 +61,15 @@ export type GridStyle = {
   vertical?: boolean;
 };
 
+/** Public type for legend position. */
 export type LegendPosition = "top" | "bottom" | "left" | "right";
 
+/** Public type for legend style. */
 export type LegendStyle = {
   position?: LegendPosition;
 };
 
+/** Public type for chart style. */
 export type ChartStyle = {
   xAxis?: AxisStyle;
   yAxis?: AxisStyle;

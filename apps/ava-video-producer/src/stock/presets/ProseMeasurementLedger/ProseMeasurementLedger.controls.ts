@@ -87,7 +87,9 @@ export const methodMessages: {
   rules: StockMessageDescriptor;
   "model-assisted": StockMessageDescriptor;
 } = {
+  /** Rules exposed by `methodMessages`. */
   rules: _message({ key: "method.rules", message: "Rules" }),
+  /** Model assisted exposed by `methodMessages`. */
   "model-assisted": _message({
     key: "method.model-assisted",
     message: "Model assisted",
@@ -98,7 +100,9 @@ export const reviewMessages: {
   reviewed: StockMessageDescriptor;
   "needs-review": StockMessageDescriptor;
 } = {
+  /** Reviewed exposed by `reviewMessages`. */
   reviewed: _message({ key: "review.reviewed", message: "Reviewed" }),
+  /** Needs review exposed by `reviewMessages`. */
   "needs-review": _message({
     key: "review.needs-review",
     message: "Needs review",

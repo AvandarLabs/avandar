@@ -11,6 +11,7 @@ import type {
 import type { AvaFormRef } from "@/components/forms/AvaForm/AvaForm.types";
 import type { Dispatch, ForwardedRef, RefObject, SetStateAction } from "react";
 
+/** Public type for workspace invite modal fields ref. */
 export type WorkspaceInviteModalFieldsRef = {
   getState: () => {
     email: string;

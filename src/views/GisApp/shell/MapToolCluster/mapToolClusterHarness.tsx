@@ -12,6 +12,7 @@ type Props = {
   fakeMap: ReturnType<typeof createFakeMap>;
 };
 
+/** Renders area tool harness. */
 export function AreaToolHarness({ updateConfig, fakeMap }: Props): ReactNode {
   const [mapToolMode, setMapToolMode] = useState<MapToolMode>({ type: "pan" });
   const mapRef = useRef(fakeMap.map);

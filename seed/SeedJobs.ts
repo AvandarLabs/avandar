@@ -4,6 +4,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { GenericSeedJob } from "scripts/SeedRunner";
 import type { TSeedData } from "seed/SeedData";
 
+/** Public type for seed job. */
 export type SeedJob = GenericSeedJob<TSeedData>;
 
 type SeedJobContext = Parameters<SeedJob["jobFn"]>[0];

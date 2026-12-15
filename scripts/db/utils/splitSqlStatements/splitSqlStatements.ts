@@ -184,6 +184,8 @@ export function splitSqlStatements(sql: string): Statement[] {
   let statementStart = 0;
   let flags: ScanFlags = INITIAL_FLAGS;
 
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Tokenizer with variable-width steps */
   while (index < sql.length) {
     const inside = _advanceInsideDelimiter({ sql, index, flags });
     if (inside) {

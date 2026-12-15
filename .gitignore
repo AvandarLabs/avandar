@@ -127,3 +127,5 @@ public/test-data/pdf/gate/imc-sudan-cholera-sitrep-1.pdf
 scripts/db/disposable-email-domains/*.tmp
 supabase/migrations/*.sql.tmp
 
+# Temporary implementation plans. Never commit: a finished plan is deleted.
+docs/plans/

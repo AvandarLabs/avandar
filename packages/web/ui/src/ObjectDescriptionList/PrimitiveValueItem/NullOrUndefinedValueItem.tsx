@@ -12,6 +12,7 @@ type Props = {
   renderUndefinedString: NonNullable<ReactNode>;
 };
 
+/** Renders null or undefined value item. */
 export function NullOrUndefinedValueItem({
   value,
   renderNullString,

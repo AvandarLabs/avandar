@@ -35,6 +35,7 @@ const DBReadSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 });
 
+/** Validates dataset column mapping data at the model boundary. */
 export const DatasetColumnMappingParsers =
   makeParserRegistry<DatasetColumnMappingModel>().build({
     modelName: "DatasetColumnMapping",

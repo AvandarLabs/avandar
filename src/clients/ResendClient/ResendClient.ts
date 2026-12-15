@@ -137,4 +137,5 @@ function _createResendClient(): IResendClient {
   };
 }
 
+/** Resend client available to resend client callers. */
 export const ResendClient = _createResendClient();

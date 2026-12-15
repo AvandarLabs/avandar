@@ -24,6 +24,7 @@ import type { ServiceClient, WithSupabaseClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
 
+/** Public type for resource type. */
 export type ResourceType = Database["public"]["Enums"]["resource_type"];
 
 type TUserClient = WithSupabaseClient<
@@ -67,6 +68,7 @@ type TUserClientOptions = {
   getServerApi?: () => ServerApiClient;
 };
 
+/** User profile db read to model read schema available to clients callers. */
 export const UserProfileDBReadToModelReadSchema: z.ZodType<
   UserProfile.T,
   Tables<"user_profiles">
@@ -295,6 +297,7 @@ function _createUserClient(options?: TUserClientOptions): TUserClient {
   } as unknown as TUserClient;
 }
 
+/** User client available to clients callers. */
 export const UserClient = _createUserClient({
   dbClient: AvaSupabase.db(),
 });

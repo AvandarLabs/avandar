@@ -11,19 +11,6 @@ import { useCaptcha } from "@/lib/captcha/useCaptcha";
 import { useAuthErrorMessage } from "@/lib/hooks/auth/useAuthErrorMessage/useAuthErrorMessage";
 import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 
-export const Route = createFileRoute("/update-password")({
-  component: UpdatePasswordPage,
-  validateSearch: z.object({
-    redirect: z.string().optional().catch("/"),
-  }),
-  beforeLoad: async () => {
-    const session = await AuthClient.getCurrentSession();
-    if (!session?.user) {
-      throw redirect({ to: "/signin" });
-    }
-  },
-});
-
 function useUpdatePasswordMutation(
   options: Readonly<{
     redirectTarget: string | undefined;
@@ -98,6 +85,20 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
 
   return { form, onFormSubmit, isPasswordUpdatePending, captchaWidget };
 }
+
+/** Shows the password update form for eligible sessions. */
+export const Route = createFileRoute("/update-password")({
+  component: UpdatePasswordPage,
+  validateSearch: z.object({
+    redirect: z.string().optional().catch("/"),
+  }),
+  beforeLoad: async () => {
+    const session = await AuthClient.getCurrentSession();
+    if (!session?.user) {
+      throw redirect({ to: "/signin" });
+    }
+  },
+});
 
 function UpdatePasswordPage() {
   const { user } = Route.useRouteContext();

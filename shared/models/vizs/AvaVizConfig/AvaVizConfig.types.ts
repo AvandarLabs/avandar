@@ -28,10 +28,14 @@ export type AvaVizConfig = BuiltInAvaVizConfig | AvaPluginVizConfig;
 
 /** The viz types of the charts and table Avandar draws itself. */
 export type BuiltInVizType = BuiltInAvaVizConfig["vizType"];
+/** Public type for viz type. */
 export type VizType = AvaVizConfig["vizType"];
+/** Public type for ava viz config registry. */
 export type AvaVizConfigRegistry = ObjectRegistry<AvaVizConfig, "vizType">;
+/** Public type for ava viz config type. */
 export type AvaVizConfigType<K extends VizType> = AvaVizConfigRegistry[K];
 
+/** Public type for ava viz config util registry. */
 export type AvaVizConfigUtilRegistry = {
   [K in BuiltInVizType]: IAvaVizConfigModule<K, AvaVizConfigType<K>>;
 };

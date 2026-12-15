@@ -346,11 +346,18 @@ function _toMatchEntry(
  * with. Runs on the device from column profiles, so it works offline.
  */
 export const DictionaryMatchModule = {
+  /** Fits share exposed by `DictionaryMatchModule`. */
   FITS_SHARE,
+  /** Converts the input to match entries. */
   toMatchEntries,
+  /** Returns entry match. */
   getEntryMatch,
+  /** Returns best code list. */
   getBestCodeList,
+  /** Finds column matches. */
   findColumnMatches,
+  /** Compares matches. */
   compareMatches,
+  /** Picks default match. */
   pickDefaultMatch,
 };

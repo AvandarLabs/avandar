@@ -5,11 +5,15 @@ import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__test
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
+/** Dataset ID available to query mediator tests. */
 export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Virtual dataset ID available to query mediator tests. */
 export const VIRTUAL_DATASET_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+/** Second virtual dataset ID available to query mediator tests. */
 export const SECOND_VIRTUAL_DATASET_ID =
   "44444444-4444-4444-8444-444444444444" as Dataset.Id;
+/** Principal key available to query mediator tests. */
 export const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 
 /** Deferred promise handle for sequencing coordination tests. */
@@ -27,6 +31,7 @@ export function createDeferred(): Deferred {
   return { promise, resolve: resolvePromise };
 }
 
+/** Dataset column get all mock available to query mediator tests. */
 const {
   datasetColumnGetAllMock,
   datasetGetAllMock,

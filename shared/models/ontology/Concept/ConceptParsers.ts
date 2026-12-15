@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   default_status_id: z.string().uuid(),
 });
 
+/** Validates concept data at the model boundary. */
 export const ConceptParsers = makeParserRegistry<ConceptModel>().build({
   modelName: "Concept",
   DBReadSchema,

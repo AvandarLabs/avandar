@@ -63,8 +63,15 @@ function _escape(text: string): string {
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "structure"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PublicWorksMeasurementCheckTestState = {
+  /** Render used by the public works measurement check test assertions. */
   render: _render,
+  /** Visible used by the public works measurement check test assertions. */
   visible: _visible,
+  /** Escape used by the public works measurement check test assertions. */
   escape: _escape,
+  /**
+   * Excluded text fields used by the public works measurement check test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

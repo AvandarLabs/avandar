@@ -45,6 +45,7 @@ type ShellSlotProps = {
   asideStyle: CSSProperties;
 };
 
+/** Public type for app shell layout state. */
 export type AppShellLayoutState = ShellSlotProps & {
   isDesktopPlatform: boolean;
   isMobileViewSize: boolean;

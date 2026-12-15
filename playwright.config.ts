@@ -126,6 +126,7 @@ const CAPTCHA_ONLY_SPEC_PATTERN =
  */
 const BOTH_PROJECTS_SPEC_PATTERN = /account-registration\.spec\.ts$/;
 
+/** Configures Playwright projects, fixtures and timeouts. */
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",

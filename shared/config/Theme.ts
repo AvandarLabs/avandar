@@ -1,3 +1,4 @@
+/** Avandar blue shades available to config callers. */
 export const AVANDAR_BLUE_SHADES = [
   "#edf6ff",
   "#d8ebff",
@@ -45,5 +46,7 @@ export const NEUTRAL_SHADES = [
   "#102a43", // body-text ink; the tint for every border and shadow
 ] as const;
 
+/** Primary color light shade available to config callers. */
 export const PRIMARY_COLOR_LIGHT_SHADE = 6;
+/** Primary color available to config callers. */
 export const PRIMARY_COLOR = AVANDAR_BLUE_SHADES[6];

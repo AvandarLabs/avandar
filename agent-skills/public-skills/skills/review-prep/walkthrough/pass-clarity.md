@@ -7,7 +7,8 @@ the code. It edits nothing. It returns proposals to the parent, and it delivers
 the [Glossary](glossary.md).
 
 The parent dispatches it with the walkthrough's path, the branch and
-comparison, and this file's path.
+comparison, and this file's path. A small diff skips this pass, per
+[Pass tiers](../modes/walkthrough.md#pass-tiers).
 
 **Read first,** each file whole, before reading the walkthrough:
 [`contracts/prose.md`](../contracts/prose.md), which holds

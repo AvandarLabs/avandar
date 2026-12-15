@@ -15,6 +15,7 @@ type Props = {
   size?: number;
 };
 
+/** Renders pie chart. */
 export function PieChart({
   data,
   nameKey,

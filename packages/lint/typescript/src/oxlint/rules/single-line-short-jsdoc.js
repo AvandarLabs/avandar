@@ -25,6 +25,7 @@ export const singleLineShortJsdoc = {
       singleLine: "avlint-common-002: Keep short, tag-free JSDoc on one line.",
     },
   },
+  /** Checks docstrings eligible for single-line formatting. */
   createOnce: (context) => {
     return {
       Program: (program) => {

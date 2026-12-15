@@ -100,8 +100,11 @@ const RECORD_KEY_COLUMN_NAME = "external_id";
  */
 const STATUS_COLUMN_NAME = "status" as const;
 
+/** Shared concept module configuration. */
 export const ConceptModule = {
   ...createConceptModule(),
+  /** Record key column name exposed by `ConceptModule`. */
   RECORD_KEY_COLUMN_NAME,
+  /** Status column name exposed by `ConceptModule`. */
   STATUS_COLUMN_NAME,
 };
