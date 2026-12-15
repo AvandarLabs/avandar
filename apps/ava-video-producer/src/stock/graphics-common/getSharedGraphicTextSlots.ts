@@ -1,5 +1,6 @@
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { getStrokeInsetFromPaint } from "../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { getEffectiveStockTextStyle } from "./getEffectiveStockTextStyle";
 import { GRAPHIC_HEIGHT, GRAPHIC_WIDTH } from "./graphicCanvas.constants";
 import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
@@ -118,9 +119,12 @@ export function getCaptionTextSlot(
 
 /**
  * Declares pill text inside its rectangle's default one-pixel SVG outline.
- * Generic capitals center by cap height. Explicit ink alignment centers the
- * transformed run, including fallback symbols and descenders. Empty/space
- * runs use cap alignment. Classic keeps the frozen component textBaseline.
+ * `color` is the colour the pill strokes in. The outline takes room only when
+ * it paints, so a colour or opacity with alpha 0 leaves the whole rectangle to
+ * the text. Generic capitals center by cap height. Explicit ink alignment
+ * centers the transformed run, including fallback symbols and descenders.
+ * Empty/space runs use cap alignment. Classic keeps the frozen component
+ * textBaseline.
  */
 export function getPillTextSlot(
   options: SharedOptions &
@@ -128,13 +132,18 @@ export function getPillTextSlot(
       x: number;
       y: number;
       width: number;
+      color: string;
       alignment?: "cap" | "ink";
     }>,
 ): SingleLineTextSlot {
-  const { theme, x, y, width } = options;
+  const { theme, x, y, width, color } = options;
   const slot = _getSlot(options, "pill");
   const pill = theme.components.Pill;
-  const inset = pill.strokeAlpha > 0 ? 0.5 : 0;
+  const inset = getStrokeInsetFromPaint({
+    inset: 0.5,
+    opacity: pill.strokeAlpha,
+    color,
+  });
   return {
     ...slot,
     unsupportedGeometry: theme.semantic.sketch.box.roughness

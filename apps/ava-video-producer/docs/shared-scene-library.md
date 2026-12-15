@@ -295,6 +295,16 @@ is the authoring guide. This section lists the shared pieces it relies on.
 - **Rough outlines.** Under a curated theme, text drawn inside or next to a rough `sketch.box` or
   `sketch.shape` reports `unsupported-geometry` (for example `rough-box`), because a rough
   outline has no measured interior. Classic does not apply this check.
+- **Stroke insets.** `getStrokeInsetFromPaint` decides how far an outline insets the box
+  its label must fit inside. A stroke whose opacity or colour alpha is 0 insets nothing.
+  Any visible stroke, however faint, insets by its full width. The containers whose
+  stroke has its own opacity setting use it: `Pill`, `StatusBadge`, `CohortBadge`, the
+  source chip, the radial hub and the route summary card, plus `getPillTextSlot`, which
+  takes the colour the pill strokes in. Other containers inset by their stroke always.
+- **Motion curves.** `getUncertifiedMotionEasingFromTheme` refuses moving text as
+  `unsupported-geometry` when a curve it checks can leave 0 to 1. When the slot names that
+  curve in `unsupportedGeometryField`, the issue message names it too
+  (`buildMotionCurveMessageFromSlot`).
 - **Not checked.** Neighbouring text and shapes. A label that fits its own box can still
   overlap another one, so read the drawing.
 

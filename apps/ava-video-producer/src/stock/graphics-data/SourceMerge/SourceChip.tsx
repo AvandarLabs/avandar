@@ -1,4 +1,5 @@
 import { StockRect } from "../../primitives/StockRect";
+import { getStrokeInsetFromPaint } from "../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MergeText } from "./MergeText";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
@@ -51,7 +52,11 @@ function useSourceChipDrawing({
       width: 46,
       height: 46,
       radius: rect.rx,
-      stroke: rect.strokeOpacity > 0 ? rect.strokeWidth / 2 : 0,
+      stroke: getStrokeInsetFromPaint({
+        inset: rect.strokeWidth / 2,
+        opacity: rect.strokeOpacity,
+        color: rect.stroke,
+      }),
     },
     unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
   };

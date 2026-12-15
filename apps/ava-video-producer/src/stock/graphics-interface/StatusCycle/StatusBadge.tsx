@@ -6,6 +6,7 @@ import { PillShape } from "../../graphics-common/PillShape";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
+import { getStrokeInsetFromPaint } from "../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -20,7 +21,10 @@ const LABEL = {
 
 type BadgeFit = { isCurated: boolean; x: number; y: number; fits: boolean };
 
-function useBadgeFit(text: string): BadgeFit {
+function useBadgeFit({
+  text,
+  color,
+}: Readonly<{ text: string; color: string }>): BadgeFit {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const pill = GraphicThemeHooks.useGraphicProps({ name: "Pill", props: {} });
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -28,6 +32,7 @@ function useBadgeFit(text: string): BadgeFit {
   const slot = getPillTextSlot({
     theme,
     text,
+    color,
     ...BOX,
     identity: {
       ...LABEL,
@@ -47,7 +52,11 @@ function useBadgeFit(text: string): BadgeFit {
       width: BOX.width,
       height: pill.height,
       radius: shapes.corner(Math.min(pill.radius, pill.height / 2)),
-      stroke: pill.strokeAlpha > 0 ? 0.5 : 0,
+      stroke: getStrokeInsetFromPaint({
+        inset: 0.5,
+        opacity: pill.strokeAlpha,
+        color,
+      }),
     },
   });
   const fits =
@@ -63,7 +72,7 @@ export function StatusBadge({ color }: Readonly<{ color: string }>): ReactNode {
   const text = getStockDisplayCopyFromDescriptor({
     descriptor: LEGACY_DISPLAY_COPY["status-cycle"].exampleState,
   });
-  const { isCurated, x, y, fits } = useBadgeFit(text);
+  const { isCurated, x, y, fits } = useBadgeFit({ text, color });
   if (!isCurated) {
     return <Pill {...BOX} {...{ color, text }} fit={LABEL} />;
   }

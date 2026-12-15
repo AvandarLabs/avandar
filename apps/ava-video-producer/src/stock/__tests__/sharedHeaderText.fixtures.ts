@@ -96,13 +96,24 @@ export function createSharedHeaderTheme(
   };
 }
 
-/** Builds a standard shared Pill text slot at (100, 45) with width 150. */
+/**
+ * Builds a standard shared Pill text slot at (100, 45) with width 150, outlined
+ * in the opaque colour `renderSharedPill` draws.
+ */
 export function createSharedPillSlot(
   theme: ResolvedVideoTheme,
   text: string,
   alignment?: "cap" | "ink",
 ): SingleLineTextSlot {
-  return getPillTextSlot({ theme, x: 100, y: 45, width: 150, text, alignment });
+  return getPillTextSlot({
+    theme,
+    x: 100,
+    y: 45,
+    width: 150,
+    text,
+    alignment,
+    color: "red",
+  });
 }
 
 /** Renders the shared Pill primitive under a VideoThemeProvider. */

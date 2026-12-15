@@ -14,6 +14,7 @@ import {
   getPillTextSlot,
 } from "../graphics-common/getSharedGraphicTextSlots";
 import { Pill } from "../graphics-common/Pill";
+import { PaintMeasuredTextFitContext } from "../textFit/usePaintMeasuredTextFit";
 import {
   createSharedHeaderSource,
   createSharedHeaderTheme,
@@ -107,6 +108,7 @@ test("pill overflow retains the caller identity, actual rectangle and authored s
     y: 45,
     width: 10,
     text: "Ag",
+    color: "#ff5500",
     identity: {
       item: "fixture",
       slotId: "tag.count",
@@ -138,6 +140,7 @@ test("malformed pill dimensions and available rectangles fail with structured in
       y: 45,
       width: value,
       text: "Ag",
+      color: "#ff5500",
     });
     const theme = createSharedHeaderTheme();
     theme.components.Pill.height = value;
@@ -230,4 +233,76 @@ test("classic pills retain textBaseline for both alignments and ignore new ancho
     });
     assert.equal(result.ok, true);
   });
+});
+
+function _drawMeasuredPill(color: string): string {
+  // Only the paint-measured context applies the pill's rounded enclosure.
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source: createSharedHeaderSource(),
+      element: "none",
+      children: createElement(PaintMeasuredTextFitContext.Provider, {
+        value: true,
+        children: createElement(Pill, {
+          x: 100,
+          y: 45,
+          width: 52,
+          text: "WWWW",
+          color,
+          fit: { slotId: "tag.label", fieldPath: ["label"] },
+        }),
+      }),
+    }),
+  );
+}
+
+test("a pill outline with colour alpha 0 leaves the whole rectangle to its text", () => {
+  const slot = getPillTextSlot({
+    theme: createSharedHeaderTheme(),
+    x: 100,
+    y: 45,
+    width: 150,
+    text: "Ag",
+    color: "#ff550000",
+  });
+  assert.deepEqual(slot.availableBounds, {
+    x: 100,
+    y: 45,
+    width: 150,
+    height: 30,
+  });
+  assert.equal(slot.width, 150);
+});
+
+(["#ff5500", "#ff550080"] as const).forEach((color) => {
+  test(`a pill outline in ${color} insets its text rectangle by half a pixel on every side`, () => {
+    const slot = getPillTextSlot({
+      theme: createSharedHeaderTheme(),
+      x: 100,
+      y: 45,
+      width: 150,
+      text: "Ag",
+      color,
+    });
+    assert.deepEqual(slot.availableBounds, {
+      x: 100.5,
+      y: 45.5,
+      width: 149,
+      height: 29,
+    });
+    assert.equal(slot.width, 149);
+  });
+});
+
+// At width 52, WWWW fits the pill only when the outline takes no room.
+test("a paint-measured pill with outline colour alpha 0 draws text that needs the outline's room", () => {
+  assert.doesNotThrow(() => {
+    return _drawMeasuredPill("#ff550000");
+  });
+});
+
+test("a paint-measured pill with an opaque outline refuses that text as word-overflow", () => {
+  assert.throws(() => {
+    return _drawMeasuredPill("#ff5500");
+  }, /stock-graphic\/tag\.label: word-overflow \(field label\)/u);
 });
