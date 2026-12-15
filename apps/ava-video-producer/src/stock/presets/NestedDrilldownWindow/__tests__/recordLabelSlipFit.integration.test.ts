@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
-import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import {
+  drawStock,
+  getPresetSourceFromThemeId,
+  getRefusedFieldsFromRequest,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { fixtures } from "../NestedDrilldownWindow.fixtures";
 import type { Input } from "../NestedDrilldownWindow.schema";
 
@@ -15,8 +17,13 @@ const SELECTION_FRAMES = Array.from({ length: 41 }, (_unused, index) => {
   return 40 + index * 2;
 });
 const SETTLED_FRAME = 150;
-/** A frame late in the recede, while receding slips are still drawn. */
-const RECEDING_FRAME = 110;
+/**
+ * Late frames of the recede, while a receding slip is still drawn. A Classic
+ * slip has already stopped at its label by the first of them.
+ */
+const LATE_RECEDING_FRAMES = [90, 100, 110, 116];
+/** Half the slip's default one-unit stroke. */
+const SLIP_HALF_STROKE = 0.5;
 const DRAWN_CASES = [
   ...["classic", ...STUDIO_THEME_IDS].flatMap((themeId) => {
     return ["default", "changed", "all-detail"].map((exampleId) => {
@@ -26,27 +33,19 @@ const DRAWN_CASES = [
   { themeId: "classic", exampleId: "dense" },
 ];
 
-function _getSnapshot(themeId: string) {
-  return VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId,
-  });
-}
-
 function _getInput(exampleId: string): Input {
-  const example = fixtures.find(({ id }) => {
-    return id === exampleId;
-  });
+  const example = fixtures.find(propEq("id", exampleId));
   assert.ok(example, exampleId);
   return example.input;
 }
 
 /** Each drawn slip, paired with the first text painted after it. */
-function _drawSlipsAndLabels(input: Input, themeId: string, frame: number) {
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: _getSnapshot(themeId),
-    overrideIds: [PRESET],
-  });
+function _drawSlipsAndLabels({
+  input,
+  themeId,
+  frame,
+}: Readonly<{ input: Input; themeId: string; frame: number }>) {
+  const source = getPresetSourceFromThemeId({ themeId, presetId: PRESET });
   const request = { preset: PRESET, schemaVersion: 1, input } as const;
   const { texts, rects } = getDrawnStockPaintFromMarkup(
     drawStock(request, source, frame),
@@ -67,86 +66,110 @@ function _drawSlipsAndLabels(input: Input, themeId: string, frame: number) {
     });
 }
 
-/** The drawn height of one record's slip at the late receding frame. */
-function _getRecedingSlipHeight(
-  exampleId: string,
-  themeId: string,
-  recordId: string,
-): number {
-  const drawn = _drawSlipsAndLabels(
-    _getInput(exampleId),
+/** One record's drawn slip and label at a frame of its recede. */
+function _drawRecedingRecord({
+  exampleId,
+  themeId,
+  recordId,
+  frame,
+}: Readonly<{
+  exampleId: string;
+  themeId: string;
+  recordId: string;
+  frame: number;
+}>) {
+  const drawn = _drawSlipsAndLabels({
+    input: _getInput(exampleId),
     themeId,
-    RECEDING_FRAME,
-  ).find(({ id }) => {
-    return id === recordId;
-  });
-  assert.ok(drawn, `${exampleId} ${themeId} ${recordId}`);
-  return drawn.slip.bottom - drawn.slip.top;
+    frame,
+  }).find(propEq("id", recordId));
+  assert.ok(drawn?.label, `${exampleId} ${themeId} ${recordId} at ${frame}`);
+  return drawn;
 }
 
 DRAWN_CASES.forEach(({ themeId, exampleId }) => {
   test(`${exampleId} under ${themeId} draws every record label inside its own slip`, () => {
     const input = _getInput(exampleId);
-    const assertedPairs = [...SELECTION_FRAMES, SETTLED_FRAME].flatMap(
-      (frame) => {
-        return _drawSlipsAndLabels(input, themeId, frame).filter(
-          ({ id, slip, label }) => {
-            const record = input.records.find((item) => {
-              return item.id === id;
-            });
-            if (!label || label.label !== record?.label) {
-              return false;
-            }
-            const where = `frame ${frame} record ${id}: label y ${label.top}..${label.bottom}, slip y ${slip.top}..${slip.bottom}`;
-            assert.ok(
-              label.left >= slip.left && label.right <= slip.right,
-              where,
-            );
-            assert.ok(
-              label.top >= slip.top && label.bottom <= slip.bottom,
-              where,
-            );
-            return true;
-          },
-        );
-      },
+    const checkedIds = new Set<string>();
+    [...SELECTION_FRAMES, SETTLED_FRAME].forEach((frame) => {
+      _drawSlipsAndLabels({ input, themeId, frame }).forEach(
+        ({ id, slip, label }) => {
+          const record = input.records.find(propEq("id", id));
+          assert.ok(record && label, `frame ${frame} record ${id}: no label`);
+          const where = `frame ${frame} record ${id}: label y ${label.top}..${label.bottom}, slip y ${slip.top}..${slip.bottom}`;
+          assert.equal(label.label, record.label, where);
+          assert.ok(
+            label.left >= slip.left && label.right <= slip.right,
+            where,
+          );
+          assert.ok(
+            label.top >= slip.top && label.bottom <= slip.bottom,
+            where,
+          );
+          checkedIds.add(id);
+        },
+      );
+    });
+    assert.deepEqual(
+      [...checkedIds].sort(),
+      input.records.map(prop("id")).sort(),
     );
-    assert.ok(assertedPairs.length > 0, "no slip has its record label");
   });
 });
 
-test("a receding Classic slip stops at its label while a Studio slip keeps shrinking", () => {
-  const classicOneLine = _getRecedingSlipHeight("default", "classic", "b");
-  const classicTwoLines = _getRecedingSlipHeight(
-    "dense",
-    "classic",
-    "record 3",
-  );
-  assert.ok(Math.abs(classicOneLine - 21.7) < 1e-9, String(classicOneLine));
-  assert.ok(Math.abs(classicTwoLines - 39.9) < 1e-9, String(classicTwoLines));
-  STUDIO_THEME_IDS.forEach((themeId) => {
-    assert.ok(_getRecedingSlipHeight("default", themeId, "b") < 20.1, themeId);
+[
+  { exampleId: "default", recordId: "b", lines: "one-line" },
+  { exampleId: "dense", recordId: "record 3", lines: "two-line" },
+].forEach(({ exampleId, recordId, lines }) => {
+  test(`a receding Classic slip stops half a stroke below its ${lines} label`, () => {
+    LATE_RECEDING_FRAMES.forEach((frame) => {
+      const { slip, label } = _drawRecedingRecord({
+        exampleId,
+        themeId: "classic",
+        recordId,
+        frame,
+      });
+      const gap = slip.bottom - label.bottom;
+      assert.ok(
+        Math.abs(gap - SLIP_HALF_STROKE) < 1e-9,
+        `frame ${frame}: gap ${gap}`,
+      );
+    });
   });
 });
 
 STUDIO_THEME_IDS.forEach((themeId) => {
-  test(`dense under ${themeId} stays refused at the stacked record labels`, () => {
-    const report = getStockRequestTextFitReport({
-      request: { preset: PRESET, schemaVersion: 1, input: _getInput("dense") },
-      theme: _getSnapshot(themeId),
-      item: PRESET,
-      overrideIds: [PRESET],
+  test(`a receding slip under ${themeId} keeps shrinking past the Classic stop`, () => {
+    const [classicHeights, studioHeights] = ["classic", themeId].map((id) => {
+      return LATE_RECEDING_FRAMES.map((frame) => {
+        const { slip } = _drawRecedingRecord({
+          exampleId: "default",
+          themeId: id,
+          recordId: "b",
+          frame,
+        });
+        return slip.bottom - slip.top;
+      });
     });
-    assert.equal(report.ok, false);
-    assert.deepEqual(
-      [
-        ...new Set(
-          report.issues.map(({ slotId }) => {
-            return slotId;
-          }),
-        ),
-      ].sort(),
-      ["records.0.label", "records.3.label"],
+    const where = `${studioHeights.join(", ")} against ${classicHeights.join(", ")}`;
+    assert.ok(
+      studioHeights.slice(1).every((height, index) => {
+        return height < studioHeights[index];
+      }),
+      where,
     );
+    assert.ok(
+      studioHeights[studioHeights.length - 1] <
+        classicHeights[classicHeights.length - 1],
+      where,
+    );
+  });
+
+  test(`dense under ${themeId} stays refused at the stacked record labels`, () => {
+    const { slotIds } = getRefusedFieldsFromRequest({
+      request: { preset: PRESET, schemaVersion: 1, input: _getInput("dense") },
+      themeId,
+    });
+    assert.deepEqual(slotIds, ["records.0.label", "records.3.label"]);
   });
 });

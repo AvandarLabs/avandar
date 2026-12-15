@@ -6,10 +6,9 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
-import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../../registry/stockContracts";
+import { getRefusedFieldsFromRequest } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type {
   StockPresetId,
   StockRequest,
@@ -55,49 +54,23 @@ const KEPT_REFUSALS: readonly KeptRefusal[] = [
   },
 ];
 
-function _getSortedUnique(values: readonly string[]): string[] {
-  return [...new Set(values)].sort();
-}
-
 KEPT_REFUSALS.forEach((refusal) => {
   refusal.themeIds.forEach((themeId) => {
     test(`${refusal.preset} ${refusal.exampleId} stays refused under ${themeId}, naming its fields`, () => {
       const examples: ReadonlyArray<{ id: string; input: unknown }> =
         stockContracts[refusal.preset].fixtures;
-      const example = examples.find(({ id }) => {
-        return id === refusal.exampleId;
-      });
+      const example = examples.find(propEq("id", refusal.exampleId));
       assert.ok(example, refusal.exampleId);
-      const report = getStockRequestTextFitReport({
+      const refused = getRefusedFieldsFromRequest({
         request: {
           preset: refusal.preset,
           schemaVersion: 1,
           input: example.input,
         } as StockRequest,
-        theme: VideoThemeSnapshots.fromLibrary({
-          library: BUILT_IN_VIDEO_THEMES,
-          themeId,
-        }),
-        item: refusal.preset,
-        overrideIds: [refusal.preset],
+        themeId,
       });
-      assert.equal(report.ok, false);
-      assert.deepEqual(
-        _getSortedUnique(
-          report.issues.map(({ slotId }) => {
-            return slotId;
-          }),
-        ),
-        refusal.slotIds,
-      );
-      assert.deepEqual(
-        _getSortedUnique(
-          report.issues.map(({ fieldPath }) => {
-            return fieldPath.join(".");
-          }),
-        ),
-        refusal.fieldPaths,
-      );
+      assert.deepEqual(refused.slotIds, refusal.slotIds);
+      assert.deepEqual(refused.fieldPaths, refusal.fieldPaths);
     });
   });
 });
