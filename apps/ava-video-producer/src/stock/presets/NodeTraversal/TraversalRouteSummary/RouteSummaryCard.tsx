@@ -1,5 +1,6 @@
 import { Card } from "../../../graphics-common/Card";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getStrokeInsetFromPaint } from "../../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
@@ -79,6 +80,43 @@ function useRouteSummaryText({
 }
 
 /**
+ * The card's fit hint: its rounded outline, which strokes in the accent
+ * (`Card`) and takes room only when it paints.
+ */
+function useRouteCardFit({
+  hint,
+  x,
+  height,
+  card,
+  accent,
+}: Readonly<{
+  hint: TextFitHint;
+  x: number;
+  height: number;
+  card: RouteSummaryCardMetrics;
+  accent: string;
+}>): TextFitHint {
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  return {
+    ...hint,
+    container: {
+      left: x,
+      top: SUMMARY_TOP,
+      width: CARD_WIDTH,
+      height,
+      radius: shapes.corner(card.radius),
+      stroke: getStrokeInsetFromPaint({
+        inset: 0.5,
+        opacity: card.strokeAlpha,
+        color: accent,
+      }),
+    },
+    unsupportedGeometry: sketch.box.roughness ? "rough-pill" : undefined,
+  };
+}
+
+/**
  * A long authored summary wrapped onto a few lines inside a card. The card
  * values come from the caller, which reads them on every render.
  */
@@ -93,8 +131,7 @@ export function RouteSummaryCard({
     right,
     card,
   });
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const fit = useRouteCardFit({ hint, x, height, card, accent });
   return (
     <Card
       x={x}
@@ -103,25 +140,7 @@ export function RouteSummaryCard({
       height={height}
       color={accent}
     >
-      {hasMeasured ? (
-        <FitText
-          {...textProps}
-          fit={{
-            ...hint,
-            container: {
-              left: x,
-              top: SUMMARY_TOP,
-              width: CARD_WIDTH,
-              height,
-              radius: shapes.corner(card.radius),
-              stroke: card.strokeAlpha > 0 ? 0.5 : 0,
-            },
-            unsupportedGeometry: sketch.box.roughness
-              ? "rough-pill"
-              : undefined,
-          }}
-        />
-      ) : null}
+      {hasMeasured ? <FitText {...textProps} fit={fit} /> : null}
     </Card>
   );
 }

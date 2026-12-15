@@ -1,4 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
+import { getStrokeInsetFromPaint } from "../../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER } from "../RadialNetwork.constants";
 import { RadialText } from "../RadialText";
@@ -16,17 +17,22 @@ const HUB_CLASSIC_REFERENCE = {
 function useHubLabelFit({
   style,
   shapes,
+  accent,
 }: Readonly<Props>): (field: "label" | "detail") => TextFitHint {
   const { text, sketch } = GraphicThemeHooks.useGraphicTokens();
   const radius = style.hubRadius;
+  // The rim strokes in the accent (RadialHub).
   const container = {
     left: CENTER.x - radius,
     top: CENTER.y - radius,
     width: radius * 2,
     height: radius * 2,
     radius,
-    stroke:
-      style.hubStrokeAlpha > 0 ? shapes.stroke(style.hubStrokeWidth) / 2 : 0,
+    stroke: getStrokeInsetFromPaint({
+      inset: shapes.stroke(style.hubStrokeWidth) / 2,
+      opacity: style.hubStrokeAlpha,
+      color: accent,
+    }),
   };
   return (field) => {
     const role = text.graphic[field === "label" ? "title" : "detail"];

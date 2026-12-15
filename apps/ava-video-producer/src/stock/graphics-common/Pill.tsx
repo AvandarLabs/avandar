@@ -1,4 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
+import { getStrokeInsetFromPaint } from "../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
 import { TextFitSlot } from "../textFit/TextFitSlot";
 import { withEnclosingBounds } from "../textFit/textFitSlotHelpers";
@@ -31,7 +32,7 @@ type CheckedSlotOptions = {
 
 type PillSlotOptions = Pick<
   Props,
-  "x" | "y" | "text" | "width" | "alignment" | "fit"
+  "x" | "y" | "text" | "color" | "width" | "alignment" | "fit"
 > & {
   collector: ReturnType<typeof useTextFitCollector>;
   context: Props["slotContext"];
@@ -66,6 +67,7 @@ function usePillSlot({
   x,
   y,
   text,
+  color,
   width,
   alignment,
   fit,
@@ -79,6 +81,7 @@ function usePillSlot({
     x,
     y,
     text,
+    color,
     width,
     alignment,
     identity: fit?.slotId
@@ -97,7 +100,7 @@ function usePillSlot({
   ) {
     return slot;
   }
-  return _withRoundedPillBounds({ slot, theme, x, y, width });
+  return _withRoundedPillBounds({ slot, theme, x, y, width, color });
 }
 
 function _withRoundedPillBounds({
@@ -106,8 +109,9 @@ function _withRoundedPillBounds({
   x,
   y,
   width,
+  color,
 }: Readonly<
-  Pick<PillSlotOptions, "x" | "y" | "width"> & {
+  Pick<PillSlotOptions, "x" | "y" | "width" | "color"> & {
     slot: SingleLineTextSlot;
     theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>;
   }
@@ -122,7 +126,11 @@ function _withRoundedPillBounds({
       height: pill.height,
       radius:
         Math.min(pill.radius, pill.height / 2) * theme.semantic.corner.scale,
-      stroke: pill.strokeAlpha > 0 ? 0.5 : 0,
+      stroke: getStrokeInsetFromPaint({
+        inset: 0.5,
+        opacity: pill.strokeAlpha,
+        color,
+      }),
     },
   });
 }
@@ -198,12 +206,11 @@ function usePillFit({
 
 /** A themed pill-shaped tag in the caller's colour and width. */
 export function Pill({
-  color,
   slotContext,
   ...slotProps
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
-  const { x, y, width, text, fit } = slotProps;
+  const { x, y, width, text, fit, color } = slotProps;
   const slot = usePillSlot({
     ...slotProps,
     collector,
