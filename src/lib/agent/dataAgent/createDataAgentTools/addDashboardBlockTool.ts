@@ -140,7 +140,7 @@ export function createAddDashboardBlockTool(
     ...ADD_DASHBOARD_BLOCK_TOOL,
     executionMode: "sequential",
     execute: async (_toolCallId, params, signal) => {
-      const host = createStoppableHost(context.host, signal);
+      const host = createStoppableHost({ host: context.host, signal });
       const { addDashboardBlock, checkQuery } = host;
       if (!addDashboardBlock || !checkQuery) {
         return _reply(

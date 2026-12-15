@@ -201,7 +201,10 @@ export function createRunQueryTool(
     executionMode: "sequential",
     execute: async (_toolCallId, params, signal) => {
       return runQueryForUser(
-        { ...options, host: createStoppableHost(options.host, signal) },
+        {
+          ...options,
+          host: createStoppableHost({ host: options.host, signal }),
+        },
         {
           aliasSql: params.sql,
           summary: params.summary,

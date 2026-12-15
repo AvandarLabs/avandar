@@ -14,7 +14,6 @@ import type {
 } from "@/components/privacy/ConsentModal/ConsentModal";
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
-import type { ReactNode } from "react";
 
 /** Public type for cross boundary context. */
 export type CrossBoundaryContext =
@@ -153,32 +152,13 @@ type OpenModalArgs = {
   signal: AbortSignal | undefined;
 };
 
-function _renderConsentModal(
-  args: Readonly<OpenModalArgs>,
-  onClose: (decision: ConsentDecision) => void,
-): ReactNode {
-  return (
-    <ConsentModal
-      mode={args.mode}
-      title={_getModalTitle(args.mode)}
-      pii={args.pii}
-      bias={args.biasHits}
-      userText={args.userText}
-      sampleValues={args.sampleValues}
-      totalCount={args.totalCount}
-      columnName={args.columnName}
-      onClose={onClose}
-    />
-  );
-}
-
 function _openModal(args: Readonly<OpenModalArgs>): Promise<ConsentDecision> {
   const { signal } = args;
+  if (signal?.aborted) {
+    return Promise.resolve({ action: "cancel" });
+  }
   return new Promise((resolve) => {
-    if (signal?.aborted) {
-      resolve({ action: "cancel" });
-      return;
-    }
+    const title = _getModalTitle(args.mode);
     let settled = false;
     const settle = (decision: ConsentDecision): void => {
       if (settled) {
@@ -194,10 +174,22 @@ function _openModal(args: Readonly<OpenModalArgs>): Promise<ConsentDecision> {
     };
 
     const modalId = modals.open({
-      title: _getModalTitle(args.mode),
+      title,
       size: "md",
       onClose: cancel,
-      children: _renderConsentModal(args, settle),
+      children: (
+        <ConsentModal
+          mode={args.mode}
+          title={title}
+          pii={args.pii}
+          bias={args.biasHits}
+          userText={args.userText}
+          sampleValues={args.sampleValues}
+          totalCount={args.totalCount}
+          columnName={args.columnName}
+          onClose={settle}
+        />
+      ),
     });
     signal?.addEventListener("abort", cancel, { once: true });
   });

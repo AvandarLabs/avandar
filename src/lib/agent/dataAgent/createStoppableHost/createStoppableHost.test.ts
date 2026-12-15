@@ -27,7 +27,7 @@ describe("createStoppableHost", () => {
       approveValuesForModel: vi.fn().mockResolvedValue(true),
     });
     const { signal } = new AbortController();
-    const stoppableHost = createStoppableHost(host, signal);
+    const stoppableHost = createStoppableHost({ host, signal });
 
     await stoppableHost.approveValuesForModel(VALUES);
     await stoppableHost.showQuery(QUERY);
@@ -69,7 +69,7 @@ describe("createStoppableHost", () => {
     async (_name, callHost) => {
       const controller = new AbortController();
       const pending = callHost(
-        createStoppableHost(_createHost(), controller.signal),
+        createStoppableHost({ host: _createHost(), signal: controller.signal }),
       );
 
       controller.abort();
@@ -80,7 +80,10 @@ describe("createStoppableHost", () => {
 
   it("starts nothing once the run has stopped", async () => {
     const host = _createHost();
-    const stoppableHost = createStoppableHost(host, AbortSignal.abort());
+    const stoppableHost = createStoppableHost({
+      host,
+      signal: AbortSignal.abort(),
+    });
 
     await expect(stoppableHost.showQuery(QUERY)).rejects.toMatchObject({
       name: "AbortError",
@@ -90,10 +93,10 @@ describe("createStoppableHost", () => {
   });
 
   it("leaves out the chart check a host does not have", () => {
-    const stoppableHost = createStoppableHost(
-      _createHost({ checkQuery: undefined }),
-      new AbortController().signal,
-    );
+    const stoppableHost = createStoppableHost({
+      host: _createHost({ checkQuery: undefined }),
+      signal: new AbortController().signal,
+    });
 
     expect(stoppableHost.checkQuery).toBeUndefined();
   });

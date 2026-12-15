@@ -5,9 +5,12 @@ import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
  * aborts. An operation already started is left to settle on its own.
  */
 async function _runUntilStopped<Result>(
-  signal: AbortSignal,
-  operation: () => Promise<Result>,
+  options: Readonly<{
+    signal: AbortSignal;
+    operation: () => Promise<Result>;
+  }>,
 ): Promise<Result> {
+  const { signal, operation } = options;
   signal.throwIfAborted();
   let onAbort = (): void => {};
   const stopped = new Promise<never>((_resolve, reject) => {
@@ -33,33 +36,41 @@ async function _runUntilStopped<Result>(
  * returned as it is.
  */
 export function createStoppableHost(
-  host: DataAgentHost,
-  signal: AbortSignal | undefined,
+  options: Readonly<{
+    host: DataAgentHost;
+    signal: AbortSignal | undefined;
+  }>,
 ): DataAgentHost {
+  const { host, signal } = options;
   if (!signal) {
     return host;
   }
   const { checkQuery } = host;
+  const runUntilStopped = <Result>(
+    operation: () => Promise<Result>,
+  ): Promise<Result> => {
+    return _runUntilStopped({ signal, operation });
+  };
   return {
     ...host,
     showQuery: (request) => {
-      return _runUntilStopped(signal, () => {
+      return runUntilStopped(() => {
         return host.showQuery({ ...request, signal });
       });
     },
     approveValuesForModel: (request) => {
-      return _runUntilStopped(signal, () => {
+      return runUntilStopped(() => {
         return host.approveValuesForModel({ ...request, signal });
       });
     },
     readColumnValues: (sql) => {
-      return _runUntilStopped(signal, () => {
+      return runUntilStopped(() => {
         return host.readColumnValues(sql);
       });
     },
     checkQuery: checkQuery
       ? (sql) => {
-          return _runUntilStopped(signal, () => {
+          return runUntilStopped(() => {
             return checkQuery(sql);
           });
         }

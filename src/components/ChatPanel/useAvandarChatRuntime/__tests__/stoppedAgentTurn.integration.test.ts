@@ -177,6 +177,8 @@ function _ask(sql: string): { run: Promise<unknown>; stop: () => void } {
     ]),
   );
   const controller = new AbortController();
+  // Partial ChatModelRunOptions stub omits fields the adapter does not read,
+  // so this needs as unknown as.
   const run = Promise.resolve(
     _createAdapter().run({
       messages: [

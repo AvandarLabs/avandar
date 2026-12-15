@@ -10,19 +10,13 @@ import {
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { JsonObject } from "@earendil-works/pi-ai";
 
-const DATASET = {
-  id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
-  name: "deaths.csv",
-  columns: [{ name: "state", dataType: "varchar" }],
-};
-
 const RUN_QUERY_ARGS = {
   sql: `SELECT * FROM "t0" WHERE "state" = 'Ohio'`,
   summary: "Deaths in Ohio.",
 };
 
 /** The calls that reach each consent prompt, by the tool that asks. */
-const CONSENT_TOOL_CALLS: ReadonlyArray<readonly [string, JsonObject]> = [
+const CONSENT_TOOL_CALLS: Array<[string, JsonObject]> = [
   ["run_query", RUN_QUERY_ARGS],
   [
     "lookup_values",
@@ -53,9 +47,12 @@ function _waitForever(): Promise<never> {
 }
 
 function _createStoppableAgent(
-  toolCall: readonly [string, JsonObject],
-  host: Partial<DataAgentHost>,
+  options: Readonly<{
+    toolCall: readonly [string, JsonObject];
+    host: Partial<DataAgentHost>;
+  }>,
 ) {
+  const { toolCall, host } = options;
   const streamFn = vi.fn(
     scriptedStream([
       toolCallMessage(toolCall[0], toolCall[1]),
@@ -64,7 +61,13 @@ function _createStoppableAgent(
   );
   const dataAgent = createDataAgent({
     ...OPTIONS,
-    datasets: [DATASET],
+    datasets: [
+      {
+        id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+        name: "deaths.csv",
+        columns: [{ name: "state", dataType: "varchar" }],
+      },
+    ],
     host: { ...HOST, ...host },
     streamFn,
   });
@@ -74,10 +77,13 @@ function _createStoppableAgent(
 describe("stopping a data agent run", () => {
   it("ends the run while its query is still running", async () => {
     const showQuery = vi.fn<DataAgentHost["showQuery"]>(_waitForever);
-    const { dataAgent, streamFn } = _createStoppableAgent(
-      ["run_query", RUN_QUERY_ARGS],
-      { approveValuesForModel: vi.fn().mockResolvedValue(true), showQuery },
-    );
+    const { dataAgent, streamFn } = _createStoppableAgent({
+      toolCall: ["run_query", RUN_QUERY_ARGS],
+      host: {
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        showQuery,
+      },
+    });
     const ask = dataAgent.ask("Deaths in Ohio?");
     await vi.waitFor(() => {
       expect(showQuery).toHaveBeenCalled();
@@ -97,12 +103,15 @@ describe("stopping a data agent run", () => {
         vi.fn<DataAgentHost["approveValuesForModel"]>(_waitForever);
       const showQuery = vi.fn();
       const checkQuery = vi.fn();
-      const { dataAgent, streamFn } = _createStoppableAgent([toolName, args], {
-        approveValuesForModel,
-        showQuery,
-        checkQuery,
-        addDashboardBlock: vi.fn(),
-        readColumnValues: vi.fn().mockResolvedValue(["Ohio"]),
+      const { dataAgent, streamFn } = _createStoppableAgent({
+        toolCall: [toolName, args],
+        host: {
+          approveValuesForModel,
+          showQuery,
+          checkQuery,
+          addDashboardBlock: vi.fn(),
+          readColumnValues: vi.fn().mockResolvedValue(["Ohio"]),
+        },
       });
       const ask = dataAgent.ask("Deaths in Ohio?");
       await vi.waitFor(() => {
@@ -123,9 +132,12 @@ describe("stopping a data agent run", () => {
 
   it("answers the next message after a stopped run", async () => {
     const showQuery = vi.fn<DataAgentHost["showQuery"]>(_waitForever);
-    const { dataAgent } = _createStoppableAgent(["run_query", RUN_QUERY_ARGS], {
-      approveValuesForModel: vi.fn().mockResolvedValue(true),
-      showQuery,
+    const { dataAgent } = _createStoppableAgent({
+      toolCall: ["run_query", RUN_QUERY_ARGS],
+      host: {
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        showQuery,
+      },
     });
     const stoppedAsk = dataAgent.ask("Deaths in Ohio?");
     await vi.waitFor(() => {

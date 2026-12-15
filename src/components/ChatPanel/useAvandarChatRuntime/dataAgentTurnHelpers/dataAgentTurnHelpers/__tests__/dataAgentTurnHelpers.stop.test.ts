@@ -35,10 +35,15 @@ function _createConversationUntilAborted(): FakeConversation {
 }
 
 function _stoppableTurn(
-  content: string | readonly string[],
-  abortSignal: AbortSignal,
+  options: Readonly<{
+    content: string | readonly string[];
+    abortSignal: AbortSignal;
+  }>,
 ): DataAgentTurnOptions {
-  return { ...makeConversationTurn(content), abortSignal };
+  return {
+    ...makeConversationTurn(options.content),
+    abortSignal: options.abortSignal,
+  };
 }
 
 describe("askConversationDataAgent first turns sent at once", () => {
@@ -76,7 +81,10 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const controller = new AbortController();
     const reply = askConversationDataAgent({
       conversations: new Map([["workspace-1:0", conversation]]),
-      turn: _stoppableTurn("How many?", controller.signal),
+      turn: _stoppableTurn({
+        content: "How many?",
+        abortSignal: controller.signal,
+      }),
       createConversation: vi.fn(),
     });
     await vi.waitFor(() => {
@@ -96,7 +104,10 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     await expect(
       askConversationDataAgent({
         conversations,
-        turn: _stoppableTurn("How many?", AbortSignal.abort()),
+        turn: _stoppableTurn({
+          content: "How many?",
+          abortSignal: AbortSignal.abort(),
+        }),
         createConversation: () => {
           return createConversation();
         },
@@ -121,7 +132,10 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     await expect(
       askConversationDataAgent({
         conversations,
-        turn: _stoppableTurn("First?", AbortSignal.abort()),
+        turn: _stoppableTurn({
+          content: "First?",
+          abortSignal: AbortSignal.abort(),
+        }),
         createConversation: vi.fn(),
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
@@ -136,7 +150,10 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const controller = new AbortController();
     await askConversationDataAgent({
       conversations: new Map([["workspace-1:0", conversation]]),
-      turn: _stoppableTurn("How many?", controller.signal),
+      turn: _stoppableTurn({
+        content: "How many?",
+        abortSignal: controller.signal,
+      }),
       createConversation: vi.fn(),
     });
 

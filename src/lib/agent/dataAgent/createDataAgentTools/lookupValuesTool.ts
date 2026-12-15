@@ -369,7 +369,7 @@ export function createLookupValuesTool(
       }
       return await _execute(
         {
-          host: createStoppableHost(options.host, signal),
+          host: createStoppableHost({ host: options.host, signal }),
           state: options.state,
           tableName: alias.tableName,
           column: params.column,

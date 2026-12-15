@@ -120,7 +120,7 @@ export function createPlanQueryTool(
       }
       const stoppableContext = {
         ...context,
-        host: createStoppableHost(context.host, signal),
+        host: createStoppableHost({ host: context.host, signal }),
       };
       const valueProblem = await _checkFilterValues(
         stoppableContext,
