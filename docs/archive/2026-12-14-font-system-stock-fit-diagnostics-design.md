@@ -81,7 +81,7 @@ export function getStrokeInsetFromPaint({
 }
 ```
 
-`toRgba` from `@mantine/core` reads `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()` and `hsla()`, and returns alpha 1 for anything else (checked: `#ff550000` gives 0, `#ff550080` gives 0.502, `#ff5500` and `transparent` give 1). That covers every form a theme colour can take (`colorValueSchema` in `src/videoTheme/makeValueSchemaFromDefinition.ts` accepts `#rgb`, `#rrggbb` and `#rrggbbaa`) and every literal content colour (`#rrggbb`). The producer has no colour parser of its own to reuse. Stock code already depends on `@mantine/core` (`src/stock/theme/GraphicThemeHooks/GraphicThemeHooks.ts`), so no dependency is added (M7-D2).
+`toRgba` from `@mantine/core` reads the alpha of `#rrggbbaa` and of comma-separated `rgba()`, and returns alpha 1 for anything else, including `transparent`, `hsla()` and space-separated `rgb()` (checked: `#ff550000` gives 0, `#ff550080` gives 0.502, `#ff5500` and `transparent` give 1, `#0000` gives 1). That covers every form a theme colour can take (`colorValueSchema` in `src/videoTheme/makeValueSchemaFromDefinition.ts` accepts `#rgb`, `#rrggbb` and `#rrggbbaa`) and every literal content colour (`#rrggbb`). The producer has no colour parser of its own to reuse. Stock code already depends on `@mantine/core` (`src/stock/theme/GraphicThemeHooks/GraphicThemeHooks.ts`), so no dependency is added (M7-D2).
 
 **The seven sites use it.** Each site in the table above replaces its opacity-only ternary with `getStrokeInsetFromPaint({ inset, opacity, color })`, passing the values in the table's columns. The colour has to reach two of them, and two components need a small reshuffle to stay inside the 45-line function rule:
 
