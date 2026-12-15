@@ -13,7 +13,7 @@ import type { StockFitWitness } from "./stockFitDiagnostics.fixtures";
 
 const OPAQUE = "#ff5500";
 const TRANSPARENT = "#ff550000";
-const HALF = "#ff550080";
+const HALF_TRANSPARENT = "#ff550080";
 const SOURCE_MERGE_FRAME = 170;
 const SETTLED_FRAME = 150;
 // The smallest hub rim width that refuses the hub label under Figtree Studio.
@@ -32,7 +32,8 @@ function _createSourceMergeRequest(): StockRequest {
   return { preset: "source-merge", input };
 }
 
-// The patches recorded in the bulk conversion's source-probe.jsonl.
+// A 16px chip outline and a 13px Figtree Studio pill leave the WWW kind
+// label no spare room, so the outline's inset alone decides the verdict.
 function _createSourceMergeWitness({
   accent,
   themeId = "figtree-studio",
@@ -174,7 +175,7 @@ test("a Source Merge chip outline with colour alpha 0 admits the kind label in p
 (
   [
     ["an opaque", OPAQUE],
-    ["a half-transparent", HALF],
+    ["a half-transparent", HALF_TRANSPARENT],
   ] as const
 ).forEach(([label, accent]) => {
   test(`${label} Source Merge chip outline refuses the kind label as word-overflow at sources.1.kind`, () => {

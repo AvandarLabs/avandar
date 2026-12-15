@@ -3,8 +3,9 @@ import { toRgba } from "@mantine/core";
 /**
  * How far a stroke insets the box a label must fit inside. A stroke that
  * paints anything, however faint, insets by its full `inset`. A stroke whose
- * opacity or colour alpha is 0 paints nothing and insets nothing. A colour
- * that cannot be read counts as opaque.
+ * opacity or colour alpha is 0 paints nothing and insets nothing. Hex and
+ * comma-separated rgb() and rgba() alphas are read. Any other colour form
+ * counts as opaque, which keeps the inset.
  */
 export function getStrokeInsetFromPaint({
   inset,
