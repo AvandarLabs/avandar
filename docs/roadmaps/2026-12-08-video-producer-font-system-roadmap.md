@@ -17,7 +17,7 @@ All paths below are relative to `apps/ava-video-producer` unless they start with
 | M4 | Remove code nothing reaches, add the editor reason code | Review findings 4 and 8 | M3 (shared files) | M7, M8, M10, M11 | Done |
 | M5 | One stage preflight, built on each scene's own layout | Review finding 3 | M4 | M7, M8, M10, M11 | Done |
 | M6 | Preflight runs once per command, slow presets profiled | `AVA-789`, review finding 6 | M3, M4 | M5, M10, M11 | Done |
-| M7 | Stock fit diagnostics | `AVA-786`, `AVA-787`, `AVA-788` | None | M8, M10, M11 | Pending |
+| M7 | Stock fit diagnostics | `AVA-786`, `AVA-787`, `AVA-788` | None | M8, M10, M11 | Done |
 | M8 | Preset layouts that overrun or do not fit the Studio themes | `AVA-792`, `AVA-793` | None | M7, M10, M11 | Done |
 | M9 | Classic and curated split stays inside the text primitives | `AVA-784` | M5, M8 | M10, M11 | Pending |
 | M10 | Producer suite passes in one parallel run and runs in CI | `AVA-790` | None | All except M12 | Done (CI proof at the final push) |
