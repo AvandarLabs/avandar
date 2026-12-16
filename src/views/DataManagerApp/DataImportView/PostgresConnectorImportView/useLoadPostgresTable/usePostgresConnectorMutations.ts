@@ -83,35 +83,42 @@ export function useListPostgresRelationsMutation(options: {
   };
 }
 
-type SubmitConnectionMutationOptions = {
-  forgetOtherRequests: () => void;
-  setConnectionError: (error: PostgresConnectionError | undefined) => void;
-  onConnectionSaved: (id: DatabaseConnection.Id) => void;
-  setRelations: (relations: ConnectorRelation[] | undefined) => void;
-};
-
 type SubmitConnectionMutationResult = {
   onSubmitConnectionForm: (values: PostgresConnectionFormValues) => void;
   forgetSubmitRequest: () => void;
   isTestingConnection: boolean;
 };
 
+/** Builds the mutation that tests and saves a connection in one workspace. */
+function _makeSubmitMutationFn({
+  workspaceId,
+  i18n,
+}: {
+  workspaceId: Parameters<
+    typeof testAndSavePostgresConnection
+  >[0]["workspaceId"];
+  i18n: I18n;
+}): (
+  values: PostgresConnectionFormValues,
+) => ReturnType<typeof testAndSavePostgresConnection> {
+  return (values: PostgresConnectionFormValues) => {
+    return testAndSavePostgresConnection({ workspaceId, values, i18n });
+  };
+}
+
 /** Mutation + stale-request guard for testing and saving a new connection. */
-export function useSubmitPostgresConnectionMutation(
-  options: SubmitConnectionMutationOptions,
-): SubmitConnectionMutationResult {
+export function useSubmitPostgresConnectionMutation(options: {
+  forgetOtherRequests: () => void;
+  setConnectionError: (error: PostgresConnectionError | undefined) => void;
+  onConnectionSaved: (id: DatabaseConnection.Id) => void;
+  setRelations: (relations: ConnectorRelation[] | undefined) => void;
+}): SubmitConnectionMutationResult {
   const { i18n } = useLingui();
   const workspace = useCurrentWorkspace();
   const latestSubmitRequest = useLatestRequest<PostgresConnectionFormValues>();
   const [submitConnectionForm, isTestingConnection] = useMutation({
     queryToInvalidate: [DatabaseConnectionClient.getClientName()],
-    mutationFn: (values: PostgresConnectionFormValues) => {
-      return testAndSavePostgresConnection({
-        workspaceId: workspace.id,
-        values,
-        i18n,
-      });
-    },
+    mutationFn: _makeSubmitMutationFn({ workspaceId: workspace.id, i18n }),
     onSuccess: (result, variables) => {
       if (!latestSubmitRequest.isLatest(variables)) {
         return;

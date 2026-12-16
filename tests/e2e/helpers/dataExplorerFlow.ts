@@ -63,24 +63,24 @@ export async function openDataExplorerDrawerTab({
   });
 }
 
-/** A query to run over one saved dataset in the Data Explorer. */
-type RunSqlOverDatasetOptions = {
-  page: Page;
-  datasetName: string;
-
-  /** One of the dataset's columns, chosen to start the query from. */
-  columnName: string;
-  sql: string;
-};
-
 /**
  * Opens the Data Explorer from the nav and runs `sql` over a saved dataset
  * through its SQL editor. The dataset is chosen as the query's source first,
  * with one of its columns, which is what registers it with the editor so the
  * SQL can name it. Waiting for the result is left to the caller.
+ *
+ * `options` names the page, the dataset, the column to start the query from,
+ * and the SQL to run.
  */
 export async function runSqlOverDataset(
-  options: Readonly<RunSqlOverDatasetOptions>,
+  options: Readonly<{
+    page: Page;
+    datasetName: string;
+
+    /** One of the dataset's columns, chosen to start the query from. */
+    columnName: string;
+    sql: string;
+  }>,
 ): Promise<void> {
   const { page } = options;
   await page.getByRole("link", { name: "Data Explorer", exact: true }).click();

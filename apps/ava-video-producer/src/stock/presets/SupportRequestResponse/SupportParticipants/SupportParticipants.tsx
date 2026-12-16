@@ -14,13 +14,6 @@ type Props = {
   accent: string;
 };
 
-type ColleagueXOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  join: number;
-};
-
 type ColleagueXResult = {
   colleagueX: number;
   chairX: number;
@@ -45,7 +38,12 @@ function _getSupportParticipantsColleagueXState({
   frame,
   motion,
   join,
-}: Readonly<ColleagueXOptions>): ColleagueXResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  join: number;
+}>): ColleagueXResult {
   const colleagueX = Motion.mix({
     t: join,
     from: 780,

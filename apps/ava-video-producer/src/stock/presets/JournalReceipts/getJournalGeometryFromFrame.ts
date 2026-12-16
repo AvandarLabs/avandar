@@ -2,14 +2,6 @@ import { Motion } from "../../../motion";
 import { LABELS_CUE, OPEN_CUE } from "./journalTiming";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./JournalReceipts.schema";
-/** Inputs for getJournalGeometryFromFrame. */
-type GetJournalGeometryFromFrameArguments = {
-  index: number;
-  frame: number;
-  direction: Input["foldDirection"];
-  motion: VideoMotion;
-};
-
 /** Data for getJournalGeometryFromFrame. */
 type GetJournalGeometryResult = {
   x: number;
@@ -21,14 +13,19 @@ type GetJournalGeometryResult = {
 };
 /**
  * Exact shared registration anchors for journal folds and matching receipt
- * halves.
+ * halves. Takes the fold index, frame, fold direction, and video motion.
  */
 export function getJournalGeometryFromFrame({
   index,
   frame,
   direction,
   motion,
-}: Readonly<GetJournalGeometryFromFrameArguments>): GetJournalGeometryResult {
+}: Readonly<{
+  index: number;
+  frame: number;
+  direction: Input["foldDirection"];
+  motion: VideoMotion;
+}>): GetJournalGeometryResult {
   // The journal is open by the time entry labels appear.
   const opening = Motion.ramp({
     frame,

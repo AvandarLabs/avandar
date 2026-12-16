@@ -29,13 +29,6 @@ import type {
 } from "$/models/queries/StructuredQuery/StructuredQuery.types";
 import type { DuckDBConnection } from "@duckdb/node-api";
 
-type MakeColumnOptions = {
-  id: string;
-  name: string;
-  dataType?: AvaDataType.T;
-  aggregation?: QueryAggregationTypeT;
-};
-
 type MakeConceptAttributeColumnOptions = {
   id: string;
   name: string;
@@ -119,17 +112,22 @@ function _makeDataset(tableName: string): DatasetModel["Read"] {
  * A query column wrapping a dataset column. `id` is passed explicitly
  * because `structuredQueryToSql` sorts the SELECT list by column id.
  */
-function _makeColumn(args: MakeColumnOptions): QueryColumnRead {
+function _makeColumn(options: {
+  id: string;
+  name: string;
+  dataType?: AvaDataType.T;
+  aggregation?: QueryAggregationTypeT;
+}): QueryColumnRead {
   return Model.make("QueryColumn", {
-    id: args.id as QueryColumnId,
+    id: options.id as QueryColumnId,
     baseColumn: Model.make("DatasetColumn", {
-      id: `dc_${args.name}`,
-      name: args.name,
-      originalName: args.name,
-      dataType: args.dataType ?? "varchar",
+      id: `dc_${options.name}`,
+      name: options.name,
+      originalName: options.name,
+      dataType: options.dataType ?? "varchar",
       columnIdx: 0,
     }),
-    aggregation: args.aggregation,
+    aggregation: options.aggregation,
   }) as unknown as QueryColumnRead;
 }
 

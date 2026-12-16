@@ -102,19 +102,18 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateCapabilityCellsOptions = {
-  input: z.output<typeof baseInputSchema>;
-  context: z.RefinementCtx;
-  optionIds: readonly string[];
-  optionIdSet: ReadonlySet<string>;
-};
 /** Checks option coverage and authored conditional-support notes. */
 function _validateCapabilityCells({
   input,
   context,
   optionIds,
   optionIdSet,
-}: Readonly<ValidateCapabilityCellsOptions>): void {
+}: Readonly<{
+  input: z.output<typeof baseInputSchema>;
+  context: z.RefinementCtx;
+  optionIds: readonly string[];
+  optionIdSet: ReadonlySet<string>;
+}>): void {
   input.capabilities.forEach((row, index) => {
     const cellIds = row.cells.map(prop("optionId"));
     if (

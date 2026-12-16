@@ -12,23 +12,6 @@ type GetSideReadingCarrierResult = {
   hasHand: boolean;
 };
 
-type LiftOptions = {
-  tableX: Readonly<{
-    frame: number;
-    groupIndex: number;
-    tableX: number;
-    motion: VideoMotion;
-  }>["tableX"];
-  motion: Readonly<{
-    frame: number;
-    groupIndex: number;
-    tableX: number;
-    motion: VideoMotion;
-  }>["motion"];
-  elapsed: number;
-  pickupY: number;
-};
-
 type LiftResult = {
   lift: number;
   travel: number;
@@ -47,7 +30,12 @@ function _getSideReadingCarrierFromFrameLiftState({
   motion,
   elapsed,
   pickupY,
-}: Readonly<LiftOptions>): LiftResult {
+}: Readonly<{
+  tableX: number;
+  motion: VideoMotion;
+  elapsed: number;
+  pickupY: number;
+}>): LiftResult {
   const lift = motion.ramp(elapsed, 4, motion.scale(3), motion.travel.easing);
   const rise = motion.ramp(elapsed, 7, motion.scale(3), motion.travel.easing);
   const travel = motion.ramp(

@@ -186,19 +186,21 @@ function _seriesRows({
   });
 }
 
+type SeriesTableOptions = {
+  regionId: string;
+  pageIndex: number;
+  rows: Array<{ week: string; value: string; bbox: BBox }>;
+  calibration: AxisCalibration;
+  axisTicks: readonly AxisTick[];
+};
+
 function _seriesTable({
   regionId,
   pageIndex,
   rows,
   calibration,
   axisTicks,
-}: {
-  regionId: string;
-  pageIndex: number;
-  rows: Array<{ week: string; value: string; bbox: BBox }>;
-  calibration: AxisCalibration;
-  axisTicks: readonly AxisTick[];
-}): ExtractedTable {
+}: SeriesTableOptions): ExtractedTable {
   return {
     regionId,
     cells: [

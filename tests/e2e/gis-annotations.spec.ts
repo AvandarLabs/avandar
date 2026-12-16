@@ -65,19 +65,21 @@ async function _selectAnnotateKind({
   });
 }
 
+type DragCanvasFractionOptions = {
+  page: Page;
+  startXFraction: number;
+  startYFraction: number;
+  endXFraction: number;
+  endYFraction: number;
+};
+
 async function _dragCanvasFraction({
   page,
   startXFraction,
   startYFraction,
   endXFraction,
   endYFraction,
-}: {
-  page: Page;
-  startXFraction: number;
-  startYFraction: number;
-  endXFraction: number;
-  endYFraction: number;
-}): Promise<void> {
+}: DragCanvasFractionOptions): Promise<void> {
   const mapRegion = page.getByRole("region", { name: new RegExp(MAP_NAME) });
   const mapCanvas = mapRegion.locator(".maplibregl-canvas");
   const canvasBox = await mapCanvas.boundingBox();

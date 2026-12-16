@@ -7,13 +7,6 @@ import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PuckContext } from "@puckeditor/core";
 import type { ReactElement } from "react";
 
-type RenderBlockOptions = {
-  prompt: string;
-  rawSql: string;
-  vizType: string;
-  vizConfig: UiVizConfig;
-};
-
 const TEST_DASHBOARD_ID = "00000000-0000-4000-8000-000000000001";
 
 const TEST_WORKSPACE_ID = "00000000-0000-4000-8000-000000000002";
@@ -33,7 +26,12 @@ function fakePuckContext(): PuckContext {
   };
 }
 
-function renderBlock(props: RenderBlockOptions): ReactElement {
+function renderBlock(props: {
+  prompt: string;
+  rawSql: string;
+  vizType: string;
+  vizConfig: UiVizConfig;
+}): ReactElement {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

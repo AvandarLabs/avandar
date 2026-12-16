@@ -23,14 +23,12 @@ function _createCompanion(
   };
 }
 
-type RenderOptions = {
+function _render(options: {
   companions: readonly DataCatalogListing.ResolvedCompanion[];
   onSelectListing?: (catalogListingId: DataCatalogListing.Id) => void;
   onAddCompanion?: (companion: DataCatalogListing.ResolvedCompanion) => void;
   addingListingIds?: ReadonlySet<DataCatalogListing.Id>;
-};
-
-function _render(options: RenderOptions): ReturnType<typeof render> {
+}): ReturnType<typeof render> {
   return render(
     <DataCatalogRecommendedListings
       companions={options.companions}

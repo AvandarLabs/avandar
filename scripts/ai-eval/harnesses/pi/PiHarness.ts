@@ -157,15 +157,13 @@ type PiAttempt = {
 
 const ONLY_ATTEMPT: PiAttempt = { isRetry: false, isFirstCardDeferred: false };
 
-type BuildPiFailedAnswerOptions = {
-  dataAgent: DataAgent;
-  firstIndex: number;
-  startedAt: number;
-  error: unknown;
-};
-
 function _buildPiFailedAnswer(
-  options: Readonly<BuildPiFailedAnswerOptions>,
+  options: Readonly<{
+    dataAgent: DataAgent;
+    firstIndex: number;
+    startedAt: number;
+    error: unknown;
+  }>,
 ): EvalAnswer {
   const { dataAgent, firstIndex, startedAt, error } = options;
   return toFailedEvalAnswer({

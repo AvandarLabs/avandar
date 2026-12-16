@@ -308,18 +308,15 @@ function useLoadPlace(
   });
 }
 
-type PlacesActionsInputs = Readonly<{
-  app: GisAppState;
-  datasets: readonly Dataset.T[];
-  datasetColumns: readonly DatasetColumn.T[];
-  placesDatasetIds: ReadonlySet<Dataset.Id>;
-  targetDatasetId: Dataset.Id | undefined;
-  isSaving: boolean;
-  createDataset: (datasetName: string) => void;
-  savePlace: (variables: SavePlaceVariables) => void;
-  deletePlace: (target: PlaceFeatureTarget) => void;
-  loadPlace: (variables: LoadPlaceVariables) => void;
-}>;
+type PlacesActionsInputs = Readonly<
+  UsePlacesActionsOptions & {
+    isSaving: boolean;
+    createDataset: (datasetName: string) => void;
+    savePlace: (variables: SavePlaceVariables) => void;
+    deletePlace: (target: PlaceFeatureTarget) => void;
+    loadPlace: (variables: LoadPlaceVariables) => void;
+  }
+>;
 
 function _createPlacesActions(
   inputs: PlacesActionsInputs,

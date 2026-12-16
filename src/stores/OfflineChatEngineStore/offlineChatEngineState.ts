@@ -14,6 +14,7 @@ export type OfflineChatEngineStatus =
   | { kind: "removing" }
   | { kind: "error"; message: string };
 
+/** Receives each status the offline chat engine store sets. */
 export type Listener = (status: OfflineChatEngineStatus) => void;
 
 /** The mutable state one offline chat engine store keeps between actions. */
@@ -88,7 +89,10 @@ export function reportOfflineJobProgress({
   }
 }
 
-/** Fails the store's open job with the error's message and sets the error status. */
+/**
+ * Fails the store's open job with the error's message and sets the error
+ * status.
+ */
 export function failOfflineJob({
   state,
   error,

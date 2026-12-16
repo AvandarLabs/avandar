@@ -3,13 +3,6 @@ import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { TextFeature } from "@/views/GisApp/shell/AnnotationTextOverlay/useProjectedOverlayPoint";
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
 
-type Options = {
-  annotationFeatures: readonly AvaMapConfig.AnnotationFeature[];
-  editingTextFeatureId: AvaMapConfig.AnnotationFeatureId | undefined;
-  mapToolMode: MapToolMode;
-  selectedAnnotationFeature: AvaMapConfig.AnnotationFeature | undefined;
-};
-
 /** The text annotation the HTML overlay draws, and how it draws it. */
 export type AnnotationTextOverlayTarget =
   | { mode: "edit"; feature: TextFeature }
@@ -21,9 +14,12 @@ export type AnnotationTextOverlayTarget =
  * one selected in Select mode. The map layer must hide whichever this returns,
  * because the overlay draws its own copy of the text.
  */
-export function annotationTextOverlayTarget(
-  options: Options,
-): AnnotationTextOverlayTarget {
+export function annotationTextOverlayTarget(options: {
+  annotationFeatures: readonly AvaMapConfig.AnnotationFeature[];
+  editingTextFeatureId: AvaMapConfig.AnnotationFeatureId | undefined;
+  mapToolMode: MapToolMode;
+  selectedAnnotationFeature: AvaMapConfig.AnnotationFeature | undefined;
+}): AnnotationTextOverlayTarget {
   const editingFeature =
     options.editingTextFeatureId === undefined
       ? undefined

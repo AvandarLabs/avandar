@@ -52,13 +52,6 @@ type DurationResult = {
   isEdited: boolean;
 };
 
-type GetSnapshotCellFromFrameYOptions = {
-  rowIndex: Readonly<Params>["rowIndex"];
-  snapshot: Readonly<Params>["snapshot"];
-  selectedRow: number;
-  progress: DurationResult["progress"];
-};
-
 type _GetCellSelectionResult = {
   row: Input["table"]["rows"][number];
   column: Input["table"]["columns"][number];
@@ -101,7 +94,12 @@ function _getSnapshotCellFromFrameY({
   snapshot,
   selectedRow,
   progress,
-}: Readonly<GetSnapshotCellFromFrameYOptions>): number {
+}: Readonly<{
+  rowIndex: Readonly<Params>["rowIndex"];
+  snapshot: Readonly<Params>["snapshot"];
+  selectedRow: number;
+  progress: DurationResult["progress"];
+}>): number {
   return snapshot
     ? Motion.mix({
         t: progress,

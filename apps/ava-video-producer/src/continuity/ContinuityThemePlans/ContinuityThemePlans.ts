@@ -80,13 +80,12 @@ function _themeCompositeContent({
     }),
   };
 }
-type ThemeContentOptions = {
+function _themeContent(options: {
   content: BeatContent;
   semantic: ThemeSemantic;
   camera: CameraTheme;
   presetOptions: MotionOptions | undefined;
-};
-function _themeContent(options: ThemeContentOptions): BeatContent {
+}): BeatContent {
   const { content, semantic, camera, presetOptions } = options;
   if (content.kind === "composite") {
     return _themeCompositeContent({
@@ -97,6 +96,16 @@ function _themeContent(options: ThemeContentOptions): BeatContent {
   if (content.kind !== "stock") {
     return content;
   }
+  return _themeStockContent({ content, semantic, camera, presetOptions });
+}
+/** Themes a stock beat's camera route and its flight motion. */
+function _themeStockContent(options: {
+  content: Extract<BeatContent, { kind: "stock" }>;
+  semantic: ThemeSemantic;
+  camera: CameraTheme;
+  presetOptions: MotionOptions | undefined;
+}): BeatContent {
+  const { content, semantic, camera, presetOptions } = options;
   const { camera: keys, cameraOptions, flight } = content;
   return {
     ...content,
@@ -160,13 +169,12 @@ function _addedCameraFrames({
   });
   return Math.max(0, after[after.length - 1].at - before[before.length - 1].at);
 }
-type ThemeBeatOptions = {
+function _themeBeat(options: {
   beat: ContinuityBeat;
   semantic: ThemeSemantic;
   camera: CameraTheme;
   presetOptions: MotionOptions | undefined;
-};
-function _themeBeat(options: ThemeBeatOptions): ContinuityBeat {
+}): ContinuityBeat {
   const { beat, semantic, camera, presetOptions } = options;
   const content = _themeContent({
     content: beat.content,

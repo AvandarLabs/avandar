@@ -222,14 +222,12 @@ function _liveMap(options: {
   return map;
 }
 
-type AoiChromeOverlayOptions = {
+function useAoiChromeOverlay(options: {
   mapInstance: MapInstance;
   spec: MapSpec;
   aoi: AvaMapConfig.AoiPolygon | undefined;
   inProgressVertices: ReadonlyArray<[number, number]>;
-};
-
-function useAoiChromeOverlay(options: AoiChromeOverlayOptions): void {
+}): void {
   const { mapRef, styleLoadCount, isStyleSwapPendingRef } = options.mapInstance;
   useEffect(
     function upsertAoiChromeOverlay() {

@@ -17,7 +17,12 @@ function _getFeedbackRevisionFromFrame({
   reviewAt,
   returnAt,
   travel,
-}: Readonly<GetFeedbackRevisionFromFrameOptions>): number {
+}: Readonly<{
+  frame: number;
+  reviewAt: number;
+  returnAt: number;
+  travel: VideoMotion["travel"]["easing"];
+}>): number {
   return Motion.ramp({
     frame,
     at: reviewAt + 8,
@@ -70,10 +75,3 @@ export function getFeedbackStateFromInputAndFrame({
   });
   return { roundIndex, round: input.rounds[roundIndex], x, revision, doneAt };
 }
-
-type GetFeedbackRevisionFromFrameOptions = {
-  frame: number;
-  reviewAt: number;
-  returnAt: number;
-  travel: VideoMotion["travel"]["easing"];
-};

@@ -4,25 +4,6 @@ import { getMaterialPlacementFromInputAndFrame } from "./getMaterialPlacementFro
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ComponentMaterialReturn.schema";
 
-type PointOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-  index: number;
-};
-
 type PointResult = {
   point: ReturnType<typeof getMaterialPlacementFromInputAndFrame>;
   prior:
@@ -67,7 +48,12 @@ function _getOperatorGripFromInputAndFramePointState({
   frame,
   motion,
   index,
-}: Readonly<PointOptions>): PointResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+  index: number;
+}>): PointResult {
   const point = getMaterialPlacementFromInputAndFrame({
     motion,
     input,

@@ -25,15 +25,6 @@ export type DataSlotCheckResult = Readonly<{
   sampleRows: ReadonlyArray<Readonly<Record<string, unknown>>>;
 }>;
 
-type DataSlotCheckOptions = {
-  workspaceId: Workspace.Id;
-  slot: PluginDataSlot;
-  source: DataSlotSource;
-  fieldsByAttributeKey: Readonly<
-    Record<string, DataSlotSourceField | undefined>
-  >;
-};
-
 /** A DuckDB count, which the query session may return as a bigint. */
 function _getNumberFromCount(value: unknown): number {
   return typeof value === "bigint" || typeof value === "number"
@@ -79,15 +70,20 @@ function _buildFilledCounts({
   );
 }
 
-/**
- * Runs a data slot's query on a mapping before it is saved, and reports
- * what it reads: the row count, each attribute's filled count, and the
- * first rows. Use it wherever an admin is choosing a slot's fields, for
- * example the install wizard's data slot step.
- */
-export async function checkDataSlotBinding(
-  options: Readonly<DataSlotCheckOptions>,
-): Promise<DataSlotCheckResult> {
+/** Runs the counting query and the sample query for a slot's mapping. */
+async function _runSlotCheckQueries(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    slot: PluginDataSlot;
+    source: DataSlotSource;
+    fieldsByAttributeKey: Readonly<
+      Record<string, DataSlotSourceField | undefined>
+    >;
+  }>,
+): Promise<{
+  countsRow: Readonly<Record<string, unknown>>;
+  sampleRows: DataSlotCheckResult["sampleRows"];
+}> {
   const { workspaceId, slot, source, fieldsByAttributeKey } = options;
   const attributeKeys = Object.keys(slot.attributes);
   const mappedFields = Object.values(fieldsByAttributeKey).filter(isDefined);
@@ -121,13 +117,33 @@ export async function checkDataSlotBinding(
       limit: SAMPLE_ROW_COUNT,
     }),
   });
-  const countsRow = counts.data[0] ?? {};
+  return { countsRow: counts.data[0] ?? {}, sampleRows: sample.data };
+}
+
+/**
+ * Runs a data slot's query on a mapping before it is saved, and reports
+ * what it reads: the row count, each attribute's filled count, and the
+ * first rows. Use it wherever an admin is choosing a slot's fields, for
+ * example the install wizard's data slot step.
+ */
+export async function checkDataSlotBinding(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    slot: PluginDataSlot;
+    source: DataSlotSource;
+    fieldsByAttributeKey: Readonly<
+      Record<string, DataSlotSourceField | undefined>
+    >;
+  }>,
+): Promise<DataSlotCheckResult> {
+  const attributeKeys = Object.keys(options.slot.attributes);
+  const { countsRow, sampleRows } = await _runSlotCheckQueries(options);
   return {
     rowCount: _getNumberFromCount(countsRow.row_count),
     filledCountsByAttributeKey: _buildFilledCounts({
       attributeKeys,
       countsRow,
     }),
-    sampleRows: sample.data,
+    sampleRows,
   };
 }

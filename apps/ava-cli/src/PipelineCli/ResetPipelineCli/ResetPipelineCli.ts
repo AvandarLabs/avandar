@@ -11,10 +11,8 @@ import {
   getPostgrestTarget,
   pruneScope,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelineListingsRest";
-import {
-  promptForInUseListingsChoice,
-  promptToConfirmReset,
-} from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
+import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
+import { resolveInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/resolveInUseListings";
 import {
   describeScopePruneCounts,
   isScopePruneEmpty,
@@ -24,7 +22,6 @@ import {
   printError,
   printInfo,
   printSuccess,
-  printWarn,
 } from "@ava-cli/utils/cliOutput/cliOutput";
 import { Acclimate } from "@avandar/acclimate";
 import type {
@@ -32,7 +29,6 @@ import type {
   CliCommandResult,
 } from "@ava-cli/PipelineCli/recordCliExecution/runRecordedCliCommand";
 import type {
-  InUseListing,
   ListingFilter,
   PostgrestTarget,
   ScopePruneCounts,
@@ -69,44 +65,6 @@ export function buildListingFilterFromPipeline(
   pipelineName: string,
 ): ListingFilter {
   return { pipeline_name: `eq.${pipelineName}` };
-}
-
-/**
- * Asks what to do with the listings workspaces use, and resolves to the ids
- * of the workspace datasets to delete and the listings to keep.
- */
-async function _resolveInUseListings(
-  inUseListings: readonly InUseListing[],
-): Promise<{ datasetIds: string[]; keepListingIds: string[] }> {
-  const listingIds = [
-    ...new Set(
-      inUseListings.map((row) => {
-        return row.catalog_listing_id;
-      }),
-    ),
-  ];
-  const workspaceCount = new Set(
-    inUseListings.map((row) => {
-      return row.workspace_id;
-    }),
-  ).size;
-  printWarn(
-    `${listingIds.length} of these listings are used by ` +
-      `${inUseListings.length} dataset(s) in ${workspaceCount} workspace(s).`,
-  );
-
-  const choice = await promptForInUseListingsChoice(
-    "What should happen to the listings that workspaces use?",
-  );
-  if (choice === "keep") {
-    return { datasetIds: [], keepListingIds: listingIds };
-  }
-  return {
-    datasetIds: inUseListings.map((row) => {
-      return row.dataset_id;
-    }),
-    keepListingIds: [],
-  };
 }
 
 type _DeleteChosenRowsOptions = {
@@ -176,7 +134,7 @@ async function _deleteWholePipeline(options: {
   const { datasetIds, keepListingIds } =
     inUseListings.length === 0
       ? { datasetIds: [], keepListingIds: [] }
-      : await _resolveInUseListings(inUseListings);
+      : await resolveInUseListings(inUseListings);
   // Checkpoints go first. If a later delete failed with the checkpoints
   // still there, the next incremental run would resume past listings that
   // are gone and never write them again. Without a checkpoint it only
@@ -260,7 +218,7 @@ async function _deleteScopeDatasetsIfChosen(options: {
   if (inUseListings.length === 0) {
     return 0;
   }
-  const { datasetIds } = await _resolveInUseListings(inUseListings);
+  const { datasetIds } = await resolveInUseListings(inUseListings);
   if (datasetIds.length > 0) {
     await deleteDatasets({ target, datasetIds });
   }

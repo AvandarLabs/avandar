@@ -154,14 +154,12 @@ function _openWorkspaceInviteConfirmModal(
   });
 }
 
-type OpenInviteFormParams = {
+function useOpenInviteFormModal(params: {
   workspaceId: Workspace.Id;
   featurePlanType: string | undefined;
   roleGroups: readonly RoleGroupWithMatrix[];
   isRoleGroupsFetching: boolean;
-};
-
-function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
+}): () => void {
   const { workspaceId, featurePlanType, roleGroups, isRoleGroupsFetching } =
     params;
   const { t } = useLingui();

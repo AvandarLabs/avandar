@@ -264,10 +264,13 @@ type PointAggregationCteResolved = {
   aoi: AvaMapConfig.AoiPolygon | undefined;
 };
 
-function _buildPointAggregationCteParts(
-  options: Readonly<CompileSourceOptions>,
-  resolved: PointAggregationCteResolved,
-): PointAggregationCteParts {
+function _buildPointAggregationCteParts({
+  options,
+  resolved,
+}: {
+  options: Readonly<CompileSourceOptions>;
+  resolved: PointAggregationCteResolved;
+}): PointAggregationCteParts {
   return {
     sourceSql: options.sourceSql,
     pointParser: makePointExpressionFromBinding({
@@ -303,13 +306,16 @@ export function compilePointAggregationQuery(
     options.metadata,
   );
   const aoi = getAppliedAoiFromCompileOptions(options);
-  const cteParts = _buildPointAggregationCteParts(options, {
-    binding,
-    boundary,
-    geometry,
-    denominatorSelect: denominator.selectSql,
-    disputedStatusSelect: disputedStatus.selectSql,
-    aoi,
+  const cteParts = _buildPointAggregationCteParts({
+    options,
+    resolved: {
+      binding,
+      boundary,
+      geometry,
+      denominatorSelect: denominator.selectSql,
+      disputedStatusSelect: disputedStatus.selectSql,
+      aoi,
+    },
   });
   const rawSql = `WITH ${_buildPointAggregationCtes(cteParts)},
 ${_buildPointAggregationOutput({

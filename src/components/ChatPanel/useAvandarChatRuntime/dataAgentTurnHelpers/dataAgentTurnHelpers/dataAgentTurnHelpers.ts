@@ -73,14 +73,6 @@ type AskConversationDataAgentOptions = {
   ) => Promise<DataAgentConversation>;
 };
 
-type RunResultOptions = {
-  /** The reply as the model wrote it, placeholders included. */
-  replyText: string;
-  inputs: AgentTurnInputs | undefined;
-  results: readonly AgentQueryResultData[];
-  dashboardCards: readonly AgentDashboardBlockData[];
-};
-
 function _buildPromptText(options: {
   apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
   isNewAgent: boolean;
@@ -127,7 +119,15 @@ function _namedMessages(options: {
   });
 }
 
-function _toRunResult(options: Readonly<RunResultOptions>): ChatModelRunResult {
+function _toRunResult(
+  options: Readonly<{
+    /** The reply as the model wrote it, placeholders included. */
+    replyText: string;
+    inputs: AgentTurnInputs | undefined;
+    results: readonly AgentQueryResultData[];
+    dashboardCards: readonly AgentDashboardBlockData[];
+  }>,
+): ChatModelRunResult {
   const { replyText, inputs } = options;
   const shownText = inputs?.unmaskReplyText?.(replyText) ?? replyText;
   return {
@@ -162,15 +162,18 @@ function _reportReplyIfKept(options: {
   }
 }
 
-/** The turn's text for the agent: its prompt, page, and card lines. */
-function _buildTurnText(options: {
+/** Inputs for `_buildTurnText`. */
+type BuildTurnTextOptions = {
   turn: Readonly<DataAgentTurnOptions>;
   inputs: AgentTurnInputs | undefined;
   conversation: DataAgentConversation;
   blocks: AgentContextBlocks;
   isNew: boolean;
   isRetry: boolean;
-}): string {
+};
+
+/** The turn's text for the agent: its prompt, page, and card lines. */
+function _buildTurnText(options: BuildTurnTextOptions): string {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
   return buildAgentTurnText({
     message: _buildPromptText({

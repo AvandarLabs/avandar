@@ -6,18 +6,6 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ReactNode } from "react";
 
-type GetHorseshoeFrontPositionOptions = {
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-  input: Position;
-};
-type GetHorseshoeBackPositionOptions = {
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-  input: Position;
-};
 type Props = {
   input: Input;
   index: number;
@@ -120,7 +108,12 @@ function _getHorseshoeFrontPosition({
   frame,
   motion,
   input: { x, y },
-}: Readonly<GetHorseshoeFrontPositionOptions>): Position {
+}: Readonly<{
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+  input: Position;
+}>): Position {
   const step = (at: number): number => {
     return motion.ramp(frame, at, motion.press.duration, motion.travel.easing);
   };
@@ -145,7 +138,12 @@ function _getHorseshoeBackPosition({
   frame,
   motion,
   input: { x, y },
-}: Readonly<GetHorseshoeBackPositionOptions>): Position {
+}: Readonly<{
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+  input: Position;
+}>): Position {
   const progress = motion.ramp(
     frame,
     96,

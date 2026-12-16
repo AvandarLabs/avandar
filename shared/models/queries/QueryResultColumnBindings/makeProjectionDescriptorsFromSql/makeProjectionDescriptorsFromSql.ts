@@ -13,13 +13,6 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { ProjectionDescriptor } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types.ts";
 
-type CreateDescriptorOptions = {
-  source: Readonly<Source>;
-  column: string;
-  queryResultColumnName: string;
-  aggregation?: QueryAggregationType.T;
-};
-
 type Source = {
   table: string;
   database?: string;
@@ -64,7 +57,12 @@ function _createDescriptor({
   column,
   queryResultColumnName,
   aggregation,
-}: CreateDescriptorOptions): ProjectionDescriptor {
+}: {
+  source: Readonly<Source>;
+  column: string;
+  queryResultColumnName: string;
+  aggregation?: QueryAggregationType.T;
+}): ProjectionDescriptor {
   const key = makeSqlExpressionKeyFromColumnExpression({
     ...source,
     column,

@@ -8,7 +8,7 @@ import css from "./ChatContextTray.module.css";
 import type { ComboboxStore } from "@mantine/core";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 
-type TriggerProps = {
+type Props = {
   combobox: ComboboxStore;
 
   /** The id of the list of choices, which the button controls. */
@@ -39,7 +39,7 @@ function _onTriggerClick({
  * The tooltip sits on a wrapper, since the button's own handlers belong to
  * the combobox.
  */
-export function ChatContextPickerTrigger(props: TriggerProps): ReactNode {
+export function ChatContextPickerTrigger(props: Props): ReactNode {
   const { combobox, listId, isTrayFull, triggerRef } = props;
   const { t } = useLingui();
   const reasonId = useId();

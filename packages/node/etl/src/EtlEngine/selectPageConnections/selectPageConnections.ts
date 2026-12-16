@@ -16,11 +16,11 @@ export type ConnectionSelectionState = Readonly<{
   remaining: number;
 }>;
 
-function _buildRepeatKeyReader<TConnection>(args: {
+function _buildRepeatKeyReader<TConnection>(options: {
   getConnectionId: (connection: TConnection) => string;
   getConnectionTimestamp: ((connection: TConnection) => Date) | undefined;
 }): (connection: TConnection) => string {
-  const { getConnectionId, getConnectionTimestamp } = args;
+  const { getConnectionId, getConnectionTimestamp } = options;
   if (getConnectionTimestamp === undefined) {
     return getConnectionId;
   }
@@ -34,14 +34,14 @@ function _buildRepeatKeyReader<TConnection>(args: {
   };
 }
 
-function _dropRepeats<TConnection>(args: {
+function _dropRepeats<TConnection>(options: {
   page: readonly TConnection[];
   seenIds: ReadonlySet<string>;
   getRepeatKey: (connection: TConnection) => string;
 }): Readonly<{ unseen: TConnection[]; knownIds: ReadonlySet<string> }> {
-  const knownIds = new Set(args.seenIds);
-  const unseen = args.page.filter((connection) => {
-    const repeatKey = args.getRepeatKey(connection);
+  const knownIds = new Set(options.seenIds);
+  const unseen = options.page.filter((connection) => {
+    const repeatKey = options.getRepeatKey(connection);
     if (knownIds.has(repeatKey)) {
       return false;
     }
@@ -87,7 +87,13 @@ function _assertOldestFirst<TConnection>(
   );
 }
 
-function _isInWindow(timestamp: Date, window: EtlRunWindow): boolean {
+function _isInWindow({
+  timestamp,
+  window,
+}: {
+  timestamp: Date;
+  window: EtlRunWindow;
+}): boolean {
   const time = timestamp.getTime();
   return (
     (window.since === undefined || time >= window.since.getTime()) &&
@@ -143,7 +149,10 @@ export function selectPageConnections<TConnection>(
     getConnectionTimestamp === undefined
       ? unseen
       : unseen.filter((connection) => {
-          return _isInWindow(getConnectionTimestamp(connection), args.window);
+          return _isInWindow({
+            timestamp: getConnectionTimestamp(connection),
+            window: args.window,
+          });
         });
   const connections = inWindow.slice(0, state.remaining);
   return {

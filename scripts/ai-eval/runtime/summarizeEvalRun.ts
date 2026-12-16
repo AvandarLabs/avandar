@@ -104,14 +104,17 @@ function _sumUsageTotals(answers: readonly GradedAnswer[]): UsageTotals {
   };
 }
 
-/** Counts a run's graded answers by outcome and adds up its consent prompts. */
-function _countOutcomes(answers: readonly GradedAnswer[]): {
+/** The outcome tallies `_countOutcomes` returns for a run. */
+type CountOutcomesResult = {
   passCount: number;
   needlessQuestions: number;
   missedQuestions: number;
   repeatCount: number;
   consentPrompts: number;
-} {
+};
+
+/** Counts a run's graded answers by outcome and adds up its consent prompts. */
+function _countOutcomes(answers: readonly GradedAnswer[]): CountOutcomesResult {
   return {
     passCount: _countMatching({
       answers,

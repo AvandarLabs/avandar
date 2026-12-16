@@ -25,19 +25,15 @@ const FRAME: PlotFrame = {
   gridlines: [93.5, 187.8],
 };
 
-function item({
-  text,
-  x,
-  y,
-  width,
-  height = 6,
-}: {
+type ItemOptions = {
   text: string;
   x: number;
   y: number;
   width?: number;
   height?: number;
-}): TextItem {
+};
+
+function item({ text, x, y, width, height = 6 }: ItemOptions): TextItem {
   return {
     text,
     x,

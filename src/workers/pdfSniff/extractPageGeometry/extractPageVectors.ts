@@ -137,19 +137,21 @@ function _coversPage({
   return width * height >= PAGE_COVER_FRACTION * pageWidth * pageHeight;
 }
 
+type FlushMarkOptions = {
+  geometry: PathGeometry;
+  buffer: MarkBuffer;
+  isFilled: boolean;
+  pageWidth: number;
+  pageHeight: number;
+};
+
 function _flushMark({
   geometry,
   buffer,
   isFilled,
   pageWidth,
   pageHeight,
-}: {
-  geometry: PathGeometry;
-  buffer: MarkBuffer;
-  isFilled: boolean;
-  pageWidth: number;
-  pageHeight: number;
-}): void {
+}: FlushMarkOptions): void {
   if (buffer.points.length < 2) {
     return;
   }
@@ -177,19 +179,21 @@ function _emptyBuffer(): MarkBuffer {
   return { points: [], closed: false };
 }
 
+type PushIfAxisAlignedOptions = {
+  rules: RuleSegment[];
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+};
+
 function _pushIfAxisAligned({
   rules,
   x0,
   y0,
   x1,
   y1,
-}: {
-  rules: RuleSegment[];
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}): void {
+}: PushIfAxisAlignedOptions): void {
   const dx = Math.abs(x1 - x0);
   const dy = Math.abs(y1 - y0);
 

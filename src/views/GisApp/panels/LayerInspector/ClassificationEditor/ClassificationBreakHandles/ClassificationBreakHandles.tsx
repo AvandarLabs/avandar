@@ -29,16 +29,19 @@ function _moveBreak(options: {
   });
 }
 
-function _onHandleKeyDown({
-  event,
-  ...moveOptions
-}: Readonly<{
+/** The arrow-key handler's inputs: the key event and the break it moves. */
+type HandleKeyDownOptions = Readonly<{
   event: KeyboardEvent;
   breaks: readonly number[];
   onLayerChange: LayerChangeHandler;
   index: number;
   value: number;
-}>): void {
+}>;
+
+function _onHandleKeyDown({
+  event,
+  ...moveOptions
+}: HandleKeyDownOptions): void {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
     return;
   }

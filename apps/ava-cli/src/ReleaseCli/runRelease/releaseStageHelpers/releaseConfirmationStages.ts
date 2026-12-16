@@ -114,21 +114,21 @@ function _printPlanSteps(
   ]);
 }
 
-/** What {@link confirmReleasePlan} prints and compares before asking. */
-type ConfirmReleasePlanOptions = {
-  plan: ReleasePlan;
-  /** `origin/<source>`, the commit whose tree is released. */
-  originSourceSha: string;
-  /** `origin/<target>`, compared with the source to spot an empty release. */
-  originTargetSha: string;
-  /** Skip the confirmation prompt (`--yes`). */
-  assumeYes: boolean;
-};
-
-/** Print what the release will do, then take the last chance to stop. */
+/**
+ * Print what the release will do, then take the last chance to stop.
+ * What {@link confirmReleasePlan} prints and compares before asking.
+ */
 export async function confirmReleasePlan(
   git: ReleaseCommands,
-  options: Readonly<ConfirmReleasePlanOptions>,
+  options: Readonly<{
+    plan: ReleasePlan;
+    /** `origin/<source>`, the commit whose tree is released. */
+    originSourceSha: string;
+    /** `origin/<target>`, compared with the source to spot an empty release. */
+    originTargetSha: string;
+    /** Skip the confirmation prompt (`--yes`). */
+    assumeYes: boolean;
+  }>,
 ): Promise<void> {
   const { plan, originSourceSha, originTargetSha, assumeYes } = options;
 

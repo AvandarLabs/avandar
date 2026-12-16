@@ -118,7 +118,12 @@ function _createWidgetContentFromGeometry({
   rect,
   compact,
   accent,
-}: Readonly<CreateWidgetContentFromGeometryOptions>): WidgetContent {
+}: Readonly<{
+  widget: Input["widgets"][number];
+  rect: ReturnType<typeof getWidgetRectFromInput>;
+  compact: boolean;
+  accent: string;
+}>): WidgetContent {
   return {
     widget,
     x: rect.x,
@@ -166,10 +171,3 @@ export function DashboardWidgetPanel({
     </g>
   );
 }
-
-type CreateWidgetContentFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-  accent: string;
-};

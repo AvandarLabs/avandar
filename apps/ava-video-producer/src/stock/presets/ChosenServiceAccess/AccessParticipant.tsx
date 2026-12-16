@@ -92,7 +92,12 @@ function _getParticipantFloorContacts({
   doorX,
   input,
   propulsion,
-}: Readonly<GetParticipantFloorContactsOptions>): ParticipantFloorContacts {
+}: Readonly<{
+  x: number;
+  doorX: number;
+  input: Input;
+  propulsion: number;
+}>): ParticipantFloorContacts {
   const rearY = getServiceWheelCenterYFromWheelGeometry({
     x: x - 6,
     radius: 21,
@@ -171,13 +176,6 @@ export function AccessParticipant({
     </g>
   );
 }
-
-type GetParticipantFloorContactsOptions = {
-  x: number;
-  doorX: number;
-  input: Input;
-  propulsion: number;
-};
 
 /** Result of the authored AccessParticipant calculation. */
 export type AccessParticipantGetServiceParticipantPoseValue = ReturnType<

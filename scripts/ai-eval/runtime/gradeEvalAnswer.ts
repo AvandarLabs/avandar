@@ -86,20 +86,35 @@ function _gradeFitRegression({
     : { pass: false, detail: `reply does not state the slope ${slope}` };
 }
 
-/** The inputs `_gradeResult` grades one answer with. */
-type GradeResultOptions = {
-  question: EvalQuestion;
+/** Grades a schema question's text, which must not show a query. */
+function _gradeTextOnlyAnswer({
+  gradeText,
+  answer,
+}: {
+  gradeText: NonNullable<EvalQuestion["gradeText"]>;
   answer: EvalAnswer;
-  truth: Readonly<Record<string, EvalQueryResult>>;
-  parentResult: EvalQueryResult | undefined;
-};
+}): { pass: boolean; detail: string } {
+  if (answer.finalSql !== undefined || answer.result) {
+    return {
+      pass: false,
+      detail: "showed a query for a schema question",
+    };
+  }
+  return gradeText(answer.assistantText);
+}
 
+/** The inputs `_gradeResult` grades one answer with. */
 function _gradeResult({
   question,
   answer,
   truth,
   parentResult,
-}: GradeResultOptions): { pass: boolean; detail: string } {
+}: {
+  question: EvalQuestion;
+  answer: EvalAnswer;
+  truth: Readonly<Record<string, EvalQueryResult>>;
+  parentResult: EvalQueryResult | undefined;
+}): { pass: boolean; detail: string } {
   if (question.fitRegression) {
     return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
   }
@@ -108,13 +123,7 @@ function _gradeResult({
     return writeVerdict;
   }
   if (question.gradeText) {
-    if (answer.finalSql !== undefined || answer.result) {
-      return {
-        pass: false,
-        detail: "showed a query for a schema question",
-      };
-    }
-    return question.gradeText(answer.assistantText);
+    return _gradeTextOnlyAnswer({ gradeText: question.gradeText, answer });
   }
   if (question.expectsNoQuery) {
     return _gradeNoQuery(answer);

@@ -57,13 +57,6 @@ type BindingSourceFields = Pick<
   "attributeMap" | "conceptId" | "datasetId" | "sourceType"
 >;
 
-type AttributeCheck = {
-  attributeKey: string;
-  attribute: PluginDataSlotAttribute;
-  fieldId: string | undefined;
-  field: DataSlotSourceField | undefined;
-};
-
 function _isSourceOfBinding({
   source,
   binding,
@@ -88,7 +81,12 @@ function _isSourceOfBinding({
 }
 
 function _getAttributeProblem(
-  check: Readonly<AttributeCheck>,
+  check: Readonly<{
+    attributeKey: string;
+    attribute: PluginDataSlotAttribute;
+    fieldId: string | undefined;
+    field: DataSlotSourceField | undefined;
+  }>,
 ): DataSlotBindingProblem | undefined {
   const { attributeKey, attribute, fieldId, field } = check;
   if (fieldId === undefined) {

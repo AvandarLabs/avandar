@@ -2,14 +2,6 @@ import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./HouseholdMarketChoice.schema";
-/** Inputs for getMarketProductPositionFromInputAndFrame. */
-type MarketProductPositionOptions = {
-  input: Input;
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-};
-
 /** Data for getMarketProductPositionFromInputAndFrame. */
 type GetMarketProductPositionResult = {
   x: number;
@@ -19,14 +11,20 @@ type GetMarketProductPositionResult = {
 };
 /**
  * Chosen products move one at a time through the clear shelf-to-basket
- * corridor.
+ * corridor. Takes the schema input, the current frame, the product index, and
+ * the video motion.
  */
 export function getMarketProductPositionFromInputAndFrame({
   input,
   frame,
   index,
   motion,
-}: Readonly<MarketProductPositionOptions>): GetMarketProductPositionResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+}>): GetMarketProductPositionResult {
   const product = input.products[index];
   const ordinal = input.products.slice(0, index).filter(prop("chosen")).length;
   const travel = product.chosen

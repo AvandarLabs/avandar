@@ -156,17 +156,38 @@ export async function runSqlGenerationPass({
   return { sql, assistantText };
 }
 
-async function _runLlmFixPass({
+/** Hardens SQL with the verify pass's table and dataset context. */
+function _hardenVerifySql({
   args,
-  phaseLabels,
+  options,
+  sql,
+  executionError,
+}: {
+  args: OfflineChatPipelineArgs;
+  options: VerifySqlOptions;
+  sql: string;
+  executionError?: string;
+}): string {
+  return _hardenExtractedSql({
+    args,
+    options: {
+      sql,
+      analyzeTableName: options.analyzeTableName,
+      resolvedDatasetId: options.resolvedDataset?.id,
+      executionError,
+    },
+  });
+}
+
+/** Asks the model for a corrected SQL statement and returns its reply text. */
+async function _requestFixedSqlReply({
+  args,
   options,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   options: FixSqlOptions;
-}): Promise<{ sql: string; assistantText: string }> {
-  appendPhase({ args, phaseLabels, label: args.copy.fixingQuery });
-  const sqlPassText = await args.engine.complete({
+}): Promise<string> {
+  return args.engine.complete({
     messages: [
       {
         role: "system",
@@ -182,6 +203,19 @@ async function _runLlmFixPass({
     ],
     maxTokens: FIX_MAX_TOKENS,
   });
+}
+
+async function _runLlmFixPass({
+  args,
+  phaseLabels,
+  options,
+}: {
+  args: OfflineChatPipelineArgs;
+  phaseLabels: string[];
+  options: FixSqlOptions;
+}): Promise<{ sql: string; assistantText: string }> {
+  appendPhase({ args, phaseLabels, label: args.copy.fixingQuery });
+  const sqlPassText = await _requestFixedSqlReply({ args, options });
   const fixedSql = OfflineLlmOutput.extractSql(sqlPassText);
   if (!fixedSql) {
     return { sql: options.sql, assistantText: options.assistantText };
@@ -206,7 +240,10 @@ async function _runLlmFixPass({
   };
 }
 
-/** Hardens the SQL, runs it, and asks the model to fix it if DuckDB rejects it. */
+/**
+ * Hardens the SQL, runs it, and asks the model to fix it if DuckDB rejects
+ * it.
+ */
 export async function verifyAndRepairSql({
   args,
   phaseLabels,
@@ -217,28 +254,17 @@ export async function verifyAndRepairSql({
   options: VerifySqlOptions;
 }): Promise<{ sql: string; assistantText: string }> {
   appendPhase({ args, phaseLabels, label: args.copy.repairingQuery });
-  const resolvedDatasetId = options.resolvedDataset?.id;
-  let sql = _hardenExtractedSql({
-    args,
-    options: {
-      sql: options.initialSql,
-      analyzeTableName: options.analyzeTableName,
-      resolvedDatasetId,
-    },
-  });
+  let sql = _hardenVerifySql({ args, options, sql: options.initialSql });
   if (!args.executeSql) {
     return { sql, assistantText: options.assistantText };
   }
   let exec = await args.executeSql(sql);
   if (!exec.ok) {
-    sql = _hardenExtractedSql({
+    sql = _hardenVerifySql({
       args,
-      options: {
-        sql,
-        analyzeTableName: options.analyzeTableName,
-        resolvedDatasetId,
-        executionError: exec.error,
-      },
+      options,
+      sql,
+      executionError: exec.error,
     });
     exec = await args.executeSql(sql);
   }

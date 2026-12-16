@@ -25,19 +25,17 @@ function _getRaised(slot: Slot): JobRectangle {
   return { ...slot.initial, y: slot.initial.y - (slot.isMoving ? 160 : 0) };
 }
 /** Inputs for findTransfers. */
-type FindTransfersOptions = {
-  slots: Slot[];
-  mask: number;
-  failed: Set<number>;
-  captions: JobRectangle[];
-};
-
 function _findTransfers({
   slots,
   mask,
   failed,
   captions,
-}: FindTransfersOptions): JobTransfer[] | undefined {
+}: {
+  slots: Slot[];
+  mask: number;
+  failed: Set<number>;
+  captions: JobRectangle[];
+}): JobTransfer[] | undefined {
   if (
     slots.every((slot, index) => {
       return !slot.isMoving || mask & (1 << index);

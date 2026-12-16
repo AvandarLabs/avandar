@@ -71,6 +71,14 @@ function useGuardedAccess({
     : access;
 }
 
+type UseDisabledReasonOptions = {
+  result: CompileCrosswalkResult;
+  access: CombineAccess;
+  datasetName: string;
+  existingName: string | undefined;
+  hasOutputDataset: boolean;
+};
+
 /** Why the primary button cannot be used yet, or undefined. */
 function useDisabledReason({
   result,
@@ -78,13 +86,7 @@ function useDisabledReason({
   datasetName,
   existingName,
   hasOutputDataset,
-}: Readonly<{
-  result: CompileCrosswalkResult;
-  access: CombineAccess;
-  datasetName: string;
-  existingName: string | undefined;
-  hasOutputDataset: boolean;
-}>): string | undefined {
+}: Readonly<UseDisabledReasonOptions>): string | undefined {
   const { t } = useLingui();
   if (result.status === "blocked") {
     return t`Fix the problems above to combine.`;

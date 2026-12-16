@@ -15,14 +15,6 @@ import type {
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 import type { SqlMappingInput } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlToStructuredQuery.types.ts";
 
-/** Inputs for `mapSqlProjectionsToQueryColumns`. */
-type MapSqlProjectionsToQueryColumnsOptions = {
-  columnsList: unknown;
-  groupBy: unknown;
-  dataset: SqlMappingInput["datasets"][number] | undefined;
-  skipColumnHydration: boolean;
-};
-
 type ProjectionAccumulator = {
   queryColumns: QueryColumnRead[];
   aggregations: Record<QueryColumnId, QueryAggregationTypeT>;
@@ -231,7 +223,12 @@ export function mapSqlProjectionsToQueryColumns({
   groupBy,
   dataset,
   skipColumnHydration,
-}: Readonly<MapSqlProjectionsToQueryColumnsOptions>): {
+}: Readonly<{
+  columnsList: unknown;
+  groupBy: unknown;
+  dataset: SqlMappingInput["datasets"][number] | undefined;
+  skipColumnHydration: boolean;
+}>): {
   queryColumns: QueryColumnRead[];
   aggregations: Record<QueryColumnId, QueryAggregationTypeT>;
   unmappedReasons: SqlFailedMappingReason[];

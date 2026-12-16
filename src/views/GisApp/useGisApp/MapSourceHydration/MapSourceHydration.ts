@@ -9,13 +9,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 
-type GetQueryOptions = {
-  query: StructuredQuery.Partial;
-  previous: StructuredQuery.Partial | undefined;
-  previousInput: StructuredQuery.Partial | undefined;
-  columns: readonly QueryColumn.T[];
-};
-
 type MapSourceHydrationOptions = {
   config: AvaMapConfig.T;
   previousConfig?: AvaMapConfig.T;
@@ -134,7 +127,12 @@ function _getColumns({
     : _makeConceptColumns({ conceptId: source.id, options });
 }
 
-function _getQuery(options: GetQueryOptions): StructuredQuery.Partial {
+function _getQuery(options: {
+  query: StructuredQuery.Partial;
+  previous: StructuredQuery.Partial | undefined;
+  previousInput: StructuredQuery.Partial | undefined;
+  columns: readonly QueryColumn.T[];
+}): StructuredQuery.Partial {
   const { query, previous, previousInput, columns } = options;
   const sourceKey = Model.getTypedId(query.dataSource!);
   const previousSourceKey = previous?.dataSource

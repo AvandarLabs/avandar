@@ -145,11 +145,11 @@ export function getRunExecutionStatus(
 }
 
 /** A recorder that writes one execution through a never-fatal store. */
-function _createStoreRecorder(args: {
+function _createStoreRecorder(options: {
   store: ExecutionStore;
   executionStart: ExecutionStart;
 }): RunExecutionRecorder {
-  const { store, executionStart } = args;
+  const { store, executionStart } = options;
   const executionId = executionStart.id;
   return {
     start: () => {

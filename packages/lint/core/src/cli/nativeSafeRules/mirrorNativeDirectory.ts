@@ -125,19 +125,17 @@ function _copyConfig({
   });
 }
 
-type MirrorDirectoryEntryOptions = {
-  entry: { name: string; isFile: () => boolean; isSymbolicLink: () => boolean };
-  source: string;
-  destination: string;
-  segments: readonly string[];
-};
-
 function _mirrorDirectoryEntry({
   entry,
   source,
   destination,
   segments,
-}: Readonly<MirrorDirectoryEntryOptions>): PluginContext | undefined {
+}: Readonly<{
+  entry: { name: string; isFile: () => boolean; isSymbolicLink: () => boolean };
+  source: string;
+  destination: string;
+  segments: readonly string[];
+}>): PluginContext | undefined {
   const origin = join(source, entry.name);
   const target = join(destination, entry.name);
   if (

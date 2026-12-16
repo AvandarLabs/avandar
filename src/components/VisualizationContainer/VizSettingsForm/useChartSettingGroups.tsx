@@ -12,7 +12,33 @@ import type {
 } from "$/models/vizs/VizSettingDescriptors.types";
 import type { SettingsColumnGroup } from "@/components/SettingsColumns/SettingsColumns";
 
-type Options = {
+/** Buckets descriptors by their group, with ungrouped ones under "". */
+function _groupDescriptorsByGroup(
+  descriptors: readonly AnyChartSettingDescriptor[],
+) {
+  return makeBucketMap(descriptors, {
+    keyFn: (descriptor) => {
+      return descriptor.group ?? "";
+    },
+  });
+}
+
+/**
+ * Turns chart-level descriptors into one {@link SettingsColumnGroup} per
+ * descriptor group ("Y axis", "Legend", "Grid", "Layout", etc.), in registry
+ * order, with one {@link Control} per descriptor inside it. Descriptors
+ * carrying no `group` collect into a trailing "Chart settings" group.
+ *
+ * Returns groups rather than rendered fieldsets so a caller can hand them to a
+ * single `SettingsColumns` alongside groups of its own, which is what keeps the
+ * `columns` layout one reflowing grid instead of several stacked ones.
+ */
+export function useChartSettingGroups({
+  descriptors,
+  config,
+  onSettingChange,
+  excludeGroup,
+}: Readonly<{
   /** Chart-level descriptors to render, in registry order. */
   descriptors: readonly AnyChartSettingDescriptor[];
 
@@ -30,32 +56,11 @@ type Options = {
    * controls into the axis group alongside the column picker.
    */
   excludeGroup?: VizSettingGroup;
-};
-
-/**
- * Turns chart-level descriptors into one {@link SettingsColumnGroup} per
- * descriptor group ("Y axis", "Legend", "Grid", "Layout", etc.), in registry
- * order, with one {@link Control} per descriptor inside it. Descriptors
- * carrying no `group` collect into a trailing "Chart settings" group.
- *
- * Returns groups rather than rendered fieldsets so a caller can hand them to a
- * single `SettingsColumns` alongside groups of its own, which is what keeps the
- * `columns` layout one reflowing grid instead of several stacked ones.
- */
-export function useChartSettingGroups({
-  descriptors,
-  config,
-  onSettingChange,
-  excludeGroup,
-}: Readonly<Options>): SettingsColumnGroup[] {
+}>): SettingsColumnGroup[] {
   const { t } = useLingui();
 
   const groupedDescriptors = useMemo(() => {
-    return makeBucketMap(descriptors, {
-      keyFn: (descriptor) => {
-        return descriptor.group ?? "";
-      },
-    });
+    return _groupDescriptorsByGroup(descriptors);
   }, [descriptors]);
 
   return Array.from(groupedDescriptors.entries())

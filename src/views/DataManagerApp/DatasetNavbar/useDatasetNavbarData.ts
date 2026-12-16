@@ -18,13 +18,6 @@ import type {
   DatasetNavbarLink,
 } from "@/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers";
 
-type UseDatasetNavbarDataOptions = {
-  datasets: readonly Dataset.T[];
-  dictionaries: readonly DataDictionary.T[];
-  crosswalks: readonly Crosswalk.T[];
-  filter: string;
-};
-
 /** Filtered and grouped link rows for `DatasetNavbar`. */
 export type DatasetNavbarData = {
   datasetGroups: readonly DatasetGroup[];
@@ -105,7 +98,12 @@ function useLocalDatasetIdSet(): ReadonlySet<Dataset.Id> {
  * and grouping flags rendered by `DatasetNavbar`.
  */
 export function useDatasetNavbarData(
-  options: Readonly<UseDatasetNavbarDataOptions>,
+  options: Readonly<{
+    datasets: readonly Dataset.T[];
+    dictionaries: readonly DataDictionary.T[];
+    crosswalks: readonly Crosswalk.T[];
+    filter: string;
+  }>,
 ): DatasetNavbarData {
   const { datasets, dictionaries, crosswalks, filter } = options;
   const workspaceSlug = useCurrentWorkspace().slug;

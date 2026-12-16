@@ -13,12 +13,6 @@ type GetFlightColumnRectParameters = {
   };
   progress: number;
 };
-type GetMarkBuildProgressOptions = {
-  frame: number;
-  build: MarkBuild | undefined;
-  columns?: number;
-  buildMotion?: MarkBuildMotion;
-};
 /** Storyboards are fixed at 30 fps by their schema; `typed()` assumes it. */
 const FRAMES_PER_SECOND = 30;
 /**
@@ -65,7 +59,12 @@ function _getMarkBuildProgress({
   build,
   columns = build?.columns ?? MARK_BUILD_DEFAULTS.columns,
   buildMotion = _getClassicMarkBuildMotion(),
-}: Readonly<GetMarkBuildProgressOptions>): number[] {
+}: Readonly<{
+  frame: number;
+  build: MarkBuild | undefined;
+  columns?: number;
+  buildMotion?: MarkBuildMotion;
+}>): number[] {
   if (!build) {
     return new Array(columns).fill(1);
   }

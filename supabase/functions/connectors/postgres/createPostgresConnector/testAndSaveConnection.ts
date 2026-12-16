@@ -193,19 +193,21 @@ async function _insertConnectionRow({
  * every failed creation would leave a connection that looks real (it has a
  * name and a type) but has no host, port, or credential behind it at all.
  */
+type InsertPostgresConnectionRowOptions = {
+  context: ConnectorContext;
+  input: PostgresTestAndSaveInput;
+  nowIso: string;
+  connectionId: string;
+  secretId: string;
+};
+
 async function _insertPostgresConnectionRow({
   context,
   input,
   nowIso,
   connectionId,
   secretId,
-}: {
-  context: ConnectorContext;
-  input: PostgresTestAndSaveInput;
-  nowIso: string;
-  connectionId: string;
-  secretId: string;
-}): Promise<void> {
+}: InsertPostgresConnectionRowOptions): Promise<void> {
   const { error } = await context.supabaseAdminClient
     .from("connections__postgres")
     .insert({

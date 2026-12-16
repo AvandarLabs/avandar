@@ -13,18 +13,17 @@ import { scratchTts } from "../../video/scratchTts/scratchTts";
 import { appRoot, PLANS } from "../ShowcaseFilms/ShowcaseFilms";
 import type { Film } from "../../../src/showcase/showcase.types";
 
-type PrepareNarrationParameters = {
-  film: Film;
-  root: string;
-  key: string;
-  synthesize: typeof scratchTts;
-};
 async function _prepareNarration({
   film,
   root,
   key,
   synthesize,
-}: Readonly<PrepareNarrationParameters>): Promise<Storyboard> {
+}: Readonly<{
+  film: Film;
+  root: string;
+  key: string;
+  synthesize: typeof scratchTts;
+}>): Promise<Storyboard> {
   const cache = path.join(root, "out/showcase/narration", `${key}.json`);
   try {
     const plan = storyboardSchema.parse(

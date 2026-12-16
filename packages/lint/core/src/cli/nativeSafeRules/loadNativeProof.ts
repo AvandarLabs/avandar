@@ -274,19 +274,17 @@ async function _runSeededMirror({
   });
 }
 
-type ProveSeedOptions = {
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-};
-
 async function _proveSeed({
   path,
   cwd,
   localPath,
   invocation,
-}: Readonly<ProveSeedOptions>): Promise<Proof> {
+}: Readonly<{
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+}>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
     return await _runSeededMirror({

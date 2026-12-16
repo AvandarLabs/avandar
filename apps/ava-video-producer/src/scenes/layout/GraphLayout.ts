@@ -17,18 +17,6 @@ type GetPacketPositionsOptions = {
   end: Point;
   motion?: VideoMotion;
 };
-type NodeHighlightOptions = {
-  frame: number;
-  nodeId: string;
-  traversal: TraversalBeat[];
-  motion?: VideoMotion;
-};
-type EdgeHighlightOptions = {
-  frame: number;
-  edge: GraphEdge;
-  traversal: TraversalBeat[];
-  motion?: VideoMotion;
-};
 /** Rejects invalid graph content and references before scene layout. */
 function _validateGraph({
   nodes,
@@ -262,7 +250,12 @@ function _nodeHighlight({
   nodeId,
   traversal,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<NodeHighlightOptions>): number {
+}: Readonly<{
+  frame: number;
+  nodeId: string;
+  traversal: TraversalBeat[];
+  motion?: VideoMotion;
+}>): number {
   const easing = motion.reveal.easing;
   return Math.max(
     0,
@@ -291,7 +284,12 @@ function _edgeHighlight({
   edge,
   traversal,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<EdgeHighlightOptions>): number {
+}: Readonly<{
+  frame: number;
+  edge: GraphEdge;
+  traversal: TraversalBeat[];
+  motion?: VideoMotion;
+}>): number {
   let amount = 0;
   traversal.forEach((beat, index) => {
     if (
