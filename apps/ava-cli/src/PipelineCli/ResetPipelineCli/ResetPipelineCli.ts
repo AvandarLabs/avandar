@@ -1,6 +1,7 @@
 import { announcePostgrestTarget } from "@ava-cli/PipelineCli/announcePostgrestTarget/announcePostgrestTarget";
 import { assertValidScopeKey } from "@ava-cli/PipelineCli/assertValidScopeKey/assertValidScopeKey";
 import { runRecordedCliCommand } from "@ava-cli/PipelineCli/recordCliExecution/runRecordedCliCommand";
+import { askWhatToDoWithInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/askWhatToDoWithInUseListings";
 import {
   countCheckpoints,
   countListings,
@@ -12,7 +13,6 @@ import {
   pruneScope,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelineListingsRest";
 import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
-import { askWhatToDoWithInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/askWhatToDoWithInUseListings";
 import {
   describeScopePruneCounts,
   isScopePruneEmpty,
