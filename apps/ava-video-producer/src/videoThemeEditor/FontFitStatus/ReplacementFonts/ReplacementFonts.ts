@@ -20,15 +20,20 @@ const COMPACT_FONT_IDS = _listFontIds((font) => {
 /**
  * The fonts a one-click fix may switch to, best offer first. The editor shows
  * at most three fixes, so the order decides which fonts a user is offered.
- * Every list follows registry order, so a new font joins without an edit here.
+ * `compact` and `broadCoverage` follow registry order. `measured` lists
+ * proportional fonts only, and `measured` and `measuredMono` are grouped:
+ * each puts its preferred group before the rest. A new font joins by its
+ * registry fields, without an edit here.
  */
 export const ReplacementFonts = {
   /** Narrow curated fonts, for text that needs more room. */
-  compact: COMPACT_FONT_IDS,
+  compact: [...COMPACT_FONT_IDS] as readonly VideoFontId[],
   /** Every curated font, for a character the current font lacks. */
-  broadCoverage: _listFontIds((font) => {
-    return font.source === "curated";
-  }),
+  broadCoverage: [
+    ..._listFontIds((font) => {
+      return font.source === "curated";
+    }),
+  ] as readonly VideoFontId[],
   /** Fonts motion graphics can measure, curated ones first. */
   measured: [
     ...COMPACT_FONT_IDS,
