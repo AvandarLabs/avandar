@@ -2,7 +2,11 @@ import {
   CLEARED_ROW_KINDS,
   OWNED_RESOURCE_KINDS,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
-import { OWNED_RESOURCE_TABLES } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
+import { readAllRows } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/readAllRows";
+import {
+  COUNT_ONLY,
+  OWNED_RESOURCE_TABLES,
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
 import { makeObjectFromEntries } from "@avandar/utils";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
@@ -37,89 +41,120 @@ export type OtherWorkspaceFacts = Pick<
   | "clearedRowCounts"
 >;
 
-type WorkspaceIdQuery = PromiseLike<
-  Readonly<{
-    data: ReadonlyArray<Readonly<{ workspace_id: string | null }>> | null;
-  }>
+/** Reads one page, `fromRow` to `toRow`, of rows naming their workspace. */
+type WorkspaceIdPageReader = (
+  fromRow: number,
+  toRow: number,
+) => PromiseLike<
+  Readonly<{ data: Array<Readonly<{ workspace_id: string | null }>> | null }>
 >;
 
+type CountResponse = PromiseLike<Readonly<{ count: number | null }>>;
+
 /**
- * The workspace of each of the user's assigned cases, billed subscriptions,
- * memberships, and share grants, one id per row.
+ * A count of the user's rows in one table, which `_countOutsideWorkspaces`
+ * narrows to the workspaces the user does not own before it runs.
+ */
+type UserRowCountQuery = CountResponse &
+  Readonly<{
+    not: (
+      column: "workspace_id",
+      operator: "in",
+      value: string,
+    ) => CountResponse;
+  }>;
+
+/**
+ * The workspace of each of the user's assigned cases and billed
+ * subscriptions, one id per row.
  */
 type MembershipWorkspaceIds = Readonly<{
   assignedCase: readonly string[];
   billing: readonly string[];
-  membership: readonly string[];
-  shareGrant: readonly string[];
 }>;
 
 /**
- * For each cleared row kind, the query for the workspace of every row whose
- * foreign key names the user. Each kind keeps the user in its own column.
+ * For each cleared row kind, the count of rows whose foreign key names the
+ * user. Each kind keeps the user in its own column.
  */
-const CLEARED_ROW_WORKSPACE_ID_QUERIES: Readonly<
+const CLEARED_ROW_COUNT_QUERIES: Readonly<
   Record<
     ClearedRowKind,
-    (client: AvaSupabaseDBClient, userId: string) => WorkspaceIdQuery
+    (client: AvaSupabaseDBClient, userId: string) => UserRowCountQuery
   >
 > = {
   comment: (client, userId) => {
     return client
       .from("comments")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("author_user_id", userId)
       .throwOnError();
   },
   commentRevision: (client, userId) => {
     return client
       .from("comment_revisions")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("revised_by_user_id", userId)
       .throwOnError();
   },
   activityEvent: (client, userId) => {
     return client
       .from("activity_events")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("actor_user_id", userId)
       .throwOnError();
   },
   connection: (client, userId) => {
     return client
       .from("connections")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("created_by", userId)
       .throwOnError();
   },
   pluginInstallation: (client, userId) => {
     return client
       .from("plugin_installations")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("installed_by", userId)
       .throwOnError();
   },
   pluginContentImport: (client, userId) => {
     return client
       .from("plugin_content_imports")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("imported_by", userId)
       .throwOnError();
   },
   pluginDataSlotBinding: (client, userId) => {
     return client
       .from("plugin_data_slot_bindings")
-      .select("workspace_id")
+      .select("id", COUNT_ONLY)
       .eq("bound_by", userId)
       .throwOnError();
   },
 };
 
-async function _readWorkspaceIds(query: WorkspaceIdQuery): Promise<string[]> {
-  const { data } = await query;
-  return (data ?? []).flatMap((row) => {
+async function _readWorkspaceIds(
+  readPage: WorkspaceIdPageReader,
+): Promise<string[]> {
+  const rows = await readAllRows(readPage);
+  return rows.flatMap((row) => {
     return row.workspace_id === null ? [] : [row.workspace_id];
   });
+}
+
+/** Runs a count of the user's rows, leaving out the user's own workspaces. */
+async function _countOutsideWorkspaces(
+  options: Readonly<{
+    query: UserRowCountQuery;
+    ownedWorkspaceIds: ReadonlySet<string>;
+  }>,
+): Promise<number> {
+  const { query, ownedWorkspaceIds } = options;
+  const { count } = await (ownedWorkspaceIds.size === 0
+    ? query
+    : query.not("workspace_id", "in", `(${[...ownedWorkspaceIds].join(",")})`));
+  return count ?? 0;
 }
 
 function _countPerOtherWorkspace(
@@ -140,25 +175,21 @@ function _countPerOtherWorkspace(
   });
 }
 
-function _sumCounts(counts: readonly WorkspaceRowCount[]): number {
-  return counts.reduce((total, { count }) => {
-    return total + count;
-  }, 0);
-}
-
 async function _readResourcesInOtherWorkspaces(
   options: OtherWorkspaceReaderOptions,
 ): Promise<Record<OwnedResourceKind, WorkspaceRowCount[]>> {
   const { supabaseAdminClient: client, userId, ownedWorkspaceIds } = options;
   const countsByKind = await Promise.all(
     OWNED_RESOURCE_KINDS.map(async (kind) => {
-      const workspaceIds = await _readWorkspaceIds(
-        client
+      const workspaceIds = await _readWorkspaceIds((fromRow, toRow) => {
+        return client
           .from(OWNED_RESOURCE_TABLES[kind])
           .select("workspace_id")
           .eq("owner_id", userId)
-          .throwOnError(),
-      );
+          .order("id")
+          .range(fromRow, toRow)
+          .throwOnError();
+      });
       return [
         kind,
         _countPerOtherWorkspace({ workspaceIds, ownedWorkspaceIds }),
@@ -174,15 +205,11 @@ async function _readClearedRowCounts(
   const { supabaseAdminClient: client, userId, ownedWorkspaceIds } = options;
   const countsByKind = await Promise.all(
     CLEARED_ROW_KINDS.map(async (kind) => {
-      const workspaceIds = await _readWorkspaceIds(
-        CLEARED_ROW_WORKSPACE_ID_QUERIES[kind](client, userId),
-      );
-      return [
-        kind,
-        _sumCounts(
-          _countPerOtherWorkspace({ workspaceIds, ownedWorkspaceIds }),
-        ),
-      ] as const;
+      const count = await _countOutsideWorkspaces({
+        query: CLEARED_ROW_COUNT_QUERIES[kind](client, userId),
+        ownedWorkspaceIds,
+      });
+      return [kind, count] as const;
     }),
   );
   return makeObjectFromEntries(countsByKind);
@@ -197,24 +224,30 @@ async function _readGoogleSheetsInOtherWorkspaces(
   options: OtherWorkspaceReaderOptions,
 ): Promise<WorkspaceRowCount[]> {
   const { supabaseAdminClient: client, userId, ownedWorkspaceIds } = options;
-  const { data: tokens } = await client
-    .from("tokens__google")
-    .select("google_account_id")
-    .eq("user_id", userId)
-    .throwOnError();
-  const googleAccountIds = (tokens ?? []).map((token) => {
+  const tokens = await readAllRows((fromRow, toRow) => {
+    return client
+      .from("tokens__google")
+      .select("google_account_id")
+      .eq("user_id", userId)
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
+  const googleAccountIds = tokens.map((token) => {
     return token.google_account_id;
   });
   if (googleAccountIds.length === 0) {
     return [];
   }
-  const workspaceIds = await _readWorkspaceIds(
-    client
+  const workspaceIds = await _readWorkspaceIds((fromRow, toRow) => {
+    return client
       .from("datasets__google_sheets")
       .select("workspace_id")
       .in("google_account_id", googleAccountIds)
-      .throwOnError(),
-  );
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
   return _countPerOtherWorkspace({ workspaceIds, ownedWorkspaceIds });
 }
 
@@ -222,38 +255,55 @@ async function _readMembershipWorkspaceIds(
   options: OtherWorkspaceReaderOptions,
 ): Promise<MembershipWorkspaceIds> {
   const { supabaseAdminClient: client, userId } = options;
-  const [assignedCase, billing, membership, shareGrant] = await Promise.all([
-    _readWorkspaceIds(
-      client
+  const [assignedCase, billing] = await Promise.all([
+    _readWorkspaceIds((fromRow, toRow) => {
+      return client
         .from("individuals")
         .select("workspace_id")
         .eq("assigned_to", userId)
-        .throwOnError(),
-    ),
-    _readWorkspaceIds(
-      client
+        .order("id")
+        .range(fromRow, toRow)
+        .throwOnError();
+    }),
+    _readWorkspaceIds((fromRow, toRow) => {
+      return client
         .from("subscriptions")
         .select("workspace_id")
         .eq("subscription_owner_id", userId)
-        .throwOnError(),
-    ),
-    _readWorkspaceIds(
-      client
+        .order("id")
+        .range(fromRow, toRow)
+        .throwOnError();
+    }),
+  ]);
+  return { assignedCase, billing };
+}
+
+async function _readMembershipCounts(
+  options: OtherWorkspaceReaderOptions,
+): Promise<
+  Pick<OtherWorkspaceFacts, "otherMembershipCount" | "shareGrantCount">
+> {
+  const { supabaseAdminClient: client, userId, ownedWorkspaceIds } = options;
+  const [otherMembershipCount, shareGrantCount] = await Promise.all([
+    _countOutsideWorkspaces({
+      query: client
         .from("workspace_memberships")
-        .select("workspace_id")
+        .select("id", COUNT_ONLY)
         .eq("user_id", userId)
         .throwOnError(),
-    ),
-    _readWorkspaceIds(
-      client
+      ownedWorkspaceIds,
+    }),
+    _countOutsideWorkspaces({
+      query: client
         .from("resource_shares")
-        .select("workspace_id")
+        .select("id", COUNT_ONLY)
         .eq("principal_type", "user")
         .eq("principal_id", userId)
         .throwOnError(),
-    ),
+      ownedWorkspaceIds,
+    }),
   ]);
-  return { assignedCase, billing, membership, shareGrant };
+  return { otherMembershipCount, shareGrantCount };
 }
 
 async function _read(
@@ -264,11 +314,13 @@ async function _read(
     googleSheetsInOtherWorkspaces,
     clearedRowCounts,
     membershipWorkspaceIds,
+    membershipCounts,
   ] = await Promise.all([
     _readResourcesInOtherWorkspaces(options),
     _readGoogleSheetsInOtherWorkspaces(options),
     _readClearedRowCounts(options),
     _readMembershipWorkspaceIds(options),
+    _readMembershipCounts(options),
   ]);
   const countElsewhere = (workspaceIds: readonly string[]) => {
     return _countPerOtherWorkspace({
@@ -287,12 +339,7 @@ async function _read(
       return workspaceId;
     }),
     googleSheetsInOtherWorkspaces,
-    otherMembershipCount: _sumCounts(
-      countElsewhere(membershipWorkspaceIds.membership),
-    ),
-    shareGrantCount: _sumCounts(
-      countElsewhere(membershipWorkspaceIds.shareGrant),
-    ),
+    ...membershipCounts,
     clearedRowCounts,
   };
 }

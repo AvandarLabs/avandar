@@ -1,6 +1,10 @@
 import { OWNED_RESOURCE_KINDS } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
 import { OtherWorkspaceFactsReader } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/OtherWorkspaceFactsReader";
-import { OWNED_RESOURCE_TABLES } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
+import { readAllRows } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/readAllRows";
+import {
+  COUNT_ONLY,
+  OWNED_RESOURCE_TABLES,
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
 import { makeObjectFromEntries } from "@avandar/utils";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
@@ -11,9 +15,6 @@ import type {
   OwnedWorkspaceFootprint,
   UserFootprint,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
-
-/** Asks PostgREST for a row count and no rows. */
-const COUNT_ONLY = { count: "exact", head: true } as const;
 
 type ReaderOptions = Readonly<{
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -110,15 +111,18 @@ async function _readOwnedWorkspace(
   };
 }
 
-async function _readOwnedWorkspaceRows(
+function _readOwnedWorkspaceRows(
   options: ReaderOptions,
 ): Promise<OwnedWorkspaceRow[]> {
-  const { data: workspaces } = await options.supabaseAdminClient
-    .from("workspaces")
-    .select("id, name")
-    .eq("owner_id", options.userId)
-    .throwOnError();
-  return workspaces ?? [];
+  return readAllRows((fromRow, toRow) => {
+    return options.supabaseAdminClient
+      .from("workspaces")
+      .select("id, name")
+      .eq("owner_id", options.userId)
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
 }
 
 function _countAnalyticsEvents(options: ReaderOptions): Promise<number> {
@@ -140,13 +144,17 @@ async function _readWorkspaceNames(
   if (options.workspaceIds.length === 0) {
     return {};
   }
-  const { data: workspaces } = await options.supabaseAdminClient
-    .from("workspaces")
-    .select("id, name")
-    .in("id", [...options.workspaceIds])
-    .throwOnError();
+  const workspaces = await readAllRows((fromRow, toRow) => {
+    return options.supabaseAdminClient
+      .from("workspaces")
+      .select("id, name")
+      .in("id", [...options.workspaceIds])
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
   return Object.fromEntries(
-    (workspaces ?? []).map((workspace) => {
+    workspaces.map((workspace) => {
       return [workspace.id, workspace.name];
     }),
   );
@@ -165,12 +173,16 @@ async function _readEmailInviteIds(
   }
   // ilike reads _ and % in an address as wildcards, so it can match other
   // addresses too. The exact comparison below drops them.
-  const { data: invites } = await client
-    .from("workspace_invites")
-    .select("id, email")
-    .ilike("email", email)
-    .throwOnError();
-  return (invites ?? [])
+  const invites = await readAllRows((fromRow, toRow) => {
+    return client
+      .from("workspace_invites")
+      .select("id, email")
+      .ilike("email", email)
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
+  return invites
     .filter((invite) => {
       return invite.email.toLowerCase() === email.toLowerCase();
     })
