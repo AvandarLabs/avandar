@@ -92,7 +92,6 @@ export function makeOracleSampleFromRun({
   style,
 }: Readonly<{ run: TextRun; style: TextStyle }>): OracleSample {
   const presentation = getTextPresentationFromRun({ style, run });
-  assert.ok(presentation.profile === "generic");
   const families = [
     ...new Set([
       presentation.attributes.fontFamily,

@@ -1,6 +1,5 @@
 import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import type { TextRun, TextStyle } from "../textMetrics.types";
-import type { ThemeTextStyle } from "./theme.types";
 
 /** Shared CSS-compatible font attributes for HTML and SVG consumers. */
 export type TextPresentationAttributes = {
@@ -34,14 +33,11 @@ export type TextPresentationSpan = {
   letterSpacing: 0;
 };
 
-/** Classic adds no markup. Generic spans paint exact measured sources. */
-export type TextPresentation =
-  | { profile: "classic"; attributes: Record<string, never> }
-  | {
-      profile: "generic";
-      attributes: TextPresentationAttributes;
-      spans: TextPresentationSpan[];
-    };
+/** Shared font attributes and the spans that paint exact measured sources. */
+export type TextPresentation = {
+  attributes: TextPresentationAttributes;
+  spans: TextPresentationSpan[];
+};
 
 function _getAttributes(
   style: Readonly<TextStyle>,
@@ -101,23 +97,18 @@ function _hasMatchingStyle({
  * complete span group for anchors instead of anchoring individual tspans.
  * Generic round stroke joins keep every corner inside the half-stroke ink
  * envelope used by slot bounds. Callers cannot substitute unmeasured joins.
- * Classic consumers keep their existing attributes and markup unchanged.
  */
 export function getTextPresentationFromRun({
   style,
   run,
 }: Readonly<{
-  style: Readonly<ThemeTextStyle>;
+  style: Readonly<TextStyle>;
   run?: Readonly<TextRun>;
 }>): TextPresentation {
-  if (style.profile === "classic") {
-    return { profile: "classic", attributes: {} };
-  }
   if (run && !_hasMatchingStyle({ style, run })) {
     throw new Error("Measured run does not match its presentation style");
   }
   return {
-    profile: "generic",
     attributes: _getAttributes(style),
     spans: (run?.graphemes ?? []).map((grapheme) => {
       return {

@@ -55,33 +55,29 @@ export function CodeSpans({
   const ranges = _getTokenRanges(codeTokens, index);
   return (
     <>
-      {presentation.profile === "generic"
-        ? presentation.spans.map((span, spanIndex) => {
-            const token = ranges.find((candidate) => {
-              return (
-                candidate.start <= span.start && candidate.end > span.start
-              );
-            });
-            const fill = _getSpanFill({ color: token?.color, tokens, accent });
-            return (
-              <tspan
-                key={`${span.start}:${spanIndex}`}
-                data-code-token={token?.tokenId}
-                data-source-start={span.start}
-                data-source-end={span.end}
-                x={slot.x + span.x}
-                y={slot.y + span.y}
-                fontFamily={span.fontFamily}
-                fontWeight={span.fontWeight}
-                letterSpacing={span.letterSpacing}
-                fill={fill}
-                stroke={role.strokeWidth ? fill : undefined}
-              >
-                {span.text}
-              </tspan>
-            );
-          })
-        : null}
+      {presentation.spans.map((span, spanIndex) => {
+        const token = ranges.find((candidate) => {
+          return candidate.start <= span.start && candidate.end > span.start;
+        });
+        const fill = _getSpanFill({ color: token?.color, tokens, accent });
+        return (
+          <tspan
+            key={`${span.start}:${spanIndex}`}
+            data-code-token={token?.tokenId}
+            data-source-start={span.start}
+            data-source-end={span.end}
+            x={slot.x + span.x}
+            y={slot.y + span.y}
+            fontFamily={span.fontFamily}
+            fontWeight={span.fontWeight}
+            letterSpacing={span.letterSpacing}
+            fill={fill}
+            stroke={role.strokeWidth ? fill : undefined}
+          >
+            {span.text}
+          </tspan>
+        );
+      })}
     </>
   );
 }

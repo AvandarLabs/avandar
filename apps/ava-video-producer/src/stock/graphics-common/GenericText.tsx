@@ -70,22 +70,20 @@ export function GenericText(props: Readonly<Props>): ReactNode {
       strokeWidth={role.strokeWidth}
       paintOrder={role.strokeWidth ? "stroke" : undefined}
     >
-      {presentation.profile === "generic"
-        ? presentation.spans.map((span, index) => {
-            return (
-              <tspan
-                key={`${span.start}:${index}`}
-                x={x - anchorOffset + span.x}
-                y={y + span.y}
-                fontFamily={span.fontFamily}
-                fontWeight={span.fontWeight}
-                letterSpacing={span.letterSpacing}
-              >
-                {span.text}
-              </tspan>
-            );
-          })
-        : null}
+      {presentation.spans.map((span, index) => {
+        return (
+          <tspan
+            key={`${span.start}:${index}`}
+            x={x - anchorOffset + span.x}
+            y={y + span.y}
+            fontFamily={span.fontFamily}
+            fontWeight={span.fontWeight}
+            letterSpacing={span.letterSpacing}
+          >
+            {span.text}
+          </tspan>
+        );
+      })}
     </text>
   );
 }

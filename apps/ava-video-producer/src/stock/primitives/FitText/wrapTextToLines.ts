@@ -37,7 +37,18 @@ export function wrapTextToLines(options: Readonly<TextBounds>): string[] {
   if (!options.role) {
     return ClassicTextMetrics.wrapStockText(options);
   }
-  const fitted = getFittedStockTextLayout({ ...options, role: options.role });
+  return getTextLinesFromLayout(
+    getFittedStockTextLayout({ ...options, role: options.role }),
+  );
+}
+
+/**
+ * The text of each line a measured layout paints, in either profile. Use it
+ * when a drawing depends on how text wrapped, for example to size a card.
+ */
+export function getTextLinesFromLayout(
+  fitted: Readonly<StockTextLayout>,
+): string[] {
   return fitted.profile === "classic"
     ? [...fitted.lines]
     : fitted.layout.lines.map(prop("text"));

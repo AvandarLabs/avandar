@@ -28,22 +28,20 @@ export function GenericSentenceTextLines({
           run: line.run,
         });
         const lineY = y + line.baseline - firstBaseline;
-        return presentation.profile === "generic"
-          ? presentation.spans.map((span, spanIndex) => {
-              return (
-                <tspan
-                  key={`${line.start}:${span.start}:${spanIndex}`}
-                  x={x + span.x}
-                  y={lineY + span.y}
-                  fontFamily={span.fontFamily}
-                  fontWeight={span.fontWeight}
-                  letterSpacing={span.letterSpacing}
-                >
-                  {span.text}
-                </tspan>
-              );
-            })
-          : null;
+        return presentation.spans.map((span, spanIndex) => {
+          return (
+            <tspan
+              key={`${line.start}:${span.start}:${spanIndex}`}
+              x={x + span.x}
+              y={lineY + span.y}
+              fontFamily={span.fontFamily}
+              fontWeight={span.fontWeight}
+              letterSpacing={span.letterSpacing}
+            >
+              {span.text}
+            </tspan>
+          );
+        });
       })}
     </>
   );

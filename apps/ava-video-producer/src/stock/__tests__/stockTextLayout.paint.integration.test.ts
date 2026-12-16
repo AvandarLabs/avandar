@@ -165,10 +165,6 @@ test("generic literal tabs retain explicit measured stops in SVG", () => {
     style: fitted.style,
     run: fitted.layout.lines[0].run,
   });
-  assert.equal(presentation.profile, "generic");
-  if (presentation.profile !== "generic") {
-    return;
-  }
   const markup = renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: createStockTextLayoutSource(),
@@ -258,7 +254,6 @@ test("normal and tabular SVG spans preserve primary and fallback source weights"
       style: fitted.style,
       run,
     });
-    assert.ok(presentation.profile === "generic");
     const markup = renderFittedSlot(slot, source);
     presentation.spans.forEach((span) => {
       const escapedFamily = span.fontFamily.replaceAll("'", "&#x27;");
