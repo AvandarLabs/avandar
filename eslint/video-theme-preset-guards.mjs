@@ -37,7 +37,7 @@ export const PRESET_PROFILE_SELECTORS = [
     selector:
       "BinaryExpression[operator=/^[!=]==$/][right.value='curated']:has(:matches(MemberExpression[property.name='source'], ChainExpression > MemberExpression[property.name='source']))",
     message:
-      "Give the fit hint its container for every font. Classic layout ignores it. A geometry fork Classic needs takes an exemption with its reason.",
+      "Give the fit hint its container for every font. Classic's wrapped layout ignores it. A geometry fork Classic needs takes an exemption with its reason.",
   },
 ];
 
