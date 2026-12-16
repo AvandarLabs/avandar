@@ -16,7 +16,7 @@ type Props = {
  * Paints a wrapped label the caller has already measured, in the markup its
  * font profile needs. Use it when a label measures its own text, for example
  * one checked where it lands on the canvas but drawn in a moving group's
- * coordinates. A label painted where it is measured uses `FitText`.
+ * coordinates. A label `FitText` can measure itself uses `FitText`.
  */
 export function PaintedFitText({
   fitted,
