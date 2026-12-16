@@ -129,7 +129,7 @@ function ForgotPasswordPage() {
       subtitle={t`Enter your email to get a reset link`}
     >
       <ResetPasswordForm
-        form={form}
+        emailField={form.getField("email")}
         isOnline={isOnline}
         isResetPasswordPending={isResetPasswordPending}
         onSubmit={onFormSubmit}
