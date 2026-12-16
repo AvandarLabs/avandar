@@ -3,8 +3,9 @@ import { match } from "ts-pattern";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import { ValueShapeControl } from "@/components/caseFields/ValueShapeControl";
 import {
-  readFormDateColumnOptions,
-  readFormShapeFields,
+  getFormRuleField,
+  useFormDateColumnOptions,
+  useFormShapeFields,
   writeFormShapeFields,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/formShapeFields";
 import { PerPeriodFields } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/PerPeriodFields";
@@ -33,21 +34,24 @@ type Props = {
   isLabelColumn: boolean;
 };
 
+type FieldValueShape = {
+  valueShape: ConceptAttribute.ValueShape;
+  shape: FormShapeFields;
+  dateColumnOptions: readonly DateColumnOption[];
+};
+
 /**
- * The field's value shape. An ID field and the title field keep one value,
- * whatever is stored.
+ * The field's value shape, with the stored shape and date columns it comes
+ * from. An ID field and the title field keep one value, whatever is stored.
  */
-function _readValueShape(
-  options: Readonly<{
-    isIdentifierColumn: boolean;
-    isLabelColumn: boolean;
-    shape: FormShapeFields;
-  }>,
-): ConceptAttribute.ValueShape {
-  if (options.isIdentifierColumn || options.isLabelColumn) {
-    return "single";
-  }
-  return ConceptAttribute.getValueShape(options.shape);
+function useFieldValueShape(props: Readonly<Props>): FieldValueShape {
+  const shape = useFormShapeFields(props);
+  const dateColumnOptions = useFormDateColumnOptions(props);
+  const valueShape =
+    props.isIdentifierColumn || props.isLabelColumn
+      ? "single"
+      : ConceptAttribute.getValueShape(shape);
+  return { valueShape, shape, dateColumnOptions };
 }
 
 /**
@@ -83,15 +87,13 @@ function _writeValueShape(
     attributeIdx: number;
     nextValueShape: ConceptAttribute.ValueShape;
     shape: FormShapeFields;
+    dateColumnOptions: readonly DateColumnOption[];
   }>,
 ): void {
   writeFormShapeFields({
     conceptForm: options.conceptForm,
     attributeIdx: options.attributeIdx,
-    nextShape: _getShapeFieldsForValueShape({
-      ...options,
-      dateColumnOptions: readFormDateColumnOptions(options),
-    }),
+    nextShape: _getShapeFieldsForValueShape(options),
   });
 }
 
@@ -114,36 +116,46 @@ function useLockDescription(
  * the rule select for one value or a period.
  */
 export function ValueShapeFields(props: Readonly<Props>): JSX.Element {
-  const { conceptForm, attributeIdx, attributeName } = props;
-  const [attributeKeys] = conceptForm.keysAndProps(
-    `datasetColumnAttributes.${attributeIdx}`,
-    ["isArray"],
-  );
-  const shape = readFormShapeFields({ conceptForm, attributeIdx });
-  const valueShape = _readValueShape({ ...props, shape });
+  const { valueShape, shape, dateColumnOptions } = useFieldValueShape(props);
   const lockDescription = useLockDescription(props);
 
   return (
     <>
       <ValueShapeControl
-        key={attributeKeys.isArray}
-        fieldName={attributeName}
+        fieldName={props.attributeName}
         value={valueShape}
         disabled={props.isIdentifierColumn || props.isLabelColumn}
         description={lockDescription}
         onChange={(nextValueShape) => {
-          _writeValueShape({ ...props, nextValueShape, shape });
+          _writeValueShape({
+            ...props,
+            nextValueShape,
+            shape,
+            dateColumnOptions,
+          });
         }}
       />
       {match(valueShape)
         .with("single", () => {
-          return <ValueRuleField {...props} isPerPeriod={false} />;
+          return (
+            <ValueRuleField
+              {...props}
+              ruleField={getFormRuleField(props)}
+              isPerPeriod={false}
+            />
+          );
         })
         .with("list", () => {
           return null;
         })
         .with("bucketed_list", () => {
-          return <PerPeriodFields {...props} shape={shape} />;
+          return (
+            <PerPeriodFields
+              {...props}
+              shape={shape}
+              dateColumnOptions={dateColumnOptions}
+            />
+          );
         })
         .exhaustive()}
     </>

@@ -13,7 +13,6 @@ type HarnessProps = {
 
 function FormHarness({ onReadValues }: Readonly<HarnessProps>): ReactNode {
   const conceptForm: FormType<ConceptFormValues> = useForm({
-    mode: "uncontrolled",
     initialValues: getDefaultConceptFormValues(),
   });
   return (

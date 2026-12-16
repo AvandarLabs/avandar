@@ -1,8 +1,6 @@
-import { makeSelectOptions, Select } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { Box, Button, Container, Divider, Stack } from "@mantine/core";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ConceptCreatorBasicsFields } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields";
@@ -11,11 +9,11 @@ import { ConceptCreatorHeader } from "@/views/OntologyDesignerApp/ConceptCreator
 import { ConceptCreatorStore } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorStore/index";
 import css from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorView.module.css";
 import { ConceptStatusesFieldset } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptStatusesFieldset/ConceptStatusesFieldset";
+import { ConceptTitleFieldSelect } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect";
 import { useConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm";
 import { useSubmitConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useSubmitConceptCreatorForm";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import type { ComboboxItem } from "@mantine/core";
 import type { FormEvent } from "react";
 
 type ConceptCreatorState = {
@@ -27,8 +25,6 @@ type ConceptCreatorState = {
     conceptForm: ConceptFormType;
     pluralConceptName: string;
   };
-  possibleLabelAttributes: ComboboxItem[];
-  hasAttributes: boolean;
   isPending: boolean;
   onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
 };
@@ -40,18 +36,7 @@ function useConceptCreatorState(): ConceptCreatorState {
   const workspace = useCurrentWorkspace();
   const [sendConceptForm, isPending] = useSubmitConceptCreatorForm();
   const conceptForm = useConceptCreatorForm(dispatch.setConceptName);
-  const {
-    id: conceptId,
-    datasetColumnAttributes,
-    manualEntryAttributes,
-  } = conceptForm.getValues();
-  const { attributes } = conceptForm.getTransformedValues();
-  const possibleLabelAttributes = useMemo(() => {
-    return makeSelectOptions(
-      datasetColumnAttributes.concat(manualEntryAttributes),
-      { valueKey: "id", labelKey: "name" },
-    );
-  }, [datasetColumnAttributes, manualEntryAttributes]);
+  const conceptId = conceptForm.useWatchValue("id");
   const onSubmit = conceptForm.onSubmit((values) => {
     return sendConceptForm(values, {
       onSuccess: () => {
@@ -72,8 +57,6 @@ function useConceptCreatorState(): ConceptCreatorState {
     conceptName,
     singularConceptName,
     basicsFieldsProps: { conceptForm, pluralConceptName },
-    possibleLabelAttributes,
-    hasAttributes: attributes.length > 0,
     isPending,
     onSubmit,
   };
@@ -81,7 +64,6 @@ function useConceptCreatorState(): ConceptCreatorState {
 
 /** Form view for creating a new case type, its fields, and its statuses. */
 export function ConceptCreatorView(): JSX.Element {
-  const { t } = useLingui();
   const { singularConceptName, ...state } = useConceptCreatorState();
 
   return (
@@ -99,16 +81,9 @@ export function ConceptCreatorView(): JSX.Element {
                 conceptName={state.conceptName}
                 singularConceptName={singularConceptName}
               />
-              <Select
-                required
-                data={state.possibleLabelAttributes}
-                placeholder={
-                  state.hasAttributes
-                    ? t`Select a field`
-                    : t`No fields have been configured yet`
-                }
-                label={t`What field should be used as a ${singularConceptName}'s name?`}
-                {...state.conceptForm.getInputProps("labelAttributeId")}
+              <ConceptTitleFieldSelect
+                conceptForm={state.conceptForm}
+                singularConceptName={singularConceptName}
               />
               <ConceptStatusesFieldset conceptForm={state.conceptForm} />
               <Box>
