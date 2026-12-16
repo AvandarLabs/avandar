@@ -59,11 +59,16 @@ function _keepKeyFieldsSingle(conceptForm: ConceptFormType): void {
         identifierColumnIds.has(datasetColumnId));
     if (isKey && (attribute.isArray || attribute.bucketGrain !== undefined)) {
       const path = `datasetColumnAttributes.${attributeIdx}` as const;
-      conceptForm.setFieldValue(`${path}.isArray`, false);
-      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined);
+      conceptForm.setFieldValue(`${path}.isArray`, false, {
+        forceUpdate: false,
+      });
+      conceptForm.setFieldValue(`${path}.bucketGrain`, undefined, {
+        forceUpdate: false,
+      });
       conceptForm.setFieldValue(
         `${path}.mappings.datasetColumn.bucketColumnId`,
         undefined,
+        { forceUpdate: false },
       );
     }
   });
