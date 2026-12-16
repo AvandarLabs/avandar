@@ -40,11 +40,15 @@ function _isStillUnmatched(resolution: ValueResolution | undefined): boolean {
   );
 }
 
-function _toPlan(
-  column: DatasetColumn.T,
-  pick: ColumnPick | undefined,
-  options: Readonly<Omit<Parameters<typeof buildPreviewColumns>[0], "columns">>,
-): PreviewColumnPlan {
+function _toPlan({
+  column,
+  pick,
+  options,
+}: {
+  column: DatasetColumn.T;
+  pick: ColumnPick | undefined;
+  options: Readonly<Omit<Parameters<typeof buildPreviewColumns>[0], "columns">>;
+}): PreviewColumnPlan {
   const codeList = pick?.codeListId
     ? options.codeLists.get(pick.codeListId)
     : undefined;
@@ -87,7 +91,7 @@ export function buildPreviewColumns(
   }>,
 ): PreviewColumnPlan[] {
   return options.columns.map((column) => {
-    return _toPlan(column, options.picks[column.id], options);
+    return _toPlan({ column, pick: options.picks[column.id], options });
   });
 }
 

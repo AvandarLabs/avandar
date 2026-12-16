@@ -13,10 +13,13 @@ type Props = {
 };
 
 /** What changing in place does, or why it is not possible here. */
-function useDescription(
-  dataset: Dataset.T,
-  inPlace: ApplyTargets["inPlace"],
-): string {
+function useDescription({
+  dataset,
+  inPlace,
+}: {
+  dataset: Dataset.T;
+  inPlace: ApplyTargets["inPlace"];
+}): string {
   const { t } = useLingui();
   const sourceLabels = useDatasetSourceLabels();
   const datasetName = dataset.name;
@@ -48,7 +51,7 @@ export function ChangeDatasetCard({
 }: Readonly<Props>): ReactNode {
   const titleId = useId();
   const descriptionId = useId();
-  const description = useDescription(dataset, inPlace);
+  const description = useDescription({ dataset, inPlace });
   const datasetName = dataset.name;
   return (
     <Radio.Card

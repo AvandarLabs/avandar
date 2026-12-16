@@ -62,10 +62,13 @@ function _getFilledFrom(fill: CrosswalkMapping.Fill): string | undefined {
   }
 }
 
-function _getTranslation(
-  fill: CrosswalkMapping.Fill,
-  codeListNamesById: ReadonlyMap<string, string>,
-): MappingCsvRow["translation"] {
+function _getTranslation({
+  fill,
+  codeListNamesById,
+}: {
+  fill: CrosswalkMapping.Fill;
+  codeListNamesById: ReadonlyMap<string, string>;
+}): MappingCsvRow["translation"] {
   if (fill.kind !== "column" || fill.codeListId === undefined) {
     return undefined;
   }
@@ -75,10 +78,13 @@ function _getTranslation(
   };
 }
 
-function _getStatus(
-  layout: CrosswalkDraft.Layout,
-  mapping: CrosswalkDraft.Mapping | undefined,
-): MappingCsvStatus {
+function _getStatus({
+  layout,
+  mapping,
+}: {
+  layout: CrosswalkDraft.Layout;
+  mapping: CrosswalkDraft.Mapping | undefined;
+}): MappingCsvStatus {
   if (layout.status === "skipped") {
     return "skipped";
   }
@@ -106,9 +112,9 @@ function _toRow(
     filledFrom: fill ? _getFilledFrom(fill) : undefined,
     convert: fill?.kind === "column" ? fill.convert : undefined,
     translation: fill
-      ? _getTranslation(fill, options.codeListNamesById)
+      ? _getTranslation({ fill, codeListNamesById: options.codeListNamesById })
       : undefined,
-    status: _getStatus(layout, mapping),
+    status: _getStatus({ layout, mapping }),
   };
 }
 

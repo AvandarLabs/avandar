@@ -6,10 +6,13 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import { CrosswalkNameField } from "@/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkNameField/CrosswalkNameField";
 
-function _rename(
-  flow: ReturnType<typeof makeCrosswalkFlow>,
-  name: string,
-): void {
+function _rename({
+  flow,
+  name,
+}: Readonly<{
+  flow: ReturnType<typeof makeCrosswalkFlow>;
+  name: string;
+}>): void {
   render(<CrosswalkNameField flow={flow} />);
   fireEvent.click(screen.getByRole("button", { name: /edit/i }));
   const input = screen.getByRole("textbox");
@@ -24,7 +27,7 @@ describe("CrosswalkNameField", () => {
       state: { ...seeded, draft: { ...seeded.draft, isSaved: true } },
     });
 
-    _rename(flow, "Line lists");
+    _rename({ flow, name: "Line lists" });
 
     expect(flow.dispatchAndSave).toHaveBeenCalledWith({
       type: "renamed",
@@ -36,7 +39,7 @@ describe("CrosswalkNameField", () => {
   it("only renames a new crosswalk, which saves with its first save", () => {
     const flow = makeCrosswalkFlow();
 
-    _rename(flow, "Line lists");
+    _rename({ flow, name: "Line lists" });
 
     expect(flow.dispatch).toHaveBeenCalledWith({
       type: "renamed",

@@ -16,11 +16,15 @@ type KeyAction = {
 };
 
 /** The index a navigation key moves to, or undefined for any other key. */
-function _getMovedIndex(
-  key: string,
-  index: number,
-  count: number,
-): number | undefined {
+function _getMovedIndex({
+  key,
+  index,
+  count,
+}: Readonly<{
+  key: string;
+  index: number;
+  count: number;
+}>): number | undefined {
   if (key === "ArrowDown") {
     return Math.min(index + 1, count - 1);
   }
@@ -49,20 +53,23 @@ function _getKeyAction(
     return { kind: "select", layoutId: activeLayoutId };
   }
   const index = activeLayoutId ? layoutIds.indexOf(activeLayoutId) : -1;
-  const movedIndex = _getMovedIndex(key, index, layoutIds.length);
+  const movedIndex = _getMovedIndex({ key, index, count: layoutIds.length });
   const movedLayoutId =
     movedIndex === undefined ? undefined : layoutIds[movedIndex];
   return movedLayoutId ? { kind: "move", layoutId: movedLayoutId } : undefined;
 }
 
 /** Scrolls the active option into view whenever it changes. */
-function useScrollActiveIntoView(
-  activeLayoutId: CrosswalkLayout.Id | undefined,
+function useScrollActiveIntoView({
+  activeLayoutId,
+  options,
+}: Readonly<{
+  activeLayoutId: CrosswalkLayout.Id | undefined;
   options: Readonly<{
     getOptionId: (layoutId: CrosswalkLayout.Id) => string;
     scrollToLayout?: (layoutId: CrosswalkLayout.Id) => void;
-  }>,
-): void {
+  }>;
+}>): void {
   useEffect(() => {
     if (!activeLayoutId) {
       return;
@@ -86,10 +93,13 @@ function useScrollActiveIntoView(
  * takes the active option with it, and an active option that leaves the
  * list falls back to the selected one.
  */
-function useActiveLayoutId(
-  layoutIds: readonly CrosswalkLayout.Id[],
-  selectedLayoutId: CrosswalkLayout.Id | undefined,
-): [CrosswalkLayout.Id | undefined, (layoutId: CrosswalkLayout.Id) => void] {
+function useActiveLayoutId({
+  layoutIds,
+  selectedLayoutId,
+}: Readonly<{
+  layoutIds: readonly CrosswalkLayout.Id[];
+  selectedLayoutId: CrosswalkLayout.Id | undefined;
+}>): [CrosswalkLayout.Id | undefined, (layoutId: CrosswalkLayout.Id) => void] {
   const [activeId, setActiveId] = useState<CrosswalkLayout.Id>();
   const [trackedSelectedId, setTrackedSelectedId] = useState(selectedLayoutId);
   if (trackedSelectedId !== selectedLayoutId) {
@@ -126,11 +136,11 @@ export function useLayoutListKeyboard(
   }>,
 ): LayoutListKeyboard {
   const { layoutIds, selectedLayoutId } = options;
-  const [activeLayoutId, setActiveLayoutId] = useActiveLayoutId(
+  const [activeLayoutId, setActiveLayoutId] = useActiveLayoutId({
     layoutIds,
     selectedLayoutId,
-  );
-  useScrollActiveIntoView(activeLayoutId, options);
+  });
+  useScrollActiveIntoView({ activeLayoutId, options });
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     const action = _getKeyAction({
       key: event.key,

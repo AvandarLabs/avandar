@@ -81,12 +81,17 @@ function _createMessage(model: Model<Api>): AssistantMessage {
   };
 }
 
-function _pushAction(
-  stream: AssistantMessageEventStream,
-  message: AssistantMessage,
-  action: ReturnType<typeof parseLocalAction>,
-  onToolCall: (toolCallId: string) => void,
-): void {
+function _pushAction({
+  stream,
+  message,
+  action,
+  onToolCall,
+}: {
+  stream: AssistantMessageEventStream;
+  message: AssistantMessage;
+  action: ReturnType<typeof parseLocalAction>;
+  onToolCall: (toolCallId: string) => void;
+}): void {
   if (action.kind === "tool" || action.kind === "broken_tool") {
     const toolCall: ToolCall = {
       type: "toolCall",
@@ -136,14 +141,14 @@ function _finishStream(
   const toolNames = options.tools.map((tool) => {
     return tool.name;
   });
-  _pushAction(
+  _pushAction({
     stream,
     message,
-    parseLocalAction(completion.text, toolNames),
-    (toolCallId) => {
+    action: parseLocalAction(completion.text, toolNames),
+    onToolCall: (toolCallId) => {
       options.rawOutputs.set(toolCallId, completion.text);
     },
-  );
+  });
   stream.push({
     type: "done",
     reason: message.stopReason === "toolUse" ? "toolUse" : "stop",

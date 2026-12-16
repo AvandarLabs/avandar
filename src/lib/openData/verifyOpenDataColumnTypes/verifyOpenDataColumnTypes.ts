@@ -93,7 +93,7 @@ export function isColumnTypeVerificationDue(
  *
  * @throws When the sample could not be parsed.
  */
-async function _inferOrReportUnparseable(args: {
+async function _inferOrReportUnparseable(options: {
   csvText: string;
   token: string;
   listingUrl: string;
@@ -103,20 +103,20 @@ async function _inferOrReportUnparseable(args: {
   let columns: readonly InferredColumnType[] = [];
   let cause: unknown;
   try {
-    columns = await args.inferColumnTypes(args.csvText);
+    columns = await options.inferColumnTypes(options.csvText);
   } catch (error) {
     cause = error;
   }
   if (columns.length > 0) {
     return columns;
   }
-  await fetch(`${args.listingUrl}/unparseable`, {
+  await fetch(`${options.listingUrl}/unparseable`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${args.accessToken}`,
+      Authorization: `Bearer ${options.accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ token: args.token }),
+    body: JSON.stringify({ token: options.token }),
   });
   throw new Error("The column type sample could not be parsed", { cause });
 }
@@ -125,19 +125,19 @@ async function _inferOrReportUnparseable(args: {
  * Asks for a listing's copy to be built from a sample that held its whole
  * source. A failure is only logged: adding the listing asks again.
  */
-async function _requestCopyFromCompleteSample(args: {
+async function _requestCopyFromCompleteSample(options: {
   catalogListingId: DataCatalogListing.Id;
   accessToken: string;
   completeSample: Readonly<{ csvText: string; token: string }>;
 }): Promise<void> {
   try {
-    await requestOpenDataParquetCopy(args.catalogListingId, {
-      accessToken: args.accessToken,
-      completeSample: args.completeSample,
+    await requestOpenDataParquetCopy(options.catalogListingId, {
+      accessToken: options.accessToken,
+      completeSample: options.completeSample,
     });
   } catch (error) {
     Logger.warn("Could not build a catalog listing's copy from its sample", {
-      catalogListingId: args.catalogListingId,
+      catalogListingId: options.catalogListingId,
       error,
     });
   }

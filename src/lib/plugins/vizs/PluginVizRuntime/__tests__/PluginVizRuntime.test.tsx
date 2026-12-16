@@ -56,10 +56,13 @@ function _runTransformFunction(
   return _runTransform({ definition: { transform } });
 }
 
-function _getDefinition(
-  codeModule: PluginCodeModule,
-  vizId: string = "case-bars",
-): PluginVizDefinition | undefined {
+function _getDefinition({
+  codeModule,
+  vizId = "case-bars",
+}: {
+  codeModule: PluginCodeModule;
+  vizId?: string;
+}): PluginVizDefinition | undefined {
   return PluginVizRuntime.getPluginVizDefinitionFromCodeModule({
     codeModule,
     vizId,
@@ -240,24 +243,30 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
   };
 
   it("returns the chart definition the code module declares for the id", () => {
-    expect(_getDefinition(CODE_MODULE)).toEqual({
+    expect(_getDefinition({ codeModule: CODE_MODULE })).toEqual({
       transform: makeCaseBarsFromRows,
     });
   });
 
   it("returns undefined for an id the code module does not declare", () => {
-    expect(_getDefinition(CODE_MODULE, "case-pies")).toBeUndefined();
+    expect(
+      _getDefinition({ codeModule: CODE_MODULE, vizId: "case-pies" }),
+    ).toBeUndefined();
   });
 
   it("returns undefined for an id inherited from Object", () => {
-    expect(_getDefinition(CODE_MODULE, "constructor")).toBeUndefined();
+    expect(
+      _getDefinition({ codeModule: CODE_MODULE, vizId: "constructor" }),
+    ).toBeUndefined();
   });
 
   it("returns undefined when the module exports no plugin definition", () => {
     expect(
       _getDefinition({
-        definition: { vizTypes: { "case-bars": {} } },
-        messages: SAMPLE_VIZ_MESSAGES,
+        codeModule: {
+          definition: { vizTypes: { "case-bars": {} } },
+          messages: SAMPLE_VIZ_MESSAGES,
+        },
       }),
     ).toBeUndefined();
   });
@@ -265,14 +274,16 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
   it("returns undefined when reading the chart definitions throws", () => {
     expect(
       _getDefinition({
-        definition: {
-          kind: "avandar-plugin",
-          commands: {},
-          get vizTypes(): never {
-            throw new Error("hostile getter");
+        codeModule: {
+          definition: {
+            kind: "avandar-plugin",
+            commands: {},
+            get vizTypes(): never {
+              throw new Error("hostile getter");
+            },
           },
+          messages: SAMPLE_VIZ_MESSAGES,
         },
-        messages: SAMPLE_VIZ_MESSAGES,
       }),
     ).toBeUndefined();
   });
@@ -280,12 +291,14 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
   it("returns undefined for a chart entry with neither a transform nor a component", () => {
     expect(
       _getDefinition({
-        definition: {
-          kind: "avandar-plugin",
-          commands: {},
-          vizTypes: { "case-bars": { transform: "nope" } },
+        codeModule: {
+          definition: {
+            kind: "avandar-plugin",
+            commands: {},
+            vizTypes: { "case-bars": { transform: "nope" } },
+          },
+          messages: SAMPLE_VIZ_MESSAGES,
         },
-        messages: SAMPLE_VIZ_MESSAGES,
       }),
     ).toBeUndefined();
   });

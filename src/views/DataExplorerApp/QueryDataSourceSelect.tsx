@@ -65,10 +65,13 @@ type QueryDataSourceSelectState = {
   unqueryableOfflineIds: Set<QueryDataSourceId>;
 };
 
-function _buildDatasetSelectOptions(
-  datasets: readonly Dataset.T[],
-  unqueryableOfflineIds: ReadonlySet<QueryDataSourceId>,
-): DatasetSelectOption[] {
+function _buildDatasetSelectOptions({
+  datasets,
+  unqueryableOfflineIds,
+}: {
+  datasets: readonly Dataset.T[];
+  unqueryableOfflineIds: ReadonlySet<QueryDataSourceId>;
+}): DatasetSelectOption[] {
   return datasets.map((dataset) => {
     const id = dataset.id as QueryDataSourceId;
     return {
@@ -94,10 +97,10 @@ function _buildGroupedDataSourceOptions(params: {
     datasetBucketsByType.size === 1 &&
     (!params.concepts || params.concepts.length === 0)
   ) {
-    return _buildDatasetSelectOptions(
-      datasetList,
-      params.unqueryableOfflineIds,
-    );
+    return _buildDatasetSelectOptions({
+      datasets: datasetList,
+      unqueryableOfflineIds: params.unqueryableOfflineIds,
+    });
   }
   const groups: Array<SelectOptionGroup<QueryDataSourceId>> = [];
   datasetBucketsByType.forEach((bucketValues, bucketKey) => {
@@ -105,10 +108,10 @@ function _buildGroupedDataSourceOptions(params: {
     if (bucketName) {
       groups.push({
         group: bucketName,
-        items: _buildDatasetSelectOptions(
-          bucketValues,
-          params.unqueryableOfflineIds,
-        ),
+        items: _buildDatasetSelectOptions({
+          datasets: bucketValues,
+          unqueryableOfflineIds: params.unqueryableOfflineIds,
+        }),
       });
     }
   });

@@ -54,10 +54,13 @@ function _toText(value: unknown): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
-function _toPreviewRows(
-  data: ReadonlyArray<Record<string, unknown>>,
-  columns: readonly PreviewColumn[],
-): PreviewRow[] {
+function _toPreviewRows({
+  data,
+  columns,
+}: {
+  data: ReadonlyArray<Record<string, unknown>>;
+  columns: readonly PreviewColumn[];
+}): PreviewRow[] {
   return data.map((row) => {
     return columns.map(({ conversion }, index) => {
       return {
@@ -105,7 +108,7 @@ export function usePreviewRows(
         },
         rawSql: buildPreviewSql({ datasetId: dataset.id, columns }),
       });
-      return _toPreviewRows(result.data, columns);
+      return _toPreviewRows({ data: result.data, columns });
     },
   });
 }

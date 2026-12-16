@@ -64,10 +64,13 @@ type AttributeCheck = {
   field: DataSlotSourceField | undefined;
 };
 
-function _isSourceOfBinding(
-  source: DataSlotSource,
-  binding: Readonly<BindingSourceFields>,
-): boolean {
+function _isSourceOfBinding({
+  source,
+  binding,
+}: {
+  source: DataSlotSource;
+  binding: Readonly<BindingSourceFields>;
+}): boolean {
   return match(source)
     .with({ kind: "concept" }, (conceptSource) => {
       return (
@@ -122,7 +125,7 @@ export function getDataSlotBindingStatus(
   if (binding === undefined) {
     return { kind: "unbound" };
   }
-  if (source === undefined || !_isSourceOfBinding(source, binding)) {
+  if (source === undefined || !_isSourceOfBinding({ source, binding })) {
     return { kind: "broken", problems: [{ kind: "source_missing" }] };
   }
   const fieldsById = new Map(

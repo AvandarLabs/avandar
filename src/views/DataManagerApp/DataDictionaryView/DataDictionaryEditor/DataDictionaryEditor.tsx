@@ -17,10 +17,13 @@ type Props = {
   savedDraft: DataDictionary.Draft;
 };
 
-function useDataDictionaryEditorState(
-  dictionary: DataDictionary.T,
-  savedDraft: DataDictionary.Draft,
-) {
+function useDataDictionaryEditorState({
+  dictionary,
+  savedDraft,
+}: Readonly<{
+  dictionary: DataDictionary.T;
+  savedDraft: DataDictionary.Draft;
+}>) {
   const canEdit = useHasPermission("data_sources__can_edit_dictionaries");
   const draftState = useDataDictionaryDraft(savedDraft);
   const issues = useMemo(() => {
@@ -47,7 +50,7 @@ export function DataDictionaryEditor({
   dictionary,
   savedDraft,
 }: Readonly<Props>): ReactNode {
-  const state = useDataDictionaryEditorState(dictionary, savedDraft);
+  const state = useDataDictionaryEditorState({ dictionary, savedDraft });
   const rail =
     state.selection.activeTab === "used-by" ? (
       <DataDictionaryRail dictionary={dictionary} />

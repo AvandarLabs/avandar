@@ -29,10 +29,13 @@ type DashboardPublishingControl = SlugValidationState & {
   onPrimaryAction: () => void;
 };
 
-function _buildSlugUpdate(
-  normalisedSlug: string,
-  currentSlug: string | undefined,
-): { action: "set"; value: string } | { action: "clear" } | undefined {
+function _buildSlugUpdate({
+  normalisedSlug,
+  currentSlug,
+}: {
+  normalisedSlug: string;
+  currentSlug: string | undefined;
+}): { action: "set"; value: string } | { action: "clear" } | undefined {
   if (normalisedSlug) {
     return { action: "set", value: normalisedSlug };
   }
@@ -102,16 +105,6 @@ type PrimaryPublishActionOptions = {
   unpublishDashboard: ReturnType<typeof useUnpublishDashboardMutation>[0];
 };
 
-type PublishingControlOptions = {
-  dashboard: Dashboard.T;
-  /**
-   * Called when the database, not the UI gate, is what refused the publish.
-   * The caller owns the upgrade modal, so the hook reports the refusal
-   * rather than rendering anything itself.
-   */
-  onShareableLimitReached: () => void;
-};
-
 function _executePrimaryPublishAction(
   options: Readonly<PrimaryPublishActionOptions>,
 ): void {
@@ -143,7 +136,10 @@ function _executePrimaryPublishAction(
     return;
   }
   // Every remaining kind is a publish to the target; only the label differs.
-  const slugUpdate = _buildSlugUpdate(normalisedSlug, currentDashboard.slug);
+  const slugUpdate = _buildSlugUpdate({
+    normalisedSlug,
+    currentSlug: currentDashboard.slug,
+  });
   publishDashboard({
     dashboardId: currentDashboard.id,
     visibility: targetVisibility,
@@ -191,10 +187,13 @@ function usePrimaryPublishAction(
   ]);
 }
 
-function usePublishingMutations(
-  form: PublishingFormState,
-  onShareableLimitReached: () => void,
-): PublishingMutations {
+function usePublishingMutations({
+  form,
+  onShareableLimitReached,
+}: {
+  form: PublishingFormState;
+  onShareableLimitReached: () => void;
+}): PublishingMutations {
   const [publishDashboard, isPublishing] = usePublishDashboardMutation({
     currentDashboard: form.currentDashboard,
     onPublished: (updatedDashboard) => {
@@ -261,6 +260,10 @@ function _buildPublishingControlResult(
 /**
  * Owns everything about a dashboard's publication that the share modal needs.
  *
+ * `onShareableLimitReached` is called when the database, not the UI gate, is
+ * what refused the publish. The caller owns the upgrade modal, so the hook
+ * reports the refusal rather than rendering anything itself.
+ *
  * The target visibility is initialised from `getInitialTargetVisibility`: a
  * published dashboard opens on what is persisted, and a draft opens on the
  * General access shape already on the row, so an unrestricted draft is ready
@@ -271,7 +274,10 @@ function _buildPublishingControlResult(
  * `onPrimaryAction` is the only thing that calls the mutations.
  */
 export function useDashboardPublishingControl(
-  options: Readonly<PublishingControlOptions>,
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    onShareableLimitReached: () => void;
+  }>,
 ): DashboardPublishingControl {
   const workspace = useCurrentWorkspace();
   const form = usePublishingFormState(options.dashboard);
@@ -281,7 +287,10 @@ export function useDashboardPublishingControl(
       targetVisibility: form.targetVisibility,
     });
   const { publishDashboard, unpublishDashboard, isBusy } =
-    usePublishingMutations(form, options.onShareableLimitReached);
+    usePublishingMutations({
+      form,
+      onShareableLimitReached: options.onShareableLimitReached,
+    });
   // Called unconditionally and before the return: spreading a hook call inside
   // the returned object literal works but hides a hook in an expression, which
   // the lint rules and the next reader both object to.

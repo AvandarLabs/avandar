@@ -82,7 +82,13 @@ export function buildTimeBucket(
   }
 }
 
-function _latestDate(table: QueryPlanTable, dateColumn: string): string {
+function _latestDate({
+  table,
+  dateColumn,
+}: {
+  table: QueryPlanTable;
+  dateColumn: string;
+}): string {
   return `(SELECT max(${quoteSqlIdentifier(dateColumn)}) FROM ${quoteSqlIdentifier(table.alias)})`;
 }
 
@@ -102,7 +108,10 @@ export function buildPeriodConditions(
   }>,
 ): string[] {
   const { target } = options;
-  const latest = _latestDate(options.table, options.dateColumn);
+  const latest = _latestDate({
+    table: options.table,
+    dateColumn: options.dateColumn,
+  });
   switch (options.plan.relativePeriod) {
     case "last_full_year":
       return [`year(${target}) = year(${latest}) - 1`];

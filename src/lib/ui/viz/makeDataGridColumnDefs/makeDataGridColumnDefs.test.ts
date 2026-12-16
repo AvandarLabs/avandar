@@ -28,7 +28,13 @@ function _formatCell(
   return columnDef!.valueFormatter({ value: options.value });
 }
 
-function _formatPlainCell(field: string, value: unknown): string {
+function _formatPlainCell({
+  field,
+  value,
+}: {
+  field: string;
+  value: unknown;
+}): string {
   const [columnDef] = makeDataGridColumnDefs({
     columnNames: [field],
     data: [{ [field]: value }],
@@ -285,13 +291,15 @@ describe("makeDataGridColumnDefs", () => {
 
 describe("struct cells", () => {
   it("shows a struct as its fields, not [object Object]", () => {
-    expect(_formatPlainCell("location", { lat: 1.5, lng: -2 })).toBe(
-      '{"lat":1.5,"lng":-2}',
-    );
+    expect(
+      _formatPlainCell({ field: "location", value: { lat: 1.5, lng: -2 } }),
+    ).toBe('{"lat":1.5,"lng":-2}');
   });
 
   it("shows a struct holding a bigint", () => {
-    expect(_formatPlainCell("location", { count: 12n })).toBe('{"count":"12"}');
+    expect(_formatPlainCell({ field: "location", value: { count: 12n } })).toBe(
+      '{"count":"12"}',
+    );
   });
 
   it("uses a value's own toJSON, as an Arrow struct row has", () => {
@@ -300,7 +308,9 @@ describe("struct cells", () => {
         return { district: "Maputo" };
       },
     };
-    expect(_formatPlainCell("place", structRow)).toBe('{"district":"Maputo"}');
+    expect(_formatPlainCell({ field: "place", value: structRow })).toBe(
+      '{"district":"Maputo"}',
+    );
   });
 
   it("shows text when a value's toJSON returns undefined", () => {
@@ -309,13 +319,17 @@ describe("struct cells", () => {
         return undefined;
       },
     };
-    expect(_formatPlainCell("place", structRow)).toBe("[object Object]");
+    expect(_formatPlainCell({ field: "place", value: structRow })).toBe(
+      "[object Object]",
+    );
   });
 
   it("shows text when a struct refers back to itself", () => {
     const circular: Record<string, unknown> = { id: 1 };
     circular.self = circular;
-    expect(_formatPlainCell("place", circular)).toBe("[object Object]");
+    expect(_formatPlainCell({ field: "place", value: circular })).toBe(
+      "[object Object]",
+    );
   });
 
   it("shows text when a value's toJSON throws", () => {
@@ -324,7 +338,9 @@ describe("struct cells", () => {
         throw new Error("cannot serialize");
       },
     };
-    expect(_formatPlainCell("place", structRow)).toBe("[object Object]");
+    expect(_formatPlainCell({ field: "place", value: structRow })).toBe(
+      "[object Object]",
+    );
   });
 
   it("shows a placeholder when a value cannot be turned into text", () => {
@@ -332,17 +348,23 @@ describe("struct cells", () => {
     bareObject.toJSON = () => {
       return undefined;
     };
-    expect(_formatPlainCell("place", bareObject)).toBe("[object]");
+    expect(_formatPlainCell({ field: "place", value: bareObject })).toBe(
+      "[object]",
+    );
   });
 
   it("keeps a typed array as its comma-separated values", () => {
-    expect(_formatPlainCell("bytes", new Uint8Array([1, 2]))).toBe("1,2");
-    expect(_formatPlainCell("ids", new Int32Array([1, 2]))).toBe("1,2");
+    expect(
+      _formatPlainCell({ field: "bytes", value: new Uint8Array([1, 2]) }),
+    ).toBe("1,2");
+    expect(
+      _formatPlainCell({ field: "ids", value: new Int32Array([1, 2]) }),
+    ).toBe("1,2");
   });
 
   it("shows a list of structs separated by semicolons", () => {
-    expect(_formatPlainCell("places", [{ id: 1 }, { id: 2 }])).toBe(
-      '{"id":1}; {"id":2}',
-    );
+    expect(
+      _formatPlainCell({ field: "places", value: [{ id: 1 }, { id: 2 }] }),
+    ).toBe('{"id":1}; {"id":2}');
   });
 });

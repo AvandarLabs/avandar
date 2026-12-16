@@ -36,10 +36,13 @@ const EPIDEMIOLOGY_DECLARATION = PLUGIN_AI_TOOLS.find((declaration) => {
 })!;
 
 /** Just enough of the plugin API for `runFitRegression` to read `rows`. */
-function _avandarWithRows(
-  rows: readonly Row[],
-  columnNames: readonly string[],
-): AvandarApi {
+function _avandarWithRows({
+  rows,
+  columnNames,
+}: Readonly<{
+  rows: readonly Row[];
+  columnNames: readonly string[];
+}>): AvandarApi {
   return {
     context: {
       slotId: "agent.tool",
@@ -156,7 +159,10 @@ describe("createDataAgent", () => {
             runQuery: vi.fn(),
             invoke: (_context, args) => {
               return runFitRegression(
-                _avandarWithRows(EXACT_LINE_ROWS, ["x", "y"]),
+                _avandarWithRows({
+                  rows: EXACT_LINE_ROWS,
+                  columnNames: ["x", "y"],
+                }),
                 {
                   xColumn: String(args.xColumn),
                   yColumn: String(args.yColumn),

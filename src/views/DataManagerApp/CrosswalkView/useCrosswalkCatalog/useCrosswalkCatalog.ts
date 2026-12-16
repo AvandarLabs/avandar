@@ -26,10 +26,13 @@ export type CrosswalkCatalog = {
 
 const ID_SEPARATOR = "\u001f";
 
-function _toLayoutDatasets(
-  datasets: readonly Dataset.T[],
-  columns: readonly DatasetColumn.T[],
-): Map<string, CrosswalkLayout.Dataset> {
+function _toLayoutDatasets({
+  datasets,
+  columns,
+}: Readonly<{
+  datasets: readonly Dataset.T[];
+  columns: readonly DatasetColumn.T[];
+}>): Map<string, CrosswalkLayout.Dataset> {
   const columnsByDatasetId = new Map<string, DatasetColumn.T[]>();
   columns.forEach((column) => {
     columnsByDatasetId.set(column.datasetId, [
@@ -64,7 +67,10 @@ function useWorkspaceDatasets(workspaceId: Workspace.Id) {
   const [datasets] = DatasetClient.useGetAll(inWorkspace);
   const [columns] = DatasetColumnClient.useGetAll(inWorkspace);
   const datasetsById = useMemo(() => {
-    return _toLayoutDatasets(datasets ?? [], columns ?? []);
+    return _toLayoutDatasets({
+      datasets: datasets ?? [],
+      columns: columns ?? [],
+    });
   }, [datasets, columns]);
   const columnNameById = useMemo(() => {
     return new Map(
@@ -77,10 +83,13 @@ function useWorkspaceDatasets(workspaceId: Workspace.Id) {
 }
 
 /** The bindings of `datasetIds`, by dataset id. */
-function useBindingsByDatasetId(
-  workspaceId: Workspace.Id,
-  datasetIds: readonly Dataset.Id[],
-) {
+function useBindingsByDatasetId({
+  workspaceId,
+  datasetIds,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  datasetIds: readonly Dataset.Id[];
+}>) {
   const [bindings] = DictionaryBindingClient.useGetAll({
     ...where("workspace_id", "eq", workspaceId),
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
@@ -115,7 +124,10 @@ export function useCrosswalkCatalog(
 ): CrosswalkCatalog {
   const workspace = useCurrentWorkspace();
   const datasets = useWorkspaceDatasets(workspace.id);
-  const bindings = useBindingsByDatasetId(workspace.id, datasetIds);
+  const bindings = useBindingsByDatasetId({
+    workspaceId: workspace.id,
+    datasetIds,
+  });
   const contents = useWorkspaceDictionaryContents(workspace.id);
   const { dictionaries, entries, codeLists, codings } = contents;
   const entriesById = useMemo(() => {

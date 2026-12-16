@@ -50,10 +50,13 @@ type Props = {
   onChange?: (fields: readonly QueryColumn.T[]) => void;
 } & Omit<MultiSelectProps, "value" | "defaultValue" | "onChange">;
 
-function _mergeSelectedAndCatalogColumns(
-  currentSelectedColumns: readonly QueryColumn.T[],
-  catalogColumns: readonly QueryColumn.T[],
-): QueryColumn.T[] {
+function _mergeSelectedAndCatalogColumns({
+  currentSelectedColumns,
+  catalogColumns,
+}: {
+  currentSelectedColumns: readonly QueryColumn.T[];
+  catalogColumns: readonly QueryColumn.T[];
+}): QueryColumn.T[] {
   const selectedColumns = currentSelectedColumns.flatMap((selected) => {
     const source = catalogColumns.find((column) => {
       return (
@@ -162,10 +165,10 @@ function useQueryColumnMultiSelectOptions(params: {
   );
   const catalog = sourceCatalog ?? fallbackCatalog;
   const queryColumns = useMemo(() => {
-    return _mergeSelectedAndCatalogColumns(
+    return _mergeSelectedAndCatalogColumns({
       currentSelectedColumns,
-      catalog.columns,
-    );
+      catalogColumns: catalog.columns,
+    });
   }, [currentSelectedColumns, catalog.columns]);
   const { selectableOptions, queryColumnLookup } = useMemo(() => {
     return {

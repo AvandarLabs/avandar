@@ -34,13 +34,13 @@ function _gc(): void {
  */
 export const PendingAcks = {
   /** Registers ack. */
-  registerAck: async (args: {
+  registerAck: async (options: {
     text: string;
     ackToken: string;
   }): Promise<void> => {
-    const payloadHash = await SessionSecret.hashTextPayload(args.text);
+    const payloadHash = await SessionSecret.hashTextPayload(options.text);
     QUEUE.set(payloadHash, {
-      ackToken: args.ackToken,
+      ackToken: options.ackToken,
       payloadHash,
       expiresAt: Date.now() + ACK_TTL_MS,
     });

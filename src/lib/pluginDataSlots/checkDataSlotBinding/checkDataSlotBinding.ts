@@ -62,10 +62,13 @@ function _buildCountsSql(
   ].join("\n");
 }
 
-function _buildFilledCounts(
-  attributeKeys: readonly string[],
-  countsRow: Readonly<Record<string, unknown>>,
-): Record<string, number> {
+function _buildFilledCounts({
+  attributeKeys,
+  countsRow,
+}: {
+  attributeKeys: readonly string[];
+  countsRow: Readonly<Record<string, unknown>>;
+}): Record<string, number> {
   return Object.fromEntries(
     attributeKeys.map((attributeKey, index) => {
       return [
@@ -121,7 +124,10 @@ export async function checkDataSlotBinding(
   const countsRow = counts.data[0] ?? {};
   return {
     rowCount: _getNumberFromCount(countsRow.row_count),
-    filledCountsByAttributeKey: _buildFilledCounts(attributeKeys, countsRow),
+    filledCountsByAttributeKey: _buildFilledCounts({
+      attributeKeys,
+      countsRow,
+    }),
     sampleRows: sample.data,
   };
 }

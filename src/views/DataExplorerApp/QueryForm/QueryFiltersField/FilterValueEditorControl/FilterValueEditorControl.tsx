@@ -17,10 +17,13 @@ import type { ValueEditorProps } from "react-querybuilder";
 
 type Props = ValueEditorProps;
 
-function _buildFilterRuleState(
-  props: Props,
-  filterContext: FilterControlsContext,
-): {
+function _buildFilterRuleState({
+  props,
+  filterContext,
+}: {
+  props: Props;
+  filterContext: FilterControlsContext;
+}): {
   ruleId: string;
   dataType: AvaDataType.T | undefined;
   filterValue: StructuredQuery.FilterRule["value"];
@@ -63,7 +66,7 @@ function _buildFilterRuleState(
  */
 export function FilterValueEditorControl(props: Props): ReactNode {
   const filterContext = getFilterControlsContext(props.context);
-  const state = _buildFilterRuleState(props, filterContext);
+  const state = _buildFilterRuleState({ props, filterContext });
 
   return (
     <>

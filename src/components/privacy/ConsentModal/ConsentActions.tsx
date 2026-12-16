@@ -18,10 +18,13 @@ type Props = {
   onClose: (decision: ConsentDecision) => void;
 };
 
-function _hasBiasSuggestion(
-  mode: ConsentModalMode,
-  bias: readonly BiasHit[] | undefined,
-): boolean {
+function _hasBiasSuggestion({
+  mode,
+  bias,
+}: Readonly<{
+  mode: ConsentModalMode;
+  bias: readonly BiasHit[] | undefined;
+}>): boolean {
   return (
     (mode === "bias_nudge" || mode === "composite") &&
     Boolean(bias && bias.length > 0 && bias[0]?.suggestion)
@@ -55,7 +58,7 @@ export function ConsentActions(props: Props): React.ReactNode {
       >
         <Trans>Cancel</Trans>
       </Button>
-      {_hasBiasSuggestion(mode, bias) ? (
+      {_hasBiasSuggestion({ mode, bias }) ? (
         <Button
           variant="outline"
           color="blue"

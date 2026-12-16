@@ -108,17 +108,20 @@ describe("MentionMenuList gadgets", () => {
   });
 
   it("puts each row under its type's title, in menu order", async () => {
-    const gadgetOfType = (
-      gadgetType: GadgetSearchResult["ref"]["gadgetType"],
-      label: string,
-    ): GadgetSearchResult => {
+    const gadgetOfType = ({
+      gadgetType,
+      label,
+    }: {
+      gadgetType: GadgetSearchResult["ref"]["gadgetType"];
+      label: string;
+    }): GadgetSearchResult => {
       return { ...DATASET, ref: { ...DATASET.ref, gadgetType }, label };
     };
     _renderList({
       gadgets: [
-        gadgetOfType("individual", "Amara Okafor"),
-        gadgetOfType("concept", "Measles case"),
-        gadgetOfType("map", "Exposure sites"),
+        gadgetOfType({ gadgetType: "individual", label: "Amara Okafor" }),
+        gadgetOfType({ gadgetType: "concept", label: "Measles case" }),
+        gadgetOfType({ gadgetType: "map", label: "Exposure sites" }),
       ],
     });
     const orderedTexts = [

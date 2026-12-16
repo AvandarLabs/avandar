@@ -20,10 +20,13 @@ function CelebrationProbe(): ReactNode {
   );
 }
 
-function renderCelebration(
-  completedMilestones: NuxAppState["completedMilestones"],
-  status: NuxAppState["status"] = "in_progress",
-): ReturnType<typeof render> {
+function renderCelebration({
+  completedMilestones,
+  status = "in_progress",
+}: {
+  completedMilestones: NuxAppState["completedMilestones"];
+  status?: NuxAppState["status"];
+}): ReturnType<typeof render> {
   return render(
     <NuxStateManager.Provider
       initialStateOverrides={{
@@ -44,7 +47,9 @@ function renderCelebration(
 
 describe("useNuxCompletionCelebration", () => {
   it("opens when a first publish finishes the tutorial", () => {
-    renderCelebration(["add_dataset", "run_query", "build_dashboard"]);
+    renderCelebration({
+      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+    });
     act(() => {
       NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
     });
@@ -52,7 +57,7 @@ describe("useNuxCompletionCelebration", () => {
   });
 
   it("stays closed when earlier milestones are unfinished", () => {
-    renderCelebration(["add_dataset"]);
+    renderCelebration({ completedMilestones: ["add_dataset"] });
     act(() => {
       NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
     });
@@ -60,10 +65,10 @@ describe("useNuxCompletionCelebration", () => {
   });
 
   it("stays closed when the tutorial is dismissed", () => {
-    renderCelebration(
-      ["add_dataset", "run_query", "build_dashboard"],
-      "dismissed",
-    );
+    renderCelebration({
+      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      status: "dismissed",
+    });
     act(() => {
       NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
     });
@@ -71,7 +76,9 @@ describe("useNuxCompletionCelebration", () => {
   });
 
   it("closes from onClose", () => {
-    renderCelebration(["add_dataset", "run_query", "build_dashboard"]);
+    renderCelebration({
+      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+    });
     act(() => {
       NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
     });

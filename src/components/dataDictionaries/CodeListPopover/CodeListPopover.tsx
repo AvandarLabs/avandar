@@ -30,13 +30,17 @@ type Props = {
  * not prevented: the browser's own Tab then carries on from the tag to
  * whatever follows it, and the popover closes as focus leaves.
  */
-function _onDropdownTab(
-  event: KeyboardEvent<HTMLDivElement>,
-  dropdown: HTMLDivElement | null,
-  tag: HTMLButtonElement | null,
-): void {
+function _onDropdownTab({
+  event,
+  menu,
+  tag,
+}: Readonly<{
+  event: KeyboardEvent<HTMLDivElement>;
+  menu: HTMLDivElement | null;
+  tag: HTMLButtonElement | null;
+}>): void {
   const stops = [
-    ...(dropdown?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []),
+    ...(menu?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []),
   ];
   const stop = event.shiftKey ? stops[0] : stops[stops.length - 1];
   if (!tag || event.target !== stop) {
@@ -93,7 +97,7 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
       return;
     }
     if (event.key === "Tab") {
-      _onDropdownTab(event, dropdownRef.current, tagRef.current);
+      _onDropdownTab({ event, menu: dropdownRef.current, tag: tagRef.current });
     }
   };
   return {
@@ -107,10 +111,13 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
   };
 }
 
-function _buildTagProps(
-  popover: ReturnType<typeof useHoverOrFocusOpen>,
-  keyboard: ReturnType<typeof useCodeListKeyboard>,
-): {
+function _buildTagProps({
+  popover,
+  keyboard,
+}: Readonly<{
+  popover: ReturnType<typeof useHoverOrFocusOpen>;
+  keyboard: ReturnType<typeof useCodeListKeyboard>;
+}>): {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
@@ -148,7 +155,7 @@ export function CodeListPopover({
   const popover = useHoverOrFocusOpen();
   const label = t`Code list for ${columnName}`;
   const keyboard = useCodeListKeyboard(popover);
-  const tagProps = _buildTagProps(popover, keyboard);
+  const tagProps = _buildTagProps({ popover, keyboard });
 
   return (
     <Popover

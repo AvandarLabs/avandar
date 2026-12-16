@@ -61,16 +61,14 @@ function _deriveSlugValidationState(
   };
 }
 
-type SlugValidationOptions = {
-  dashboardId: Dashboard.Id;
-  normalisedSlug: string;
-  targetVisibility: Dashboard.Visibility;
-};
-
-function _isLatestSlugRequest(
-  latestRequest: SlugValidationRequest | undefined,
-  variables: Readonly<{ slug: string; visibility: Dashboard.Visibility }>,
-): boolean {
+function _isLatestSlugRequest({
+  latestRequestRef,
+  variables,
+}: {
+  latestRequestRef: { readonly current: SlugValidationRequest | undefined };
+  variables: Readonly<{ slug: string; visibility: Dashboard.Visibility }>;
+}): boolean {
+  const latestRequest = latestRequestRef.current;
   return (
     latestRequest !== undefined &&
     variables.slug === latestRequest.slug &&
@@ -86,7 +84,11 @@ function _isLatestSlugRequest(
  * treat "no answer yet" and "no question asked" as the same quiet state.
  */
 export function useSlugValidation(
-  options: Readonly<SlugValidationOptions>,
+  options: Readonly<{
+    dashboardId: Dashboard.Id;
+    normalisedSlug: string;
+    targetVisibility: Dashboard.Visibility;
+  }>,
 ): SlugValidationState {
   const { i18n } = useLingui();
   const [slugValidationResult, setSlugValidationResult] = useState<
@@ -105,7 +107,7 @@ export function useSlugValidation(
         // makes `hasCurrentResult` false with nothing left in flight to make
         // it true again: the spinner never clears and `onPrimaryAction`
         // silently refuses to publish.
-        if (!_isLatestSlugRequest(latestRequestRef.current, variables)) {
+        if (!_isLatestSlugRequest({ latestRequestRef, variables })) {
           return;
         }
         setSlugValidationResult(result);

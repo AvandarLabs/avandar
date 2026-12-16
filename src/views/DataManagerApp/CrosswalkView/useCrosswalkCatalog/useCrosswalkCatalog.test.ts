@@ -84,11 +84,15 @@ vi.mock(
   },
 );
 
-function _column(
-  datasetId: Dataset.Id,
-  name: string,
-  columnIdx: number,
-): DatasetColumn.T {
+function _column({
+  datasetId,
+  name,
+  columnIdx,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  name: string;
+  columnIdx: number;
+}>): DatasetColumn.T {
   return {
     id: `${datasetId}-${name}`,
     datasetId,
@@ -105,10 +109,10 @@ describe("useCrosswalkCatalog", () => {
       { id: KINGS_ID, name: "Kings line list" },
     ];
     mocks.columns = [
-      _column(BRONX_ID, "county", 2),
-      _column(BRONX_ID, "case_id", 0),
-      _column(BRONX_ID, "sex", 1),
-      _column(KINGS_ID, "CaseNo", 0),
+      _column({ datasetId: BRONX_ID, name: "county", columnIdx: 2 }),
+      _column({ datasetId: BRONX_ID, name: "case_id", columnIdx: 0 }),
+      _column({ datasetId: BRONX_ID, name: "sex", columnIdx: 1 }),
+      _column({ datasetId: KINGS_ID, name: "CaseNo", columnIdx: 0 }),
     ];
     mocks.bindings = [
       {

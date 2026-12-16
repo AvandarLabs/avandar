@@ -18,11 +18,6 @@ import type {
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import type { Dispatch, SetStateAction } from "react";
 
-type UseCatalogSearchStateInput = {
-  search: string;
-  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
-};
-
 /** Search, filter, facet, and sort state for DataCatalogView. */
 export type CatalogSearchState = {
   filters: CatalogListingFilters;
@@ -76,7 +71,10 @@ function useCatalogFacetsAndKeywords(options: {
 export function useCatalogSearchState({
   search,
   onCatalogEmptyChange,
-}: UseCatalogSearchStateInput): CatalogSearchState {
+}: {
+  search: string;
+  onCatalogEmptyChange?: (isCatalogEmpty: boolean) => void;
+}): CatalogSearchState {
   const [filters, setFilters] = useState<CatalogListingFilters>(
     EMPTY_CATALOG_LISTING_FILTERS,
   );

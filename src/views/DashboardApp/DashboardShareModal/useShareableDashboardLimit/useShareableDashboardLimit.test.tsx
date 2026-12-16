@@ -50,10 +50,10 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 vi.mock("@/clients/permissions/ResourceShareClient", () => {
   return {
     ResourceShareClient: {
-      useGetResourceSharingState: (args: {
+      useGetResourceSharingState: (options: {
         useQueryOptions?: { refetchOnMount?: unknown };
       }) => {
-        mocks.sharingStateQueryArgs = args;
+        mocks.sharingStateQueryArgs = options;
         return [
           mocks.sharingState,
           false,
@@ -67,15 +67,15 @@ vi.mock("@/clients/permissions/ResourceShareClient", () => {
 vi.mock("@/clients/SubscriptionPermissionsClient", () => {
   return {
     SubscriptionPermissionsClient: {
-      useCanPublishShareableDashboard: (args: {
+      useCanPublishShareableDashboard: (options: {
         subscriptionId: string;
         useQueryOptions?: { enabled?: boolean; refetchOnMount?: unknown };
       }) => {
-        mocks.permissionQueryArgs = args;
+        mocks.permissionQueryArgs = options;
         // A disabled query never resolves, so the double must answer
         // `undefined` rather than a verdict the real hook would not have.
         return [
-          args.useQueryOptions?.enabled === false
+          options.useQueryOptions?.enabled === false
             ? undefined
             : { allowed: mocks.isAllowed },
           false,
