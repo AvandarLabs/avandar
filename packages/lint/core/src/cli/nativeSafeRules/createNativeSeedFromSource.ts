@@ -144,7 +144,6 @@ const AvandarSeedBadge = () => { return null; };
 const INTERFACE_SEED: string =
   "\ninterface AvandarSeedInterface { name: string }\n";
 const ANY_SEED: string = "\nlet _avandarAnySeed: any;\n";
-const DOUBLE_SEED: string = "\nconst _avandarDouble = 1 as unknown as string;\n";
 const BOUNDARY_SEED: string = `
 export function _avandarBoundarySeed(value: number) { return value; }
 `;
@@ -239,7 +238,7 @@ const TYPESCRIPT_GUIDED_SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
   ["large-inline-object-types", "\nlet _s: {a:1;b:2;c:3;d:4;e:5};\n"],
   ["explicit-any", ANY_SEED],
-  ["double-assertions", DOUBLE_SEED],
+  ["double-assertions", "\nconst _avandarDouble = 1 as unknown as string;\n"],
   ["missing-boundary-return-types", BOUNDARY_SEED],
 ];
 
