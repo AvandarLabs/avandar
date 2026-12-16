@@ -2,8 +2,8 @@
 
 - **Roadmap:** M2 of
   [the signup hygiene roadmap](../roadmaps/2026-12-07-signup-hygiene-roadmap.md).
-- **Status:** Draft, awaiting approval. Decisions A1 to A4 below are
-  recommendations until Pablo confirms them.
+- **Status:** Approved design, not yet implemented. Pablo settled decisions
+  A1 to A4 on 2026-12-15.
 - **Schema change:** None. No migration, so the branch stays on the shared
   local `avandar` stack and needs no `ava supabase switch`.
 
@@ -311,12 +311,12 @@ auth delete succeeding proves the file was removed first.
 
 | ID | Decision | Recommendation | Status |
 | --- | --- | --- | --- |
-| A1 | Flag that targets production | `--env production`, the CLI's existing global option. `--prod` is already refused CLI-wide. | Awaiting Pablo |
-| A2 | User's data in other people's workspaces, and owned workspaces other people use | Refuse with the reason. Deleting a teammate's dataset can break dashboards built on it, and spam accounts never hit this. | Awaiting Pablo |
-| A3 | How the spam sweep names users | Add `--id` alongside `--email`, since the sweep exports ids. | Awaiting Pablo |
-| A4 | Where the deletion logic lives | In the command plus the shared workspace module. No migration. | Awaiting Pablo |
-| - | Confirmation | `TerminalMenu.confirm`, `--yes` to skip, refuse without a terminal. | Settled here |
-| - | Backup | Documented manual step, once per sitting. | Settled here |
+| A1 | Flag that targets production | `--env production`, the CLI's existing global option. `--prod` is already refused CLI-wide. | Settled |
+| A2 | User's data in other people's workspaces, and owned workspaces other people use | Refuse with the reason. Deleting a teammate's dataset can break dashboards built on it, and spam accounts never hit this. Transferring the data instead is backlog work: [AVA-810](https://linear.app/avandar/issue/AVA-810). | Settled |
+| A3 | How the spam sweep names users | Add `--id` alongside `--email`, since the sweep exports ids. | Settled |
+| A4 | Where the deletion logic lives | In the command plus the shared workspace module. No migration. | Settled |
+| - | Confirmation | `TerminalMenu.confirm`, `--yes` to skip, refuse without a terminal. | Settled |
+| - | Backup | Documented manual step, once per sitting. | Settled |
 
 ## Out of scope
 
@@ -324,6 +324,8 @@ Deciding who is spam. Deleting production users, which Pablo does through the
 spam sweep. Batch mode: the sweep loops over ids. Any user interface. M3's
 scheduled deletion of unverified accounts. Deleting the Polar customer.
 Pre-checking Storage objects the user uploaded outside their own workspaces.
+Transferring the user's shared data to someone else instead of refusing,
+tracked in [AVA-810](https://linear.app/avandar/issue/AVA-810).
 
 ## Risks
 
