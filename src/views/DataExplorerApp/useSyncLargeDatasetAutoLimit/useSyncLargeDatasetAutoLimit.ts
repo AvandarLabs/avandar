@@ -16,13 +16,17 @@ type LatestAutoLimitRefs = {
   rawSqlRef: { current: string | undefined };
 };
 
-function _resolveAndApplyAutoLimit(params: {
+type ResolveAndApplyAutoLimitParams = {
   datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
   requestId: number;
   syncRequestIdRef: { current: number };
   refs: LatestAutoLimitRefs;
-}): void {
+};
+
+function _resolveAndApplyAutoLimit(
+  params: ResolveAndApplyAutoLimitParams,
+): void {
   void fetchDatasetRowCount({
     datasetId: params.datasetId,
     workspaceId: params.workspaceId,
@@ -47,17 +51,17 @@ function _resolveAndApplyAutoLimit(params: {
     });
 }
 
-function useLatestAutoLimitRefs(opts: {
+function useLatestAutoLimitRefs(options: {
   query: PartialStructuredQuery;
   rawSql: string | undefined;
   onApplyAutoLimit: (limit: number) => void;
 }): LatestAutoLimitRefs {
-  const onApplyAutoLimitRef = useRef(opts.onApplyAutoLimit);
-  onApplyAutoLimitRef.current = opts.onApplyAutoLimit;
-  const queryRef = useRef(opts.query);
-  queryRef.current = opts.query;
-  const rawSqlRef = useRef(opts.rawSql);
-  rawSqlRef.current = opts.rawSql;
+  const onApplyAutoLimitRef = useRef(options.onApplyAutoLimit);
+  onApplyAutoLimitRef.current = options.onApplyAutoLimit;
+  const queryRef = useRef(options.query);
+  queryRef.current = options.query;
+  const rawSqlRef = useRef(options.rawSql);
+  rawSqlRef.current = options.rawSql;
   return { onApplyAutoLimitRef, queryRef, rawSqlRef };
 }
 
@@ -67,7 +71,7 @@ function useLatestAutoLimitRefs(opts: {
  * `onApplyAutoLimit` to store on the query, so the form and the executed SQL
  * use the same limit.
  */
-export function useSyncLargeDatasetAutoLimit(opts: {
+export function useSyncLargeDatasetAutoLimit(options: {
   query: PartialStructuredQuery;
   /**
    * When a `rawSql` string is present (set by direct SQL edits or
@@ -77,10 +81,10 @@ export function useSyncLargeDatasetAutoLimit(opts: {
   rawSql: string | undefined;
   onApplyAutoLimit: (limit: number) => void;
 }): void {
-  const { query, rawSql } = opts;
+  const { query, rawSql } = options;
   const workspace = useCurrentWorkspace();
   const syncRequestIdRef = useRef(0);
-  const refs = useLatestAutoLimitRefs(opts);
+  const refs = useLatestAutoLimitRefs(options);
 
   const dataSource = query.dataSource;
   const datasetId =

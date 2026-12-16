@@ -50,26 +50,26 @@ function _readCliInvocationHeader(
  * `http`. Both record the body the server received, the server's host, and
  * its commit. Authorization is never recorded.
  *
- * @param args.invocationHeader - The `X-Ava-Invocation` header, if sent.
- * @param args.requestBody - The body as received (`{}` when none was sent).
- * @param args.host - The server's hostname.
- * @param args.codeVersion - The server's commit, from `AVA_CODE_VERSION`.
+ * @param options.invocationHeader - The `X-Ava-Invocation` header, if sent.
+ * @param options.requestBody - The body as received (`{}` when none was sent).
+ * @param options.host - The server's hostname.
+ * @param options.codeVersion - The server's commit, from `AVA_CODE_VERSION`.
  */
-export function buildServerRunInvocation(args: {
+export function buildServerRunInvocation(options: {
   invocationHeader: unknown;
   requestBody: unknown;
   host: string;
   codeVersion: string | undefined;
 }): ExecutionInvocation {
-  const cli = _readCliInvocationHeader(args.invocationHeader);
+  const cli = _readCliInvocationHeader(options.invocationHeader);
   return {
     invokedVia: cli === undefined ? "http" : "cli_server",
     ...(cli === undefined ? {} : { cliArgv: cli.cliArgv }),
     ...(cli?.actor === undefined ? {} : { actor: cli.actor }),
-    requestBody: args.requestBody,
-    host: args.host,
-    ...(args.codeVersion === undefined
+    requestBody: options.requestBody,
+    host: options.host,
+    ...(options.codeVersion === undefined
       ? {}
-      : { codeVersion: args.codeVersion }),
+      : { codeVersion: options.codeVersion }),
   };
 }

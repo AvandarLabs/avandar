@@ -8,27 +8,27 @@ export type RetiredScope = Readonly<{ driveKey: string; scopeKey: string }>;
  * The stored drive and scope pairs that are not live, in stored order. A
  * drive the pipeline no longer lists has all of its scopes retired.
  *
- * @param args.stored - What the list RPC returned.
- * @param args.live - What the pipeline declares today.
- * @param args.scopeKey - Keep only this scope, when given.
+ * @param options.stored - What the list RPC returned.
+ * @param options.live - What the pipeline declares today.
+ * @param options.scopeKey - Keep only this scope, when given.
  */
-export function findRetiredScopes(args: {
+export function findRetiredScopes(options: {
   stored: readonly StoredScope[];
   live: readonly LiveDriveScopes[];
   scopeKey: string | undefined;
 }): RetiredScope[] {
   const livePairs = new Set(
-    args.live.flatMap((drive) => {
+    options.live.flatMap((drive) => {
       return drive.scopeKeys.map((scopeKey) => {
         return JSON.stringify([drive.driveKey, scopeKey]);
       });
     }),
   );
-  return args.stored
+  return options.stored
     .filter((pair) => {
       return (
         !livePairs.has(JSON.stringify([pair.drive_key, pair.scope_key])) &&
-        (args.scopeKey === undefined || pair.scope_key === args.scopeKey)
+        (options.scopeKey === undefined || pair.scope_key === options.scopeKey)
       );
     })
     .map((pair) => {

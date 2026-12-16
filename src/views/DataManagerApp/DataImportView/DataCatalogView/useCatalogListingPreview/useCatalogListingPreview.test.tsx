@@ -56,10 +56,13 @@ function _dueListing(): DataCatalogListing.T {
   });
 }
 
-function _render(
-  listing: DataCatalogListing.T | undefined,
-  options?: { isRecheckingColumns?: boolean },
-) {
+function _render({
+  listing,
+  options,
+}: Readonly<{
+  listing: DataCatalogListing.T | undefined;
+  options?: { isRecheckingColumns?: boolean };
+}>) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -87,7 +90,7 @@ describe("useCatalogListingPreview", () => {
   it("previews a stored copy and does not read the API when columns are current", async () => {
     vi.mocked(fetchCatalogListingPreview).mockResolvedValue(STORED_PREVIEW);
 
-    const { result } = _render(_listing());
+    const { result } = _render({ listing: _listing() });
 
     await waitFor(() => {
       expect(result.current.preview).toEqual(STORED_PREVIEW);
@@ -116,7 +119,10 @@ describe("useCatalogListingPreview", () => {
       return storedPromise;
     });
 
-    const { result } = _render(_dueListing(), { isRecheckingColumns: true });
+    const { result } = _render({
+      listing: _dueListing(),
+      options: { isRecheckingColumns: true },
+    });
 
     resolveStored(STORED_PREVIEW);
     await waitFor(() => {
@@ -148,7 +154,10 @@ describe("useCatalogListingPreview", () => {
       return Promise.resolve(STORED_PREVIEW);
     });
 
-    const { result } = _render(_dueListing(), { isRecheckingColumns: true });
+    const { result } = _render({
+      listing: _dueListing(),
+      options: { isRecheckingColumns: true },
+    });
 
     await waitFor(() => {
       expect(fetchCatalogListingPreview).toHaveBeenCalledWith(
@@ -168,7 +177,10 @@ describe("useCatalogListingPreview", () => {
       return Promise.resolve(STORED_PREVIEW);
     });
 
-    const { result } = _render(_dueListing(), { isRecheckingColumns: true });
+    const { result } = _render({
+      listing: _dueListing(),
+      options: { isRecheckingColumns: true },
+    });
 
     await waitFor(() => {
       expect(result.current.preview).toBe(STORED_PREVIEW);
@@ -229,7 +241,7 @@ describe("useCatalogListingPreview", () => {
   it("does not read the API for a stored copy before a column recheck starts", async () => {
     vi.mocked(fetchCatalogListingPreview).mockResolvedValue(STORED_PREVIEW);
 
-    const { result } = _render(_dueListing());
+    const { result } = _render({ listing: _dueListing() });
 
     await waitFor(() => {
       expect(result.current.preview).toEqual(STORED_PREVIEW);
@@ -242,12 +254,12 @@ describe("useCatalogListingPreview", () => {
   it("reads the API when a CSV listing has no stored copy", async () => {
     vi.mocked(fetchCatalogListingPreview).mockResolvedValue(LIVE_PREVIEW);
 
-    const { result } = _render(
-      _listing({
+    const { result } = _render({
+      listing: _listing({
         parquetCacheFolderPath: undefined,
         dateColumnTypeLastVerified: "2026-11-01T00:00:00.000Z",
       }),
-    );
+    });
 
     await waitFor(() => {
       expect(result.current.preview).toEqual(LIVE_PREVIEW);

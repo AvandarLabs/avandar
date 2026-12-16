@@ -22,11 +22,15 @@ type Props = {
  * Join-key choices for one dataset: its catalog columns, plus any drafted
  * column the catalog does not list, so a key the model named still shows.
  */
-function _joinKeyOptions(
-  columns: readonly CatalogColumn[],
-  attributes: CaseTypeDraftSourceGroup["attributes"],
-  columnNamesById: Readonly<Record<string, string>>,
-): Array<{ value: string; label: string }> {
+function _joinKeyOptions({
+  columns,
+  attributes,
+  columnNamesById,
+}: {
+  columns: readonly CatalogColumn[];
+  attributes: CaseTypeDraftSourceGroup["attributes"];
+  columnNamesById: Readonly<Record<string, string>>;
+}): Array<{ value: string; label: string }> {
   const catalogColumnIds = new Set(
     columns.map((column) => {
       return column.id;
@@ -57,11 +61,11 @@ export function CaseTypeDraftJoinKeySelect(
 ): React.ReactNode {
   const { t } = useLingui();
   const { group, columns, columnNamesById } = props;
-  const joinKeyOptions = _joinKeyOptions(
+  const joinKeyOptions = _joinKeyOptions({
     columns,
-    group.attributes,
+    attributes: group.attributes,
     columnNamesById,
-  );
+  });
 
   return (
     <Select

@@ -18,10 +18,13 @@ function _getLayerColumnNames(layer: MapLayer.T): readonly string[] {
 }
 
 /** Drops the hidden keys, falling back to the `id` column if none remain. */
-function _withoutHiddenKeys(
-  columns: ClusterTableColumns,
-  hiddenColumnNames: ReadonlySet<string>,
-): ClusterTableColumns {
+function _withoutHiddenKeys({
+  columns,
+  hiddenColumnNames,
+}: Readonly<{
+  columns: ClusterTableColumns;
+  hiddenColumnNames: ReadonlySet<string>;
+}>): ClusterTableColumns {
   if (columns.source === "id") {
     return columns;
   }
@@ -61,8 +64,8 @@ export function getClusterTableColumns(
       return { source: "properties", keys: columnNames };
     }
   }
-  return _withoutHiddenKeys(
-    getClusterTableColumnsFromLeaves(leaves),
+  return _withoutHiddenKeys({
+    columns: getClusterTableColumnsFromLeaves(leaves),
     hiddenColumnNames,
-  );
+  });
 }

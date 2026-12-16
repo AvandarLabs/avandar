@@ -49,27 +49,14 @@ const authoredInputSchema = z.strictObject({
   envelopeArrangement: z.enum(["fan", "side-by-side"]),
   scenarioCaption: z.string().min(1).max(48),
 });
-type ValidatePooledDonorAllocationRequestsContributionsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  issue: (path: string, message: string) => void;
-};
-type ValidatePooledDonorAllocationContributionsMarkOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  issue: (path: string, message: string) => void;
-};
-type ValidatePooledDonorAllocationContributionsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  issue: (path: string, message: string) => void;
-};
-type ValidatePooledDonorAllocationAllocationsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  issue: (path: string, message: string) => void;
-};
 /** Checks the allocations constraint and records any violations. */
 function _validatePooledDonorAllocationAllocations({
   input,
   issue,
-}: Readonly<ValidatePooledDonorAllocationAllocationsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  issue: (path: string, message: string) => void;
+}>): void {
   input.allocations.forEach((allocation, index) => {
     const contributor = input.contributions.find(
       propEq("id", allocation.contributionId),
@@ -102,7 +89,10 @@ function _validatePooledDonorAllocationAllocations({
 function _validatePooledDonorAllocationContributions({
   input,
   issue,
-}: Readonly<ValidatePooledDonorAllocationContributionsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  issue: (path: string, message: string) => void;
+}>): void {
   input.contributions.forEach((item) => {
     if (
       item.earmarkedRequestId !== null &&
@@ -129,7 +119,10 @@ function _validatePooledDonorAllocationContributions({
 function _validatePooledDonorAllocationContributionsMark({
   input,
   issue,
-}: Readonly<ValidatePooledDonorAllocationContributionsMarkOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  issue: (path: string, message: string) => void;
+}>): void {
   if (
     new Set(input.contributions.map(prop("mark"))).size !==
     input.contributions.length
@@ -142,7 +135,10 @@ function _validatePooledDonorAllocationContributionsMark({
 function _validatePooledDonorAllocationRequestsContributions({
   input,
   issue,
-}: Readonly<ValidatePooledDonorAllocationRequestsContributionsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  issue: (path: string, message: string) => void;
+}>): void {
   [input.requests, input.contributions].forEach((items) => {
     if (
       new Set(items.map(prop<{ id: string }, "id", string>("id"))).size !==

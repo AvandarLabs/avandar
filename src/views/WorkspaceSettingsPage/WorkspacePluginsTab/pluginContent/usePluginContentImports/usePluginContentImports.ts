@@ -47,11 +47,33 @@ function _getReasonFromError(error: unknown): string {
 
 type ContentUrlsPromise = Promise<Readonly<Record<string, string>>>;
 
+/** Refreshes the content import list and the dataset lists after an import. */
+function _invalidateImportQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: PluginContentImportClient.QueryKeys.getAll(),
+  });
+  // The new dataset joins every dataset list, such as Data Sources.
+  void queryClient.invalidateQueries({
+    queryKey: DatasetClient.QueryKeys.getAll(),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: DatasetColumnClient.QueryKeys.getAll(),
+  });
+}
+
 /** Imports one content item, recording its status as it goes. */
-function useImportContentItem(
-  manifestModule: PluginManifestModule,
-  setStatuses: (statuses: StatusesByContentId) => void,
-): (item: PluginContentItem, urlsPromise: ContentUrlsPromise) => Promise<void> {
+function useImportContentItem({
+  manifestModule,
+  setStatuses,
+}: {
+  manifestModule: PluginManifestModule;
+  setStatuses: (statuses: StatusesByContentId) => void;
+}): (
+  item: PluginContentItem,
+  urlsPromise: ContentUrlsPromise,
+) => Promise<void> {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const user = useCurrentUser();
@@ -75,16 +97,7 @@ function useImportContentItem(
         url,
       });
       setStatuses({ [item.id]: { kind: "done", datasetId } });
-      void queryClient.invalidateQueries({
-        queryKey: PluginContentImportClient.QueryKeys.getAll(),
-      });
-      // The new dataset joins every dataset list, such as Data Sources.
-      void queryClient.invalidateQueries({
-        queryKey: DatasetClient.QueryKeys.getAll(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: DatasetColumnClient.QueryKeys.getAll(),
-      });
+      _invalidateImportQueries(queryClient);
     } catch (error) {
       setStatuses({
         [item.id]: { kind: "failed", reason: _getReasonFromError(error) },
@@ -110,7 +123,7 @@ export function usePluginContentImports(
       return { ...current, ...statuses };
     });
   };
-  const importItem = useImportContentItem(manifestModule, setStatuses);
+  const importItem = useImportContentItem({ manifestModule, setStatuses });
   return {
     statusesByContentId,
     isImporting: Object.values(statusesByContentId).some((status) => {

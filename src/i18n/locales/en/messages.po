@@ -5824,7 +5824,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 msgstr "Write an update. Type @ to mention a teammate or link a dashboard, "
 "dataset, or case."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7772,10 +7772,6 @@ msgstr "Mostly unique: <0>{0}</0> distinct values across <1>{1}</1> rows."
 msgid "Boundary display name"
 msgstr "Boundary display name"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "Description of {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7806,7 +7802,7 @@ msgstr "Count how many rows there are in {datasetName}"
 msgid "Column name"
 msgstr "Column name"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "View details for {0}"
@@ -10446,10 +10442,6 @@ msgstr "does not contain"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "One filter is active on this layer. It may be excluding everything."
 
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "Recommended with it: {companionNames}"
-
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "Workspace name updated"
@@ -12554,6 +12546,11 @@ msgstr "Simplification tolerance"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} and its layers will be removed. This cannot be undone."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "Recommended with it: {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... and {remainingCount} more"
@@ -12660,7 +12657,7 @@ msgstr "Change the values"
 msgid "Suggested rewrite:"
 msgstr "Suggested rewrite:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "The offline models could not be loaded."
 
@@ -14801,7 +14798,7 @@ msgstr "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgid "From your prompt:"
 msgstr "From your prompt:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Keep this tab open until it finishes."
 
@@ -16239,6 +16236,11 @@ msgstr "Download PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "Add at least one X / Y series"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "Description of {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

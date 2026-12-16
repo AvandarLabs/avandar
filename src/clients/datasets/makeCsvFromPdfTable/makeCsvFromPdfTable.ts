@@ -21,10 +21,13 @@ function _escapeCsvValue(value: string): string {
  * bottom row alone would give four columns called Q1, Q2, Q1, Q2 with the
  * year lost entirely. Joining the stack preserves it.
  */
-function _buildColumnNames(
-  headerRows: ReadonlyArray<readonly string[]>,
-  columnCount: number,
-): string[] {
+function _buildColumnNames({
+  headerRows,
+  columnCount,
+}: {
+  headerRows: ReadonlyArray<readonly string[]>;
+  columnCount: number;
+}): string[] {
   const names = Array.from({ length: columnCount }, (_, columnIndex) => {
     const parts = headerRows
       .map((row) => {
@@ -63,7 +66,7 @@ export function makeCsvFromPdfTable(table: {
   const headerRows = table.cells.slice(0, table.headerRows);
   const dataRows = table.cells.slice(table.headerRows);
 
-  const columnNames = _buildColumnNames(headerRows, columnCount);
+  const columnNames = _buildColumnNames({ headerRows, columnCount });
 
   const lines = [
     columnNames.map(_escapeCsvValue).join(","),

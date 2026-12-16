@@ -10,10 +10,13 @@ type Props = {
   action?: ReactNode;
 };
 
-function useBehindMessage(
-  row: DictionaryUsageRow,
-  currentVersion: number,
-): string | undefined {
+function useBehindMessage({
+  row,
+  currentVersion,
+}: Readonly<{
+  row: DictionaryUsageRow;
+  currentVersion: number;
+}>): string | undefined {
   const { t, i18n } = useLingui();
   if (row.howApplied === "crosswalk") {
     return row.isBehind
@@ -39,7 +42,7 @@ export function UsageStatusCell({
   currentVersion,
   action,
 }: Readonly<Props>): ReactNode {
-  const behindMessage = useBehindMessage(row, currentVersion);
+  const behindMessage = useBehindMessage({ row, currentVersion });
   if (!behindMessage) {
     return (
       <Badge size="sm" variant="light" color="success" tt="none">

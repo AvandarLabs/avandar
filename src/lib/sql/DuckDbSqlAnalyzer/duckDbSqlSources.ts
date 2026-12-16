@@ -87,10 +87,13 @@ const INSPECTABLE_INTERNAL_TABLES = new Set(["reject_errors", "reject_scans"]);
  * Builds a read-only source analysis over the given relation table names and,
  * optionally, the internal tables it reads.
  */
-function _readSourceAnalysis(
-  relationTableNames: readonly string[],
-  internalTableNames: readonly string[] = [],
-): SourceAnalysis {
+function _readSourceAnalysis({
+  relationTableNames,
+  internalTableNames = [],
+}: {
+  relationTableNames: readonly string[];
+  internalTableNames?: readonly string[];
+}): SourceAnalysis {
   return {
     relationTableNames: [...relationTableNames],
     internalTableNames: [...internalTableNames],
@@ -116,12 +119,12 @@ function _getSourceAnalysisFromDuckDbSqlAnalysis(
   analysis: Readonly<DuckDbSqlAnalysis>,
 ): SourceAnalysis {
   if (analysis.kind === "read") {
-    return _readSourceAnalysis(
-      analysis.relations.map((relation) => {
+    return _readSourceAnalysis({
+      relationTableNames: analysis.relations.map((relation) => {
         return RelationRef.toTableName(relation);
       }),
-      analysis.internalTableNames,
-    );
+      internalTableNames: analysis.internalTableNames,
+    });
   }
   if (analysis.kind === "mutating") {
     // A dataset's table name is its bare id, so the read ids of a nested
@@ -199,10 +202,10 @@ function _getAnalysisFromTableFunction(
     const datasetId = getDatasetIdFromTableName(argumentTokens[0].value);
     return datasetId === undefined
       ? _unsafeSourceAnalysis("uninspectable-source")
-      : _readSourceAnalysis([datasetId]);
+      : _readSourceAnalysis({ relationTableNames: [datasetId] });
   }
   return INSPECTABLE_TABLE_FUNCTIONS.has(functionName)
-    ? _readSourceAnalysis([])
+    ? _readSourceAnalysis({ relationTableNames: [] })
     : _unsafeSourceAnalysis("uninspectable-source");
 }
 
@@ -232,13 +235,18 @@ function _getSinglePartTableAnalysis(
     auxiliaryViewTableName !== undefined &&
     isRelationTableName(auxiliaryViewTableName)
   ) {
-    return _readSourceAnalysis([auxiliaryViewTableName]);
+    return _readSourceAnalysis({
+      relationTableNames: [auxiliaryViewTableName],
+    });
   }
   if (
     INSPECTABLE_INTERNAL_TABLES.has(tableName) ||
     isStagingIndividualsTableName(tableName)
   ) {
-    return _readSourceAnalysis([], [tableName]);
+    return _readSourceAnalysis({
+      relationTableNames: [],
+      internalTableNames: [tableName],
+    });
   }
   return _unsafeSourceAnalysis("uninspectable-source");
 }
@@ -263,10 +271,10 @@ function _getAnalysisFromIdentifierSource(
       parts: identifier.parts,
     })
   ) {
-    return _readSourceAnalysis([]);
+    return _readSourceAnalysis({ relationTableNames: [] });
   }
   if (tableName !== undefined && isRelationTableName(tableName)) {
-    return _readSourceAnalysis([tableName]);
+    return _readSourceAnalysis({ relationTableNames: [tableName] });
   }
   if (identifier.parts.length === 1) {
     return _getSinglePartTableAnalysis(tableName);
@@ -295,11 +303,11 @@ function _getAnalysisFromSource(
   const sourceToken = tokens[sourceIndex];
   if (isSymbolToken({ token: sourceToken, value: "(" })) {
     return _opensSubquery({ tokens, openingIndex: sourceIndex })
-      ? _readSourceAnalysis([])
+      ? _readSourceAnalysis({ relationTableNames: [] })
       : _getAnalysisFromSource({ ...options, sourceIndex: sourceIndex + 1 });
   }
   if (isKeywordToken({ token: sourceToken, keywords: "VALUES" })) {
-    return _readSourceAnalysis([]);
+    return _readSourceAnalysis({ relationTableNames: [] });
   }
   const identifier = getIdentifierParts({ tokens, startIndex: sourceIndex });
   if (identifier === undefined) {
@@ -314,7 +322,7 @@ function _getAnalysisFromCopyRelation(
   const datasetId = getDatasetIdFromRelationAtIndex(options);
   return datasetId === undefined
     ? _unsafeSourceAnalysis("uninspectable-source")
-    : _readSourceAnalysis([datasetId]);
+    : _readSourceAnalysis({ relationTableNames: [datasetId] });
 }
 
 /** Analyzes every relation the SQL reads from, in token order. */

@@ -5646,7 +5646,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 "dataset, or case."
 msgstr "撰写动态。输入 @ 可提及同事，或链接仪表板、数据集或案例。"
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7541,10 +7541,6 @@ msgstr "大多数唯一：<0>{0}</0> 在 <1>{1}</1> 行中有不同的值。"
 msgid "Boundary display name"
 msgstr "边界显示名称"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "{entryName} 的描述"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7575,7 +7571,7 @@ msgstr "计算 {datasetName} 中有多少行"
 msgid "Column name"
 msgstr "列名"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "查看 {0} 的详细信息"
@@ -10141,10 +10137,6 @@ msgstr "不包含"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "此图层有一个活动筛选条件，可能会排除所有内容。"
 
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "与它搭配推荐：{companionNames}"
-
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "工作区名称已更新"
@@ -12173,6 +12165,11 @@ msgstr "简化容差"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} 及其图层将被移除。此操作无法撤销。"
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "推荐搭配：{0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... 还有 {remainingCount} 个"
@@ -12278,7 +12275,7 @@ msgstr "更改值"
 msgid "Suggested rewrite:"
 msgstr "建议重写："
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "无法加载离线模型。"
 
@@ -14361,7 +14358,7 @@ msgstr "未将 {dictionaryName} 重新应用于 {datasetName}。请重试。"
 msgid "From your prompt:"
 msgstr "来自您的提示："
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "请保持此标签页打开，直到完成。"
 
@@ -15757,6 +15754,11 @@ msgstr "下载 PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "添加至少一个 X / Y 系列"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "{0} 的描述"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

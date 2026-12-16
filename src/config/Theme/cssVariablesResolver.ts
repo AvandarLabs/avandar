@@ -64,10 +64,13 @@ function _buildSharedCssVariables(theme: MantineTheme): Record<string, string> {
   };
 }
 
-function _buildSurfaceCssVariables(
-  theme: MantineTheme,
-  scheme: "light" | "dark",
-): Record<string, string> {
+function _buildSurfaceCssVariables({
+  theme,
+  scheme,
+}: Readonly<{
+  theme: MantineTheme;
+  scheme: "light" | "dark";
+}>): Record<string, string> {
   const { elevation, borders: borderTheme } = theme.other;
   const surfaces = elevation.surfaces[scheme];
   const borders = borderTheme.colors[scheme];
@@ -108,7 +111,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (
 ) => {
   return deepMerge(v9CssVariablesResolver(theme), {
     variables: _buildSharedCssVariables(theme),
-    light: _buildSurfaceCssVariables(theme, "light"),
-    dark: _buildSurfaceCssVariables(theme, "dark"),
+    light: _buildSurfaceCssVariables({ theme, scheme: "light" }),
+    dark: _buildSurfaceCssVariables({ theme, scheme: "dark" }),
   });
 };

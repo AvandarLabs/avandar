@@ -26,10 +26,13 @@ type CaseActivityDraft = {
   clearPostedDraft: (postedDocument: RichTextDocument.T) => void;
 };
 
-function _flushPendingDraft(
-  timerRef: { current: number | undefined },
-  pendingDraftRef: { current: PendingDraft | undefined },
-): void {
+function _flushPendingDraft({
+  timerRef,
+  pendingDraftRef,
+}: {
+  timerRef: { current: number | undefined };
+  pendingDraftRef: { current: PendingDraft | undefined };
+}): void {
   window.clearTimeout(timerRef.current);
   const pendingDraft = pendingDraftRef.current;
   pendingDraftRef.current = undefined;
@@ -62,7 +65,7 @@ export function useCaseActivityDraft(
 
   const flushDraft = useMemo(() => {
     return () => {
-      _flushPendingDraft(timerRef, pendingDraftRef);
+      _flushPendingDraft({ timerRef, pendingDraftRef });
     };
   }, []);
 

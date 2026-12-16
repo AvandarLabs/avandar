@@ -121,7 +121,7 @@ test("two and four branches keep complete labels under deterministic out-of-orde
           };
         }),
     };
-    const render = ({ frame }: Readonly<{ frame: number }>) => {
+    const render = (frame: number) => {
       return renderToStaticMarkup(
         createElement(DecisionFork, {
           frame,
@@ -135,18 +135,18 @@ test("two and four branches keep complete labels under deterministic out-of-orde
     const samples = [0, 18, 36, 90, 150, 179].map((frame) => {
       return {
         frame,
-        markup: render({ frame: frame }),
+        markup: render(frame),
       };
     });
     [...samples].reverse().forEach(({ frame, markup }) => {
-      return assert.equal(render({ frame: frame }), markup);
+      return assert.equal(render(frame), markup);
     });
     assert.equal(
-      (render({ frame: 150 }).match(/data-branch=/g) ?? []).length,
+      (render(150).match(/data-branch=/g) ?? []).length,
       numBranches,
     );
-    assert.match(render({ frame: 150 }), /Publish approved/);
-    assert.doesNotMatch(render({ frame: 150 }), />proved wor</);
+    assert.match(render(150), /Publish approved/);
+    assert.doesNotMatch(render(150), />proved wor</);
   });
 });
 

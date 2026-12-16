@@ -21,13 +21,6 @@ export type DashboardRouteOutcome =
 /** A workspace that the current viewer belongs to. */
 export type ViewerWorkspace = { id: Workspace.Id; slug: string };
 
-type WorkspaceRouteOutcomeOptions = {
-  candidate: Dashboard.T;
-  workspace: ViewerWorkspace;
-  workspaceSlug: string;
-  slugOrId: string;
-};
-
 /** The data reads required by dashboard viewer-route resolution. */
 export type IDashboardRouteUtils = {
   getById: (id: Dashboard.Id) => Promise<Dashboard.T | undefined>;
@@ -163,7 +156,12 @@ async function _getWorkspaceRouteCandidate(
 }
 
 function _buildWorkspaceRouteOutcome(
-  params: Readonly<WorkspaceRouteOutcomeOptions>,
+  params: Readonly<{
+    candidate: Dashboard.T;
+    workspace: ViewerWorkspace;
+    workspaceSlug: string;
+    slugOrId: string;
+  }>,
 ): DashboardRouteOutcome {
   const { candidate, workspace, workspaceSlug, slugOrId } = params;
 

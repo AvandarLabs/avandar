@@ -20,12 +20,17 @@ const DATASET_NAME = "disputed-boundaries.csv";
 const MAP_NAME = "E2E GIS disputed boundaries";
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -35,12 +40,17 @@ async function _selectOption(
  * the field is a free-text, creatable combobox rather than a standard
  * select.
  */
-async function _addDisputedValue(
-  page: Page,
-  scope: Locator,
-  fieldLabel: string,
-  value: string,
-): Promise<void> {
+async function _addDisputedValue({
+  page,
+  scope,
+  fieldLabel,
+  value,
+}: {
+  page: Page;
+  scope: Locator;
+  fieldLabel: string;
+  value: string;
+}): Promise<void> {
   const field = scope.getByRole("textbox", { name: fieldLabel });
   await field.click();
   await field.fill(value);
@@ -50,10 +60,13 @@ async function _addDisputedValue(
 }
 
 /** Reads one MapLibre layer's paint properties through the live map. */
-async function _readLayerPaint(
-  page: Page,
-  layerIdSuffix: string,
-): Promise<Record<string, unknown> | undefined> {
+async function _readLayerPaint({
+  page,
+  layerIdSuffix,
+}: {
+  page: Page;
+  layerIdSuffix: string;
+}): Promise<Record<string, unknown> | undefined> {
   return page.evaluate((suffix) => {
     const style = window.__avandarE2EMap?.getStyle();
     const layer = style?.layers?.find((candidate) => {
@@ -110,22 +123,52 @@ test(
         name: DATASET_NAME,
         exact: true,
       });
-      await _selectOption(page, inspector, "Geometry", "Geometry column");
-      await _selectOption(page, inspector, "Geometry column", "geometry");
-      await _selectOption(page, inspector, "Encoding", "GeoJSON");
-      await _selectOption(page, inspector, "Expected geometry", "Polygon");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry",
+        option: "Geometry column",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry column",
+        option: "geometry",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Encoding",
+        option: "GeoJSON",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Expected geometry",
+        option: "Polygon",
+      });
       await expect(inspector.getByText("4 of 4 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });
 
-      await _selectOption(page, inspector, "Disputed status column", "status");
-      await _addDisputedValue(page, inspector, "Disputed values", "Disputed");
-      await _addDisputedValue(
+      await _selectOption({
         page,
-        inspector,
-        "Undetermined values",
-        "Undetermined",
-      );
+        scope: inspector,
+        label: "Disputed status column",
+        option: "status",
+      });
+      await _addDisputedValue({
+        page,
+        scope: inspector,
+        fieldLabel: "Disputed values",
+        value: "Disputed",
+      });
+      await _addDisputedValue({
+        page,
+        scope: inspector,
+        fieldLabel: "Undetermined values",
+        value: "Undetermined",
+      });
 
       const legend = page.getByRole("region", { name: "Legend" });
       await expect(
@@ -135,15 +178,24 @@ test(
       await expect
         .poll(
           async () => {
-            const paint = await _readLayerPaint(page, "-disputed-casing");
+            const paint = await _readLayerPaint({
+              page,
+              layerIdSuffix: "-disputed-casing",
+            });
             return paint?.["line-dasharray"];
           },
           { timeout: LONG_WAIT },
         )
         .toEqual([3, 2]);
 
-      const casingPaint = await _readLayerPaint(page, "-disputed-casing");
-      const outlinePaint = await _readLayerPaint(page, "-outline");
+      const casingPaint = await _readLayerPaint({
+        page,
+        layerIdSuffix: "-disputed-casing",
+      });
+      const outlinePaint = await _readLayerPaint({
+        page,
+        layerIdSuffix: "-outline",
+      });
       expect(casingPaint?.["line-color"]).not.toEqual(
         outlinePaint?.["line-color"],
       );
@@ -159,17 +211,23 @@ test(
       await expect
         .poll(
           async () => {
-            const paint = await _readLayerPaint(page, "-disputed-casing");
+            const paint = await _readLayerPaint({
+              page,
+              layerIdSuffix: "-disputed-casing",
+            });
             return paint?.["line-dasharray"];
           },
           { timeout: LONG_WAIT },
         )
         .toEqual([3, 2]);
-      const reloadedCasingPaint = await _readLayerPaint(
+      const reloadedCasingPaint = await _readLayerPaint({
         page,
-        "-disputed-casing",
-      );
-      const reloadedOutlinePaint = await _readLayerPaint(page, "-outline");
+        layerIdSuffix: "-disputed-casing",
+      });
+      const reloadedOutlinePaint = await _readLayerPaint({
+        page,
+        layerIdSuffix: "-outline",
+      });
       expect(reloadedCasingPaint?.["line-color"]).not.toEqual(
         reloadedOutlinePaint?.["line-color"],
       );

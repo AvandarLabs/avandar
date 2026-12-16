@@ -21,12 +21,17 @@ const OUTLIER_COORDINATE = [11, 10] as const;
 const INLIER_COORDINATE = [10, 10] as const;
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -56,10 +61,13 @@ async function _readRenderedCoordinates(
   });
 }
 
-function _hasCoordinate(
-  coordinates: ReadonlyArray<readonly [number, number]>,
-  expected: readonly [number, number],
-): boolean {
+function _hasCoordinate({
+  coordinates,
+  expected,
+}: {
+  coordinates: ReadonlyArray<readonly [number, number]>;
+  expected: readonly [number, number];
+}): boolean {
   return coordinates.some((coordinate) => {
     return coordinate[0] === expected[0] && coordinate[1] === expected[1];
   });
@@ -136,7 +144,12 @@ test("filters dated points to the dragged range and keeps it after reload", asyn
     await expect(inspector.getByText("9 of 9 rows mapped")).toBeVisible({
       timeout: LONG_WAIT,
     });
-    await _selectOption(page, inspector, "Time column", "observed_at");
+    await _selectOption({
+      page,
+      scope: inspector,
+      label: "Time column",
+      option: "observed_at",
+    });
     await expect(page.getByRole("group", { name: "Time range" })).toBeVisible({
       timeout: LONG_WAIT,
     });
@@ -145,8 +158,8 @@ test("filters dated points to the dragged range and keeps it after reload", asyn
         async () => {
           const coordinates = await _readRenderedCoordinates(page);
           return (
-            _hasCoordinate(coordinates, INLIER_COORDINATE) &&
-            _hasCoordinate(coordinates, OUTLIER_COORDINATE)
+            _hasCoordinate({ coordinates, expected: INLIER_COORDINATE }) &&
+            _hasCoordinate({ coordinates, expected: OUTLIER_COORDINATE })
           );
         },
         { timeout: LONG_WAIT },
@@ -156,8 +169,12 @@ test("filters dated points to the dragged range and keeps it after reload", asyn
     await expect(async () => {
       await _narrowTimeRangeToFirstWeek(page);
       const coordinates = await _readRenderedCoordinates(page);
-      expect(_hasCoordinate(coordinates, INLIER_COORDINATE)).toBe(true);
-      expect(_hasCoordinate(coordinates, OUTLIER_COORDINATE)).toBe(false);
+      expect(_hasCoordinate({ coordinates, expected: INLIER_COORDINATE })).toBe(
+        true,
+      );
+      expect(
+        _hasCoordinate({ coordinates, expected: OUTLIER_COORDINATE }),
+      ).toBe(false);
     }).toPass({ timeout: LONG_WAIT });
     await expect(
       page.getByRole("status", { name: "All changes saved" }),
@@ -179,8 +196,8 @@ test("filters dated points to the dragged range and keeps it after reload", asyn
         async () => {
           const coordinates = await _readRenderedCoordinates(page);
           return (
-            _hasCoordinate(coordinates, INLIER_COORDINATE) &&
-            !_hasCoordinate(coordinates, OUTLIER_COORDINATE)
+            _hasCoordinate({ coordinates, expected: INLIER_COORDINATE }) &&
+            !_hasCoordinate({ coordinates, expected: OUTLIER_COORDINATE })
           );
         },
         { timeout: LONG_WAIT },

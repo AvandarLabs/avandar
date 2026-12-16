@@ -3,8 +3,11 @@ import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
 import { act, fireEvent, render, screen } from "@/test-utils";
 import { typeCharacters } from "@/test-utils/typeCharacters";
 
-/** A name field, and a slug field that follows it in lower case. */
-function _renderNameAndSlug(options: { isSlugShown: boolean }): {
+/**
+ * A form with a name field, and a slug field that follows it in lower case.
+ * It shows only the fields in `shownFields`.
+ */
+function _renderNameAndSlug(shownFields: ReadonlyArray<"name" | "slug">): {
   onSlugChange: ReturnType<typeof vi.fn>;
   onSubmit: ReturnType<typeof vi.fn>;
 } {
@@ -29,7 +32,7 @@ function _renderNameAndSlug(options: { isSlugShown: boolean }): {
           },
         },
       }}
-      formElements={options.isSlugShown ? ["name", "slug"] : ["name"]}
+      formElements={shownFields}
       onSubmit={onSubmit}
     />,
   );
@@ -46,7 +49,7 @@ describe("AvaTextFieldWatchers", () => {
   });
 
   it("syncs a field from another one until the user focuses it", () => {
-    _renderNameAndSlug({ isSlugShown: true });
+    _renderNameAndSlug(["name", "slug"]);
     const nameInput = screen.getByLabelText<HTMLInputElement>("Name");
     const slugInput = screen.getByLabelText<HTMLInputElement>("Slug");
     typeCharacters(nameInput, "ADA");
@@ -59,7 +62,7 @@ describe("AvaTextFieldWatchers", () => {
   });
 
   it("calls a synced field's own onChange with the synced value", () => {
-    const { onSlugChange } = _renderNameAndSlug({ isSlugShown: true });
+    const { onSlugChange } = _renderNameAndSlug(["name", "slug"]);
 
     typeCharacters(screen.getByLabelText<HTMLInputElement>("Name"), "ADA");
     act(() => {
@@ -70,7 +73,7 @@ describe("AvaTextFieldWatchers", () => {
   });
 
   it("shows every character typed in a field that is synced and debounced", () => {
-    _renderNameAndSlug({ isSlugShown: true });
+    _renderNameAndSlug(["name", "slug"]);
     typeCharacters(screen.getByLabelText<HTMLInputElement>("Name"), "ADA");
     const slugInput = screen.getByLabelText<HTMLInputElement>("Slug");
 
@@ -81,7 +84,7 @@ describe("AvaTextFieldWatchers", () => {
   });
 
   it("syncs a field that the form does not show", () => {
-    const { onSubmit } = _renderNameAndSlug({ isSlugShown: false });
+    const { onSubmit } = _renderNameAndSlug(["name"]);
 
     typeCharacters(screen.getByLabelText<HTMLInputElement>("Name"), "ADA");
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));

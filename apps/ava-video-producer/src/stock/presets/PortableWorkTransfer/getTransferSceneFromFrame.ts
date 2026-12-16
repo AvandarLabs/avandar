@@ -25,42 +25,11 @@ type GetTransferSceneFromFrameResult = {
   isPacking: boolean;
 };
 
-type ActiveIndexOptions = {
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-};
-
 type ActiveIndexResult = {
   activeIndex: number;
   isPacking: boolean;
   isUnloading: boolean;
   unloadingIndex: number;
-};
-
-type TravelOptions = {
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-  motion: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["motion"];
 };
 
 type TravelResult = {
@@ -79,25 +48,6 @@ type GetArtifactPackingGeometryOptions = {
   index: number;
   packing: number;
   placement: number;
-};
-
-type GetTransferSceneFromFrameCopiesOptions = {
-  frame: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-  motion: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["motion"];
-  folioX: TravelResult["folioX"];
 };
 
 /** Samples the artifact packing geometry for the current authored frame. */
@@ -141,12 +91,13 @@ function _getTransferSceneFromFrameCopies({
   input,
   motion,
   folioX,
-}: Readonly<GetTransferSceneFromFrameCopiesOptions>): Array<{
-  artifact: Readonly<{
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"]["artifacts"][number];
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+  folioX: TravelResult["folioX"];
+}>): Array<{
+  artifact: Input["artifacts"][number];
   x: number;
   y: number;
   packing: number;
@@ -185,7 +136,23 @@ function _getTransferSceneFromFrameTravelState({
   frame,
   input,
   motion,
-}: Readonly<TravelOptions>): TravelResult {
+}: Readonly<{
+  frame: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["frame"];
+  input: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["input"];
+  motion: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["motion"];
+}>): TravelResult {
   const travel = motion.ramp(frame, 93, motion.scale(22), motion.travel.easing);
   const folioX = Motion.mix({
     t: travel,
@@ -206,7 +173,18 @@ function _getTransferSceneFromFrameTravelState({
 function _getTransferSceneFromFrameActiveIndexState({
   frame,
   input,
-}: Readonly<ActiveIndexOptions>): ActiveIndexResult {
+}: Readonly<{
+  frame: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["frame"];
+  input: Readonly<{
+    frame: number;
+    input: Input;
+    motion: VideoMotion;
+  }>["input"];
+}>): ActiveIndexResult {
   const activeIndex = Math.min(
     input.artifacts.length - 1,
     Math.max(0, Math.floor((frame - 43) / (36 / input.artifacts.length))),

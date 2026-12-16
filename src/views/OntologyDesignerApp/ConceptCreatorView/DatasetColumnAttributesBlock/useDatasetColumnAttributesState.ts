@@ -90,11 +90,15 @@ function _buildDatasetColumnLookup(
   );
 }
 
-function _removeUnusedSourceDataset(
-  conceptForm: ConceptFormType,
-  remainingAttributes: readonly AttributeFormValues[],
-  sourceDatasetId: Dataset.Id | undefined,
-): void {
+function _removeUnusedSourceDataset({
+  conceptForm,
+  remainingAttributes,
+  sourceDatasetId,
+}: {
+  conceptForm: ConceptFormType;
+  remainingAttributes: readonly AttributeFormValues[];
+  sourceDatasetId: Dataset.Id | undefined;
+}): void {
   const isSourceDatasetStillUsed = remainingAttributes.some(
     propEq("mappings.datasetColumn.datasetId", sourceDatasetId),
   );
@@ -128,10 +132,13 @@ type AddColumnActionOptions = {
   updateAttributeToColumnMap: AttributeMapUpdater;
 };
 
-function _insertSourceDatasetIfMissing(
-  conceptForm: ConceptFormType,
-  dataset: Dataset.WithColumns,
-): void {
+function _insertSourceDatasetIfMissing({
+  conceptForm,
+  dataset,
+}: {
+  conceptForm: ConceptFormType;
+  dataset: Dataset.WithColumns;
+}): void {
   const { sourceDatasets } = conceptForm.getValues();
   if (!sourceDatasets.some(propEq("dataset.id", dataset.id))) {
     conceptForm.insertListItem("sourceDatasets", {
@@ -172,7 +179,7 @@ function useAddDatasetColumnAttribute(
       setSelectedAttributeId(newAttribute.id);
     }
     conceptForm.insertListItem("datasetColumnAttributes", newAttribute);
-    _insertSourceDatasetIfMissing(conceptForm, entry.dataset);
+    _insertSourceDatasetIfMissing({ conceptForm, dataset: entry.dataset });
   }, [
     addedCount,
     conceptForm,
@@ -184,13 +191,17 @@ function useAddDatasetColumnAttribute(
   ]);
 }
 
-function useRemoveDatasetColumnAttribute(options: {
+type RemoveDatasetColumnAttributeOptions = {
   conceptForm: ConceptFormType;
   addedAttributes: readonly AttributeFormValues[];
   selectedAttributeId: ConceptAttribute.Id | undefined;
   setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
-}): () => void {
+};
+
+function useRemoveDatasetColumnAttribute(
+  options: RemoveDatasetColumnAttributeOptions,
+): () => void {
   const {
     conceptForm,
     addedAttributes,
@@ -217,11 +228,11 @@ function useRemoveDatasetColumnAttribute(options: {
     conceptForm.removeListItem("datasetColumnAttributes", selectedIdx);
     updateAttributeToColumnMap.delete(selectedAttributeId);
     setSelectedAttributeId(remainingAttributes[0]?.id);
-    _removeUnusedSourceDataset(
+    _removeUnusedSourceDataset({
       conceptForm,
       remainingAttributes,
-      selected.mappings.datasetColumn.datasetId,
-    );
+      sourceDatasetId: selected.mappings.datasetColumn.datasetId,
+    });
   }, [
     conceptForm,
     addedAttributes,
@@ -269,16 +280,19 @@ function useDatasetColumnLookups(
   };
 }
 
-function _findSelectedAttribute(
-  addedAttributes: readonly AttributeFormValues[],
-  selectedAttributeId: ConceptAttribute.Id | undefined,
-): AttributeFormValues | undefined {
+function _findSelectedAttribute({
+  addedAttributes,
+  selectedAttributeId,
+}: {
+  addedAttributes: readonly AttributeFormValues[];
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+}): AttributeFormValues | undefined {
   return selectedAttributeId
     ? addedAttributes.find(propEq("id", selectedAttributeId))
     : undefined;
 }
 
-function useDatasetColumnAttributeActions(options: {
+type DatasetColumnAttributeActionsOptions = {
   conceptForm: ConceptFormType;
   conceptId: Concept.Id;
   addedAttributes: readonly AttributeFormValues[];
@@ -287,7 +301,11 @@ function useDatasetColumnAttributeActions(options: {
   selectedAttributeId: ConceptAttribute.Id | undefined;
   setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
-}): {
+};
+
+function useDatasetColumnAttributeActions(
+  options: DatasetColumnAttributeActionsOptions,
+): {
   addDatasetColumnAsAttribute: () => void;
   removeAttribute: () => void;
 } {
@@ -335,10 +353,10 @@ export function useDatasetColumnAttributesState(
     identifierColumnIds: _getIdentifierColumnIds(sourceDatasets),
     selectedDatasetColumnId,
     selectedAttributeId,
-    selectedAttribute: _findSelectedAttribute(
+    selectedAttribute: _findSelectedAttribute({
       addedAttributes,
       selectedAttributeId,
-    ),
+    }),
     setSelectedDatasetColumnId,
     setSelectedAttributeId,
   };

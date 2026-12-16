@@ -3,13 +3,6 @@ import { jitterCoordinate } from "@/views/GisApp/layers/jitterCoordinate/jitterC
 import { SensitivityViolationError } from "@/views/GisApp/layers/SensitivityViolationError";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
-type DisplaceSpatialFeaturesInput = {
-  layer: MapLayer.T;
-  sourceLayer: MapLayer.T;
-  featureCollection: GeoJSON.FeatureCollection;
-  jitterSalt: string;
-};
-
 /**
  * Displaces one position with the seed a lat/lng row at the same coordinates
  * uses, so a point moves the same way whichever binding draws it.
@@ -38,18 +31,20 @@ function _jitterPosition(
   return [displaced.longitude, displaced.latitude];
 }
 
+type JitterGeometryOptions = {
+  geometry: GeoJSON.Geometry;
+  radiusMeters: number;
+  salt: string;
+  layerId: string;
+  layerName: string;
+};
+
 /**
  * Displaces a point or every member of a multipoint. Any other geometry type
  * throws, so a feature that cannot be displaced is never drawn exactly.
  */
 function _jitterGeometry(
-  options: Readonly<{
-    geometry: GeoJSON.Geometry;
-    radiusMeters: number;
-    salt: string;
-    layerId: string;
-    layerName: string;
-  }>,
+  options: Readonly<JitterGeometryOptions>,
 ): GeoJSON.Geometry {
   const { geometry, radiusMeters, salt, layerId } = options;
   if (geometry.type === "Point") {
@@ -78,10 +73,13 @@ function _jitterGeometry(
 }
 
 /** True when the layer draws geometry that jitter cannot displace. */
-function _isUndisplaceable(
-  layer: MapLayer.T,
-  sourceLayer: MapLayer.T,
-): boolean {
+function _isUndisplaceable({
+  layer,
+  sourceLayer,
+}: {
+  layer: MapLayer.T;
+  sourceLayer: MapLayer.T;
+}): boolean {
   const binding = layer.geoBinding;
   if (binding?.type === "geometryColumn") {
     return binding.family !== "point";
@@ -127,12 +125,17 @@ export function displaceSpatialFeatures({
   sourceLayer,
   featureCollection,
   jitterSalt,
-}: Readonly<DisplaceSpatialFeaturesInput>): GeoJSON.FeatureCollection {
+}: Readonly<{
+  layer: MapLayer.T;
+  sourceLayer: MapLayer.T;
+  featureCollection: GeoJSON.FeatureCollection;
+  jitterSalt: string;
+}>): GeoJSON.FeatureCollection {
   const { sensitivity } = layer;
   if (sensitivity.mode !== "jitter") {
     return featureCollection;
   }
-  if (_isUndisplaceable(layer, sourceLayer)) {
+  if (_isUndisplaceable({ layer, sourceLayer })) {
     throw new SensitivityViolationError("jitterRequiresPoints", layer.name);
   }
   if (layer.geoBinding?.type !== "geometryColumn") {

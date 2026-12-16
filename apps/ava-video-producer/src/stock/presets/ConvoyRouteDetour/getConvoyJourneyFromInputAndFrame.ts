@@ -5,18 +5,6 @@ import { getConvoyRouteFromRole } from "./getConvoyRouteFromRole";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ConvoyRouteDetour.schema";
 
-/** Inputs for getPoint. */
-type GetPointArguments = {
-  points: readonly Point[];
-  progress: number;
-};
-
-/** Inputs for getHeading. */
-type GetHeadingArguments = {
-  points: readonly Point[];
-  progress: number;
-};
-
 /** Inputs for getConvoyJourneyFromInputAndFrame. */
 type ConvoyJourneyOptions = {
   frame: number;
@@ -27,12 +15,6 @@ type ConvoyJourneyOptions = {
 type Point = {
   x: number;
   y: number;
-};
-
-type DetourOptions = {
-  frame: Readonly<ConvoyJourneyOptions>["frame"];
-  input: Readonly<ConvoyJourneyOptions>["input"];
-  motion: Readonly<ConvoyJourneyOptions>["motion"];
 };
 
 type DetourResult = {
@@ -98,7 +80,10 @@ function _getSafePrefix(input: Readonly<Input>): Point[] {
   ];
 }
 
-function _getPoint({ points, progress }: Readonly<GetPointArguments>): Point {
+function _getPoint({
+  points,
+  progress,
+}: Readonly<{ points: readonly Point[]; progress: number }>): Point {
   if (
     points.every((point) => {
       return point.x === points[0].x && point.y === points[0].y;
@@ -146,7 +131,7 @@ function _getJourneyPointFromFrame({
 function _getHeading({
   points,
   progress,
-}: Readonly<GetHeadingArguments>): number {
+}: Readonly<{ points: readonly Point[]; progress: number }>): number {
   const before = _getPoint({ points, progress: Math.max(0, progress - 0.001) });
   const after = _getPoint({ points, progress: Math.min(1, progress + 0.001) });
   return Math.atan2((after.y - before.y) * 280, (after.x - before.x) * 800);
@@ -160,7 +145,11 @@ function _getConvoyJourneyFromInputAndFrameDetourState({
   frame,
   input,
   motion,
-}: Readonly<DetourOptions>): DetourResult {
+}: Readonly<{
+  frame: Readonly<ConvoyJourneyOptions>["frame"];
+  input: Readonly<ConvoyJourneyOptions>["input"];
+  motion: Readonly<ConvoyJourneyOptions>["motion"];
+}>): DetourResult {
   const blocked = getConvoyRouteFromRole({ input, role: "blocked" }).points;
   // ConvoyRouteDetour.schema requires exactly one detour route.
   const detour = getConvoyRouteFromRole({ input, role: "detour" }).points;

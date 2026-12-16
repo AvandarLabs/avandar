@@ -18,10 +18,13 @@ function _asUuid(value: unknown): string | undefined {
   return text && UUID_RE.test(text) ? text : undefined;
 }
 
-function _parseDatasetColumnAttribute(
-  raw: Record<string, unknown>,
-  name: string,
-): ChatCreatedCaseAttribute | undefined {
+function _parseDatasetColumnAttribute({
+  raw,
+  name,
+}: {
+  raw: Record<string, unknown>;
+  name: string;
+}): ChatCreatedCaseAttribute | undefined {
   const datasetId = _asUuid(raw.datasetId);
   const columnId = _asUuid(raw.columnId);
   if (!datasetId || !columnId) {
@@ -62,7 +65,7 @@ function _parseAttribute(raw: unknown): ChatCreatedCaseAttribute | undefined {
     };
   }
   if (record.kind === "dataset_column") {
-    return _parseDatasetColumnAttribute(record, name);
+    return _parseDatasetColumnAttribute({ raw: record, name });
   }
   return undefined;
 }

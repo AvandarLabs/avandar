@@ -13,10 +13,13 @@ type Props = {
 };
 
 /** Pills for the values already assigned to this field. */
-function _valuePills(
-  value: readonly string[],
-  onRemove: (removed: string) => void,
-): ReactNode[] {
+function _valuePills({
+  value,
+  onRemove,
+}: Readonly<{
+  value: readonly string[];
+  onRemove: (removed: string) => void;
+}>): ReactNode[] {
   return value.map((existing) => {
     return (
       <Pill
@@ -33,12 +36,17 @@ function _valuePills(
 }
 
 /** Removes the last pill when Backspace is pressed in an empty search field. */
-function _onBackspaceKeyDown(
-  event: KeyboardEvent,
-  search: string,
-  value: readonly string[],
-  onRemoveValue: (removed: string) => void,
-): void {
+function _onBackspaceKeyDown({
+  event,
+  search,
+  value,
+  onRemoveValue,
+}: Readonly<{
+  event: KeyboardEvent;
+  search: string;
+  value: readonly string[];
+  onRemoveValue: (removed: string) => void;
+}>): void {
   if (event.key !== "Backspace" || search.length > 0) {
     return;
   }
@@ -67,7 +75,7 @@ export function PillsFieldTarget({
       }}
     >
       <Pill.Group>
-        {_valuePills(value, onRemoveValue)}
+        {_valuePills({ value, onRemove: onRemoveValue })}
         <Combobox.EventsTarget>
           <PillsInput.Field
             value={search}
@@ -83,7 +91,7 @@ export function PillsFieldTarget({
               onSearchChange(event.currentTarget.value);
             }}
             onKeyDown={(event) => {
-              _onBackspaceKeyDown(event, search, value, onRemoveValue);
+              _onBackspaceKeyDown({ event, search, value, onRemoveValue });
             }}
           />
         </Combobox.EventsTarget>

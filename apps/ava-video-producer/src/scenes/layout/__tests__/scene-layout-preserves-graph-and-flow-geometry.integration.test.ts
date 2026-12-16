@@ -242,15 +242,12 @@ test("a wide node with list items is taller than its label alone", () => {
   assert.ok(listed.height > plain.height);
 });
 
-/** Graph values used to exercise invalid references and traversal order. */
-type InvalidGraphContractInputs = {
-  nodes: GraphNode[];
-  edge: Parameters<typeof GraphLayout.validateGraph>[0]["edges"][number];
-  beats: TraversalBeat[];
-};
-
 function _assertInvalidGraphContracts(
-  options: Readonly<InvalidGraphContractInputs>,
+  options: Readonly<{
+    nodes: GraphNode[];
+    edge: Parameters<typeof GraphLayout.validateGraph>[0]["edges"][number];
+    beats: TraversalBeat[];
+  }>,
 ): void {
   const { nodes, edge, beats } = options;
   assert.throws(() => {

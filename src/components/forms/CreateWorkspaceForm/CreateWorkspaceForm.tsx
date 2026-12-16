@@ -77,13 +77,15 @@ function _validateWorkspaceSlug(value: string): ReactNode {
   return problem ? <SlugFormatMessage problem={problem} /> : undefined;
 }
 
-function _buildWorkspaceFields(params: {
+type BuildWorkspaceFieldsParams = {
   slugCheck: WorkspaceSlugCheck;
   checkSlug: (value: string) => void;
   slugDescription: string;
   slugLabel: string;
   displayNameDescription: string;
-}) {
+};
+
+function _buildWorkspaceFields(params: BuildWorkspaceFieldsParams) {
   return {
     workspaceName: {
       key: "workspaceName",
@@ -126,11 +128,27 @@ type CreateWorkspaceSubmitState = {
   onFormSubmit: (values: CreateWorkspaceSubmitValues) => void;
 };
 
+/** True when the submitted slug is the one the availability check cleared. */
+function _isSlugCleared(
+  options: Readonly<{
+    values: CreateWorkspaceSubmitValues;
+    slugCheck: WorkspaceSlugCheck;
+  }>,
+): boolean {
+  const { values, slugCheck } = options;
+  return (
+    slugCheck.status === "available" && values.workspaceSlug === slugCheck.slug
+  );
+}
+
 function useCreateWorkspaceSubmit(
-  onWorkspaceCreated: (() => void) | undefined,
-  onSubmit: Props["onSubmit"],
-  slugCheck: WorkspaceSlugCheck,
+  options: Readonly<{
+    onWorkspaceCreated: (() => void) | undefined;
+    onSubmit: Props["onSubmit"];
+    slugCheck: WorkspaceSlugCheck;
+  }>,
 ): CreateWorkspaceSubmitState {
+  const { onWorkspaceCreated, onSubmit, slugCheck } = options;
   const { t } = useLingui();
   const navigate = useNavigate();
   const [submittedOwner, setSubmittedOwner] = useState<OwnerInfo | undefined>();
@@ -154,10 +172,7 @@ function useCreateWorkspaceSubmit(
   return {
     isWorkspaceCreating,
     onFormSubmit: (values: CreateWorkspaceSubmitValues): void => {
-      const isSlugReady =
-        slugCheck.status === "available" &&
-        values.workspaceSlug === slugCheck.slug;
-      if (!isSlugReady) {
+      if (!_isSlugCleared({ values, slugCheck })) {
         return;
       }
       const { workspaceName, workspaceSlug, fullName, displayName } = values;
@@ -180,11 +195,11 @@ export function CreateWorkspaceForm({
 }: Props): JSX.Element {
   const { t } = useLingui();
   const [slugCheck, checkSlug] = useWorkspaceSlugCheck();
-  const { isWorkspaceCreating, onFormSubmit } = useCreateWorkspaceSubmit(
+  const { isWorkspaceCreating, onFormSubmit } = useCreateWorkspaceSubmit({
     onWorkspaceCreated,
     onSubmit,
     slugCheck,
-  );
+  });
   const fields = _buildWorkspaceFields({
     slugCheck,
     checkSlug,

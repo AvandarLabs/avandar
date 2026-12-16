@@ -5818,7 +5818,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 msgstr "اكتب تحديثًا. اكتب @ للإشارة إلى أحد أعضاء الفريق أو لإضافة رابط إلى "
 "لوحة معلومات أو مجموعة بيانات أو حالة."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7768,10 +7768,6 @@ msgstr "فريد إلى حد كبير: <0>{0}</0> قيم مميزة عبر <1>{1
 msgid "Boundary display name"
 msgstr "اسم عرض الحدود"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "وصف {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7802,7 +7798,7 @@ msgstr "احسب عدد الصفوف الموجودة في {datasetName}"
 msgid "Column name"
 msgstr "اسم العمود"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "عرض تفاصيل {0}"
@@ -10437,10 +10433,6 @@ msgstr "لا يحتوي على"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "يوجد عامل تصفية واحد نشط على هذه الطبقة. قد يستبعد جميع البيانات."
 
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "موصى به معها: {companionNames}"
-
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "تم تحديث اسم مساحة العمل"
@@ -12536,6 +12528,11 @@ msgstr "سماحية التبسيط"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "ستتم إزالة {0} وطبقاته. لا يمكن التراجع عن هذا الإجراء."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "موصى به معه: {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... و {remainingCount} المزيد"
@@ -12641,7 +12638,7 @@ msgstr "تغيير القيم"
 msgid "Suggested rewrite:"
 msgstr "إعادة كتابة مقترحة:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "تعذّر تحميل النماذج غير المتصلة."
 
@@ -14780,7 +14777,7 @@ msgstr "لم تتم إعادة تطبيق {dictionaryName} على {datasetName}.
 msgid "From your prompt:"
 msgstr "من مطالبتك:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "أبقِ علامة التبويب هذه مفتوحة حتى يكتمل الأمر."
 
@@ -16213,6 +16210,11 @@ msgstr "تحميل PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "أضف على الأقل سلسلة واحدة من X / Y"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "وصف {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

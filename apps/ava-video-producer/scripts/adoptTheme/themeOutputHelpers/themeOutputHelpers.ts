@@ -26,13 +26,6 @@ type ReportOptions = Omit<MatchedTokens, "resolved"> & {
   numCurvesWritten: number | undefined;
   isDryRun: boolean;
 };
-/** The inputs `makeThemeCssFromTokens` writes into `theme.css`. */
-type ThemeCssOptions = {
-  relativeStylesheetPath: string;
-  stamp: string;
-  mode: string;
-  resolved: Readonly<Palette>;
-};
 /** A kit token the source lacks, derived from the ones it has. */
 type DerivedToken = {
   value: string;
@@ -165,9 +158,15 @@ export function getEaseSlotFromName(name: string): string | undefined {
  * The full `src/theme.css` text: the kit tokens under `:root`, with a header
  * naming the source stylesheet, palette mode, and date so a stale copy is
  * visible. `_adoptTheme` writes it unless the run is a dry run.
+ * The inputs `makeThemeCssFromTokens` writes into `theme.css`.
  */
 export function makeThemeCssFromTokens(
-  options: Readonly<ThemeCssOptions>,
+  options: Readonly<{
+    relativeStylesheetPath: string;
+    stamp: string;
+    mode: string;
+    resolved: Readonly<Palette>;
+  }>,
 ): string {
   return `/* Adopted from ${options.relativeStylesheetPath} on ${options.stamp} by scripts/adoptTheme/adoptTheme.ts.
  * Palette: ${options.mode}.

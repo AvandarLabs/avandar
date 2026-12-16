@@ -12,10 +12,13 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _bindBufferDissolve(
-  onLayerChange: LayerChangeHandler,
-  dissolve: boolean,
-): void {
+function _bindBufferDissolve({
+  onLayerChange,
+  dissolve,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  dissolve: boolean;
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withBufferDissolve({ layer: current, dissolve });
   });
@@ -40,7 +43,10 @@ export function BufferOfLayerFields({
         label={t`Dissolve`}
         checked={binding.dissolve}
         onChange={(event) => {
-          _bindBufferDissolve(onLayerChange, event.currentTarget.checked);
+          _bindBufferDissolve({
+            onLayerChange,
+            dissolve: event.currentTarget.checked,
+          });
         }}
       />
     </>

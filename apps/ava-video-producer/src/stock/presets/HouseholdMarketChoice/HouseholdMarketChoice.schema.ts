@@ -30,14 +30,14 @@ export const inputSchema = z
     scenarioCaption: z.string().min(1).max(48),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
 
     if (
       new Set(input.products.map(prop("id"))).size !== input.products.length
     ) {
-      issue("products", "Product IDs must be unique.");
+      issue({ path: "products", message: "Product IDs must be unique." });
     }
     const selected = input.products.filter(prop("chosen"));
     if (
@@ -47,10 +47,11 @@ export const inputSchema = z
         return sum + item.price;
       }, 0) > input.availableCredits
     ) {
-      issue(
-        "products",
-        "Choose 1..3 products with total price at most availableCredits.",
-      );
+      issue({
+        path: "products",
+        message:
+          "Choose 1..3 products with total price at most availableCredits.",
+      });
     }
   }) satisfies z.ZodType;
 /** Input inferred from runtime validation. */

@@ -47,6 +47,14 @@ type PublishBlockedReason = {
   isBlockedByPlan: boolean;
 };
 
+type GetPublishBlockedReasonOptions = {
+  isOffline: boolean;
+  hasUnsavedChanges: boolean;
+  isBlockedByLimit: boolean;
+  publishing: PublishingControl;
+  copy: PublishBlockedCopy;
+};
+
 /**
  * Why the primary publish action is unavailable, if it is.
  *
@@ -59,13 +67,7 @@ type PublishBlockedReason = {
  * buying one would not unblock the button.
  */
 function _getPublishBlockedReason(
-  options: Readonly<{
-    isOffline: boolean;
-    hasUnsavedChanges: boolean;
-    isBlockedByLimit: boolean;
-    publishing: PublishingControl;
-    copy: PublishBlockedCopy;
-  }>,
+  options: Readonly<GetPublishBlockedReasonOptions>,
 ): PublishBlockedReason {
   const { isOffline, hasUnsavedChanges, isBlockedByLimit, publishing, copy } =
     options;

@@ -26,10 +26,13 @@ function _buildDatasetOptions(catalog: SqlDisplayCatalog): PillEditOption[] {
   });
 }
 
-function _buildColumnOptions(
-  catalog: SqlDisplayCatalog,
-  sql: string,
-): PillEditOption[] {
+function _buildColumnOptions({
+  catalog,
+  sql,
+}: Readonly<{
+  catalog: SqlDisplayCatalog;
+  sql: string;
+}>): PillEditOption[] {
   const scope = computeSqlScope({ sql, catalog });
   const options: PillEditOption[] = catalog.datasets
     .filter((dataset) => {
@@ -84,10 +87,13 @@ function _partitionOptions(options: readonly PillEditOption[]): {
   return { ungrouped, grouped };
 }
 
-function usePillCombobox(
-  pill: SqlPillClickInfo | null,
-  onClose: () => void,
-): ReturnType<typeof useCombobox> {
+function usePillCombobox({
+  pill,
+  onClose,
+}: Readonly<{
+  pill: SqlPillClickInfo | null;
+  onClose: () => void;
+}>): ReturnType<typeof useCombobox> {
   const combobox = useCombobox({
     onDropdownClose: () => {
       onClose();
@@ -112,11 +118,15 @@ function usePillCombobox(
   return combobox;
 }
 
-function _buildOptionsForPill(
-  pill: SqlPillClickInfo,
-  catalog: SqlDisplayCatalog,
-  sql: string,
-): {
+function _buildOptionsForPill({
+  pill,
+  catalog,
+  sql,
+}: Readonly<{
+  pill: SqlPillClickInfo;
+  catalog: SqlDisplayCatalog;
+  sql: string;
+}>): {
   options: PillEditOption[];
   ungrouped: PillEditOption[];
   grouped: Map<string, PillEditOption[]>;
@@ -124,7 +134,7 @@ function _buildOptionsForPill(
   const options =
     pill.kind === "dataset"
       ? _buildDatasetOptions(catalog)
-      : _buildColumnOptions(catalog, sql);
+      : _buildColumnOptions({ catalog, sql });
   return { options, ..._partitionOptions(options) };
 }
 
@@ -136,16 +146,16 @@ function _buildOptionsForPill(
  */
 export function PillEditPopover(props: Props): JSX.Element | null {
   const { pill, catalog, sql, onClose, onSelect } = props;
-  const combobox = usePillCombobox(pill, onClose);
+  const combobox = usePillCombobox({ pill, onClose });
   if (pill === null) {
     return null;
   }
 
-  const { options, ungrouped, grouped } = _buildOptionsForPill(
+  const { options, ungrouped, grouped } = _buildOptionsForPill({
     pill,
     catalog,
     sql,
-  );
+  });
   const { left, bottom: top, width } = pill.anchorRect;
 
   return (

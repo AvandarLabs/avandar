@@ -72,10 +72,13 @@ function _getNewestDate(
   return times.length === 0 ? undefined : new Date(Math.max(...times));
 }
 
-function _buildTags(
-  connection: GhoIndicatorConnection,
-  mappedTags: readonly string[] | undefined,
-): readonly string[] | undefined {
+function _buildTags({
+  connection,
+  mappedTags,
+}: {
+  connection: GhoIndicatorConnection;
+  mappedTags: readonly string[] | undefined;
+}): readonly string[] | undefined {
   if (!connection.name.startsWith(ARCHIVED_TAG)) {
     return mappedTags;
   }
@@ -108,7 +111,7 @@ export function makeGhoIndicatorRelation(
   const { drive, connection } = params;
   const indicatorUrl = `${drive.baseUrl}/${connection.code}`;
   const isLoadable = connection.rowCount > 0 && connection.hasFactSchema;
-  const tags = _buildTags(connection, params.mappedFields.tags);
+  const tags = _buildTags({ connection, mappedTags: params.mappedFields.tags });
   return {
     ...params.mappedFields,
     ...(tags === undefined ? {} : { tags }),

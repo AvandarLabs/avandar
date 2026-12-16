@@ -14,13 +14,6 @@ type ParentProps = {
   accent: string;
 };
 
-type GetGrantProgressOptions = {
-  frame: number;
-  index: number;
-  isExcluded: boolean;
-  motion: VideoMotion;
-};
-
 type Props = {
   frame: Readonly<ParentProps>["frame"];
   accent: Readonly<ParentProps>["accent"];
@@ -45,7 +38,12 @@ function _getGrantProgress({
   index,
   isExcluded,
   motion,
-}: Readonly<GetGrantProgressOptions>) {
+}: Readonly<{
+  frame: number;
+  index: number;
+  isExcluded: boolean;
+  motion: VideoMotion;
+}>) {
   const stagger = index * motion.stagger.list;
   return {
     placement: Motion.ramp({

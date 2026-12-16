@@ -12,11 +12,15 @@ function _isStandardLayer(layer: MapLayer.T): layer is MapLayer.Standard {
   return layer.sensitivity.mode !== "aggregateOnly";
 }
 
-function _applySymbologyType(
-  defaultColumnId: QueryColumn.Id,
-  options: { layer: MapLayer.T; change: SymbologyChange },
-): MapLayer.T {
-  const { layer, change } = options;
+function _applySymbologyType({
+  defaultColumnId,
+  layer,
+  change,
+}: Readonly<{
+  defaultColumnId: QueryColumn.Id;
+  layer: MapLayer.T;
+  change: SymbologyChange;
+}>): MapLayer.T {
   if (!_isStandardLayer(layer)) {
     return layer;
   }
@@ -49,10 +53,13 @@ function _applySymbologyType(
   return { ...layer, symbology: symbolSymbology };
 }
 
-function _patchSymbology(
-  layer: MapLayer.T,
-  patch: Record<string, unknown>,
-): MapLayer.T {
+function _patchSymbology({
+  layer,
+  patch,
+}: Readonly<{
+  layer: MapLayer.T;
+  patch: Record<string, unknown>;
+}>): MapLayer.T {
   return {
     ...layer,
     symbology: { ...layer.symbology, ...patch },
@@ -69,32 +76,36 @@ export function createStyleSectionMapLayerUpdatesMock(
         return undefined;
       }),
       withSymbologyType: vi.fn((options) => {
-        return _applySymbologyType(defaultColumnId, options);
+        return _applySymbologyType({ defaultColumnId, ...options });
       }),
       withSymbolColor: vi.fn(({ layer, color }) => {
-        return _patchSymbology(layer, { color: { type: "single", color } });
+        return _patchSymbology({
+          layer,
+          patch: { color: { type: "single", color } },
+        });
       }),
       withCircleRadius: vi.fn(({ layer, radius }) => {
-        return _patchSymbology(layer, { radius });
+        return _patchSymbology({ layer, patch: { radius } });
       }),
       withSymbolSizeColumn: vi.fn(({ layer, column }) => {
-        return _patchSymbology(layer, {
-          type: "proportionalSymbol",
-          value: column?.id,
+        return _patchSymbology({
+          layer,
+          patch: { type: "proportionalSymbol", value: column?.id },
         });
       }),
       withMaxSymbolRadius: vi.fn(({ layer, maxRadius }) => {
-        return _patchSymbology(layer, { maxRadius });
+        return _patchSymbology({ layer, patch: { maxRadius } });
       }),
       withMinSymbolRadius: vi.fn(({ layer, minRadius }) => {
-        return _patchSymbology(layer, { minRadius });
+        return _patchSymbology({ layer, patch: { minRadius } });
       }),
       withSymbolScale: vi.fn(({ layer, scale }) => {
-        return _patchSymbology(layer, { scale });
+        return _patchSymbology({ layer, patch: { scale } });
       }),
       withStroke: vi.fn(({ layer, stroke }) => {
-        return _patchSymbology(layer, {
-          stroke: { ...layer.symbology.stroke, ...stroke },
+        return _patchSymbology({
+          layer,
+          patch: { stroke: { ...layer.symbology.stroke, ...stroke } },
         });
       }),
     },

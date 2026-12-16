@@ -19,17 +19,42 @@ export type SvgPaintEnvelope = {
   attributes: Record<string, string>;
 };
 
-/** Accumulated frame state and the current text paint token. */
-type TextPaintInput = {
-  frame: Frame;
-  token: string;
-  paintIndex: number;
-};
-
 /** Visible text paint geometry, absent for inert or empty text. */
 type TextPaintResult = SvgPaintEnvelope | undefined;
 
-function _getTextEnvelope(options: Readonly<TextPaintInput>): TextPaintResult {
+/** The painted box of a text run `width` wide, starting at the cursor. */
+function _getTextPaintBounds({
+  cursor,
+  frame,
+  width,
+}: Readonly<{
+  cursor: NonNullable<Frame["cursor"]>;
+  frame: Frame;
+  width: number;
+}>): Readonly<{ left: number; right: number; top: number; bottom: number }> {
+  const offset =
+    frame.anchor === "middle" ? width / 2 : frame.anchor === "end" ? width : 0;
+  const firstX = frame.translateX + frame.scaleX * (cursor.x - offset);
+  const lastX = firstX + frame.scaleX * width;
+  const firstY = frame.translateY + frame.scaleY * (cursor.y - frame.fontSize);
+  const lastY =
+    frame.translateY + frame.scaleY * (cursor.y + frame.fontSize * 0.3);
+  return {
+    left: Math.min(firstX, lastX),
+    right: Math.max(firstX, lastX),
+    top: Math.min(firstY, lastY),
+    bottom: Math.max(firstY, lastY),
+  };
+}
+
+/** Accumulated frame state and the current text paint token. */
+function _getTextEnvelope(
+  options: Readonly<{
+    frame: Frame;
+    token: string;
+    paintIndex: number;
+  }>,
+): TextPaintResult {
   const { frame, token, paintIndex } = options;
   if (
     frame.isInert ||
@@ -48,24 +73,14 @@ function _getTextEnvelope(options: Readonly<TextPaintInput>): TextPaintResult {
     "Unsupported anchored continuation without an absolute x reset.",
   );
   const width = SvgTextWidth.fromText({ text, fontSize: frame.fontSize });
-  const offset =
-    frame.anchor === "middle" ? width / 2 : frame.anchor === "end" ? width : 0;
-  const firstX = frame.translateX + frame.scaleX * (frame.cursor.x - offset),
-    lastX = firstX + frame.scaleX * width;
-  const firstY =
-      frame.translateY + frame.scaleY * (frame.cursor.y - frame.fontSize),
-    lastY =
-      frame.translateY + frame.scaleY * (frame.cursor.y + frame.fontSize * 0.3);
+  const bounds = _getTextPaintBounds({ cursor: frame.cursor, frame, width });
   frame.cursor.x += width;
   frame.cursor.hasText = true;
   return {
     kind: "text",
     text,
     ariaLabel: frame.ariaLabel,
-    left: Math.min(firstX, lastX),
-    right: Math.max(firstX, lastX),
-    top: Math.min(firstY, lastY),
-    bottom: Math.max(firstY, lastY),
+    ...bounds,
     opacity: frame.opacity,
     fill: frame.fill,
     fillOpacity: frame.fillOpacity,

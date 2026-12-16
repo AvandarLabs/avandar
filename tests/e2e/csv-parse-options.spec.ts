@@ -66,6 +66,14 @@ async function yieldForParseOptionsCommit(page: Page): Promise<void> {
   });
 }
 
+type SetParseOptionUntilStuckOptions = {
+  page: Page;
+  input: Locator;
+  blurTo: Locator;
+  expectedValue: string;
+  apply: () => Promise<void>;
+};
+
 /**
  * Sets a controlled parse-option input and retries until the new value holds.
  *
@@ -78,13 +86,9 @@ async function yieldForParseOptionsCommit(page: Page): Promise<void> {
  * This only hardens the test's timing (a human never edits faster than the
  * async reparse); it is not covering for behavior a user would hit.
  */
-async function _setParseOptionUntilStuck(options: {
-  page: Page;
-  input: Locator;
-  blurTo: Locator;
-  expectedValue: string;
-  apply: () => Promise<void>;
-}): Promise<void> {
+async function _setParseOptionUntilStuck(
+  options: SetParseOptionUntilStuckOptions,
+): Promise<void> {
   const { page, input, blurTo, expectedValue, apply } = options;
   await expect(async () => {
     await apply();
@@ -94,7 +98,13 @@ async function _setParseOptionUntilStuck(options: {
   await yieldForParseOptionsCommit(page);
 }
 
-async function setSkipRows(page: Page, value: number): Promise<void> {
+async function setSkipRows({
+  page,
+  value,
+}: {
+  page: Page;
+  value: number;
+}): Promise<void> {
   const skipInput = page.getByLabel("Number of rows to skip");
   const delimiterInput = page.getByLabel("Delimiter", { exact: true });
   await _setParseOptionUntilStuck({
@@ -110,7 +120,13 @@ async function setSkipRows(page: Page, value: number): Promise<void> {
   });
 }
 
-async function setDelimiter(page: Page, value: string): Promise<void> {
+async function setDelimiter({
+  page,
+  value,
+}: {
+  page: Page;
+  value: string;
+}): Promise<void> {
   const delimiterInput = page.getByLabel("Delimiter", { exact: true });
   const skipInput = page.getByLabel("Number of rows to skip");
   await _setParseOptionUntilStuck({
@@ -137,10 +153,13 @@ async function clickReparse(page: Page): Promise<void> {
  * Waits for the data-preview heading to report the given row count. Use this
  * when a positive number of rows is expected.
  */
-async function expectParsedRowCount(
-  page: Page,
-  expectedRowCount: number,
-): Promise<void> {
+async function expectParsedRowCount({
+  page,
+  expectedRowCount,
+}: {
+  page: Page;
+  expectedRowCount: number;
+}): Promise<void> {
   const formatted = formatImportPreviewRowCount(expectedRowCount);
   await expect(
     page.getByText(`First ${formatted} rows`, { exact: false }),
@@ -195,7 +214,10 @@ test.describe("CSV parsing options", () => {
     await uploadSmallCaliforniaCsv(page);
 
     // Baseline: default sniffed options (delimiter=",", skip=0).
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
     await Promise.all(
       EXPECTED_CSV_COLUMN_NAMES.map(async (columnName) => {
         await expect(
@@ -208,9 +230,9 @@ test.describe("CSV parsing options", () => {
     // 99 data rows, 6 columns with the new (data-derived) names. This is
     // the FIRST altered configuration that still yields a non-empty
     // preview, so it's the one we'll save with below.
-    await setSkipRows(page, 1);
+    await setSkipRows({ page, value: 1 });
     await clickReparse(page);
-    await expectParsedRowCount(page, 99);
+    await expectParsedRowCount({ page, expectedRowCount: 99 });
     await Promise.all(
       COLUMN_NAMES_AFTER_SKIP_1.map(async (columnName) => {
         await expect(
@@ -228,31 +250,40 @@ test.describe("CSV parsing options", () => {
 
     // Variation 2: skip=5 leaves 95 data rows and shifts the header row
     // further down the file.
-    await setSkipRows(page, 5);
+    await setSkipRows({ page, value: 5 });
     await clickReparse(page);
-    await expectParsedRowCount(page, 95);
+    await expectParsedRowCount({ page, expectedRowCount: 95 });
 
     // Variation 3: skipping past the end of the file (101 lines) produces 0
     // rows and triggers the explicit "Data processing failed" callout.
-    await setSkipRows(page, 0);
+    await setSkipRows({ page, value: 0 });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
-    await setSkipRows(page, 101);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
+    await setSkipRows({ page, value: 101 });
     await clickReparse(page);
     await expectParseFailedEmpty(page);
 
     // Recover from the failed state so the next variations have a fresh
     // success callout to assert against.
-    await setSkipRows(page, 0);
+    await setSkipRows({ page, value: 0 });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
 
     // Variation 4: a delimiter the file does not use collapses every line
     // into a single column whose name is the entire header line. The
     // expected per-column headers must therefore not be visible.
-    await setDelimiter(page, ";");
+    await setDelimiter({ page, value: ";" });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
     await expect(
       page.getByRole("columnheader", {
         name: "Province_State",
@@ -264,9 +295,12 @@ test.describe("CSV parsing options", () => {
     ).toHaveCount(0, { timeout: MEDIUM_WAIT });
 
     // Variation 5: colon delimiter, same wrong-delimiter effect as `;`.
-    await setDelimiter(page, ":");
+    await setDelimiter({ page, value: ":" });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
     await expect(
       page.getByRole("columnheader", {
         name: "Province_State",
@@ -275,9 +309,12 @@ test.describe("CSV parsing options", () => {
     ).toHaveCount(0, { timeout: MEDIUM_WAIT });
 
     // Variation 6: pipe delimiter, same wrong-delimiter effect.
-    await setDelimiter(page, "|");
+    await setDelimiter({ page, value: "|" });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
     await expect(
       page.getByRole("columnheader", {
         name: "Province_State",
@@ -287,10 +324,13 @@ test.describe("CSV parsing options", () => {
 
     // Final: restore sniffed comma delimiter, then apply skip=1 (same sequence
     // as the mid-test recovery + variation 1, which avoids cross-focus resets).
-    await setSkipRows(page, 0);
-    await setDelimiter(page, FINAL_DELIMITER);
+    await setSkipRows({ page, value: 0 });
+    await setDelimiter({ page, value: FINAL_DELIMITER });
     await clickReparse(page);
-    await expectParsedRowCount(page, SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT);
+    await expectParsedRowCount({
+      page,
+      expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+    });
     await Promise.all(
       EXPECTED_CSV_COLUMN_NAMES.map(async (columnName) => {
         await expect(
@@ -299,12 +339,13 @@ test.describe("CSV parsing options", () => {
       }),
     );
 
-    await setSkipRows(page, FINAL_SKIP_ROWS);
+    await setSkipRows({ page, value: FINAL_SKIP_ROWS });
     await clickReparse(page);
-    await expectParsedRowCount(
+    await expectParsedRowCount({
       page,
-      SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT - FINAL_SKIP_ROWS,
-    );
+      expectedRowCount:
+        SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT - FINAL_SKIP_ROWS,
+    });
     await Promise.all(
       COLUMN_NAMES_AFTER_SKIP_1.map(async (columnName) => {
         await expect(

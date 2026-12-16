@@ -33,14 +33,16 @@ const FACETS_WITH_KEYWORDS: CatalogFacets = {
   ],
 };
 
-function _renderRail(options: {
+type RenderRailOptions = {
   filters?: Partial<CatalogListingFilters>;
   facets?: CatalogFacets;
   keywordOptions?: CatalogFacets["tags"];
   isCountLoading?: boolean;
   onFiltersChange?: (filters: CatalogListingFilters) => void;
   onKeywordSearchChange?: (keywordSearch: string) => void;
-}): ReturnType<typeof render> {
+};
+
+function _renderRail(options: RenderRailOptions): ReturnType<typeof render> {
   const facets = options.facets ?? FACETS_WITH_AGENCIES;
   return render(
     <DataCatalogFilterRail
@@ -56,10 +58,13 @@ function _renderRail(options: {
 }
 
 /** Types into a facet's combobox and returns the options left showing. */
-async function _searchFacet(
-  name: string,
-  search: string,
-): Promise<HTMLElement[]> {
+async function _searchFacet({
+  name,
+  search,
+}: Readonly<{
+  name: string;
+  search: string;
+}>): Promise<HTMLElement[]> {
   const combobox = screen.getByRole("combobox", { name });
   combobox.focus();
   fireEvent.click(combobox);
@@ -148,7 +153,7 @@ describe("DataCatalogFilterRail", () => {
   it("shimmers a count while new counts load instead of showing the stale number", async () => {
     _renderRail({ isCountLoading: true });
 
-    const options = await _searchFacet("Publisher", "state");
+    const options = await _searchFacet({ name: "Publisher", search: "state" });
 
     expect(options[0]).not.toHaveTextContent("9");
     expect(
@@ -170,7 +175,7 @@ describe("DataCatalogFilterRail", () => {
   it("narrows a facet's options to those matching every typed fragment", async () => {
     _renderRail({});
 
-    const options = await _searchFacet("Publisher", "ty gov");
+    const options = await _searchFacet({ name: "Publisher", search: "ty gov" });
 
     expect(options).toHaveLength(1);
     expect(options[0]).toHaveTextContent("City government of Chicago");
@@ -179,7 +184,10 @@ describe("DataCatalogFilterRail", () => {
   it("highlights the characters each typed fragment matched", async () => {
     _renderRail({});
 
-    const [option] = await _searchFacet("Publisher", "ty gov");
+    const [option] = await _searchFacet({
+      name: "Publisher",
+      search: "ty gov",
+    });
 
     expect(
       within(option!)
@@ -193,7 +201,7 @@ describe("DataCatalogFilterRail", () => {
   it("shows how many datasets each option would leave", async () => {
     _renderRail({});
 
-    const options = await _searchFacet("Publisher", "state");
+    const options = await _searchFacet({ name: "Publisher", search: "state" });
 
     expect(options[0]).toHaveTextContent(/State of New York\s*9/);
   });
@@ -202,7 +210,7 @@ describe("DataCatalogFilterRail", () => {
     const onFiltersChange = vi.fn();
     _renderRail({ onFiltersChange });
 
-    const options = await _searchFacet("Publisher", "state");
+    const options = await _searchFacet({ name: "Publisher", search: "state" });
     fireEvent.click(options[0]!);
 
     expect(onFiltersChange).toHaveBeenCalledWith(
@@ -213,7 +221,7 @@ describe("DataCatalogFilterRail", () => {
   it("checks off a chosen value in the dropdown and no other", async () => {
     _renderRail({ filters: { sources: ["State of New York"] } });
 
-    const options = await _searchFacet("Publisher", "york");
+    const options = await _searchFacet({ name: "Publisher", search: "york" });
 
     expect(
       options.map((option) => {
@@ -267,7 +275,10 @@ describe("DataCatalogFilterRail", () => {
     const onFiltersChange = vi.fn();
     _renderRail({ onFiltersChange });
 
-    const options = await _searchFacet("Last updated", "month");
+    const options = await _searchFacet({
+      name: "Last updated",
+      search: "month",
+    });
     fireEvent.click(options[0]!);
 
     expect(onFiltersChange).toHaveBeenCalledWith(
@@ -278,14 +289,16 @@ describe("DataCatalogFilterRail", () => {
   it("offers Keywords to browse before any keyword is chosen", async () => {
     _renderRail({ facets: FACETS_WITH_KEYWORDS });
 
-    expect(await _searchFacet("Keywords", "")).toHaveLength(2);
+    expect(await _searchFacet({ name: "Keywords", search: "" })).toHaveLength(
+      2,
+    );
   });
 
   it("adds a picked keyword to the filters", async () => {
     const onFiltersChange = vi.fn();
     _renderRail({ facets: FACETS_WITH_KEYWORDS, onFiltersChange });
 
-    const options = await _searchFacet("Keywords", "tax");
+    const options = await _searchFacet({ name: "Keywords", search: "tax" });
     fireEvent.click(options[0]!);
 
     expect(onFiltersChange).toHaveBeenCalledWith(

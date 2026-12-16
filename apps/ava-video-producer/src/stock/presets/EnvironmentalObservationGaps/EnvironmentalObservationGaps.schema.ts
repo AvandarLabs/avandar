@@ -163,17 +163,16 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateObservationReadingsOptions = {
-  cells: z.output<typeof baseInputSchema>["cells"];
-  metric: z.output<typeof baseInputSchema>["metric"];
-  context: z.RefinementCtx;
-};
 /** Checks authored cell readings against the metric bounds. */
 function _validateObservationReadings({
   cells,
   metric,
   context,
-}: Readonly<ValidateObservationReadingsOptions>): void {
+}: Readonly<{
+  cells: z.output<typeof baseInputSchema>["cells"];
+  metric: z.output<typeof baseInputSchema>["metric"];
+  context: z.RefinementCtx;
+}>): void {
   cells.forEach((cell, index) => {
     if (
       cell.value !== null &&
@@ -188,19 +187,18 @@ function _validateObservationReadings({
   });
 }
 
-type ValidateFieldChecksOptions = {
-  fieldChecks: z.output<typeof baseInputSchema>["fieldChecks"];
-  cells: z.output<typeof baseInputSchema>["cells"];
-  metric: z.output<typeof baseInputSchema>["metric"];
-  context: z.RefinementCtx;
-};
 /** Checks that field observations reference cells and remain in range. */
 function _validateFieldChecks({
   fieldChecks,
   cells,
   metric,
   context,
-}: Readonly<ValidateFieldChecksOptions>): void {
+}: Readonly<{
+  fieldChecks: z.output<typeof baseInputSchema>["fieldChecks"];
+  cells: z.output<typeof baseInputSchema>["cells"];
+  metric: z.output<typeof baseInputSchema>["metric"];
+  context: z.RefinementCtx;
+}>): void {
   fieldChecks.forEach((check, index) => {
     if (
       !cells.some(propEq("id", check.cellId)) ||

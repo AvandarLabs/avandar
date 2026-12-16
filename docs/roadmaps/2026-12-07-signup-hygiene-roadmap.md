@@ -16,8 +16,8 @@
 
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Signup protection | - | None | M2, M4 | Implemented on branch `feat/signup-hygiene`. Awaiting pull request review (no pull request yet). Hosted environments are not protected until a person performs the manual steps in the runbook. [Spec](../superpowers/specs/2026-12-07-signup-protection-design.md), [plan](../superpowers/plans/2026-12-07-signup-protection.md), [runbook](../signup-protection.md). |
-| M2 | Batch user removal tool | - | None | M1, M4 | Pending |
+| M1 | Signup protection | - | None | M2, M4 | Implemented and merged (#354). Hosted environments are not protected until a person performs the manual steps in the [runbook](../signup-protection.md). [Spec](../superpowers/specs/2026-12-07-signup-protection-design.md), [plan](../superpowers/plans/2026-12-07-signup-protection.md). |
+| M2 | `ava user delete` command | - | None | M1, M4 | Pending |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
 | M5 | Fail-open signal | - | M1 | M2, M3, M4 | Pending |
@@ -104,38 +104,52 @@ It does not block M2, M3, or M4.
   since the repository holds only the local value. All three are settled in
   [the M1 spec](../superpowers/specs/2026-12-07-signup-protection-design.md).
 
-## M2: Batch User Removal Tool
+## M2: `ava user delete` Command
 
-- **Outcome:** A person can remove a reviewed list of users completely, with a
-  backup, in one run, and the analytics views stop counting them.
-- **Dependencies:** None. Assumes an input list of user ids that was produced
-  and reviewed outside this repository.
+- **Outcome:** A person can completely delete one user with a single
+  `ava user delete` command, and nothing that belonged to that user is left
+  behind. The command replaces the `pnpm db:delete-user` script. The
+  deletion is a true delete, not only the removal of the auth row.
+- **Dependencies:** None.
 - **In scope:**
-  - A script that takes a list of user ids and removes each user.
-  - A dry-run mode reporting what would be removed and what would block.
-  - A backup of everything about to be deleted, written before any deletion,
-    with documented restore steps.
-  - Removal of workspaces the user owns through the same path the product
-    uses, including the subscription and stored files.
-  - Deletion of the user's rows in `usage_analytics_events`, collected by user
-    id before the user is deleted, because the foreign key blanks the user id.
-  - A summary of what was removed and what was skipped, with reasons.
-  - Exact production commands and backup steps for a human to run.
-- **Out of scope:** Deciding who is fake. Any automatic or scheduled removal
-  (M3). A user interface. Self-service account deletion.
+  - A `user delete` command group in `apps/ava-cli`, following the existing
+    command conventions there, that replaces `scripts/db/delete-user` and its
+    `db:delete-user` package script. The old script is removed.
+  - `ava user delete --email <email>`, targeting the local stack by default
+    and production only with `--prod`, as the old script does.
+  - A `--dry-run` option that reports everything that would be deleted and
+    anything that would block, and changes nothing.
+  - Deletion of everything that belongs to the user: workspaces they own
+    (through the same path the product uses, including the subscription and
+    stored files), the datasets, dashboards, maps, concepts, data
+    dictionaries, and other resources they own, their memberships and
+    activity, and their `usage_analytics_events` rows. Analytics rows are
+    collected by user id before the user is deleted, because the foreign key
+    blanks the user id.
+  - A summary of what was deleted, and a refusal to proceed, with the reason,
+    for anything that blocks.
+  - Exact production commands for a human to run, with a backup step.
+- **Out of scope:** Deciding who is fake. Deleting any real user from
+  production, which is done separately by a person working through the spam
+  sweep in `avandar-internal`. Any automatic or scheduled removal (M3). A
+  user interface. Self-service account deletion. A batch mode: the sweep
+  calls the command once per user.
 - **Acceptance criteria:**
-  - Against a locally seeded database, the tool removes a user with no
-    workspace, a user who owns a workspace, and a user with a subscription.
-  - After removal, the analytics views no longer count any of them.
-  - A dry run changes nothing.
-  - A backup taken by the tool restores by following its documented steps.
-  - A user id that does not exist is reported and does not stop the run.
+  - Against a locally seeded database, the command deletes a user with no
+    workspace, a user who owns a workspace with data in it, and a user with a
+    subscription, and leaves no row or stored file that belonged to them.
+  - After deletion, the analytics views no longer count any of them.
+  - A dry run changes nothing and lists what would be deleted.
+  - Without `--prod` the command never touches production.
+  - An email that does not exist is reported with a non-zero exit code.
 - **Readiness & verification:** The shared local stack with seeded users is
-  enough, since the tool writes data and does not change how the stack is
+  enough, since the command writes data and does not change how the stack is
   built. Tests must restore or isolate the rows they remove.
-- **Deferred to milestone spec:** The backup format. Whether the tool extends
-  `scripts/db/delete-user` or sits beside it. The input file format. How a
-  partially failed run resumes.
+- **Deferred to milestone spec:** Whether the deletion lives in a database
+  function or in the command. How owned resources that block deletion
+  (`on delete no action` foreign keys) are removed. Whether to add a
+  confirmation prompt and a `--yes` flag. Whether a backup is taken by the
+  command or by a documented manual step.
 
 ## M3: Unverified-Account Lifecycle
 

@@ -42,7 +42,7 @@ function _statusForUrl(value: string): FileUrlStatus | undefined {
   return { fileName: undefined, sourceLabel: resolved.sourceLabel };
 }
 
-async function _loadFileUrl(input: {
+type LoadFileUrlInput = {
   url: string;
   memberPath?: string;
   stayOnChoice: boolean;
@@ -50,7 +50,9 @@ async function _loadFileUrl(input: {
   setError: (error: FileUrlFailureReason | undefined) => void;
   setMembers: (members: FileUrlChoiceMember[]) => void;
   onFileReady: (file: File) => void;
-}): Promise<void> {
+};
+
+async function _loadFileUrl(input: LoadFileUrlInput): Promise<void> {
   input.setError(undefined);
   input.setPhase("fetching");
   try {
@@ -82,11 +84,15 @@ async function _loadFileUrl(input: {
   }
 }
 
-function useFocusLinkFieldOnRequest(
-  fieldRef: RefObject<HTMLInputElement | null>,
-  focusRequest: number,
-  phase: Phase,
-): void {
+function useFocusLinkFieldOnRequest({
+  fieldRef,
+  focusRequest,
+  phase,
+}: {
+  fieldRef: RefObject<HTMLInputElement | null>;
+  focusRequest: number;
+  phase: Phase;
+}): void {
   useEffect(
     function focusLinkField() {
       if (focusRequest === 0 || phase !== "idle") {
@@ -175,7 +181,7 @@ export function useFileUrlImport(
     locale: i18n.locale,
   });
 
-  useFocusLinkFieldOnRequest(fieldRef, focusRequest, phase);
+  useFocusLinkFieldOnRequest({ fieldRef, focusRequest, phase });
   const actions = _createFileUrlActions({
     url,
     pendingUrl,

@@ -8,11 +8,15 @@ import type {
   XlsxFileLoadResult,
 } from "./useLoadManualUploadFile";
 
-function _buildCsvMetadata(
-  csvLoadResult: CsvFileLoadResult,
-  file: File,
-  loadAndParseOptions?: LoadAndParseFileOptions,
-): ManualUploadDataSourceMetadata {
+function _buildCsvMetadata({
+  csvLoadResult,
+  file,
+  loadAndParseOptions,
+}: {
+  csvLoadResult: CsvFileLoadResult;
+  file: File;
+  loadAndParseOptions?: LoadAndParseFileOptions;
+}): ManualUploadDataSourceMetadata {
   const csvParseRequest =
     loadAndParseOptions?.type === "csv_file" ? loadAndParseOptions : undefined;
   return {
@@ -29,11 +33,15 @@ function _buildCsvMetadata(
   };
 }
 
-function _buildXlsxMetadata(
-  xlsxLoadResult: XlsxFileLoadResult,
-  file: File,
-  loadAndParseOptions?: LoadAndParseFileOptions,
-): ManualUploadDataSourceMetadata {
+function _buildXlsxMetadata({
+  xlsxLoadResult,
+  file,
+  loadAndParseOptions,
+}: {
+  xlsxLoadResult: XlsxFileLoadResult;
+  file: File;
+  loadAndParseOptions?: LoadAndParseFileOptions;
+}): ManualUploadDataSourceMetadata {
   const xlsxRequest =
     loadAndParseOptions?.type === "xlsx_file" ? loadAndParseOptions : undefined;
   const defaultSheetName =
@@ -56,11 +64,15 @@ function _buildXlsxMetadata(
   };
 }
 
-function _buildPdfMetadata(
-  pdfLoadResult: PdfFileLoadResult,
-  file: File,
-  loadAndParseOptions?: LoadAndParseFileOptions,
-): ManualUploadDataSourceMetadata {
+function _buildPdfMetadata({
+  pdfLoadResult,
+  file,
+  loadAndParseOptions,
+}: {
+  pdfLoadResult: PdfFileLoadResult;
+  file: File;
+  loadAndParseOptions?: LoadAndParseFileOptions;
+}): ManualUploadDataSourceMetadata {
   const pdfRequest =
     loadAndParseOptions?.type === "pdf_file" ? loadAndParseOptions : undefined;
   return {
@@ -93,13 +105,13 @@ export function buildDataSourceMetadataFromLoadResult({
 }): ManualUploadDataSourceMetadata {
   return match(loadResult)
     .with({ type: "csv" }, (csvLoadResult) => {
-      return _buildCsvMetadata(csvLoadResult, file, loadAndParseOptions);
+      return _buildCsvMetadata({ csvLoadResult, file, loadAndParseOptions });
     })
     .with({ type: "xlsx" }, (xlsxLoadResult) => {
-      return _buildXlsxMetadata(xlsxLoadResult, file, loadAndParseOptions);
+      return _buildXlsxMetadata({ xlsxLoadResult, file, loadAndParseOptions });
     })
     .with({ type: "pdf" }, (pdfLoadResult) => {
-      return _buildPdfMetadata(pdfLoadResult, file, loadAndParseOptions);
+      return _buildPdfMetadata({ pdfLoadResult, file, loadAndParseOptions });
     })
     .exhaustive();
 }

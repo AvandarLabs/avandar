@@ -153,11 +153,11 @@ async function _findLocalParquet(
 }
 
 /** Whether an uploaded file's source record says it was never stored. */
-async function _isKeptOffline(
-  datasetId: Dataset.Id,
-  sourceType: StoredFileSourceType,
-): Promise<boolean> {
-  const sourceClient = match(sourceType)
+async function _isKeptOffline(options: {
+  datasetId: Dataset.Id;
+  sourceType: StoredFileSourceType;
+}): Promise<boolean> {
+  const sourceClient = match(options.sourceType)
     .with("csv_file", () => {
       return CsvFileDatasetClient;
     })
@@ -171,7 +171,7 @@ async function _isKeptOffline(
   const sourceDatasets = await sourceClient
     .withCache(AvaQueryClient)
     .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [datasetId]));
+    .getAll(where("dataset_id", "in", [options.datasetId]));
   return sourceDatasets[0]?.isInCloudStorage === false;
 }
 
@@ -181,11 +181,12 @@ async function _isKeptOffline(
  * and this device's copy answers when the download fails: offline, or when a
  * cached source record has not yet seen the file made offline-only.
  */
-async function _readStoredFileParquet(
-  dataset: Readonly<Dataset.T>,
-  sourceType: StoredFileSourceType,
-): Promise<Blob> {
-  if (await _isKeptOffline(dataset.id, sourceType)) {
+async function _readStoredFileParquet(options: {
+  dataset: Readonly<Dataset.T>;
+  sourceType: StoredFileSourceType;
+}): Promise<Blob> {
+  const { dataset, sourceType } = options;
+  if (await _isKeptOffline({ datasetId: dataset.id, sourceType })) {
     const localParquet = await _findLocalParquet(dataset.id);
     if (!localParquet) {
       throw new Error(
@@ -195,7 +196,16 @@ async function _readStoredFileParquet(
     return localParquet;
   }
   try {
-    return await _downloadStoredParquet(dataset, sourceType);
+    const parquetBlob = await DatasetParquetStorageClient.downloadDataset({
+      datasetId: dataset.id,
+      workspaceId: dataset.workspaceId,
+    });
+    if (!parquetBlob) {
+      throw new Error(
+        `Failed to download data for ${sourceType} dataset '${dataset.id}' (${dataset.name})`,
+      );
+    }
+    return parquetBlob;
   } catch (downloadError) {
     const localParquet = await _findLocalParquet(dataset.id);
     if (!localParquet) {
@@ -205,35 +215,22 @@ async function _readStoredFileParquet(
   }
 }
 
-/** Downloads an uploaded-file dataset's stored Parquet. */
-async function _downloadStoredParquet(
-  dataset: Readonly<Dataset.T>,
-  sourceType: StoredFileSourceType,
-): Promise<Blob> {
-  const parquetBlob = await DatasetParquetStorageClient.downloadDataset({
-    datasetId: dataset.id,
-    workspaceId: dataset.workspaceId,
-  });
-  if (!parquetBlob) {
-    throw new Error(
-      `Failed to download data for ${sourceType} dataset '${dataset.id}' (${dataset.name})`,
-    );
-  }
-  return parquetBlob;
-}
-
 /**
  * Downloads a pipeline-produced `open_data` dataset from the Parquet URL its
  * catalog listing names. The catalog listing read is deliberately uncached,
  * as it is today.
  */
-async function _downloadPipelineOpenDataParquet(
-  dataset: Readonly<Dataset.T>,
-  catalogListing: Readonly<{
-    canonicalUrls?: readonly string[];
-  }>,
-): Promise<FetchedParquet> {
-  const parquetUrl = catalogListing.canonicalUrls?.find((url) => {
+async function _downloadPipelineOpenDataParquet(options: {
+  dataset: Readonly<Dataset.T>;
+  catalogListing:
+    | Readonly<{
+        canonicalUrls?: readonly string[];
+      }>
+    | null
+    | undefined;
+}): Promise<FetchedParquet> {
+  const { dataset, catalogListing } = options;
+  const parquetUrl = catalogListing?.canonicalUrls?.find((url) => {
     return url.toLowerCase().endsWith(".parquet");
   });
   if (!parquetUrl) {
@@ -295,10 +292,11 @@ async function _downloadApiOpenData(
  * Downloads an `open_data` dataset: pipeline Parquet from its catalog URL, or
  * an API-backed listing from its Parquet copy.
  */
-async function _downloadOpenDataParquet(
-  dataset: Readonly<Dataset.T>,
-  apiOptions: Readonly<ApiOpenDataOptions>,
-): Promise<FetchedParquet> {
+async function _downloadOpenDataParquet(options: {
+  dataset: Readonly<Dataset.T>;
+  apiOptions: Readonly<ApiOpenDataOptions>;
+}): Promise<FetchedParquet> {
+  const { dataset, apiOptions } = options;
   const sourceDatasets = await OpenDataDatasetClient.withCache(AvaQueryClient)
     .withEnsureQueryData()
     .getAll(where("dataset_id", "in", [dataset.id]));
@@ -317,28 +315,31 @@ async function _downloadOpenDataParquet(
       ...apiOptions,
     });
   }
-  return await _downloadPipelineOpenDataParquet(dataset, catalogListing ?? {});
+  return await _downloadPipelineOpenDataParquet({ dataset, catalogListing });
 }
 
-async function _fetchParquetFromSource(
-  ref: DatasetRef,
-  getDataset: (id: Dataset.Id) => Promise<Dataset.T>,
-  apiOptions: Readonly<ApiOpenDataOptions>,
-): Promise<FetchedParquet> {
-  const dataset = await getDataset(ref.id);
+async function _fetchParquetFromSource(options: {
+  ref: DatasetRef;
+  getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
+  apiOptions: Readonly<ApiOpenDataOptions>;
+}): Promise<FetchedParquet> {
+  const dataset = await options.getDataset(options.ref.id);
   return match(dataset.sourceType)
     .with("csv_file", "xlsx_file", "pdf_file", async (sourceType) => {
       return {
-        parquetBlob: await _readStoredFileParquet(dataset, sourceType),
+        parquetBlob: await _readStoredFileParquet({ dataset, sourceType }),
         sourceVersion: undefined,
       };
     })
     .with("open_data", () => {
-      return _downloadOpenDataParquet(dataset, apiOptions);
+      return _downloadOpenDataParquet({
+        dataset,
+        apiOptions: options.apiOptions,
+      });
     })
     .with("virtual", "google_sheets", "postgres_table", (sourceType) => {
       throw new Error(
-        `Dataset '${ref.id}' is a ${sourceType} dataset, which the dataset Parquet wrapper does not acquire`,
+        `Dataset '${options.ref.id}' is a ${sourceType} dataset, which the dataset Parquet wrapper does not acquire`,
       );
     })
     .exhaustive();
@@ -385,11 +386,11 @@ export function createDatasetParquetWrapper(
           sourceVersion: undefined,
         };
       }
-      const fetched = await _fetchParquetFromSource(
+      const fetched = await _fetchParquetFromSource({
         ref,
         getDataset,
         apiOptions,
-      );
+      });
       return { ref, ...fetched };
     },
   };

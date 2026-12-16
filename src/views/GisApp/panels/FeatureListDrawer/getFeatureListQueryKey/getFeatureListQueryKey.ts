@@ -7,10 +7,13 @@ import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
  * Name of the layer the listed layer's buffer is drawn around. It labels the
  * list's distance and nearest columns, so renaming it changes the result.
  */
-function _getNearestSourceName(
-  config: AvaMapConfig.T,
-  layer: MapLayer.T,
-): string | undefined {
+function _getNearestSourceName({
+  config,
+  layer,
+}: Readonly<{
+  config: AvaMapConfig.T;
+  layer: MapLayer.T;
+}>): string | undefined {
   const filterLayer = layer.spatialFilter
     ? config.layers.find(propEq("id", layer.spatialFilter.layerId))
     : undefined;
@@ -45,6 +48,6 @@ export function getFeatureListQueryKey(
       config.layers,
     ),
     layer.popup.columnIds,
-    _getNearestSourceName(config, layer),
+    _getNearestSourceName({ config, layer }),
   ];
 }

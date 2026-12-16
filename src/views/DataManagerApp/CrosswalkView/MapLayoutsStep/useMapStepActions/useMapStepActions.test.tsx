@@ -11,10 +11,13 @@ import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDr
 import type { MapStepActions } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useMapStepActions/useMapStepActions";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
 
-function _withStatus(
-  layoutId: string,
-  status: CrosswalkDraft.Layout["status"],
-): CrosswalkDraft.T {
+function _withStatus({
+  layoutId,
+  status,
+}: Readonly<{
+  layoutId: string;
+  status: CrosswalkDraft.Layout["status"];
+}>): CrosswalkDraft.T {
   const draft = makeDraft();
   return {
     ...draft,
@@ -24,10 +27,13 @@ function _withStatus(
   };
 }
 
-async function _run(
-  flow: CrosswalkFlow,
-  run: (actions: MapStepActions) => Promise<void>,
-): Promise<void> {
+async function _run({
+  flow,
+  run,
+}: Readonly<{
+  flow: CrosswalkFlow;
+  run: (actions: MapStepActions) => Promise<void>;
+}>): Promise<void> {
   const { result } = renderHook(() => {
     return useMapStepActions(flow);
   });
@@ -40,8 +46,11 @@ describe("useMapStepActions", () => {
   it("confirms a layout through the flow's save, then selects the next one to map", async () => {
     const flow = makeFlow();
 
-    await _run(flow, (actions) => {
-      return actions.confirmAndNext(QUEENS_LAYOUT_ID);
+    await _run({
+      flow,
+      run: (actions) => {
+        return actions.confirmAndNext(QUEENS_LAYOUT_ID);
+      },
     });
 
     expect(flow.dispatchAndSave).toHaveBeenCalledWith({
@@ -54,10 +63,15 @@ describe("useMapStepActions", () => {
   });
 
   it("skips the last layout left to map, then goes to step 3", async () => {
-    const flow = makeFlow(_withStatus(QUEENS_LAYOUT_ID, "mapped"));
+    const flow = makeFlow(
+      _withStatus({ layoutId: QUEENS_LAYOUT_ID, status: "mapped" }),
+    );
 
-    await _run(flow, (actions) => {
-      return actions.skip(BRONX_LAYOUT_ID);
+    await _run({
+      flow,
+      run: (actions) => {
+        return actions.skip(BRONX_LAYOUT_ID);
+      },
     });
 
     expect(flow.dispatchAndSave).toHaveBeenCalledWith({
@@ -75,8 +89,11 @@ describe("useMapStepActions", () => {
       }),
     });
 
-    await _run(flow, (actions) => {
-      return actions.confirmAndNext(QUEENS_LAYOUT_ID);
+    await _run({
+      flow,
+      run: (actions) => {
+        return actions.confirmAndNext(QUEENS_LAYOUT_ID);
+      },
     });
 
     expect(flow.selectLayout).not.toHaveBeenCalled();
@@ -84,11 +101,16 @@ describe("useMapStepActions", () => {
   });
 
   it("accepts every suggestion, or reopens a skipped layout, and stays", async () => {
-    const flow = makeFlow(_withStatus(BRONX_LAYOUT_ID, "skipped"));
+    const flow = makeFlow(
+      _withStatus({ layoutId: BRONX_LAYOUT_ID, status: "skipped" }),
+    );
 
-    await _run(flow, async (actions) => {
-      await actions.acceptAll(QUEENS_LAYOUT_ID);
-      await actions.reopen(BRONX_LAYOUT_ID);
+    await _run({
+      flow,
+      run: async (actions) => {
+        await actions.acceptAll(QUEENS_LAYOUT_ID);
+        await actions.reopen(BRONX_LAYOUT_ID);
+      },
     });
 
     expect(flow.dispatchAndSave).toHaveBeenNthCalledWith(1, {

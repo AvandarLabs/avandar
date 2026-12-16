@@ -20,10 +20,13 @@ vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
   return { PendingAcks: { consumeAckForText: vi.fn() } };
 });
 
-function _column(
-  columnName: string,
-  codes: readonly string[],
-): ColumnProfile.T {
+function _column({
+  columnName,
+  codes,
+}: {
+  columnName: string;
+  codes: readonly string[];
+}): ColumnProfile.T {
   return {
     datasetId: uuid<Dataset.Id>(),
     datasetName: "Bronx",
@@ -79,7 +82,7 @@ function _firstCodeList(proposal: DictionaryProposal.T) {
 describe("useSuggestLabels block reasons without mocks", () => {
   it("blocks a column that names people", () => {
     const proposal = DictionaryProposal.fromColumnProfiles([
-      _column("first_name", ["Ana", "Luis"]),
+      _column({ columnName: "first_name", codes: ["Ana", "Luis"] }),
     ]);
     const { result } = _render(proposal);
     expect(result.current.getLabelsBlockReason(_firstCodeList(proposal))).toBe(
@@ -89,7 +92,7 @@ describe("useSuggestLabels block reasons without mocks", () => {
 
   it("blocks nothing for an ordinary coded column", () => {
     const proposal = DictionaryProposal.fromColumnProfiles([
-      _column("GENDER", ["1", "2", "9"]),
+      _column({ columnName: "GENDER", codes: ["1", "2", "9"] }),
     ]);
     const { result } = _render(proposal);
     expect(

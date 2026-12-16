@@ -64,11 +64,15 @@ function _listAgentPageTile(
 }
 
 /** Lists each item's charts in order, spending one shared tile budget. */
-function _spendTileBudget<Item, Listed>(
-  items: readonly Item[],
-  remaining: number,
-  list: (item: Item, remaining: number) => BudgetedItem<Listed>,
-): { items: Listed[]; remaining: number } {
+function _spendTileBudget<Item, Listed>({
+  items,
+  remaining,
+  list,
+}: {
+  items: readonly Item[];
+  remaining: number;
+  list: (item: Item, remaining: number) => BudgetedItem<Listed>;
+}): { items: Listed[]; remaining: number } {
   return items.reduce<{ items: Listed[]; remaining: number }>(
     (spent, item) => {
       const budgeted = list(item, spent.remaining);
@@ -105,11 +109,11 @@ function _listTiles(
   if (context.kind !== "dashboard") {
     return { item: context, sqlTileCount: 0 };
   }
-  const listed = _spendTileBudget(
-    context.tiles.slice(0, MAX_PAGE_TILES),
+  const listed = _spendTileBudget({
+    items: context.tiles.slice(0, MAX_PAGE_TILES),
     remaining,
-    _listAgentPageTile,
-  );
+    list: _listAgentPageTile,
+  });
   return {
     item: {
       ...context,
@@ -126,11 +130,15 @@ function _listTiles(
  * described" once five mentions are described. Pointers to the tray or the
  * page do not count toward the five.
  */
-function _planMentions(
-  mentioned: readonly AgentGadgetContext[],
-  attached: readonly AgentGadgetContext[],
-  page: RedactedPageContext | undefined,
-): PlannedMention[] {
+function _planMentions({
+  mentioned,
+  attached,
+  page,
+}: {
+  mentioned: readonly AgentGadgetContext[];
+  attached: readonly AgentGadgetContext[];
+  page: RedactedPageContext | undefined;
+}): PlannedMention[] {
   const attachedKeys = new Set(
     attached.map((context) => {
       return ChatMentionToken.buildRefKey(context.ref);
@@ -145,7 +153,13 @@ function _planMentions(
       ? { kind: "pointer", context, pointer: "page" }
       : { kind: "described", context };
   });
-  // Only described mentions spend the cap; the sixth becomes a pointer.
+  return _capDescribedMentions(planned);
+}
+
+/** Only described mentions spend the cap; the sixth becomes a pointer. */
+function _capDescribedMentions(
+  planned: readonly PlannedMention[],
+): PlannedMention[] {
   return planned.reduce<{ items: PlannedMention[]; describedCount: number }>(
     (counted, item) => {
       if (item.kind === "pointer") {
@@ -171,18 +185,21 @@ function _planMentions(
 }
 
 /** The page with SQL kept for only the first `budget` of its charts. */
-function _budgetPage(
-  page: RedactedPageContext | undefined,
-  budget: number,
-): { page: RedactedPageContext | undefined; remaining: number } {
+function _budgetPage({
+  page,
+  budget,
+}: {
+  page: RedactedPageContext | undefined;
+  budget: number;
+}): { page: RedactedPageContext | undefined; remaining: number } {
   if (!page?.dashboard) {
     return { page, remaining: budget };
   }
-  const listed = _spendTileBudget(
-    page.dashboard.tiles,
-    budget,
-    _listAgentPageTile,
-  );
+  const listed = _spendTileBudget({
+    items: page.dashboard.tiles,
+    remaining: budget,
+    list: _listAgentPageTile,
+  });
   return {
     page: { ...page, dashboard: { ...page.dashboard, tiles: listed.items } },
     remaining: listed.remaining,
@@ -190,10 +207,13 @@ function _budgetPage(
 }
 
 /** The gadget with every chart's SQL redacted. Empty SQL is skipped. */
-function _redactGadgetSql(
-  context: AgentGadgetContext,
-  redactSql: HideText | undefined,
-): AgentGadgetContext {
+function _redactGadgetSql({
+  context,
+  redactSql,
+}: {
+  context: AgentGadgetContext;
+  redactSql: HideText | undefined;
+}): AgentGadgetContext {
   const redact = (sql: string): string => {
     return sql === "" ? "" : redactBlockSql(sql, redactSql);
   };
@@ -225,7 +245,7 @@ export function redactAgentContextInputs(
   }>,
 ): RedactedInputs {
   const redact = (context: AgentGadgetContext): AgentGadgetContext => {
-    return _redactGadgetSql(context, options.redactSql);
+    return _redactGadgetSql({ context, redactSql: options.redactSql });
   };
   return {
     page: options.page
@@ -249,23 +269,27 @@ export function planAgentContextBlocks(
   const budgeted =
     maxSqlTiles === undefined
       ? { page: inputs.page, remaining: MAX_GADGET_BLOCK_TILES }
-      : _budgetPage(inputs.page, maxSqlTiles);
-  const attached = _spendTileBudget(
-    inputs.attached,
-    budgeted.remaining,
-    _listTiles,
-  );
-  const mentioned = _spendTileBudget(
-    _planMentions(inputs.mentioned, attached.items, inputs.page),
-    attached.remaining,
-    (item, remaining): BudgetedItem<PlannedMention> => {
+      : _budgetPage({ page: inputs.page, budget: maxSqlTiles });
+  const attached = _spendTileBudget({
+    items: inputs.attached,
+    remaining: budgeted.remaining,
+    list: _listTiles,
+  });
+  const mentioned = _spendTileBudget({
+    items: _planMentions({
+      mentioned: inputs.mentioned,
+      attached: attached.items,
+      page: inputs.page,
+    }),
+    remaining: attached.remaining,
+    list: (item, remaining): BudgetedItem<PlannedMention> => {
       if (item.kind === "pointer") {
         return { item, sqlTileCount: 0 };
       }
       const listed = _listTiles(item.context, remaining);
       return { ...listed, item: { ...item, context: listed.item } };
     },
-  );
+  });
   return {
     page: budgeted.page,
     attached: attached.items,

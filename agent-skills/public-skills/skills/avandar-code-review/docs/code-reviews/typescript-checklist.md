@@ -352,7 +352,8 @@ repo) so the output stays small and tied to the diff.
 - When using an object parameter, prefer the name `options` unless `params` or
   `config` is more accurate.
 
-- Keep small object parameter types inline. Only extract them when reused.
+- Keep object parameter types of 4 or fewer properties inline. Only extract
+  them when reused or when they have 5 or more properties.
 
 - Do not add barrel files, except in repo-approved directories documented
   by the repo-local checklist.

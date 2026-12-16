@@ -143,10 +143,13 @@ export async function summarizeParquetParts(
  * The CSV dialect (delimiter, quote, and escape) detected from the start of
  * the file, as `read_csv` options that pin it.
  */
-async function _sniffDialectOptions(
-  db: NodeDuckDb,
-  csvPath: string,
-): Promise<string> {
+async function _sniffDialectOptions({
+  db,
+  csvPath,
+}: {
+  db: NodeDuckDb;
+  csvPath: string;
+}): Promise<string> {
   const [dialect] = await db.runRawQuery<{
     Delimiter: string;
     Quote: string;
@@ -157,13 +160,14 @@ async function _sniffDialectOptions(
   if (dialect === undefined) {
     throw new Error("DuckDB detected no CSV dialect");
   }
-  const toOption = (name: string, character: string): string => {
+  const toOption = (options: { name: string; character: string }): string => {
+    const { name, character } = options;
     return `${name}=${quoteSqlText(character === SNIFFED_EMPTY ? "" : character)}`;
   };
   return [
-    toOption("delim", dialect.Delimiter),
-    toOption("quote", dialect.Quote),
-    toOption("escape", dialect.Escape),
+    toOption({ name: "delim", character: dialect.Delimiter }),
+    toOption({ name: "quote", character: dialect.Quote }),
+    toOption({ name: "escape", character: dialect.Escape }),
   ].join(", ");
 }
 
@@ -173,18 +177,18 @@ async function _sniffDialectOptions(
  * paths in that order. Every whole-file conversion ends here, such as a
  * CSV's or a JSON file's.
  */
-export async function copyQueryRowsToParquetParts(args: {
+export async function copyQueryRowsToParquetParts(options: {
   db: NodeDuckDb;
   selectSql: string;
   partsDir: string;
   maxPartBytes: number;
 }): Promise<string[]> {
-  await args.db.execSQL(
-    `COPY (${args.selectSql}) TO ${quoteSqlText(args.partsDir)} ` +
+  await options.db.execSQL(
+    `COPY (${options.selectSql}) TO ${quoteSqlText(options.partsDir)} ` +
       `(FORMAT PARQUET, COMPRESSION ZSTD, ` +
-      `FILE_SIZE_BYTES ${args.maxPartBytes}, FILENAME_PATTERN 'raw-{i}');`,
+      `FILE_SIZE_BYTES ${options.maxPartBytes}, FILENAME_PATTERN 'raw-{i}');`,
   );
-  const rawNames = (await readdir(args.partsDir))
+  const rawNames = (await readdir(options.partsDir))
     .filter((name) => {
       return /^raw-\d+\.parquet$/.test(name);
     })
@@ -193,8 +197,8 @@ export async function copyQueryRowsToParquetParts(args: {
     });
   return await Promise.all(
     rawNames.map(async (rawName, index) => {
-      const partPath = join(args.partsDir, buildParquetCachePartName(index));
-      await rename(join(args.partsDir, rawName), partPath);
+      const partPath = join(options.partsDir, buildParquetCachePartName(index));
+      await rename(join(options.partsDir, rawName), partPath);
       return partPath;
     }),
   );
@@ -234,7 +238,10 @@ export async function convertCsvFileToParquetParts(
   }>,
 ): Promise<string[]> {
   return await withConversionDuckDb(async (db) => {
-    const dialectOptions = await _sniffDialectOptions(db, options.csvPath);
+    const dialectOptions = await _sniffDialectOptions({
+      db,
+      csvPath: options.csvPath,
+    });
     return await copyQueryRowsToParquetParts({
       db,
       selectSql:

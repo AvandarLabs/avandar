@@ -34,6 +34,14 @@ type Props = {
   onWorkspaceRoleChange: (role: RoleLevel) => void;
 };
 
+type GetGeneralAccessTooltipOptions = {
+  value: GeneralAccessValue;
+  isOwner: boolean;
+  app: string;
+  resource: string;
+  i18n: I18n;
+};
+
 /**
  * What the currently selected access shape actually means, spelled out for the
  * dropdown's tooltip.
@@ -44,13 +52,7 @@ type Props = {
  * catalogs.
  */
 function _getGeneralAccessTooltip(
-  options: Readonly<{
-    value: GeneralAccessValue;
-    isOwner: boolean;
-    app: string;
-    resource: string;
-    i18n: I18n;
-  }>,
+  options: Readonly<GetGeneralAccessTooltipOptions>,
 ): string {
   const { value, isOwner, app, resource, i18n } = options;
   return matchLiteral(value, {

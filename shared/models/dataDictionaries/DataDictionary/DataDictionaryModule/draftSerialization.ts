@@ -41,7 +41,7 @@ export function makeEmptyPair(): DataDictionaryCodeList.Pair {
 }
 
 /** Orders two ids by code unit, so the order never depends on locale. */
-function _compareIds(idA: string, idB: string): number {
+function _compareIds({ idA, idB }: { idA: string; idB: string }): number {
   if (idA < idB) {
     return -1;
   }
@@ -55,7 +55,7 @@ function _toCodingDrafts(
     .sort((codingA, codingB) => {
       return (
         Number(codingB.isPrimary) - Number(codingA.isPrimary) ||
-        _compareIds(codingA.codeListId, codingB.codeListId)
+        _compareIds({ idA: codingA.codeListId, idB: codingB.codeListId })
       );
     })
     .map((coding) => {
@@ -112,10 +112,13 @@ export function toDraft(options: {
   return { entries, codeLists };
 }
 
-function _cleanList(
-  values: readonly string[],
-  exclude: readonly string[] = [],
-): string[] {
+function _cleanList({
+  values,
+  exclude = [],
+}: {
+  values: readonly string[];
+  exclude?: readonly string[];
+}): string[] {
   const seen = new Set(exclude.map(normalizeKey));
   return values
     .map((value) => {
@@ -153,7 +156,10 @@ export function buildSavePayload(options: {
           return {
             code: pair.code.trim(),
             label,
-            acceptedSpellings: _cleanList(pair.acceptedSpellings, [label]),
+            acceptedSpellings: _cleanList({
+              values: pair.acceptedSpellings,
+              exclude: [label],
+            }),
             isMissing: pair.isMissing,
           };
         }),
@@ -164,7 +170,7 @@ export function buildSavePayload(options: {
       return {
         id: entry.id,
         name: entry.name.trim(),
-        columnNames: _cleanList(entry.columnNames),
+        columnNames: _cleanList({ values: entry.columnNames }),
         kind: entry.kind,
         unit: isNumber ? entry.unit.trim() || undefined : undefined,
         validMin: isNumber ? entry.validMin : undefined,

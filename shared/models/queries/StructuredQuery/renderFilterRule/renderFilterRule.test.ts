@@ -4,10 +4,17 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryFilterRule } from "$/models/queries/StructuredQuery/QueryFilter.types.ts";
 import type { RenderFilterRuleOptions } from "$/models/queries/StructuredQuery/renderFilterRule/renderFilterRule.ts";
 
-function _render(
-  overrides: Partial<QueryFilterRule>,
-  options?: RenderFilterRuleOptions,
-) {
+function _render(overrides: Partial<QueryFilterRule>) {
+  return _renderWithOptions({ overrides });
+}
+
+function _renderWithOptions({
+  overrides,
+  options,
+}: {
+  overrides: Partial<QueryFilterRule>;
+  options?: RenderFilterRuleOptions;
+}) {
   const rule: QueryFilterRule = {
     type: "rule",
     columnId: "Admin2" as QueryColumn.Id,
@@ -118,15 +125,15 @@ describe("renderFilterRule, numeric and temporal literals", () => {
 
   it("prefers a live columnTypes override over the stored type", () => {
     expect(
-      _render(
-        {
+      _renderWithOptions({
+        overrides: {
           columnId: "cases" as QueryColumn.Id,
           columnDataType: "varchar",
           operator: ">",
           value: "5",
         },
-        { columnTypes: { ["cases" as QueryColumn.Id]: "bigint" } },
-      ),
+        options: { columnTypes: { ["cases" as QueryColumn.Id]: "bigint" } },
+      }),
     ).toEqual({ sql: '"cases" > ?', bindings: [5] });
   });
 });
@@ -263,14 +270,14 @@ describe("renderFilterRule, exclusions", () => {
     // The live type says numeric, so a letter is invalid even though the rule
     // was authored against a text column.
     expect(
-      _render(
-        {
+      _renderWithOptions({
+        overrides: {
           columnId: "cases" as QueryColumn.Id,
           columnDataType: "varchar",
           value: "abc",
         },
-        { columnTypes: { ["cases" as QueryColumn.Id]: "bigint" } },
-      ),
+        options: { columnTypes: { ["cases" as QueryColumn.Id]: "bigint" } },
+      }),
     ).toBeUndefined();
   });
 

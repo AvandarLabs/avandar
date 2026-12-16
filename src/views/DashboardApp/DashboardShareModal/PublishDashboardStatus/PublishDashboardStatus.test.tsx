@@ -33,22 +33,25 @@ function _makeVanitySlug(overrides: Partial<VanitySlug> = {}): VanitySlug {
   };
 }
 
-function renderStatus(
-  visibility: Dashboard.Visibility,
-  targetVisibility: Dashboard.Visibility,
-  options: {
-    isUsingVanity?: boolean;
-    vanitySlug?: VanitySlug;
-  } = {},
-): void {
+function renderStatus({
+  visibility,
+  targetVisibility,
+  isUsingVanity = false,
+  vanitySlug,
+}: {
+  visibility: Dashboard.Visibility;
+  targetVisibility: Dashboard.Visibility;
+  isUsingVanity?: boolean;
+  vanitySlug?: VanitySlug;
+}): void {
   render(
     <PublishDashboardStatus
       visibility={visibility}
       targetVisibility={targetVisibility}
-      isUsingVanity={options.isUsingVanity ?? false}
+      isUsingVanity={isUsingVanity}
       targetUrl={`${PATH_PREFIX}dash-1`}
       pathPrefix={PATH_PREFIX}
-      vanitySlug={options.vanitySlug}
+      vanitySlug={vanitySlug}
     />,
   );
 }
@@ -84,14 +87,14 @@ function renderPublishedWithLiveSlug(vanitySlug: VanitySlug): void {
 
 describe("PublishDashboardStatus", () => {
   it("shows no divergence alert while a draft still targets draft", () => {
-    renderStatus("draft", "draft");
+    renderStatus({ visibility: "draft", targetVisibility: "draft" });
 
     expect(screen.getByText(/Not published yet/)).toBeInTheDocument();
     expect(screen.queryByText(/Use the button below/)).toBeNull();
   });
 
   it("shows no divergence alert while a published dashboard keeps its audience", () => {
-    renderStatus("workspace", "workspace");
+    renderStatus({ visibility: "workspace", targetVisibility: "workspace" });
 
     expect(screen.getByText(/published to your workspace/)).toBeInTheDocument();
     expect(screen.queryByText(/Use the button below/)).toBeNull();
@@ -100,7 +103,7 @@ describe("PublishDashboardStatus", () => {
   it("never claims a draft has a stale published copy", () => {
     // The blue "Not published yet" alert renders directly above this one, so
     // wording about a published copy would contradict it in adjacent lines.
-    renderStatus("draft", "workspace");
+    renderStatus({ visibility: "draft", targetVisibility: "workspace" });
 
     expect(
       screen.getByText(/not published yet. Use the button below to publish it/),
@@ -112,7 +115,7 @@ describe("PublishDashboardStatus", () => {
     // The dropdown already reads "Restricted" at this point while `is_public`
     // is still true. Without this alert the user can close the modal believing
     // they locked the dashboard down.
-    renderStatus("public", "workspace");
+    renderStatus({ visibility: "public", targetVisibility: "workspace" });
 
     const alert = screen
       .getByText(/still public on the web/)
@@ -132,7 +135,7 @@ describe("PublishDashboardStatus", () => {
     // a workspace dashboard whose owner picked "Anyone with the link" is still
     // workspace-only. Telling this owner it is "not published yet" would be
     // wrong: a published copy exists, it just serves the previous audience.
-    renderStatus("workspace", "public");
+    renderStatus({ visibility: "workspace", targetVisibility: "public" });
 
     const alert = screen
       .getByText(/The published copy still serves the previous audience/)
@@ -148,7 +151,7 @@ describe("PublishDashboardStatus", () => {
   });
 
   it("does not show copy or QR actions before the dashboard is published", () => {
-    renderStatus("draft", "workspace");
+    renderStatus({ visibility: "draft", targetVisibility: "workspace" });
 
     expect(
       screen.queryByRole("button", { name: "Copy share link" }),
@@ -157,7 +160,9 @@ describe("PublishDashboardStatus", () => {
   });
 
   it("shows copy and QR actions on the published URL", () => {
-    renderStatus("workspace", "workspace", {
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
       vanitySlug: _makeVanitySlug(),
     });
 
@@ -170,20 +175,26 @@ describe("PublishDashboardStatus", () => {
   });
 
   it("does not point at a UUID link below the published URL", () => {
-    renderStatus("workspace", "workspace", { isUsingVanity: true });
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
+      isUsingVanity: true,
+    });
 
     expect(screen.getByText(/Using your custom URL/)).toBeInTheDocument();
     expect(screen.queryByText(/direct UUID link below/)).toBeNull();
   });
 
   it("does not offer Change URL before the dashboard is published", () => {
-    renderStatus("draft", "workspace");
+    renderStatus({ visibility: "draft", targetVisibility: "workspace" });
 
     expect(screen.queryByRole("button", { name: "Change URL" })).toBeNull();
   });
 
   it("places Change URL to the left of copy on a published URL", () => {
-    renderStatus("workspace", "workspace", {
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
       vanitySlug: _makeVanitySlug(),
     });
 
@@ -196,7 +207,9 @@ describe("PublishDashboardStatus", () => {
   });
 
   it("opens the custom URL field with the site prefix when Change URL is clicked", () => {
-    renderStatus("workspace", "workspace", {
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
       vanitySlug: _makeVanitySlug(),
     });
 
@@ -217,7 +230,9 @@ describe("PublishDashboardStatus", () => {
 
   it("restores the previous slug when the URL change is cancelled", () => {
     const onChange = vi.fn();
-    renderStatus("workspace", "workspace", {
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
       vanitySlug: _makeVanitySlug({ onChange }),
     });
 
@@ -257,7 +272,9 @@ describe("PublishDashboardStatus", () => {
   });
 
   it("does not save while the custom URL is still being checked", () => {
-    renderStatus("workspace", "workspace", {
+    renderStatus({
+      visibility: "workspace",
+      targetVisibility: "workspace",
       vanitySlug: _makeVanitySlug({
         hasPendingCheck: true,
         isAccepted: false,

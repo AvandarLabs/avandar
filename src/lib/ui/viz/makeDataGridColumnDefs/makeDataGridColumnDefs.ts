@@ -52,7 +52,13 @@ const YEAR_COLUMN_NAME_REGEX = /(?:^|[^a-z])(?:year|yr)$/i;
  * of 63,437 deaths does not read as "63,437.00", and ids, codes, and years
  * show plain digits, so the year 2020 does not read as "2,020".
  */
-function _formatGridNumber(value: number, columnName: string): string {
+function _formatGridNumber({
+  value,
+  columnName,
+}: {
+  value: number;
+  columnName: string;
+}): string {
   if (!Number.isInteger(value)) {
     return formatChartNumber(value);
   }
@@ -68,15 +74,18 @@ function _formatGridNumber(value: number, columnName: string): string {
  * same run of items, and a NULL item is left out, so it never leaves a stray
  * separator.
  */
-function _listItemTexts(
-  items: readonly unknown[],
-  columnName: string,
-): string[] {
+function _listItemTexts({
+  items,
+  columnName,
+}: {
+  items: readonly unknown[];
+  columnName: string;
+}): string[] {
   return items.flatMap((item) => {
     if (Array.isArray(item)) {
-      return _listItemTexts(item, columnName);
+      return _listItemTexts({ items: item, columnName });
     }
-    return item == null ? [] : [_formatCellValue(item, columnName)];
+    return item == null ? [] : [_formatCellValue({ value: item, columnName })];
   });
 }
 
@@ -113,12 +122,18 @@ function _formatStructValue(value: object): string {
  * collide with a number's thousands separator. An empty list is blank. A
  * struct shows as JSON, while a typed array keeps its comma-separated values.
  */
-function _formatCellValue(value: unknown, columnName: string): string {
+function _formatCellValue({
+  value,
+  columnName,
+}: {
+  value: unknown;
+  columnName: string;
+}): string {
   if (Array.isArray(value)) {
-    return _listItemTexts(value, columnName).join("; ");
+    return _listItemTexts({ items: value, columnName }).join("; ");
   }
   if (typeof value === "number") {
-    return _formatGridNumber(value, columnName);
+    return _formatGridNumber({ value, columnName });
   }
   if (
     typeof value === "object" &&
@@ -194,10 +209,13 @@ type ColumnDefsOptions = Readonly<{
 }>;
 
 /** The AG Grid column definition of one field. */
-function _makeColumnDef(
-  options: ColumnDefsOptions,
-  field: string,
-): DataGridColumnDef {
+function _makeColumnDef({
+  options,
+  field,
+}: {
+  options: ColumnDefsOptions;
+  field: string;
+}): DataGridColumnDef {
   const { data, dateColumns, dateFormat, timezone, periodFormatters } = options;
   const isDate = dateColumns?.has(field) ?? false;
   const columnDateFormat =
@@ -212,7 +230,7 @@ function _makeColumnDef(
         });
       }
     : (value: unknown) => {
-        return _formatCellValue(value, field);
+        return _formatCellValue({ value, columnName: field });
       };
   return {
     field: field,
@@ -246,6 +264,6 @@ export function makeDataGridColumnDefs(
   options: ColumnDefsOptions,
 ): DataGridColumnDef[] {
   return options.columnNames.map((field) => {
-    return _makeColumnDef(options, field);
+    return _makeColumnDef({ options, field });
   });
 }

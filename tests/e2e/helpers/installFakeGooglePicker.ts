@@ -1,16 +1,5 @@
 import type { Page } from "@playwright/test";
 
-type FakePickerInitArgs = {
-  pickedSheet: { id: string; name: string };
-  docsViewSetters: readonly string[];
-  pickerBuilderSetters: readonly string[];
-  pickerConstants: {
-    DocsViewMode: { LIST: string; GRID: string };
-    ViewId: { SPREADSHEETS: string };
-    Action: { PICKED: string; CANCEL: string; ERROR: string };
-  };
-};
-
 // Every DocsView / PickerBuilder setter returns `this`, matching the real
 // fluent API, so a setter the hook calls but this stub forgot fails loudly
 // here rather than silently skipping an option.
@@ -45,29 +34,43 @@ type FakePickerResponse = {
   docs: Array<{ id: string; name: string }>;
 };
 
-function _installFakeGooglePickerInWindow(args: FakePickerInitArgs): void {
-  let onPicked: ((response: FakePickerResponse) => void) | undefined;
-  const makeFluentStub = (methodNames: readonly string[]) => {
-    const stub: Record<string, (...params: unknown[]) => unknown> = {};
-    methodNames.forEach((methodName) => {
-      stub[methodName] = () => {
-        return stub;
-      };
-    });
-    return stub;
+/**
+ * Returns a stub whose named methods each return the stub, like the fluent
+ * API.
+ */
+function _makeFluentStub(methodNames: readonly string[]) {
+  const stub: Record<string, (...params: unknown[]) => unknown> = {};
+  methodNames.forEach((methodName) => {
+    stub[methodName] = () => {
+      return stub;
+    };
+  });
+  return stub;
+}
+
+function _installFakeGooglePickerInWindow(options: {
+  pickedSheet: { id: string; name: string };
+  docsViewSetters: readonly string[];
+  pickerBuilderSetters: readonly string[];
+  pickerConstants: {
+    DocsViewMode: { LIST: string; GRID: string };
+    ViewId: { SPREADSHEETS: string };
+    Action: { PICKED: string; CANCEL: string; ERROR: string };
   };
+}): void {
+  let onPicked: ((response: FakePickerResponse) => void) | undefined;
   const triggerPick = (visible: boolean) => {
     if (visible && onPicked) {
       // The hook checks this against `ViewId.SPREADSHEETS` before accepting.
       onPicked({
         action: "picked",
         viewToken: ["spreadsheets"],
-        docs: [args.pickedSheet],
+        docs: [options.pickedSheet],
       });
     }
   };
   const makeBuilder = () => {
-    const builder = makeFluentStub(args.pickerBuilderSetters);
+    const builder = _makeFluentStub(options.pickerBuilderSetters);
     builder.setCallback = (callback: unknown) => {
       onPicked = callback as (response: FakePickerResponse) => void;
       return builder;
@@ -85,9 +88,9 @@ function _installFakeGooglePickerInWindow(args: FakePickerInitArgs): void {
         return makeBuilder();
       },
       DocsView: function DocsViewStub() {
-        return makeFluentStub(args.docsViewSetters);
+        return _makeFluentStub(options.docsViewSetters);
       },
-      ...args.pickerConstants,
+      ...options.pickerConstants,
     },
   };
 }

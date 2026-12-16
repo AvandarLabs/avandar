@@ -20,7 +20,7 @@ type ListCoverage = {
 };
 
 /** Orders two ids by code unit, so the order never depends on locale. */
-function _compareIds(idA: string, idB: string): number {
+function _compareIds({ idA, idB }: { idA: string; idB: string }): number {
   if (idA === idB) {
     return 0;
   }
@@ -28,10 +28,13 @@ function _compareIds(idA: string, idB: string): number {
 }
 
 /** How well a column's data type suits an entry's kind: 1, 0.5, or 0. */
-function _getKindTypeScore(
-  kind: DataDictionaryEntry.Kind,
-  dataType: AvaDataType.T,
-): number {
+function _getKindTypeScore({
+  kind,
+  dataType,
+}: {
+  kind: DataDictionaryEntry.Kind;
+  dataType: AvaDataType.T;
+}): number {
   const expected =
     kind === "number"
       ? ["bigint", "double"]
@@ -44,10 +47,13 @@ function _getKindTypeScore(
   return dataType === "varchar" ? 0.5 : 0;
 }
 
-function _getEntryNameScore(
-  columnName: string,
-  entry: Readonly<DictionaryMatchEntry>,
-): number {
+function _getEntryNameScore({
+  columnName,
+  entry,
+}: {
+  columnName: string;
+  entry: Readonly<DictionaryMatchEntry>;
+}): number {
   return Math.max(
     ...[entry.entryName, ...entry.columnNames].map((name) => {
       return ColumnProfile.getNameScore(columnName, name);
@@ -56,10 +62,13 @@ function _getEntryNameScore(
 }
 
 /** The share of a profiled column's rows whose value is one of `keys`. */
-function _getCoverage(
-  profile: Readonly<ColumnProfile.T>,
-  keys: ReadonlySet<string>,
-): number | undefined {
+function _getCoverage({
+  profile,
+  keys,
+}: {
+  profile: Readonly<ColumnProfile.T>;
+  keys: ReadonlySet<string>;
+}): number | undefined {
   if (!profile.values) {
     return undefined;
   }
@@ -74,10 +83,13 @@ function _getCoverage(
   return totalRows === 0 ? undefined : coveredRows / totalRows;
 }
 
-function _getListCoverages(
-  profile: Readonly<ColumnProfile.T>,
-  list: DictionaryMatchEntry["codeLists"][number],
-): ListCoverage[] {
+function _getListCoverages({
+  profile,
+  list,
+}: {
+  profile: Readonly<ColumnProfile.T>;
+  list: DictionaryMatchEntry["codeLists"][number];
+}): ListCoverage[] {
   const codeKeys = new Set(
     list.pairs.map((pair) => {
       return ColumnProfile.getComparisonKey(pair.code);
@@ -95,10 +107,14 @@ function _getListCoverages(
   );
   const base = { codeListId: list.id, codeListName: list.name };
   return [
-    { ...base, coverage: _getCoverage(profile, codeKeys), direction: "decode" },
     {
       ...base,
-      coverage: _getCoverage(profile, labelKeys),
+      coverage: _getCoverage({ profile, keys: codeKeys }),
+      direction: "decode",
+    },
+    {
+      ...base,
+      coverage: _getCoverage({ profile, keys: labelKeys }),
       direction: "encode",
     },
   ];
@@ -108,13 +124,16 @@ function _getListCoverages(
  * The list and direction covering the most rows. The first best wins, so
  * the primary list beats an equal one and codes beat labels on a tie.
  */
-function _getBestCoverage(
-  profile: Readonly<ColumnProfile.T>,
-  entry: Readonly<DictionaryMatchEntry>,
-): ListCoverage | undefined {
+function _getBestCoverage({
+  profile,
+  entry,
+}: {
+  profile: Readonly<ColumnProfile.T>;
+  entry: Readonly<DictionaryMatchEntry>;
+}): ListCoverage | undefined {
   return entry.codeLists
     .flatMap((list) => {
-      return _getListCoverages(profile, list);
+      return _getListCoverages({ profile, list });
     })
     .reduce<ListCoverage | undefined>((best, candidate) => {
       return best && (candidate.coverage ?? -1) <= (best.coverage ?? -1)
@@ -140,7 +159,7 @@ function getBestCodeList(
       coverage: number | undefined;
     }
   | undefined {
-  const best = _getBestCoverage(profile, entry);
+  const best = _getBestCoverage({ profile, entry });
   return best === undefined
     ? undefined
     : {
@@ -151,11 +170,15 @@ function getBestCodeList(
 }
 
 /** Name 0.45, type 0.2, values 0.35, rescaled when values are unknown. */
-function _getScore(
-  nameScore: number,
-  typeScore: number,
-  coverage: number | undefined,
-): number {
+function _getScore({
+  nameScore,
+  typeScore,
+  coverage,
+}: {
+  nameScore: number;
+  typeScore: number;
+  coverage: number | undefined;
+}): number {
   const weighted = 0.45 * nameScore + 0.2 * typeScore;
   return coverage === undefined ? weighted / 0.65 : weighted + 0.35 * coverage;
 }
@@ -181,12 +204,15 @@ function getEntryMatch(
   profile: Readonly<ColumnProfile.T>,
   entry: Readonly<DictionaryMatchEntry>,
 ): DictionaryMatchT | undefined {
-  const best = _getBestCoverage(profile, entry);
-  const score = _getScore(
-    _getEntryNameScore(profile.columnName, entry),
-    _getKindTypeScore(entry.kind, profile.dataType),
-    best?.coverage,
-  );
+  const best = _getBestCoverage({ profile, entry });
+  const score = _getScore({
+    nameScore: _getEntryNameScore({ columnName: profile.columnName, entry }),
+    typeScore: _getKindTypeScore({
+      kind: entry.kind,
+      dataType: profile.dataType,
+    }),
+    coverage: best?.coverage,
+  });
   if (score < ColumnProfile.SUGGESTION_SCORE) {
     return undefined;
   }
@@ -224,7 +250,7 @@ function compareMatches(
     (matchB.coverage ?? -1) - (matchA.coverage ?? -1) ||
     matchA.dictionaryRank - matchB.dictionaryRank ||
     matchA.position - matchB.position ||
-    _compareIds(matchA.entryId, matchB.entryId)
+    _compareIds({ idA: matchA.entryId, idB: matchB.entryId })
   );
 }
 
@@ -320,7 +346,7 @@ function _toMatchEntry(
     .sort((codingA, codingB) => {
       return (
         Number(codingB.isPrimary) - Number(codingA.isPrimary) ||
-        _compareIds(codingA.codeListId, codingB.codeListId)
+        _compareIds({ idA: codingA.codeListId, idB: codingB.codeListId })
       );
     })
     .flatMap((coding) => {

@@ -163,8 +163,8 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
         },
       },
     ]);
-    apiGetMock.mockImplementation(async (opts: { route: string }) => {
-      if (opts.route.endsWith("/relations")) {
+    apiGetMock.mockImplementation(async (options: { route: string }) => {
+      if (options.route.endsWith("/relations")) {
         return {
           relations: [
             {

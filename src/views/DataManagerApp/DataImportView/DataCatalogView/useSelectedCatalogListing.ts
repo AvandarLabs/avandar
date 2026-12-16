@@ -25,10 +25,13 @@ import type { Dispatch, SetStateAction } from "react";
  * are unverified or stale and not known to have failed, `failed` when the
  * last verification on this page failed, otherwise `verified`.
  */
-function _toColumnTypeState(
-  listing: DataCatalogListing.T | undefined,
-  status: ReturnType<typeof useColumnTypeVerificationStatus>,
-): ColumnTypeState {
+function _toColumnTypeState({
+  listing,
+  status,
+}: Readonly<{
+  listing: DataCatalogListing.T | undefined;
+  status: ReturnType<typeof useColumnTypeVerificationStatus>;
+}>): ColumnTypeState {
   if (status === "verifying") {
     return "checking";
   }
@@ -41,12 +44,6 @@ function _toColumnTypeState(
 type OpenedRecommendation = {
   catalogListingId: DataCatalogListing.Id;
   query: string;
-  filters: CatalogListingFilters;
-};
-
-type UseSelectedCatalogListingInput = {
-  displayedListings: readonly DataCatalogListing.SearchResult[];
-  debouncedSearch: string;
   filters: CatalogListingFilters;
 };
 
@@ -66,13 +63,15 @@ export type SelectedCatalogListingState = {
   selectedListingCompanions: readonly DataCatalogListing.ResolvedCompanion[];
 };
 
-function _isSelectionVisible(options: {
+type IsSelectionVisibleOptions = {
   selectedId: DataCatalogListing.Id | undefined;
   openedRecommendation: OpenedRecommendation | undefined;
   displayedListings: readonly DataCatalogListing.SearchResult[];
   debouncedSearch: string;
   filters: CatalogListingFilters;
-}): boolean {
+};
+
+function _isSelectionVisible(options: IsSelectionVisibleOptions): boolean {
   const { selectedId, openedRecommendation } = options;
   if (selectedId === undefined) {
     return false;
@@ -121,16 +120,31 @@ function useSelectedListingMetadata(
 
   return {
     selectedListingDrive,
-    columnTypeState: _toColumnTypeState(selectedListing, verificationStatus),
+    columnTypeState: _toColumnTypeState({
+      listing: selectedListing,
+      status: verificationStatus,
+    }),
     selectedListingPreview,
     selectedListingCompanions,
   };
 }
 
+/** The relation columns of the selected listing, once one is selected. */
+function useSelectedListingColumns(
+  selectedId: DataCatalogListing.Id | undefined,
+) {
+  return DataCatalogRelationColumnClient.useGetAll({
+    ...where("catalog_listing_id", "eq", selectedId),
+    useQueryOptions: { enabled: selectedId !== undefined },
+  });
+}
+
 /** Tracks the selected listing, its visibility, and its fetched details. */
-export function useSelectedCatalogListing(
-  input: UseSelectedCatalogListingInput,
-): SelectedCatalogListingState {
+export function useSelectedCatalogListing(input: {
+  displayedListings: readonly DataCatalogListing.SearchResult[];
+  debouncedSearch: string;
+  filters: CatalogListingFilters;
+}): SelectedCatalogListingState {
   const [selectedId, setSelectedId] = useState<
     DataCatalogListing.Id | undefined
   >();
@@ -140,10 +154,7 @@ export function useSelectedCatalogListing(
     OpenedRecommendation | undefined
   >();
   const [catalogListingColumns = [], isLoadingCatalogColumns] =
-    DataCatalogRelationColumnClient.useGetAll({
-      ...where("catalog_listing_id", "eq", selectedId),
-      useQueryOptions: { enabled: selectedId !== undefined },
-    });
+    useSelectedListingColumns(selectedId);
   const isSelectionShown = _isSelectionVisible({
     selectedId,
     openedRecommendation,

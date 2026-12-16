@@ -57,10 +57,13 @@ type FlowOptions = {
   sources: NewDictionarySources;
 };
 
-function _getReadableDatasets(
-  sources: Readonly<NewDictionarySources>,
-  datasetIds: readonly Dataset.Id[],
-): ReadableDataset[] {
+function _getReadableDatasets({
+  sources,
+  datasetIds,
+}: {
+  sources: Readonly<NewDictionarySources>;
+  datasetIds: readonly Dataset.Id[];
+}): ReadableDataset[] {
   return datasetIds.flatMap((datasetId) => {
     const dataset = sources.datasets.find((current) => {
       return current.id === datasetId;
@@ -71,10 +74,13 @@ function _getReadableDatasets(
 }
 
 /** The read datasets: the one that opened the flow, or the picked ones. */
-function _getApplyTargets(
-  state: NewDictionaryState,
-  sources: Readonly<NewDictionarySources>,
-): ApplyTarget[] {
+function _getApplyTargets({
+  state,
+  sources,
+}: {
+  state: NewDictionaryState;
+  sources: Readonly<NewDictionarySources>;
+}): ApplyTarget[] {
   if (!state.proposal) {
     return [];
   }
@@ -92,14 +98,16 @@ function _getApplyTargets(
   });
 }
 
+type MakeCreateDictionaryOptions = {
+  state: NewDictionaryState;
+  userProfile: UserProfile.T | undefined;
+  applyTargets: readonly ApplyTarget[];
+  create: (variables: CreateDictionaryVariables) => void;
+  isCreatingRef: RefObject<boolean>;
+};
+
 function _makeCreateDictionary(
-  options: Readonly<{
-    state: NewDictionaryState;
-    userProfile: UserProfile.T | undefined;
-    applyTargets: readonly ApplyTarget[];
-    create: (variables: CreateDictionaryVariables) => void;
-    isCreatingRef: RefObject<boolean>;
-  }>,
+  options: Readonly<MakeCreateDictionaryOptions>,
 ): () => void {
   const { state, userProfile, create, isCreatingRef } = options;
   return () => {
@@ -126,25 +134,22 @@ type ReadOptions = Readonly<
   FlowOptions & { suggestions: ReturnType<typeof useDictionarySuggestions> }
 >;
 
+type DispatchReadAndFindMatchesOptions = ReadOptions & {
+  proposal: DictionaryProposal.T;
+  datasets: readonly ReadableDataset[];
+  isMountedRef: RefObject<boolean>;
+  latestStateRef: RefObject<NewDictionaryState>;
+  formatDefaultName: (firstName: string) => string;
+  findMatches: (proposal: DictionaryProposal.T, readId: ProposalReadId) => void;
+};
+
 /**
  * Dispatches a finished read and, when the suggestion model is available,
  * asks it for meaning matches. A read that finishes after the user left the
  * flow, or for datasets that are no longer the picked ones, does nothing.
  */
 function _dispatchReadAndFindMatches(
-  options: Readonly<
-    ReadOptions & {
-      proposal: DictionaryProposal.T;
-      datasets: readonly ReadableDataset[];
-      isMountedRef: RefObject<boolean>;
-      latestStateRef: RefObject<NewDictionaryState>;
-      formatDefaultName: (firstName: string) => string;
-      findMatches: (
-        proposal: DictionaryProposal.T,
-        readId: ProposalReadId,
-      ) => void;
-    }
-  >,
+  options: Readonly<DispatchReadAndFindMatchesOptions>,
 ): void {
   const { dispatch, suggestions, proposal, datasets, isMountedRef } = options;
   if (!isMountedRef.current) {
@@ -266,7 +271,10 @@ function useReadOriginDataset(
       return;
     }
     hasStarted.current = true;
-    const readable = _getReadableDatasets(sources, [originDatasetId]);
+    const readable = _getReadableDatasets({
+      sources,
+      datasetIds: [originDatasetId],
+    });
     if (readable.length === 0) {
       dispatch({ type: "origin_dataset_unavailable" });
       notifyError(
@@ -292,7 +300,10 @@ function useReadPicked(
   const { state, sources, read } = options;
   const { t } = useLingui();
   return () => {
-    const readable = _getReadableDatasets(sources, state.pickedDatasetIds);
+    const readable = _getReadableDatasets({
+      sources,
+      datasetIds: state.pickedDatasetIds,
+    });
     if (readable.length === 0) {
       notifyError(
         t`The picked datasets are no longer available. Pick the datasets to learn from.`,
@@ -303,17 +314,20 @@ function useReadPicked(
   };
 }
 
-function useCreateDictionaryAction(
-  state: NewDictionaryState,
-  sources: Readonly<NewDictionarySources>,
-): {
+function useCreateDictionaryAction({
+  state,
+  sources,
+}: {
+  state: NewDictionaryState;
+  sources: Readonly<NewDictionarySources>;
+}): {
   createDictionary: () => void;
   isCreating: boolean;
   applyTargets: readonly ApplyTarget[];
 } {
   const [userProfile] = useCurrentUserProfile();
   const [create, isCreating] = useCreateDictionary();
-  const applyTargets = _getApplyTargets(state, sources);
+  const applyTargets = _getApplyTargets({ state, sources });
   const isCreatingRef = useRef(false);
   useEffect(() => {
     if (!isCreating) {
@@ -366,7 +380,7 @@ export function useNewDictionaryFlow(
     dispatch,
   });
   const readPicked = useReadPicked({ state, sources, read: reading.read });
-  const creation = useCreateDictionaryAction(state, sources);
+  const creation = useCreateDictionaryAction({ state, sources });
 
   return {
     suggestionAvailability: suggestions.availability,

@@ -58,11 +58,15 @@ export function buildLocalActionSchema(
   };
 }
 
-function _describeArgument(
-  name: string,
-  property: JsonSchemaProperty,
-  isRequired: boolean,
-): string {
+function _describeArgument({
+  name,
+  property,
+  isRequired,
+}: {
+  name: string;
+  property: JsonSchemaProperty;
+  isRequired: boolean;
+}): string {
   const kind = property.enum
     ? `one of ${property.enum.join(", ")}`
     : (property.type ?? "value");
@@ -78,11 +82,11 @@ function _describeTool(tool: Tool): string {
   };
   const argumentLines = Object.entries(parameters.properties ?? {}).map(
     ([name, property]) => {
-      return _describeArgument(
+      return _describeArgument({
         name,
         property,
-        parameters.required?.includes(name) ?? false,
-      );
+        isRequired: parameters.required?.includes(name) ?? false,
+      });
     },
   );
   return [`- ${tool.name}: ${tool.description}`, ...argumentLines].join("\n");
@@ -162,10 +166,13 @@ function _parseJson(text: string): unknown {
     : _tryParseJson(closeOpenJson(text.trimEnd()));
 }
 
-function _findNamedTool(
-  text: string,
-  toolNames: readonly string[],
-): string | undefined {
+function _findNamedTool({
+  text,
+  toolNames,
+}: {
+  text: string;
+  toolNames: readonly string[];
+}): string | undefined {
   const named = /^\s*\{\s*"action"\s*:\s*"([^"]+)"/.exec(text)?.[1];
   return named && toolNames.includes(named) ? named : undefined;
 }
@@ -182,7 +189,7 @@ export function parseLocalAction(
   const text = output.replace(THINKING_BLOCK_PATTERN, "");
   const parsed = _parseJson(text);
   if (!_isRecord(parsed)) {
-    const brokenName = _findNamedTool(text, toolNames);
+    const brokenName = _findNamedTool({ text, toolNames });
     return brokenName
       ? { kind: "broken_tool", name: brokenName, text }
       : { kind: "reply", text: text.trim() };

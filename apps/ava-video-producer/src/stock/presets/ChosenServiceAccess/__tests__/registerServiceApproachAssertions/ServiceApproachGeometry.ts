@@ -179,7 +179,7 @@ function _getSegmentDistance({
 function _getParticipantBoundShapes({
   circles,
   paths,
-}: Readonly<GetParticipantBoundShapesOptions>): Array<{
+}: Readonly<{ circles: readonly string[]; paths: readonly string[] }>): Array<{
   x: number;
   y: number;
   padding: number;
@@ -223,8 +223,3 @@ export const ServiceApproachGeometry = {
   /** Returns the shortest distance from a point to a finite segment. */
   getSegmentDistance: _getSegmentDistance,
 } as const;
-
-type GetParticipantBoundShapesOptions = {
-  circles: readonly string[];
-  paths: readonly string[];
-};

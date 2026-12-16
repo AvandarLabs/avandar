@@ -19,10 +19,9 @@ type Props<FieldKey extends string, FieldValue extends string> = {
 } & Omit<SelectProps<FieldValue>, "value" | "onChange" | "form">;
 
 function _findSelectOption<FieldValue extends string>(
-  data: SelectData<FieldValue>,
-  value: string | null,
+  options: Readonly<{ data: SelectData<FieldValue>; value: string | null }>,
 ): SelectOption<FieldValue> | undefined {
-  return data
+  return options.data
     .flatMap((item) => {
       return typeof item === "object" && "items" in item ? item.items : [item];
     })
@@ -30,7 +29,7 @@ function _findSelectOption<FieldValue extends string>(
       return typeof item === "object" ? item : { value: item, label: item };
     })
     .find((option) => {
-      return option.value === value;
+      return option.value === options.value;
     });
 }
 
@@ -46,7 +45,10 @@ export function AvaSelectInput<
   ...props
 }: Readonly<Props<FieldKey, FieldValue>>): JSX.Element {
   form.useFieldWatch(fieldKey, ({ value, previousValue }) => {
-    const option = _findSelectOption(data, value ?? previousValue);
+    const option = _findSelectOption({
+      data,
+      value: value ?? previousValue,
+    });
     if (option) {
       onChange?.(value === null ? null : option.value, option);
     }

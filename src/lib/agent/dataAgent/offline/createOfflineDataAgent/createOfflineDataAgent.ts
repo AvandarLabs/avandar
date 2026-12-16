@@ -70,7 +70,13 @@ function _hasToolResultSinceUser(context: TranscriptContext): boolean {
  * have no prompt cache to keep warm, so each question gets its own prompt
  * (with that question's values) instead of an appended update.
  */
-function _replaceSystemPrompt(agent: Agent, systemPrompt: string): void {
+function _replaceSystemPrompt({
+  agent,
+  systemPrompt,
+}: {
+  agent: Agent;
+  systemPrompt: string;
+}): void {
   const [leading, ...rest] = agent.state.messages;
   if (leading?.role !== "system") {
     return;
@@ -98,7 +104,13 @@ type OfflineSession = {
 };
 
 /** Puts the turn's leading blocks back in front of the model's text. */
-function _withBlocks(blocks: string, text: string): string {
+function _withBlocks({
+  blocks,
+  text,
+}: {
+  blocks: string;
+  text: string;
+}): string {
   return blocks ? `${blocks}\n\n${text}` : text;
 }
 
@@ -109,11 +121,15 @@ function _withBlocks(blocks: string, text: string): string {
  * not. Nothing is remembered here: the session takes the context only once
  * the model has the turn's text.
  */
-function _readDashboardContext(
-  session: OfflineSession,
-  blocks: string,
-  question: string,
-): { context: TurnDashboardContext; hasDashboardContext: boolean } {
+function _readDashboardContext({
+  session,
+  blocks,
+  question,
+}: {
+  session: OfflineSession;
+  blocks: string;
+  question: string;
+}): { context: TurnDashboardContext; hasDashboardContext: boolean } {
   const context = getDashboardContextFromTurnBlocks(
     blocks,
     session.dashboardContext,
@@ -137,11 +153,15 @@ type PreparedQuestion = {
 };
 
 /** Sorts the user's message into data or chat, and remembers it. */
-async function _routeQuestion(
-  options: Readonly<CreateOfflineDataAgentOptions>,
-  session: OfflineSession,
-  question: string,
-): Promise<void> {
+async function _routeQuestion({
+  options,
+  session,
+  question,
+}: {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  question: string;
+}): Promise<void> {
   session.route.current = options.models.router
     ? await classifyOfflineMessage(options.llm, {
         modelId: options.models.router,
@@ -165,20 +185,24 @@ async function _routeQuestion(
  * whether the turn has dashboard context. Routing and value matching read
  * only the user's message; the blocks before it go to the model unchanged.
  */
-async function _prepareQuestion(
-  options: Readonly<CreateOfflineDataAgentOptions>,
-  session: OfflineSession,
-  message: string,
-): Promise<PreparedQuestion> {
+async function _prepareQuestion({
+  options,
+  session,
+  message,
+}: {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  message: string;
+}): Promise<PreparedQuestion> {
   const { blocks, message: question } = splitAgentTurnText(message);
   session.profiles ??= profileOfflineDatasets(options.host, options.datasets);
-  await _routeQuestion(options, session, question);
+  await _routeQuestion({ options, session, question });
   const profiles = await session.profiles;
-  const { context, hasDashboardContext } = _readDashboardContext(
+  const { context, hasDashboardContext } = _readDashboardContext({
     session,
     blocks,
     question,
-  );
+  });
   session.hasDashboardContext = hasDashboardContext;
   const systemPrompt = buildOfflineDataAgentSystemPrompt({
     datasets: options.datasets,
@@ -190,25 +214,42 @@ async function _prepareQuestion(
   if (session.route.current === "chat") {
     return {
       systemPrompt,
-      messageText: _withBlocks(blocks, question),
+      messageText: _withBlocks({ blocks, text: question }),
       dashboardContext: context,
     };
   }
+  const questionMessage = await _buildDataQuestionMessage({
+    options,
+    profiles,
+    question,
+  });
+  return {
+    systemPrompt,
+    messageText: _withBlocks({ blocks, text: questionMessage }),
+    dashboardContext: context,
+  };
+}
+
+/** The question's message for a data question, with its values as stored. */
+async function _buildDataQuestionMessage({
+  options,
+  profiles,
+  question,
+}: {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  profiles: OfflineDatasetProfile[];
+  question: string;
+}): Promise<string> {
   const matches = await findQuestionValues(options.host, {
     datasets: options.datasets,
     profiles,
     question,
   });
-  const questionMessage = buildOfflineQuestionMessage({
+  return buildOfflineQuestionMessage({
     question,
     matches,
     datasets: options.datasets,
   });
-  return {
-    systemPrompt,
-    messageText: _withBlocks(blocks, questionMessage),
-    dashboardContext: context,
-  };
 }
 
 /**
@@ -218,19 +259,33 @@ async function _prepareQuestion(
  * Once the agent has the text it is in the transcript, so a model call that
  * then fails does not undo it.
  */
-async function _askPrepared(
-  options: Readonly<CreateOfflineDataAgentOptions>,
-  session: OfflineSession,
-  dataAgent: DataAgent,
-  message: string,
-): Promise<DataAgentReply> {
-  const prepared = await _prepareQuestion(options, session, message);
-  _replaceSystemPrompt(dataAgent.agent, prepared.systemPrompt);
+async function _askPrepared({
+  options,
+  session,
+  dataAgent,
+  message,
+}: {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  dataAgent: DataAgent;
+  message: string;
+}): Promise<DataAgentReply> {
+  const prepared = await _prepareQuestion({ options, session, message });
+  _replaceSystemPrompt({
+    agent: dataAgent.agent,
+    systemPrompt: prepared.systemPrompt,
+  });
   session.dashboardContext = prepared.dashboardContext;
   return dataAgent.ask(prepared.messageText);
 }
 
-function _createLocalChoice(modelId: string, contextWindow: number) {
+function _createLocalChoice({
+  modelId,
+  contextWindow,
+}: {
+  modelId: string;
+  contextWindow: number;
+}) {
   return {
     model: createLocalModel({ id: modelId, name: modelId, contextWindow }),
     thinkingLevel: "off" as const,
@@ -265,9 +320,9 @@ export function createOfflineDataAgent(
     datasets: options.datasets,
     host: options.host,
     policy: {
-      primary: _createLocalChoice(models.answer, contextWindow),
+      primary: _createLocalChoice({ modelId: models.answer, contextWindow }),
       escalation: models.escalation
-        ? _createLocalChoice(models.escalation, contextWindow)
+        ? _createLocalChoice({ modelId: models.escalation, contextWindow })
         : undefined,
     },
     streamFn: createLocalModelStreamFn({
@@ -286,7 +341,7 @@ export function createOfflineDataAgent(
   return {
     agent: dataAgent.agent,
     ask: async (message) => {
-      return _askPrepared(options, session, dataAgent, message);
+      return _askPrepared({ options, session, dataAgent, message });
     },
   };
 }

@@ -42,7 +42,10 @@ function _makeEmptyProject(projectId: string): DockerSupabaseProject {
   };
 }
 
-function _addUnique(values: readonly string[], value: string): string[] {
+function _addUnique({
+  values,
+  value,
+}: Readonly<{ values: readonly string[]; value: string }>): string[] {
   return value === "" || values.includes(value)
     ? [...values]
     : [...values, value];
@@ -56,10 +59,10 @@ function _makeContainerChange(line: string): ProjectChange {
     (project) => {
       return {
         ...project,
-        workdirs: _addUnique(project.workdirs, workdir),
+        workdirs: _addUnique({ values: project.workdirs, value: workdir }),
         numContainers: project.numContainers + 1,
         isRunning: project.isRunning || state === "running",
-        images: _addUnique(project.images, image),
+        images: _addUnique({ values: project.images, value: image }),
       };
     },
   ];

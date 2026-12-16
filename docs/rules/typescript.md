@@ -572,7 +572,8 @@
   A React component's props should always be its own `type Props` even if it
   has only one property.
 
-- If an object has >= 4 properties, extract to its own type for readability.
+- If an object has >= 5 properties, extract to its own type for readability.
+  An object with 4 or fewer properties stays inline.
   Example:
 
   ```ts
@@ -582,6 +583,7 @@
     age: number;
     foo: string;
     bar: boolean;
+    isAdmin: boolean;
   }): { foo: string } {
     return something();
   }
@@ -592,6 +594,7 @@
     age: number;
     foo: string;
     bar: boolean;
+    isAdmin: boolean;
   };
 
   export function foo(params: FooParams): { foo: string } {
@@ -636,7 +639,7 @@
   - If wrapping parameters in an object, name the arg `options` unless `params`
     or `config` are more appropriate in the context of the function.
   - If you use an object, use an inline type annotation. Only extract the object
-    into a named type if it will be reused.
+    into a named type if it will be reused or has 5 or more properties.
 
     Examples:
 
@@ -644,7 +647,8 @@
     // Good - only a single argument, do not wrap in an object
     function foo(singleArg: string): void {}
 
-    // Good - `options` object, but it is small so type annotation is inline
+    // Good - `options` object with 4 or fewer properties, so the type is
+    // inline
     function bar(options: { name: string; age: number }): void {}
 
     // Good - parameters are reused so we extract to a type alias

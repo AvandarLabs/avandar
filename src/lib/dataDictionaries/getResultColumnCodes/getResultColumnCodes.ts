@@ -55,10 +55,13 @@ export function getSourceDatasetIdFromProjections(
  * match first, then the one match that differs only in case. Undefined when
  * there is no match, or several that differ only in case.
  */
-function _findNameIgnoringCase(
-  name: string,
-  names: Iterable<string>,
-): string | undefined {
+function _findNameIgnoringCase({
+  name,
+  names,
+}: {
+  name: string;
+  names: Iterable<string>;
+}): string | undefined {
   const candidates = [...names];
   if (candidates.includes(name)) {
     return name;
@@ -95,17 +98,17 @@ export function getResultColumnCodes(
     if (plain?.table !== options.datasetId) {
       return;
     }
-    const codeColumnName = _findNameIgnoringCase(
-      plain.column,
-      options.codesByColumnName.keys(),
-    );
+    const codeColumnName = _findNameIgnoringCase({
+      name: plain.column,
+      names: options.codesByColumnName.keys(),
+    });
     const codes = codeColumnName
       ? options.codesByColumnName.get(codeColumnName)
       : undefined;
-    const resultColumnName = _findNameIgnoringCase(
-      projection.queryResultColumnName,
-      options.resultColumnNames,
-    );
+    const resultColumnName = _findNameIgnoringCase({
+      name: projection.queryResultColumnName,
+      names: options.resultColumnNames,
+    });
     if (codes && codes.pairs.length > 0 && resultColumnName) {
       result.set(resultColumnName, codes);
     }

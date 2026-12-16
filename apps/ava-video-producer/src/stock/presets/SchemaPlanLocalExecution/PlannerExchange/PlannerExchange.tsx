@@ -12,11 +12,6 @@ type Props = {
   accent: string;
 };
 
-type OutboundXAndInboundXOptions = {
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
 type OutboundXAndInboundXResult = {
   outboundX: number;
   inboundX: number;
@@ -29,7 +24,10 @@ type OutboundXAndInboundXResult = {
 function _getPlannerExchangeOutboundXAndInboundX({
   frame,
   motion,
-}: Readonly<OutboundXAndInboundXOptions>): OutboundXAndInboundXResult {
+}: Readonly<{
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): OutboundXAndInboundXResult {
   const sending = motion.ramp(
     frame,
     13,

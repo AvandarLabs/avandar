@@ -18,10 +18,6 @@ type PanelExtras = {
   isDrawerOpen?: boolean;
 };
 
-type WrapperProps = {
-  children: ReactNode;
-};
-
 const _DEFAULT_CHECKLIST_STATE: NuxAppState = {
   isHydrated: true,
   progressId: "p1" as NuxProgress.Id,
@@ -113,7 +109,7 @@ export function renderNuxChecklistPanel(
     ..._DEFAULT_CHECKLIST_STATE,
     ...overrides,
   };
-  const wrapper = ({ children }: WrapperProps): ReactNode => {
+  const wrapper = ({ children }: { children: ReactNode }): ReactNode => {
     return createElement(
       ModalsProvider,
       { modalProps: DEFAULT_MODAL_PROPS },

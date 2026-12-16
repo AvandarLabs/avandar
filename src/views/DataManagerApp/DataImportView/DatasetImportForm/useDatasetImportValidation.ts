@@ -29,13 +29,6 @@ export type DatasetImportValidation = {
   onValidationFailure: (errors: Readonly<FormErrors>) => void;
 };
 
-type NotifyInvalidFieldOptions = {
-  form: FormType<DatasetImportFormValues>;
-  errors: Readonly<FormErrors>;
-  fallbackMessage: string;
-  title: string;
-};
-
 function useErrorMessageForField(): (
   options: Readonly<{ field: ValidationField; value: string }>,
 ) => string | undefined {
@@ -80,7 +73,12 @@ function _getFormErrorSummaryItems(
 }
 
 function _notifyAndFocusFirstInvalidField(
-  options: Readonly<NotifyInvalidFieldOptions>,
+  options: Readonly<{
+    form: FormType<DatasetImportFormValues>;
+    errors: Readonly<FormErrors>;
+    fallbackMessage: string;
+    title: string;
+  }>,
 ): void {
   const field = _getFirstInvalidField(options.errors);
   if (!field) {

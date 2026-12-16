@@ -6,19 +6,17 @@ import { getRecordLinks } from "./getRecordLinks";
 import type { FlowContext } from "../../captureFlows.types";
 import type { CaseSources, FixtureRow } from "./runCasesFlow.types";
 
-type ExpectRecordFieldOptions = {
-  context: Readonly<FlowContext>;
-  field: string;
-  value: string;
-  sourceName: string;
-};
-
 async function _expectRecordField({
   context,
   field,
   value,
   sourceName,
-}: Readonly<ExpectRecordFieldOptions>): Promise<void> {
+}: Readonly<{
+  context: Readonly<FlowContext>;
+  field: string;
+  value: string;
+  sourceName: string;
+}>): Promise<void> {
   const item = context.page
     .getByRole("listitem")
     .filter({ hasText: new RegExp(`^${field}\\s`) })

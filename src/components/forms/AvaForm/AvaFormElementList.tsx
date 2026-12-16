@@ -28,10 +28,13 @@ type Props<
 function _withLiveTextFieldProps<
   FieldKey extends string,
   FormValues extends ValuesOfFieldRecord<GenericFormSchemaRecord>,
->(
-  hydratedField: FormFieldSchema<FieldKey, FormValues>,
-  latestField: FormFieldSchema<FieldKey, FormValues>,
-): FormFieldSchema<FieldKey, FormValues> {
+>({
+  hydratedField,
+  latestField,
+}: Readonly<{
+  hydratedField: FormFieldSchema<FieldKey, FormValues>;
+  latestField: FormFieldSchema<FieldKey, FormValues>;
+}>): FormFieldSchema<FieldKey, FormValues> {
   if (hydratedField.type !== "text" || latestField.type !== "text") {
     return hydratedField;
   }
@@ -68,7 +71,10 @@ export function AvaFormElementList<
         const field = _withLiveTextFieldProps<
           FieldKey,
           ValuesOfFieldRecord<FieldSchemaRecord>
-        >(improvedFields[fieldKey]!, fields[fieldKey]!);
+        >({
+          hydratedField: improvedFields[fieldKey]!,
+          latestField: fields[fieldKey]!,
+        });
         return (
           <UnknownAvaInput
             key={field.key}

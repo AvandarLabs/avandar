@@ -13,11 +13,15 @@ afterEach(() => {
   editor = undefined;
 });
 
-function _paste(
-  target: Editor,
-  text: string,
-  types: string[] = ["text/plain"],
-): boolean {
+function _paste({
+  target,
+  text,
+  types = ["text/plain"],
+}: {
+  target: Editor;
+  text: string;
+  types?: string[];
+}): boolean {
   const event = {
     clipboardData: {
       types,
@@ -48,18 +52,28 @@ describe("looksLikeMarkdown", () => {
 describe("PasteMarkdown", () => {
   it("turns pasted markdown into formatted content", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    expect(_paste(editor, "- Serum for IgM\n- NP swab for PCR")).toBe(true);
+    expect(
+      _paste({ target: editor, text: "- Serum for IgM\n- NP swab for PCR" }),
+    ).toBe(true);
     expect(editor.getJSON().content?.[0]?.type).toBe("bulletList");
   });
 
   it("lets the browser handle a paste that carries HTML", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    expect(_paste(editor, "- one", ["text/plain", "text/html"])).toBe(false);
+    expect(
+      _paste({
+        target: editor,
+        text: "- one",
+        types: ["text/plain", "text/html"],
+      }),
+    ).toBe(false);
   });
 
   it("drops a pasted link that could run script, keeping its text", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    expect(_paste(editor, "See [x](javascript:alert(1)) **now**")).toBe(true);
+    expect(
+      _paste({ target: editor, text: "See [x](javascript:alert(1)) **now**" }),
+    ).toBe(true);
     const document = editor.getJSON();
     expect(JSON.stringify(document)).not.toContain("javascript:");
     expect(editor.getText()).toContain("See x now");
@@ -68,7 +82,7 @@ describe("PasteMarkdown", () => {
 
   it("keeps a pasted web link", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _paste(editor, "See [the lab](https://example.org/lab)");
+    _paste({ target: editor, text: "See [the lab](https://example.org/lab)" });
     expect(JSON.stringify(editor.getJSON())).toContain(
       '"href":"https://example.org/lab"',
     );
@@ -76,7 +90,7 @@ describe("PasteMarkdown", () => {
 
   it("adds https to a pasted link written without a scheme", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _paste(editor, "See [the lab](example.org/lab)");
+    _paste({ target: editor, text: "See [the lab](example.org/lab)" });
     expect(JSON.stringify(editor.getJSON())).toContain(
       '"href":"https://example.org/lab"',
     );
@@ -93,6 +107,6 @@ describe("PasteMarkdown", () => {
       },
     });
     editor.commands.focus("end");
-    expect(_paste(editor, "- one\n- two")).toBe(false);
+    expect(_paste({ target: editor, text: "- one\n- two" })).toBe(false);
   });
 });

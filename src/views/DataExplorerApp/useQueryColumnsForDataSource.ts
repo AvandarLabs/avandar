@@ -24,13 +24,17 @@ type Result = {
   isReady: boolean;
 };
 
-function _buildColumnsForDataSource(params: {
+type BuildColumnsForDataSourceParams = {
   sourceType: QueryDataSource.TypedId["__type"] | undefined;
   sourceId: QueryDataSource.TypedId["id"] | undefined;
   conceptId: Concept.Id | undefined;
   datasetColumns: readonly DatasetColumn.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
-}): QueryColumn.T[] {
+};
+
+function _buildColumnsForDataSource(
+  params: BuildColumnsForDataSourceParams,
+): QueryColumn.T[] {
   const { sourceType, sourceId, conceptId, datasetColumns, conceptAttributes } =
     params;
   if (!sourceId) {
@@ -53,13 +57,17 @@ function _buildColumnsForDataSource(params: {
   ];
 }
 
-function _getSourceReadiness(params: {
+type GetSourceReadinessParams = {
   sourceType: QueryDataSource.TypedId["__type"] | undefined;
   datasetQuery: { isSuccess: boolean } | undefined;
   isLoadingDatasetColumns: boolean;
   conceptQuery: { isSuccess: boolean } | undefined;
   isLoadingConceptAttributes: boolean;
-}): Pick<Result, "isReady" | "isLoading"> {
+};
+
+function _getSourceReadiness(
+  params: GetSourceReadinessParams,
+): Pick<Result, "isReady" | "isLoading"> {
   return match(params.sourceType)
     .with("Dataset", () => {
       return {

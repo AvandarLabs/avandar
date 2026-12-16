@@ -46,10 +46,13 @@ type SaveToDashboardModalState = {
   onCreateAndSave: (trimmedName: string) => void;
 };
 
-function _buildAppendedDashboardConfig(
-  targetDashboard: Dashboard.T,
-  newBlock: ReturnType<typeof createDataVizBlock>,
-): Dashboard.T["config"] {
+function _buildAppendedDashboardConfig({
+  targetDashboard,
+  newBlock,
+}: {
+  targetDashboard: Dashboard.T;
+  newBlock: ReturnType<typeof createDataVizBlock>;
+}): Dashboard.T["config"] {
   const existingConfig = upgradeAvaPageData(
     targetDashboard.config as unknown as AvaPageGenericData,
   );
@@ -59,10 +62,13 @@ function _buildAppendedDashboardConfig(
   } as unknown as Dashboard.T["config"];
 }
 
-function _buildSeededDashboardConfig(
-  title: string,
-  newBlock: ReturnType<typeof createDataVizBlock>,
-): Dashboard.T["config"] {
+function _buildSeededDashboardConfig({
+  title,
+  newBlock,
+}: {
+  title: string;
+  newBlock: ReturnType<typeof createDataVizBlock>;
+}): Dashboard.T["config"] {
   const baseConfig = DashboardConfigs.makeEmpty() as {
     root: { props: Record<string, unknown> };
     content: unknown[];
@@ -123,10 +129,39 @@ function useOpenDashboardToast(workspaceSlug: string): OpenDashboardToastFn {
   };
 }
 
-function useSaveToDashboardMutations(
-  workspaceSlug: string,
-  onClose: () => void,
-): SaveToDashboardMutations {
+/** Saves changes to an existing dashboard, then opens it. */
+function useUpdateDashboardMutation({
+  showOpenDashboardToast,
+  onClose,
+}: {
+  showOpenDashboardToast: OpenDashboardToastFn;
+  onClose: () => void;
+}): Pick<SaveToDashboardMutations, "updateDashboard" | "isUpdatingDashboard"> {
+  const { t } = useLingui();
+  const [updateDashboard, isUpdatingDashboard] = DashboardClient.useUpdate({
+    queriesToInvalidate: [DashboardClient.QueryKeys.getAll()],
+    onSuccess: (updatedDashboard) => {
+      showOpenDashboardToast(
+        updatedDashboard.id,
+        updatedDashboard.name,
+        "added",
+      );
+      onClose();
+    },
+    onError: (error) => {
+      notifyError(t`Failed to save to dashboard: ${error.message}`);
+    },
+  });
+  return { updateDashboard, isUpdatingDashboard };
+}
+
+function useSaveToDashboardMutations({
+  workspaceSlug,
+  onClose,
+}: {
+  workspaceSlug: string;
+  onClose: () => void;
+}): SaveToDashboardMutations {
   const { t } = useLingui();
   const showOpenDashboardToast = useOpenDashboardToast(workspaceSlug);
 
@@ -151,34 +186,27 @@ function useSaveToDashboardMutations(
     },
   });
 
-  const [updateDashboard, isUpdatingDashboard] = DashboardClient.useUpdate({
-    queriesToInvalidate: [DashboardClient.QueryKeys.getAll()],
-    onSuccess: (updatedDashboard) => {
-      showOpenDashboardToast(
-        updatedDashboard.id,
-        updatedDashboard.name,
-        "added",
-      );
-      onClose();
-    },
-    onError: (error) => {
-      notifyError(t`Failed to save to dashboard: ${error.message}`);
-    },
+  const updateMutation = useUpdateDashboardMutation({
+    showOpenDashboardToast,
+    onClose,
   });
 
   return {
     insertDashboard,
     isInsertingDashboard,
-    updateDashboard,
-    isUpdatingDashboard,
+    ...updateMutation,
   };
 }
 
-function useSaveToDashboardMode(
-  forceCreateMode: boolean,
-  isInitialLoading: boolean,
-  hasDashboards: boolean,
-): Pick<
+function useSaveToDashboardMode({
+  forceCreateMode,
+  isInitialLoading,
+  hasDashboards,
+}: {
+  forceCreateMode: boolean;
+  isInitialLoading: boolean;
+  hasDashboards: boolean;
+}): Pick<
   SaveToDashboardModalState,
   "mode" | "enteredFromList" | "onSwitchToCreate" | "onBackToList"
 > {
@@ -218,15 +246,15 @@ function useSaveToDashboardMode(
   };
 }
 
-function useSaveToDashboardHandlers(
-  options: SaveToDashboardOptions,
-  userProfile: ReturnType<typeof useCurrentUserProfile>[0],
-  mutations: SaveToDashboardMutations,
-): Pick<SaveToDashboardModalState, "onSaveToExisting" | "onCreateAndSave"> {
-  const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
-
-  const onSaveToExisting = (targetDashboard: Dashboard.T) => {
+/** Appends the new block to the existing dashboard the user picked. */
+function _buildOnSaveToExisting({
+  options,
+  mutations,
+}: {
+  options: SaveToDashboardOptions;
+  mutations: SaveToDashboardMutations;
+}): (targetDashboard: Dashboard.T) => void {
+  return (targetDashboard) => {
     if (!options.columnBindings) {
       return;
     }
@@ -234,10 +262,25 @@ function useSaveToDashboardHandlers(
     mutations.updateDashboard({
       id: targetDashboard.id,
       data: {
-        config: _buildAppendedDashboardConfig(targetDashboard, newBlock),
+        config: _buildAppendedDashboardConfig({ targetDashboard, newBlock }),
       },
     });
   };
+}
+
+function useSaveToDashboardHandlers({
+  options,
+  userProfile,
+  mutations,
+}: {
+  options: SaveToDashboardOptions;
+  userProfile: ReturnType<typeof useCurrentUserProfile>[0];
+  mutations: SaveToDashboardMutations;
+}): Pick<SaveToDashboardModalState, "onSaveToExisting" | "onCreateAndSave"> {
+  const { t } = useLingui();
+  const workspace = useCurrentWorkspace();
+
+  const onSaveToExisting = _buildOnSaveToExisting({ options, mutations });
 
   const onCreateAndSave = (trimmedName: string) => {
     if (!userProfile) {
@@ -257,7 +300,7 @@ function useSaveToDashboardHandlers(
         name: trimmedName,
         description: undefined,
         slug: undefined,
-        config: _buildSeededDashboardConfig(trimmedName, newBlock),
+        config: _buildSeededDashboardConfig({ title: trimmedName, newBlock }),
         createdAt: now.toISOString(),
         updatedAt: now.toISOString(),
       }),
@@ -288,16 +331,20 @@ export function useSaveToDashboardModal(
     return dashboards ?? [];
   }, [dashboards]);
   const hasDashboards = dashboardList.length > 0;
-  const modeState = useSaveToDashboardMode(
-    options.forceCreateMode,
+  const modeState = useSaveToDashboardMode({
+    forceCreateMode: options.forceCreateMode,
     isInitialLoading,
     hasDashboards,
-  );
-  const mutations = useSaveToDashboardMutations(
-    options.workspaceSlug,
-    options.onClose,
-  );
-  const handlers = useSaveToDashboardHandlers(options, userProfile, mutations);
+  });
+  const mutations = useSaveToDashboardMutations({
+    workspaceSlug: options.workspaceSlug,
+    onClose: options.onClose,
+  });
+  const handlers = useSaveToDashboardHandlers({
+    options,
+    userProfile,
+    mutations,
+  });
 
   return {
     ...modeState,

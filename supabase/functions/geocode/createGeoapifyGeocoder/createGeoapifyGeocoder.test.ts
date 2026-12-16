@@ -4,9 +4,9 @@ import type { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 
 const ADDRESS = "350 W 46th St, New York";
 
-function _respondWith(body: unknown, status = 200): typeof fetch {
+function _respondWith(body: unknown): typeof fetch {
   return vi.fn(async () => {
-    return new Response(JSON.stringify(body), { status });
+    return new Response(JSON.stringify(body), { status: 200 });
   }) as unknown as typeof fetch;
 }
 
@@ -81,7 +81,11 @@ describe("createGeoapifyGeocoder", () => {
   it("fails with a message that never repeats the searched address", async () => {
     const geocoder = createGeoapifyGeocoder({
       apiKey: "k",
-      fetchFn: _respondWith({ error: "Unauthorized" }, 401),
+      fetchFn: vi.fn(async () => {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+        });
+      }) as unknown as typeof fetch,
     });
     const error = await geocoder
       .search({ text: ADDRESS, biasBox: undefined })

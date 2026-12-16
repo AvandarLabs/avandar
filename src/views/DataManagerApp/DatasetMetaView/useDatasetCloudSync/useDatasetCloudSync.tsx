@@ -146,10 +146,13 @@ function _getCloudSyncSourceType(
     : undefined;
 }
 
-function _buildOfflineMutationInvalidationKeys(
-  source: CloudSyncableDatasetSource | undefined,
-  sourceType: DatasetSource.ManuallyUploadableSourceType | undefined,
-) {
+function _buildOfflineMutationInvalidationKeys({
+  source,
+  sourceType,
+}: {
+  source: CloudSyncableDatasetSource | undefined;
+  sourceType: DatasetSource.ManuallyUploadableSourceType | undefined;
+}) {
   if (!source || !sourceType) {
     return [DatasetClient.QueryKeys.getAll()];
   }
@@ -214,10 +217,10 @@ function useMakeOfflineOnlyMutation(
         });
       }
     },
-    queriesToInvalidate: _buildOfflineMutationInvalidationKeys(
+    queriesToInvalidate: _buildOfflineMutationInvalidationKeys({
       source,
       sourceType,
-    ),
+    }),
     ...handlers,
   });
 

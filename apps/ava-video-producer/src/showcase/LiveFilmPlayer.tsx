@@ -59,19 +59,21 @@ window.addEventListener("message", (event) => {
   });
   location.reload();
 });
+type UseFilmPlayerControlsArgs = {
+  player: RefObject<PlayerRef | null>;
+  state: ReturnType<typeof useLiveFilmState>;
+  isContinuity: boolean;
+  previewFrames: number;
+  usedTokens: readonly string[];
+};
+
 function useFilmPlayerControls({
   player,
   state,
   isContinuity,
   previewFrames,
   usedTokens,
-}: Readonly<{
-  player: RefObject<PlayerRef | null>;
-  state: ReturnType<typeof useLiveFilmState>;
-  isContinuity: boolean;
-  previewFrames: number;
-  usedTokens: readonly string[];
-}>): void {
+}: Readonly<UseFilmPlayerControlsArgs>): void {
   useSavedPlayback({
     player,
     state: { captions: state.captions, speed: state.speed, loop: state.loop },
@@ -178,18 +180,17 @@ function useLiveFilmState({
     setLoop,
   };
 }
-type UsePreviewTimingOptions = {
-  film: Film;
-  appearance: ContinuityAppearance;
-  theme: VideoThemeSnapshot | undefined;
-  isContinuity: boolean;
-};
 /**
  * The plan the live film plays and its length. The plan stays unthemed, but
  * its frames are counted with the theme applied, because the theme's camera
  * preset can lengthen beats.
  */
-function usePreviewTiming(options: UsePreviewTimingOptions) {
+function usePreviewTiming(options: {
+  film: Film;
+  appearance: ContinuityAppearance;
+  theme: VideoThemeSnapshot | undefined;
+  isContinuity: boolean;
+}) {
   const { film, appearance, theme, isContinuity } = options;
   const previewPlan = useMemo(
     // The film keeps its unthemed plan: FilmComposition applies the theme.

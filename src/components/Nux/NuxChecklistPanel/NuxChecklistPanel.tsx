@@ -17,11 +17,15 @@ type Props = {
   onOpenMilestone: (key: NuxProgress.MilestoneKey) => void;
 };
 
-function _isChecklistHidden(
-  state: Readonly<NuxAppState>,
-  isDrawerOpen: boolean,
-  isHoldingCompletion: boolean,
-): boolean {
+function _isChecklistHidden({
+  state,
+  isDrawerOpen,
+  isHoldingCompletion,
+}: {
+  state: Readonly<NuxAppState>;
+  isDrawerOpen: boolean;
+  isHoldingCompletion: boolean;
+}): boolean {
   const isFinished = nuxSelectors.areAllMilestonesComplete(
     state.completedMilestones,
   );
@@ -67,7 +71,7 @@ export function NuxChecklistPanel({
   const dockRightPx = useNuxChecklistDockRight();
   const isDrawerOpen = useIsProductDrawerOpen();
   const dockStyle = _createDockStyle(dockRightPx);
-  if (_isChecklistHidden(state, isDrawerOpen, isHoldingCompletion)) {
+  if (_isChecklistHidden({ state, isDrawerOpen, isHoldingCompletion })) {
     return null;
   }
   const completedCount = state.completedMilestones.length;

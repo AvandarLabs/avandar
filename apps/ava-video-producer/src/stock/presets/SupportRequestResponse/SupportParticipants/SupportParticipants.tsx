@@ -14,25 +14,12 @@ type Props = {
   accent: string;
 };
 
-type ColleagueXOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  join: number;
-};
-
 type ColleagueXResult = {
   colleagueX: number;
   chairX: number;
   grab: number;
   reach: number;
   handX: number;
-};
-
-type GetColleagueJoinPoseOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
 type GetColleagueJoinPoseResult = {
@@ -51,7 +38,12 @@ function _getSupportParticipantsColleagueXState({
   frame,
   motion,
   join,
-}: Readonly<ColleagueXOptions>): ColleagueXResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  join: number;
+}>): ColleagueXResult {
   const colleagueX = Motion.mix({
     t: join,
     from: 780,
@@ -87,7 +79,11 @@ function _getColleagueJoinPose({
   input,
   frame,
   motion,
-}: Readonly<GetColleagueJoinPoseOptions>): GetColleagueJoinPoseResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): GetColleagueJoinPoseResult {
   const join =
     input.response.state === "joins"
       ? motion.ramp(frame, 97, motion.scale(20), motion.travel.easing)

@@ -12,28 +12,18 @@ import type {
 /** The files curation installs under `public/avandar/`. */
 const TARGETS = ["screens", "capture-evidence.json"] as const;
 
-/** What `stageOutputs` copies into a fresh staging folder. */
-type StagingRequest = {
-  root: string;
-  sourceDirectory: string;
-  screenshots: readonly CuratedScreenshot[];
-  evidence: unknown;
-};
-
-/** What `_installOutputs` moves, and where it backs up what it replaces. */
-type InstallRequest = {
-  publicDirectory: string;
-  stage: string;
-  existing: readonly string[];
-  backup: string | undefined;
-};
-
 /**
  * Moves existing outputs into `backup`, then installs the staged ones,
  * undoing every completed move in reverse order if any move fails.
+ * What `_installOutputs` moves, and where it backs up what it replaces.
  */
 async function _installOutputs(
-  options: Readonly<InstallRequest>,
+  options: Readonly<{
+    publicDirectory: string;
+    stage: string;
+    existing: readonly string[];
+    backup: string | undefined;
+  }>,
 ): Promise<void> {
   const { publicDirectory, stage, backup } = options;
   const backedUp: string[] = [];
@@ -89,9 +79,17 @@ async function _findExistingOutputs({
   return existing;
 }
 
-/** Copies the screenshots and evidence into a fresh staging folder. */
+/**
+ * Copies the screenshots and evidence into a fresh staging folder.
+ * What `stageOutputs` copies into a fresh staging folder.
+ */
 async function _stageOutputs(
-  options: Readonly<StagingRequest>,
+  options: Readonly<{
+    root: string;
+    sourceDirectory: string;
+    screenshots: readonly CuratedScreenshot[];
+    evidence: unknown;
+  }>,
 ): Promise<string> {
   const stagingRoot = await PlainPaths.getPlainPathFromRoot({
     root: options.root,

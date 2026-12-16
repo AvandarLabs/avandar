@@ -15,13 +15,17 @@ type Props = {
   onCancel?: () => void;
 };
 
-function useIsTextareaSubmitDisabled(options: {
+type IsTextareaSubmitDisabledOptions = {
   showSubmitButton: boolean;
   isSubmitting: boolean;
   validateOnChange: boolean;
   disabledUntilDirty: boolean;
   form: UseTextareaFormReturn["form"];
-}): boolean {
+};
+
+function useIsTextareaSubmitDisabled(
+  options: IsTextareaSubmitDisabledOptions,
+): boolean {
   const { form } = options;
   const isDirty = form.useDirty();
   // `isValid` does not subscribe to the value it checks, so subscribe here.

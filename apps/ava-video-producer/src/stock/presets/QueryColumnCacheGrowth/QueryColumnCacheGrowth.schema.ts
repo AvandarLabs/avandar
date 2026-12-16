@@ -6,60 +6,7 @@ import type {
 } from "../../contracts/StockContract.types";
 
 type GetColumnReferenceIssueOptions = { index: number };
-type ValidateQueryColumnCacheGrowthConstraintsOptions = {
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-  ids: ReturnType<
-    Readonly<{
-      input: Input;
-      context: z.RefinementCtx;
-    }>["input"]["columns"]["map"]
-  >;
-  columnIdSet: Set<
-    ReturnType<
-      Readonly<{
-        input: Input;
-        context: z.RefinementCtx;
-      }>["input"]["columns"]["map"]
-    >[number]
-  >;
-};
-type CachedColumnIdsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-  columnIdSet: Set<
-    ReturnType<
-      Readonly<{
-        input: Input;
-        context: z.RefinementCtx;
-      }>["input"]["columns"]["map"]
-    >[number]
-  >;
-  cachedIdSet: Set<
-    Readonly<{
-      input: Input;
-      context: z.RefinementCtx;
-    }>["input"]["cachedColumnIds"][number]
-  >;
-};
 type CachedColumnValidationOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-  columnIdSet: Set<
-    ReturnType<
-      Readonly<{
-        input: Input;
-        context: z.RefinementCtx;
-      }>["input"]["columns"]["map"]
-    >[number]
-  >;
-  cachedIdSet: Set<
-    Readonly<{
-      input: Input;
-      context: z.RefinementCtx;
-    }>["input"]["cachedColumnIds"][number]
-  >;
-};
-type ValidateQueryColumnCacheGrowthKeyColumnIdOptions = {
   input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
   context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
   columnIdSet: Set<
@@ -118,7 +65,24 @@ function _validateQueryColumnCacheGrowthKeyColumnId({
   context,
   columnIdSet,
   cachedIdSet,
-}: Readonly<ValidateQueryColumnCacheGrowthKeyColumnIdOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+  columnIdSet: Set<
+    ReturnType<
+      Readonly<{
+        input: Input;
+        context: z.RefinementCtx;
+      }>["input"]["columns"]["map"]
+    >[number]
+  >;
+  cachedIdSet: Set<
+    Readonly<{
+      input: Input;
+      context: z.RefinementCtx;
+    }>["input"]["cachedColumnIds"][number]
+  >;
+}>): void {
   if (
     !columnIdSet.has(input.keyColumnId) ||
     !cachedIdSet.has(input.keyColumnId)
@@ -140,7 +104,24 @@ function _validateQueryColumnCacheGrowthCachedColumnIdsRequestsColumnIds({
   context,
   columnIdSet,
   cachedIdSet,
-}: Readonly<CachedColumnIdsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+  columnIdSet: Set<
+    ReturnType<
+      Readonly<{
+        input: Input;
+        context: z.RefinementCtx;
+      }>["input"]["columns"]["map"]
+    >[number]
+  >;
+  cachedIdSet: Set<
+    Readonly<{
+      input: Input;
+      context: z.RefinementCtx;
+    }>["input"]["cachedColumnIds"][number]
+  >;
+}>): void {
   [input.cachedColumnIds, ...input.requests.map(prop("columnIds"))].forEach(
     (refs, index) => {
       if (
@@ -160,7 +141,23 @@ function _validateQueryColumnCacheGrowthConstraints({
   context,
   ids,
   columnIdSet,
-}: Readonly<ValidateQueryColumnCacheGrowthConstraintsOptions>): void {
+}: Readonly<{
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+  ids: ReturnType<
+    Readonly<{
+      input: Input;
+      context: z.RefinementCtx;
+    }>["input"]["columns"]["map"]
+  >;
+  columnIdSet: Set<
+    ReturnType<
+      Readonly<{
+        input: Input;
+        context: z.RefinementCtx;
+      }>["input"]["columns"]["map"]
+    >[number]
+  >;
+}>): void {
   if (columnIdSet.size !== ids.length) {
     context.addIssue({
       code: "custom",

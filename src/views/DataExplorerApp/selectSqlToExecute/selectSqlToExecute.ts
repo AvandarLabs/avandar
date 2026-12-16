@@ -1,12 +1,6 @@
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
 
-type Params = {
-  rawSql: string | undefined;
-  isStructuredQueryInSync: boolean;
-  executionQuery: PartialStructuredQuery;
-};
-
 /**
  * Picks the SQL string the data-explorer should execute.
  *
@@ -17,7 +11,11 @@ type Params = {
  * Otherwise we fall back to SQL generated from the structured form, but only
  * when the form is in sync with a selected data source.
  */
-export function selectSqlToExecute(params: Params): string | undefined {
+export function selectSqlToExecute(params: {
+  rawSql: string | undefined;
+  isStructuredQueryInSync: boolean;
+  executionQuery: PartialStructuredQuery;
+}): string | undefined {
   const { rawSql, isStructuredQueryInSync, executionQuery } = params;
   if (rawSql !== undefined) {
     return rawSql;

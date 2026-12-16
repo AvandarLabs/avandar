@@ -91,10 +91,13 @@ function _getEntriesFromData(
 }
 
 /** Whether the linked comment, if there is one, is among the entries. */
-function _hasLinkedComment(
-  entries: readonly ActivityFeedEntry[],
-  linkedCommentId: string | undefined,
-): boolean {
+function _hasLinkedComment({
+  entries,
+  linkedCommentId,
+}: {
+  entries: readonly ActivityFeedEntry[];
+  linkedCommentId: string | undefined;
+}): boolean {
   return (
     linkedCommentId === undefined ||
     entries.some((entry) => {
@@ -155,10 +158,13 @@ function useSeekLinkedComment(options: {
   return isSeeking || currentSeek.isInFlight;
 }
 
-function useCaseActivityInfiniteQuery(
-  individualId: Individual.Id,
-  kinds: readonly ActivityEvent.Kind[],
-): UseInfiniteQueryResult<CaseActivityFeedData, Error> {
+function useCaseActivityInfiniteQuery({
+  individualId,
+  kinds,
+}: {
+  individualId: Individual.Id;
+  kinds: readonly ActivityEvent.Kind[];
+}): UseInfiniteQueryResult<CaseActivityFeedData, Error> {
   return useInfiniteQuery({
     queryKey: [...buildCaseActivityFeedQueryKey(individualId), kinds],
     queryFn: (context) => {
@@ -192,7 +198,7 @@ export function useCaseActivityFeed(options: {
   linkedCommentId: string | undefined;
 }): CaseActivityFeedState {
   const { individualId, kinds, linkedCommentId } = options;
-  const query = useCaseActivityInfiniteQuery(individualId, kinds);
+  const query = useCaseActivityInfiniteQuery({ individualId, kinds });
   const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const entries = useMemo(() => {
     return _getEntriesFromData(query.data);
@@ -201,7 +207,7 @@ export function useCaseActivityFeed(options: {
     seekKey: `${individualId}:${linkedCommentId}`,
     canSeek:
       query.isSuccess &&
-      !_hasLinkedComment(entries, linkedCommentId) &&
+      !_hasLinkedComment({ entries, linkedCommentId }) &&
       query.hasNextPage &&
       !isFetchNextPageError,
     isFetchingNextPage,

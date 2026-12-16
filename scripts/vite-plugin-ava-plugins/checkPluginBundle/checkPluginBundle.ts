@@ -227,10 +227,13 @@ function _getLazyRuntimeOnlyFileNames(graph: ChunkGraph): Set<string> {
   });
 }
 
-function _isLazyPluginModule(
-  moduleId: string,
-  pluginsDirectory: string,
-): boolean {
+function _isLazyPluginModule({
+  moduleId,
+  pluginsDirectory,
+}: {
+  moduleId: string;
+  pluginsDirectory: string;
+}): boolean {
   return (
     moduleId.startsWith(`${pluginsDirectory}/`) ||
     moduleId.startsWith(`\0${PLUGIN_MANIFEST_MODULE_PREFIX}`) ||
@@ -319,7 +322,7 @@ export function checkPluginBundle(options: {
   const pluginViolations = appChunks.flatMap((chunk) => {
     return Object.keys(chunk.moduleLengths)
       .filter((moduleId) => {
-        return _isLazyPluginModule(moduleId, pluginsDirectory);
+        return _isLazyPluginModule({ moduleId, pluginsDirectory });
       })
       .map((moduleId) => {
         const displayId = _makeDisplayIdFromModuleId({

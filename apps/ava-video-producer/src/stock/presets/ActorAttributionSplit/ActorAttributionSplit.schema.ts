@@ -92,15 +92,14 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateEventAttributionOptions = {
-  input: z.output<typeof baseInputSchema>;
-  context: z.RefinementCtx;
-};
 /** Checks one shared and one individual event for each collaborator. */
 function _validateEventAttribution({
   input,
   context,
-}: Readonly<ValidateEventAttributionOptions>): void {
+}: Readonly<{
+  input: z.output<typeof baseInputSchema>;
+  context: z.RefinementCtx;
+}>): void {
   if (
     input.events.some((event, index) => {
       return (

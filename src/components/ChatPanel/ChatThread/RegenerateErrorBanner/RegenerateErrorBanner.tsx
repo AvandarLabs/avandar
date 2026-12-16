@@ -6,11 +6,12 @@ import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerSt
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";
 
-function _submitRegeneratePrompt(
-  dispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>,
-  aui: ReturnType<typeof useAui>,
-  text: string,
-): void {
+function _submitRegeneratePrompt(options: {
+  dispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
+  aui: ReturnType<typeof useAui>;
+  text: string;
+}): void {
+  const { dispatch, aui, text } = options;
   // Clear the error optimistically so the banner closes after one click. If
   // the regenerated SQL also fails, useDataQuery sets it again.
   dispatch.setLastQueryError(undefined);
@@ -64,7 +65,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
           variant="filled"
           color="danger"
           onClick={() => {
-            _submitRegeneratePrompt(dispatch, aui, promptText);
+            _submitRegeneratePrompt({ dispatch, aui, text: promptText });
           }}
         >
           <Trans>Regenerate with the error</Trans>

@@ -80,10 +80,13 @@ function _flakyStores(): Readonly<{
   };
 }
 
-async function _runAndCollectProgress(
-  config: FakeConfig,
-  options: EtlRunOptions,
-): Promise<unknown[][]> {
+async function _runAndCollectProgress({
+  config,
+  options,
+}: {
+  config: FakeConfig;
+  options: EtlRunOptions;
+}): Promise<unknown[][]> {
   const events: EtlRunProgress[] = [];
   await runEngine(config, {
     ...options,
@@ -188,8 +191,8 @@ describe("createEtlEngine (transient store failures and progress)", () => {
 
   describe("progress", () => {
     it("reports each crawl's start, every loaded page, and its end with run totals", async () => {
-      const events = await _runAndCollectProgress(
-        createFakeConfig({
+      const events = await _runAndCollectProgress({
+        config: createFakeConfig({
           drives: [
             buildDrive("a", [
               [buildConnection("a1", 1), buildConnection("a2", 2, 2)],
@@ -200,8 +203,8 @@ describe("createEtlEngine (transient store failures and progress)", () => {
           recorder: createRecorder(),
           stores: createTestStores(),
         }),
-        { mode: "full" },
-      );
+        options: { mode: "full" },
+      });
 
       expect(events).toEqual([
         ["crawl_started", "a", "1/2", 0, 0, undefined],

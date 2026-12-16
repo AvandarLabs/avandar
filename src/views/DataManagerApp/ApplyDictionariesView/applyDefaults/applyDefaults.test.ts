@@ -164,7 +164,13 @@ describe("makeInitialSelection", () => {
   it("gives a tied column to the dictionary that covers the most columns", () => {
     const AGE = { id: "col-age" as DatasetColumn.Id, name: "AGE" };
     const OUTCOME = { id: "col-outcome" as DatasetColumn.Id, name: "OUTCOME" };
-    const fitting = (dictionaryId: DataDictionary.Id, rank: number) => {
+    const fitting = ({
+      dictionaryId,
+      rank,
+    }: {
+      dictionaryId: DataDictionary.Id;
+      rank: number;
+    }) => {
       return _match({
         dictionaryId,
         dictionaryRank: rank,
@@ -177,9 +183,15 @@ describe("makeInitialSelection", () => {
     const selection = makeInitialSelection({
       columns: [GENDER, AGE, OUTCOME],
       matchesByColumnName: new Map([
-        ["GENDER", [fitting(CDC, 1)]],
-        ["AGE", [fitting(CDC, 1)]],
-        ["OUTCOME", [fitting(NYS, 0), fitting(CDC, 1)]],
+        ["GENDER", [fitting({ dictionaryId: CDC, rank: 1 })]],
+        ["AGE", [fitting({ dictionaryId: CDC, rank: 1 })]],
+        [
+          "OUTCOME",
+          [
+            fitting({ dictionaryId: NYS, rank: 0 }),
+            fitting({ dictionaryId: CDC, rank: 1 }),
+          ],
+        ],
       ]),
       existingBindings: [],
       preselectedDictionaryId: undefined,

@@ -14,11 +14,15 @@ export type TextOverlayDrag =
     }
   | { type: "resize"; startClientY: number; startSizePx: number };
 
-function _clientToLngLat(
-  map: MapLibreMap,
-  clientX: number,
-  clientY: number,
-): [number, number] {
+function _clientToLngLat({
+  map,
+  clientX,
+  clientY,
+}: Readonly<{
+  map: MapLibreMap;
+  clientX: number;
+  clientY: number;
+}>): [number, number] {
   const rect = map.getCanvas().getBoundingClientRect();
   const lngLat = map.unproject([clientX - rect.left, clientY - rect.top]);
   return [lngLat.lng, lngLat.lat];
@@ -69,8 +73,16 @@ export function applyTextOverlayDrag(
   onResize: (sizePx: number) => void,
 ): void {
   if (drag.type === "move") {
-    const [lng, lat] = _clientToLngLat(map, event.clientX, event.clientY);
-    const start = _clientToLngLat(map, drag.startClient.x, drag.startClient.y);
+    const [lng, lat] = _clientToLngLat({
+      map,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    });
+    const start = _clientToLngLat({
+      map,
+      clientX: drag.startClient.x,
+      clientY: drag.startClient.y,
+    });
     onMove([
       drag.startLngLat[0] + (lng - start[0]),
       drag.startLngLat[1] + (lat - start[1]),

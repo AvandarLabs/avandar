@@ -40,19 +40,21 @@ type InviteModalFieldsState = {
   onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
 };
 
+type UseInviteModalImperativeHandleOptions = {
+  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
+  rolesMatrix: UserAppRolesMatrix;
+  tagIds: string[];
+  onIncrementKey: () => void;
+};
+
 function useInviteModalImperativeHandle({
   ref,
   innerFormRef,
   rolesMatrix,
   tagIds,
   onIncrementKey,
-}: {
-  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
-  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
-  rolesMatrix: UserAppRolesMatrix;
-  tagIds: string[];
-  onIncrementKey: () => void;
-}): void {
+}: UseInviteModalImperativeHandleOptions): void {
   useImperativeHandle(ref, (): WorkspaceInviteModalFieldsRef => {
     return {
       getState: () => {
