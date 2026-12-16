@@ -19,7 +19,8 @@ type Props = Pick<
  * element exactly as written. Curated roles paint the measured run, which
  * takes its colour and attributes from the props alone, because they can
  * differ from the authored element's. Use it when a label measures its own
- * text, for example a count inside a badge. `MeasuredSvgText` measures too.
+ * text, for example a count inside a badge. A native element that measures
+ * its own slot uses `MeasuredSvgText`.
  */
 export function PaintedSvgText({
   fitted,

@@ -10,10 +10,13 @@ import type { TextFitHint } from "../textFit/textFit.types";
 import type { GraphicTextRole } from "./graphicCommon.types";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 
+/** A fit hint that names its slot, which a self-measuring element needs. */
+export type MeasuredSvgTextFit = TextFitHint & { slotId: string };
+
 type Props = {
   children: ReactElement<SVGProps<SVGTextElement>>;
   role: GraphicTextRole;
-  fit?: TextFitHint;
+  fit: MeasuredSvgTextFit;
   offset?: { x: number; y: number };
   /** Authored SVG presentation to apply to the curated run. */
   nativePresentation?: Pick<

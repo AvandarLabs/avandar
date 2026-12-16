@@ -13,7 +13,7 @@ type MeasuredTotalProps = Omit<
 >;
 
 const AUTHORED_TEXT = (
-  <text x={100} y={80} fontSize={20} data-native="total">
+  <text x={100} y={80} fontSize={20} fill="#123456" data-native="total">
     1,240
   </text>
 );
@@ -59,6 +59,7 @@ test("a curated role paints the measured text under its slot id", () => {
   assert.match(markup, /<text[^>]+data-text-slot="total"/u);
   assert.match(markup, /<tspan[^>]+x="100"[^>]+y="80"/u);
   assert.doesNotMatch(markup, /data-native/u);
+  assert.doesNotMatch(markup, /#123456/u);
   assert.equal(markup.replace(/<[^>]*>/gu, ""), "1,240");
 });
 

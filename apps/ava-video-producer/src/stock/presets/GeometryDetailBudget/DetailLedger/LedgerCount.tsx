@@ -45,7 +45,8 @@ function _getCountSlot(
     inheritedFamily: true,
     envelopeTexts,
   });
-  // Classic never bounded this count, so it checks the font on empty text.
+  // Like other Classic callers, state that Classic never bounded this count:
+  // the target text is empty, so only the font is recorded.
   return { ...slot, classicValidation: { policy: "target", text: "" } };
 }
 

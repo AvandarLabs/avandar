@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CellLiteralValue } from "./CellLiteralValue";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
 import { RAIL_CUE, RAIL_FRAMES } from "./cleanupTiming";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ type Props = {
 function _getRetainedFit(
   { index, container }: Readonly<RowTextPlacement>,
   label: "retained" | "retainedSublabel",
-): TextFitHint {
+): MeasuredSvgTextFit {
   return {
     slotId: `rows.${index}.${label}`,
     fieldPath:

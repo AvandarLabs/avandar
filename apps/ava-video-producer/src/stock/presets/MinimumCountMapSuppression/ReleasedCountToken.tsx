@@ -4,7 +4,7 @@ import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { makeCountCopyPositionFromFrame } from "./makeCountCopyPositionFromFrame";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { makePublicCellsFromInput } from "./makePublicCellsFromInput";
 import type { ReactNode } from "react";
 
@@ -19,7 +19,7 @@ function _getArrivalFit({
   y,
   radius,
   theme,
-}: Readonly<Arrival>): TextFitHint {
+}: Readonly<Arrival>): MeasuredSvgTextFit {
   const identity = {
     slotId: `cells.${cell.index}.public.count`,
     fieldPath: ["cells", cell.index, "count"],

@@ -1,14 +1,14 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getReportPagePaper } from "../reportPaperGeometry";
-import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { MeasuredSvgTextFit } from "../../../graphics-common/MeasuredSvgText";
 import type { ReactNode } from "react";
 
 function _getPageNumberFit(
   index: number,
   fitMargins: number,
   radius: number,
-): TextFitHint {
+): MeasuredSvgTextFit {
   const { x, y, width, height } = getReportPagePaper(fitMargins);
   return {
     slotId: `sections.${index}.pageNumber`,
