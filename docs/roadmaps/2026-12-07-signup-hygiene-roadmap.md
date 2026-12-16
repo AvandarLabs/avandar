@@ -17,7 +17,7 @@
 | ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Signup protection | - | None | M2, M4 | Implemented and merged (#354). Hosted environments are not protected until a person performs the manual steps in the [runbook](../signup-protection.md). [Spec](../superpowers/specs/2026-12-07-signup-protection-design.md), [plan](../superpowers/plans/2026-12-07-signup-protection.md). |
-| M2 | `ava user delete` command | - | None | M1, M4 | Pending |
+| M2 | `ava user delete` command | - | None | M1, M4 | Implemented on `feat/ava-user-delete`, pending merge. [Spec](../archive/2026-12-15-ava-user-delete-design.md), [runbook](../user-deletion.md). |
 | M3 | Unverified-account lifecycle | - | M1 | M4 | Pending |
 | M4 | Read-only reporting access | - | None | M1, M2, M3 | Pending |
 | M5 | Fail-open signal | - | M1 | M2, M3, M4 | Pending |
@@ -115,8 +115,8 @@ It does not block M2, M3, or M4.
   - A `user delete` command group in `apps/ava-cli`, following the existing
     command conventions there, that replaces `scripts/db/delete-user` and its
     `db:delete-user` package script. The old script is removed.
-  - `ava user delete --email <email>`, targeting the local stack by default
-    and production only with `--prod`, as the old script does.
+  - `ava user delete --email <email>` or `--id <user-id>`, targeting the
+    local stack by default and production only with `--env production`.
   - A `--dry-run` option that reports everything that would be deleted and
     anything that would block, and changes nothing.
   - Deletion of everything that belongs to the user: workspaces they own
@@ -140,7 +140,7 @@ It does not block M2, M3, or M4.
     subscription, and leaves no row or stored file that belonged to them.
   - After deletion, the analytics views no longer count any of them.
   - A dry run changes nothing and lists what would be deleted.
-  - Without `--prod` the command never touches production.
+  - Without `--env production` the command never touches production.
   - An email that does not exist is reported with a non-zero exit code.
 - **Readiness & verification:** The shared local stack with seeded users is
   enough, since the command writes data and does not change how the stack is

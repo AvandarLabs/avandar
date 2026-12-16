@@ -2,8 +2,7 @@
 
 - **Roadmap:** M2 of
   [the signup hygiene roadmap](../roadmaps/2026-12-07-signup-hygiene-roadmap.md).
-- **Status:** Approved design, not yet implemented. Pablo settled decisions
-  A1 to A4 on 2026-12-15.
+- **Status:** Implemented.
 - **Schema change:** None. No migration, so the branch stays on the shared
   local `avandar` stack and needs no `ava supabase switch`.
 
