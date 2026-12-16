@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { PluginContentImportClient } from "@/clients/plugins/PluginContentImportClient/PluginContentImportClient";
@@ -63,11 +64,7 @@ const DISTRICTS: PluginContentItem = {
   file: "content/mz-adm2.csv",
 };
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture carries only the manifest fields these tests read. The manifest
-   type also requires fields such as license and engines, which the fixture
-   leaves out, so TypeScript cannot relate the two. */
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.mozambique",
     contributes: { content: [PROVINCES, DISTRICTS] },
@@ -81,7 +78,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 let queryClient: QueryClient;
 

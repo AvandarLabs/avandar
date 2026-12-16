@@ -1,5 +1,6 @@
 import { definePlugin, useT } from "@avandar/plugin-sdk";
 import { createElement } from "react";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -140,11 +141,7 @@ const CASE_NOTES_VIZ_TYPE = {
 
 /** Builds a test plugin manifest module declaring sample chart types. */
 export function makeTestManifestModule(pluginId: string): PluginManifestModule {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fixture carries only the manifest fields these tests read. The manifest
-     type also requires fields such as license and engines, which the fixture
-     leaves out, so TypeScript cannot relate the two. */
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: pluginId,
       name: "%name%",
@@ -186,7 +183,7 @@ export function makeTestManifestModule(pluginId: string): PluginManifestModule {
       },
     },
     icons: {},
-  } as unknown as PluginManifestModule;
+  });
 }
 
 /** Builds a plugin visualization config for tests. */

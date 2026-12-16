@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/core";
 import { Slice } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it } from "vitest";
 import { isRichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createRichTextExtensions } from "@/components/RichText/createRichTextExtensions";
 import { looksLikeMarkdown } from "@/components/RichText/PasteMarkdown/PasteMarkdown";
 
@@ -18,17 +19,14 @@ function _paste(
   text: string,
   types: string[] = ["text/plain"],
 ): boolean {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     the paste handler reads only clipboardData types and getData, so the event
-     is a partial double of ClipboardEvent */
-  const event = {
+  const event = createPartialDoubleForTest<ClipboardEvent>({
     clipboardData: {
       types,
       getData: (type: string) => {
         return type === "text/plain" ? text : "";
       },
     },
-  } as unknown as ClipboardEvent;
+  });
   return (
     target.view.someProp("handlePaste", (handlePaste) => {
       return handlePaste(target.view, event, Slice.empty);

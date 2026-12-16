@@ -6,6 +6,7 @@ import {
 } from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type { PostgresConnectionConfig } from "@sbfn/connectors/postgres/PostgresConnectionConfig.ts";
 
@@ -31,37 +32,37 @@ function _makeFakeSupabaseAdminClient() {
       }
       return { data: null, error: null };
     }),
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The fake's from() is untyped, so TypeScript cannot prove its generic
-       table-typed signature matches the SupabaseClient from() it stands
-       in for. */
-    from: vi.fn((table: string) => {
-      const builder = {
-        select: vi.fn(() => {
-          return builder;
-        }),
-        eq: vi.fn(() => {
-          return builder;
-        }),
-        maybeSingle: vi.fn(async () => {
-          return { data: null, error: null };
-        }),
-        single: vi.fn(async () => {
-          return {
-            data: { id: "22222222-2222-2222-2222-222222222222" },
-            error: null,
-          };
-        }),
-        insert: vi.fn((row: Record<string, unknown>) => {
-          insertedRows[table] = [...(insertedRows[table] ?? []), row];
-          return builder;
-        }),
-        update: vi.fn(() => {
-          return builder;
-        }),
-      };
-      return builder;
-    }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
+    from: createPartialDoubleForTest<
+      ConnectorContext["supabaseAdminClient"]["from"]
+    >(
+      vi.fn((table: string) => {
+        const builder = {
+          select: vi.fn(() => {
+            return builder;
+          }),
+          eq: vi.fn(() => {
+            return builder;
+          }),
+          maybeSingle: vi.fn(async () => {
+            return { data: null, error: null };
+          }),
+          single: vi.fn(async () => {
+            return {
+              data: { id: "22222222-2222-2222-2222-222222222222" },
+              error: null,
+            };
+          }),
+          insert: vi.fn((row: Record<string, unknown>) => {
+            insertedRows[table] = [...(insertedRows[table] ?? []), row];
+            return builder;
+          }),
+          update: vi.fn(() => {
+            return builder;
+          }),
+        };
+        return builder;
+      }),
+    ),
   };
 
   return { client, insertedRows, rpcCalls };

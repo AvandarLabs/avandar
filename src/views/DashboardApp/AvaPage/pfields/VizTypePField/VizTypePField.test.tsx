@@ -6,6 +6,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
 import { render, screen } from "@/test-utils";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
@@ -73,10 +74,7 @@ function _ChartBarIcon(): null {
   return null;
 }
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture is partial: it omits required model fields, and TypeScript
-   cannot prove the subset is the full type. */
-const EPIDEMIOLOGY_PLUGIN = {
+const EPIDEMIOLOGY_PLUGIN = createPartialDoubleForTest<ActivePlugin>({
   entry: { id: PLUGIN_ID },
   manifestModule: {
     manifest: {
@@ -128,7 +126,7 @@ const EPIDEMIOLOGY_PLUGIN = {
     },
     icons: { "chart-bar": _ChartBarIcon },
   },
-} as unknown as ActivePlugin;
+});
 
 function _renderField(vizConfig: AvaVizConfig.T): {
   onChange: ReturnType<typeof vi.fn>;

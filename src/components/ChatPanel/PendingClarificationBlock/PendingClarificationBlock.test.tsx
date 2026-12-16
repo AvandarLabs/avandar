@@ -2,6 +2,7 @@ import { useThreadRuntime } from "@assistant-ui/react";
 import { Model } from "@avandar/models";
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -124,12 +125,11 @@ describe("PendingClarificationBlock", () => {
     useStateMock.mockReturnValue({
       pendingClarification,
     });
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The fake runtime implements only append, the one member this component
-       calls. ThreadRuntime has many more members. */
-    vi.mocked(useThreadRuntime).mockReturnValue({
-      append: appendMock,
-    } as unknown as ReturnType<typeof useThreadRuntime>);
+    vi.mocked(useThreadRuntime).mockReturnValue(
+      createPartialDoubleForTest<ReturnType<typeof useThreadRuntime>>({
+        append: appendMock,
+      }),
+    );
     vi.mocked(useCurrentWorkspace).mockReturnValue(
       Model.make("Workspace", {
         id: "workspace-1" as Workspace.Id,

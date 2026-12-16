@@ -1,6 +1,7 @@
 import { makeFakeSql } from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
 /**
@@ -11,25 +12,20 @@ import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
  * declares.
  */
 function _makeConnectorContext(supabaseAdminClient: object): ConnectorContext {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     A partial fake cannot be proven to be the full SupabaseClient and
-     AvaSupabaseClient types, and the context has no user-scoped client */
-  return {
+  return createPartialDoubleForTest<ConnectorContext>({
     workspaceId: "33333333-3333-3333-3333-333333333333",
     supabaseClient: undefined,
     supabaseAdminClient,
-  } as unknown as ConnectorContext;
+  });
 }
 
 function _makeFailingTableBuilder(
   table: string,
   deletedConnectionIds: string[],
 ): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The builder implements only the chained methods these tests call, and
-     insert returns either the builder or an error object, so TypeScript
-     cannot prove it is the full PostgrestQueryBuilder it stands in for */
-  const builder = {
+  const builder = createPartialDoubleForTest<
+    ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>
+  >({
     select: vi.fn(() => {
       return builder;
     }),
@@ -54,7 +50,7 @@ function _makeFailingTableBuilder(
     delete: vi.fn(() => {
       return builder;
     }),
-  } as unknown as ReturnType<ConnectorContext["supabaseAdminClient"]["from"]>;
+  });
   return builder;
 }
 

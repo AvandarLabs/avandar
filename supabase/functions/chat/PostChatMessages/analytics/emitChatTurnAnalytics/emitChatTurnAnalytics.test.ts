@@ -5,6 +5,7 @@
  */
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 function _createFakeClient(): {
@@ -19,14 +20,11 @@ function _createFakeClient(): {
     };
   });
   return {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The stub client implements only the from() call the analytics emit
-       makes, so TypeScript cannot relate it to the full Supabase client */
-    client: {
+    client: createPartialDoubleForTest<AvaSupabaseClient>({
       from: vi.fn(() => {
         return { insert };
       }),
-    } as unknown as AvaSupabaseClient,
+    }),
     insert,
   };
 }

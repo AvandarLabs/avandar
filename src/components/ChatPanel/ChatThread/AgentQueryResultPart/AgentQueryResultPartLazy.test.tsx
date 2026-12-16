@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
 import { render, screen } from "@/test-utils";
@@ -33,10 +34,7 @@ vi.mock(
   },
 );
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The lazy part reads only the data and name of MessagePartState, and its
-   status and runtime fields are not built here, so the props are partial. */
-const PROPS = {
+const PROPS = createPartialDoubleForTest<DataMessagePartProps>({
   type: "data",
   name: AgentQueryResult.PART_NAME,
   data: AgentQueryResult.create({
@@ -44,7 +42,7 @@ const PROPS = {
     chart: "bar",
     title: "Cases by state",
   }),
-} as unknown as DataMessagePartProps;
+});
 
 describe("AgentQueryResultPartLazy", () => {
   it("holds the card's place while the result card loads, then shows it", async () => {

@@ -5,6 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { useDataVizAuthoring } from "@/views/DashboardApp/AvaPage/pfields/useDataVizAuthoring/useDataVizAuthoring";
 import { LocalFiltersPField } from "./LocalFiltersPField";
@@ -41,15 +42,14 @@ function _renderField(
   }>,
 ): void {
   // The field reads only these four members of the authoring object.
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     the field reads only the four authoring members the test sets, not the full
-     Authoring result */
-  vi.mocked(useDataVizAuthoring).mockReturnValue({
-    props: { columnBindingVersion: 1, localFilters: [] },
-    runtime: { localFilters: options.localFilters ?? [] },
-    schema: { columns: options.columns },
-    update,
-  } as unknown as ReturnType<typeof useDataVizAuthoring>);
+  vi.mocked(useDataVizAuthoring).mockReturnValue(
+    createPartialDoubleForTest<ReturnType<typeof useDataVizAuthoring>>({
+      props: { columnBindingVersion: 1, localFilters: [] },
+      runtime: { localFilters: options.localFilters ?? [] },
+      schema: { columns: options.columns },
+      update,
+    }),
+  );
   render(
     <LocalFiltersPField
       auth={{ auth: "workspace", workspaceId: uuid<Workspace.Id>() }}

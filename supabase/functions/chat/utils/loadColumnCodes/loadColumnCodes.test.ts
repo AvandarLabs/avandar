@@ -1,5 +1,6 @@
 import { loadColumnCodes } from "@sbfn/chat/utils/loadColumnCodes/loadColumnCodes.ts";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 /** Each `from` table and `select` string the fake client was asked for. */
@@ -25,16 +26,12 @@ function _createClient(
       return { data: answer.rows };
     },
   };
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     This fake implements only `from` and the query chain. TypeScript
-     cannot prove it is a full AvaSupabaseClient, and a single `as` is
-     rejected (TS2352). */
-  return {
+  return createPartialDoubleForTest<AvaSupabaseClient>({
     from: (name: string) => {
       table = name;
       return chain;
     },
-  } as unknown as AvaSupabaseClient;
+  });
 }
 
 const BOUND_ROW = {

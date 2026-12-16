@@ -1,13 +1,11 @@
 import { identity } from "@avandar/utils";
 import { quotePostgresRelationName } from "@sbfn/connectors/postgres/quotePostgresRelationName/quotePostgresRelationName.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
 function _makeFakeSql(): PostgresSql {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     A fake postgres.js tagged-template Sql has only the mocked `unsafe` and
-     `end` members, so TS cannot prove the partial double is a PostgresSql. */
-  const fakeSql = vi.fn() as unknown as PostgresSql;
+  const fakeSql = createPartialDoubleForTest<PostgresSql>(vi.fn());
   fakeSql.unsafe = vi.fn(identity);
   fakeSql.end = vi.fn(async () => {});
   return fakeSql;

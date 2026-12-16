@@ -4,6 +4,7 @@
  * what it reports back when a type is picked.
  */
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { VizTypeSelect } from "@/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
 import { fireEvent, render, screen, within } from "@/test-utils";
@@ -35,10 +36,7 @@ function _ChartBarIcon(): null {
   return null;
 }
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture carries only the manifest fields the picker reads, which
-   TypeScript cannot prove make it a full ActivePlugin. */
-const EPIDEMIOLOGY_PLUGIN = {
+const EPIDEMIOLOGY_PLUGIN = createPartialDoubleForTest<ActivePlugin>({
   entry: { id: PLUGIN_ID },
   manifestModule: {
     manifest: {
@@ -90,7 +88,7 @@ const EPIDEMIOLOGY_PLUGIN = {
     },
     icons: { "chart-bar": _ChartBarIcon },
   },
-} as unknown as ActivePlugin;
+});
 
 function _renderPicker(
   options: {

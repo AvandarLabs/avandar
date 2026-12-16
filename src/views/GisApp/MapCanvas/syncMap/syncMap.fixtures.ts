@@ -1,5 +1,6 @@
 import { makeObject } from "@avandar/utils";
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { MapSpec } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -79,10 +80,7 @@ export function createFakeMap(): FakeMap {
 
 /** The one place the fake is widened to the real MapLibre surface. */
 export function asMapLibreMap(map: FakeMap): MapLibreMap {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     FakeMap implements only the MapLibre methods the sync code calls, not the
-     full Map class, so TypeScript cannot relate it to MapLibreMap */
-  return map as unknown as MapLibreMap;
+  return createPartialDoubleForTest<MapLibreMap>(map);
 }
 
 /** An empty GeoJSON collection, used when a test only cares about ids. */

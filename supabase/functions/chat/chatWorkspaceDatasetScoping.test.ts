@@ -19,6 +19,7 @@ import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/par
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 type Row = Record<string, unknown>;
@@ -80,11 +81,7 @@ function _createRlsScopedClient(rowsByTable: Record<string, Row[]>): {
   supabaseClient: AvaSupabaseClient;
   selectUnfiltered: (table: string) => Row[];
 } {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only the `from` chain these queries use (select, eq,
-     in, throwOnError), so TypeScript cannot prove it is the full
-     AvaSupabaseClient */
-  const supabaseClient = {
+  const supabaseClient = createPartialDoubleForTest<AvaSupabaseClient>({
     from(table: string) {
       const filters: RowFilter[] = [];
       const chain = {
@@ -114,7 +111,7 @@ function _createRlsScopedClient(rowsByTable: Record<string, Row[]>): {
       };
       return chain;
     },
-  } as unknown as AvaSupabaseClient;
+  });
 
   return {
     supabaseClient,

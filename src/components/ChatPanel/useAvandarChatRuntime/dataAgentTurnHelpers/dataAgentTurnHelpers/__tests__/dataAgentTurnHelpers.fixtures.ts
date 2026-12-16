@@ -1,5 +1,6 @@
 import { Model } from "@avandar/models";
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import type {
@@ -36,16 +37,14 @@ export function createTurnOptions(): DataAgentTurnOptions {
         throw new Error("no structured mapping");
       },
     },
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The dispatch holds four stub actions, and a full state-manager
-       registry is not built here, so TypeScript cannot relate the stub to the
-       full dispatch type. */
-    dataExplorerDispatch: {
+    dataExplorerDispatch: createPartialDoubleForTest<
+      DataAgentTurnOptions["dataExplorerDispatch"]
+    >({
       setRawSql: vi.fn(),
       setNlPrompt: vi.fn(),
       applySqlMapping: vi.fn(),
       setActiveVizType: vi.fn(),
-    } as unknown as DataAgentTurnOptions["dataExplorerDispatch"],
+    }),
     chatPanelDispatch: {} as DataAgentTurnOptions["chatPanelDispatch"],
     copy: { chartNotBuilt: "Chart not built." },
   };
@@ -59,10 +58,7 @@ export function createFakeConversation(
   // Like the real agent, the fake takes a turn's text into its transcript
   // before the model answers, so a failed answer still leaves it there.
   const messages: string[] = [];
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-       The fake implements only the conversation members the helpers
-       read, not the full DataAgentConversation shape. */
-  const conversation = {
+  const conversation = createPartialDoubleForTest<FakeConversation>({
     asked,
     turnRef: { current: createTurnOptions() },
     results: [],
@@ -83,7 +79,7 @@ export function createFakeConversation(
         return { text: "Here it is." };
       }),
     },
-  } as unknown as FakeConversation;
+  });
   return conversation;
 }
 
@@ -93,18 +89,14 @@ export function makeConversationTurn(
   chatGeneration = 0,
 ): DataAgentTurnOptions {
   const contents = typeof content === "string" ? [content] : content;
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-       The turn copies the options, but its message stubs and
-       chatPanelDispatch are partial, so TypeScript cannot relate them to
-       the full DataAgentTurnOptions type. */
-  return {
+  return createPartialDoubleForTest<DataAgentTurnOptions>({
     ...createTurnOptions(),
     chatGeneration,
     apiMessages: contents.map((text, index) => {
       return { role: index % 2 === 0 ? "user" : "assistant", content: text };
     }),
     chatPanelDispatch: { setPendingClarification: vi.fn() },
-  } as unknown as DataAgentTurnOptions;
+  });
 }
 
 /** A turn with each message's role given, for two user messages in a row. */

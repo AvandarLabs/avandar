@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PluginVizSettingControls } from "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingControls";
 import { render, screen } from "@/test-utils";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -45,14 +46,11 @@ const SETTINGS = [
   },
 ] as readonly PluginVizSetting[];
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The controls under test need only the settings list, so the manifest is an
-   empty stand-in that PluginManifestModule does not accept as typed. */
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {},
   strings: { en: {} },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 const CONFIG: AvaVizConfig.Plugin = {
   vizType: "plugin",

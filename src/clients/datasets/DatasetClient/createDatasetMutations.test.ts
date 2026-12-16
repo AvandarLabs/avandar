@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createDatasetMutations } from "@/clients/datasets/DatasetClient/createDatasetMutations";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -85,10 +86,7 @@ function _makeLogger(): ILogger {
       return undefined;
     },
   };
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only the logger methods these tests reach, and
-     ILogger has more members, so TypeScript cannot prove the fake is one */
-  return logger as unknown as ILogger;
+  return createPartialDoubleForTest<ILogger>(logger);
 }
 
 const CONFIG = {

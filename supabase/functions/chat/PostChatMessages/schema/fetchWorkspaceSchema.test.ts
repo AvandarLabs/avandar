@@ -4,6 +4,7 @@
  */
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 const { loadColumnCodesMock } = vi.hoisted(() => {
@@ -47,10 +48,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   return {
     queriedTables,
     selectedColumnsByTable,
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The fake implements only from(), the one client method this schema
-       read calls, so it cannot satisfy the full AvaSupabaseClient type. */
-    supabaseClient: {
+    supabaseClient: createPartialDoubleForTest<AvaSupabaseClient>({
       from(table: string) {
         queriedTables.push(table);
         let selectedColumns: string | undefined;
@@ -76,7 +74,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
         };
         return chain;
       },
-    } as unknown as AvaSupabaseClient,
+    }),
   };
 }
 

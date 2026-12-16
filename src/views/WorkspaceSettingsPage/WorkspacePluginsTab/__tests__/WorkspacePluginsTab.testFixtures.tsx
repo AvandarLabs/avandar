@@ -1,5 +1,6 @@
 import { ModalsProvider } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import { render, within } from "@/test-utils";
 import { WorkspacePluginsTab } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/WorkspacePluginsTab";
@@ -53,10 +54,7 @@ export function makePluginManifestModule(
   icons: Record<string, unknown>,
   manifestOverrides: Record<string, unknown> = {},
 ): PluginManifestModule {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fixture carries only the manifest fields the tab reads, so it is a
-     partial module that TypeScript cannot relate to PluginManifestModule */
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: pluginId,
       name: "%name%",
@@ -85,7 +83,7 @@ export function makePluginManifestModule(
       },
     },
     icons,
-  } as unknown as PluginManifestModule;
+  });
 }
 
 /** Appends a uniquely id'd bundled plugin entry to the given array. */

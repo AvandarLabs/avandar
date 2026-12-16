@@ -1,6 +1,7 @@
 /** Pins how Parquet parts are merged: one file list, in order, as Parquet. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { mergeParquetBlobs } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -28,22 +29,16 @@ vi.mock("$/lib/uuid", () => {
 const dropFileMock = vi.fn();
 const runRawQueryMock = vi.fn();
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fake implements only getDb and runRawQuery. TypeScript cannot relate
-   that partial double to DuckDbClientOperations, which has more members. */
-const CLIENT = {
+const CLIENT = createPartialDoubleForTest<DuckDbClientOperations>({
   getDb: async () => {
     return { dropFile: dropFileMock };
   },
   runRawQuery: runRawQueryMock,
-} as unknown as DuckDbClientOperations;
+});
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   DATASET_DUCKDB_LEASE_MARKER is private to DatasetDuckDbCoordinator, so a
-   test lease cannot carry the brand the DatasetDuckDbLease type requires. */
-const LEASE = {
+const LEASE = createPartialDoubleForTest<DatasetDuckDbLease>({
   datasetIds: new Set<string>(),
-} as unknown as DatasetDuckDbLease;
+});
 
 beforeEach(() => {
   registerParquetFileMock.mockReset().mockResolvedValue(undefined);

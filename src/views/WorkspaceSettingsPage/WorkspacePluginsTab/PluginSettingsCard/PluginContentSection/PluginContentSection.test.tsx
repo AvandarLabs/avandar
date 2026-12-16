@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { cleanup, fireEvent, render, screen } from "@/test-utils";
 import { PluginContentSection } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginContentSection/PluginContentSection";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
@@ -94,10 +95,7 @@ const DISTRICTS = {
   file: "content/mz-adm2.csv",
 };
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture carries only the manifest fields the content section reads,
-   which TypeScript cannot prove make it a full PluginManifestModule. */
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.mozambique",
     contributes: {
@@ -120,7 +118,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 let queryClient: QueryClient;
 

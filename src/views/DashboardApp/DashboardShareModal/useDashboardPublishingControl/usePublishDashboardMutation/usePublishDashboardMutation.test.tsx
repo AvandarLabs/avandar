@@ -1,6 +1,7 @@
 import { I18nProvider } from "@lingui/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
@@ -43,10 +44,7 @@ vi.mock("@/utils/notifications/notify", () => {
 });
 
 function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     the test supplies only the dashboard fields the publish mutation reads, not
-     a full Dashboard.T */
-  return {
+  return createPartialDoubleForTest<Dashboard.T>({
     id: "11111111-2222-4333-8444-555555555555",
     workspaceId: "ws-1",
     name: "Q3 Revenue",
@@ -55,7 +53,7 @@ function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
     isPublic: visibility === "public",
     isRestricted: false,
     config: { content: [], root: {}, zones: {} },
-  } as unknown as Dashboard.T;
+  });
 }
 
 function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {

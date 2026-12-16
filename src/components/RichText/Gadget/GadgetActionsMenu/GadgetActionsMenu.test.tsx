@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { GadgetActionsMenu } from "@/components/RichText/Gadget/GadgetActionsMenu/GadgetActionsMenu";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -96,10 +97,7 @@ function _renderMenu(
   editor: FakeEditor,
   getPos: () => number | undefined = _getPos,
 ): void {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only the Editor members the menu reads (isEditable and
-     chain), so TypeScript cannot relate it to Tiptap's full Editor class. */
-  const menuEditor = editor as unknown as Editor;
+  const menuEditor = createPartialDoubleForTest<Editor>(editor);
   render(
     <GadgetActionsMenu
       gadgetRef={DASHBOARD_REF}

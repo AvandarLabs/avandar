@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { selectSqlToExecute } from "@/views/DataExplorerApp/selectSqlToExecute/selectSqlToExecute";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
@@ -7,11 +8,7 @@ import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/St
 const datasetId = "dataset_large" as DatasetId;
 
 function _datasetQuery(): PartialStructuredQuery {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The dataSource is a dataset stub with only the id and name this test sets.
-     The full Dataset type requires more members, which this test does not
-     build. */
-  return {
+  return createPartialDoubleForTest<PartialStructuredQuery>({
     ...StructuredQuery.makeEmpty(),
     dataSource: {
       __type: "Dataset",
@@ -32,7 +29,7 @@ function _datasetQuery(): PartialStructuredQuery {
         aggregation: "none",
       },
     ],
-  } as unknown as PartialStructuredQuery;
+  });
 }
 
 describe("selectSqlToExecute", () => {

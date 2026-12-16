@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   makeInitialSelection,
   resolutionsFromBindings,
@@ -57,10 +58,7 @@ const MATCHES = new Map([
   ],
 ]);
 const DICTIONARIES = [{ id: NYS }, { id: CDC }];
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture is partial: it omits required model fields, and TypeScript
-   cannot prove the subset is the full type. */
-const REFERENCE_BINDING = {
+const REFERENCE_BINDING = createPartialDoubleForTest<DictionaryBinding.T>({
   datasetColumnId: GENDER.id,
   dictionaryId: NYS,
   entryId: "entry-nys-sex" as DataDictionaryEntry.Id,
@@ -72,22 +70,19 @@ const REFERENCE_BINDING = {
   pinnedPairs: undefined,
   pinnedIsOrdered: undefined,
   replacedDataType: undefined,
-} as unknown as DictionaryBinding.T;
+});
 
 const SEX_LIST_ID = "list-129" as DataDictionaryCodeList.Id;
 const CODE_LISTS = new Map([
   [
     SEX_LIST_ID,
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The fixture is partial: it omits required model fields, and TypeScript
-       cannot prove the subset is the full type. */
-    {
+    createPartialDoubleForTest<DataDictionaryCodeList.T>({
       id: SEX_LIST_ID,
       pairs: [
         { code: "1", label: "Male", acceptedSpellings: [], isMissing: false },
         { code: "2", label: "Female", acceptedSpellings: [], isMissing: false },
       ],
-    } as unknown as DataDictionaryCodeList.T,
+    }),
   ],
 ]);
 const CONVERTED_BINDING = {

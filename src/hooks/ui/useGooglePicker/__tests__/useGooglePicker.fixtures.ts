@@ -2,6 +2,7 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Component, createElement } from "react";
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { i18n } from "@/i18n/i18n";
 import type { GoogleToken } from "@/lib/hooks/useGooglePickerAPI";
 import type {
@@ -121,11 +122,7 @@ export function makeRecordingPickerAPI(): {
     },
   });
 
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The stub implements only the picker members these fixtures call, and
-     GooglePickerAPI has many more, so TypeScript cannot relate the stub
-     to it */
-  const pickerAPI = {
+  const pickerAPI = createPartialDoubleForTest<GooglePickerAPI>({
     PickerBuilder: function PickerBuilderStub() {
       return builder;
     },
@@ -135,7 +132,7 @@ export function makeRecordingPickerAPI(): {
     DocsViewMode: { LIST: "list" },
     ViewId: { SPREADSHEETS: "spreadsheets" },
     Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
-  } as unknown as GooglePickerAPI;
+  });
 
   return {
     pickerAPI,

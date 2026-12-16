@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { INITIAL_NUX_STATE } from "@/components/Nux/NuxStateManager/initialNuxState";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { NuxTooltip } from "@/components/Nux/NuxTour/NuxTooltip/NuxTooltip";
@@ -27,10 +28,7 @@ function _tooltipProps(
   data: NuxJoyrideStepData | undefined,
   overrides: Partial<TooltipRenderProps> = {},
 ): TooltipRenderProps {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     Joyride's render props nest its full StepMerged and Controls types, which
-     a test step and no-op controls cannot build, so the double is partial. */
-  return {
+  return createPartialDoubleForTest<TooltipRenderProps>({
     index: 0,
     size: 3,
     isLastStep: false,
@@ -43,7 +41,7 @@ function _tooltipProps(
     tooltipProps: {},
     controls: {},
     ...overrides,
-  } as unknown as TooltipRenderProps;
+  });
 }
 
 function _renderTooltip(

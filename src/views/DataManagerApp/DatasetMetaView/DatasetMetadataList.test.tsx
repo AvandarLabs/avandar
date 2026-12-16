@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetadataList";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -62,14 +63,13 @@ function makeCodes(overrides: Partial<ColumnCodes.T> = {}): ColumnCodes.T {
 const GENDER = makeColumn("GENDER", undefined, 0);
 const SEX_AT_BIRTH = makeColumn("SEX_AT_BIRTH", "Sex assigned at birth.", 1);
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture carries only the dataset fields this list reads, which
-   TypeScript cannot prove make it the full dataset-with-columns shape. */
-const DATASET = {
+const DATASET = createPartialDoubleForTest<
+  ComponentProps<typeof DatasetMetadataList>["dataset"]
+>({
   id: DATASET_ID,
   columns: [GENDER, SEX_AT_BIRTH],
   source: undefined,
-} as unknown as ComponentProps<typeof DatasetMetadataList>["dataset"];
+});
 
 function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
   return (

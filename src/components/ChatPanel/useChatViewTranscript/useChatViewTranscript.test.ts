@@ -4,6 +4,7 @@ import { useThreadRuntime } from "@assistant-ui/react";
 import { useRouterState } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";
 import { renderHook } from "@/test-utils";
@@ -159,14 +160,12 @@ describe("makeThreadMessagesFromSnapshot", () => {
 describe("useChatViewTranscript", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The mock supplies only getState and reset, the two members the transcript
-       hook reads, and ThreadRuntime has more members, so TS cannot prove the
-       partial runtime fits. */
-    vi.mocked(useThreadRuntime).mockReturnValue({
-      getState: getStateMock,
-      reset: resetMock,
-    } as unknown as ReturnType<typeof useThreadRuntime>);
+    vi.mocked(useThreadRuntime).mockReturnValue(
+      createPartialDoubleForTest<ReturnType<typeof useThreadRuntime>>({
+        getState: getStateMock,
+        reset: resetMock,
+      }),
+    );
     vi.mocked(useRouterState).mockImplementation(((options?: {
       select?: (state: { location: { pathname: string } }) => unknown;
     }) => {

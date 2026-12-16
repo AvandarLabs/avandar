@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { EXPLORER_CASES_DATASET_ID } from "../Explorer.constants";
 import fixtureData from "../fixtures.json";
 import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDataset";
@@ -87,16 +88,12 @@ export const source = Model.make("CsvFileDataset", {
 }) as CsvFileDataset.T;
 
 /** The parse metadata shown in the import review's preview controls. */
-// Fixture records carry only the fields this film shows. Filling the rest of
-// the product type would put invented values on screen, so the cast stays.
+// Carries only the fields this film shows. Filling the rest of the data source
+// metadata would put invented values on screen.
 /** Metadata available to import screen callers. */
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The fixture carries only the fields this film shows. Filling the rest of
-   the data source metadata would put invented values on screen, so the cast
-   stays. */
-export const metadata = {
+export const metadata = createPartialDoubleForTest<DataSourceMetadata>({
   sourceType: "csv_file",
   onlineStorageAllowed: true,
   parseOptions: { delimiter: ",", numRowsToSkip: 0 },
   datasetLoadResult: { id: dataset.id, columns },
-} as unknown as DataSourceMetadata;
+});

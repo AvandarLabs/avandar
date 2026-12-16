@@ -1,4 +1,5 @@
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { MENTION_QUESTIONS } from "../../../covid/covidMentionQuestions";
 import { PAGE_QUESTIONS } from "../../../covid/covidPageQuestions";
@@ -93,14 +94,10 @@ function _createStubDataAgent(options: {
   messages: unknown[];
   ask: (message: string) => Promise<unknown>;
 }): DataAgent {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake agent has only state.messages and the replies have only the
-     fields the harness reads, so TS cannot prove they fit the DataAgent
-     type. */
-  return {
+  return createPartialDoubleForTest<DataAgent>({
     agent: { state: { messages: options.messages } },
     ask: options.ask,
-  } as unknown as DataAgent;
+  });
 }
 
 /**

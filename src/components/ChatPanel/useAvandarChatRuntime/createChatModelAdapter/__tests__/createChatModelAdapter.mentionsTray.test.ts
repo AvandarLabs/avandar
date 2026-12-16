@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
@@ -19,11 +20,9 @@ import type { ChatModelAdapter } from "@assistant-ui/react";
 function _runOptionsFromTurns(
   messages: readonly unknown[],
 ): Parameters<ChatModelAdapter["run"]>[0] {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The adapter reads only each turn's role, content, and metadata, so the test
-     turns omit the ids, timestamps, and run fields (runConfig, abortSignal,
-     context, unstable_getMessage) that a full run request carries. */
-  return { messages } as unknown as Parameters<ChatModelAdapter["run"]>[0];
+  return createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+    messages,
+  });
 }
 
 const {

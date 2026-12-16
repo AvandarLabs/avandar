@@ -1,5 +1,6 @@
 import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInstalledPluginAiTools.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
@@ -25,11 +26,7 @@ function _buildFailingClient(): AvaSupabaseClient {
   const throwOnError = vi.fn(async () => {
     throw new Error("permission denied for table plugin_installations");
   });
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The client fake implements only the from/select/eq/throwOnError chain
-     these tests call, and SupabaseClient has far more members, so TypeScript
-     cannot prove the fake is one */
-  return {
+  return createPartialDoubleForTest<AvaSupabaseClient>({
     from: () => {
       return {
         select: () => {
@@ -41,7 +38,7 @@ function _buildFailingClient(): AvaSupabaseClient {
         },
       };
     },
-  } as unknown as AvaSupabaseClient;
+  });
 }
 
 function _buildFakeClient(rows: readonly unknown[]): {
@@ -63,10 +60,7 @@ function _buildFakeClient(rows: readonly unknown[]): {
     return { select };
   });
   return {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The mocked `from` chain is the same partial client fake as above, so
-       TypeScript cannot prove it is a SupabaseClient */
-    client: { from } as unknown as AvaSupabaseClient,
+    client: createPartialDoubleForTest<AvaSupabaseClient>({ from }),
     from,
     select,
     eq,

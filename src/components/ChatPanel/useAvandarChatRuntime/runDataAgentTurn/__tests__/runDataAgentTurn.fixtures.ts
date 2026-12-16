@@ -2,6 +2,7 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -114,11 +115,7 @@ export function makeDataAgentTurn(
   chatGeneration = 0,
 ): DataAgentTurnOptions {
   const contents = typeof content === "string" ? [content] : content;
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     These tests never call the Data Explorer dispatch, and use only
-     setPendingClarification from the chat panel dispatch, so both are partial
-     doubles of state managers whose full action sets TypeScript cannot build */
-  return {
+  return createPartialDoubleForTest<DataAgentTurnOptions>({
     apiMessages: contents.map((text, index) => {
       return { role: index % 2 === 0 ? "user" : "assistant", content: text };
     }),
@@ -128,7 +125,7 @@ export function makeDataAgentTurn(
     parseSqlRef: { current: vi.fn() },
     dataExplorerDispatch: {},
     chatPanelDispatch: { setPendingClarification: vi.fn() },
-  } as unknown as DataAgentTurnOptions;
+  });
 }
 
 /** Builds minimal `AgentPageInputs` for a workspace pathname. */

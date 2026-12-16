@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { createRegistryForFetch } from "@/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -26,10 +27,7 @@ const SHEET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 function _createParquetRunQuery(
   resolveQuery: () => Promise<Blob>,
 ): QetlRunQuery {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     QetlRunQuery also overloads a js-rows return, which a parquet-only double
-     never produces, so TypeScript cannot relate a Blob-returning mock to it */
-  return vi.fn(resolveQuery) as unknown as QetlRunQuery;
+  return createPartialDoubleForTest<QetlRunQuery>(vi.fn(resolveQuery));
 }
 
 /** The `runParquetQuery` the registry is built with, bound to `runQuery`. */

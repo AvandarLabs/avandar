@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { renderHook, waitFor } from "@/test-utils";
 import {
   CLUSTER_LEAVES_PAGE_SIZE,
@@ -39,12 +40,9 @@ function _makeMapRef(
   ) => Promise<GeoJSON.Feature[]>,
 ): RefObject<MapLibreMap | undefined> {
   const source = { getClusterLeaves };
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The hook reads only getSource from the map, and a full MapLibreMap
-     cannot be built in a unit test, so TS cannot prove the partial double. */
-  const map = {
+  const map = createPartialDoubleForTest<MapLibreMap>({
     getSource: vi.fn().mockReturnValue(source),
-  } as unknown as MapLibreMap;
+  });
   return { current: map };
 }
 
@@ -105,12 +103,9 @@ describe("useClusterLeavesPage", () => {
   });
 
   it("reports an error when the source cannot supply cluster leaves", async () => {
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The hook reads only getSource from the map, and a full MapLibreMap
-       cannot be built in a unit test, so TS cannot prove the partial double. */
-    const map = {
+    const map = createPartialDoubleForTest<MapLibreMap>({
       getSource: vi.fn().mockReturnValue(undefined),
-    } as unknown as MapLibreMap;
+    });
     const mapRef = { current: map };
 
     const { result } = renderHook(() => {

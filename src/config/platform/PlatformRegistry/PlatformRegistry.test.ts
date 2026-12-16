@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PlatformRegistry } from "./PlatformRegistry";
 import type { PlatformImpls } from "../PlatformProvider/PlatformProvider";
 
@@ -8,15 +9,11 @@ import type { PlatformImpls } from "../PlatformProvider/PlatformProvider";
  * clients.
  */
 function _createFakeImpls(duckDbTag: string): PlatformImpls {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The registry test needs only object identity, so the tokens stand in for
-     DuckDbClient, AuthProvider, and DatasetBlobStore without implementing them,
-     and TypeScript cannot prove the tokens fit the PlatformImpls shape. */
-  return {
+  return createPartialDoubleForTest<PlatformImpls>({
     duckDb: { __tag: duckDbTag },
     authProvider: { __tag: "authProvider" },
     datasetBlobStore: { __tag: "datasetBlobStore" },
-  } as unknown as PlatformImpls;
+  });
 }
 
 const fakeImpls = _createFakeImpls("duckDb");

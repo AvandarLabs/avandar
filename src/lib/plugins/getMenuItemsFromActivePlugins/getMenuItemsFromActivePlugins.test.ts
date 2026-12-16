@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { getMenuItemsFromActivePlugins } from "@/lib/plugins/getMenuItemsFromActivePlugins/getMenuItemsFromActivePlugins";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { WhenCondition } from "@avandar/plugin-manifest/runtime";
@@ -14,10 +15,7 @@ function _TrendingUpIcon(): null {
 }
 
 function _makeActivePlugin(when?: WhenCondition): ActivePlugin {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     the test builds only the manifest fields the menu resolver reads, not a
-     full ActivePlugin installation */
-  return {
+  return createPartialDoubleForTest<ActivePlugin>({
     entry: { id: PLUGIN_ID },
     manifestModule: {
       manifest: {
@@ -37,7 +35,7 @@ function _makeActivePlugin(when?: WhenCondition): ActivePlugin {
       },
       icons: { "trending-up": _TrendingUpIcon },
     },
-  } as unknown as ActivePlugin;
+  });
 }
 
 describe("getMenuItemsFromActivePlugins", () => {

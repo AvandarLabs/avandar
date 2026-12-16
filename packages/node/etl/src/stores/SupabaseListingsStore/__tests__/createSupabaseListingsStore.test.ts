@@ -1,5 +1,6 @@
 import { createSupabaseListingsStore } from "@etl/stores/SupabaseListingsStore/createSupabaseListingsStore";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type {
   ListingRowValues,
   ListingsStore,
@@ -76,16 +77,12 @@ function _createClientReturningRows(rowCount: number): SupabaseClient {
       },
     },
   );
-  // Only the query chain a read uses is faked. A partial object cannot meet
-  // SupabaseClient's full type, so the cast goes through `unknown`.
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only from() and the query chain a read uses. TypeScript
-     cannot relate that partial double to the full SupabaseClient type. */
-  return {
+  // Only the query chain a read uses is faked.
+  return createPartialDoubleForTest<SupabaseClient>({
     from: () => {
       return query;
     },
-  } as unknown as SupabaseClient;
+  });
 }
 
 function _createStore(rowCount: number): ListingsStore {

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { AddMapToDashboardModal } from "@/views/GisApp/export/AddMapToDashboardModal/AddMapToDashboardModal";
@@ -78,11 +79,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 type SavedPageItem = { type: string; props: { mapId?: string } };
 
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The modal reads only the id, name, and config fields of the dashboard, and
-   Dashboard.T requires about fourteen more fields it never touches, so
-   TypeScript cannot prove this partial dashboard fits. */
-const DASHBOARD = {
+const DASHBOARD = createPartialDoubleForTest<Dashboard.T>({
   __type: "Dashboard",
   id: "00000000-0000-4000-8000-000000000001",
   name: "Weekly coverage",
@@ -92,7 +89,7 @@ const DASHBOARD = {
   },
   updatedAt: "2026-11-02T00:00:00.000Z",
   createdAt: "2026-11-01T00:00:00.000Z",
-} as unknown as Dashboard.T;
+});
 
 function _render(): void {
   const queryClient = new QueryClient({

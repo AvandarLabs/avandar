@@ -1,6 +1,7 @@
 import { assertMaySelectDataset } from "@sbfn/_shared/assertMaySelectDataset/assertMaySelectDataset.ts";
 import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 const DATASET_ID = "11111111-1111-4111-8111-111111111111";
@@ -13,11 +14,7 @@ function _makeCallerClient(
     return answer;
   });
   // A partial fake: the access check is the only call this makes.
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only rpc, which is the one call assertMaySelectDataset
-     makes, and TypeScript cannot prove that partial client is a full
-     AvaSupabaseClient. */
-  return { rpc } as unknown as AvaSupabaseClient;
+  return createPartialDoubleForTest<AvaSupabaseClient>({ rpc });
 }
 
 describe("assertMaySelectDataset", () => {

@@ -2,6 +2,7 @@
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import {
   createTestAdapter,
@@ -145,56 +146,58 @@ async function _askAfterTileMention(
       ],
     ]),
   );
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The run options are a partial double: the adapter reads only messages, and
-     TS cannot prove a messages-only object is a full ChatModelRunOptions. */
-  await createTestAdapter(app, overrides).run({
-    messages: [
-      {
-        role: "user",
-        content: [{ type: "text", text: `Who is in ${PERSONAL_TILE_TOKEN}?` }],
-        metadata: {},
-      },
-      {
-        role: "assistant",
-        content: [{ type: "text", text: "Two people." }],
-        metadata: {},
-      },
-      {
-        role: "user",
-        content: [{ type: "text", text: "And in total?" }],
-        metadata: {},
-      },
-    ],
-  } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+  await createTestAdapter(app, overrides).run(
+    createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Who is in ${PERSONAL_TILE_TOKEN}?` },
+          ],
+          metadata: {},
+        },
+        {
+          role: "assistant",
+          content: [{ type: "text", text: "Two people." }],
+          metadata: {},
+        },
+        {
+          role: "user",
+          content: [{ type: "text", text: "And in total?" }],
+          metadata: {},
+        },
+      ],
+    }),
+  );
   return JSON.stringify(apiPostMock.mock.calls[0]![0].body);
 }
 
 /** Posts a follow-up after an assistant reply stored with the offline mark. */
 async function _postAfterOfflineReply(reply: string): Promise<string> {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The run options are a partial double: the adapter reads only messages, and
-     TS cannot prove a messages-only object is a full ChatModelRunOptions. */
-  await createTestAdapter("dashboards").run({
-    messages: [
-      {
-        role: "user",
-        content: [{ type: "text", text: `Who is in ${PERSONAL_TILE_TOKEN}?` }],
-        metadata: {},
-      },
-      {
-        // Stored with the offline answer mark, as an offline turn makes it.
-        role: "assistant",
-        content: [{ type: "text", text: reply }],
-        metadata: OfflineAnswerMessage.mark({}).metadata,
-      },
-      {
-        role: "user",
-        content: [{ type: "text", text: "And in total?" }],
-        metadata: {},
-      },
-    ],
-  } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+  await createTestAdapter("dashboards").run(
+    createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Who is in ${PERSONAL_TILE_TOKEN}?` },
+          ],
+          metadata: {},
+        },
+        {
+          // Stored with the offline answer mark, as an offline turn makes it.
+          role: "assistant",
+          content: [{ type: "text", text: reply }],
+          metadata: OfflineAnswerMessage.mark({}).metadata,
+        },
+        {
+          role: "user",
+          content: [{ type: "text", text: "And in total?" }],
+          metadata: {},
+        },
+      ],
+    }),
+  );
   return JSON.stringify(apiPostMock.mock.calls[0]![0].body);
 }
 

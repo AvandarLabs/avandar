@@ -8,6 +8,7 @@ import {
 } from "@sbfn/connectors/postgres/createPostgresConnector/__tests__/createPostgresConnector.fixtures.ts";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
@@ -19,14 +20,11 @@ import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts
  * declares.
  */
 function _makeConnectorContext(supabaseAdminClient: object): ConnectorContext {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     A partial fake cannot be proven to be the full SupabaseClient and
-     AvaSupabaseClient types, and the context has no user-scoped client */
-  return {
+  return createPartialDoubleForTest<ConnectorContext>({
     workspaceId: "33333333-3333-3333-3333-333333333333",
     supabaseClient: undefined,
     supabaseAdminClient,
-  } as unknown as ConnectorContext;
+  });
 }
 
 describe("createPostgresConnector - getRelationRows row/byte cap enforcement", () => {

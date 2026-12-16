@@ -2,6 +2,7 @@ import { prop, sortObjList } from "@avandar/utils";
 import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgresConnector/createPostgresConnector.ts";
 import { PostgresCatalog } from "@sbfn/connectors/postgres/createPostgresConnector/PostgresCatalog.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
 const DATASET_ID = "11111111-1111-4111-8111-111111111111";
@@ -80,10 +81,9 @@ function _makeAdminClient(
     return builder;
   });
   // A partial fake: only the query builder calls this lookup makes.
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only from(), and TypeScript cannot prove that this
-     partial query builder is a SupabaseClient. */
-  return { from } as unknown as ConnectorContext["supabaseAdminClient"];
+  return createPartialDoubleForTest<ConnectorContext["supabaseAdminClient"]>({
+    from,
+  });
 }
 
 describe("createPostgresConnector - what a dataset reads", () => {

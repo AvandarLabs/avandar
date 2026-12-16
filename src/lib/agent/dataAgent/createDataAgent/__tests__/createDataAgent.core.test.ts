@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   createEndingStreamFn,
   FIT_DECLARATION,
@@ -40,11 +41,7 @@ function _avandarWithRows(
   rows: readonly Row[],
   columnNames: readonly string[],
 ): AvandarApi {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake implements only the context and data members the agent tool
-     reads, and AvandarApi has more members, so TypeScript cannot prove the
-     fake is one */
-  return {
+  return createPartialDoubleForTest<AvandarApi>({
     context: {
       slotId: "agent.tool",
       queryHandle: "query-handle-1" as QueryHandle,
@@ -58,7 +55,7 @@ function _avandarWithRows(
         return Promise.resolve({ rows, isTruncated: false });
       }),
     },
-  } as unknown as AvandarApi;
+  });
 }
 
 function _createAgent(streamFn: StreamFn) {

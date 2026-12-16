@@ -1,5 +1,6 @@
 import { identity } from "@avandar/utils";
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type {
   PostgresQueryRunner,
@@ -78,14 +79,11 @@ export function makeSavedConnectionContext(host: string): ConnectorContext {
 export function makeFakeSql(
   respond: (queryText: string, values: unknown[]) => unknown,
 ): PostgresSql {
-  /* oxlint-disable-next-line avandar/no-double-assertion --
-     The fake is a tagged-template vi.fn with extra properties attached below,
-     and TypeScript cannot prove that a Mock is a PostgresSql. */
-  const fakeSql = vi.fn(
-    (strings: TemplateStringsArray, ...values: unknown[]) => {
+  const fakeSql = createPartialDoubleForTest<PostgresSql>(
+    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
       return respond(strings.join(" "), values);
-    },
-  ) as unknown as PostgresSql;
+    }),
+  );
   fakeSql.unsafe = vi.fn(identity);
   // `begin` is generic in what `run` returns, which a `vi.fn` cannot be.
   fakeSql.begin = vi.fn(

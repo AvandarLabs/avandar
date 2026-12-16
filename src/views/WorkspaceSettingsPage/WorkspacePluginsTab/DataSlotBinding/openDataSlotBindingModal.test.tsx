@@ -2,6 +2,7 @@ import { ModalsProvider } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import {
   act,
@@ -125,11 +126,7 @@ const INSTALLATION = {
   pluginId: "avandar.epidemiology",
 } as PluginInstallation.T;
 
-/* oxlint-disable-next-line avandar/no-double-assertion --
-   The module carries only the manifest fields the slot binding modal reads,
-   and TypeScript cannot relate that partial object to the full
-   PluginManifestModule that the manifestModule prop takes */
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.epidemiology",
     dataSlots: {
@@ -144,7 +141,7 @@ const MANIFEST_MODULE = {
   },
   strings: { en: { "slot.cases.title": "Cases" } },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 let queryClient: QueryClient;
 

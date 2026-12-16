@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { applyChatModelTurnResponse } from "./applyChatModelTurnResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
@@ -35,39 +36,39 @@ describe("applyChatModelTurnResponse", () => {
   it("labels the explorer's prompt with the question label", async () => {
     const setNlPrompt = vi.fn();
 
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The test passes only the fields each case reads. The dispatch and
-       state refs are inert stubs, which TypeScript cannot prove are the
-       full ApplyChatModelTurnResponseOptions. */
-    await applyChatModelTurnResponse({
-      response: Model.make("ChatResponse", {
-        assistantText: "Here.",
-        generatedSql: { sql: "SELECT 1" },
-      }),
-      apiMessages: [
-        Model.make("ChatClientMessage", {
-          role: "user",
-          content: 'Show @"US deaths"',
+    await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "Here.",
+          generatedSql: { sql: "SELECT 1" },
         }),
-      ],
-      questionLabel: "Show @US deaths",
-      currentUser: undefined,
-      currentPageContext: Model.make("ChatPageContext", { app: "other" }),
-      workspaceId: "workspace-1",
-      isGenerationStale: () => {
-        return false;
-      },
-      copyRef: { current: {} as ChatRuntimeCopy },
-      parseSqlRef: { current: vi.fn() },
-      dashboardEditorStateRef: { current: {} },
-      dataExplorerDispatch: {
-        setRawSql: vi.fn(),
-        setNlPrompt,
-        applySqlMapping: vi.fn(),
-      },
-      dashboardEditorDispatch: {},
-      chatPanelDispatch: {},
-    } as unknown as Parameters<typeof applyChatModelTurnResponse>[0]);
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: 'Show @"US deaths"',
+          }),
+        ],
+        questionLabel: "Show @US deaths",
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", { app: "other" }),
+        workspaceId: "workspace-1",
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {
+          setRawSql: vi.fn(),
+          setNlPrompt,
+          applySqlMapping: vi.fn(),
+        },
+        dashboardEditorDispatch: {},
+        chatPanelDispatch: {},
+      }),
+    );
 
     expect(setNlPrompt).toHaveBeenCalledWith("Show @US deaths");
   });
@@ -75,42 +76,42 @@ describe("applyChatModelTurnResponse", () => {
   it("does not put a query on the explorer for a column comparison", async () => {
     const setRawSql = vi.fn();
 
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The test passes only the fields each case reads. The dispatch and
-       state refs are inert stubs, which TypeScript cannot prove are the
-       full ApplyChatModelTurnResponseOptions. */
-    await applyChatModelTurnResponse({
-      response: Model.make("ChatResponse", {
-        assistantText:
-          "They can be stacked only after renaming columns that differ.",
-        generatedSql: { sql: "SELECT 1" },
-      }),
-      apiMessages: [
-        Model.make("ChatClientMessage", {
-          role: "user",
-          content:
-            "Are the two survey datasets appendable? Do they have similar columns?",
+    await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText:
+            "They can be stacked only after renaming columns that differ.",
+          generatedSql: { sql: "SELECT 1" },
         }),
-      ],
-      currentUser: undefined,
-      currentPageContext: Model.make("ChatPageContext", {
-        app: "data-explorer",
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content:
+              "Are the two survey datasets appendable? Do they have similar columns?",
+          }),
+        ],
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", {
+          app: "data-explorer",
+        }),
+        workspaceId: "workspace-1",
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {
+          setRawSql,
+          setNlPrompt: vi.fn(),
+          applySqlMapping: vi.fn(),
+        },
+        dashboardEditorDispatch: {},
+        chatPanelDispatch: {},
       }),
-      workspaceId: "workspace-1",
-      isGenerationStale: () => {
-        return false;
-      },
-      copyRef: { current: {} as ChatRuntimeCopy },
-      parseSqlRef: { current: vi.fn() },
-      dashboardEditorStateRef: { current: {} },
-      dataExplorerDispatch: {
-        setRawSql,
-        setNlPrompt: vi.fn(),
-        applySqlMapping: vi.fn(),
-      },
-      dashboardEditorDispatch: {},
-      chatPanelDispatch: {},
-    } as unknown as Parameters<typeof applyChatModelTurnResponse>[0]);
+    );
 
     expect(setRawSql).not.toHaveBeenCalled();
   });
@@ -128,42 +129,42 @@ describe("applyChatModelTurnResponse question cards", () => {
   it("records a card once and gives the card its row's audit id", async () => {
     const setPendingClarification = vi.fn();
 
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       The test passes only the fields each case reads. The dispatch and
-       state refs are inert stubs, which TypeScript cannot prove are the
-       full ApplyChatModelTurnResponseOptions. */
-    await applyChatModelTurnResponse({
-      response: Model.make("ChatResponse", {
-        assistantText: "Which state?",
-        clarification: {
-          question: "Which state do you mean?",
-          responseShape: {
-            kind: "fixed_options",
-            options: ["Georgia", "Texas"],
-            multi: false,
+    await applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "Which state?",
+          clarification: {
+            question: "Which state do you mean?",
+            responseShape: {
+              kind: "fixed_options",
+              options: ["Georgia", "Texas"],
+              multi: false,
+            },
+            turnNumber: 1,
           },
-          turnNumber: 1,
-        },
-      }),
-      apiMessages: [
-        Model.make("ChatClientMessage", {
-          role: "user",
-          content: "show me deaths in georgia",
         }),
-      ],
-      currentUser: undefined,
-      currentPageContext: Model.make("ChatPageContext", { app: "other" }),
-      workspaceId: "workspace-1",
-      isGenerationStale: () => {
-        return false;
-      },
-      copyRef: { current: {} as ChatRuntimeCopy },
-      parseSqlRef: { current: vi.fn() },
-      dashboardEditorStateRef: { current: {} },
-      dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
-      chatPanelDispatch: { setPendingClarification },
-    } as unknown as Parameters<typeof applyChatModelTurnResponse>[0]);
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: "show me deaths in georgia",
+          }),
+        ],
+        currentUser: undefined,
+        currentPageContext: Model.make("ChatPageContext", { app: "other" }),
+        workspaceId: "workspace-1",
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: {} as ChatRuntimeCopy },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        dataExplorerDispatch: {},
+        dashboardEditorDispatch: {},
+        chatPanelDispatch: { setPendingClarification },
+      }),
+    );
 
     const rows = await AvaDexie.DB.ClarificationAuditEntry.toArray();
     expect(rows).toHaveLength(1);
