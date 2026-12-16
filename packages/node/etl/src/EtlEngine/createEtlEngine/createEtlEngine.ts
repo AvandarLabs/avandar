@@ -28,11 +28,11 @@ import type {
 import type { RunExecutionRecorder } from "@etl/EtlEngine/recordRunExecution/createRunExecutionRecorder";
 import type { ResolvedDrive } from "@etl/EtlEngine/resolveDriveScopes/resolveDriveScopes";
 
-function _assertValidScopeOptions(options: {
+function _assertValidScopeOptions(args: {
   pipelineName: string;
   scopes: readonly string[] | undefined;
 }): void {
-  const { scopes } = options;
+  const { scopes } = args;
   if (scopes === undefined) {
     return;
   }
@@ -43,18 +43,16 @@ function _assertValidScopeOptions(options: {
     });
   if (!isValid) {
     throw new EtlRunOptionsError(
-      `The ${options.pipelineName} pipeline got the scopes ${JSON.stringify(scopes)}, but scopes must be a non-empty list of scope keys such as format:csv.`,
+      `The ${args.pipelineName} pipeline got the scopes ${JSON.stringify(scopes)}, but scopes must be a non-empty list of scope keys such as format:csv.`,
     );
   }
 }
 
-function _assertCanRun<TDrive, TConnection, TScope extends EtlScope>({
-  config,
-  options,
-}: {
+function _assertCanRun<TDrive, TConnection, TScope extends EtlScope>(args: {
   config: EtlEngineConfig<TDrive, TConnection, TScope>;
   options: EtlRunOptions;
 }): void {
+  const { config, options } = args;
   if (options.mode === "incremental" && config.incremental === undefined) {
     throw new EtlRunOptionsError(
       `The ${config.name} pipeline does not support incremental runs.`,
@@ -78,43 +76,36 @@ function _assertCanRun<TDrive, TConnection, TScope extends EtlScope>({
   });
 }
 
-function _buildRunReport({
-  pipelineRunId,
-  mode,
-  results,
-  startedAt,
-  finishedAt,
-  setupMs,
-}: {
+type _BuildRunReportArgs = {
   pipelineRunId: EtlPipelineRunId;
   mode: EtlRunMode;
   results: readonly CrawlScopeResult[];
   startedAt: Date;
   finishedAt: Date;
   setupMs: number;
-}): EtlRunReport {
+};
+
+function _buildRunReport(args: _BuildRunReportArgs): EtlRunReport {
   return {
-    pipelineRunId,
-    mode,
-    crawls: results.map((result) => {
+    pipelineRunId: args.pipelineRunId,
+    mode: args.mode,
+    crawls: args.results.map((result) => {
       return result.report;
     }),
-    startedAt,
-    finishedAt,
-    setupMs,
+    startedAt: args.startedAt,
+    finishedAt: args.finishedAt,
+    setupMs: args.setupMs,
   };
 }
 
 /**
  * @throws EtlRunFailedError, carrying the report, when every crawl failed.
  */
-function _throwWhenEveryCrawlFailed({
-  report,
-  results,
-}: {
+function _throwWhenEveryCrawlFailed(args: {
   report: EtlRunReport;
   results: readonly CrawlScopeResult[];
 }): void {
+  const { results } = args;
   const isEveryCrawlFailed =
     results.length > 0 &&
     results.every((result) => {
@@ -122,7 +113,7 @@ function _throwWhenEveryCrawlFailed({
     });
   if (isEveryCrawlFailed) {
     throw new EtlRunFailedError({
-      report,
+      report: args.report,
       errors: results.map((result) => {
         return result.error;
       }),
@@ -140,20 +131,18 @@ async function _listRequestedDrives<
   TDrive,
   TConnection,
   TScope extends EtlScope,
->({
-  config,
-  options,
-}: {
+>(args: {
   config: EtlEngineConfig<TDrive, TConnection, TScope>;
   options: EtlRunOptions;
 }): Promise<ReadonlyArray<ResolvedDrive<TDrive, TScope>>> {
+  const { config } = args;
   return selectRequestedScopes({
     pipelineName: config.name,
     resolvedDrives: await resolveDriveScopes({
       config,
       drives: await config.listDrives(),
     }),
-    requestedScopeKeys: options.scopes,
+    requestedScopeKeys: args.options.scopes,
   });
 }
 
@@ -171,27 +160,24 @@ async function _crawlResolvedDrives<
   TDrive,
   TConnection,
   TScope extends EtlScope,
->({
-  recordedRun,
-  resolvedDrives,
-}: {
-  recordedRun: _RecordedRunArgs<TDrive, TConnection, TScope>;
-  resolvedDrives: ReadonlyArray<ResolvedDrive<TDrive, TScope>>;
-}): Promise<readonly CrawlScopeResult[]> {
+>(
+  args: _RecordedRunArgs<TDrive, TConnection, TScope>,
+  resolvedDrives: ReadonlyArray<ResolvedDrive<TDrive, TScope>>,
+): Promise<readonly CrawlScopeResult[]> {
   return runCrawlTasksInOrder({
-    config: recordedRun.config,
+    config: args.config,
     tasks: buildCrawlTasks(resolvedDrives),
-    options: recordedRun.options,
-    pipelineRunId: recordedRun.pipelineRunId,
-    stores: recordedRun.stores,
-    syncedAt: recordedRun.startedAt,
-    clock: recordedRun.clock,
+    options: args.options,
+    pipelineRunId: args.pipelineRunId,
+    stores: args.stores,
+    syncedAt: args.startedAt,
+    clock: args.clock,
     lookupDriveId: createDriveIdLookup({
-      config: recordedRun.config,
-      stores: recordedRun.stores,
-      clock: recordedRun.clock,
+      config: args.config,
+      stores: args.stores,
+      clock: args.clock,
     }),
-    onCrawled: recordedRun.execution.recordCrawl,
+    onCrawled: args.execution.recordCrawl,
   });
 }
 
@@ -212,10 +198,7 @@ async function _runRecorded<TDrive, TConnection, TScope extends EtlScope>(
       options: args.options,
     });
     setupMs = Math.round(clock.monotonicMs() - setupStartMs);
-    const results = await _crawlResolvedDrives({
-      recordedRun: args,
-      resolvedDrives,
-    });
+    const results = await _crawlResolvedDrives(args, resolvedDrives);
     const report = _buildRunReport({
       pipelineRunId: args.pipelineRunId,
       mode: args.options.mode,

@@ -140,6 +140,16 @@ function _getErrorMessage({
   return i18n._(msg`The PDF could not be created: ${detail}`);
 }
 
+type BuildExportStringsOptions = {
+  config: AvaMapConfig.T;
+  view: AvaMapConfig.ViewState;
+  mapName: string;
+  basemapAttribution: string;
+  page: ExportPageGeometry;
+  producedAt: Date;
+  i18n: I18n;
+};
+
 /**
  * Resolves every displayable string `composeExportPdf` needs, so the hook's
  * `download` function stays a short, linear pipeline. `i18n` is a plain
@@ -147,15 +157,7 @@ function _getErrorMessage({
  * helper: the same is not true of `t`.
  */
 function _buildExportStrings(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    view: AvaMapConfig.ViewState;
-    mapName: string;
-    basemapAttribution: string;
-    page: ExportPageGeometry;
-    producedAt: Date;
-    i18n: I18n;
-  }>,
+  options: Readonly<BuildExportStringsOptions>,
 ): ResolvedExportStrings {
   const { config, view, mapName, basemapAttribution, page, producedAt, i18n } =
     options;
@@ -185,17 +187,19 @@ function _buildExportStrings(
   };
 }
 
+type BuildComposePdfInputOptions = {
+  canvas: HTMLCanvasElement;
+  page: ExportPageGeometry;
+  config: AvaMapConfig.T;
+  strings: ResolvedExportStrings;
+  input: UseExportPdfDownloadInput;
+  i18n: I18n;
+  featureTable: ExportFeatureTable | undefined;
+};
+
 /** Assembles the full `composeExportPdf` input from the resolved strings. */
 function _buildComposePdfInput(
-  options: Readonly<{
-    canvas: HTMLCanvasElement;
-    page: ExportPageGeometry;
-    config: AvaMapConfig.T;
-    strings: ResolvedExportStrings;
-    input: UseExportPdfDownloadInput;
-    i18n: I18n;
-    featureTable: ExportFeatureTable | undefined;
-  }>,
+  options: Readonly<BuildComposePdfInputOptions>,
 ): ExportPdfInput {
   const { canvas, page, config, strings, input, i18n, featureTable } = options;
   return {

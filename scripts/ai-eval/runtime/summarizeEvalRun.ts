@@ -61,13 +61,15 @@ function _countMatching({
   return answers.filter(predicate).length;
 }
 
-function _sumUsageTotals(answers: readonly GradedAnswer[]): {
+type UsageTotals = {
   modelCalls: number;
   promptTokens: number;
   cachedPromptTokens: number;
   completionTokens: number;
   totalCost: number;
-} {
+};
+
+function _sumUsageTotals(answers: readonly GradedAnswer[]): UsageTotals {
   return {
     modelCalls: _sum({
       answers,

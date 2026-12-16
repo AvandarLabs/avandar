@@ -110,13 +110,17 @@ function _makeVirtualLink(
   };
 }
 
-function useFetchNextPageOnScrollEnd(options: {
+type FetchNextPageOnScrollEndOptions = {
   virtualRows: ReadonlyArray<{ index: number }>;
   totalLoaded: number;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => unknown;
-}): void {
+};
+
+function useFetchNextPageOnScrollEnd(
+  options: FetchNextPageOnScrollEndOptions,
+): void {
   const {
     virtualRows,
     totalLoaded,

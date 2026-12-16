@@ -139,13 +139,17 @@ function _buildNeedsSelectionPdfResult({
   };
 }
 
-function _buildExtractedPdfLoadResult(options: {
+type BuildExtractedPdfLoadResultOptions = {
   datasetId: Dataset.Id;
   sniff: PdfSniffResult;
   extracted: Awaited<ReturnType<typeof extractPdfRegions>>;
   readRegions: PdfRegion[];
   columns: DuckDbColumnSchema[];
-}): PdfFileLoadResult {
+};
+
+function _buildExtractedPdfLoadResult(
+  options: BuildExtractedPdfLoadResultOptions,
+): PdfFileLoadResult {
   const { datasetId, sniff, extracted, readRegions, columns } = options;
   return {
     datasetId,

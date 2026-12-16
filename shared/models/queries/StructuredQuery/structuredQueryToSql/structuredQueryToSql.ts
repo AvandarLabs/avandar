@@ -152,13 +152,15 @@ function _applyFilterClause(options: {
   });
 }
 
-function _applyClauses(options: {
+type ApplyClausesOptions = {
   sqlQuery: Knex.QueryBuilder;
   query: PartialStructuredQuery;
   groupByColumnNames: readonly string[];
   orderByColumnName: string | undefined;
   columnTypes: StructuredQueryToSqlOptions["columnTypes"];
-}): Knex.QueryBuilder {
+};
+
+function _applyClauses(options: ApplyClausesOptions): Knex.QueryBuilder {
   const { query, groupByColumnNames, orderByColumnName, columnTypes } = options;
   let sqlQuery =
     query.joins.length > 0

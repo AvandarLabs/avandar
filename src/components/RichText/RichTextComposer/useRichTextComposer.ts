@@ -113,14 +113,16 @@ function useComposerExtensions(options: {
   return extensions;
 }
 
-function _runSaveDocument(options: {
+type RunSaveDocumentOptions = {
   editor: Editor;
   membersLookup: MembersLookup;
   isSavingRef: MutableRefObject<boolean>;
   setIsSaving: (isSaving: boolean) => void;
   setHasDisallowedLink: (hasDisallowedLink: boolean) => void;
   onSubmit: UseRichTextComposerOptions["onSubmit"];
-}): void {
+};
+
+function _runSaveDocument(options: RunSaveDocumentOptions): void {
   const { editor, membersLookup, isSavingRef, setIsSaving } = options;
   const document = editor.getJSON() as RichTextDocument.T;
   // The editor only makes documents the schema accepts, except for a
@@ -155,7 +157,7 @@ function _runSaveDocument(options: {
     });
 }
 
-function useComposerEditorInstance(options: {
+type UseComposerEditorInstanceOptions = {
   label: string;
   placeholder: string;
   initialContent?: RichTextDocument.T;
@@ -164,7 +166,11 @@ function useComposerEditorInstance(options: {
   onChange?: (document: RichTextDocument.T) => void;
   submitRef: MutableRefObject<() => void>;
   onResetDisallowedLink: () => void;
-}): Editor {
+};
+
+function useComposerEditorInstance(
+  options: UseComposerEditorInstanceOptions,
+): Editor {
   const candidatesRef = useRef(options.mentionCandidates);
   candidatesRef.current = options.mentionCandidates;
   const workspaceIdRef = useRef(options.workspaceId);

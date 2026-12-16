@@ -8,15 +8,17 @@ import {
 import { MEDIUM_WAIT } from "./timeouts";
 import type { Page } from "@playwright/test";
 
+type ImportDatasetViaUiOptions = {
+  page: Page;
+  filePath: string;
+  expectedRowCount: number;
+  workspaceSlug: string;
+  onDatasetCreated?: (datasetId: string) => void;
+};
+
 /** Imports one CSV through the product UI and returns its saved dataset id. */
 export async function importDatasetViaUi(
-  options: Readonly<{
-    page: Page;
-    filePath: string;
-    expectedRowCount: number;
-    workspaceSlug: string;
-    onDatasetCreated?: (datasetId: string) => void;
-  }>,
+  options: Readonly<ImportDatasetViaUiOptions>,
 ): Promise<string> {
   const { page, workspaceSlug } = options;
   await page.getByRole("link", { name: "Data Sources" }).click();

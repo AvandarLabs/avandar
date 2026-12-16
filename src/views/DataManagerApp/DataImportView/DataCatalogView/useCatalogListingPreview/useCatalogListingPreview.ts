@@ -34,13 +34,10 @@ type PreviewListing = Pick<
  * A stored copy, or a pipeline listing's own Parquet URL. A CSV or OData
  * listing with no copy yet has nothing stored to read.
  */
-function _shouldReadStoredCopy({
-  listing,
-  isAvailable,
-}: Readonly<{
-  listing: DataCatalogListing.T | undefined;
-  isAvailable: boolean;
-}>): boolean {
+function _shouldReadStoredCopy(
+  listing: DataCatalogListing.T | undefined,
+  isAvailable: boolean,
+): boolean {
   if (!isAvailable || listing === undefined) {
     return false;
   }
@@ -85,13 +82,10 @@ function _shouldReadLiveSample(options: {
  * The listing whose column recheck has started on this page. Remembered so
  * the recheck's rows are still applied after the recheck itself finishes.
  */
-function useRecheckedListingId({
-  listingId,
-  isRecheckingColumns,
-}: Readonly<{
-  listingId: DataCatalogListing.Id | undefined;
-  isRecheckingColumns: boolean;
-}>): DataCatalogListing.Id | undefined {
+function useRecheckedListingId(
+  listingId: DataCatalogListing.Id | undefined,
+  isRecheckingColumns: boolean,
+): DataCatalogListing.Id | undefined {
   const [recheckedListingId, setRecheckedListingId] = useState<
     DataCatalogListing.Id | undefined
   >();
@@ -140,17 +134,21 @@ function _toPreviewListing(listing: DataCatalogListing.T): PreviewListing {
   };
 }
 
-function _toPreviewState(options: {
+type ToPreviewStateOptions = {
   isAvailable: boolean;
   readStoredCopy: boolean;
   readLiveSample: boolean;
   storedQuery: UseQueryResult<CatalogListingPreview>;
   liveQuery: UseQueryResult<CatalogListingPreview>;
-}): CatalogListingPreviewState {
-  const preview = _resolveShownPreview({
-    storedCopy: options.storedQuery.data,
-    liveSample: options.liveQuery.data,
-  });
+};
+
+function _toPreviewState(
+  options: ToPreviewStateOptions,
+): CatalogListingPreviewState {
+  const preview = _resolveShownPreview(
+    options.storedQuery.data,
+    options.liveQuery.data,
+  );
   const isReading =
     (options.readStoredCopy && options.storedQuery.isPending) ||
     (options.readLiveSample && options.liveQuery.isPending);
@@ -168,56 +166,37 @@ function _toPreviewState(options: {
  * The copy, until a column recheck has rows that are not the copy's rows.
  * Matching rows keep the copy, so the grid does not reload the same data.
  */
-function _resolveShownPreview({
-  storedCopy,
-  liveSample,
-}: Readonly<{
-  storedCopy: CatalogListingPreview | undefined;
-  liveSample: CatalogListingPreview | undefined;
-}>): CatalogListingPreview | undefined {
+function _resolveShownPreview(
+  storedCopy: CatalogListingPreview | undefined,
+  liveSample: CatalogListingPreview | undefined,
+): CatalogListingPreview | undefined {
   if (storedCopy === undefined) {
     return liveSample;
   }
-  if (liveSample === undefined || _samePreview({ storedCopy, liveSample })) {
+  if (liveSample === undefined || _samePreview(storedCopy, liveSample)) {
     return storedCopy;
   }
   return liveSample;
 }
 
-function _samePreview({
-  storedCopy,
-  liveSample,
-}: Readonly<{
-  storedCopy: CatalogListingPreview;
-  liveSample: CatalogListingPreview;
-}>): boolean {
+function _samePreview(
+  storedCopy: CatalogListingPreview,
+  liveSample: CatalogListingPreview,
+): boolean {
   return (
-    _sameNames({
-      left: storedCopy.columnNames,
-      right: liveSample.columnNames,
-    }) &&
-    _sameNames({
-      left: storedCopy.dateColumnNames,
-      right: liveSample.dateColumnNames,
-    }) &&
+    _sameNames(storedCopy.columnNames, liveSample.columnNames) &&
+    _sameNames(storedCopy.dateColumnNames, liveSample.dateColumnNames) &&
     storedCopy.rows.length === liveSample.rows.length &&
     storedCopy.rows.every((row, index) => {
-      return _sameRow({
-        left: row,
-        right: liveSample.rows[index],
-        columnNames: storedCopy.columnNames,
-      });
+      return _sameRow(row, liveSample.rows[index], storedCopy.columnNames);
     })
   );
 }
 
-function _sameNames({
-  left,
-  right,
-}: Readonly<{
-  left: readonly string[];
-  right: readonly string[];
-}>): boolean {
+function _sameNames(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
   return (
     left.length === right.length &&
     left.every((name, index) => {
@@ -226,15 +205,11 @@ function _sameNames({
   );
 }
 
-function _sameRow({
-  left,
-  right,
-  columnNames,
-}: Readonly<{
-  left: CatalogListingPreview["rows"][number];
-  right: CatalogListingPreview["rows"][number] | undefined;
-  columnNames: readonly string[];
-}>): boolean {
+function _sameRow(
+  left: CatalogListingPreview["rows"][number],
+  right: CatalogListingPreview["rows"][number] | undefined,
+  columnNames: readonly string[],
+): boolean {
   if (right === undefined) {
     return false;
   }
@@ -265,11 +240,11 @@ export function useCatalogListingPreview(
   const isAvailable =
     listing !== undefined && listing.isWorkspaceLoadable && !listing.isInvalid;
   const isRecheckingColumns = options?.isRecheckingColumns ?? false;
-  const recheckedListingId = useRecheckedListingId({
-    listingId: listing?.id,
+  const recheckedListingId = useRecheckedListingId(
+    listing?.id,
     isRecheckingColumns,
-  });
-  const readStoredCopy = _shouldReadStoredCopy({ listing, isAvailable });
+  );
+  const readStoredCopy = _shouldReadStoredCopy(listing, isAvailable);
   const readLiveSample = _shouldReadLiveSample({
     listing,
     isAvailable,

@@ -29,18 +29,20 @@ type Props = {
   withControls?: boolean;
 };
 
-function useTruncationHarnessState(options: {
-  measureKey: number;
-  text: string;
-  singleDep: boolean;
-  withControls: boolean;
-}): {
+type TruncationHarnessState = {
   isTruncated: boolean;
   setRef: (element: HTMLDivElement | null) => void;
   showTarget: boolean;
   onRemeasure: () => void;
   onHide: () => void;
-} {
+};
+
+function useTruncationHarnessState(options: {
+  measureKey: number;
+  text: string;
+  singleDep: boolean;
+  withControls: boolean;
+}): TruncationHarnessState {
   const [internalKey, setInternalKey] = useState(0);
   const [showTarget, setShowTarget] = useState(true);
   const activeKey = options.withControls ? internalKey : options.measureKey;

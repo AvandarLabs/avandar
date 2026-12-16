@@ -53,18 +53,18 @@ function _assertLocalOnlyInDevelopment(isLocal: boolean): void {
   }
 }
 
-function _pruneOne(params: {
+function _pruneOne(args: {
   target: PostgrestTarget;
   name: string;
   retired: RetiredScope;
   isDryRun: boolean;
 }): Promise<ScopePruneCounts> {
   return pruneScope({
-    target: params.target,
-    pipelineName: params.name,
-    scopeKey: params.retired.scopeKey,
-    driveKey: params.retired.driveKey,
-    isDryRun: params.isDryRun,
+    target: args.target,
+    pipelineName: args.name,
+    scopeKey: args.retired.scopeKey,
+    driveKey: args.retired.driveKey,
+    isDryRun: args.isDryRun,
   });
 }
 
@@ -101,18 +101,18 @@ function _printPlan(plan: _PlannedPrune): void {
  * Dry-runs each retired scope's prune and prints what it would do. Resolves
  * to the retired scopes with something to prune, with their dry-run counts.
  */
-async function _planPrunes(params: {
+async function _planPrunes(args: {
   target: PostgrestTarget;
   name: string;
   retired: readonly RetiredScope[];
 }): Promise<_PlannedPrune[]> {
   // Sequential on purpose: one dry run at a time keeps the database load
   // and the printed plan in the stored order.
-  const plans = await promiseMapSequential(params.retired, async (pair) => {
+  const plans = await promiseMapSequential(args.retired, async (pair) => {
     const startedAt = new Date();
     const counts = await _pruneOne({
-      target: params.target,
-      name: params.name,
+      target: args.target,
+      name: args.name,
       retired: pair,
       isDryRun: true,
     });
@@ -132,33 +132,37 @@ const _NO_PRUNE_COUNTS: ScopePruneCounts = {
   checkpoints_deleted: 0,
 };
 
-/**
- * Prunes one planned pair for real. When the prune throws, records the pair
- * as `failed` with its error and no deletions, then rethrows.
- */
-async function _pruneRecordingFailure(params: {
+type _PruneRecordingFailureArgs = {
   target: PostgrestTarget;
   name: string;
   plan: _PlannedPrune;
   startedAt: Date;
   recordScope: RecordCliScope;
-}): Promise<ScopePruneCounts> {
-  const { plan } = params;
+};
+
+/**
+ * Prunes one planned pair for real. When the prune throws, records the pair
+ * as `failed` with its error and no deletions, then rethrows.
+ */
+async function _pruneRecordingFailure(
+  args: _PruneRecordingFailureArgs,
+): Promise<ScopePruneCounts> {
+  const { plan } = args;
   try {
     return await _pruneOne({
-      target: params.target,
-      name: params.name,
+      target: args.target,
+      name: args.name,
       retired: plan,
       isDryRun: false,
     });
   } catch (error: unknown) {
-    await params.recordScope(
+    await args.recordScope(
       buildPruneExecutionScope({
         ...plan,
         counts: _NO_PRUNE_COUNTS,
         status: "failed",
         error: error instanceof Error ? error.message : String(error),
-        startedAt: params.startedAt,
+        startedAt: args.startedAt,
         finishedAt: new Date(),
       }),
     );
@@ -166,7 +170,7 @@ async function _pruneRecordingFailure(params: {
   }
 }
 
-async function _pruneAll(params: {
+async function _pruneAll(args: {
   target: PostgrestTarget;
   name: string;
   plans: readonly _PlannedPrune[];
@@ -174,10 +178,10 @@ async function _pruneAll(params: {
 }): Promise<void> {
   // Sequential on purpose: each prune is its own transaction, so a failure
   // leaves the earlier ones done and a rerun picks up the rest.
-  await promiseMapSequential(params.plans, async (plan) => {
+  await promiseMapSequential(args.plans, async (plan) => {
     const startedAt = new Date();
-    const counts = await _pruneRecordingFailure({ ...params, plan, startedAt });
-    await params.recordScope(
+    const counts = await _pruneRecordingFailure({ ...args, plan, startedAt });
+    await args.recordScope(
       buildPruneExecutionScope({
         ...plan,
         counts,
@@ -191,15 +195,15 @@ async function _pruneAll(params: {
 }
 
 /** Records each plan as a scope of the execution, with its dry run's counts. */
-async function _recordPlans(params: {
+async function _recordPlans(args: {
   plans: readonly _PlannedPrune[];
   status: ExecutionScopeStatus;
   recordScope: RecordCliScope;
 }): Promise<void> {
   // Sequential on purpose: scope rows are recorded in the printed order.
-  await promiseMapSequential(params.plans, (plan) => {
-    return params.recordScope(
-      buildPruneExecutionScope({ ...plan, status: params.status }),
+  await promiseMapSequential(args.plans, (plan) => {
+    return args.recordScope(
+      buildPruneExecutionScope({ ...plan, status: args.status }),
     );
   });
 }
@@ -208,11 +212,11 @@ async function _recordPlans(params: {
  * Finds the pipeline's retired scopes and dry-runs each prune, printing
  * what it would do. Resolves to the ones with something to prune.
  */
-async function _findPrunePlans(params: {
+async function _findPrunePlans(args: {
   target: PostgrestTarget;
   options: _PruneOptions;
 }): Promise<_PlannedPrune[]> {
-  const { target, options } = params;
+  const { target, options } = args;
   const { name } = options;
   const [live, stored] = await Promise.all([
     fetchLivePipelineScopes({ pipelineName: name, local: options.local }),
@@ -236,12 +240,12 @@ async function _findPrunePlans(params: {
  * Plans each retired scope's prune and, unless it is a dry run, prunes
  * them after a confirmation. Records each planned or pruned scope.
  */
-async function _pruneRetiredScopes(params: {
+async function _pruneRetiredScopes(args: {
   target: PostgrestTarget;
   options: _PruneOptions;
   recordScope: RecordCliScope;
 }): Promise<CliCommandResult> {
-  const { target, options, recordScope } = params;
+  const { target, options, recordScope } = args;
   const plans = await _findPrunePlans({ target, options });
   if (plans.length === 0) {
     return { status: "succeeded" };
@@ -354,7 +358,7 @@ export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
   })
   .action(
     (
-      params: Readonly<{
+      args: Readonly<{
         name: string;
         scope?: string;
         dryRun: boolean;
@@ -362,10 +366,10 @@ export const PruneRetiredScopesCli = Acclimate.createCli("prune-retired-scopes")
       }>,
     ) => {
       return pruneRetiredScopesCommand({
-        name: params.name,
-        scope: params.scope,
-        isDryRun: params.dryRun,
-        local: params.local,
+        name: args.name,
+        scope: args.scope,
+        isDryRun: args.dryRun,
+        local: args.local,
       });
     },
   );

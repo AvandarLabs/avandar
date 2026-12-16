@@ -208,6 +208,15 @@ export function resolutionsFromBindings(
   );
 }
 
+type MakeInitialSelectionOptions = {
+  columns: readonly ApplyColumnRef[];
+  matchesByColumnName: MatchesByColumnName;
+  existingBindings: readonly DictionaryBinding.T[];
+  preselectedDictionaryId: DataDictionary.Id | undefined;
+  dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>;
+  defaultMode: DictionaryBinding.Mode;
+};
+
 /**
  * The dictionaries and picks the apply flow opens with. A dataset that
  * already has bindings opens with them, each in the mode it was applied
@@ -217,14 +226,7 @@ export function resolutionsFromBindings(
  * covers, and a column two of them tie on goes to the higher ranked one.
  */
 export function makeInitialSelection(
-  options: Readonly<{
-    columns: readonly ApplyColumnRef[];
-    matchesByColumnName: MatchesByColumnName;
-    existingBindings: readonly DictionaryBinding.T[];
-    preselectedDictionaryId: DataDictionary.Id | undefined;
-    dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>;
-    defaultMode: DictionaryBinding.Mode;
-  }>,
+  options: Readonly<MakeInitialSelectionOptions>,
 ): { dictionaryIds: DataDictionary.Id[]; picks: Record<string, ColumnPick> } {
   const existing = _picksFromBindings(options.existingBindings);
   const existingIds = _rankDictionariesByPicks({

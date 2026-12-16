@@ -36,15 +36,11 @@ function _parseReleaseUrl(stdout: string): string | undefined {
 }
 
 /** The best URL we can report for a tag, falling back to the tag name. */
-function _releaseUrl({
-  git,
-  releaseTag,
-  parsedUrl,
-}: Readonly<{
-  git: ReleaseCommands;
-  releaseTag: string;
-  parsedUrl: string | undefined;
-}>): string {
+function _releaseUrl(
+  git: ReleaseCommands,
+  releaseTag: string,
+  parsedUrl: string | undefined,
+): string {
   if (parsedUrl !== undefined) {
     return parsedUrl;
   }
@@ -102,11 +98,7 @@ function _checkExistingRelease({
   if (viewResult.ok && !update) {
     return {
       kind: "already-exists",
-      url: _releaseUrl({
-        git,
-        releaseTag,
-        parsedUrl: _parseReleaseUrl(viewResult.stdout),
-      }),
+      url: _releaseUrl(git, releaseTag, _parseReleaseUrl(viewResult.stdout)),
     };
   }
   if (!viewResult.ok && update) {
@@ -183,16 +175,18 @@ async function _generateNotesOrFail(
   }
 }
 
+type _PublishGeneratedNotesArgs = {
+  git: ReleaseCommands;
+  releaseTag: string;
+  notes: string;
+  dryRun: boolean;
+  options: PublishReleaseNotesOptions;
+};
+
 function _publishGeneratedNotes(
-  params: Readonly<{
-    git: ReleaseCommands;
-    releaseTag: string;
-    notes: string;
-    dryRun: boolean;
-    options: PublishReleaseNotesOptions;
-  }>,
+  args: Readonly<_PublishGeneratedNotesArgs>,
 ): PublishReleaseNotesOutcome {
-  const { git, releaseTag, notes, dryRun, options } = params;
+  const { git, releaseTag, notes, dryRun, options } = args;
   if (notes.trim().length === 0) {
     return { kind: "no-changes" };
   }
@@ -210,10 +204,7 @@ function _publishGeneratedNotes(
       reason: describeCommandFailure(createResult, "gh gave no reason"),
     };
   }
-  return {
-    kind: "published",
-    url: _releaseUrl({ git, releaseTag, parsedUrl: undefined }),
-  };
+  return { kind: "published", url: _releaseUrl(git, releaseTag, undefined) };
 }
 
 /**

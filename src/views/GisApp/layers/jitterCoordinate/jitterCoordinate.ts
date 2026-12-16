@@ -37,6 +37,14 @@ function _clampLatitude(latitude: number): number {
   return Math.min(90, Math.max(-90, latitude));
 }
 
+type JitterCoordinateOptions = {
+  longitude: number;
+  latitude: number;
+  radiusMeters: number;
+  salt: string;
+  seed: string;
+};
+
 /**
  * Displaces a coordinate by a stable pseudo-random offset inside
  * `radiusMeters`, so an approximate location can be shown without revealing
@@ -63,13 +71,7 @@ export function jitterCoordinate({
   radiusMeters,
   salt,
   seed,
-}: {
-  longitude: number;
-  latitude: number;
-  radiusMeters: number;
-  salt: string;
-  seed: string;
-}): { longitude: number; latitude: number } {
+}: JitterCoordinateOptions): { longitude: number; latitude: number } {
   if (radiusMeters <= 0) {
     return { longitude, latitude };
   }

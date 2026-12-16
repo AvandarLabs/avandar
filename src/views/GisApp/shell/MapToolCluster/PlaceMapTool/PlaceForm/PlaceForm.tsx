@@ -47,13 +47,15 @@ function _reasonToMessage({
   );
 }
 
-function _submitPlaceValues(options: {
+type SubmitPlaceValuesOptions = {
   values: PlaceDraftValues;
   coordinate: PlaceCoordinate;
   i18n: I18n;
   setErrorMessage: (message: string | undefined) => void;
   onSubmit: (input: PlaceInput) => void;
-}): void {
+};
+
+function _submitPlaceValues(options: SubmitPlaceValuesOptions): void {
   const result = validatePlaceInput({
     ...options.values,
     ...options.coordinate,

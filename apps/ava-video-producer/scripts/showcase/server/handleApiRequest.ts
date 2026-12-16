@@ -20,19 +20,21 @@ import { StaticFiles } from "../StaticFiles/StaticFiles";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+type _OnReadRequestArgs = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  pathname: string;
+  jobs: ApiContext["jobs"];
+  media: ApiContext["media"];
+};
+
 async function _onReadRequest({
   request,
   response,
   pathname,
   jobs,
   media,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  pathname: string;
-  jobs: ApiContext["jobs"];
-  media: ApiContext["media"];
-}>): Promise<void> {
+}: Readonly<_OnReadRequestArgs>): Promise<void> {
   const filmMatch =
     /^\/api\/films\/([^/]+)(?:\/(transcript\.txt|captions\.srt))?$/.exec(
       pathname,

@@ -95,36 +95,40 @@ function _createProbeHttp(counts: readonly number[]): OpenDataHttp {
   };
 }
 
-/** Uploads land in a local folder, so a test reads what was uploaded. */
-export function createTestDependencies(options: {
+type CreateTestDependenciesArgs = {
   config: PipelineDownloadConfig;
   download: ListingDownload;
   bucketDir: string;
   files?: Readonly<Record<string, string>>;
   probeCounts?: readonly number[];
-}): OpenDataParquetCacheDependencies & {
+};
+
+/** Uploads land in a local folder, so a test reads what was uploaded. */
+export function createTestDependencies(
+  args: CreateTestDependenciesArgs,
+): OpenDataParquetCacheDependencies & {
   uploadedPaths: string[];
   script: ReturnType<typeof vi.fn>;
 } {
   const uploadedPaths: string[] = [];
-  const script = vi.fn().mockResolvedValue(options.download);
+  const script = vi.fn().mockResolvedValue(args.download);
   return {
     uploadedPaths,
     script,
-    probeHttp: _createProbeHttp(options.probeCounts ?? [1]),
+    probeHttp: _createProbeHttp(args.probeCounts ?? [1]),
     loadPipelineDownload: vi.fn().mockResolvedValue({
-      download: options.config,
+      download: args.config,
       script,
     }),
     downloadToFile: vi.fn(async ({ url, filePath, isGzipped }) => {
-      const body = (options.files ?? PAGES)[url] ?? '":id","county","cases"\n';
+      const body = (args.files ?? PAGES)[url] ?? '":id","county","cases"\n';
       await writeFile(filePath, isGzipped ? gzipSync(body) : body);
       return body.length;
     }),
     uploadPart: vi.fn(async ({ objectPath, partPath }) => {
       uploadedPaths.push(objectPath);
       await writeFile(
-        join(options.bucketDir, basename(objectPath)),
+        join(args.bucketDir, basename(objectPath)),
         await readFile(partPath),
       );
     }),

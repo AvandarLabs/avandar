@@ -96,16 +96,16 @@ async function _convertCsvToParquetBytes(
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-async function _buildParquetFile(options: {
+async function _buildParquetFile(args: {
   relation: PipelineParquetRelation;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<_ParquetFile> {
-  const { relation } = options;
+  const { relation } = args;
   const bytes = await _convertCsvToParquetBytes(relation);
   const parquetPath = getLoadParquetPathForTable({
-    pipelineName: options.pipelineName,
-    pipelineRunId: options.pipelineRunId,
+    pipelineName: args.pipelineName,
+    pipelineRunId: args.pipelineRunId,
     tableBaseName: relation.tableBaseName,
   });
   await mkdir(dirname(parquetPath), { recursive: true });
@@ -154,31 +154,35 @@ function _isStoredObjectCurrent(options: {
   });
 }
 
-/**
- * Uploads the object unless the stored row already records it, timing the
- * upload and counting its bytes and rows, or counting the skip.
- */
-async function _uploadUnlessCurrent(options: {
+type UploadUnlessCurrentArgs = {
   prepareArgs: _PrepareParquetRelationArgs;
   objects: ObjectStore;
   parquet: _ParquetFile;
   storagePath: string;
   metadata: Readonly<Record<string, unknown>>;
-}): Promise<void> {
-  const { metrics, stored } = options.prepareArgs;
-  if (_isStoredObjectCurrent({ stored, metadata: options.metadata })) {
+};
+
+/**
+ * Uploads the object unless the stored row already records it, timing the
+ * upload and counting its bytes and rows, or counting the skip.
+ */
+async function _uploadUnlessCurrent(
+  args: UploadUnlessCurrentArgs,
+): Promise<void> {
+  const { metrics, stored } = args.prepareArgs;
+  if (_isStoredObjectCurrent({ stored, metadata: args.metadata })) {
     metrics.count("parquetUploadsSkipped", 1);
     return;
   }
   await metrics.time("loadParquetUploadMs", () => {
-    return options.objects.upload({
-      path: options.storagePath,
-      bytes: options.parquet.bytes,
+    return args.objects.upload({
+      path: args.storagePath,
+      bytes: args.parquet.bytes,
       contentType: PARQUET_CONTENT_TYPE,
     });
   });
-  metrics.count("parquetBytesWritten", options.parquet.bytes.byteLength);
-  metrics.count("parquetRowsWritten", options.parquet.rowCount);
+  metrics.count("parquetBytesWritten", args.parquet.bytes.byteLength);
+  metrics.count("parquetRowsWritten", args.parquet.rowCount);
 }
 
 function _requireObjectStore(

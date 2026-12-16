@@ -87,36 +87,40 @@ export function isColumnTypeVerificationDue(
   );
 }
 
+type InferOrReportUnparseableArgs = {
+  csvText: string;
+  token: string;
+  listingUrl: string;
+  accessToken: string;
+  inferColumnTypes: InferColumnTypes;
+};
+
 /**
  * Infers a sample's column types. When DuckDB cannot parse the sample, or
  * finds no columns in it, the server is told the listing is unparseable.
  *
  * @throws When the sample could not be parsed.
  */
-async function _inferOrReportUnparseable(options: {
-  csvText: string;
-  token: string;
-  listingUrl: string;
-  accessToken: string;
-  inferColumnTypes: InferColumnTypes;
-}): Promise<readonly InferredColumnType[]> {
+async function _inferOrReportUnparseable(
+  args: InferOrReportUnparseableArgs,
+): Promise<readonly InferredColumnType[]> {
   let columns: readonly InferredColumnType[] = [];
   let cause: unknown;
   try {
-    columns = await options.inferColumnTypes(options.csvText);
+    columns = await args.inferColumnTypes(args.csvText);
   } catch (error) {
     cause = error;
   }
   if (columns.length > 0) {
     return columns;
   }
-  await fetch(`${options.listingUrl}/unparseable`, {
+  await fetch(`${args.listingUrl}/unparseable`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${options.accessToken}`,
+      Authorization: `Bearer ${args.accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ token: options.token }),
+    body: JSON.stringify({ token: args.token }),
   });
   throw new Error("The column type sample could not be parsed", { cause });
 }
@@ -125,19 +129,19 @@ async function _inferOrReportUnparseable(options: {
  * Asks for a listing's copy to be built from a sample that held its whole
  * source. A failure is only logged: adding the listing asks again.
  */
-async function _requestCopyFromCompleteSample(options: {
+async function _requestCopyFromCompleteSample(args: {
   catalogListingId: DataCatalogListing.Id;
   accessToken: string;
   completeSample: Readonly<{ csvText: string; token: string }>;
 }): Promise<void> {
   try {
-    await requestOpenDataParquetCopy(options.catalogListingId, {
-      accessToken: options.accessToken,
-      completeSample: options.completeSample,
+    await requestOpenDataParquetCopy(args.catalogListingId, {
+      accessToken: args.accessToken,
+      completeSample: args.completeSample,
     });
   } catch (error) {
     Logger.warn("Could not build a catalog listing's copy from its sample", {
-      catalogListingId: options.catalogListingId,
+      catalogListingId: args.catalogListingId,
       error,
     });
   }

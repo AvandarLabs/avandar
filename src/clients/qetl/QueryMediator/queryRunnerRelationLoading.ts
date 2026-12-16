@@ -151,20 +151,22 @@ function _reportRelationsInHand(
   });
 }
 
+type AcquireRelationsOptions = {
+  datasetIds: readonly Dataset.Id[];
+  definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
+  neededByDatasetId: NeededColumnsByDatasetId;
+  queryOptions: RunLeasedQueryOptions;
+  runQuery: QetlRunQuery;
+  runnerOptions: QetlRunnerOptions;
+};
+
 /**
  * Serves the relations the storage tier holds and acquires the rest from
  * their sources. An empty uncached list skips `getRelationSources`, which
  * does not short-circuit on its own.
  */
 async function _acquireRelations(
-  options: Readonly<{
-    datasetIds: readonly Dataset.Id[];
-    definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
-    neededByDatasetId: NeededColumnsByDatasetId;
-    queryOptions: RunLeasedQueryOptions;
-    runQuery: QetlRunQuery;
-    runnerOptions: QetlRunnerOptions;
-  }>,
+  options: Readonly<AcquireRelationsOptions>,
 ): Promise<{
   cachedRelations: AcquiredRelationBytes[];
   fetchedRelationBytes: AcquiredRelationBytes[];

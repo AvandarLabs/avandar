@@ -116,8 +116,8 @@ export function makePointAggregateValueSql(
   return `${aggregation.operation}(${quoteSqlIdentifier(measure)})`;
 }
 
-/** Builds a GeoJSON feature whose properties hide values when suppressed. */
-export function makeSuppressedAreaFeatureSql(options: {
+/** Inputs for `makeSuppressedAreaFeatureSql`, as SQL expressions. */
+export type SuppressedAreaFeatureSqlOptions = {
   geometrySql: string;
   featureIdSql: string;
   nameSql: string;
@@ -125,7 +125,12 @@ export function makeSuppressedAreaFeatureSql(options: {
   denominatorSql: string;
   contributorCountSql: string;
   disputedStatusSql?: string;
-}): string {
+};
+
+/** Builds a GeoJSON feature whose properties hide values when suppressed. */
+export function makeSuppressedAreaFeatureSql(
+  options: SuppressedAreaFeatureSqlOptions,
+): string {
   const properties = MapLayerSpatialFeatureProperties;
   const keyPair =
     options.keySql === undefined

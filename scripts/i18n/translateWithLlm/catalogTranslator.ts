@@ -58,13 +58,13 @@ function _parseTranslationContent(content: string): TranslationBatch {
   return makeObjectFromEntries(translations);
 }
 
-function _buildTranslationRequestBody(options: {
+function _buildTranslationRequestBody(args: {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
   model: string;
 }): string {
-  const { locale, localeLabel, entries, model } = options;
+  const { locale, localeLabel, entries, model } = args;
   const userPayload = {
     target_language: localeLabel,
     target_locale: locale,
@@ -87,7 +87,7 @@ function _buildTranslationRequestBody(options: {
   });
 }
 
-async function _translateBatch(options: {
+type TranslateBatchArgs = {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
@@ -95,9 +95,13 @@ async function _translateBatch(options: {
   model: string;
   /** Allows tests to inject a custom fetch. Defaults to `globalThis.fetch`. */
   fetchImpl?: typeof fetch;
-}): Promise<TranslationBatch> {
-  const { locale, localeLabel, entries, apiKey, model } = options;
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+};
+
+async function _translateBatch(
+  args: TranslateBatchArgs,
+): Promise<TranslationBatch> {
+  const { locale, localeLabel, entries, apiKey, model } = args;
+  const fetchImpl = args.fetchImpl ?? globalThis.fetch;
 
   const response = await fetchImpl(OPENAI_URL, {
     method: "POST",
@@ -187,15 +191,19 @@ function _applyBatchTranslations(options: {
   return filledCount;
 }
 
-async function _translateMissingEntries(options: {
+type TranslateMissingEntriesArgs = {
   locale: string;
   localeLabel: string;
   missing: PoEntry[];
   apiKey: string;
   model: string;
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
-  const { locale, localeLabel, missing, apiKey, model, fetchImpl } = options;
+};
+
+async function _translateMissingEntries(
+  args: TranslateMissingEntriesArgs,
+): Promise<{ translated: number; remaining: number }> {
+  const { locale, localeLabel, missing, apiKey, model, fetchImpl } = args;
   const batches = _buildMissingBatches(missing);
   let translatedCount = 0;
   for (const [batchIdx, batch] of batches.entries()) {
@@ -234,15 +242,20 @@ function _findMissingEntries(
   });
 }
 
-async function _processLocale(options: {
+type ProcessLocaleArgs = {
   locale: string;
   apiKey: string;
   model: string;
   dryRun: boolean;
   scopes: string[];
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
-  const { locale, apiKey, model, dryRun, scopes } = options;
+};
+
+async function _processLocale(args: ProcessLocaleArgs): Promise<{
+  translated: number;
+  remaining: number;
+}> {
+  const { locale, apiKey, model, dryRun, scopes } = args;
   const localeLabel = TARGET_LOCALE_NAMES[locale];
   if (!localeLabel) {
     console.warn(`  · no label registered for ${locale}, skipping`);
@@ -267,7 +280,7 @@ async function _processLocale(options: {
     missing,
     apiKey,
     model,
-    fetchImpl: options.fetchImpl,
+    fetchImpl: args.fetchImpl,
   });
   await _writeTranslatedCatalog({
     poPath: catalog.poPath,

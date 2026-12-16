@@ -89,6 +89,14 @@ export function getTranslationOutputs(
   });
 }
 
+type ToTranslationOptions = {
+  pairs: Pairs;
+  primaryPairs: Pairs;
+  isPrimaryList: boolean;
+  holdsLabels: boolean;
+  codesOutputAs: Crosswalk.CodesOutput;
+};
+
 /**
  * The conversion that turns a source column holding a code list's codes
  * (or its labels, with `holdsLabels`) into what the combined dataset
@@ -97,13 +105,7 @@ export function getTranslationOutputs(
  * `ColumnConversion.toCaseSql`.
  */
 export function toTranslation(
-  options: Readonly<{
-    pairs: Pairs;
-    primaryPairs: Pairs;
-    isPrimaryList: boolean;
-    holdsLabels: boolean;
-    codesOutputAs: Crosswalk.CodesOutput;
-  }>,
+  options: Readonly<ToTranslationOptions>,
 ): ColumnConversion.T {
   const outputs = getTranslationOutputs(options);
   // A pair whose output is blank is left out, so it passes through, as

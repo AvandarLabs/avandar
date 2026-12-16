@@ -2,18 +2,20 @@ import { useState } from "react";
 
 type PdfPoint = { x: number; y: number };
 
-/**
- * Manages a region's calibration draft, returning its selected points and
- * actions.
- * Use it, for example, when collecting two y-axis points for PDF calibration.
- */
-export function usePdfAxisCalibration(): {
+type UsePdfAxisCalibrationResult = {
   regionId: string | null;
   points: readonly PdfPoint[];
   start: (regionId: string) => void;
   cancel: () => void;
   pick: (point: PdfPoint) => void;
-} {
+};
+
+/**
+ * Manages a region's calibration draft, returning its selected points and
+ * actions.
+ * Use it, for example, when collecting two y-axis points for PDF calibration.
+ */
+export function usePdfAxisCalibration(): UsePdfAxisCalibrationResult {
   const [regionId, setRegionId] = useState<string | null>(null);
   const [points, setPoints] = useState<readonly PdfPoint[]>([]);
 

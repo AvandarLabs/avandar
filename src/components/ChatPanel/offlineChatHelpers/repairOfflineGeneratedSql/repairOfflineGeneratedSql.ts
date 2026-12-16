@@ -41,96 +41,95 @@ function _buildAllowedTableIdSet(
   return new Set([...datasetIds, ...conceptTableNames]);
 }
 
-function _applyForcedDatasetTableId(options: {
+function _applyForcedDatasetTableId(args: {
   sql: string;
   datasetTableId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
 }): string {
-  if (!options.datasetTableId) {
-    return options.sql;
+  if (!args.datasetTableId) {
+    return args.sql;
   }
   const forced = forceFromTableToDatasetId({
-    sql: options.sql,
-    datasetTableId: options.datasetTableId,
-    allowedTableIds: options.allowedTableIds,
+    sql: args.sql,
+    datasetTableId: args.datasetTableId,
+    allowedTableIds: args.allowedTableIds,
   });
   if (forced.changed) {
-    options.appliedSteps.push("force_from_to_resolved_dataset");
+    args.appliedSteps.push("force_from_to_resolved_dataset");
   }
   return forced.sql;
 }
 
-function _replaceForbiddenSystemTables(options: {
-  sql: string;
-  preferredDatasetId: string;
-  appliedSteps: string[];
-}): string {
-  let current = options.sql;
+function _replaceForbiddenSystemTables(
+  sql: string,
+  preferredDatasetId: string,
+  appliedSteps: string[],
+): string {
+  let current = sql;
   if (current.includes("__FORBIDDEN_TABLE_REMOVED__")) {
     current = current.replace(
       /"__FORBIDDEN_TABLE_REMOVED__"/gi,
-      `"${options.preferredDatasetId}"`,
+      `"${preferredDatasetId}"`,
     );
-    options.appliedSteps.push("replace_forbidden_system_table");
+    appliedSteps.push("replace_forbidden_system_table");
   }
   if (/\bpg_database\b/i.test(current)) {
     current = current.replace(
       /\b(?:FROM|JOIN)\s+(?:"|')?pg_database(?:"|')?/gi,
-      `FROM "${options.preferredDatasetId}"`,
+      `FROM "${preferredDatasetId}"`,
     );
-    options.appliedSteps.push("replace_pg_database_literal");
+    appliedSteps.push("replace_pg_database_literal");
   }
   return current;
 }
 
-function _applyPreParseRepairs(options: {
+type ApplyPreParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-}): string {
-  let sql = options.sql.trim();
+};
+
+function _applyPreParseRepairs(args: ApplyPreParseRepairsArgs): string {
+  let sql = args.sql.trim();
   const aliases = SqlTableAlias.fromSchema({
-    datasets: options.schema.datasets,
-    concepts: options.schema.concepts ?? [],
+    datasets: args.schema.datasets,
+    concepts: args.schema.concepts ?? [],
   });
   const sqlWithIds = SqlTableAlias.applyToSql(sql, aliases);
   if (sqlWithIds !== sql) {
-    options.appliedSteps.push("apply_sql_table_aliases");
+    args.appliedSteps.push("apply_sql_table_aliases");
     sql = sqlWithIds;
   }
   sql = _applyForcedDatasetTableId({
     sql,
-    datasetTableId: options.preferredDatasetId,
-    allowedTableIds: options.allowedTableIds,
-    appliedSteps: options.appliedSteps,
+    datasetTableId: args.preferredDatasetId,
+    allowedTableIds: args.allowedTableIds,
+    appliedSteps: args.appliedSteps,
   });
   const substitutions = OfflineSqlHallucinationSubstitutions.apply(sql);
   if (substitutions.appliedRuleIds.length > 0) {
-    options.appliedSteps.push(...substitutions.appliedRuleIds);
+    args.appliedSteps.push(...substitutions.appliedRuleIds);
     sql = substitutions.sql;
   }
-  return options.preferredDatasetId
-    ? _replaceForbiddenSystemTables({
+  return args.preferredDatasetId
+    ? _replaceForbiddenSystemTables(
         sql,
-        preferredDatasetId: options.preferredDatasetId,
-        appliedSteps: options.appliedSteps,
-      })
+        args.preferredDatasetId,
+        args.appliedSteps,
+      )
     : sql;
 }
 
-function _applyFinalSubstitutions(options: {
-  sql: string;
-  appliedSteps: string[];
-}): string {
-  const finalSub = OfflineSqlHallucinationSubstitutions.apply(options.sql);
+function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
+  const finalSub = OfflineSqlHallucinationSubstitutions.apply(sql);
   if (finalSub.appliedRuleIds.length === 0) {
-    return options.sql;
+    return sql;
   }
-  const appliedStepSet = new Set(options.appliedSteps);
-  options.appliedSteps.push(
+  const appliedStepSet = new Set(appliedSteps);
+  appliedSteps.push(
     ...finalSub.appliedRuleIds.filter((ruleId) => {
       return !appliedStepSet.has(ruleId);
     }),
@@ -138,65 +137,64 @@ function _applyFinalSubstitutions(options: {
   return finalSub.sql;
 }
 
-function _applyPostParseRepairs(options: {
+type ApplyPostParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   executionError?: string;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPostParseRepairs(args: ApplyPostParseRepairsArgs): string {
   const forcedOnce = _applyForcedDatasetTableId({
-    sql: options.sql,
-    datasetTableId: options.preferredDatasetId,
-    allowedTableIds: options.allowedTableIds,
-    appliedSteps: options.appliedSteps,
+    sql: args.sql,
+    datasetTableId: args.preferredDatasetId,
+    allowedTableIds: args.allowedTableIds,
+    appliedSteps: args.appliedSteps,
   });
-  const substituted = _applyFinalSubstitutions({
-    sql: forcedOnce,
-    appliedSteps: options.appliedSteps,
-  });
+  const substituted = _applyFinalSubstitutions(forcedOnce, args.appliedSteps);
   const forcedTwice = _applyForcedDatasetTableId({
     sql: substituted,
-    datasetTableId: options.preferredDatasetId,
-    allowedTableIds: options.allowedTableIds,
-    appliedSteps: options.appliedSteps,
+    datasetTableId: args.preferredDatasetId,
+    allowedTableIds: args.allowedTableIds,
+    appliedSteps: args.appliedSteps,
   });
-  if (!options.executionError || !options.preferredDatasetId) {
+  if (!args.executionError || !args.preferredDatasetId) {
     return forcedTwice;
   }
   const columnRepair = repairOfflineColumnFromError({
     sql: forcedTwice,
-    error: options.executionError,
-    schema: options.schema,
-    datasetId: options.preferredDatasetId,
+    error: args.executionError,
+    schema: args.schema,
+    datasetId: args.preferredDatasetId,
   });
   if (!columnRepair.repaired) {
     return forcedTwice;
   }
-  options.appliedSteps.push(
+  args.appliedSteps.push(
     `repair_column_${columnRepair.repairedColumn ?? "unknown"}`,
   );
   return columnRepair.sql;
 }
 
-function _logRepairStart(options: {
+function _logRepairStart(args: {
   input: RepairOfflineGeneratedSqlArgs;
   resolvedFromPrompt?: string;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
 }): void {
   devLogOfflineChat("repairOfflineGeneratedSql:start", {
-    sqlIn: options.input.sql.trim(),
-    datasetCount: options.input.schema.datasets.length,
-    datasetLabels: options.input.schema.datasets.map((dataset) => {
+    sqlIn: args.input.sql.trim(),
+    datasetCount: args.input.schema.datasets.length,
+    datasetLabels: args.input.schema.datasets.map((dataset) => {
       return { id: dataset.id, name: dataset.name };
     }),
-    openDatasetId: options.input.openDatasetId,
-    resolvedFromPrompt: options.resolvedFromPrompt,
-    resolvedDatasetIdArg: options.input.resolvedDatasetId,
-    preferredDatasetId: options.preferredDatasetId,
-    allowedTableIds: [...options.allowedTableIds],
+    openDatasetId: args.input.openDatasetId,
+    resolvedFromPrompt: args.resolvedFromPrompt,
+    resolvedDatasetIdArg: args.input.resolvedDatasetId,
+    preferredDatasetId: args.preferredDatasetId,
+    allowedTableIds: [...args.allowedTableIds],
   });
 }
 

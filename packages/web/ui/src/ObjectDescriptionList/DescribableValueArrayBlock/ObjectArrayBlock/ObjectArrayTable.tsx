@@ -57,20 +57,32 @@ function _getHeaderKeys<
   return editable ? [...headerKeys, ACTION_COLUMN_HEADER_KEY] : headerKeys;
 }
 
-function _buildTableRenderModel<
+type TableRenderModelOptions<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(options: {
+> = {
   valuesToRender: readonly T[];
   tableRenderOptions: TableModeRenderOptions<T, RootData>;
   itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
-}): {
+};
+
+type TableRenderModel<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+> = {
   renderTableHeader: TableModeRenderOptions<T, RootData>["renderTableHeader"];
   parentRenderOptions: AnyDescribableValueRenderOptions;
   headerKeys: Array<StringKeyOf<T> | typeof ACTION_COLUMN_HEADER_KEY>;
   rowEntries: ReturnType<typeof createDescriptionValueEntries<T>>;
   renderObjectKeyTransform: ObjectKeyTransformationType;
-} {
+};
+
+function _buildTableRenderModel<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+>(
+  options: TableRenderModelOptions<T, RootData>,
+): TableRenderModel<T, RootData> {
   const { valuesToRender, tableRenderOptions, itemRenderOptions } = options;
   const { idKey, renderTableHeader, editable, ...primitiveOptions } =
     tableRenderOptions;

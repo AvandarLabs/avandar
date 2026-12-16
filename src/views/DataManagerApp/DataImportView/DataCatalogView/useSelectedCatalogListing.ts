@@ -63,13 +63,15 @@ export type SelectedCatalogListingState = {
   selectedListingCompanions: readonly DataCatalogListing.ResolvedCompanion[];
 };
 
-function _isSelectionVisible(options: {
+type IsSelectionVisibleOptions = {
   selectedId: DataCatalogListing.Id | undefined;
   openedRecommendation: OpenedRecommendation | undefined;
   displayedListings: readonly DataCatalogListing.SearchResult[];
   debouncedSearch: string;
   filters: CatalogListingFilters;
-}): boolean {
+};
+
+function _isSelectionVisible(options: IsSelectionVisibleOptions): boolean {
   const { selectedId, openedRecommendation } = options;
   if (selectedId === undefined) {
     return false;

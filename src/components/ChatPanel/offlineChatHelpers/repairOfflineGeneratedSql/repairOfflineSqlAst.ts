@@ -18,13 +18,12 @@ type ParseRemapResult = {
   tablesRemapped?: boolean;
 };
 
-function _applyParseFailureHeuristics(options: {
-  sql: string;
-  errorMessage: string;
-}): { sql: string; applied: string[] } {
-  const { errorMessage } = options;
+function _applyParseFailureHeuristics(
+  sql: string,
+  errorMessage: string,
+): { sql: string; applied: string[] } {
   const applied: string[] = [];
-  let current = options.sql;
+  let current = sql;
   if (/\bTOP\b/i.test(errorMessage) || /\bSELECT\s+TOP\b/i.test(current)) {
     const normalizedSql =
       OfflineSqlHallucinationSubstitutions.normalizeSelectTopToLimit(current);
@@ -48,14 +47,15 @@ function _applyParseFailureHeuristics(options: {
   return { sql: current, applied };
 }
 
-function _remapTableInFromList(options: {
-  fromList: unknown;
-  datasets: OfflineChatSchema["datasets"];
-  concepts: OfflineChatSchema["concepts"];
-  lastUserPrompt: string;
-  preferredDatasetId?: string;
-}): boolean {
-  const { fromList } = options;
+function _remapTableInFromList(
+  fromList: unknown,
+  args: {
+    datasets: OfflineChatSchema["datasets"];
+    concepts: OfflineChatSchema["concepts"];
+    lastUserPrompt: string;
+    preferredDatasetId?: string;
+  },
+): boolean {
   if (!Array.isArray(fromList)) {
     return false;
   }
@@ -68,10 +68,10 @@ function _remapTableInFromList(options: {
     }
     const matched = matchOfflineDatasetTable({
       tableRef: tableName,
-      datasets: options.datasets,
-      lastUserPrompt: options.lastUserPrompt,
-      preferredDatasetId: options.preferredDatasetId,
-      concepts: options.concepts ?? [],
+      datasets: args.datasets,
+      lastUserPrompt: args.lastUserPrompt,
+      preferredDatasetId: args.preferredDatasetId,
+      concepts: args.concepts ?? [],
     });
     if (matched && matched.id !== tableName) {
       item.table = matched.id;
@@ -81,13 +81,11 @@ function _remapTableInFromList(options: {
   return changed;
 }
 
-function _parseSingleSelectAst(options: {
-  parser: Parser;
-  sql: string;
-}): { ast: Record<string, unknown> } | { error: string } {
-  let parsedAst = options.parser.astify(options.sql.trim(), {
-    database: PARSER_DATABASE,
-  });
+function _parseSingleSelectAst(
+  parser: Parser,
+  sql: string,
+): { ast: Record<string, unknown> } | { error: string } {
+  let parsedAst = parser.astify(sql.trim(), { database: PARSER_DATABASE });
   if (Array.isArray(parsedAst)) {
     if (parsedAst.length !== 1) {
       return { error: "multiple statements" };
@@ -101,7 +99,7 @@ function _parseSingleSelectAst(options: {
   return { ast };
 }
 
-function _tryParseRemapAndSqlify(options: {
+function _tryParseRemapAndSqlify(args: {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
@@ -109,24 +107,18 @@ function _tryParseRemapAndSqlify(options: {
 }): ParseRemapResult {
   const parser = new Parser();
   try {
-    const parsed = _parseSingleSelectAst({ parser, sql: options.sql });
+    const parsed = _parseSingleSelectAst(parser, args.sql);
     if ("error" in parsed) {
-      return {
-        sql: options.sql,
-        ok: false,
-        error: parsed.error,
-        remapped: false,
-      };
+      return { sql: args.sql, ok: false, error: parsed.error, remapped: false };
     }
     const namespaceStripped = OfflineSqlTableNamespaces.stripInSelectAst(
       parsed.ast,
     );
-    const tablesRemapped = _remapTableInFromList({
-      fromList: parsed.ast.from,
-      datasets: options.schema.datasets,
-      concepts: options.schema.concepts,
-      lastUserPrompt: options.lastUserPrompt,
-      preferredDatasetId: options.preferredDatasetId,
+    const tablesRemapped = _remapTableInFromList(parsed.ast.from, {
+      datasets: args.schema.datasets,
+      concepts: args.schema.concepts,
+      lastUserPrompt: args.lastUserPrompt,
+      preferredDatasetId: args.preferredDatasetId,
     });
     const sql = parser.sqlify(
       parsed.ast as unknown as Parameters<Parser["sqlify"]>[0],
@@ -140,51 +132,52 @@ function _tryParseRemapAndSqlify(options: {
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { sql: options.sql, ok: false, error: message, remapped: false };
+    return { sql: args.sql, ok: false, error: message, remapped: false };
   }
 }
 
-/**
- * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
- * failure heuristics until SQL parses cleanly or reaches a fixed point.
- */
-export function runOfflineSqlParseRepairRounds(options: {
+type RunOfflineSqlParseRepairRoundsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
   preferredDatasetId?: string;
   appliedSteps: string[];
-}): string {
-  let sql = options.sql;
+};
+
+/**
+ * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
+ * failure heuristics until SQL parses cleanly or reaches a fixed point.
+ */
+export function runOfflineSqlParseRepairRounds(
+  args: RunOfflineSqlParseRepairRoundsArgs,
+): string {
+  let sql = args.sql;
   for (let round = 0; round < MAX_REPAIR_ROUNDS; round += 1) {
     const before = sql;
     const namespaceStrippedSql = OfflineSqlTableNamespaces.stripInSql(sql);
     if (namespaceStrippedSql !== sql) {
-      options.appliedSteps.push("strip_table_namespace_qualifiers");
+      args.appliedSteps.push("strip_table_namespace_qualifiers");
       sql = namespaceStrippedSql;
     }
     const attempt = _tryParseRemapAndSqlify({
       sql,
-      schema: options.schema,
-      lastUserPrompt: options.lastUserPrompt,
-      preferredDatasetId: options.preferredDatasetId,
+      schema: args.schema,
+      lastUserPrompt: args.lastUserPrompt,
+      preferredDatasetId: args.preferredDatasetId,
     });
     if (attempt.ok) {
       sql = attempt.sql;
       if (attempt.namespaceStripped) {
-        options.appliedSteps.push("parser_strip_table_namespaces");
+        args.appliedSteps.push("parser_strip_table_namespaces");
       }
       if (attempt.tablesRemapped) {
-        options.appliedSteps.push("parser_remap_table_names");
+        args.appliedSteps.push("parser_remap_table_names");
       }
       break;
     }
-    const heuristic = _applyParseFailureHeuristics({
-      sql,
-      errorMessage: attempt.error ?? "",
-    });
+    const heuristic = _applyParseFailureHeuristics(sql, attempt.error ?? "");
     if (heuristic.applied.length > 0) {
-      options.appliedSteps.push(...heuristic.applied);
+      args.appliedSteps.push(...heuristic.applied);
       sql = heuristic.sql;
     }
     if (sql === before) {

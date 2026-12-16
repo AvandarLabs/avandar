@@ -70,13 +70,15 @@ function useCustomValueWriter(
         });
   };
 }
-function useCustomValueState(props: Props): {
+type UseCustomValueStateResult = {
   write: (literal: unknown) => void;
   scale: string | undefined;
   isReference: boolean;
   isOpen: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
-} {
+};
+
+function useCustomValueState(props: Props): UseCustomValueStateResult {
   const { allowLiteral, value, kind } = props;
   const write = useCustomValueWriter(props);
   const isReference = ThemeReferences.isTokenReference(value);

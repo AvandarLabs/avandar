@@ -157,13 +157,15 @@ async function _invokeMatchedRoute(options: {
   });
 }
 
-async function _serveRequest(options: {
+type ServeRequestOptions = {
   functionName: string;
   routeNames: readonly string[];
   routeHandlers: Record<string, Record<string, ErasedRouteHandler | undefined>>;
   request: Request;
   info: Deno.ServeHandlerInfo<Deno.NetAddr>;
-}): Promise<Response> {
+};
+
+async function _serveRequest(options: ServeRequestOptions): Promise<Response> {
   const { request, info, functionName, routeNames, routeHandlers } = options;
   // This is needed for functions invoked from a browser.
   if (request.method === "OPTIONS") {

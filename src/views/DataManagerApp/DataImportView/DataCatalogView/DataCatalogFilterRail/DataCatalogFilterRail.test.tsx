@@ -33,14 +33,16 @@ const FACETS_WITH_KEYWORDS: CatalogFacets = {
   ],
 };
 
-function _renderRail(options: {
+type RenderRailOptions = {
   filters?: Partial<CatalogListingFilters>;
   facets?: CatalogFacets;
   keywordOptions?: CatalogFacets["tags"];
   isCountLoading?: boolean;
   onFiltersChange?: (filters: CatalogListingFilters) => void;
   onKeywordSearchChange?: (keywordSearch: string) => void;
-}): ReturnType<typeof render> {
+};
+
+function _renderRail(options: RenderRailOptions): ReturnType<typeof render> {
   const facets = options.facets ?? FACETS_WITH_AGENCIES;
   return render(
     <DataCatalogFilterRail

@@ -240,6 +240,7 @@ const TYPESCRIPT_GUIDED_SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ["static-exported-keys", "\nexport const avandarKeySeed = { count: 1 };\n"],
   ["object-interfaces", INTERFACE_SEED],
   ["string-enums", '\nenum AvandarSeedEnum { Value = "value" }\n'],
+  ["large-inline-object-types", "\nlet _s: {a:1;b:2;c:3;d:4;e:5};\n"],
   ["explicit-any", ANY_SEED],
   ["missing-boundary-return-types", BOUNDARY_SEED],
 ];

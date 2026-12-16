@@ -15,6 +15,14 @@ type XAndTopResult = { x: number; top: number };
 
 type CellGeometry = { x: number; y: number; width: number };
 
+type _GetSlidingCellPositionArgs = {
+  frame: number;
+  motion: VideoMotion;
+  departure: number;
+  duration: number;
+  move: readonly number[];
+};
+
 /** Samples a matched slide move without changing its authored endpoints. */
 function _getSlidingCellPosition({
   frame,
@@ -22,13 +30,7 @@ function _getSlidingCellPosition({
   departure,
   duration,
   move,
-}: Readonly<{
-  frame: number;
-  motion: VideoMotion;
-  departure: number;
-  duration: number;
-  move: readonly number[];
-}>): { x: number; top: number } {
+}: Readonly<_GetSlidingCellPositionArgs>): { x: number; top: number } {
   const progress = motion.ramp(
     frame,
     departure,

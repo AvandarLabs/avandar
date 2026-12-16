@@ -141,18 +141,20 @@ function _makeJoinedFragmentSpans(
   });
 }
 
+type MakeSharedWithSpansOptions = {
+  resource: string;
+  app: string;
+  userShares: readonly IdentifiedShare[];
+  groupShares: readonly IdentifiedShare[];
+  userById: Record<string, string>;
+  groupById: Record<string, string>;
+  hasGeneralAccess: boolean;
+  generalAccessRole: RoleLevel;
+};
+
 /** The sentence listing every direct share, then the general-access rule. */
 function _makeSharedWithSpans(
-  options: Readonly<{
-    resource: string;
-    app: string;
-    userShares: readonly IdentifiedShare[];
-    groupShares: readonly IdentifiedShare[];
-    userById: Record<string, string>;
-    groupById: Record<string, string>;
-    hasGeneralAccess: boolean;
-    generalAccessRole: RoleLevel;
-  }>,
+  options: Readonly<MakeSharedWithSpansOptions>,
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
 

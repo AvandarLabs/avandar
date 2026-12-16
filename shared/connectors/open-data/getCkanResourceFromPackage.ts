@@ -77,6 +77,15 @@ function _assertReadableFormatAndSize(params: {
   }
 }
 
+/** Inputs for `getCkanResourceFromPackage`. */
+type GetCkanResourceFromPackageParams = {
+  ckanPackage: Readonly<CkanPackage>;
+  ckanResourceId: string;
+  baseUrl: string;
+  expectedFormat: string;
+  maxBytes: number;
+};
+
 /**
  * Finds the one resource a catalog entry names, and refuses it when it cannot
  * be read.
@@ -100,13 +109,9 @@ function _assertReadableFormatAndSize(params: {
  *   reason to parse the bytes as something else.
  * @param params.maxBytes The largest resource this caller will read. Inclusive.
  */
-export function getCkanResourceFromPackage(params: {
-  ckanPackage: Readonly<CkanPackage>;
-  ckanResourceId: string;
-  baseUrl: string;
-  expectedFormat: string;
-  maxBytes: number;
-}): CkanResource {
+export function getCkanResourceFromPackage(
+  params: GetCkanResourceFromPackageParams,
+): CkanResource {
   const { ckanResourceId, expectedFormat, maxBytes } = params;
 
   const resource = params.ckanPackage.resources.find((candidate) => {

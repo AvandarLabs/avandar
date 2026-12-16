@@ -218,19 +218,23 @@ function _spawnRunner(options: {
   });
 }
 
+type RunPipelineLocalOptions = {
+  pipelineName: string;
+  repoRoot: string;
+  runOptions: PipelineRunRequestOptions;
+  invocation?: CliInvocation;
+  onProgress?: (progress: unknown) => void;
+};
+
 /**
  * Runs a pipeline module via `pnpm exec vite-node` (no HTTP server). With
  * `invocation`, the run is recorded with the CLI's argv, actor, host, and
  * commit. Each progress event the runner reports goes to `onProgress`, as
  * parsed JSON, while the run is still going.
  */
-export async function runPipelineLocal(options: {
-  pipelineName: string;
-  repoRoot: string;
-  runOptions: PipelineRunRequestOptions;
-  invocation?: CliInvocation;
-  onProgress?: (progress: unknown) => void;
-}): Promise<RunPipelineLocalResult> {
+export async function runPipelineLocal(
+  options: RunPipelineLocalOptions,
+): Promise<RunPipelineLocalResult> {
   const scriptPath = join(options.repoRoot, "scripts", "runPipelineOnce.ts");
   const spawnResult = await _spawnRunner({
     commandArgs: [

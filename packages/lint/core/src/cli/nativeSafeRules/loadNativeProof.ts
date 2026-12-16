@@ -190,6 +190,15 @@ function _hasUsableOutput({
   );
 }
 
+type CreateProofFromEngineOptions = {
+  result: Readonly<EngineResult>;
+  directory: string;
+  localPath: string;
+  witnesses: Pick<Proof, "capabilityRanges" | "skippedWitnesses">;
+  context: PluginContext;
+  suppressedRuleNames: string[];
+};
+
 function _createProofFromEngine({
   result,
   directory,
@@ -197,14 +206,7 @@ function _createProofFromEngine({
   witnesses,
   context,
   suppressedRuleNames,
-}: Readonly<{
-  result: Readonly<EngineResult>;
-  directory: string;
-  localPath: string;
-  witnesses: Pick<Proof, "capabilityRanges" | "skippedWitnesses">;
-  context: PluginContext;
-  suppressedRuleNames: string[];
-}>): Proof {
+}: Readonly<CreateProofFromEngineOptions>): Proof {
   const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
   const operational = _hasUsableOutput({ result, diagnostics });
   return {
@@ -231,19 +233,21 @@ function _createProofFromEngine({
   };
 }
 
+type RunSeededMirrorOptions = {
+  directory: string;
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+};
+
 async function _runSeededMirror({
   directory,
   path,
   cwd,
   localPath,
   invocation,
-}: Readonly<{
-  directory: string;
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-}>): Promise<Proof> {
+}: Readonly<RunSeededMirrorOptions>): Promise<Proof> {
   const context = mirrorNativeDirectory({
     source: cwd,
     destination: directory,
@@ -270,17 +274,19 @@ async function _runSeededMirror({
   });
 }
 
+type ProveSeedOptions = {
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+};
+
 async function _proveSeed({
   path,
   cwd,
   localPath,
   invocation,
-}: Readonly<{
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-}>): Promise<Proof> {
+}: Readonly<ProveSeedOptions>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
     return await _runSeededMirror({

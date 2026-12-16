@@ -146,44 +146,46 @@ function _getFetchErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+type _PostRunRequestArgs = {
+  url: string;
+  baseURL: string;
+  serverSecret: string;
+  body: Record<string, unknown> | undefined;
+  dispatcher: Agent;
+  invocationHeader: string | undefined;
+  supabase: Readonly<{ apiUrl: string; secretKey: string }>;
+};
+
 /**
  * Posts the run request. A refused connection throws a message that says
  * how to start the server or run locally instead.
  */
 async function _postRunRequest(
-  options: Readonly<{
-    url: string;
-    baseURL: string;
-    serverSecret: string;
-    body: Record<string, unknown> | undefined;
-    dispatcher: Agent;
-    invocationHeader: string | undefined;
-    supabase: Readonly<{ apiUrl: string; secretKey: string }>;
-  }>,
+  args: Readonly<_PostRunRequestArgs>,
 ): Promise<Response> {
-  const { body } = options;
+  const { body } = args;
   try {
     const requestOptions: RequestInit & { dispatcher: Agent } = {
       method: "POST",
-      dispatcher: options.dispatcher,
+      dispatcher: args.dispatcher,
       headers: {
-        authorization: `Bearer ${options.serverSecret}`,
-        [_SUPABASE_URL_HEADER]: options.supabase.apiUrl,
-        [_SUPABASE_KEY_HEADER]: options.supabase.secretKey,
+        authorization: `Bearer ${args.serverSecret}`,
+        [_SUPABASE_URL_HEADER]: args.supabase.apiUrl,
+        [_SUPABASE_KEY_HEADER]: args.supabase.secretKey,
         // Fastify rejects an empty body sent as JSON, so a body is only sent
         // when there is an option to carry.
         ...(body === undefined ? {} : { "content-type": "application/json" }),
-        ...(options.invocationHeader === undefined
+        ...(args.invocationHeader === undefined
           ? {}
-          : { [_INVOCATION_HEADER]: options.invocationHeader }),
+          : { [_INVOCATION_HEADER]: args.invocationHeader }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     };
-    return await fetch(options.url, requestOptions);
+    return await fetch(args.url, requestOptions);
   } catch (error: unknown) {
     if (_getFetchErrorCode(error) === "ECONNREFUSED") {
       throw new Error(
-        `Cannot reach pipeline server at ${options.baseURL}. Start it with ` +
+        `Cannot reach pipeline server at ${args.baseURL}. Start it with ` +
           "`pnpm dev:pipeline-server` from the repo root, or run without a " +
           "server: `ava pipeline run <name> --local`.",
       );

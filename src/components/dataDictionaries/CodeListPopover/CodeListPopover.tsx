@@ -30,17 +30,13 @@ type Props = {
  * not prevented: the browser's own Tab then carries on from the tag to
  * whatever follows it, and the popover closes as focus leaves.
  */
-function _onDropdownTab({
-  event,
-  menu,
-  tag,
-}: Readonly<{
-  event: KeyboardEvent<HTMLDivElement>;
-  menu: HTMLDivElement | null;
-  tag: HTMLButtonElement | null;
-}>): void {
+function _onDropdownTab(
+  event: KeyboardEvent<HTMLDivElement>,
+  dropdown: HTMLDivElement | null,
+  tag: HTMLButtonElement | null,
+): void {
   const stops = [
-    ...(menu?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []),
+    ...(dropdown?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []),
   ];
   const stop = event.shiftKey ? stops[0] : stops[stops.length - 1];
   if (!tag || event.target !== stop) {
@@ -97,7 +93,7 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
       return;
     }
     if (event.key === "Tab") {
-      _onDropdownTab({ event, menu: dropdownRef.current, tag: tagRef.current });
+      _onDropdownTab(event, dropdownRef.current, tagRef.current);
     }
   };
   return {
@@ -111,20 +107,19 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
   };
 }
 
-function _buildTagProps({
-  popover,
-  keyboard,
-}: Readonly<{
-  popover: ReturnType<typeof useHoverOrFocusOpen>;
-  keyboard: ReturnType<typeof useCodeListKeyboard>;
-}>): {
+type CodeListTagProps = {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
   onClick: (event: { stopPropagation: () => void }) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-} {
+};
+
+function _buildTagProps(
+  popover: ReturnType<typeof useHoverOrFocusOpen>,
+  keyboard: ReturnType<typeof useCodeListKeyboard>,
+): CodeListTagProps {
   return {
     onMouseEnter: popover.onPointerEnter,
     onMouseLeave: popover.onPointerLeave,
@@ -155,7 +150,7 @@ export function CodeListPopover({
   const popover = useHoverOrFocusOpen();
   const label = t`Code list for ${columnName}`;
   const keyboard = useCodeListKeyboard(popover);
-  const tagProps = _buildTagProps({ popover, keyboard });
+  const tagProps = _buildTagProps(popover, keyboard);
 
   return (
     <Popover

@@ -47,39 +47,43 @@ export function buildCrawlResult(args: CrawlResultArgs): CrawlScopeResult {
   };
 }
 
-/**
- * The result for a crawl that never got as far as fetching a page: one
- * skipped for the limit, one whose checkpoint could not be read, or a drive
- * that failed before its scopes were known. It reports zero metrics.
- *
- * @param params.driveKey - The drive, or `listDrives[<index>]`.
- * @param params.scopeKey - The scope, or `ETL_UNLISTED_SCOPE_KEY`.
- * @param params.options - The run's options, for the reported window.
- * @param params.outcome - Skipped, or failed with what was thrown.
- * @param params.startedAt - When the crawl was reached.
- * @param params.finishedAt - When it was given up.
- * @returns The result, with zero counts.
- */
-export function buildUncrawledCrawlResult(params: {
+type BuildUncrawledCrawlResultArgs = {
   driveKey: string;
   scopeKey: string;
   options: EtlRunOptions;
   outcome: CrawlOutcome;
   startedAt: Date;
   finishedAt: Date;
-}): CrawlScopeResult {
+};
+
+/**
+ * The result for a crawl that never got as far as fetching a page: one
+ * skipped for the limit, one whose checkpoint could not be read, or a drive
+ * that failed before its scopes were known. It reports zero metrics.
+ *
+ * @param args.driveKey - The drive, or `listDrives[<index>]`.
+ * @param args.scopeKey - The scope, or `ETL_UNLISTED_SCOPE_KEY`.
+ * @param args.options - The run's options, for the reported window.
+ * @param args.outcome - Skipped, or failed with what was thrown.
+ * @param args.startedAt - When the crawl was reached.
+ * @param args.finishedAt - When it was given up.
+ * @returns The result, with zero counts.
+ */
+export function buildUncrawledCrawlResult(
+  args: BuildUncrawledCrawlResultArgs,
+): CrawlScopeResult {
   return buildCrawlResult({
-    driveKey: params.driveKey,
-    scopeKey: params.scopeKey,
+    driveKey: args.driveKey,
+    scopeKey: args.scopeKey,
     // With no checkpoint read, the window is the run's own bounds.
     window: resolveRunWindow({
-      options: params.options,
+      options: args.options,
       checkpoint: undefined,
     }),
     counts: NO_CRAWL_COUNTS,
-    outcome: params.outcome,
-    startedAt: params.startedAt,
-    finishedAt: params.finishedAt,
+    outcome: args.outcome,
+    startedAt: args.startedAt,
+    finishedAt: args.finishedAt,
     checkpointBefore: undefined,
     checkpointAfter: undefined,
     metrics: NO_CRAWL_METRICS,

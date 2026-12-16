@@ -18,14 +18,14 @@ type SuggestionTarget = Pick<Dataset.T, "name"> & {
 };
 
 function _buildDashboardSuggestions(
-  options: Readonly<{
+  parameters: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] {
-  const { cachedSummaries, columns, datasetName, i18n } = options;
+  const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,
@@ -47,14 +47,14 @@ function _buildDashboardSuggestions(
  * dataset has no measure column or no date column.
  */
 function _buildMeasureSuggestions(
-  options: Readonly<{
+  parameters: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] | undefined {
-  const { cachedSummaries, columns, datasetName, i18n } = options;
+  const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,
@@ -76,14 +76,14 @@ function _buildMeasureSuggestions(
 }
 
 function _buildFallbackDataExplorerSuggestions(
-  options: Readonly<{
+  parameters: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] {
-  const { cachedSummaries, columns, datasetName, i18n } = options;
+  const { cachedSummaries, columns, datasetName, i18n } = parameters;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,
@@ -126,15 +126,17 @@ function _buildDataExplorerSuggestions(
   );
 }
 
+type UseChatSuggestionsParameters = {
+  app: ChatPageContext.ChatApp;
+  columns: readonly DatasetColumn.T[] | undefined;
+  queryClient: QueryClient;
+  suggestionTarget: SuggestionTarget | undefined;
+  workspaceId: Workspace.Id;
+};
+
 /** Builds starter prompts for the active chat application and dataset. */
 export function useChatSuggestions(
-  options: Readonly<{
-    app: ChatPageContext.ChatApp;
-    columns: readonly DatasetColumn.T[] | undefined;
-    queryClient: QueryClient;
-    suggestionTarget: SuggestionTarget | undefined;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: Readonly<UseChatSuggestionsParameters>,
 ): string[] {
   const {
     app,
@@ -142,7 +144,7 @@ export function useChatSuggestions(
     queryClient,
     suggestionTarget,
     workspaceId,
-  } = options;
+  } = parameters;
   const { t, i18n } = useLingui();
 
   return useMemo(

@@ -202,13 +202,17 @@ function _parseIsComparison(options: {
   return undefined;
 }
 
-function _parseMultiValueComparison(options: {
+type ParseMultiValueComparisonOptions = {
   columnName: string;
   operator: "BETWEEN" | "NOT BETWEEN" | "IN" | "NOT IN";
   rightNode: unknown;
   isCaseFolded: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-}): QueryFilterRule | undefined {
+};
+
+function _parseMultiValueComparison(
+  options: ParseMultiValueComparisonOptions,
+): QueryFilterRule | undefined {
   const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
     options;
   const valueList = extractValueList(rightNode);
@@ -241,13 +245,17 @@ function _parseMultiValueComparison(options: {
   };
 }
 
-function _parseScalarComparison(options: {
+type ParseScalarComparisonOptions = {
   columnName: string;
   operator: string;
   rightNode: unknown;
   isCaseFolded: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-}): QueryFilterRule | undefined {
+};
+
+function _parseScalarComparison(
+  options: ParseScalarComparisonOptions,
+): QueryFilterRule | undefined {
   const { columnName, operator, rightNode, isCaseFolded, unmappedReasons } =
     options;
   const filterOp = toFilterOperator(operator);

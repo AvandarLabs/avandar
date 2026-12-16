@@ -75,7 +75,7 @@ function _buildFacetSelectData({
   return { countsByValue, items };
 }
 
-function useFacetSelectState(props: Props): {
+type UseFacetSelectStateResult = {
   search: string;
   onSearchChange: (nextSearch: string) => void;
   countsByValue: Map<string, number | undefined>;
@@ -83,7 +83,9 @@ function useFacetSelectState(props: Props): {
   closedPlaceholder: string | undefined;
   hasChosenValues: boolean;
   onClear: () => void;
-} {
+};
+
+function useFacetSelectState(props: Props): UseFacetSelectStateResult {
   const [search, setSearch] = useState("");
   const { countsByValue, items } = useMemo(() => {
     return _buildFacetSelectData({

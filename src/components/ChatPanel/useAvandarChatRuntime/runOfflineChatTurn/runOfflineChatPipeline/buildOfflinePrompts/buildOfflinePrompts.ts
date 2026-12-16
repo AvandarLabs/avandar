@@ -35,13 +35,10 @@ function aliasesFromSchema(
   });
 }
 
-function aliasForDatasetId({
-  datasetId,
-  aliases,
-}: {
-  datasetId: string;
-  aliases: readonly SqlTableAlias.T[];
-}): string | undefined {
+function aliasForDatasetId(
+  datasetId: string,
+  aliases: readonly SqlTableAlias.T[],
+): string | undefined {
   const match = aliases.find((entry) => {
     return entry.kind === "dataset" && entry.datasetId === datasetId;
   });
@@ -66,25 +63,18 @@ function formatAllowedTablesList(schema: OfflineChatSchema): string {
     .join("\n");
 }
 
-function formatResolvedDatasetRequirement({
-  dataset,
-  aliases,
-}: {
-  dataset: OfflineChatSchemaDataset;
-  aliases: readonly SqlTableAlias.T[];
-}): string {
-  const alias =
-    aliasForDatasetId({ datasetId: dataset.id, aliases }) ?? dataset.id;
+function formatResolvedDatasetRequirement(
+  dataset: OfflineChatSchemaDataset,
+  aliases: readonly SqlTableAlias.T[],
+): string {
+  const alias = aliasForDatasetId(dataset.id, aliases) ?? dataset.id;
   return `Required: use FROM "${alias}" only (label: ${dataset.name}). No other table names.\n\n`;
 }
 
-function formatOpenDatasetHint({
-  pageContext,
-  schema,
-}: {
-  pageContext: ChatPageContext.T;
-  schema: OfflineChatSchema;
-}): string {
+function formatOpenDatasetHint(
+  pageContext: ChatPageContext.T,
+  schema: OfflineChatSchema,
+): string {
   const openDatasetId = pageContext.openDatasetId;
   if (!openDatasetId) {
     return "";
@@ -94,10 +84,8 @@ function formatOpenDatasetHint({
     return "";
   }
   const alias =
-    aliasForDatasetId({
-      datasetId: openDatasetId,
-      aliases: aliasesFromSchema(schema),
-    }) ?? openDataset.id;
+    aliasForDatasetId(openDatasetId, aliasesFromSchema(schema)) ??
+    openDataset.id;
   return `User has this dataset open. Default FROM table name: "${alias}" (label: ${openDataset.name}).\n\n`;
 }
 
@@ -118,20 +106,20 @@ function formatOfflineSqlSchemaNotes(schema: OfflineChatSchema): string {
 - One read-only SELECT or WITH. No semicolons.${listFieldNote ? `\n${listFieldNote}` : ""}${bucketedFieldNote ? `\n${bucketedFieldNote}` : ""}`;
 }
 
-function formatSqlTurnContext(options: {
+function formatSqlTurnContext(args: {
   lastSql?: string;
   lastError?: string;
   lastUserPrompt: string;
 }): string {
-  const refinementLead = REFINEMENT_HINTS.test(options.lastUserPrompt)
+  const refinementLead = REFINEMENT_HINTS.test(args.lastUserPrompt)
     ? "The user is refining prior SQL. Edit this query; do not start over."
     : "Prior SQL from this session (reuse or edit if the question asks to change it).";
   const parts = [
-    options.lastSql
-      ? `${refinementLead}\n\nPrevious SQL:\n\`\`\`sql\n${options.lastSql}\n\`\`\``
+    args.lastSql
+      ? `${refinementLead}\n\nPrevious SQL:\n\`\`\`sql\n${args.lastSql}\n\`\`\``
       : undefined,
-    options.lastError
-      ? `Previous SQL failed in DuckDB:\n${options.lastError}\nUse only Allowed table names and Schema columns below.`
+    args.lastError
+      ? `Previous SQL failed in DuckDB:\n${args.lastError}\nUse only Allowed table names and Schema columns below.`
       : undefined,
   ].filter(isDefined);
   if (parts.length === 0) {
@@ -148,17 +136,17 @@ function formatSqlOutputInstruction(pageContext: ChatPageContext.T): string {
 }
 
 /** Builds offline analyze prompt. */
-export function buildOfflineAnalyzePrompt(options: {
+export function buildOfflineAnalyzePrompt(args: {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
   lastUserPrompt: string;
 }): string {
   return `You are Avandar's offline assistant. [View changed] client messages in the thread tell you the active app, route, open dataset, and dashboard. SQL generation tools are available.
 
-${formatSchema(options.schema)}
+${formatSchema(args.schema)}
 
 User question:
-${options.lastUserPrompt}
+${args.lastUserPrompt}
 
 Pick the dataset or concept alias (t0, t1, … / c0, c1, …; not a label) you will use. Set proceed false if materially ambiguous.
 
@@ -172,8 +160,7 @@ Respond with ONLY valid JSON (no markdown fence):
 }`;
 }
 
-/** Builds offline SQL prompt. */
-export function buildOfflineSqlPrompt(options: {
+type BuildOfflineSqlPromptArgs = {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
   analysisSummary: string;
@@ -181,67 +168,68 @@ export function buildOfflineSqlPrompt(options: {
   resolvedDataset?: OfflineChatSchemaDataset;
   lastSql?: string;
   lastError?: string;
-}): string {
-  const aliases = aliasesFromSchema(options.schema);
-  const resolvedBlock = options.resolvedDataset
-    ? formatResolvedDatasetRequirement({
-        dataset: options.resolvedDataset,
-        aliases,
-      })
+};
+
+/** Builds offline SQL prompt. */
+export function buildOfflineSqlPrompt(args: BuildOfflineSqlPromptArgs): string {
+  const aliases = aliasesFromSchema(args.schema);
+  const resolvedBlock = args.resolvedDataset
+    ? formatResolvedDatasetRequirement(args.resolvedDataset, aliases)
     : "";
 
   return `You are a DuckDB SQL generator for Avandar offline chat.
 
-${formatOpenDatasetHint({ pageContext: options.pageContext, schema: options.schema })}${resolvedBlock}Analysis:
-${options.analysisSummary}
+${formatOpenDatasetHint(args.pageContext, args.schema)}${resolvedBlock}Analysis:
+${args.analysisSummary}
 
-${formatSchema(options.schema)}
+${formatSchema(args.schema)}
 
-${formatOfflineSqlSchemaNotes(options.schema)}
+${formatOfflineSqlSchemaNotes(args.schema)}
 
 User question:
-${options.lastUserPrompt}${formatSqlTurnContext({
-    lastSql: options.lastSql,
-    lastError: options.lastError,
-    lastUserPrompt: options.lastUserPrompt,
+${args.lastUserPrompt}${formatSqlTurnContext({
+    lastSql: args.lastSql,
+    lastError: args.lastError,
+    lastUserPrompt: args.lastUserPrompt,
   })}
-${formatSqlOutputInstruction(options.pageContext)}`;
+${formatSqlOutputInstruction(args.pageContext)}`;
 }
 
-/** Builds offline fix SQL prompt. */
-export function buildOfflineFixSqlPrompt(options: {
+type BuildOfflineFixSqlPromptArgs = {
   schema: OfflineChatSchema;
   sql: string;
   error: string;
   lastUserPrompt: string;
   resolvedDataset?: OfflineChatSchemaDataset;
-}): string {
-  const aliases = aliasesFromSchema(options.schema);
-  const resolvedBlock = options.resolvedDataset
-    ? formatResolvedDatasetRequirement({
-        dataset: options.resolvedDataset,
-        aliases,
-      })
+};
+
+/** Builds offline fix SQL prompt. */
+export function buildOfflineFixSqlPrompt(
+  args: BuildOfflineFixSqlPromptArgs,
+): string {
+  const aliases = aliasesFromSchema(args.schema);
+  const resolvedBlock = args.resolvedDataset
+    ? formatResolvedDatasetRequirement(args.resolvedDataset, aliases)
     : "";
 
   return `Fix this DuckDB SQL. Use ONLY Allowed table names and Schema columns.
 
 Allowed table names:
-${formatAllowedTablesList(options.schema)}
+${formatAllowedTablesList(args.schema)}
 
 Forbidden: pg_database, information_schema, invented names, dataset labels as tables.
 
-${resolvedBlock}${formatOfflineSqlSchemaNotes(options.schema)}
+${resolvedBlock}${formatOfflineSqlSchemaNotes(args.schema)}
 
-User question: ${options.lastUserPrompt}
+User question: ${args.lastUserPrompt}
 
 Broken SQL:
 \`\`\`sql
-${options.sql}
+${args.sql}
 \`\`\`
 
 DuckDB error:
-${options.error}
+${args.error}
 
 Output ONLY the corrected DuckDB SELECT in a \`\`\`sql fence. No prose.`;
 }

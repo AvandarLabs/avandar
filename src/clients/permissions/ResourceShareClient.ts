@@ -36,7 +36,7 @@ export type ResourceSharingState = {
   shares: ResourceShareRow[];
 };
 
-function _mapResourceShareRow(row: {
+type ResourceShareDbRow = {
   id: string;
   workspace_id: string;
   resource_type: ResourceType;
@@ -45,7 +45,9 @@ function _mapResourceShareRow(row: {
   principal_id: string | null;
   role: RoleLevel;
   requires_app_access: boolean;
-}): ResourceShareRow {
+};
+
+function _mapResourceShareRow(row: ResourceShareDbRow): ResourceShareRow {
   return {
     id: row.id,
     workspaceId: row.workspace_id as WorkspaceId,

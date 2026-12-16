@@ -21,13 +21,17 @@ type Props = {
   shouldForceCreateMode: boolean;
 };
 
-function _openSaveAsNewDatasetModal(options: {
+type OpenSaveAsNewDatasetModalOptions = {
   dateColumns: ReadonlySet<string>;
   queryResultColumns: readonly QueryResult.Column[];
   queryResultData: UnknownDataFrame;
   savableSql: string;
   title: string;
-}): void {
+};
+
+function _openSaveAsNewDatasetModal(
+  options: OpenSaveAsNewDatasetModalOptions,
+): void {
   const modalId = modals.open({
     title: options.title,
     size: "xl",
@@ -45,14 +49,18 @@ function _openSaveAsNewDatasetModal(options: {
   });
 }
 
-function _openSaveToDashboardModal(options: {
+type OpenSaveToDashboardModalOptions = {
   columnBindings: QueryResultColumnBindingRegistry;
   forceCreateMode: boolean;
   nlPrompt: string | undefined;
   savableSql: string;
   vizConfig: ReturnType<typeof DataExplorerStateManager.useState>["vizConfig"];
   workspaceSlug: string;
-}): void {
+};
+
+function _openSaveToDashboardModal(
+  options: OpenSaveToDashboardModalOptions,
+): void {
   const modalId = modals.open({
     withCloseButton: true,
     size: "lg",

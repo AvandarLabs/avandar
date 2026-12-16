@@ -45,15 +45,11 @@ function _hexDecode(input: string): Uint8Array {
   });
 }
 
-async function _deriveKey({
-  workspaceId,
-  userId,
-  serverSecret,
-}: Readonly<{
-  workspaceId: string;
-  userId: string;
-  serverSecret: string;
-}>): Promise<CryptoKey> {
+async function _deriveKey(
+  workspaceId: string,
+  userId: string,
+  serverSecret: string,
+): Promise<CryptoKey> {
   const masterKey = await crypto.subtle.importKey(
     "raw",
     TEXT_ENCODER.encode(serverSecret),
@@ -85,26 +81,28 @@ async function _hashText(text: string): Promise<string> {
   return _toHex(new Uint8Array(digest));
 }
 
-async function clientIssue(options: {
+type ClientIssueArgs = {
   workspaceId: string;
   userId: string;
   payloadHash: string;
   serverSecret: string;
   expiresInMs?: number;
-}): Promise<string> {
-  const key = await _deriveKey({
-    workspaceId: options.workspaceId,
-    userId: options.userId,
-    serverSecret: options.serverSecret,
-  });
+};
+
+async function clientIssue(args: ClientIssueArgs): Promise<string> {
+  const key = await _deriveKey(
+    args.workspaceId,
+    args.userId,
+    args.serverSecret,
+  );
   const now = Date.now();
   const header = {
     nonce: crypto.randomUUID(),
-    workspaceId: options.workspaceId,
-    userId: options.userId,
+    workspaceId: args.workspaceId,
+    userId: args.userId,
     issuedAt: now,
-    expiresAt: now + (options.expiresInMs ?? 5 * 60 * 1000),
-    payloadHash: options.payloadHash,
+    expiresAt: now + (args.expiresInMs ?? 5 * 60 * 1000),
+    payloadHash: args.payloadHash,
   };
   const headerJson = JSON.stringify(header);
   const headerB64 = _base64UrlEncode(TEXT_ENCODER.encode(headerJson));
@@ -146,13 +144,10 @@ type ServerVerifyArgs = {
   serverSecret: string;
 };
 
-function _validateHeaderClaims({
-  header,
-  args,
-}: Readonly<{
-  header: AckHeader;
-  args: ServerVerifyArgs;
-}>): ServerResult {
+function _validateHeaderClaims(
+  header: AckHeader,
+  args: ServerVerifyArgs,
+): ServerResult {
   if (Date.now() > header.expiresAt) {
     return { valid: false, reason: "expired" };
   }
@@ -183,11 +178,11 @@ async function _serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
     return { valid: false, reason: "malformed" };
   }
 
-  const key = await _deriveKey({
-    workspaceId: args.expectedWorkspaceId,
-    userId: args.expectedUserId,
-    serverSecret: args.serverSecret,
-  });
+  const key = await _deriveKey(
+    args.expectedWorkspaceId,
+    args.expectedUserId,
+    args.serverSecret,
+  );
   const expectedSig = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, TEXT_ENCODER.encode(headerB64)),
   );
@@ -201,7 +196,7 @@ async function _serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
   if (diff !== 0) {
     return { valid: false, reason: "bad_signature" };
   }
-  return _validateHeaderClaims({ header, args });
+  return _validateHeaderClaims(header, args);
 }
 
 const SECRET = "test-server-secret-do-not-use-in-prod";
