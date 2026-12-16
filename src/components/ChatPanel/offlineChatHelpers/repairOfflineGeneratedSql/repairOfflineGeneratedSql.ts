@@ -84,13 +84,15 @@ function _replaceForbiddenSystemTables(
   return current;
 }
 
-function _applyPreParseRepairs(args: {
+type ApplyPreParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPreParseRepairs(args: ApplyPreParseRepairsArgs): string {
   let sql = args.sql.trim();
   const aliases = SqlTableAlias.fromSchema({
     datasets: args.schema.datasets,
@@ -135,14 +137,16 @@ function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
   return finalSub.sql;
 }
 
-function _applyPostParseRepairs(args: {
+type ApplyPostParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   executionError?: string;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPostParseRepairs(args: ApplyPostParseRepairsArgs): string {
   const forcedOnce = _applyForcedDatasetTableId({
     sql: args.sql,
     datasetTableId: args.preferredDatasetId,

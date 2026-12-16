@@ -115,13 +115,15 @@ function _loadSessionState(
   };
 }
 
-function _applyLoadedSession(options: {
+type ApplyLoadedSessionOptions = {
   selectedId: string;
   loaded: LoadedSessionState;
   refs: ChatRuntimeRefs;
   chatPanelDispatch: ChatPanelDispatch;
   runtime: LocalRuntime;
-}): void {
+};
+
+function _applyLoadedSession(options: ApplyLoadedSessionOptions): void {
   const { selectedId, loaded, refs, chatPanelDispatch, runtime } = options;
   refs.activeSessionIdRef.current = selectedId;
   refs.activeSessionSnapshotRef.current = {

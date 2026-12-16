@@ -66,6 +66,14 @@ async function yieldForParseOptionsCommit(page: Page): Promise<void> {
   });
 }
 
+type SetParseOptionUntilStuckOptions = {
+  page: Page;
+  input: Locator;
+  blurTo: Locator;
+  expectedValue: string;
+  apply: () => Promise<void>;
+};
+
 /**
  * Sets a controlled parse-option input and retries until the new value holds.
  *
@@ -78,13 +86,9 @@ async function yieldForParseOptionsCommit(page: Page): Promise<void> {
  * This only hardens the test's timing (a human never edits faster than the
  * async reparse); it is not covering for behavior a user would hit.
  */
-async function _setParseOptionUntilStuck(options: {
-  page: Page;
-  input: Locator;
-  blurTo: Locator;
-  expectedValue: string;
-  apply: () => Promise<void>;
-}): Promise<void> {
+async function _setParseOptionUntilStuck(
+  options: SetParseOptionUntilStuckOptions,
+): Promise<void> {
   const { page, input, blurTo, expectedValue, apply } = options;
   await expect(async () => {
     await apply();

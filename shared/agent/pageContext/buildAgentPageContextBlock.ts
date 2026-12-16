@@ -166,6 +166,14 @@ export function renderAgentPageContextBlock(
   return ["<current_page>", ...lines, "</current_page>"].join("\n");
 }
 
+type BuildAgentPageContextBlockOptions = {
+  context: AgentPageContext;
+  aliases: Aliases;
+  isSensitive?: IsSensitive;
+  redactSql?: HideText;
+  maskText?: HideText;
+};
+
 /**
  * The block that starts each agent turn's message: what the user has on
  * screen, so "this dataset" or "this chart" resolves. Table names in
@@ -185,13 +193,7 @@ export function renderAgentPageContextBlock(
  * `renderAgentPageContextBlock`.
  */
 export function buildAgentPageContextBlock(
-  options: Readonly<{
-    context: AgentPageContext;
-    aliases: Aliases;
-    isSensitive?: IsSensitive;
-    redactSql?: HideText;
-    maskText?: HideText;
-  }>,
+  options: Readonly<BuildAgentPageContextBlockOptions>,
 ): string {
   const context = redactAgentPageContext(options.context, options.redactSql);
   return renderAgentPageContextBlock(context, {

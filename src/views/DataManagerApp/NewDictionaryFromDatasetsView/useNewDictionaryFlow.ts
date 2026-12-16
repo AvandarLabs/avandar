@@ -92,14 +92,16 @@ function _getApplyTargets(
   });
 }
 
+type MakeCreateDictionaryOptions = {
+  state: NewDictionaryState;
+  userProfile: UserProfile.T | undefined;
+  applyTargets: readonly ApplyTarget[];
+  create: (variables: CreateDictionaryVariables) => void;
+  isCreatingRef: RefObject<boolean>;
+};
+
 function _makeCreateDictionary(
-  options: Readonly<{
-    state: NewDictionaryState;
-    userProfile: UserProfile.T | undefined;
-    applyTargets: readonly ApplyTarget[];
-    create: (variables: CreateDictionaryVariables) => void;
-    isCreatingRef: RefObject<boolean>;
-  }>,
+  options: Readonly<MakeCreateDictionaryOptions>,
 ): () => void {
   const { state, userProfile, create, isCreatingRef } = options;
   return () => {
@@ -126,25 +128,22 @@ type ReadOptions = Readonly<
   FlowOptions & { suggestions: ReturnType<typeof useDictionarySuggestions> }
 >;
 
+type DispatchReadAndFindMatchesOptions = ReadOptions & {
+  proposal: DictionaryProposal.T;
+  datasets: readonly ReadableDataset[];
+  isMountedRef: RefObject<boolean>;
+  latestStateRef: RefObject<NewDictionaryState>;
+  formatDefaultName: (firstName: string) => string;
+  findMatches: (proposal: DictionaryProposal.T, readId: ProposalReadId) => void;
+};
+
 /**
  * Dispatches a finished read and, when the suggestion model is available,
  * asks it for meaning matches. A read that finishes after the user left the
  * flow, or for datasets that are no longer the picked ones, does nothing.
  */
 function _dispatchReadAndFindMatches(
-  options: Readonly<
-    ReadOptions & {
-      proposal: DictionaryProposal.T;
-      datasets: readonly ReadableDataset[];
-      isMountedRef: RefObject<boolean>;
-      latestStateRef: RefObject<NewDictionaryState>;
-      formatDefaultName: (firstName: string) => string;
-      findMatches: (
-        proposal: DictionaryProposal.T,
-        readId: ProposalReadId,
-      ) => void;
-    }
-  >,
+  options: Readonly<DispatchReadAndFindMatchesOptions>,
 ): void {
   const { dispatch, suggestions, proposal, datasets, isMountedRef } = options;
   if (!isMountedRef.current) {

@@ -77,13 +77,15 @@ function _validateWorkspaceSlug(value: string): ReactNode {
   return problem ? <SlugFormatMessage problem={problem} /> : undefined;
 }
 
-function _buildWorkspaceFields(params: {
+type BuildWorkspaceFieldsParams = {
   slugCheck: WorkspaceSlugCheck;
   checkSlug: (value: string) => void;
   slugDescription: string;
   slugLabel: string;
   displayNameDescription: string;
-}) {
+};
+
+function _buildWorkspaceFields(params: BuildWorkspaceFieldsParams) {
   return {
     workspaceName: {
       key: "workspaceName",

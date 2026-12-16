@@ -291,17 +291,19 @@ function _getLanguagesForRule(ruleId: string): string[] {
     : ["typescript"];
 }
 
+type CreateUncheckedProbeOptions = {
+  ruleId: string;
+  language: string;
+  capability: string;
+  recovery: string;
+};
+
 function _createUncheckedProbe({
   ruleId,
   language,
   capability,
   recovery,
-}: Readonly<{
-  ruleId: string;
-  language: string;
-  capability: string;
-  recovery: string;
-}>): CoverageProbe {
+}: Readonly<CreateUncheckedProbeOptions>): CoverageProbe {
   return {
     ruleId,
     language,

@@ -41,6 +41,25 @@ function _attachedText(
     : attachedBlock;
 }
 
+type BuildAgentTurnTextOptions = {
+  message: string;
+  pageBlock?: string;
+  previousPageBlock?: string;
+  attachedBlock?: string;
+  previousAttachedBlock?: string;
+  mentionedBlock?: string;
+  /**
+   * Lines about cards the user resolved since the agent last heard, sent
+   * first.
+   */
+  dashboardCardLines?: readonly string[];
+  /**
+   * A hosted Try again of the latest answer: the line goes before the
+   * message.
+   */
+  isRetry?: boolean;
+};
+
 /**
  * The text of one agent turn: the dashboard card lines, the page block, the
  * attached block, the mentioned block, then the user's message. On a Try
@@ -52,24 +71,7 @@ function _attachedText(
  * the text that was sent for it.
  */
 export function buildAgentTurnText(
-  options: Readonly<{
-    message: string;
-    pageBlock?: string;
-    previousPageBlock?: string;
-    attachedBlock?: string;
-    previousAttachedBlock?: string;
-    mentionedBlock?: string;
-    /**
-     * Lines about cards the user resolved since the agent last heard, sent
-     * first.
-     */
-    dashboardCardLines?: readonly string[];
-    /**
-     * A hosted Try again of the latest answer: the line goes before the
-     * message.
-     */
-    isRetry?: boolean;
-  }>,
+  options: Readonly<BuildAgentTurnTextOptions>,
 ): string {
   const blocks = [
     ...(options.dashboardCardLines ?? []),

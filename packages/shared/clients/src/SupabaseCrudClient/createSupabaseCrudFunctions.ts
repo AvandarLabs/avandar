@@ -71,18 +71,20 @@ function _applyFiltersToSupabaseQuery<
   return newQuery;
 }
 
+type SupabaseGetPageParams<M extends AnySupabaseCrudModelSpec> = {
+  where?: FiltersByColumn<M["DBRead"]>;
+  orderBy?: ReadonlyArray<{
+    column: keyof M["DBRead"] & string;
+    direction: "asc" | "desc";
+  }>;
+  pageSize: number;
+  pageNum: number;
+  logger: ILogger;
+};
+
 async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>(
   ctx: Readonly<SupabaseCrudContext<M>>,
-  params: {
-    where?: FiltersByColumn<M["DBRead"]>;
-    orderBy?: ReadonlyArray<{
-      column: keyof M["DBRead"] & string;
-      direction: "asc" | "desc";
-    }>;
-    pageSize: number;
-    pageNum: number;
-    logger: ILogger;
-  },
+  params: SupabaseGetPageParams<M>,
 ): Promise<Array<M["DBRead"]>> {
   const { where, pageSize, pageNum, logger } = params;
   let query = ctx.dbClient

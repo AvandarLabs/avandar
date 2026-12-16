@@ -89,8 +89,8 @@ function _createFakeMapInstance(
   } as unknown as MapLibreMap;
 }
 
-/** Builds an in-memory MapLibre map stub that dispatches pointer events. */
-export function createFakeMap(): {
+/** A fake MapLibre map plus the helpers that drive its pointer events. */
+export type CreateFakeMapResult = {
   map: MapLibreMap;
   dragPan: {
     disable: ReturnType<typeof vi.fn>;
@@ -99,7 +99,10 @@ export function createFakeMap(): {
   emitClick: (lng: number, lat: number) => void;
   emitDblClick: (lng: number, lat: number) => void;
   emitPointerDown: (lng: number, lat: number, options?: PointerOptions) => void;
-} {
+};
+
+/** Builds an in-memory MapLibre map stub that dispatches pointer events. */
+export function createFakeMap(): CreateFakeMapResult {
   const canvas = _createFakeCanvas();
   const handlers: Record<string, MapPointerHandler | undefined> = {};
   const dragPan = { disable: vi.fn(), enable: vi.fn() };

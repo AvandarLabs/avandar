@@ -42,7 +42,7 @@ function _statusForUrl(value: string): FileUrlStatus | undefined {
   return { fileName: undefined, sourceLabel: resolved.sourceLabel };
 }
 
-async function _loadFileUrl(input: {
+type LoadFileUrlInput = {
   url: string;
   memberPath?: string;
   stayOnChoice: boolean;
@@ -50,7 +50,9 @@ async function _loadFileUrl(input: {
   setError: (error: FileUrlFailureReason | undefined) => void;
   setMembers: (members: FileUrlChoiceMember[]) => void;
   onFileReady: (file: File) => void;
-}): Promise<void> {
+};
+
+async function _loadFileUrl(input: LoadFileUrlInput): Promise<void> {
   input.setError(undefined);
   input.setPhase("fetching");
   try {

@@ -30,21 +30,23 @@ type ExplorerDispatch = ReturnType<typeof DataExplorerStateManager.useDispatch>;
 type ChatPanelState = ReturnType<typeof ChatPanelStateManager.useState>;
 type ChatPanelDispatch = ReturnType<typeof ChatPanelStateManager.useDispatch>;
 
+type HoistedHarness = {
+  runtime?: ChatRuntime;
+  startNewChat?: () => void;
+  explorerState?: ExplorerState;
+  explorerDispatch?: ExplorerDispatch;
+  queryStatus?: "pending" | "success" | "error";
+  chatPanelState?: ChatPanelState;
+  chatPanelDispatch?: ChatPanelDispatch;
+  sessions?: ChatSessionActions;
+};
+
 // Live handles the mocked shell and the explorer stand-in publish for the
 // test body, plus the network fakes each test programs.
 const { hoistedHarness, hoistedApiPostMock, hoistedRunQueryMock } = vi.hoisted(
   () => {
     return {
-      hoistedHarness: {} as {
-        runtime?: ChatRuntime;
-        startNewChat?: () => void;
-        explorerState?: ExplorerState;
-        explorerDispatch?: ExplorerDispatch;
-        queryStatus?: "pending" | "success" | "error";
-        chatPanelState?: ChatPanelState;
-        chatPanelDispatch?: ChatPanelDispatch;
-        sessions?: ChatSessionActions;
-      },
+      hoistedHarness: {} as HoistedHarness,
       hoistedApiPostMock: vi.fn(),
       hoistedRunQueryMock: vi.fn(),
     };

@@ -57,15 +57,15 @@ function _labelValues(codes: readonly string[]): DictionaryProposal.Labels {
   }, LABELS);
 }
 
-function _renderStep(
-  options: {
-    name?: string;
-    originDatasetName?: string;
-    labels?: DictionaryProposal.Labels;
-    proposal?: DictionaryProposal.T;
-    applyTargets?: readonly ApplyTarget[];
-  } = {},
-) {
+type RenderStepOptions = {
+  name?: string;
+  originDatasetName?: string;
+  labels?: DictionaryProposal.Labels;
+  proposal?: DictionaryProposal.T;
+  applyTargets?: readonly ApplyTarget[];
+};
+
+function _renderStep(options: RenderStepOptions = {}) {
   const dispatch = vi.fn();
   const onCreate = vi.fn();
   render(

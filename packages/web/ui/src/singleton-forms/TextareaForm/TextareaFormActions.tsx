@@ -15,13 +15,17 @@ type Props = {
   onCancel?: () => void;
 };
 
-function _getIsTextareaSubmitDisabled(options: {
+type IsTextareaSubmitDisabledOptions = {
   showSubmitButton: boolean;
   isSubmitting: boolean;
   validateOnChange: boolean;
   disabledUntilDirty: boolean;
   form: UseTextareaFormReturn["form"];
-}): boolean {
+};
+
+function _getIsTextareaSubmitDisabled(
+  options: IsTextareaSubmitDisabledOptions,
+): boolean {
   return (
     options.showSubmitButton &&
     (options.isSubmitting ||

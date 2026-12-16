@@ -297,6 +297,16 @@ if ((mode === "capture" || mode === "compare") && themeId) {
   process.exitCode = 2;
 }
 
+type _RenderTargetArgs = {
+  target: ParityTarget;
+  film: Film;
+  frames: readonly number[];
+  stage: "reference" | "current";
+  serveUrl: string;
+  browser: Awaited<ReturnType<typeof openBrowser>>;
+  privateKey: string;
+};
+
 async function _renderTarget({
   target,
   film,
@@ -305,15 +315,7 @@ async function _renderTarget({
   serveUrl,
   browser,
   privateKey,
-}: Readonly<{
-  target: ParityTarget;
-  film: Film;
-  frames: readonly number[];
-  stage: "reference" | "current";
-  serveUrl: string;
-  browser: Awaited<ReturnType<typeof openBrowser>>;
-  privateKey: string;
-}>): Promise<void> {
+}: Readonly<_RenderTargetArgs>): Promise<void> {
   const options = SHOWCASE_STILL_BROWSER_OPTIONS;
   const inputProps = { film, withAudio: false };
   const composition = await selectComposition({

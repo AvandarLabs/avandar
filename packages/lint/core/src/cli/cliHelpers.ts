@@ -98,15 +98,17 @@ async function _executeCoverage({
   }
 }
 
+type _RunCoverageActionOptions = {
+  io: Readonly<CliIo>;
+  isBareCoverage: boolean;
+  onOperationalExitCode?: (exitCode: number) => void;
+  paths: readonly string[];
+  format: string | undefined;
+  noPrompt: boolean;
+};
+
 async function _runCoverageAction(
-  actionOptions: Readonly<{
-    io: Readonly<CliIo>;
-    isBareCoverage: boolean;
-    onOperationalExitCode?: (exitCode: number) => void;
-    paths: readonly string[];
-    format: string | undefined;
-    noPrompt: boolean;
-  }>,
+  actionOptions: Readonly<_RunCoverageActionOptions>,
 ): Promise<void> {
   const parsedFormat =
     FORMATS.find((candidate) => {

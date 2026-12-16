@@ -112,6 +112,14 @@ function _getPairsWithAdded(
   return pairsByListId;
 }
 
+type BuildUnmatchedRowsOptions = {
+  columns: readonly DatasetColumn.T[];
+  picks: Readonly<Record<string, ColumnPick>>;
+  resolutions: ApplyDictionariesState["resolutions"];
+  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+  unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
+};
+
 /**
  * The Unmatched values step's rows, in the dataset's column order: values
  * of converted columns, and values of reference columns, which have no
@@ -119,13 +127,7 @@ function _getPairsWithAdded(
  * Add to list resolutions would add.
  */
 export function buildUnmatchedRows(
-  options: Readonly<{
-    columns: readonly DatasetColumn.T[];
-    picks: Readonly<Record<string, ColumnPick>>;
-    resolutions: ApplyDictionariesState["resolutions"];
-    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-    unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
-  }>,
+  options: Readonly<BuildUnmatchedRowsOptions>,
 ): { converted: UnmatchedRow[]; reference: UnmatchedRow[] } {
   const pairsByListId = _getPairsWithAdded(options);
   const rows = options.columns.flatMap((column) => {
