@@ -18,3 +18,11 @@ export const CLEARED_ROW_KINDS = [
   "pluginContentImport",
   "pluginDataSlotBinding",
 ] as const;
+
+/** Every cascaded row kind, in the order the CLI prints them. */
+export const CASCADED_ROW_KINDS = [
+  "commentReaction",
+  "commentMention",
+  "sentInvite",
+  "userGroupMembership",
+] as const;

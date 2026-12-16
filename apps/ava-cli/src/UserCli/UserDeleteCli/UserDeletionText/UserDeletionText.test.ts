@@ -1,6 +1,7 @@
 import {
   createOwnedWorkspaceFixture,
   createUserFootprintFixture,
+  ZERO_CASCADED_ROW_COUNTS,
   ZERO_CLEARED_ROW_COUNTS,
   ZERO_RESOURCE_COUNTS,
 } from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
@@ -66,6 +67,25 @@ describe("UserDeletionText", () => {
       }),
     );
     expect(text).toContain("Kept with the user cleared:\n  Comments: 3");
+  });
+
+  it("lists rows the auth delete removes elsewhere only when there are some", () => {
+    const text = _planText(
+      createUserFootprintFixture({
+        analyticsEventCount: 4,
+        cascadedRowCounts: {
+          ...ZERO_CASCADED_ROW_COUNTS,
+          commentReaction: 2,
+          userGroupMembership: 1,
+        },
+      }),
+    );
+    expect(text).toContain(
+      "  Analytics events: 4\n" +
+        "  Comment reactions: 2\n" +
+        "  User group memberships: 1\n" +
+        "  The account, its profiles, and its personal settings",
+    );
   });
 
   it("states the fix for an owned workspace with other members", () => {

@@ -4,7 +4,9 @@ import {
   addDashboardWithSnapshot,
   addDatasetWithUploadedFile,
   addMember,
+  addSentInvite,
   addSubscription,
+  addUserGroupMembership,
   cleanupFixtureUsers,
   connectLocalDatabase,
   countDailyActiveUsersOnFixtureDate,
@@ -196,6 +198,30 @@ describe("ava user delete against the local stack", () => {
         dashboardIds: [],
       }),
     ).toEqual(filesBefore);
+  });
+
+  it("lists sent invites and user group memberships only in other people's workspaces", async () => {
+    const host = await _createUser("cascade-host");
+    const guest = await _createUser("cascade-guest");
+    const hostWorkspaceId = await createOwnedWorkspace(host);
+    await addMember({ admin, workspaceId: hostWorkspaceId, user: guest });
+    const guestWorkspaceId = await createOwnedWorkspace(guest);
+    await Promise.all(
+      [hostWorkspaceId, guestWorkspaceId].map(async (workspaceId) => {
+        await addUserGroupMembership({ admin, workspaceId, userId: guest.id });
+        await addSentInvite({ admin, workspaceId, invitedBy: guest.id });
+      }),
+    );
+
+    const { exitCode, printedText } = await _deleteUser({
+      email: guest.email,
+      isDryRun: true,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(printedText).toContain(
+      "  Invites the user sent: 1\n  User group memberships: 1\n",
+    );
   });
 
   it("refuses and changes nothing when an owned workspace has another member", async () => {

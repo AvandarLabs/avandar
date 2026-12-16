@@ -180,6 +180,51 @@ export async function addMember(
   return profile.id;
 }
 
+/** Puts the user in a new user group of the workspace. */
+export async function addUserGroupMembership(
+  options: Readonly<{
+    admin: AvaSupabaseDBClient;
+    workspaceId: string;
+    userId: string;
+  }>,
+): Promise<void> {
+  const { admin } = options;
+  const { data: userGroup } = await admin
+    .from("user_groups")
+    .insert({
+      workspace_id: options.workspaceId,
+      name: "Fixture group",
+      color: "blue",
+    })
+    .select("id")
+    .single()
+    .throwOnError();
+  await admin
+    .from("user_group_memberships")
+    .insert({ user_group_id: userGroup.id, user_id: options.userId })
+    .throwOnError();
+}
+
+/** Adds a pending invite to the workspace that the user sent. */
+export async function addSentInvite(
+  options: Readonly<{
+    admin: AvaSupabaseDBClient;
+    workspaceId: string;
+    invitedBy: string;
+  }>,
+): Promise<void> {
+  await options.admin
+    .from("workspace_invites")
+    .insert({
+      workspace_id: options.workspaceId,
+      invited_by: options.invitedBy,
+      email: `user-delete-invitee-${randomUUID()}@example.com`,
+      role: "member",
+      invite_status: "pending",
+    })
+    .throwOnError();
+}
+
 /** Gives the workspace a free subscription, optionally billed through Polar. */
 export async function addSubscription(
   options: Readonly<{

@@ -1,4 +1,5 @@
 import type {
+  CascadedRowKind,
   ClearedRowKind,
   OwnedResourceKind,
   OwnedWorkspaceFootprint,
@@ -41,6 +42,16 @@ export const ZERO_CLEARED_ROW_COUNTS: Readonly<Record<ClearedRowKind, number>> =
     pluginDataSlotBinding: 0,
   };
 
+/** Zero of every cascaded row kind. */
+export const ZERO_CASCADED_ROW_COUNTS: Readonly<
+  Record<CascadedRowKind, number>
+> = {
+  commentReaction: 0,
+  commentMention: 0,
+  sentInvite: 0,
+  userGroupMembership: 0,
+};
+
 /** An empty workspace the user owns alone, for unit tests. */
 export function createOwnedWorkspaceFixture(
   overrides: Partial<OwnedWorkspaceFootprint> = {},
@@ -78,6 +89,7 @@ export function createUserFootprintFixture(
     emailInviteIds: [],
     analyticsEventCount: 0,
     clearedRowCounts: ZERO_CLEARED_ROW_COUNTS,
+    cascadedRowCounts: ZERO_CASCADED_ROW_COUNTS,
     ...overrides,
   };
 }

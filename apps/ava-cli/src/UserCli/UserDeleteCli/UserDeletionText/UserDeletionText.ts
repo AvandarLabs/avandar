@@ -1,4 +1,5 @@
 import {
+  CASCADED_ROW_KINDS,
   CLEARED_ROW_KINDS,
   OWNED_RESOURCE_KINDS,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
@@ -11,6 +12,7 @@ import type {
 import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
 import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
 import type {
+  CascadedRowKind,
   ClearedRowKind,
   OwnedResourceKind,
   OwnedWorkspaceFootprint,
@@ -36,6 +38,13 @@ const CLEARED_ROW_LABELS: Readonly<Record<ClearedRowKind, string>> = {
   pluginInstallation: "Plugin installations",
   pluginContentImport: "Plugin content imports",
   pluginDataSlotBinding: "Plugin data slot bindings",
+};
+
+const CASCADED_ROW_LABELS: Readonly<Record<CascadedRowKind, string>> = {
+  commentReaction: "Comment reactions",
+  commentMention: "Mentions of the user in comments",
+  sentInvite: "Invites the user sent",
+  userGroupMembership: "User group memberships",
 };
 
 function _countNoun(
@@ -83,6 +92,13 @@ function _userLines(footprint: UserFootprint): string[] {
 }
 
 function _willDeleteLines(footprint: UserFootprint): string[] {
+  // Rows the auth delete's cascade removes are listed only when there are
+  // some, since most users have none.
+  const cascadedLines = CASCADED_ROW_KINDS.filter((kind) => {
+    return footprint.cascadedRowCounts[kind] > 0;
+  }).map((kind) => {
+    return `  ${CASCADED_ROW_LABELS[kind]}: ${footprint.cascadedRowCounts[kind]}`;
+  });
   return [
     "Will delete:",
     ...footprint.ownedWorkspaces.map(_ownedWorkspaceLine),
@@ -90,6 +106,7 @@ function _willDeleteLines(footprint: UserFootprint): string[] {
     `  Share grants: ${footprint.shareGrantCount}`,
     `  Invites to this email: ${footprint.emailInviteIds.length}`,
     `  Analytics events: ${footprint.analyticsEventCount}`,
+    ...cascadedLines,
     "  The account, its profiles, and its personal settings",
   ];
 }

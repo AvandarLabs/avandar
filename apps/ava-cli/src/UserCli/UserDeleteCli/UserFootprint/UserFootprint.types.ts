@@ -1,4 +1,5 @@
 import type {
+  CASCADED_ROW_KINDS,
   CLEARED_ROW_KINDS,
   OWNED_RESOURCE_KINDS,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
@@ -17,6 +18,12 @@ export type OwnedResourceKind = (typeof OWNED_RESOURCE_KINDS)[number];
  * delete. The rows stay as that workspace's record.
  */
 export type ClearedRowKind = (typeof CLEARED_ROW_KINDS)[number];
+
+/**
+ * Rows in other people's workspaces whose foreign key deletes them with the
+ * user. The auth delete's cascade removes them, so the plan lists them.
+ */
+export type CascadedRowKind = (typeof CASCADED_ROW_KINDS)[number];
 
 /** A workspace the user owns, and what deleting it removes. */
 export type OwnedWorkspaceFootprint = Readonly<{
@@ -53,4 +60,5 @@ export type UserFootprint = Readonly<{
   emailInviteIds: readonly string[];
   analyticsEventCount: number;
   clearedRowCounts: Readonly<Record<ClearedRowKind, number>>;
+  cascadedRowCounts: Readonly<Record<CascadedRowKind, number>>;
 }>;
