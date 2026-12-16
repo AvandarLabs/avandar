@@ -14,12 +14,13 @@ type MeasureOptions = {
 };
 
 /** Other wording the same box can hold at another moment of the motion. */
-type SlotWitness = Pick<TextSlot, "text" | "slotId" | "fieldPath">;
+export type SlotWitness = Pick<TextSlot, "text" | "slotId" | "fieldPath">;
 
 type Options = MeasureOptions & {
   /**
    * Wording to check in the same box without painting it. Classic skips
-   * these, because it admits only the wording on screen.
+   * these when its slot measured, because it admits only the wording on
+   * screen.
    */
   witnesses?: readonly SlotWitness[];
 };
@@ -44,9 +45,10 @@ function _measureSlot({
  * Measures the wrapped or single-line layout a custom painter needs, for
  * example to place an underline or to paint in a moving group's coordinates.
  * Witnesses are then checked in the same box, except one that shares the
- * slot's id. During preflight, a failed measurement records its issues and
- * returns undefined, and the witnesses are still checked. During drawing, a
- * failed measurement throws.
+ * slot's id. Under Classic they are skipped only when the slot itself
+ * measured: a Classic slot that fails preflight still has its witnesses
+ * checked. During preflight, a failed measurement records its issues and
+ * returns undefined. During drawing, a failed measurement throws.
  */
 export function measureSlotForPaint({
   collector,

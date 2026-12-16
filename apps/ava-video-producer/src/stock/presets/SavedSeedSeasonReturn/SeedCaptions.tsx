@@ -1,8 +1,8 @@
 import { SeedBalanceCaptions } from "./SeedBalanceCaptions/SeedBalanceCaptions";
 import { SeedCaptionGroup } from "./SeedCaptionGroup";
+import type { SlotWitness } from "../../textFit/measureSlotForPaint";
 import type { getSeedSceneFromFrame } from "./getSeedSceneFromFrame";
 import type { Input } from "./SavedSeedSeasonReturn.schema";
-import type { SeedCaptionWitness } from "./SeedCaption";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,7 +18,7 @@ function _getSeasonCaption({
   typeof SeedCaptionGroup
 >[0]["captions"][number] {
   const seasonKeys = ["harvestLabel", "storageLabel", "plantingLabel"] as const;
-  const witnesses = seasonKeys.map((key): SeedCaptionWitness => {
+  const witnesses = seasonKeys.map((key): SlotWitness => {
     return {
       text: input.seasons[key],
       slotId: `seasons.${key}`,

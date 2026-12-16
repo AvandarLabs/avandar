@@ -116,6 +116,20 @@ test("Classic measures no witness", () => {
   assert.deepEqual(Object.keys(report.layouts), ["label"]);
 });
 
+test("a Classic slot that fails preflight still has its witnesses checked", () => {
+  const collector = createTextFitCollector("demo");
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: _wrappedSlot(1, classicTheme),
+    witnesses: [LONG_WITNESS],
+  });
+  assert.equal(fitted, undefined);
+  assert.deepEqual(collector.toReport().issues.map(prop("slotId")), [
+    "label",
+    "later",
+  ]);
+});
+
 test("a witness that does not fit throws when there is no collector", () => {
   assert.throws(() => {
     measureSlotForPaint({

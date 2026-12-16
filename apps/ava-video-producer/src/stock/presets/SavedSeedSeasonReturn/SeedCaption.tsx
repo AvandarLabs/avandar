@@ -1,5 +1,8 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import {
+  measureSlotForPaint,
+  type SlotWitness,
+} from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -9,17 +12,10 @@ import type { ReactNode } from "react";
 
 type Label = Parameters<typeof LabelSlots>[0]["labels"][number];
 
-/** An alternate caption with its original authored field. */
-export type SeedCaptionWitness = {
-  text: string;
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-};
-
 type Props = {
   label: Label;
   fit: TextFitHint;
-  witnesses?: readonly SeedCaptionWitness[];
+  witnesses?: readonly SlotWitness[];
 };
 
 /** Fits a caption and its alternate states for SeedCaptionGroup. */

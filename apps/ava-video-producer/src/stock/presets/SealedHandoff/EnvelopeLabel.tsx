@@ -1,25 +1,22 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import {
+  measureSlotForPaint,
+  type SlotWitness,
+} from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type CaptionWitness = {
-  text: string;
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-};
-
-type Props = CaptionWitness & {
+type Props = SlotWitness & {
   x: number;
   y: number;
   canvasOffset?: { x: number; y: number };
   bounds?: StockTextRectangle;
   fittedSize: 12 | 14;
   width?: number;
-  witnesses?: readonly CaptionWitness[];
+  witnesses?: readonly SlotWitness[];
   anchor?: "middle";
   color?: string;
 };
