@@ -6,6 +6,12 @@ const STORAGE_PAGE_SIZE = 100;
 /** The most paths the Storage API removes in one call. */
 const STORAGE_REMOVE_LIMIT = 1000;
 
+/**
+ * The most rows PostgREST returns for one request, its `max_rows` setting. A
+ * longer result is cut short without an error.
+ */
+const POSTGREST_MAX_ROWS = 1000;
+
 /** The bucket holding each workspace's files under `<workspaceId>/`. */
 const WORKSPACES_BUCKET = "workspaces";
 
@@ -105,24 +111,49 @@ async function _listWorkspaceBucketFiles(
   return paths.length === 0 ? [] : [{ bucket: WORKSPACES_BUCKET, paths }];
 }
 
+/**
+ * Every dashboard id in the workspace, read in pages ordered by id so no row
+ * past PostgREST's response cap is missed.
+ */
+async function _listDashboardIds(options: WorkspaceOptions): Promise<string[]> {
+  const { supabaseAdminClient, workspaceId } = options;
+  const dashboardIds = [];
+  // Sequential because each page starts where the previous one ended.
+  for (let fromRow = 0; ; fromRow += POSTGREST_MAX_ROWS) {
+    const { data: page } = await supabaseAdminClient
+      .from("dashboards")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .order("id")
+      .range(fromRow, fromRow + POSTGREST_MAX_ROWS - 1)
+      .throwOnError();
+    const pageRows = page ?? [];
+    dashboardIds.push(
+      ...pageRows.map((dashboard) => {
+        return dashboard.id;
+      }),
+    );
+    if (pageRows.length < POSTGREST_MAX_ROWS) {
+      break;
+    }
+  }
+  return dashboardIds;
+}
+
 async function _listSnapshotFiles(
   options: WorkspaceOptions,
 ): Promise<WorkspaceFileList[]> {
-  const { supabaseAdminClient, workspaceId } = options;
-  const { data: dashboards } = await supabaseAdminClient
-    .from("dashboards")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .throwOnError();
+  const { supabaseAdminClient } = options;
+  const dashboardIds = await _listDashboardIds(options);
   const fileLists = await Promise.all(
-    (dashboards ?? []).flatMap((dashboard) => {
+    dashboardIds.flatMap((dashboardId) => {
       return DASHBOARD_SNAPSHOT_BUCKETS.map(async (bucket) => {
         return {
           bucket,
           paths: await _listFilePaths({
             supabaseAdminClient,
             bucket,
-            prefix: `dashboards/${dashboard.id}`,
+            prefix: `dashboards/${dashboardId}`,
           }),
         };
       });

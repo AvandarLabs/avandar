@@ -6,6 +6,9 @@ import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/Wor
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222";
 
+/** The most rows PostgREST returns for one request, its `max_rows` setting. */
+const POSTGREST_MAX_ROWS = 1000;
+
 type FakeStore = {
   subscription: { id: string; polar_subscription_id: string | null } | null;
   dashboardIds: string[];
@@ -85,28 +88,61 @@ function _createFakeStorage(store: FakeStore) {
   };
 }
 
+/**
+ * Dashboard rows `fromRow` to `toRow` inclusive, cut short at PostgREST's
+ * 1,000-row cap without an error, as a real response is.
+ */
+function _readDashboardRows(
+  dashboardIds: readonly string[],
+  fromRow: number,
+  toRow: number,
+) {
+  const endRow = Math.min(toRow + 1, fromRow + POSTGREST_MAX_ROWS);
+  return {
+    data: dashboardIds.slice(fromRow, endRow).map((id) => {
+      return { id };
+    }),
+  };
+}
+
+function _createFakeFilteredQuery(store: FakeStore) {
+  return {
+    maybeSingle: () => {
+      return {
+        throwOnError: async () => {
+          return { data: store.subscription };
+        },
+      };
+    },
+    order: () => {
+      const sortedIds = store.dashboardIds.toSorted();
+      return {
+        range: (fromRow: number, toRow: number) => {
+          return {
+            throwOnError: async () => {
+              return _readDashboardRows(sortedIds, fromRow, toRow);
+            },
+          };
+        },
+      };
+    },
+    throwOnError: async () => {
+      return _readDashboardRows(
+        store.dashboardIds,
+        0,
+        Number.POSITIVE_INFINITY,
+      );
+    },
+  };
+}
+
 function _createFakeTables(store: FakeStore) {
   return (table: string) => {
     return {
       select: () => {
         return {
           eq: () => {
-            return {
-              maybeSingle: () => {
-                return {
-                  throwOnError: async () => {
-                    return { data: store.subscription };
-                  },
-                };
-              },
-              throwOnError: async () => {
-                return {
-                  data: store.dashboardIds.map((id) => {
-                    return { id };
-                  }),
-                };
-              },
-            };
+            return _createFakeFilteredQuery(store);
           },
         };
       },
@@ -189,6 +225,33 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       "remove:workspaces:345",
     ]);
     expect(result.removedFileCount).toBe(2345);
+  });
+
+  it("removes the snapshot of a dashboard past PostgREST's 1,000-row cap", async () => {
+    const dashboardIds = Array.from(
+      { length: POSTGREST_MAX_ROWS + 1 },
+      (_, index) => {
+        return `dashboard-${String(index).padStart(4, "0")}`;
+      },
+    );
+    // The last id in both stored and sorted order, so a single unpaged read
+    // never returns it.
+    const beyondCapDashboardId = `dashboard-${POSTGREST_MAX_ROWS}`;
+    const store = _createStore({
+      dashboardIds,
+      filesByBucket: {
+        published: [`dashboards/${beyondCapDashboardId}/snapshot.json`],
+      },
+    });
+
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: _createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: _createRevoker(store),
+    });
+
+    expect(store.filesByBucket.published).toEqual([]);
+    expect(result.removedFileCount).toBe(1);
   });
 
   it("throws before deleting the workspace row when a file removal fails and no failure handler is given", async () => {
