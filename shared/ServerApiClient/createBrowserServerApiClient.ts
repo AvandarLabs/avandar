@@ -79,15 +79,14 @@ async function _invokeRpc<TResult = unknown>(
   // Supabase's `.rpc()` signature is typed against the registered Database.
   // The RPC name here is a runtime string that TypeScript cannot prove is one
   // of those function names, so the signature is narrowed at this boundary.
-  const { data, error } = await (
-    /* oxlint-disable-next-line avandar/no-double-assertion --
-       A runtime RPC name string cannot prove Database function names, so the
-       generic rpc signature cannot be narrowed to a string-keyed call. */
-    client.rpc as unknown as (
-      rpcName: string,
-      rpcArgs: Record<string, unknown> | undefined,
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
-  )(name, args ?? {});
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     A runtime RPC name string cannot prove Database function names, so the
+     generic rpc signature cannot be narrowed to a string-keyed call. */
+  const rpc = client.rpc as unknown as (
+    rpcName: string,
+    rpcArgs: Record<string, unknown> | undefined,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc(name, args ?? {});
   if (error) {
     throw new Error(`serverApi.rpc('${name}') failed: ${error.message}`);
   }

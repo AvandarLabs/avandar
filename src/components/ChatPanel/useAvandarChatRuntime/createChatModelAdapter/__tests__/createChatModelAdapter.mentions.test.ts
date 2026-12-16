@@ -13,8 +13,8 @@ import {
   markOfflineBundleDownloaded,
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
-import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { User } from "$/models/User/User";
+import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 const {
@@ -132,7 +132,6 @@ vi.mock(
 function _postedLastMessage(): { role: string; content: string } {
   return apiPostMock.mock.calls[0]![0].body.messages.at(-1);
 }
-
 
 /** A typed user for consent checks, built with the model factory. */
 function _createUser(id: User.Id): User.T {

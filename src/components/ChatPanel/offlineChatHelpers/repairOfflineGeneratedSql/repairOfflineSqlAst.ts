@@ -1,9 +1,9 @@
 import { Parser } from "node-sql-parser";
-import type { Select } from "node-sql-parser";
 import { matchOfflineDatasetTable } from "@/components/ChatPanel/offlineChatHelpers/matchOfflineDatasetTable";
 import { OfflineSqlHallucinationSubstitutions } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/OfflineSqlHallucinationSubstitutions/OfflineSqlHallucinationSubstitutions";
 import { OfflineSqlTableNamespaces } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/OfflineSqlTableNamespaces/OfflineSqlTableNamespaces";
 import type { OfflineChatSchema } from "$/types/offlineChat.types";
+import type { Select } from "node-sql-parser";
 
 const PARSER_DATABASE = "postgresql";
 const MAX_REPAIR_ROUNDS = 4;

@@ -355,8 +355,6 @@ describe("useShareableDashboardLimit", () => {
     });
 
     expect(result.current.maxAllowed).toBe(1);
-    expect(result.current.subscription).toBe(
-      mocks.subscription,
-    );
+    expect(result.current.subscription).toBe(mocks.subscription);
   });
 });

@@ -26,9 +26,9 @@ import type {
   AgentPageContext,
   AgentPageTile,
 } from "$/agent/pageContext/AgentPageContext";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   ChatModelAdapter,
   ChatModelRunResult,

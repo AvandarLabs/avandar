@@ -20,9 +20,9 @@ describe("createByteRangeReader", () => {
   });
 
   it("keeps only maxBytes when the server ignores the range", async () => {
-    const bytes = await createByteRangeReader((async () => {
+    const bytes = await createByteRangeReader(async () => {
       return new Response("abcdefgh", { status: 200 });
-    }))({
+    })({
       url: "https://data.humdata.org/file.csv",
       maxBytes: 3,
     });
@@ -31,9 +31,9 @@ describe("createByteRangeReader", () => {
   });
 
   it("returns a file shorter than maxBytes whole", async () => {
-    const bytes = await createByteRangeReader((async () => {
+    const bytes = await createByteRangeReader(async () => {
       return new Response("ab", { status: 200 });
-    }))({
+    })({
       url: "https://data.humdata.org/file.csv",
       maxBytes: 10,
     });
@@ -42,9 +42,9 @@ describe("createByteRangeReader", () => {
   });
 
   it("fails on an error status with an HttpClientError carrying it", async () => {
-    const caught = await createByteRangeReader((async () => {
+    const caught = await createByteRangeReader(async () => {
       return new Response("nope", { status: 416 });
-    }))({
+    })({
       url: "https://data.humdata.org/file.csv",
       maxBytes: 10,
     }).catch((error: unknown) => {
@@ -58,9 +58,9 @@ describe("createByteRangeReader", () => {
   });
 
   it("reads a success with no body as no bytes", async () => {
-    const bytes = await createByteRangeReader((async () => {
+    const bytes = await createByteRangeReader(async () => {
       return new Response(null, { status: 200 });
-    }))({
+    })({
       url: "https://data.humdata.org/file.csv",
       maxBytes: 10,
     });

@@ -59,7 +59,7 @@ export function createFakeConversation(
   // Like the real agent, the fake takes a turn's text into its transcript
   // before the model answers, so a failed answer still leaves it there.
   const messages: string[] = [];
-    /* oxlint-disable-next-line avandar/no-double-assertion --
+  /* oxlint-disable-next-line avandar/no-double-assertion --
        The fake implements only the conversation members the helpers
        read, not the full DataAgentConversation shape. */
   const conversation = {
@@ -93,7 +93,7 @@ export function makeConversationTurn(
   chatGeneration = 0,
 ): DataAgentTurnOptions {
   const contents = typeof content === "string" ? [content] : content;
-    /* oxlint-disable-next-line avandar/no-double-assertion --
+  /* oxlint-disable-next-line avandar/no-double-assertion --
        The turn copies the options, but its message stubs and
        chatPanelDispatch are partial, so TypeScript cannot relate them to
        the full DataAgentTurnOptions type. */

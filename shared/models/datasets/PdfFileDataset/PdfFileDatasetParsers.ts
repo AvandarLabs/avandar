@@ -123,9 +123,7 @@ export const PdfFileDatasetParsers =
       ) as unknown as PdfFileDatasetModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (data) => {
-      return snakeCaseKeysDeep(
-        data,
-      ) as PdfFileDatasetModel["DBUpdate"];
+      return snakeCaseKeysDeep(data) as PdfFileDatasetModel["DBUpdate"];
     },
   });
 

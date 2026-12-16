@@ -61,9 +61,7 @@ async function _appendedConfig(
   block: ChatGeneratedDashboardBlock,
   workspaceId: Workspace.Id,
 ): Promise<Dashboard.T["config"]> {
-  const data = upgradeAvaPageData(
-    dashboard.config as AvaPageGenericData,
-  );
+  const data = upgradeAvaPageData(dashboard.config as AvaPageGenericData);
   const appended = {
     ...data,
     content: [...(data.content ?? []), buildPendingDashboardBlock(block)],
