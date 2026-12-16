@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { uuid } from "$/lib/uuid";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -135,6 +136,35 @@ function _xlsxDataSourceMetadata(sheetNames: string[]): DataSourceMetadata {
 describe("DatasetImportForm", () => {
   beforeEach(() => {
     saveDatasetMock.mockReset();
+  });
+
+  it("focuses the first invalid field when the form is submitted", () => {
+    const { maxDatasetNameLength, maxDatasetDescriptionLength } =
+      GlobalAppConfig.dataManagerApp;
+    render(
+      <AvandarAppProvider>
+        <ControlledMetadataHarness
+          initialMetadata={_csvDataSourceMetadata()}
+          onRequestDataReparse={vi.fn()}
+        />
+      </AvandarAppProvider>,
+    );
+    const nameInput = screen.getByLabelText(/Dataset name/);
+    const descriptionInput = screen.getByLabelText("Description");
+    fireEvent.change(nameInput, {
+      target: { value: "n".repeat(maxDatasetNameLength) },
+    });
+    fireEvent.change(descriptionInput, {
+      target: { value: "d".repeat(maxDatasetDescriptionLength) },
+    });
+
+    fireEvent.submit(nameInput);
+    expect(nameInput).toHaveFocus();
+
+    fireEvent.change(nameInput, { target: { value: "cities" } });
+    fireEvent.submit(nameInput);
+    expect(descriptionInput).toHaveFocus();
+    expect(saveDatasetMock).not.toHaveBeenCalled();
   });
 
   it("reparse uses parse options edited immediately before the click", () => {
