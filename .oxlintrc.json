@@ -614,7 +614,9 @@
       "files": ["apps/ava-video-producer/**/*.{js,jsx,mjs,ts,tsx}"],
       "rules": {
         "video-theme/no-restricted-imports": "error",
-        "video-theme/no-restricted-syntax": "error"
+        "video-theme/no-restricted-syntax": "error",
+        "video-theme/no-preset-painter-imports": "error",
+        "video-theme/no-preset-profile-branches": "error"
       }
     },
     {
