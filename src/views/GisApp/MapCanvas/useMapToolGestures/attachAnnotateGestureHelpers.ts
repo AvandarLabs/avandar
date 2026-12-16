@@ -6,7 +6,10 @@ import type { Dispatch, SetStateAction } from "react";
 /** A map position as `[longitude, latitude]`. */
 export type Vertex = [number, number];
 
-/** Public type for annotate gesture callbacks. */
+/**
+ * The callbacks `useMapToolGestures` hands to the annotate gesture helpers so
+ * they can change the map tool, the edited text feature and the drawing state.
+ */
 export type AnnotateGestureCallbacks = {
   invalidRingMessage: string;
   onEditingTextFeatureIdChange: (
@@ -56,10 +59,6 @@ export function commitFeature({
   clearVertices(callbacks);
 }
 
-function _onAnnotateEscape(callbacks: AnnotateGestureCallbacks): void {
-  callbacks.onMapToolModeChange({ type: "pan" });
-}
-
 /**
  * Listens for Escape on the window to return to pan. The returned cleanup
  * removes that listener and then runs `detachMap`.
@@ -76,7 +75,7 @@ export function attachEscapeAndCleanup({
       return;
     }
     if (event.key === "Escape") {
-      _onAnnotateEscape(callbacks);
+      callbacks.onMapToolModeChange({ type: "pan" });
     }
   };
   window.addEventListener("keydown", onKeyDown);

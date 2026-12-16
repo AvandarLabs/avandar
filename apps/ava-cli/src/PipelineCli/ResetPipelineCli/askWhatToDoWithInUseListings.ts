@@ -6,7 +6,7 @@ import type { InUseListing } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelin
  * Asks what to do with the listings workspaces use, and resolves to the ids
  * of the workspace datasets to delete and the listings to keep.
  */
-export async function resolveInUseListings(
+export async function askWhatToDoWithInUseListings(
   inUseListings: readonly InUseListing[],
 ): Promise<{ datasetIds: string[]; keepListingIds: string[] }> {
   const listingIds = [

@@ -27,12 +27,6 @@ export type StoreState = {
   jobId: JobId | undefined;
 };
 
-function _getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : t`The offline models could not be loaded.`;
-}
-
 /** Stores a new status and tells every listener about it. */
 export function setOfflineChatStatus({
   state,
@@ -100,7 +94,10 @@ export function failOfflineJob({
   state: StoreState;
   error: unknown;
 }): void {
-  const message = _getErrorMessage(error);
+  const message =
+    error instanceof Error
+      ? error.message
+      : t`The offline models could not be loaded.`;
   if (state.jobId !== undefined) {
     JobProgressStore.failJob(state.jobId, message);
     state.jobId = undefined;

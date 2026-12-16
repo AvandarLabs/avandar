@@ -22,8 +22,10 @@ export function readPlaceholder(
 ): string | undefined {
   return [value.named, ...value.forms]
     .map((text) => {
-      const number = PLACEHOLDER_LIKE.exec(text.trim())?.[1];
-      return number === undefined ? undefined : `<value ${Number(number)}>`;
+      const placeholderNumber = PLACEHOLDER_LIKE.exec(text.trim())?.[1];
+      return placeholderNumber === undefined
+        ? undefined
+        : `<value ${Number(placeholderNumber)}>`;
     })
     .find((placeholder) => {
       return placeholder !== undefined;

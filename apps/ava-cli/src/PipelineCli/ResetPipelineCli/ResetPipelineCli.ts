@@ -12,7 +12,7 @@ import {
   pruneScope,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelineListingsRest";
 import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
-import { resolveInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/resolveInUseListings";
+import { askWhatToDoWithInUseListings } from "@ava-cli/PipelineCli/ResetPipelineCli/askWhatToDoWithInUseListings";
 import {
   describeScopePruneCounts,
   isScopePruneEmpty,
@@ -134,7 +134,7 @@ async function _deleteWholePipeline(options: {
   const { datasetIds, keepListingIds } =
     inUseListings.length === 0
       ? { datasetIds: [], keepListingIds: [] }
-      : await resolveInUseListings(inUseListings);
+      : await askWhatToDoWithInUseListings(inUseListings);
   // Checkpoints go first. If a later delete failed with the checkpoints
   // still there, the next incremental run would resume past listings that
   // are gone and never write them again. Without a checkpoint it only
@@ -218,7 +218,7 @@ async function _deleteScopeDatasetsIfChosen(options: {
   if (inUseListings.length === 0) {
     return 0;
   }
-  const { datasetIds } = await resolveInUseListings(inUseListings);
+  const { datasetIds } = await askWhatToDoWithInUseListings(inUseListings);
   if (datasetIds.length > 0) {
     await deleteDatasets({ target, datasetIds });
   }

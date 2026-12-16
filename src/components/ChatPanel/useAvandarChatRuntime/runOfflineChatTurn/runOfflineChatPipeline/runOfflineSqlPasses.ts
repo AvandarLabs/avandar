@@ -14,11 +14,6 @@ import type {
 const SQL_MAX_TOKENS = 450;
 const FIX_MAX_TOKENS = 350;
 
-type SqlPassOptions = Readonly<{
-  summary: string;
-  resolvedDataset: OfflineChatSchemaDataset | undefined;
-}>;
-
 type VerifySqlOptions = Readonly<{
   initialSql: string;
   assistantText: string;
@@ -121,7 +116,10 @@ export async function runSqlGenerationPass({
 }: {
   args: OfflineChatPipelineArgs;
   phaseLabels: string[];
-  options: SqlPassOptions;
+  options: Readonly<{
+    summary: string;
+    resolvedDataset: OfflineChatSchemaDataset | undefined;
+  }>;
 }): Promise<{ sql: string | undefined; assistantText: string }> {
   const sqlPromptSchema = options.resolvedDataset
     ? narrowOfflineSchema(args.schema, options.resolvedDataset.id)
@@ -258,24 +256,24 @@ export async function verifyAndRepairSql({
   if (!args.executeSql) {
     return { sql, assistantText: options.assistantText };
   }
-  let exec = await args.executeSql(sql);
-  if (!exec.ok) {
+  let executionResult = await args.executeSql(sql);
+  if (!executionResult.ok) {
     sql = _hardenVerifySql({
       args,
       options,
       sql,
-      executionError: exec.error,
+      executionError: executionResult.error,
     });
-    exec = await args.executeSql(sql);
+    executionResult = await args.executeSql(sql);
   }
-  return exec.ok
+  return executionResult.ok
     ? { sql, assistantText: options.assistantText }
     : await _runLlmFixPass({
         args,
         phaseLabels,
         options: {
           sql,
-          error: exec.error,
+          error: executionResult.error,
           assistantText: options.assistantText,
           analyzeTableName: options.analyzeTableName,
           resolvedDataset: options.resolvedDataset,
