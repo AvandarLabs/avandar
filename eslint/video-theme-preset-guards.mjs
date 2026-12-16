@@ -2,17 +2,6 @@ import path from "node:path";
 
 const PRESETS_DIRECTORY = "src/stock/presets/";
 
-/**
- * Preset folders whose labels still pick a text painter themselves. Remove a
- * folder here when its labels paint through the `Painted*` components.
- */
-const UNCONVERTED_PRESET_FOLDERS = [
-  "DecisionFork",
-  "legacy",
-  "NodeTraversal",
-  "ProseMeasurementLedger",
-];
-
 /** Import patterns banning the painters behind a font profile dispatch. */
 export const PRESET_PAINTER_IMPORT_PATTERNS = [
   {
@@ -44,17 +33,13 @@ export const PRESET_PROFILE_SELECTORS = [
 ];
 
 /**
- * True for a preset file that is not a test and is outside the folders above.
- * `no-preset-painter-imports` and `no-preset-profile-branches` check these
- * files.
+ * True for a preset file that is not a test. `no-preset-painter-imports` and
+ * `no-preset-profile-branches` check these files.
  */
 export function isGuardedPresetFile(appRelativeFile) {
   return (
     appRelativeFile.startsWith(PRESETS_DIRECTORY) &&
     !path.matchesGlob(appRelativeFile, "**/*.test.*") &&
-    !path.matchesGlob(appRelativeFile, "**/__tests__/**") &&
-    !UNCONVERTED_PRESET_FOLDERS.includes(
-      appRelativeFile.slice(PRESETS_DIRECTORY.length).split("/")[0],
-    )
+    !path.matchesGlob(appRelativeFile, "**/__tests__/**")
   );
 }

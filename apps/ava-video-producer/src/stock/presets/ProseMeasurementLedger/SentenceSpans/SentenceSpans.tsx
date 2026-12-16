@@ -20,6 +20,9 @@ export function SentenceSpans({
   measured,
 }: Readonly<Props>): ReactNode {
   const spans = getProseFragmentSpans(input);
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic draws one element per character at conservative positions. Curated
+     draws measured runs with their own guides. */
   if (measured.profile === "generic") {
     return (
       <GenericSentenceSpans

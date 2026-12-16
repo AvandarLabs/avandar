@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -59,20 +58,9 @@ export function ObservationTravelLabel(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = _getTravelSlot(props, role);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
   return (
     <g>
-      {fitted.profile === "classic" ? (
-        <ClassicFitText fitted={fitted} color={role.color} />
-      ) : (
-        <GenericFitText
-          fitted={fitted}
-          color={role.color}
-          slotId={slot.slotId}
-        />
-      )}
+      <PaintedFitText fitted={fitted} />
     </g>
   );
 }

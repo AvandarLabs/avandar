@@ -41,6 +41,8 @@ function _getRouteWidth(
   if (!style.ok) {
     return Infinity;
   }
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     The Classic pill width comes from the frozen monospace estimate. */
   if (style.value.profile === "classic") {
     return getLegacyWidthFromText({
       text: label,

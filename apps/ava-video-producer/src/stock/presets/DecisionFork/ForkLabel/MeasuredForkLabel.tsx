@@ -1,4 +1,6 @@
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+/* oxlint-disable-next-line video-theme/no-preset-painter-imports --
+   This label draws one measured line at a time, for curated roles only. */
 import { GenericText } from "../../../graphics-common/GenericText";
 import { buildSlotIssuesMessage } from "../../../textFit/buildSlotIssuesMessage";
 import {
@@ -103,6 +105,9 @@ export function MeasuredForkLabel(props: Readonly<Props>): ReactNode {
     throw new Error(buildSlotIssuesMessage(measured.issues));
   }
   const fitted = measured.value;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     ForkLabel sends only curated roles here. Classic wraps with its own
+     conservative widths and draws one Text per line. */
   if (fitted.profile !== "generic") {
     throw new Error("Measured fork labels require a curated role.");
   }
