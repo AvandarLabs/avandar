@@ -83,6 +83,11 @@ tester.run(
         code: 'const isClassic = themeId === "classic";',
       },
       {
+        filename: PRESET_FILENAME,
+        name: "a preset may compare a source that is not a font's",
+        code: 'const isLive = input.source === "live";',
+      },
+      {
         filename: PRESET_TEST_FILENAME,
         name: "a preset test may assert the profile of a layout",
         code: 'assert.ok(fitted.profile === "generic");',
@@ -103,6 +108,15 @@ tester.run(
         const isOther = resolved.value.profile !== "generic";
       `,
         errors: 3,
+      },
+      {
+        filename: PRESET_FILENAME,
+        name: "asking the registry whether a font is curated is refused in a preset",
+        code: `
+        const isCurated = VIDEO_FONT_REGISTRY[role.fontId].source === "curated";
+        const isClassic = VIDEO_FONT_REGISTRY[fontId]?.source !== "curated";
+      `,
+        errors: 2,
       },
     ],
   },

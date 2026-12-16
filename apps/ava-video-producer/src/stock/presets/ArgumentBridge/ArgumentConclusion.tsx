@@ -1,5 +1,4 @@
 import { Motion } from "../../../motion";
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
@@ -28,9 +27,6 @@ function useConclusionFit(text: string, rise: number): TextFitHint | undefined {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
   const hint = { slotId: "conclusion", fieldPath: ["conclusion"] };
-  if (VIDEO_FONT_REGISTRY[role.fontId].source !== "curated") {
-    return hint;
-  }
   const slot = getWrappedSlotFromHint({
     ...CONCLUSION_TEXT,
     y: CONCLUSION_TEXT.y + rise,

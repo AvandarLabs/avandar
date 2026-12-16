@@ -1,7 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LocalQuerySum } from "./LocalQuerySum";
 import { LocalResultCategory } from "./LocalResultCategory";
 import { useLocalDeviceFrame } from "./useLocalDeviceFrame";
@@ -18,7 +16,6 @@ export function LocalQueryResult({
   accent,
 }: Readonly<Props>): ReactNode {
   const box = useLocalDeviceFrame();
-  const { fontId } = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const container = {
     left: box.x,
     top: box.y,
@@ -39,10 +36,7 @@ export function LocalQueryResult({
           {
             slotId: "boundaryLabels.result",
             fieldPath: ["boundaryLabels", "result"],
-            container:
-              VIDEO_FONT_REGISTRY[fontId].source === "curated"
-                ? container
-                : undefined,
+            container,
           },
         ]}
         labels={[[input.boundaryLabels.result, 360, 120, 190, 14, 4]]}

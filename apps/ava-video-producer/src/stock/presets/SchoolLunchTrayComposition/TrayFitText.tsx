@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -23,11 +22,6 @@ type Props = Omit<
 
 function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
   const { canvasOffset, localContainer, slotId, fieldPath, fontSizePx } = props;
-  // Classic keeps its authored wrapping policy with the original line spacing.
-  const container =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-      ? localContainer
-      : undefined;
   return getWrappedSlotFromHint({
     ...props,
     fontSize: fontSizePx,
@@ -41,10 +35,10 @@ function _getTraySlot(props: Readonly<Props>, role: ResolvedTypeStyle) {
     hint: {
       slotId,
       fieldPath,
-      container: container && {
-        ...container,
-        left: container.left + canvasOffset.x,
-        top: container.top + canvasOffset.y,
+      container: localContainer && {
+        ...localContainer,
+        left: localContainer.left + canvasOffset.x,
+        top: localContainer.top + canvasOffset.y,
       },
     },
   });

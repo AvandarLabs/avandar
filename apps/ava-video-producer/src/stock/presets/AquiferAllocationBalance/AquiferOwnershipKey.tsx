@@ -1,8 +1,6 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 /** Inputs for AquiferOwnershipKey. */
@@ -21,29 +19,24 @@ function _getKeyFit({
   slotId,
   fieldPath,
   isRough,
-  fontId,
 }: Readonly<
   Omit<Props, "number"> & {
     radius: number;
     strokeWidth: number;
     isRough: boolean;
-    fontId: ResolvedTypeStyle["fontId"];
   }
 >): TextFitHint {
-  const isCurated = VIDEO_FONT_REGISTRY[fontId]?.source === "curated";
   return {
     slotId,
     fieldPath,
-    container: isCurated
-      ? {
-          left: x - radius,
-          top: y - radius,
-          width: 2 * radius,
-          height: 2 * radius,
-          radius,
-          stroke: strokeWidth / 2,
-        }
-      : undefined,
+    container: {
+      left: x - radius,
+      top: y - radius,
+      width: 2 * radius,
+      height: 2 * radius,
+      radius,
+      stroke: strokeWidth / 2,
+    },
     unsupportedGeometry: isRough ? "rough-shape" : undefined,
   };
 }
@@ -78,7 +71,6 @@ export function AquiferOwnershipKey({
           strokeWidth,
           slotId,
           fieldPath,
-          fontId: tokens.text.graphic.data.fontId,
           isRough: Boolean(tokens.sketch.shape.roughness),
         })}
         text={String(number)}

@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -42,7 +41,6 @@ export function ReturningLearnerWorktableFitText({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const checkContainer = VIDEO_FONT_REGISTRY[role.fontId].source === "curated";
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + canvasOffset.x,
@@ -55,9 +53,7 @@ export function ReturningLearnerWorktableFitText({
     hint: {
       slotId,
       fieldPath,
-      container: checkContainer
-        ? _toCanvasContainer(container, canvasOffset)
-        : undefined,
+      container: _toCanvasContainer(container, canvasOffset),
     },
   });
   const fitted = measureSlotForPaint({ collector, slot });

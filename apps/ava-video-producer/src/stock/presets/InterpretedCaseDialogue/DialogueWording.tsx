@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./InterpretedCaseDialogue.schema";
@@ -16,11 +15,8 @@ function useBubbleContainer({
   y,
   interpreted,
 }: Readonly<Pick<Props, "x" | "y" | "interpreted">>) {
-  const { corner, stroke, text } = GraphicThemeHooks.useGraphicTokens();
+  const { corner, stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (VIDEO_FONT_REGISTRY[text.graphic.data.fontId].source !== "curated") {
-    return undefined;
-  }
   return {
     left: x,
     top: y,

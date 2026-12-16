@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
@@ -38,10 +37,7 @@ export function PlannerCardLabel(props: Readonly<Props>): ReactNode {
     hint: {
       slotId,
       fieldPath,
-      container:
-        VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-          ? container
-          : undefined,
+      container,
     },
   });
   const measured = measureSlotForPaint({ collector, slot });

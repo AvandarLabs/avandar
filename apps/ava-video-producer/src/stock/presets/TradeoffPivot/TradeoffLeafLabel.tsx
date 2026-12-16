@@ -67,6 +67,8 @@ function _getUnsafeTravelField(
   slot: ReturnType<typeof getWrappedSlotFromHint>,
   pose: Readonly<TradeoffLeafPose>,
 ): string | undefined {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic never checked a label along its travel. */
   if (VIDEO_FONT_REGISTRY[slot.role.fontId].source !== "curated") {
     return undefined;
   }

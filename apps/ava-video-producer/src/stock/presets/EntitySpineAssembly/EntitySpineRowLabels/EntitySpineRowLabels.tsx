@@ -1,5 +1,4 @@
 import { Motion } from "../../../../motion";
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
@@ -43,10 +42,6 @@ function useRowLabelMeasure({
     maxLines: 4,
   } as const;
   const slotId = `entities.${index}.value`;
-  // Classic keeps its wrapping and canvas admission as the value slides.
-  // Curated ink must clear the live card at the translated paint position.
-  const container =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated" ? card : undefined;
   const slot = getWrappedSlotFromHint({
     ...label,
     x: label.x + xOffset,
@@ -58,7 +53,8 @@ function useRowLabelMeasure({
     hint: {
       slotId,
       fieldPath: isMissing ? ["field", "missingLabel"] : ["observations"],
-      container,
+      // The sliding value must clear the card where it is painted.
+      container: card,
     },
   });
   const measured = measureSlotForPaint({ collector, slot });

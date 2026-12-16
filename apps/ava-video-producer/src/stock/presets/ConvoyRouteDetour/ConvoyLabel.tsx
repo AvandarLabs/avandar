@@ -14,6 +14,8 @@ type Props = Pick<
 > & { fieldPath: ReadonlyArray<string | number> };
 
 function _getClassicHeight(slot: ReturnType<typeof getWrappedSlotFromHint>) {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Only Classic states a label height. Curated labels use measured ink. */
   if (VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated") {
     return undefined;
   }

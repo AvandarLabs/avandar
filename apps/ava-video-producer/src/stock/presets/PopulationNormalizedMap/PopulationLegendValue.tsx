@@ -41,6 +41,9 @@ function _getLegendSlot(
   });
   // Attribute a failing hidden state to its own editable field.
   const alternateFails =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       When a value fails, Classic names the field on screen, never the hidden
+       one. */
     VIDEO_FONT_REGISTRY[role.fontId].source === "curated" &&
     !getTextFitInsideOwnBounds({ ...slot, ...alternate }).ok;
   return {

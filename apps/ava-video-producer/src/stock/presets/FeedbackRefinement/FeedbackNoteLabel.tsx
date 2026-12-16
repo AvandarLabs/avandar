@@ -56,6 +56,8 @@ function useFeedbackNoteCheck({ index, text, card }: Readonly<Props>) {
   });
   // Classic historically draws the authored pose even on uncertified curves.
   const keepsClassicPose =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       Classic draws the authored pose on curves that curated text refuses. */
     motion && VIDEO_FONT_REGISTRY[role.fontId].source !== "curated";
   return (
     keepsClassicPose ||

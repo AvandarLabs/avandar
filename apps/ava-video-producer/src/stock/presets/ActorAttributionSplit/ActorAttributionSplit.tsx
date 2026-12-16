@@ -1,10 +1,8 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AttributionActors } from "./AttributionActors/AttributionActors";
 import { AttributionEvent } from "./AttributionEvent";
-import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
@@ -23,13 +21,7 @@ const LEDGER = { x: 555, y: 110, width: 360, height: 365 };
 /** Frame-driven account-attribution scene. */
 export type Props = GraphicProps & { input: Input };
 
-function _getLedgerContainer(
-  radius: number,
-  dataFontId: VideoFontId,
-): TextFitContainer | undefined {
-  if (VIDEO_FONT_REGISTRY[dataFontId].source !== "curated") {
-    return undefined;
-  }
+function _getLedgerContainer(radius: number): TextFitContainer {
   return {
     left: LEDGER.x,
     top: LEDGER.y,
@@ -49,7 +41,7 @@ export function ActorAttributionSplit({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const radius = scales.corner(tokens.corner.card);
-  const ledger = _getLedgerContainer(radius, tokens.text.graphic.data.fontId);
+  const ledger = _getLedgerContainer(radius);
   return (
     <g>
       <LabelSlots

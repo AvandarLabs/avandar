@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
@@ -45,10 +44,7 @@ export function HouseholdOrdinal(props: Readonly<Props>): ReactNode {
       fieldPath: ["households", index, "id"],
     },
   });
-  const availableBounds =
-    VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
-      ? _getHouseInterior(slot, props)
-      : undefined;
+  const availableBounds = _getHouseInterior(slot, props);
   const fitted = measureSlotForPaint({
     collector,
     slot: { ...slot, availableBounds },

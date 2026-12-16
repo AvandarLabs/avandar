@@ -1,4 +1,3 @@
-import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AccountingBracket } from "./AccountingBracket";
 import { AssignmentLabels } from "./AssignmentLabels";
@@ -26,19 +25,16 @@ export function AssignmentRow({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const isCurated =
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
-  const container =
-    isFocused && isCurated
-      ? {
-          left: 472,
-          top: 315 + index * 31,
-          width: 370,
-          height: 25,
-          radius: scales.corner(tokens.corner.chip),
-          stroke: scales.stroke(tokens.stroke.default) / 2,
-        }
-      : undefined;
+  const container = isFocused
+    ? {
+        left: 472,
+        top: 315 + index * 31,
+        width: 370,
+        height: 25,
+        radius: scales.corner(tokens.corner.chip),
+        stroke: scales.stroke(tokens.stroke.default) / 2,
+      }
+    : undefined;
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g data-assignment={location.id} data-district-index={location.district}>

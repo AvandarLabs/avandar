@@ -199,6 +199,8 @@ function useDrillRecordLabel({
     tokenPath: "text.graphic.data",
     hint,
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Each profile lays the record label out in its own way. */
   if (VIDEO_FONT_REGISTRY[role.fontId].source === "curated") {
     return _getCuratedRecordLabel({
       props,

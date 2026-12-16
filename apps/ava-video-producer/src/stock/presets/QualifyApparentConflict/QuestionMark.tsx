@@ -35,6 +35,8 @@ export function QuestionMark({
     </MeasuredSvgText>
   );
   // Apply the native effects to a parent of the curated SVG text.
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Curated text draws outlines, so its opacity and label sit on a group. */
   return VIDEO_FONT_REGISTRY[mark.fontId].source === "curated" ? (
     <g opacity={opacity} aria-hidden="true">
       {text}

@@ -43,6 +43,8 @@ export function useDonorTokenPresentation({
   const ordinalSize =
     GraphicThemeHooks.useGraphicFontSize(REQUEST_ORDINAL_SIZE);
   const data = tokens.text.graphic.data;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     The earmark tag has its own shape under curated fonts. */
   const isCurated = VIDEO_FONT_REGISTRY[data.fontId].source === "curated";
   return {
     token,

@@ -38,6 +38,8 @@ export function RehearsalValue({
     hint: { slotId, fieldPath: lane },
   });
   const fitted = measureSlotForPaint({ collector, slot });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic checks only the value on screen, not every value it passes. */
   if (VIDEO_FONT_REGISTRY[role.fontId].source === "curated") {
     const fitsEnvelope = [...new Set(envelopeTexts)].every((text) => {
       return (

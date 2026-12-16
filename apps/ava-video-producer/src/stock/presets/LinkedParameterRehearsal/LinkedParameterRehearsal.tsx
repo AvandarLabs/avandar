@@ -73,6 +73,8 @@ function useRehearsalDrawing({ frame, input, accent }: Readonly<Props>) {
     return undefined;
   }
   const isCurated =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       Classic checks only the value on screen, so it lists no extremes. */
     VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
   return {
     ..._getPointerPositions(input, value),
