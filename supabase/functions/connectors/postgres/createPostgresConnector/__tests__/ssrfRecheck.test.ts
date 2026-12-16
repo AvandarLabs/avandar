@@ -59,18 +59,22 @@ describe("createPostgresConnector - SSRF re-check on an already-saved connection
     return client;
   }
 
+  type UserClient = ConnectorContext["supabaseClient"];
+  type AdminClient = ConnectorContext["supabaseAdminClient"];
+
   it("classifies listRelations' SSRF rejection instead of leaking an uncaught error", async () => {
     const connector = createPostgresConnector({ connectToPostgres: vi.fn() });
     /* oxlint-disable-next-line avandar/no-double-assertion --
        listRelations never reads supabaseClient on this path. undefined does
        not overlap with the SupabaseClient type, so no single assertion
        compiles. */
-    const supabaseClient = undefined as unknown as ConnectorContext["supabaseClient"];
+    const supabaseClient = undefined as unknown as UserClient;
+    const adminClient = _makeSavedLoopbackConnectionAdminClient();
     /* oxlint-disable-next-line avandar/no-double-assertion --
        The fake covers only the RPC and table chain the SSRF re-check reads.
        TypeScript cannot relate that partial client to the full
        SupabaseClient type. */
-    const supabaseAdminClient = _makeSavedLoopbackConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"];
+    const supabaseAdminClient = adminClient as unknown as AdminClient;
     const context: ConnectorContext = {
       workspaceId: "33333333-3333-3333-3333-333333333333",
       supabaseClient,

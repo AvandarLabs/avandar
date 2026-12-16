@@ -111,17 +111,15 @@ function _listHoldoutCases(): PdfAssistCase[] {
   const regions = holdoutRegions as unknown as Array<
     Pick<PdfAssistCase, "file" | "page" | "bbox">
   >;
-  return (
-    regions.map((region, index) => {
-      return {
-        ...region,
-        id: `holdout-${index}`,
-        required: [],
-        optional: [],
-        note: "Held out: graded for fabrication only.",
-      };
-    })
-  );
+  return regions.map((region, index) => {
+    return {
+      ...region,
+      id: `holdout-${index}`,
+      required: [],
+      optional: [],
+      note: "Held out: graded for fabrication only.",
+    };
+  });
 }
 
 async function main(): Promise<void> {
