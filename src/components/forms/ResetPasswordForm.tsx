@@ -3,7 +3,7 @@ import { Alert, Button, Group, Stack, TextInput } from "@mantine/core";
 import { AuthFormErrorAlert } from "@/components/forms/AuthFormErrorAlert/AuthFormErrorAlert";
 import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
-import type { UseFormReturnType } from "@mantine/form";
+import type { FormType } from "@avandar/ui/hooks";
 import type { FormEventHandler, ReactNode } from "react";
 
 /** The values the password reset form collects. */
@@ -12,7 +12,7 @@ export type ResetPasswordFormValues = {
 };
 
 type Props = {
-  form: UseFormReturnType<ResetPasswordFormValues>;
+  form: FormType<ResetPasswordFormValues>;
   isOnline: boolean;
   isResetPasswordPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;

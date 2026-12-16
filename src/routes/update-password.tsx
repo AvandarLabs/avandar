@@ -1,7 +1,8 @@
 import { useMutation } from "@avandar/query-hooks";
+import { useForm } from "@avandar/ui/hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Loader, Stack, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
+import { matchesField } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
@@ -62,17 +63,12 @@ function useUpdatePasswordForm(redirectTarget: string | undefined) {
     useUpdatePasswordMutation({ redirectTarget, runWithCaptchaToken });
 
   const form = useForm({
-    mode: "uncontrolled",
     initialValues: {
       password: "",
       confirmPassword: "",
     },
     validate: {
-      confirmPassword: (value: string, formValues: { password: string }) => {
-        return value !== formValues.password
-          ? t`Passwords do not match`
-          : undefined;
-      },
+      confirmPassword: matchesField("password", t`Passwords do not match`),
     },
   });
 

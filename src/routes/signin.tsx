@@ -1,7 +1,7 @@
 import { useMutation } from "@avandar/query-hooks";
 import { Link } from "@avandar/ui";
+import { useForm } from "@avandar/ui/hooks";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useForm } from "@mantine/form";
 import {
   createFileRoute,
   redirect,
@@ -17,7 +17,7 @@ import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCa
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 import type { SignInFormValues } from "@/components/forms/SignInForm";
 import type { CaptchaController } from "@/lib/captcha/captcha.types";
-import type { UseFormReturnType } from "@mantine/form";
+import type { FormType } from "@avandar/ui/hooks";
 
 /**
  * The sign-in request's mutation state, plus the captcha widget and any captcha
@@ -39,7 +39,7 @@ type SignInRequestController = {
  */
 function useSignInRequest(
   options: Readonly<{
-    form: UseFormReturnType<SignInFormValues>;
+    form: FormType<SignInFormValues>;
     onSignedIn: () => void;
   }>,
 ): SignInRequestController {
@@ -83,7 +83,6 @@ function useSignInForm(redirectTarget: string | undefined) {
   const router = useRouter();
   const navigate = useNavigate();
   const form = useForm({
-    mode: "uncontrolled",
     initialValues: {
       email: "",
       password: "",
