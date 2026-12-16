@@ -68,6 +68,17 @@ THEME_IDS.forEach((themeId) => {
     );
   });
 
+  test(`an undefined axis keeps the measured one under ${themeId}`, () => {
+    assert.equal(
+      draw(<MeasuredLabel x={300} y={60} position={{ x: undefined }} />),
+      draw(<FitText {...LABEL} x={300} y={60} fit={HINT} />),
+    );
+    assert.equal(
+      draw(<MeasuredLabel x={300} y={60} position={{ y: undefined }} />),
+      draw(<FitText {...LABEL} x={300} y={60} fit={HINT} />),
+    );
+  });
+
   test(`a given colour replaces the role's under ${themeId}`, () => {
     assert.equal(
       draw(<MeasuredLabel x={300} y={60} color="#00ff00" />),

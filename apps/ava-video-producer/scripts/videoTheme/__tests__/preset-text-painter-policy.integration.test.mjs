@@ -6,17 +6,17 @@ import videoThemeRestrictionsPlugin from "../../../../../eslint/video-theme-rest
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-function _getAppFile(appRelativeFile) {
+function _buildAppFilePath(appRelativeFile) {
   return fileURLToPath(new URL(`../../../${appRelativeFile}`, import.meta.url));
 }
 
-const PRESET_FILENAME = _getAppFile(
+const PRESET_FILENAME = _buildAppFilePath(
   "src/stock/presets/PainterPolicyFixture/FixtureLabel.tsx",
 );
-const PRESET_TEST_FILENAME = _getAppFile(
+const PRESET_TEST_FILENAME = _buildAppFilePath(
   "src/stock/presets/PainterPolicyFixture/FixtureLabel.test.tsx",
 );
-const PRIMITIVE_FILENAME = _getAppFile(
+const PRIMITIVE_FILENAME = _buildAppFilePath(
   "src/stock/primitives/FitText/FitText.tsx",
 );
 const PAINTER_IMPORT =
@@ -32,6 +32,11 @@ tester.run(
         filename: PRESET_FILENAME,
         name: "a preset may import the painter that takes a measured layout",
         code: 'import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";',
+      },
+      {
+        filename: PRESET_FILENAME,
+        name: "a preset in a folder off the list may import a painter that takes a layout, with its extension",
+        code: 'import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText.tsx";',
       },
       {
         filename: PRESET_TEST_FILENAME,
@@ -56,6 +61,12 @@ tester.run(
         import { GenericText } from "../../graphics-common/GenericText";
       `,
         errors: 5,
+      },
+      {
+        filename: PRESET_FILENAME,
+        name: "the extension form of a profile painter path is refused too",
+        code: 'import { ClassicFitText } from "../../primitives/FitText/ClassicFitText.tsx";',
+        errors: 1,
       },
     ],
   },

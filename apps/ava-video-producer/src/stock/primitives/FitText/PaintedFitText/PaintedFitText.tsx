@@ -16,7 +16,7 @@ type Props = {
  * Paints a wrapped label the caller has already measured, in the markup its
  * font profile needs. Use it when a label measures its own text, for example
  * one checked where it lands on the canvas but drawn in a moving group's
- * coordinates. A label that needs neither uses `FitText`.
+ * coordinates. A label painted where it is measured uses `FitText`.
  */
 export function PaintedFitText({
   fitted,
@@ -26,7 +26,11 @@ export function PaintedFitText({
   if (!fitted) {
     return null;
   }
-  const slot = { ...fitted.slot, ...position };
+  const slot = {
+    ...fitted.slot,
+    x: position?.x ?? fitted.slot.x,
+    y: position?.y ?? fitted.slot.y,
+  };
   const fill = color ?? slot.role.color;
   return fitted.profile === "classic" ? (
     <ClassicFitText fitted={{ ...fitted, slot }} color={fill} />

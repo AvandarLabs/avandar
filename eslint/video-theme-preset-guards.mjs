@@ -78,6 +78,11 @@ export const PRESET_PAINTER_IMPORT_PATTERNS = [
       "**/ClassicLiteralDataText",
       "**/GenericLiteralDataText",
       "**/GenericText",
+      "**/ClassicFitText.tsx",
+      "**/GenericFitText.tsx",
+      "**/ClassicLiteralDataText.tsx",
+      "**/GenericLiteralDataText.tsx",
+      "**/GenericText.tsx",
     ],
     message:
       "Paint measured text through PaintedFitText, PaintedLiteralDataText or PaintedSvgText, which pick the painter from the layout.",
