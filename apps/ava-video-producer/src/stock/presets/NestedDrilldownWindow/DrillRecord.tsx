@@ -121,10 +121,7 @@ function _getClassicRecordLabel({
   labelProps: Readonly<RecordLabelProps>;
   measured: Readonly<StockTextLayout>;
 }>): RecordLabel {
-  const fontSize =
-    measured.profile === "classic"
-      ? measured.style.fontSize
-      : measured.slot.fontSize;
+  const { fontSize } = measured.slot;
   // Each line box starts one font size above its baseline and is one line
   // tall, so the label ends one font size above its first baseline plus its
   // height.

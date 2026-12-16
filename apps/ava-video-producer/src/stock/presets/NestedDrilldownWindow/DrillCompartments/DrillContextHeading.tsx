@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import {
   getStockLabelSlot,
   STOCK_TEXT_CANVAS,
@@ -26,7 +25,6 @@ export function DrillContextHeading({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const color = theme.semantic.text.graphic.data.color;
   const text =
     frame < DrillTiming.CHILD_CUE ? input.dimensions[0] : input.labels.context;
   const label = getStockLabelSlot(
@@ -52,12 +50,5 @@ export function DrillContextHeading({
       },
     },
   });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={color} slotId={fitted.slot.slotId} />
-  );
+  return <PaintedFitText fitted={fitted} />;
 }

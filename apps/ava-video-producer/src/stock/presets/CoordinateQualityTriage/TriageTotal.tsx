@@ -1,4 +1,4 @@
-import { GenericText } from "../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
 import {
   getStockRawSlot,
   STOCK_TEXT_CANVAS,
@@ -27,31 +27,18 @@ export function TriageTotal({ count }: Readonly<Props>): ReactNode {
     inheritedFamily: true,
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <text
-      data-row-total={count}
-      x={slot.x}
-      y={slot.y}
-      fontSize={body.fontSize}
-      fontWeight={body.fontWeight}
-      fill={body.color}
-    >
-      <tspan>{count}</tspan>
-    </text>
-  ) : (
-    <GenericText
-      x={slot.x}
-      y={slot.y}
-      anchor="start"
-      role={slot.role}
-      style={fitted.style}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    >
-      {slot.text}
-    </GenericText>
+  return (
+    <PaintedSvgText fitted={fitted}>
+      <text
+        data-row-total={count}
+        x={slot.x}
+        y={slot.y}
+        fontSize={body.fontSize}
+        fontWeight={body.fontWeight}
+        fill={body.color}
+      >
+        <tspan>{count}</tspan>
+      </text>
+    </PaintedSvgText>
   );
 }

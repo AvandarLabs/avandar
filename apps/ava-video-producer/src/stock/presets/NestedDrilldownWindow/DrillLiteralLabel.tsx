@@ -1,6 +1,5 @@
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withEnclosingBounds } from "../../textFit/textFitSlotHelpers";
@@ -31,7 +30,6 @@ export function DrillLiteralLabel({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const { color } = GraphicThemeHooks.useGraphicTokens();
   const slot = getLiteralDataTextSlot({
     ...position,
     theme,
@@ -47,22 +45,5 @@ export function DrillLiteralLabel({
     collector,
     slot: container ? withEnclosingBounds({ slot, container }) : slot,
   });
-  if (!measured) {
-    return null;
-  }
-  const { x, y, slotId } = position;
-  return measured.profile === "classic" ? (
-    <LiteralDataText value={value} x={x} y={y} />
-  ) : (
-    <GenericLiteralDataText
-      value={value}
-      x={x}
-      y={y}
-      highlight={color.highlight}
-      role={slot.role}
-      style={{ ...measured.style, textTransform: "none" }}
-      run={measured.layout.lines[0]?.run}
-      slotId={slotId}
-    />
-  );
+  return <PaintedLiteralDataText fitted={measured} />;
 }

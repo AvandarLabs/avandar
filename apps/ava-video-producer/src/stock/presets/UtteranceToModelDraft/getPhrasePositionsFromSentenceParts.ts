@@ -284,6 +284,8 @@ export function getPhrasePositionsFromSentenceParts(
     sizePx: SENTENCE_FONT_SIZE,
     defaultLineHeight: 1.3,
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic places phrases at conservative widths. */
   if (!resolved.ok || resolved.value.profile === "classic") {
     return _getClassicPhrasePositions(parts);
   }

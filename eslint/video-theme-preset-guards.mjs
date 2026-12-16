@@ -7,20 +7,10 @@ const PRESETS_DIRECTORY = "src/stock/presets/";
  * folder here when its labels paint through the `Painted*` components.
  */
 const UNCONVERTED_PRESET_FOLDERS = [
-  "CoordinateQualityTriage",
   "DecisionFork",
-  "DistanceBufferEnvelope",
-  "GeometryDetailBudget",
-  "HouseholdMarketChoice",
   "legacy",
-  "MapClusterUnfold",
-  "NestedDrilldownWindow",
   "NodeTraversal",
-  "ProportionalSymbolArea",
   "ProseMeasurementLedger",
-  "ReadinessLatch",
-  "ReleaseRepairObligations",
-  "UtteranceToModelDraft",
 ];
 
 /** Import patterns banning the painters behind a font profile dispatch. */

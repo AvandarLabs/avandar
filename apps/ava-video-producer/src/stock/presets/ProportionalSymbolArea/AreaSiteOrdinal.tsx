@@ -1,4 +1,4 @@
-import { GenericText } from "../../graphics-common/GenericText";
+import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
 import {
   getStockRawSlot,
   getStockTextPaint,
@@ -79,31 +79,18 @@ export function AreaSiteOrdinal(props: Readonly<Props>): ReactNode {
     collector,
     slot,
   });
-  if (!measured) {
-    return null;
-  }
-  return measured.profile === "classic" ? (
-    <text
-      x={slot.x}
-      y={152 + site.y * 4}
-      textAnchor="middle"
-      fill={accent}
-      fontSize={slot.fontSize}
-      fontWeight={slot.role.fontWeight}
-    >
-      {index + 1}
-    </text>
-  ) : (
-    <GenericText
-      x={slot.x}
-      y={slot.y}
-      anchor="middle"
-      role={slot.role}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    >
-      {slot.text}
-    </GenericText>
+  return (
+    <PaintedSvgText fitted={measured}>
+      <text
+        x={slot.x}
+        y={152 + site.y * 4}
+        textAnchor="middle"
+        fill={accent}
+        fontSize={slot.fontSize}
+        fontWeight={slot.role.fontWeight}
+      >
+        {index + 1}
+      </text>
+    </PaintedSvgText>
   );
 }
