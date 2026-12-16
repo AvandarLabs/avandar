@@ -27,17 +27,16 @@ const ROAD_LINE_DASH = "7 5";
 const PATCH_RADIUS_X = 100;
 const PATCH_RADIUS_Y = 62;
 
-type GetHabitatCorridorStateOptions = {
-  frame: number;
-  input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
 /** Samples the authored habitat corridor state. */
 function _getHabitatCorridorState({
   frame,
   input,
   motion,
-}: Readonly<GetHabitatCorridorStateOptions>): HabitatCorridorState {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): HabitatCorridorState {
   const { points, path } = makeCorridorRouteFromInputAndFrame({
     motion,
     input,

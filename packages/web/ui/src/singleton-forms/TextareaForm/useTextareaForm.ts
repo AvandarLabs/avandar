@@ -33,13 +33,16 @@ export type UseTextareaFormReturn = {
   onTextareaKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
 };
 
-function _validateTextareaValue(
-  value: string,
+function _validateTextareaValue({
+  value,
+  params,
+}: {
+  value: string;
   params: Pick<
     UseTextareaFormParams,
     "required" | "minLength" | "hideLabel" | "label"
-  > & { i18n: ReturnType<typeof useI18nMessages> },
-): string | null {
+  > & { i18n: ReturnType<typeof useI18nMessages> };
+}): string | null {
   const {
     required = false,
     minLength,
@@ -91,7 +94,10 @@ export function useTextareaForm(
     validateInputOnChange: params.validateOnChange ?? false,
     validate: {
       value: (value) => {
-        return _validateTextareaValue(value, { ...params, i18n });
+        return _validateTextareaValue({
+          value,
+          params: { ...params, i18n },
+        });
       },
     },
   });

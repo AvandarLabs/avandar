@@ -49,20 +49,35 @@ export function createCsvParseOptionsFromUserHints(
   };
 }
 
-type MergeSniffCsvRowOptions = {
-  base: CsvParseResolvedOptions;
-  sniffRow: DuckDbSniffCsvRow;
+/**
+ * Prefers the user's column hints, then the sniffed columns, then the base
+ * columns.
+ */
+function _resolveMergedColumns({
+  userHints,
+  sniffColumns,
+  base,
+}: {
   userHints: CsvParseUserHints;
-};
+  sniffColumns: CsvParseResolvedOptions["columns"];
+  base: CsvParseResolvedOptions;
+}): CsvParseResolvedOptions["columns"] {
+  if (userHints.columns && userHints.columns.length > 0) {
+    return [...userHints.columns];
+  }
+  return sniffColumns.length > 0 ? sniffColumns : base.columns;
+}
 
 /**
  * Returns resolved options merged with a sniffed CSV row, preserving user
  * hints.
  * Use it, for example, to incorporate detected CSV settings before parsing.
  */
-export function mergeSniffCsvRowIntoParseOptions(
-  options: MergeSniffCsvRowOptions,
-): CsvParseResolvedOptions {
+export function mergeSniffCsvRowIntoParseOptions(options: {
+  base: CsvParseResolvedOptions;
+  sniffRow: DuckDbSniffCsvRow;
+  userHints: CsvParseUserHints;
+}): CsvParseResolvedOptions {
   const { base, sniffRow, userHints } = options;
   const sniffColumns = columnsFromSniffRow(sniffRow.Columns);
 
@@ -96,12 +111,7 @@ export function mergeSniffCsvRowIntoParseOptions(
       optionalTrimmedCsvFormat(userHints.timestampFormat) ??
       optionalTrimmedCsvFormat(sniffRow.TimestampFormat) ??
       base.timestampFormat,
-    columns:
-      userHints.columns && userHints.columns.length > 0
-        ? [...userHints.columns]
-        : sniffColumns.length > 0
-          ? sniffColumns
-          : base.columns,
+    columns: _resolveMergedColumns({ userHints, sniffColumns, base }),
     strictMode: base.strictMode,
   };
 }

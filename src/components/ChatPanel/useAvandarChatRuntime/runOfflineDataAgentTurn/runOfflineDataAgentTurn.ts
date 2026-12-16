@@ -24,10 +24,13 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 /** One offline conversation per chat, so follow-ups see earlier turns. */
 const offlineConversationsByChat = new Map<string, DataAgentConversation>();
 
-function _createOfflineConversation(
-  turnRef: AgentConversationState["turnRef"],
-  datasets: readonly DataAgentDataset[],
-): DataAgentConversation {
+function _createOfflineConversation({
+  turnRef,
+  datasets,
+}: {
+  turnRef: AgentConversationState["turnRef"];
+  datasets: readonly DataAgentDataset[];
+}): DataAgentConversation {
   return createAgentConversation({
     turnRef,
     datasets,
@@ -89,7 +92,7 @@ export async function runOfflineDataAgentTurn(
       });
     },
     createConversation: async (turnRef) => {
-      return _createOfflineConversation(turnRef, datasets);
+      return _createOfflineConversation({ turnRef, datasets });
     },
   });
 }

@@ -172,10 +172,13 @@ function _buildGoogleTokensQueryOptions(enabled: boolean) {
   };
 }
 
-function _dispatchPickerResponse(
-  response: GPickerResponseObject,
-  options: Readonly<BuildGooglePickerOptions>,
-): void {
+function _dispatchPickerResponse({
+  response,
+  options,
+}: Readonly<{
+  response: GPickerResponseObject;
+  options: Readonly<BuildGooglePickerOptions>;
+}>): void {
   const { pickerAPI, selectedAccount, onGoogleSheetPicked, onCancel, onError } =
     options;
   if (
@@ -220,7 +223,7 @@ function _buildGooglePicker(
       .setMaxItems(1)
       .setSelectableMimeTypes(MIMEType.APPLICATION_GOOGLE_SPREADSHEET)
       .setCallback((response: GPickerResponseObject) => {
-        _dispatchPickerResponse(response, options);
+        _dispatchPickerResponse({ response, options });
       })
       .build()
   );

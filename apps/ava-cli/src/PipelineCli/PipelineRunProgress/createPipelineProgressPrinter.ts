@@ -116,7 +116,10 @@ export function formatWriteThrottleLine(progress: PipelineRunProgress): string {
   return `${crawl} · write failed (${count}), retrying in ${pause} with ${batchSize} batches: ${throttle.message ?? "unknown error"}`;
 }
 
-function _printLine(state: _PrinterState, line: string): void {
+function _printLine({
+  state,
+  line,
+}: Readonly<{ state: _PrinterState; line: string }>): void {
   printInfo(line);
   state.lastPrintedAtMs = Date.now();
 }
@@ -137,10 +140,13 @@ function _printHeartbeatWhenQuiet(state: _PrinterState): void {
  * Prints a throttle event as a warning: every transient failure, and a slow
  * write unless one was printed less than 15 seconds ago.
  */
-function _printWriteThrottled(
-  state: _PrinterState,
-  progress: PipelineRunProgress,
-): void {
+function _printWriteThrottled({
+  state,
+  progress,
+}: Readonly<{
+  state: _PrinterState;
+  progress: PipelineRunProgress;
+}>): void {
   state.latestLine = formatWriteThrottleLine(progress);
   const isSlowWrite = progress.throttle?.reason === "slow_write";
   const isQuieted =
@@ -162,14 +168,17 @@ function _printWriteThrottled(
  * unless one was printed less than 5 seconds ago, and a throttle event as
  * `_printWriteThrottled` decides.
  */
-function _printProgress(state: _PrinterState, rawProgress: unknown): void {
+function _printProgress({
+  state,
+  rawProgress,
+}: Readonly<{ state: _PrinterState; rawProgress: unknown }>): void {
   const parsed = PipelineRunProgressSchema.safeParse(rawProgress);
   if (!parsed.success || parsed.data.status === "skipped") {
     return;
   }
   const progress = parsed.data;
   if (progress.stage === "write_throttled") {
-    _printWriteThrottled(state, progress);
+    _printWriteThrottled({ state, progress });
     return;
   }
   state.latestLine = formatPipelineRunProgress(
@@ -177,14 +186,14 @@ function _printProgress(state: _PrinterState, rawProgress: unknown): void {
     Date.now() - state.startedAtMs,
   );
   if (progress.stage !== "page_loaded") {
-    _printLine(state, state.latestLine);
+    _printLine({ state, line: state.latestLine });
     return;
   }
   const isThrottled =
     state.lastPageLineAtMs !== undefined &&
     Date.now() - state.lastPageLineAtMs < _PAGE_UPDATE_INTERVAL_MS;
   if (!isThrottled) {
-    _printLine(state, state.latestLine);
+    _printLine({ state, line: state.latestLine });
     state.lastPageLineAtMs = Date.now();
   }
 }
@@ -217,7 +226,7 @@ export function createPipelineProgressPrinter(
   }, _HEARTBEAT_CHECK_MS);
   return {
     print: (rawProgress) => {
-      _printProgress(state, rawProgress);
+      _printProgress({ state, rawProgress });
     },
     stop: () => {
       clearInterval(heartbeat);

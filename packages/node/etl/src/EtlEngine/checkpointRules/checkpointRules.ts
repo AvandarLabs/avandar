@@ -5,15 +5,15 @@
  * One that starts later would skip what lies between, and with no stored
  * checkpoint it would claim everything before its `since`.
  *
- * @param args.windowSince - The crawl's lower bound.
- * @param args.storedCheckpoint - The checkpoint when the crawl started.
+ * @param options.windowSince - The crawl's lower bound.
+ * @param options.storedCheckpoint - The checkpoint when the crawl started.
  * @returns `true` when the crawl's pages may move the checkpoint.
  */
-export function isCrawlContiguousWithCheckpoint(args: {
+export function isCrawlContiguousWithCheckpoint(options: {
   windowSince: Date | undefined;
   storedCheckpoint: Date | undefined;
 }): boolean {
-  const { windowSince, storedCheckpoint } = args;
+  const { windowSince, storedCheckpoint } = options;
   if (windowSince === undefined) {
     return true;
   }
@@ -30,18 +30,18 @@ export function isCrawlContiguousWithCheckpoint(args: {
  * than the sync time, is ignored. Both are bad source timestamps, and
  * following a late one would skip real changes until the clock caught up.
  *
- * @param args.current - The checkpoint before the page.
- * @param args.pageTimestamps - The timestamps of the page's connections.
- * @param args.syncedAt - When the run started.
+ * @param options.current - The checkpoint before the page.
+ * @param options.pageTimestamps - The timestamps of the page's connections.
+ * @param options.syncedAt - When the run started.
  * @returns The new checkpoint, or `undefined` when it does not move.
  */
-export function getAdvancedCheckpoint(args: {
+export function getAdvancedCheckpoint(options: {
   current: Date | undefined;
   pageTimestamps: readonly Date[];
   syncedAt: Date;
 }): Date | undefined {
-  const syncedTime = args.syncedAt.getTime();
-  const newestTimestamp = args.pageTimestamps.reduce<Date | undefined>(
+  const syncedTime = options.syncedAt.getTime();
+  const newestTimestamp = options.pageTimestamps.reduce<Date | undefined>(
     (latest, timestamp) => {
       const timestampTime = timestamp.getTime();
       if (Number.isNaN(timestampTime) || timestampTime > syncedTime) {
@@ -57,8 +57,8 @@ export function getAdvancedCheckpoint(args: {
     return undefined;
   }
   if (
-    args.current !== undefined &&
-    newestTimestamp.getTime() <= args.current.getTime()
+    options.current !== undefined &&
+    newestTimestamp.getTime() <= options.current.getTime()
   ) {
     return undefined;
   }

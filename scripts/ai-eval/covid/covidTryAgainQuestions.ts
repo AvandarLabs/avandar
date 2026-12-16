@@ -24,10 +24,13 @@ const NEARLY_ALL_MONTHS: TruthRowSpec = {
   minShare: 0.95,
 };
 
-function _sourceById(
-  sources: readonly EvalQuestion[],
-  id: string,
-): EvalQuestion {
+function _sourceById({
+  sources,
+  id,
+}: {
+  sources: readonly EvalQuestion[];
+  id: string;
+}): EvalQuestion {
   const source = sources.find((question) => {
     return question.id === id;
   });
@@ -153,11 +156,11 @@ const T06: EvalQuestion = {
 export function createTryAgainQuestions(
   sources: readonly EvalQuestion[],
 ): EvalQuestion[] {
-  const n06Source = _sourceById(sources, "N06");
+  const n06Source = _sourceById({ sources, id: "N06" });
   return [
-    _tryAgainOf({ source: _sourceById(sources, "B04"), id: "T01" }),
-    _tryAgainOf({ source: _sourceById(sources, "B05"), id: "T02" }),
-    _tryAgainOf({ source: _sourceById(sources, "S01"), id: "T03" }),
+    _tryAgainOf({ source: _sourceById({ sources, id: "B04" }), id: "T01" }),
+    _tryAgainOf({ source: _sourceById({ sources, id: "B05" }), id: "T02" }),
+    _tryAgainOf({ source: _sourceById({ sources, id: "S01" }), id: "T03" }),
     {
       ..._tryAgainOf({
         source: n06Source,
@@ -172,7 +175,7 @@ export function createTryAgainQuestions(
       },
       grade: _gradeStateOrCountry(n06Source),
     },
-    _tryAgainOf({ source: _sourceById(sources, "D02"), id: "T05" }),
+    _tryAgainOf({ source: _sourceById({ sources, id: "D02" }), id: "T05" }),
     T06,
   ];
 }

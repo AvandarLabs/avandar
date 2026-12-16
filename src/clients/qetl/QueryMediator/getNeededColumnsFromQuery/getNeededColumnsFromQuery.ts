@@ -129,9 +129,12 @@ function _getColumnRefAtIndex(
 }
 
 function _collectSingleDatasetColumns(
-  tokens: readonly SqlToken[],
-  sqlDatasetIds: readonly string[],
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    sqlDatasetIds: readonly string[];
+  }>,
 ): ColumnSetByDatasetId {
+  const { tokens, sqlDatasetIds } = options;
   const aliasNames = getAliasNamesFromTokens(tokens);
   const aliasScopeIndex = getAliasScopeIndexFromTokens(tokens);
   const orderByIndex = getTopLevelKeywordIndexFromTokens({
@@ -140,7 +143,7 @@ function _collectSingleDatasetColumns(
   });
   return tokens.reduce<ColumnSetByDatasetId>(
     (columnsByDatasetId, _token, index) => {
-      if (shouldSkipIdentifier(tokens, index)) {
+      if (shouldSkipIdentifier({ tokens, index })) {
         return columnsByDatasetId;
       }
       const columnRef = _getColumnRefAtIndex({
@@ -196,7 +199,7 @@ function _getSqlColumnsByDatasetId(
     return _buildAllColumnsByDatasetId(sqlDatasetIds);
   }
   if (sqlDatasetIds.length < 2) {
-    return _collectSingleDatasetColumns(tokens, sqlDatasetIds);
+    return _collectSingleDatasetColumns({ tokens, sqlDatasetIds });
   }
   const multiDatasetColumns = collectMultiDatasetColumns({
     tokens,
@@ -208,10 +211,13 @@ function _getSqlColumnsByDatasetId(
 }
 
 function _getCombinedColumnSet(
-  sqlColumns: ColumnSetByDatasetId | "all",
-  conceptColumns: ColumnSetByDatasetId,
-  datasetId: Dataset.Id,
+  options: Readonly<{
+    sqlColumns: ColumnSetByDatasetId | "all";
+    conceptColumns: ColumnSetByDatasetId;
+    datasetId: Dataset.Id;
+  }>,
 ): ColumnSet {
+  const { sqlColumns, conceptColumns, datasetId } = options;
   if (sqlColumns === "all") {
     return "all";
   }
@@ -250,7 +256,7 @@ export function getNeededColumnsFromQuery(
     options.datasetIds.map((datasetId) => {
       return [
         datasetId,
-        _getCombinedColumnSet(sqlColumns, conceptColumns, datasetId),
+        _getCombinedColumnSet({ sqlColumns, conceptColumns, datasetId }),
       ];
     }),
   );

@@ -48,7 +48,13 @@ function _isValidBiasBox(box: GeocodeBiasBox): boolean {
   );
 }
 
-async function _fetchJson(fetchFn: typeof fetch, url: URL): Promise<unknown> {
+async function _fetchJson({
+  fetchFn,
+  url,
+}: {
+  fetchFn: typeof fetch;
+  url: URL;
+}): Promise<unknown> {
   let response: Response;
   try {
     response = await fetchFn(url, {
@@ -135,10 +141,14 @@ export function createGeoapifyGeocoder(
           BAD_REQUEST,
         );
       }
-      const body = await _fetchJson(
-        options.fetchFn,
-        _buildSearchUrl({ apiKey: options.apiKey, text: trimmedText, biasBox }),
-      );
+      const body = await _fetchJson({
+        fetchFn: options.fetchFn,
+        url: _buildSearchUrl({
+          apiKey: options.apiKey,
+          text: trimmedText,
+          biasBox,
+        }),
+      });
       const parsed = GeoapifyResponseSchema.safeParse(body);
       if (!parsed.success) {
         throw new AvaHTTPError(

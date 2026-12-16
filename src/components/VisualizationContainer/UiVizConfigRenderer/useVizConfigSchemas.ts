@@ -3,10 +3,13 @@ import { useMemo } from "react";
 import { array, looseObject, object, string } from "zod";
 import type { ZodString } from "zod";
 
-function _createRequiredKeySchema(
-  missingMessage: string,
-  invalidMessage: string,
-): ZodString {
+function _createRequiredKeySchema({
+  missingMessage,
+  invalidMessage,
+}: {
+  missingMessage: string;
+  invalidMessage: string;
+}): ZodString {
   return string({
     error: (issue) => {
       return issue.input === undefined ? missingMessage : invalidMessage;
@@ -28,18 +31,18 @@ type VizConfigSchemaMessages = {
 
 function _buildKeySchemas(messages: Readonly<VizConfigSchemaMessages>) {
   return {
-    XAxisKeySchema: _createRequiredKeySchema(
-      messages.xAxisMissing,
-      messages.xAxisInvalid,
-    ),
-    NameKeySchema: _createRequiredKeySchema(
-      messages.nameMissing,
-      messages.nameInvalid,
-    ),
-    ValueKeySchema: _createRequiredKeySchema(
-      messages.valueMissing,
-      messages.valueInvalid,
-    ),
+    XAxisKeySchema: _createRequiredKeySchema({
+      missingMessage: messages.xAxisMissing,
+      invalidMessage: messages.xAxisInvalid,
+    }),
+    NameKeySchema: _createRequiredKeySchema({
+      missingMessage: messages.nameMissing,
+      invalidMessage: messages.nameInvalid,
+    }),
+    ValueKeySchema: _createRequiredKeySchema({
+      missingMessage: messages.valueMissing,
+      invalidMessage: messages.valueInvalid,
+    }),
     SeriesArraySchema: array(looseObject({ key: string() })).min(1, {
       error: messages.seriesEmpty,
     }),

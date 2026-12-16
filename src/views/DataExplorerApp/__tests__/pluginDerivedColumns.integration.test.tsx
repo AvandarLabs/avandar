@@ -30,17 +30,6 @@ import type { DataExplorerBridge } from "@/lib/plugins/DataExplorerBridge.types"
 import type { DataExplorerToolbarContext } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
 
-type DataQueryOptions = {
-  rawSql: string | undefined;
-};
-
-type SaveMenuProps = { savableSql: string | undefined };
-
-type FakeSlotProps = {
-  getContext: (() => DataExplorerToolbarContext) | undefined;
-  getDataExplorerBridge?: (() => DataExplorerBridge) | undefined;
-};
-
 const BASE_SQL = `SELECT "quarter", "revenue" FROM "sales"`;
 
 const DOUBLE_REVENUE = {
@@ -112,7 +101,7 @@ vi.mock(
 );
 vi.mock("@/views/DataExplorerApp/useDataQuery/useDataQuery", () => {
   return {
-    useDataQuery: (options: DataQueryOptions) => {
+    useDataQuery: (options: { rawSql: string | undefined }) => {
       const result =
         options.rawSql === undefined
           ? undefined
@@ -129,7 +118,13 @@ vi.mock("@/lib/plugins/PluginMenuSlot/PluginMenuSlot", async () => {
   const { addColumnsForInvocation } =
     await import("@/lib/plugins/derivedColumns/addColumnsForInvocation/addColumnsForInvocation");
   return {
-    PluginMenuSlot: ({ getContext, getDataExplorerBridge }: FakeSlotProps) => {
+    PluginMenuSlot: ({
+      getContext,
+      getDataExplorerBridge,
+    }: {
+      getContext: (() => DataExplorerToolbarContext) | undefined;
+      getDataExplorerBridge?: (() => DataExplorerBridge) | undefined;
+    }) => {
       return (
         <button
           type="button"
@@ -208,7 +203,11 @@ vi.mock(
     const { DataExplorerStateManager: StateManager } =
       await import("@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager");
     return {
-      DataExplorerSaveMenu: ({ savableSql }: SaveMenuProps) => {
+      DataExplorerSaveMenu: ({
+        savableSql,
+      }: {
+        savableSql: string | undefined;
+      }) => {
         const state = StateManager.useState();
         return (
           <button

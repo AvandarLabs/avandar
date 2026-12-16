@@ -44,11 +44,15 @@ export type DatasetColumnPickerState = {
   onScrollPositionChange: () => void;
 };
 
-function _findReplacementColumn(
-  prevColumnItems: readonly DatasetColumnItemGroup[],
-  excludeColumns: readonly DatasetColumn.Id[],
-  controlledValue: DatasetColumn.Id,
-): DatasetColumn.Id | undefined {
+function _findReplacementColumn({
+  prevColumnItems,
+  excludeColumns,
+  controlledValue,
+}: {
+  prevColumnItems: readonly DatasetColumnItemGroup[];
+  excludeColumns: readonly DatasetColumn.Id[];
+  controlledValue: DatasetColumn.Id;
+}): DatasetColumn.Id | undefined {
   const remainingColumns = prevColumnItems
     .flatMap(prop("items"))
     .filter((col) => {
@@ -66,10 +70,13 @@ function _findReplacementColumn(
   return remainingColumns[nextIdx]?.value;
 }
 
-function _findClosestHeadingId(
-  headingMap: Record<Dataset.Id, HTMLHeadingElement>,
-  topOfScrollArea: number,
-): Dataset.Id | undefined {
+function _findClosestHeadingId({
+  headingMap,
+  topOfScrollArea,
+}: {
+  headingMap: Record<Dataset.Id, HTMLHeadingElement>;
+  topOfScrollArea: number;
+}): Dataset.Id | undefined {
   const best = objectEntries(headingMap).reduce<
     { datasetId: Dataset.Id; distance: number } | undefined
   >((closest, [datasetId, node]) => {
@@ -82,10 +89,35 @@ function _findClosestHeadingId(
   return best?.datasetId;
 }
 
-function useDatasetColumnGroups(
-  datasetIds: readonly Dataset.Id[],
-  excludeColumns: readonly DatasetColumn.Id[] | undefined,
-): {
+/** One segmented-control group per dataset, without the excluded columns. */
+function _buildDatasetColumnItems({
+  datasetsWithColumns,
+  excludeColumns,
+}: {
+  datasetsWithColumns: readonly Dataset.WithColumns[];
+  excludeColumns: readonly DatasetColumn.Id[] | undefined;
+}): readonly DatasetColumnItemGroup[] {
+  return datasetsWithColumns.map((dataset) => {
+    const visibleCols = (dataset.columns ?? []).filter((col) => {
+      return !excludeColumns?.includes(col.id);
+    });
+    return {
+      dataset,
+      items: makeSegmentedControlItems(visibleCols, {
+        valueFn: prop("id"),
+        labelFn: prop("name"),
+      }),
+    };
+  });
+}
+
+function useDatasetColumnGroups({
+  datasetIds,
+  excludeColumns,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  excludeColumns: readonly DatasetColumn.Id[] | undefined;
+}): {
   datasets: readonly Dataset.T[] | undefined;
   datasetsWithColumns: readonly Dataset.WithColumns[];
   datasetColumnItems: readonly DatasetColumnItemGroup[];
@@ -111,37 +143,31 @@ function useDatasetColumnGroups(
     });
   }, [datasets, datasetColumns]);
   const datasetColumnItems = useMemo(() => {
-    return datasetsWithColumns.map((dataset) => {
-      const visibleCols = (dataset.columns ?? []).filter((col) => {
-        return !excludeColumns?.includes(col.id);
-      });
-      return {
-        dataset,
-        items: makeSegmentedControlItems(visibleCols, {
-          valueFn: prop("id"),
-          labelFn: prop("name"),
-        }),
-      };
-    });
+    return _buildDatasetColumnItems({ datasetsWithColumns, excludeColumns });
   }, [datasetsWithColumns, excludeColumns]);
 
   return { datasets, datasetsWithColumns, datasetColumnItems };
 }
 
-function useAdvanceExcludedSelection(
-  excludeColumns: readonly DatasetColumn.Id[] | undefined,
-  controlledValue: DatasetColumn.Id,
-  datasetColumnItems: readonly DatasetColumnItemGroup[],
-  setSelectedValue: (nextColumnId: DatasetColumn.Id) => void,
-): void {
+function useAdvanceExcludedSelection({
+  excludeColumns,
+  controlledValue,
+  datasetColumnItems,
+  setSelectedValue,
+}: {
+  excludeColumns: readonly DatasetColumn.Id[] | undefined;
+  controlledValue: DatasetColumn.Id;
+  datasetColumnItems: readonly DatasetColumnItemGroup[];
+  setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
+}): void {
   const prevColumnItems = usePrevious(datasetColumnItems);
   useEffect(() => {
     if (excludeColumns?.includes(controlledValue) && prevColumnItems) {
-      const nextColumnId = _findReplacementColumn(
+      const nextColumnId = _findReplacementColumn({
         prevColumnItems,
         excludeColumns,
         controlledValue,
-      );
+      });
       if (nextColumnId) {
         setSelectedValue(nextColumnId);
       }
@@ -207,7 +233,10 @@ function _createPickerHandlers(
     onScrollPositionChange: (): void => {
       const top = params.scrollViewportRef.current!.getBoundingClientRect().y;
       params.setActiveDatasetHeading(
-        _findClosestHeadingId(params.datasetHeadingRefs.current, top),
+        _findClosestHeadingId({
+          headingMap: params.datasetHeadingRefs.current,
+          topOfScrollArea: top,
+        }),
       );
     },
   };
@@ -224,7 +253,10 @@ export function useDatasetColumnPicker(
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const datasetHeadingRefs = useRef<Record<Dataset.Id, HTMLHeadingElement>>({});
   const { datasets, datasetsWithColumns, datasetColumnItems } =
-    useDatasetColumnGroups(params.datasetIds, params.excludeColumns);
+    useDatasetColumnGroups({
+      datasetIds: params.datasetIds,
+      excludeColumns: params.excludeColumns,
+    });
 
   useOnBecomesDefined(datasetsWithColumns, (dsets) => {
     if (dsets[0]?.columns[0]) {
@@ -232,12 +264,12 @@ export function useDatasetColumnPicker(
       setSelectedValue(dsets[0].columns[0].id);
     }
   });
-  useAdvanceExcludedSelection(
-    params.excludeColumns,
+  useAdvanceExcludedSelection({
+    excludeColumns: params.excludeColumns,
     controlledValue,
     datasetColumnItems,
     setSelectedValue,
-  );
+  });
 
   return {
     datasets,

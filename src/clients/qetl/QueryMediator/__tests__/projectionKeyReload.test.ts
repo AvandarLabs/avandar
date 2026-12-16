@@ -133,10 +133,13 @@ function _catalogLabelling(label: string): LoadedColumnReplacements {
   };
 }
 
-async function _runQuery(
-  datasetColumnSource: DatasetColumnSource,
-  dependencies: readonly Dataset.Id[] = [DATASET_ID],
-): Promise<void> {
+async function _runQuery({
+  datasetColumnSource,
+  dependencies = [DATASET_ID],
+}: {
+  datasetColumnSource: DatasetColumnSource;
+  dependencies?: readonly Dataset.Id[];
+}): Promise<void> {
   const mediator = QueryMediatorFactory.create("QueryMediator", {
     state: {
       getQueryDependencies: async () => {
@@ -180,13 +183,13 @@ beforeEach(async () => {
 describe("QueryMediator projection key", () => {
   it("rebuilds a loaded view from the storage tier once its code list changes", async () => {
     loadColumnReplacementsMock.mockResolvedValue(_catalogLabelling("Male"));
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
     getTableOrViewNamesMock.mockResolvedValue([DATASET_ID]);
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
     loadColumnReplacementsMock.mockResolvedValue(_catalogLabelling("Man"));
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
 
     expect(loadParquetMock).toHaveBeenCalledTimes(2);
     expect(loadParquetMock).toHaveBeenLastCalledWith(
@@ -208,14 +211,14 @@ describe("QueryMediator projection key", () => {
       replacementsByDatasetId: {},
       projectionKeyByDatasetId: {},
     });
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
     getTableOrViewNamesMock.mockResolvedValue([DATASET_ID]);
     // Still unreadable: the loaded view keeps being served.
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
     loadColumnReplacementsMock.mockResolvedValue(_catalogLabelling("Male"));
-    await _runQuery("catalog");
+    await _runQuery({ datasetColumnSource: "catalog" });
 
     expect(loadParquetMock).toHaveBeenCalledTimes(2);
     expect(loadParquetMock).toHaveBeenLastCalledWith(
@@ -230,7 +233,7 @@ describe("QueryMediator projection key", () => {
   });
 
   it("never reads the catalog in a stored session", async () => {
-    await _runQuery("stored");
+    await _runQuery({ datasetColumnSource: "stored" });
 
     expect(loadColumnReplacementsMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledWith(
@@ -239,7 +242,7 @@ describe("QueryMediator projection key", () => {
   });
 
   it("reads no catalog for a query that names no dataset", async () => {
-    await _runQuery("catalog", []);
+    await _runQuery({ datasetColumnSource: "catalog", dependencies: [] });
 
     expect(loadColumnReplacementsMock).not.toHaveBeenCalled();
   });

@@ -64,10 +64,13 @@ function _makeNewDashboard(
   });
 }
 
-function useDashboardOfflineStatusLookup(
-  workspaceId: Dashboard.T["workspaceId"],
-  userId: UserId | undefined,
-): (dashboard: Dashboard.T) => DashboardOfflineStatus {
+function useDashboardOfflineStatusLookup({
+  workspaceId,
+  userId,
+}: {
+  workspaceId: Dashboard.T["workspaceId"];
+  userId: UserId | undefined;
+}): (dashboard: Dashboard.T) => DashboardOfflineStatus {
   const [workspaceDatasets = []] = DatasetClient.useGetAll(
     where("workspace_id", "eq", workspaceId),
   );
@@ -142,10 +145,10 @@ function useDashboardListViewState(
   const workspace = useCurrentWorkspace();
   const [userProfile, isLoadingUserProfile] = useCurrentUserProfile();
   const userId = userProfile?.userId;
-  const getOfflineStatus = useDashboardOfflineStatusLookup(
-    workspace.id,
+  const getOfflineStatus = useDashboardOfflineStatusLookup({
+    workspaceId: workspace.id,
     userId,
-  );
+  });
   const onOpenDashboard = (dashboardId: string): void => {
     navigate({
       to: "/$workspaceSlug/dashboards/edit/$dashboardId",

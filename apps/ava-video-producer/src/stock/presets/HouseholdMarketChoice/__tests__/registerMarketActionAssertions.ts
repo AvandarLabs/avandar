@@ -37,7 +37,11 @@ function _assertMarketGripAtFrame({
   frame,
   input,
   render,
-}: Readonly<AssertMarketGripAtFrameOptions>): void {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  render: (options: Readonly<{ frame: number; input: Input }>) => string;
+}>): void {
   const markup = render({ frame: frame, input: input });
   const arm = markup.match(
     /<path\b(?=[^>]*\bdata-market-arm)[^>]*\sd="([^"]+)"/,
@@ -85,9 +89,3 @@ export function registerMarketActionAssertions(
     });
   });
 }
-
-type AssertMarketGripAtFrameOptions = {
-  frame: number;
-  input: Input;
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};

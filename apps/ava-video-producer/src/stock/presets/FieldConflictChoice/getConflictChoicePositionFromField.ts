@@ -2,19 +2,18 @@ import { propEq } from "@avandar/utils";
 import { getConflictCandidateStateFromField } from "./getConflictCandidateStateFromField";
 import type { Input } from "./FieldConflictChoice.schema";
 
-type Options = {
-  field: Input["fields"][number];
-  input: Input;
-  y: number;
-  progress: number;
-};
 /** Decision annotations use the same moving position as the chosen panel. */
 export function getConflictChoicePositionFromField({
   field,
   input,
   y,
   progress,
-}: Readonly<Options>): { x: number; top: number } | undefined {
+}: Readonly<{
+  field: Input["fields"][number];
+  input: Input;
+  y: number;
+  progress: number;
+}>): { x: number; top: number } | undefined {
   if (field.chosenSourceId === null) {
     return undefined;
   }

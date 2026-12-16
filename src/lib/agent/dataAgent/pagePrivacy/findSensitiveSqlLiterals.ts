@@ -55,10 +55,13 @@ export type SensitiveSqlLiterals =
 const SQL_PARSER_DATABASE = "postgresql";
 
 /** True when a node reads, or may read, a personal column. */
-function _isPersonalReference(
-  node: AstNode,
-  detectors: SqlLiteralDetectors,
-): boolean {
+function _isPersonalReference({
+  node,
+  detectors,
+}: {
+  node: AstNode;
+  detectors: SqlLiteralDetectors;
+}): boolean {
   if (node.type === "function") {
     return COLUMN_PICKING_FUNCTIONS.has(getFunctionName(node) ?? "");
   }
@@ -77,12 +80,15 @@ function _isPersonalReference(
   );
 }
 
-function _readsPersonalColumn(
-  subtree: unknown,
-  detectors: SqlLiteralDetectors,
-): boolean {
+function _readsPersonalColumn({
+  subtree,
+  detectors,
+}: {
+  subtree: unknown;
+  detectors: SqlLiteralDetectors;
+}): boolean {
   return getAstNodes(subtree).some((child) => {
-    return _isPersonalReference(child, detectors);
+    return _isPersonalReference({ node: child, detectors });
   });
 }
 
@@ -91,15 +97,18 @@ function _readsPersonalColumn(
  * column, or the column passed through functions that keep its value
  * (case, spacing, joining). `year("dob")` is not: a year names no one.
  */
-function _isPersonalValueSide(
-  side: unknown,
-  detectors: SqlLiteralDetectors,
-): boolean {
+function _isPersonalValueSide({
+  side,
+  detectors,
+}: {
+  side: unknown;
+  detectors: SqlLiteralDetectors;
+}): boolean {
   if (!isAstNode(side)) {
     return false;
   }
   if (side.type === "column_ref" || side.type === "function") {
-    if (_isPersonalReference(side, detectors)) {
+    if (_isPersonalReference({ node: side, detectors })) {
       return true;
     }
   }
@@ -117,7 +126,7 @@ function _isPersonalValueSide(
           : [child];
       })
       .some((child) => {
-        return _isPersonalValueSide(child, detectors);
+        return _isPersonalValueSide({ side: child, detectors });
       })
   );
 }
@@ -126,24 +135,30 @@ function _isPersonalValueSide(
  * The literals a node tests a personal column's value against directly:
  * the other side of a comparison, or the WHEN values of a simple CASE.
  */
-function _getComparedKeys(
-  node: AstNode,
-  detectors: SqlLiteralDetectors,
-): string[] {
+function _getComparedKeys({
+  node,
+  detectors,
+}: {
+  node: AstNode;
+  detectors: SqlLiteralDetectors;
+}): string[] {
   if (
     node.type === "binary_expr" &&
     COMPARISON_OPERATORS.has(String(node.operator).toUpperCase())
   ) {
     return [
-      ...(_isPersonalValueSide(node.left, detectors)
+      ...(_isPersonalValueSide({ side: node.left, detectors })
         ? getDirectLiteralKeys(node.right)
         : []),
-      ...(_isPersonalValueSide(node.right, detectors)
+      ...(_isPersonalValueSide({ side: node.right, detectors })
         ? getDirectLiteralKeys(node.left)
         : []),
     ];
   }
-  if (node.type === "case" && _isPersonalValueSide(node.expr, detectors)) {
+  if (
+    node.type === "case" &&
+    _isPersonalValueSide({ side: node.expr, detectors })
+  ) {
     const whens = Array.isArray(node.args) ? node.args : [];
     return whens.flatMap((when) => {
       return isAstNode(when) ? getDirectLiteralKeys(when.cond) : [];
@@ -158,22 +173,26 @@ function _getComparedKeys(
  * expression that reads one (directly or through a function or alias), and
  * every literal in a VALUES list (whose columns are aliases), is `swept`.
  */
-function _getPersonalLiteralReasons(
-  ast: unknown,
-  detectors: SqlLiteralDetectors,
-): Map<string, SensitiveLiteralReason> {
+function _getPersonalLiteralReasons({
+  ast,
+  detectors,
+}: {
+  ast: unknown;
+  detectors: SqlLiteralDetectors;
+}): Map<string, SensitiveLiteralReason> {
   const reasons = new Map<string, SensitiveLiteralReason>();
   getAstNodes(ast).forEach((node) => {
     const isSwept =
       node.type === "values" ||
-      (isExpressionNode(node) && _readsPersonalColumn(node, detectors));
+      (isExpressionNode(node) &&
+        _readsPersonalColumn({ subtree: node, detectors }));
     if (!isSwept) {
       return;
     }
     getLiteralKeys(node).forEach((key) => {
       reasons.set(key, reasons.get(key) ?? "swept");
     });
-    _getComparedKeys(node, detectors).forEach((key) => {
+    _getComparedKeys({ node, detectors }).forEach((key) => {
       reasons.set(key, "compared");
     });
   });
@@ -188,10 +207,13 @@ const MAX_ALIAS_DEPTH = 4;
  * so `"patient_name" AS "state"` makes a later `"state"` personal even
  * though a dataset has a `state` column.
  */
-function _withPersonalAliases(
-  ast: unknown,
-  detectors: SqlLiteralDetectors,
-): SqlLiteralDetectors {
+function _withPersonalAliases({
+  ast,
+  detectors,
+}: {
+  ast: unknown;
+  detectors: SqlLiteralDetectors;
+}): SqlLiteralDetectors {
   const aliasNodes = getAstNodes(ast).filter((node) => {
     return typeof node.as === "string" && node.expr !== undefined;
   });
@@ -207,7 +229,9 @@ function _withPersonalAliases(
   };
   Array.from({ length: MAX_ALIAS_DEPTH }).forEach(() => {
     aliasNodes.forEach((node) => {
-      if (_readsPersonalColumn(node.expr, withAliases)) {
+      if (
+        _readsPersonalColumn({ subtree: node.expr, detectors: withAliases })
+      ) {
         aliases.add(String(node.as).toLowerCase());
       }
     });
@@ -216,10 +240,13 @@ function _withPersonalAliases(
 }
 
 /** The unread result for SQL that cannot be parsed. */
-function _unread(
-  sql: string,
-  detectors: SqlLiteralDetectors,
-): SensitiveSqlLiterals {
+function _unread({
+  sql,
+  detectors,
+}: {
+  sql: string;
+  detectors: SqlLiteralDetectors;
+}): SensitiveSqlLiterals {
   const hasPersonalColumn = SqlLiterals.listIdentifiers(sql).some(
     detectors.isSensitiveColumn,
   );
@@ -251,21 +278,21 @@ export function findSensitiveSqlLiterals(
       return literal.kind === "escapeString" || literal.kind === "dollarString";
     })
   ) {
-    return _unread(sql, detectors);
+    return _unread({ sql, detectors });
   }
   let ast: unknown;
   try {
     ast = new Parser().astify(sql, { database: SQL_PARSER_DATABASE });
   } catch {
-    return _unread(sql, detectors);
+    return _unread({ sql, detectors });
   }
   if (hasRoundedNumber(ast)) {
-    return _unread(sql, detectors);
+    return _unread({ sql, detectors });
   }
-  const reasons = _getPersonalLiteralReasons(
+  const reasons = _getPersonalLiteralReasons({
     ast,
-    _withPersonalAliases(ast, detectors),
-  );
+    detectors: _withPersonalAliases({ ast, detectors }),
+  });
   literals.forEach((literal) => {
     if (
       literal.kind === "string" &&

@@ -51,10 +51,13 @@ function _renderSplit(input: ChartInput) {
   );
 }
 
-function _makeInput(
-  vizConfig: AvaVizConfig.T,
-  data: UnknownDataFrame = TWO_DISTRICT_ROWS,
-): ChartInput {
+function _makeInput({
+  vizConfig,
+  data = TWO_DISTRICT_ROWS,
+}: Readonly<{
+  vizConfig: AvaVizConfig.T;
+  data?: UnknownDataFrame;
+}>): ChartInput {
   return { columns: COLUMNS, data, dateColumns: DATE_COLUMNS, vizConfig };
 }
 
@@ -70,7 +73,9 @@ describe("useCategorySplitChartInput", () => {
   it("colors the Other bucket neutral and each district from the palette", () => {
     const rows = _makeTenDistrictRows([..."ABCDEFGHIJ"]);
 
-    const { result } = _renderSplit(_makeInput(LINE_CONFIG, rows));
+    const { result } = _renderSplit(
+      _makeInput({ vizConfig: LINE_CONFIG, data: rows }),
+    );
 
     const colors = _getSeriesColors(result.current.vizConfig);
     expect(colors).toEqual([
@@ -85,7 +90,9 @@ describe("useCategorySplitChartInput", () => {
       { week: "2024-01-01", district: "Other", cases: 3, deaths: 0 },
     ];
 
-    const { result } = _renderSplit(_makeInput(LINE_CONFIG, rows));
+    const { result } = _renderSplit(
+      _makeInput({ vizConfig: LINE_CONFIG, data: rows }),
+    );
 
     expect(_getSeriesColors(result.current.vizConfig)).toEqual(
       CHART_COLOR_SWATCHES.slice(0, 2),
@@ -93,19 +100,21 @@ describe("useCategorySplitChartInput", () => {
   });
 
   it("names the column the chart is split by", () => {
-    const { result } = _renderSplit(_makeInput(LINE_CONFIG));
+    const { result } = _renderSplit(_makeInput({ vizConfig: LINE_CONFIG }));
 
     expect(result.current.splitColumnName).toBe("district");
   });
 
   it("passes a pie chart through unchanged", () => {
     const input = _makeInput({
-      vizType: "pie",
-      nameKey: DISTRICT_ID,
-      valueKey: CASES_ID,
-      isDonut: false,
-      withLabels: true,
-      labelsType: "value",
+      vizConfig: {
+        vizType: "pie",
+        nameKey: DISTRICT_ID,
+        valueKey: CASES_ID,
+        isDonut: false,
+        withLabels: true,
+        labelsType: "value",
+      },
     });
 
     const { result } = _renderSplit(input);
@@ -116,11 +125,13 @@ describe("useCategorySplitChartInput", () => {
 
   it("passes a chart with two series through unchanged", () => {
     const input = _makeInput({
-      ...LINE_CONFIG,
-      series: [
-        { renderAs: "line", key: CASES_ID },
-        { renderAs: "line", key: DEATHS_ID },
-      ],
+      vizConfig: {
+        ...LINE_CONFIG,
+        series: [
+          { renderAs: "line", key: CASES_ID },
+          { renderAs: "line", key: DEATHS_ID },
+        ],
+      },
     });
 
     const { result } = _renderSplit(input);
@@ -130,7 +141,7 @@ describe("useCategorySplitChartInput", () => {
   });
 
   it("returns the same result when re-rendered with the same input", () => {
-    const input = _makeInput(LINE_CONFIG);
+    const input = _makeInput({ vizConfig: LINE_CONFIG });
     const { result, rerender } = _renderSplit(input);
     const firstResult = result.current;
 
@@ -142,11 +153,13 @@ describe("useCategorySplitChartInput", () => {
   it("splits a bar chart into bar series and keeps its layout", () => {
     const { result } = _renderSplit(
       _makeInput({
-        vizType: "bar",
-        layout: "group",
-        xAxisKey: WEEK_ID,
-        series: [{ renderAs: "bar", key: CASES_ID }],
-        withLegend: false,
+        vizConfig: {
+          vizType: "bar",
+          layout: "group",
+          xAxisKey: WEEK_ID,
+          series: [{ renderAs: "bar", key: CASES_ID }],
+          withLegend: false,
+        },
       }),
     );
 
@@ -166,11 +179,13 @@ describe("useCategorySplitChartInput", () => {
   it("splits an area chart into area series and keeps its layout", () => {
     const { result } = _renderSplit(
       _makeInput({
-        vizType: "area",
-        layout: "default",
-        xAxisKey: WEEK_ID,
-        series: [{ renderAs: "area", key: CASES_ID }],
-        withLegend: false,
+        vizConfig: {
+          vizType: "area",
+          layout: "default",
+          xAxisKey: WEEK_ID,
+          series: [{ renderAs: "area", key: CASES_ID }],
+          withLegend: false,
+        },
       }),
     );
 

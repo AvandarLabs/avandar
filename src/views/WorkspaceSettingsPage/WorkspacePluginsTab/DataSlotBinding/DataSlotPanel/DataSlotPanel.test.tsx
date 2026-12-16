@@ -35,10 +35,13 @@ const mocks = vi.hoisted(() => {
  * A client's `useGetAll` that returns `getRows()`, keeping only the rows
  * whose `filter.field` equals the `filter.column` value of the query.
  */
-function _makeUseGetAll(
-  getRows: () => unknown[],
-  filter?: { column: string; field: string },
-): (argument: GetAllArgument) => unknown[] {
+function _makeUseGetAll({
+  getRows,
+  filter,
+}: {
+  getRows: () => unknown[];
+  filter?: { column: string; field: string };
+}): (argument: GetAllArgument) => unknown[] {
   return (argument) => {
     if (argument.useQueryOptions?.enabled === false) {
       return [undefined, false, {}];
@@ -64,8 +67,10 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 vi.mock("@/clients/ontology/ConceptClient", () => {
   return {
     ConceptClient: {
-      useGetAll: _makeUseGetAll(() => {
-        return mocks.concepts;
+      useGetAll: _makeUseGetAll({
+        getRows: () => {
+          return mocks.concepts;
+        },
       }),
     },
   };
@@ -73,8 +78,10 @@ vi.mock("@/clients/ontology/ConceptClient", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
-      useGetAll: _makeUseGetAll(() => {
-        return mocks.datasets;
+      useGetAll: _makeUseGetAll({
+        getRows: () => {
+          return mocks.datasets;
+        },
       }),
     },
   };
@@ -82,24 +89,24 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
   return {
     ConceptAttributeClient: {
-      useGetAll: _makeUseGetAll(
-        () => {
+      useGetAll: _makeUseGetAll({
+        getRows: () => {
           return mocks.conceptAttributes;
         },
-        { column: "concept_id", field: "conceptId" },
-      ),
+        filter: { column: "concept_id", field: "conceptId" },
+      }),
     },
   };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
-      useGetAll: _makeUseGetAll(
-        () => {
+      useGetAll: _makeUseGetAll({
+        getRows: () => {
           return mocks.datasetColumns;
         },
-        { column: "dataset_id", field: "datasetId" },
-      ),
+        filter: { column: "dataset_id", field: "datasetId" },
+      }),
     },
   };
 });
@@ -131,15 +138,19 @@ const CASE_CONCEPT_ID = "concept-case" as Concept.Id;
 let queryClient: QueryClient;
 let onDraftChange: ReturnType<typeof vi.fn>;
 
-function _makeConcept(id: string, name: string): Concept.T {
+function _makeConcept({ id, name }: { id: string; name: string }): Concept.T {
   return Model.make("Concept", { id, name }) as Concept.T;
 }
 
-function _makeDatasetColumn(
-  id: string,
-  dataType: AvaDataType.T,
-  columnIdx: number,
-): DatasetColumn.T {
+function _makeDatasetColumn({
+  id,
+  dataType,
+  columnIdx,
+}: {
+  id: string;
+  dataType: AvaDataType.T;
+  columnIdx: number;
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id,
     name: id,
@@ -149,10 +160,13 @@ function _makeDatasetColumn(
   }) as DatasetColumn.T;
 }
 
-function _makeConceptAttribute(
-  id: string,
-  dataType: AvaDataType.T,
-): ConceptAttribute.T {
+function _makeConceptAttribute({
+  id,
+  dataType,
+}: {
+  id: string;
+  dataType: AvaDataType.T;
+}): ConceptAttribute.T {
   return Model.make("ConceptAttribute", {
     id,
     conceptId: CASE_CONCEPT_ID,
@@ -208,18 +222,24 @@ describe("DataSlotPanel", () => {
     });
     onDraftChange = vi.fn();
     mocks.concepts = [
-      _makeConcept("concept-contacts", "Contacts"),
-      _makeConcept(CASE_CONCEPT_ID, "Case"),
+      _makeConcept({ id: "concept-contacts", name: "Contacts" }),
+      _makeConcept({ id: CASE_CONCEPT_ID, name: "Case" }),
     ];
     mocks.datasets = [
       Model.make("Dataset", { id: DATASET_ID, name: "line_list.csv" }),
     ];
-    mocks.conceptAttributes = [_makeConceptAttribute("Notes", "varchar")];
+    mocks.conceptAttributes = [
+      _makeConceptAttribute({ id: "Notes", dataType: "varchar" }),
+    ];
     mocks.datasetColumns = [
-      _makeDatasetColumn("district", "varchar", 0),
-      _makeDatasetColumn("onset", "date", 1),
-      _makeDatasetColumn("age", "bigint", 2),
-      _makeDatasetColumn("reported_at", "timestamp", 3),
+      _makeDatasetColumn({ id: "district", dataType: "varchar", columnIdx: 0 }),
+      _makeDatasetColumn({ id: "onset", dataType: "date", columnIdx: 1 }),
+      _makeDatasetColumn({ id: "age", dataType: "bigint", columnIdx: 2 }),
+      _makeDatasetColumn({
+        id: "reported_at",
+        dataType: "timestamp",
+        columnIdx: 3,
+      }),
     ];
   });
 

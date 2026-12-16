@@ -73,10 +73,13 @@ function validateFileNameAndPath({
  * string.
  * Used by `processTemplate` to prepare route source.
  */
-function replaceTemplateVariables(
-  content: string,
-  variables: Record<string, string>,
-): string {
+function replaceTemplateVariables({
+  content,
+  variables,
+}: {
+  content: string;
+  variables: Record<string, string>;
+}): string {
   return Object.entries(variables).reduce((acc, [key, value]) => {
     const regex = new RegExp(`\\$${key}\\$`, "g");
     return acc.replace(regex, value);
@@ -97,11 +100,20 @@ function _routePathToDefaultComponentName(routePath: string): string {
  * Returns route source populated from a template for the requested route path.
  * Used by `createRouteFile` to prepare the file content.
  */
-function processTemplate(templatePath: string, routePath: string): string {
+function processTemplate({
+  templatePath,
+  routePath,
+}: {
+  templatePath: string;
+  routePath: string;
+}): string {
   const templateContent = readFileSync(templatePath, "utf-8");
-  return replaceTemplateVariables(templateContent, {
-    ROUTE_PATH: routePath,
-    ROUTE_COMPONENT_NAME: _routePathToDefaultComponentName(routePath),
+  return replaceTemplateVariables({
+    content: templateContent,
+    variables: {
+      ROUTE_PATH: routePath,
+      ROUTE_COMPONENT_NAME: _routePathToDefaultComponentName(routePath),
+    },
   });
 }
 
@@ -121,7 +133,13 @@ function getProjectRoot(): string {
  * directory. If the last part is a filename (ends with .tsx or .ts), it
  * creates directories up to but not including that filename.
  */
-function createRouteDirectories(baseDir: string, routePath: string): string {
+function createRouteDirectories({
+  baseDir,
+  routePath,
+}: {
+  baseDir: string;
+  routePath: string;
+}): string {
   const partsToProcess = routePath.split("/");
   let currentPath = baseDir;
   partsToProcess.forEach((part) => {
@@ -139,11 +157,15 @@ function createRouteDirectories(baseDir: string, routePath: string): string {
  * Creates a formatted route file unless it already exists.
  * Used by `main` after preparing the route directory.
  */
-async function createRouteFile(
-  directory: string,
-  fileName: string,
-  tanstackRouterPath: string,
-): Promise<void> {
+async function createRouteFile({
+  directory,
+  fileName,
+  tanstackRouterPath,
+}: {
+  directory: string;
+  fileName: string;
+  tanstackRouterPath: string;
+}): Promise<void> {
   const routeFilePath = join(directory, fileName);
   const routeFileRelativePath = join(
     relative(getProjectRoot(), directory),
@@ -163,7 +185,10 @@ async function createRouteFile(
     throw new Error(`Template file not found: ${templatePath}`);
   }
 
-  const processedContent = processTemplate(templatePath, tanstackRouterPath);
+  const processedContent = processTemplate({
+    templatePath,
+    routePath: tanstackRouterPath,
+  });
 
   // Format with oxfmt. `format()` does no config discovery of its own, so
   // the repo's `.oxfmtrc.json` has to be handed to it explicitly or the
@@ -250,11 +275,15 @@ async function main() {
       path: directoryPathToCreate,
     });
 
-    const routeDirectory = createRouteDirectories(
+    const routeDirectory = createRouteDirectories({
       baseDir,
-      directoryPathToCreate,
-    );
-    await createRouteFile(routeDirectory, fileNameToCreate, tanstackRouterPath);
+      routePath: directoryPathToCreate,
+    });
+    await createRouteFile({
+      directory: routeDirectory,
+      fileName: fileNameToCreate,
+      tanstackRouterPath,
+    });
 
     console.log(
       `\n${GREEN}✅ Successfully created route: ${BLUE}${tanstackRouterPath}${RESET}`,

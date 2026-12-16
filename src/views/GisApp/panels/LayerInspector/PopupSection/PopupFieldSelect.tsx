@@ -16,10 +16,13 @@ import type { ReactNode } from "react";
 type Props = { layer: MapLayer.T; onLayerChange: LayerChangeHandler };
 
 /** Drops a places layer's internal `place_id`. Other layers keep all. */
-function _withoutPlaceId(
-  columns: readonly QueryColumn.T[],
-  isPlacesLayer: boolean,
-): readonly QueryColumn.T[] {
+function _withoutPlaceId({
+  columns,
+  isPlacesLayer,
+}: Readonly<{
+  columns: readonly QueryColumn.T[];
+  isPlacesLayer: boolean;
+}>): readonly QueryColumn.T[] {
   return isPlacesLayer
     ? columns.filter((column) => {
         return !isPlaceIdColumn(column);
@@ -42,17 +45,21 @@ export function PopupFieldSelect({ layer, onLayerChange }: Props): ReactNode {
   const offeredCatalog = useMemo(() => {
     return {
       ...catalog,
-      columns: _withoutPlaceId(catalog.columns, isPlacesLayer),
+      columns: _withoutPlaceId({
+        columns: catalog.columns,
+        isPlacesLayer,
+      }),
     };
   }, [catalog, isPlacesLayer]);
-  const selectedColumns = _withoutPlaceId(
-    layer.popup.columnIds === "all"
-      ? sourceColumns
-      : layer.source.queryColumns.filter(
-          propIsInArray("id", layer.popup.columnIds),
-        ),
+  const selectedColumns = _withoutPlaceId({
+    columns:
+      layer.popup.columnIds === "all"
+        ? sourceColumns
+        : layer.source.queryColumns.filter(
+            propIsInArray("id", layer.popup.columnIds),
+          ),
     isPlacesLayer,
-  );
+  });
   return (
     <QueryColumnMultiSelect
       label={t`Fields`}

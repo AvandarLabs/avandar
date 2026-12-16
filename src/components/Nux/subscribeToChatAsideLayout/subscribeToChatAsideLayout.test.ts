@@ -11,10 +11,13 @@ function _createChatAside(): HTMLElement {
   return aside;
 }
 
-function _dispatchTransformTransition(
-  aside: HTMLElement,
-  type: "transitionrun" | "transitionend",
-): void {
+function _dispatchTransformTransition({
+  aside,
+  type,
+}: {
+  aside: HTMLElement;
+  type: "transitionrun" | "transitionend";
+}): void {
   const event = new Event(type, { bubbles: true });
   Object.defineProperty(event, "propertyName", { value: "transform" });
   aside.dispatchEvent(event);
@@ -39,7 +42,7 @@ describe("subscribeToChatAsideLayout", () => {
     const stop = subscribeToChatAsideLayout(onLayoutChange);
     onLayoutChange.mockClear();
 
-    _dispatchTransformTransition(aside, "transitionend");
+    _dispatchTransformTransition({ aside, type: "transitionend" });
     expect(onLayoutChange).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -52,7 +55,7 @@ describe("subscribeToChatAsideLayout", () => {
     });
     onLayoutChange.mockClear();
 
-    _dispatchTransformTransition(aside, "transitionrun");
+    _dispatchTransformTransition({ aside, type: "transitionrun" });
     expect(onLayoutChange).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -77,7 +80,7 @@ describe("subscribeToChatAsideLayout", () => {
     stop();
     onLayoutChange.mockClear();
 
-    _dispatchTransformTransition(aside, "transitionend");
+    _dispatchTransformTransition({ aside, type: "transitionend" });
     expect(onLayoutChange).not.toHaveBeenCalled();
   });
 });

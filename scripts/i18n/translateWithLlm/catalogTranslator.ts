@@ -58,13 +58,13 @@ function _parseTranslationContent(content: string): TranslationBatch {
   return makeObjectFromEntries(translations);
 }
 
-function _buildTranslationRequestBody(args: {
+function _buildTranslationRequestBody(options: {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
   model: string;
 }): string {
-  const { locale, localeLabel, entries, model } = args;
+  const { locale, localeLabel, entries, model } = options;
   const userPayload = {
     target_language: localeLabel,
     target_locale: locale,

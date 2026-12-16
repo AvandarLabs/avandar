@@ -5,12 +5,6 @@ import { getDonorTrayFromInputAndFrame } from "./getDonorTrayFromInputAndFrame";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./PooledDonorAllocation.schema";
 
-type GetPooledPointOptions = {
-  token: Identity;
-  tray: ReturnType<typeof getDonorTrayFromInputAndFrame>;
-  placement: Placement;
-  pooling: number;
-};
 type Identity = ReturnType<typeof getAllocationIdentitiesFromInput>[number];
 /** Data for getAllocationTokensFromInputAndFrame. */
 type GetAllocationTokensResult = {
@@ -79,7 +73,12 @@ function _getPooledPoint({
   tray,
   placement,
   pooling,
-}: Readonly<GetPooledPointOptions>) {
+}: Readonly<{
+  token: Identity;
+  tray: ReturnType<typeof getDonorTrayFromInputAndFrame>;
+  placement: Placement;
+  pooling: number;
+}>) {
   const sourceX = tray.x - 20 + (token.unitIndex * 32 + 20) * tray.cosine;
   const sourceY = tray.y + (token.unitIndex * 32 + 20) * tray.sine;
   return {

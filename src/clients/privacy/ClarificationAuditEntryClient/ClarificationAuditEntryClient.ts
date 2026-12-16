@@ -29,14 +29,12 @@ function _responseShape(
 
 type ClarificationDbTable = typeof AvaDexie.DB.ClarificationAuditEntry;
 
-async function _recordClarificationShown(
-  dbTable: ClarificationDbTable,
-  options: {
-    workspaceId: string;
-    threadId?: string;
-    request: ChatClarifyRequest;
-  },
-): Promise<ClarificationAuditEntry.Id> {
+async function _recordClarificationShown(options: {
+  dbTable: ClarificationDbTable;
+  workspaceId: string;
+  threadId?: string;
+  request: ChatClarifyRequest;
+}): Promise<ClarificationAuditEntry.Id> {
   const id = uuid() as ClarificationAuditEntry.Id;
   const askedAtMs = Date.now();
   const optionsCount =
@@ -61,7 +59,7 @@ async function _recordClarificationShown(
       ledToSuccessfulSql: null,
       patternLocale: "en",
     };
-    await dbTable.add(
+    await options.dbTable.add(
       ClarificationAuditEntryParsers.fromModelInsertToDBInsert(entry),
     );
   } catch (error) {
@@ -70,13 +68,11 @@ async function _recordClarificationShown(
   return id;
 }
 
-async function _recordClarificationOutcome(
-  dbTable: ClarificationDbTable,
-  options: {
-    id: ClarificationAuditEntry.Id;
-    outcome: ClarificationAuditEntry.T["outcome"];
-  },
-): Promise<void> {
+async function _recordClarificationOutcome(options: {
+  dbTable: ClarificationDbTable;
+  id: ClarificationAuditEntry.Id;
+  outcome: ClarificationAuditEntry.T["outcome"];
+}): Promise<void> {
   const pending = PENDING.get(options.id);
   PENDING.delete(options.id);
   try {
@@ -84,7 +80,7 @@ async function _recordClarificationOutcome(
       outcome: options.outcome,
       timeToAnswerMs: pending ? Date.now() - pending.askedAtMs : null,
     };
-    await dbTable.update(
+    await options.dbTable.update(
       options.id,
       ClarificationAuditEntryParsers.fromModelUpdateToDBUpdate(update),
     );
@@ -124,13 +120,13 @@ const clarificationAuditEntryClient = createDexieCrudClient({
         threadId?: string;
         request: ChatClarifyRequest;
       }) => {
-        return _recordClarificationShown(dbTable, options);
+        return _recordClarificationShown({ dbTable, ...options });
       },
       recordOutcome: (options: {
         id: ClarificationAuditEntry.Id;
         outcome: ClarificationAuditEntry.T["outcome"];
       }) => {
-        return _recordClarificationOutcome(dbTable, options);
+        return _recordClarificationOutcome({ dbTable, ...options });
       },
     };
   },

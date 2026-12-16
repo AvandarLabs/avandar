@@ -198,7 +198,7 @@ export function collectMultiDatasetColumns(
   };
   const attributions = tokens.flatMap((_token, index) => {
     return _isChainContinuation({ tokens, index }) ||
-      shouldSkipIdentifier(tokens, index)
+      shouldSkipIdentifier({ tokens, index })
       ? []
       : [_getChainAttribution({ aliasScope, index, sqlDatasetIds, tokens })];
   });

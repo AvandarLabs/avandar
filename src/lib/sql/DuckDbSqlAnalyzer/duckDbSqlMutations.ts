@@ -13,13 +13,6 @@ import type {
   SqlToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 
-type RelationIndexAfterKeywordOptions = {
-  endIndex: number;
-  keyword: string;
-  startIndex: number;
-  tokens: readonly SqlToken[];
-};
-
 type NonCopyMutationTargetOptions = {
   endIndex: number;
   mutationIndex: number;
@@ -59,7 +52,12 @@ export function getDmlUsingKeywordIndexes(
 }
 
 function _getRelationIndexAfterKeyword(
-  options: Readonly<RelationIndexAfterKeywordOptions>,
+  options: Readonly<{
+    endIndex: number;
+    keyword: string;
+    startIndex: number;
+    tokens: readonly SqlToken[];
+  }>,
 ): number | undefined {
   const keywordIndex = getKeywordIndex({ ...options, depth: 0 });
   if (keywordIndex === undefined) {

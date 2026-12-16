@@ -43,10 +43,13 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 });
 
 /** A profile of one column with listed values; `onset_dt` reads as dates. */
-function _profile(
-  dataset: CrosswalkLayout.Dataset,
-  column: { name: string; dataType: AvaDataType.T },
-): ColumnProfile.T {
+function _profile({
+  dataset,
+  column,
+}: Readonly<{
+  dataset: CrosswalkLayout.Dataset;
+  column: { name: string; dataType: AvaDataType.T };
+}>): ColumnProfile.T {
   return {
     ...makeProfile({
       dataset,
@@ -106,7 +109,7 @@ describe("useLayoutValues", () => {
     mocks.profileMock.mockImplementation(async (options) => {
       return options.columns.map(
         (column: { name: string; dataType: AvaDataType.T }) => {
-          return _profile(options.dataset, column);
+          return _profile({ dataset: options.dataset, column });
         },
       );
     });
@@ -281,7 +284,7 @@ describe("useLayoutValues", () => {
       }
       return options.columns.map(
         (column: { name: string; dataType: AvaDataType.T }) => {
-          return _profile(options.dataset, column);
+          return _profile({ dataset: options.dataset, column });
         },
       );
     });
@@ -293,7 +296,7 @@ describe("useLayoutValues", () => {
     });
     kingsProfiles.resolve(
       KINGS_MARCH.columns.map((column) => {
-        return _profile(KINGS_MARCH, column);
+        return _profile({ dataset: KINGS_MARCH, column });
       }),
     );
     await waitFor(() => {

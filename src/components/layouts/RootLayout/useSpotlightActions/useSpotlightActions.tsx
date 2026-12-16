@@ -12,12 +12,17 @@ import type {
   SpotlightActionGroupData,
 } from "@mantine/spotlight";
 
-function _buildNavigationActions(
-  workspaceSlug: string,
-  canViewCaseTypes: boolean,
-  canCreateCaseType: boolean,
-  navigateTo: (to: string) => void,
-): Array<SpotlightActionData | SpotlightActionGroupData> {
+function _buildNavigationActions({
+  workspaceSlug,
+  canViewCaseTypes,
+  canCreateCaseType,
+  navigateTo,
+}: Readonly<{
+  workspaceSlug: string;
+  canViewCaseTypes: boolean;
+  canCreateCaseType: boolean;
+  navigateTo: (to: string) => void;
+}>): Array<SpotlightActionData | SpotlightActionGroupData> {
   const spotlightLinks = [
     SpotlightLinks.home,
     SpotlightLinks.profile(workspaceSlug),
@@ -64,14 +69,14 @@ export function useSpotlightActions(
   );
 
   const navigationActions = useMemo(() => {
-    return _buildNavigationActions(
+    return _buildNavigationActions({
       workspaceSlug,
       canViewCaseTypes,
       canCreateCaseType,
-      (to) => {
+      navigateTo: (to) => {
         router.navigate({ to, params: { workspaceSlug } });
       },
-    );
+    });
   }, [router, workspaceSlug, canViewCaseTypes, canCreateCaseType]);
 
   const devActions = useMemo(() => {

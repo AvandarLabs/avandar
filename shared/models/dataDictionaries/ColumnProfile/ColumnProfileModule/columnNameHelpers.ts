@@ -85,7 +85,13 @@ export function getEntryNameFromColumnName(columnName: string): string {
 }
 
 /** How many leading characters, up to four, two words share. */
-function _getCommonPrefixLength(wordA: string, wordB: string): number {
+function _getCommonPrefixLength({
+  wordA,
+  wordB,
+}: {
+  wordA: string;
+  wordB: string;
+}): number {
   const prefixEnd = wordA
     .slice(0, 4)
     .split("")
@@ -95,15 +101,20 @@ function _getCommonPrefixLength(wordA: string, wordB: string): number {
   return prefixEnd < 0 ? Math.min(4, wordA.length, wordB.length) : prefixEnd;
 }
 
-/** Jaro-Winkler similarity of two words, from 0 to 1. */
-function _getJaroWinkler(wordA: string, wordB: string): number {
-  if (wordA === wordB) {
-    return 1;
-  }
-  const window = Math.max(
-    0,
-    Math.floor(Math.max(wordA.length, wordB.length) / 2) - 1,
-  );
+/**
+ * The characters of `wordA` that pair with a character of `wordB` within
+ * `window` positions, in `wordA` order, and the paired characters of `wordB`,
+ * in `wordB` order.
+ */
+function _getMatchedCharacters({
+  wordA,
+  wordB,
+  window,
+}: {
+  wordA: string;
+  wordB: string;
+  window: number;
+}): { matchedA: string[]; matchedB: string[] } {
   const isMatchedB = wordB.split("").map(() => {
     return false;
   });
@@ -122,12 +133,35 @@ function _getJaroWinkler(wordA: string, wordB: string): number {
     isMatchedB[start + offset] = true;
     return [char];
   });
-  if (matchedA.length === 0) {
-    return 0;
-  }
   const matchedB = wordB.split("").filter((_char, index) => {
     return isMatchedB[index];
   });
+  return { matchedA, matchedB };
+}
+
+/** Jaro-Winkler similarity of two words, from 0 to 1. */
+function _getJaroWinkler({
+  wordA,
+  wordB,
+}: {
+  wordA: string;
+  wordB: string;
+}): number {
+  if (wordA === wordB) {
+    return 1;
+  }
+  const window = Math.max(
+    0,
+    Math.floor(Math.max(wordA.length, wordB.length) / 2) - 1,
+  );
+  const { matchedA, matchedB } = _getMatchedCharacters({
+    wordA,
+    wordB,
+    window,
+  });
+  if (matchedA.length === 0) {
+    return 0;
+  }
   const halfTranspositions = matchedA.filter((char, index) => {
     return char !== matchedB[index];
   }).length;
@@ -137,7 +171,7 @@ function _getJaroWinkler(wordA: string, wordB: string): number {
       count / wordB.length +
       (count - halfTranspositions / 2) / count) /
     3;
-  const prefix = _getCommonPrefixLength(wordA, wordB);
+  const prefix = _getCommonPrefixLength({ wordA, wordB });
   return jaro + prefix * 0.1 * (1 - jaro);
 }
 
@@ -147,7 +181,7 @@ function _isSameWord(wordA: string, wordB: string): boolean {
   }
   return (
     Math.min(wordA.length, wordB.length) >= MIN_FUZZY_WORD_LENGTH &&
-    _getJaroWinkler(wordA, wordB) >= FUZZY_WORD_SIMILARITY
+    _getJaroWinkler({ wordA, wordB }) >= FUZZY_WORD_SIMILARITY
   );
 }
 

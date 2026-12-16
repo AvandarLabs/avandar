@@ -78,11 +78,12 @@ function useAvaFormInstance<
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FieldKey extends StringKeyOf<FieldSchemaRecord>,
   FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
->(
-  fields: FieldSchemaRecord,
-  ref: Ref<AvaFormRef<FormValues>> | undefined,
-  formNodeRef: React.RefObject<HTMLFormElement | null>,
-) {
+>(options: {
+  fields: FieldSchemaRecord;
+  ref: Ref<AvaFormRef<FormValues>> | undefined;
+  formNodeRef: React.RefObject<HTMLFormElement | null>;
+}) {
+  const { fields, ref, formNodeRef } = options;
   const { t } = useLingui();
   const improvedFields = useMemo(() => {
     return hydrateAvaFormFields<FieldSchemaRecord, FieldKey, FormValues>(
@@ -138,7 +139,7 @@ export function AvaForm<
     FieldSchemaRecord,
     FieldKey,
     FormValues
-  >(props.fields, props.ref, formNodeRef);
+  >({ fields: props.fields, ref: props.ref, formNodeRef });
   const isSubmitDisabled =
     props.submitIsLoading ||
     (props.disableSubmitWhileUnchanged && !form.isDirty()) ||

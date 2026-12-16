@@ -2,12 +2,6 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 
-type Options = {
-  layer: MapLayer.T | undefined;
-  viewState: MapLayerViewState | undefined;
-  onOpenMatchReport: () => void;
-};
-
 function _getOrCreateSet<T>(ref: { current: Set<T> | undefined }): Set<T> {
   const existing = ref.current;
   if (existing !== undefined) {
@@ -18,10 +12,13 @@ function _getOrCreateSet<T>(ref: { current: Set<T> | undefined }): Set<T> {
   return created;
 }
 
-function _isFullyUnmatchedJoin(
-  layer: MapLayer.T | undefined,
-  viewState: MapLayerViewState | undefined,
-): layer is MapLayer.T {
+function _isFullyUnmatchedJoin({
+  layer,
+  viewState,
+}: Readonly<{
+  layer: MapLayer.T | undefined;
+  viewState: MapLayerViewState | undefined;
+}>): boolean {
   const diagnostics = viewState?.spatialDiagnostics;
   return (
     layer !== undefined &&
@@ -56,7 +53,11 @@ export function useUnmatchedJoinReport({
   layer,
   viewState,
   onOpenMatchReport,
-}: Options): void {
+}: {
+  layer: MapLayer.T | undefined;
+  viewState: MapLayerViewState | undefined;
+  onOpenMatchReport: () => void;
+}): void {
   const openedFingerprints = useRef<Set<string> | undefined>(undefined);
   const fingerprints = _getOrCreateSet(openedFingerprints);
   const autoOpenEligibleLayerIds = useRef<Set<MapLayer.Id> | undefined>(
@@ -77,7 +78,7 @@ export function useUnmatchedJoinReport({
       if (
         layer === undefined ||
         viewState === undefined ||
-        !_isFullyUnmatchedJoin(layer, viewState) ||
+        !_isFullyUnmatchedJoin({ layer, viewState }) ||
         !eligibleLayerIds.has(layer.id)
       ) {
         return;

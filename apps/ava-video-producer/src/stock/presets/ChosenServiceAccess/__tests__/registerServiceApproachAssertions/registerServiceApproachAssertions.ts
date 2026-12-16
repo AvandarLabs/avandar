@@ -170,7 +170,11 @@ function _assertParticipantTextClearance({
   text,
   bounds,
   frame,
-}: Readonly<AssertParticipantTextClearanceOptions>): void {
+}: Readonly<{
+  text: readonly string[];
+  bounds: ReturnType<typeof ServiceApproachGeometry.getPose>["bounds"];
+  frame: number;
+}>): void {
   const baseline = SvgAttributes.getNumberFromMarkup({
       attributes: ` ${text[1]}`,
       name: "y",
@@ -223,9 +227,3 @@ export function registerServiceApproachAssertions(): void {
     });
   });
 }
-
-type AssertParticipantTextClearanceOptions = {
-  text: readonly string[];
-  bounds: ReturnType<typeof ServiceApproachGeometry.getPose>["bounds"];
-  frame: number;
-};

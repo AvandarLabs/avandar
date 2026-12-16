@@ -1,9 +1,12 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 
-function _queryOption(
-  dropdown: HTMLElement,
-  optionLabel: string,
-): HTMLElement | null {
+function _queryOption({
+  dropdown,
+  optionLabel,
+}: {
+  dropdown: HTMLElement;
+  optionLabel: string;
+}): HTMLElement | null {
   return within(dropdown).queryByRole("option", {
     name: optionLabel,
     hidden: true,
@@ -17,7 +20,7 @@ function _findSmallestDropdownWithOption(options: {
 }): HTMLElement {
   const { dropdowns, optionLabel, comboboxLabel } = options;
   const matchingDropdowns = dropdowns.filter((dropdown) => {
-    return Boolean(_queryOption(dropdown, optionLabel));
+    return Boolean(_queryOption({ dropdown, optionLabel }));
   });
   const sortedDropdowns = [...matchingDropdowns].sort(
     (dropdownA, dropdownB) => {
@@ -63,7 +66,7 @@ export function pickMantineSelectOption(
   );
   const dropdownByIndex = dropdowns[comboboxIndex];
   const indexedOption = dropdownByIndex
-    ? _queryOption(dropdownByIndex, optionLabel)
+    ? _queryOption({ dropdown: dropdownByIndex, optionLabel })
     : null;
   if (indexedOption) {
     fireEvent.click(indexedOption);

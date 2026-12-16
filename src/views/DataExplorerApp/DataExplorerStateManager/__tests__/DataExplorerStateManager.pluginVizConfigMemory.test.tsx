@@ -128,10 +128,13 @@ function _renderStateManager(): RenderHookResult<
  * Runs a result with `columns`, then edits an epicurve on the onset column
  * and switches to a bar chart, so the epicurve is remembered.
  */
-function _rememberEditedEpicurve(
-  result: { current: ReturnType<typeof DataExplorerStateManager.useContext> },
-  columns: readonly QueryResult.ColumnWithId[],
-): void {
+function _rememberEditedEpicurve({
+  result,
+  columns,
+}: {
+  result: { current: ReturnType<typeof DataExplorerStateManager.useContext> };
+  columns: readonly QueryResult.ColumnWithId[];
+}): void {
   act(() => {
     result.current[1].syncVizFromQueryResult(columns);
   });
@@ -261,7 +264,7 @@ describe("Data Explorer plugin viz config memory", () => {
 
   it("keeps a remembered column setting whose column is still in the result", () => {
     const { result } = _renderStateManager();
-    _rememberEditedEpicurve(result, [ONSET_COLUMN, REPORT_COLUMN]);
+    _rememberEditedEpicurve({ result, columns: [ONSET_COLUMN, REPORT_COLUMN] });
 
     act(() => {
       result.current[1].setActiveVizType(FRESH_EPICURVE_CONFIG);
@@ -274,7 +277,7 @@ describe("Data Explorer plugin viz config memory", () => {
 
   it("takes the fresh config's column setting when the remembered column left the result", () => {
     const { result } = _renderStateManager();
-    _rememberEditedEpicurve(result, [ONSET_COLUMN, REPORT_COLUMN]);
+    _rememberEditedEpicurve({ result, columns: [ONSET_COLUMN, REPORT_COLUMN] });
     act(() => {
       result.current[1].syncVizFromQueryResult([REPORT_COLUMN]);
     });
@@ -290,7 +293,7 @@ describe("Data Explorer plugin viz config memory", () => {
 
   it("keeps remembered non-column settings when a column setting is replaced", () => {
     const { result } = _renderStateManager();
-    _rememberEditedEpicurve(result, [ONSET_COLUMN, REPORT_COLUMN]);
+    _rememberEditedEpicurve({ result, columns: [ONSET_COLUMN, REPORT_COLUMN] });
     act(() => {
       result.current[1].syncVizFromQueryResult([REPORT_COLUMN]);
     });
@@ -306,7 +309,7 @@ describe("Data Explorer plugin viz config memory", () => {
 
   it("keeps a remembered column setting while no result has columns", () => {
     const { result } = _renderStateManager();
-    _rememberEditedEpicurve(result, [ONSET_COLUMN]);
+    _rememberEditedEpicurve({ result, columns: [ONSET_COLUMN] });
     act(() => {
       result.current[1].setRawSql("select report from cases");
     });

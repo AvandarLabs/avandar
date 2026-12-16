@@ -17,12 +17,6 @@ type RequestPositionArgs = Readonly<{
   motion: VideoMotion;
 }>;
 
-type WidthOptions = {
-  frame: RequestPositionArgs["frame"];
-  input: RequestPositionArgs["input"];
-  motion: RequestPositionArgs["motion"];
-};
-
 type WidthResult = {
   width: number;
   requested: number;
@@ -50,7 +44,7 @@ function _getRequestPositionFromInputAndFrameWidthState({
   frame,
   input,
   motion,
-}: Readonly<WidthOptions>): WidthResult {
+}: RequestPositionArgs): WidthResult {
   const width = 860 / input.slots.length - 4;
   const requested = _getSlotX({
     input,

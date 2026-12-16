@@ -47,10 +47,13 @@ function _getEmptyConfigVizType(
 
 type ColumnIdProps = Extract<DataVizPBlockProps, { columnBindingVersion: 1 }>;
 
-function _buildDefaultColumnIdProps(
-  columnIdProps: Partial<ColumnIdProps>,
-  blockId: string,
-): ColumnIdProps {
+function _buildDefaultColumnIdProps({
+  columnIdProps,
+  blockId,
+}: {
+  columnIdProps: Partial<ColumnIdProps>;
+  blockId: string;
+}): ColumnIdProps {
   return {
     columnBindingVersion: 1,
     columnBindings: columnIdProps.columnBindings ?? {
@@ -140,10 +143,10 @@ export function makeDataVizPBlockStateFromProps(
   if (props.columnBindingVersion === 0) {
     return synchronizeUiVizType({ props, changed, blockId, vizConfigMemory });
   }
-  const nextProps = _buildDefaultColumnIdProps(
-    props as Partial<ColumnIdProps>,
+  const nextProps = _buildDefaultColumnIdProps({
+    columnIdProps: props as Partial<ColumnIdProps>,
     blockId,
-  );
+  });
   // Converting needs a built-in target. A plugin chart's config is built from
   // its manifest, so a bare "plugin" type leaves the config as it is.
   if (

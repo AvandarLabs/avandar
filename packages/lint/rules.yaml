@@ -589,7 +589,7 @@ rules:
       - 4
       - 5
     owner: lint
-    boundary: "Current-file `avandar/function-signature-shape`: two or more positional parameters, or one parameter wrapping a single value, on a function only this file calls; an inline object parameter named with an `options` synonym; a one-use alias for a one-to-four-property parameter type; exported signatures need call-site evidence from other files; off in the root config until the existing violations are cleared, so it remains fallback"
+    boundary: "Current-file `avandar/function-signature-shape`: two or more positional parameters, or one parameter wrapping a single value, on a function only this file calls; an inline object parameter named with an `options` synonym; a one-use alias for a one-to-four-property parameter type; exported signatures need call-site evidence from other files"
   - id: avlint-common-009
     slug: imperative-collection-loops-require-a-reason
     title: Imperative collection loops require a reason

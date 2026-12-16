@@ -17,10 +17,13 @@ function _firstCardQuestion(attempt: Readonly<Attempt>): string | undefined {
     ?.question.trim();
 }
 
-function _isSameQuery(
-  first: Readonly<Attempt>,
-  second: Readonly<Attempt>,
-): boolean {
+function _isSameQuery({
+  first,
+  second,
+}: {
+  first: Readonly<Attempt>;
+  second: Readonly<Attempt>;
+}): boolean {
   return (
     first.finalSql !== undefined &&
     second.finalSql !== undefined &&
@@ -28,18 +31,24 @@ function _isSameQuery(
   );
 }
 
-function _isSameCard(
-  first: Readonly<Attempt>,
-  second: Readonly<Attempt>,
-): boolean {
+function _isSameCard({
+  first,
+  second,
+}: {
+  first: Readonly<Attempt>;
+  second: Readonly<Attempt>;
+}): boolean {
   const firstCard = _firstCardQuestion(first);
   return firstCard !== undefined && firstCard === _firstCardQuestion(second);
 }
 
-function _isSameBlock(
-  first: Readonly<Attempt>,
-  second: Readonly<Attempt>,
-): boolean {
+function _isSameBlock({
+  first,
+  second,
+}: {
+  first: Readonly<Attempt>;
+  second: Readonly<Attempt>;
+}): boolean {
   const firstWrites = first.dashboardWrites ?? [];
   const secondWrites = second.dashboardWrites ?? [];
   return (
@@ -69,9 +78,9 @@ export function isRepeatedAttempt(
   second: Readonly<Attempt>,
 ): boolean {
   if (
-    _isSameQuery(first, second) ||
-    _isSameCard(first, second) ||
-    _isSameBlock(first, second)
+    _isSameQuery({ first, second }) ||
+    _isSameCard({ first, second }) ||
+    _isSameBlock({ first, second })
   ) {
     return true;
   }

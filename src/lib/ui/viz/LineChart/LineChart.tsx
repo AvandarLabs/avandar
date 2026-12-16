@@ -13,10 +13,13 @@ import type { LineProps } from "recharts";
 
 type Props = XYChartProps;
 
-function _getLineProps(
-  lineSeries: readonly LineSeries[],
-  seriesName: string,
-): Partial<Omit<LineProps, "ref">> {
+function _getLineProps({
+  lineSeries,
+  seriesName,
+}: {
+  lineSeries: readonly LineSeries[];
+  seriesName: string;
+}): Partial<Omit<LineProps, "ref">> {
   const found = lineSeries.find(propEq("key", seriesName));
   if (found === undefined) {
     return {};
@@ -100,7 +103,7 @@ export function LineChart(props: Props): JSX.Element {
       valueFormatter={formatChartNumber}
       series={_toMantineLineSeries(lineSeries)}
       lineProps={(s) => {
-        return _getLineProps(lineSeries, s.name);
+        return _getLineProps({ lineSeries, seriesName: s.name });
       }}
       lineChartProps={{ margin: chartMargin }}
       xAxisProps={xAxisProps}

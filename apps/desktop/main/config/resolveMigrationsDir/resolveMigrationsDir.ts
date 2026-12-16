@@ -1,15 +1,5 @@
 import { join } from "node:path";
 
-type ResolveMigrationsDirArgs = {
-  mode: "development" | "production";
-  /** Absolute path to `apps/desktop/main/` at runtime. */
-  mainDir: string;
-  /** Electrobun's `PATHS.RESOURCES_FOLDER` in production. */
-  resourcesFolder: string;
-  /** Explicit override (e.g. `AVA_MIGRATIONS_DIR`). Empty string = unset. */
-  override: string | undefined;
-};
-
 /**
  * Picks the directory the SQLite migration runner reads from at startup.
  *
@@ -28,13 +18,21 @@ type ResolveMigrationsDirArgs = {
  * @returns Absolute path to the directory to feed `loadMigrationsFromDir`.
  */
 export function resolveMigrationsDir(
-  args: Readonly<ResolveMigrationsDirArgs>,
+  options: Readonly<{
+    mode: "development" | "production";
+    /** Absolute path to `apps/desktop/main/` at runtime. */
+    mainDir: string;
+    /** Electrobun's `PATHS.RESOURCES_FOLDER` in production. */
+    resourcesFolder: string;
+    /** Explicit override (e.g. `AVA_MIGRATIONS_DIR`). Empty string = unset. */
+    override: string | undefined;
+  }>,
 ): string {
-  if (args.override !== undefined && args.override !== "") {
-    return args.override;
+  if (options.override !== undefined && options.override !== "") {
+    return options.override;
   }
-  if (args.mode === "development") {
-    return join(args.mainDir, "..", "migrations");
+  if (options.mode === "development") {
+    return join(options.mainDir, "..", "migrations");
   }
-  return join(args.resourcesFolder, "app", "migrations");
+  return join(options.resourcesFolder, "app", "migrations");
 }

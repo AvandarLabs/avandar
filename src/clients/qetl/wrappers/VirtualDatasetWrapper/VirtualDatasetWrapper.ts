@@ -52,26 +52,6 @@ export type NestedParquetQueryResult = {
   staleAt: number | undefined;
 };
 
-type VirtualDatasetWrapperOptions = {
-  /**
-   * Runs the virtual dataset's defining SQL and returns Parquet bytes.
-   *
-   * Required, and bound per query rather than per wrapper, because the nested
-   * query must run under the caller's DuckDB dataset lease: it loads further
-   * tables into the shared queryable relation cache, so it cannot open a lease
-   * of its own.
-   * `WrapperContext` carries no lease, so the caller closes over it.
-   * It also says when the datasets the SQL read go stale, so a virtual
-   * dataset over a live source is materialized again with it.
-   */
-  runParquetQuery: (
-    params: Readonly<{ rawSql: string }>,
-  ) => Promise<NestedParquetQueryResult>;
-
-  /** Reads the defining SQL. Injected so a test needs no client. */
-  getRawSql?: (ref: DatasetRef) => Promise<string>;
-};
-
 async function _getRawSql(ref: DatasetRef): Promise<string> {
   const sourceDatasets = await VirtualDatasetClient.withCache(AvaQueryClient)
     .withEnsureQueryData()
@@ -89,7 +69,24 @@ async function _getRawSql(ref: DatasetRef): Promise<string> {
  * query that may acquire other relations first.
  */
 export function createVirtualDatasetWrapper(
-  options: Readonly<VirtualDatasetWrapperOptions>,
+  options: Readonly<{
+    /**
+     * Runs the virtual dataset's defining SQL and returns Parquet bytes.
+     *
+     * Required, and bound per query rather than per wrapper, because the nested
+     * query must run under the caller's DuckDB dataset lease: it loads further
+     * tables into the shared queryable relation cache, so it cannot open a
+     * lease of its own.
+     * `WrapperContext` carries no lease, so the caller closes over it.
+     * It also says when the datasets the SQL read go stale, so a virtual
+     * dataset over a live source is materialized again with it.
+     */
+    runParquetQuery: (
+      params: Readonly<{ rawSql: string }>,
+    ) => Promise<NestedParquetQueryResult>;
+    /** Reads the defining SQL. Injected so a test needs no client. */
+    getRawSql?: (ref: DatasetRef) => Promise<string>;
+  }>,
 ): SourceWrapper<DatasetRef> {
   const getRawSql = options.getRawSql ?? _getRawSql;
 

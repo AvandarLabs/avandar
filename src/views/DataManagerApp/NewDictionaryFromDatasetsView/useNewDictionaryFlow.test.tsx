@@ -129,10 +129,13 @@ const PROPOSAL = DictionaryProposal.fromColumnProfiles([
 ]);
 const DATASET = { id: DATASET_ID, name: "Kings line list" };
 
-function _makeSources(
+function _makeSources({
   isLoading = false,
   hasDataset = true,
-): NewDictionarySources {
+}: {
+  isLoading?: boolean;
+  hasDataset?: boolean;
+} = {}): NewDictionarySources {
   return {
     datasets: hasDataset ? [DATASET as never] : [],
     columnsByDatasetId: new Map(),
@@ -140,10 +143,13 @@ function _makeSources(
   };
 }
 
-function _render(
-  state: NewDictionaryState,
-  sources: NewDictionarySources = _makeSources(),
-) {
+function _render({
+  state,
+  sources = _makeSources(),
+}: {
+  state: NewDictionaryState;
+  sources?: NewDictionarySources;
+}) {
   const dispatch = vi.fn();
   const rendered = renderHook(
     (props: { state: NewDictionaryState }) => {
@@ -176,7 +182,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("hands over a finished read and asks for meaning matches", () => {
-    const { dispatch } = _render(_pickedState());
+    const { dispatch } = _render({ state: _pickedState() });
     act(() => {
       _finishRead([{ dataset: { id: DATASET_ID, name: "Kings line list" } }]);
     });
@@ -193,7 +199,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("does not ask for matches when the read is for datasets that are no longer picked", () => {
-    const { dispatch, rerender } = _render(_pickedState());
+    const { dispatch, rerender } = _render({ state: _pickedState() });
     rerender({
       state: {
         ..._pickedState(),
@@ -210,7 +216,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("tags found matches with the read they were found for", () => {
-    const { dispatch } = _render(_pickedState());
+    const { dispatch } = _render({ state: _pickedState() });
     const readId = uuid<ProposalReadId>();
     act(() => {
       (mocks.matchOptions as MatchOptions).onFound(
@@ -227,7 +233,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("does nothing when a read finishes after the flow was left", () => {
-    const { dispatch, unmount } = _render(_pickedState());
+    const { dispatch, unmount } = _render({ state: _pickedState() });
     unmount();
     _finishRead();
     expect(dispatch).not.toHaveBeenCalled();
@@ -240,7 +246,7 @@ describe("useNewDictionaryFlow", () => {
       proposal: PROPOSAL,
       name: "Kings codes",
     };
-    const { result } = _render(state);
+    const { result } = _render({ state });
     act(() => {
       result.current.createDictionary();
       result.current.createDictionary();
@@ -249,17 +255,17 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("reads the dataset whose menu opened the flow once it resolves", () => {
-    _render(makeInitialNewDictionaryState(DATASET_ID));
+    _render({ state: makeInitialNewDictionaryState(DATASET_ID) });
     expect(mocks.readMock).toHaveBeenCalledWith([
       { dataset: DATASET, columns: [] },
     ]);
   });
 
   it("falls back to Pick with a notice when the origin dataset does not resolve", () => {
-    const { dispatch } = _render(
-      makeInitialNewDictionaryState(DATASET_ID),
-      _makeSources(false, false),
-    );
+    const { dispatch } = _render({
+      state: makeInitialNewDictionaryState(DATASET_ID),
+      sources: _makeSources({ isLoading: false, hasDataset: false }),
+    });
     expect(mocks.readMock).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith({
       type: "origin_dataset_unavailable",
@@ -268,16 +274,19 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("waits for the datasets to load before judging the origin dataset", () => {
-    const { dispatch } = _render(
-      makeInitialNewDictionaryState(DATASET_ID),
-      _makeSources(true, false),
-    );
+    const { dispatch } = _render({
+      state: makeInitialNewDictionaryState(DATASET_ID),
+      sources: _makeSources({ isLoading: true, hasDataset: false }),
+    });
     expect(mocks.readMock).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("does not read an empty list when the picked datasets cannot be found", () => {
-    const { result } = _render(_pickedState(), _makeSources(false, false));
+    const { result } = _render({
+      state: _pickedState(),
+      sources: _makeSources({ isLoading: false, hasDataset: false }),
+    });
     act(() => {
       result.current.readPickedDatasets();
     });
@@ -286,7 +295,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("sends the flow back to Pick when reading the datasets fails", () => {
-    const { dispatch } = _render(_pickedState());
+    const { dispatch } = _render({ state: _pickedState() });
     act(() => {
       (mocks.readOptions as ReadOptions).onFailed([{ dataset: DATASET }]);
     });
@@ -297,7 +306,7 @@ describe("useNewDictionaryFlow", () => {
   });
 
   it("does nothing when a read fails after the flow was left", () => {
-    const { dispatch, unmount } = _render(_pickedState());
+    const { dispatch, unmount } = _render({ state: _pickedState() });
     unmount();
     (mocks.readOptions as ReadOptions).onFailed([{ dataset: DATASET }]);
     expect(dispatch).not.toHaveBeenCalled();

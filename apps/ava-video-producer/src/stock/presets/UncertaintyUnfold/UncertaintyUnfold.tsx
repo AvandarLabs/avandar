@@ -15,11 +15,6 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-type GetAxisPositionOptions = {
-  input: Readonly<Props>["input"];
-  value: number;
-};
-
 type IntervalGeometry = {
   pointX: number;
   lowerX: number;
@@ -36,7 +31,10 @@ type IntervalGeometry = {
 function _getAxisPosition({
   input,
   value,
-}: Readonly<GetAxisPositionOptions>): number {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  value: number;
+}>): number {
   return (
     100 +
     760 *

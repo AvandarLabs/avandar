@@ -6,12 +6,6 @@ import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoo
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
-type MergeParquetBlobsOptions = {
-  client: DuckDbClientOperations;
-  datasetDuckDbLease: DatasetDuckDbLease;
-  parquetBlobs: readonly Blob[];
-};
-
 function _parquetBlobWithType(parquetBlob: Blob): Blob {
   return parquetBlob.type === MIMEType.APPLICATION_PARQUET
     ? parquetBlob
@@ -43,7 +37,11 @@ async function _registerParquetPartFiles(
  * unchanged.
  */
 export async function mergeParquetBlobs(
-  options: Readonly<MergeParquetBlobsOptions>,
+  options: Readonly<{
+    client: DuckDbClientOperations;
+    datasetDuckDbLease: DatasetDuckDbLease;
+    parquetBlobs: readonly Blob[];
+  }>,
 ): Promise<Blob> {
   const [firstBlob, ...otherBlobs] = options.parquetBlobs;
   if (firstBlob !== undefined && otherBlobs.length === 0) {

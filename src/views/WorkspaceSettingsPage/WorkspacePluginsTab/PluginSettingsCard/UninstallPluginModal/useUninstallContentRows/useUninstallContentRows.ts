@@ -102,10 +102,13 @@ function useCanDeleteByDatasetId(datasetIds: readonly Dataset.Id[]): {
 }
 
 /** The rows for the readable datasets, sorted by name. */
-function _createRowsFromDatasets(
-  datasets: ReadonlyArray<{ id: Dataset.Id; name: string }>,
-  canDeleteById: ReadonlyMap<Dataset.Id, boolean>,
-): UninstallContentRow[] {
+function _createRowsFromDatasets({
+  datasets,
+  canDeleteById,
+}: {
+  datasets: ReadonlyArray<{ id: Dataset.Id; name: string }>;
+  canDeleteById: ReadonlyMap<Dataset.Id, boolean>;
+}): UninstallContentRow[] {
   return datasets
     .map((dataset) => {
       return {
@@ -198,7 +201,10 @@ export function useUninstallContentRows(
   const canList = lookupState === "ok" && !datasets.isFetching;
   return {
     rows: canList
-      ? _createRowsFromDatasets(datasets.readable, access.canDeleteById)
+      ? _createRowsFromDatasets({
+          datasets: datasets.readable,
+          canDeleteById: access.canDeleteById,
+        })
       : [],
     hiddenCount: canList ? importedIds.length - datasets.readable.length : 0,
     isLoading,

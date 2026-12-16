@@ -18,10 +18,13 @@ type Props = {
   }) => void;
 };
 
-function _findFieldId(
-  fields: readonly QueryResult.ColumnWithId[],
-  selectedId: string | null,
-): QueryColumn.Id | undefined {
+function _findFieldId({
+  fields,
+  selectedId,
+}: {
+  fields: readonly QueryResult.ColumnWithId[];
+  selectedId: string | null;
+}): QueryColumn.Id | undefined {
   return fields.find((column) => {
     return column.id === selectedId;
   })?.id;
@@ -61,7 +64,9 @@ export function NameValueSeriesFields(props: Readonly<Props>): ReactNode {
             : t`Select a column`
         }
         onChange={(field) => {
-          props.onPatch({ nameKey: _findFieldId(props.fields, field) });
+          props.onPatch({
+            nameKey: _findFieldId({ fields: props.fields, selectedId: field }),
+          });
         }}
       />
       <Select
@@ -76,7 +81,9 @@ export function NameValueSeriesFields(props: Readonly<Props>): ReactNode {
             : t`Select a column`
         }
         onChange={(field) => {
-          props.onPatch({ valueKey: _findFieldId(props.fields, field) });
+          props.onPatch({
+            valueKey: _findFieldId({ fields: props.fields, selectedId: field }),
+          });
         }}
       />
     </Stack>

@@ -10,17 +10,6 @@ type GetCacheJourneyResult = {
   response: number;
 };
 
-type TravelOptions = {
-  frame: Readonly<{
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type TravelResult = {
   travel: Readonly<{
     frame: number;
@@ -30,17 +19,6 @@ type TravelResult = {
   originTrip: number;
   originReturn: number;
   firstReturn: number;
-};
-
-type OutboundOptions = {
-  frame: Readonly<{
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
 };
 
 type OutboundResult = {
@@ -135,7 +113,16 @@ function _getCacheKeyCoordinates({
 function _getCacheJourneyFromFrameTravelState({
   frame,
   motion,
-}: Readonly<TravelOptions>): TravelResult {
+}: Readonly<{
+  frame: Readonly<{
+    frame: number;
+    motion: VideoMotion;
+  }>["frame"];
+  motion: Readonly<{
+    frame: number;
+    motion: VideoMotion;
+  }>["motion"];
+}>): TravelResult {
   const travel = motion.travel.easing;
   const outbound = Motion.ramp({
     frame,
@@ -171,7 +158,16 @@ function _getCacheJourneyFromFrameTravelState({
 function _getCacheJourneyFromFrameOutboundState({
   frame,
   motion,
-}: Readonly<OutboundOptions>): OutboundResult {
+}: Readonly<{
+  frame: Readonly<{
+    frame: number;
+    motion: VideoMotion;
+  }>["frame"];
+  motion: Readonly<{
+    frame: number;
+    motion: VideoMotion;
+  }>["motion"];
+}>): OutboundResult {
   const { travel, outbound, originTrip, originReturn, firstReturn } =
     _getCacheJourneyFromFrameTravelState({ frame, motion });
   const secondOut = Motion.ramp({

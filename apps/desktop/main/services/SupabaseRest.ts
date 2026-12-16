@@ -24,12 +24,6 @@ export type SupabaseRestClient = {
   ) => Promise<ReadonlyArray<Record<string, unknown>>>;
 };
 
-type CreateSupabaseRestClientOverrides = {
-  url?: string;
-  anonKey?: string;
-  pageSize?: number;
-};
-
 type _SelectAllTableRowsOptions = {
   url: string;
   anonKey: string;
@@ -90,7 +84,11 @@ async function _selectAllTableRows(
  * through this factory.
  */
 export function createSupabaseRestClient(
-  overrides: Readonly<CreateSupabaseRestClientOverrides> = {},
+  overrides: Readonly<{
+    url?: string;
+    anonKey?: string;
+    pageSize?: number;
+  }> = {},
 ): SupabaseRestClient {
   const url = overrides.url ?? process.env.VITE_SUPABASE_API_URL ?? "";
   const anonKey = overrides.anonKey ?? process.env.VITE_SUPABASE_ANON_KEY ?? "";

@@ -9,10 +9,10 @@ export class PipelineRunFailedError extends Error {
   readonly report: ReceivedPipelineRunReport;
 
   constructor(
-    args: Readonly<{ message: string; report: ReceivedPipelineRunReport }>,
+    options: Readonly<{ message: string; report: ReceivedPipelineRunReport }>,
   ) {
-    super(args.message);
+    super(options.message);
     this.name = "PipelineRunFailedError";
-    this.report = args.report;
+    this.report = options.report;
   }
 }

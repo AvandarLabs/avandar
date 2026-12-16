@@ -6,14 +6,6 @@ const MAX_PORT = 65_535;
 const AUTOMATIC_PORT_OFFSET = 1_000;
 const CANDIDATE_INCREMENT = 20;
 
-/** Shifts every configured port by the requested API-port delta. */
-type FindAutomaticBasePortOptions = {
-  currentApiPort: SupabaseConfigState["apiPort"];
-  currentPorts: SupabaseConfigState["ports"];
-  candidate: number;
-  isPortAvailable: (port: number) => Promise<boolean>;
-};
-
 type GetAvailableBasePortOptions = {
   currentApiPort: SupabaseConfigState["apiPort"];
   currentPorts: SupabaseConfigState["ports"];
@@ -58,8 +50,14 @@ async function _findOccupiedPort(
   return availability.find(propEq("isAvailable", false))?.port;
 }
 
+/** Shifts every configured port by the requested API-port delta. */
 async function _findAutomaticBasePort(
-  options: Readonly<FindAutomaticBasePortOptions>,
+  options: Readonly<{
+    currentApiPort: SupabaseConfigState["apiPort"];
+    currentPorts: SupabaseConfigState["ports"];
+    candidate: number;
+    isPortAvailable: (port: number) => Promise<boolean>;
+  }>,
 ): Promise<number> {
   const { currentApiPort, currentPorts, candidate, isPortAvailable } = options;
   const derivedPorts = _makeDerivedPortsFromBasePort({

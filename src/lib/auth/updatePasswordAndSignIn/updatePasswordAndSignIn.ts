@@ -3,24 +3,12 @@ import type { RunWithCaptchaToken } from "@/lib/captcha/captcha.types";
 import type { User } from "@supabase/supabase-js";
 
 /**
- * The new password, plus the auth calls and captcha wrapper that
- * `updatePasswordAndSignIn` runs with it.
- */
-type UpdatePasswordAndSignInOptions = {
-  password: string;
-  updatePassword: (password: string) => Promise<{ user: Pick<User, "email"> }>;
-  signIn: (signInParams: {
-    email: string;
-    password: string;
-    captchaToken?: string;
-  }) => Promise<unknown>;
-  runWithCaptchaToken: RunWithCaptchaToken;
-};
-
-/**
  * Changes the signed-in user's password, then signs the user in with it. For
  * example, a form that changes a signed-in user's password calls it on submit
  * with the password the user typed.
+ *
+ * `options` holds the new password, plus the auth calls and captcha wrapper
+ * that run with it.
  *
  * The password change is not gated by the captcha, so a failed captcha check
  * never stops it. The follow-up sign-in runs through `runWithCaptchaToken` and
@@ -29,7 +17,18 @@ type UpdatePasswordAndSignInOptions = {
  * It rejects only when the password change itself fails.
  */
 export async function updatePasswordAndSignIn(
-  options: Readonly<UpdatePasswordAndSignInOptions>,
+  options: Readonly<{
+    password: string;
+    updatePassword: (
+      password: string,
+    ) => Promise<{ user: Pick<User, "email"> }>;
+    signIn: (signInParams: {
+      email: string;
+      password: string;
+      captchaToken?: string;
+    }) => Promise<unknown>;
+    runWithCaptchaToken: RunWithCaptchaToken;
+  }>,
 ): Promise<void> {
   const { password, updatePassword, signIn, runWithCaptchaToken } = options;
   const { user } = await updatePassword(password);

@@ -54,6 +54,7 @@ it("accepts canonical pinned-engine diagnostics inside exact Unicode byte ranges
     "avlint-ts-027:string-enums",
     "avlint-ts-029:large-inline-object-types",
     "avlint-ts-030:missing-boundary-return-types",
+    "avlint-ts-032:positional-parameters",
     "avlint-common-009:collection-loops",
     "avlint-common-009:early-exit-loops",
     "avlint-common-009:length-bounded-loops",

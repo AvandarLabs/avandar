@@ -50,10 +50,13 @@ function _getIssuesForAiToolNames(
   );
 }
 
-function _getIssuesForAiToolProperty(
-  property: Record<string, unknown>,
-  required: string[] = [],
-): Array<{ path: string; message: string }> {
+function _getIssuesForAiToolProperty({
+  property,
+  required = [],
+}: {
+  property: Record<string, unknown>;
+  required?: string[];
+}): Array<{ path: string; message: string }> {
   return _getIssuesForAiTool({
     parameters: {
       type: "object",
@@ -93,13 +96,13 @@ describe("PluginManifestSchema contributes.aiTools", () => {
     [
       "an object property",
       () => {
-        return _getIssuesForAiToolProperty({ type: "object" });
+        return _getIssuesForAiToolProperty({ property: { type: "object" } });
       },
     ],
     [
       "an array property",
       () => {
-        return _getIssuesForAiToolProperty({ type: "array" });
+        return _getIssuesForAiToolProperty({ property: { type: "array" } });
       },
     ],
     [
@@ -112,21 +115,28 @@ describe("PluginManifestSchema contributes.aiTools", () => {
       "a 201-character parameter description",
       () => {
         return _getIssuesForAiToolProperty({
-          type: "string",
-          description: "a".repeat(201),
+          property: {
+            type: "string",
+            description: "a".repeat(201),
+          },
         });
       },
     ],
     [
       "a required entry that is not a property name",
       () => {
-        return _getIssuesForAiToolProperty({ type: "string" }, ["yColumn"]);
+        return _getIssuesForAiToolProperty({
+          property: { type: "string" },
+          required: ["yColumn"],
+        });
       },
     ],
     [
       "an enum whose values do not match the property type",
       () => {
-        return _getIssuesForAiToolProperty({ type: "string", enum: [1, 2] });
+        return _getIssuesForAiToolProperty({
+          property: { type: "string", enum: [1, 2] },
+        });
       },
     ],
   ])("rejects an ai tool with %s", (_label, getIssuesFromCase) => {
@@ -152,10 +162,10 @@ describe("PluginManifestSchema contributes.aiTools", () => {
   });
 
   it("rejects a parameter description that is a localization key", () => {
-    const issues = _getIssuesForAiToolProperty(
-      { type: "string", description: "%param.description%" },
-      ["xColumn"],
-    );
+    const issues = _getIssuesForAiToolProperty({
+      property: { type: "string", description: "%param.description%" },
+      required: ["xColumn"],
+    });
     expect(issues).toEqual([
       {
         path: "contributes.aiTools.0.parameters.properties.xColumn.description",
@@ -165,10 +175,10 @@ describe("PluginManifestSchema contributes.aiTools", () => {
   });
 
   it("accepts an enum whose values match the property type", () => {
-    const issues = _getIssuesForAiToolProperty(
-      { type: "number", enum: [1, 2] },
-      ["xColumn"],
-    );
+    const issues = _getIssuesForAiToolProperty({
+      property: { type: "number", enum: [1, 2] },
+      required: ["xColumn"],
+    });
     expect(issues).toEqual([]);
   });
 

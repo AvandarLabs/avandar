@@ -68,11 +68,15 @@ export function isSamePick(
 }
 
 /** A new pick in the default mode; a pick of the same entry stays as is. */
-function _settlePick(
-  state: ApplyDictionariesState,
-  columnId: DatasetColumn.Id,
-  pick: ColumnPick,
-): ColumnPick {
+function _settlePick({
+  state,
+  columnId,
+  pick,
+}: {
+  state: ApplyDictionariesState;
+  columnId: DatasetColumn.Id;
+  pick: ColumnPick;
+}): ColumnPick {
   const current = state.picks[columnId];
   if (current && isSamePick(current, pick)) {
     return current;
@@ -84,21 +88,28 @@ function _settlePick(
   };
 }
 
-function _withoutKey<Value>(
-  record: Readonly<Record<string, Value>>,
-  key: string,
-): Record<string, Value> {
+function _withoutKey<Value>({
+  record,
+  key,
+}: {
+  record: Readonly<Record<string, Value>>;
+  key: string;
+}): Record<string, Value> {
   const { [key]: _removed, ...rest } = record;
   return rest;
 }
 
-function _withPick(
-  state: ApplyDictionariesState,
-  columnId: DatasetColumn.Id,
-  pick: ColumnPick | undefined,
-): ApplyDictionariesState {
-  const settled = pick ? _settlePick(state, columnId, pick) : undefined;
-  const picks = _withoutKey(state.picks, columnId);
+function _withPick({
+  state,
+  columnId,
+  pick,
+}: {
+  state: ApplyDictionariesState;
+  columnId: DatasetColumn.Id;
+  pick: ColumnPick | undefined;
+}): ApplyDictionariesState {
+  const settled = pick ? _settlePick({ state, columnId, pick }) : undefined;
+  const picks = _withoutKey({ record: state.picks, key: columnId });
   const isSameEntry = isSamePick(state.picks[columnId], settled);
   return {
     ...state,
@@ -107,16 +118,20 @@ function _withPick(
     // A different entry or list gives the values a different meaning.
     resolutions: isSameEntry
       ? state.resolutions
-      : _withoutKey(state.resolutions, columnId),
+      : _withoutKey({ record: state.resolutions, key: columnId }),
   };
 }
 
 /** Updates one column's pick, if it has one. */
-function _updatePick(
-  state: ApplyDictionariesState,
-  columnId: DatasetColumn.Id,
-  update: (pick: ColumnPick) => ColumnPick,
-): ApplyDictionariesState {
+function _updatePick({
+  state,
+  columnId,
+  update,
+}: {
+  state: ApplyDictionariesState;
+  columnId: DatasetColumn.Id;
+  update: (pick: ColumnPick) => ColumnPick;
+}): ApplyDictionariesState {
   const pick = state.picks[columnId];
   return pick
     ? { ...state, picks: { ...state.picks, [columnId]: update(pick) } }
@@ -124,7 +139,13 @@ function _updatePick(
 }
 
 /** A pick in `mode`. Only a pick with a code list can convert. */
-function _inMode(pick: ColumnPick, mode: DictionaryBinding.Mode): ColumnPick {
+function _inMode({
+  pick,
+  mode,
+}: {
+  pick: ColumnPick;
+  mode: DictionaryBinding.Mode;
+}): ColumnPick {
   const nextMode = pick.codeListId ? mode : "reference";
   return {
     ...pick,
@@ -137,45 +158,67 @@ function _inMode(pick: ColumnPick, mode: DictionaryBinding.Mode): ColumnPick {
  * Puts each of `columnIds` that has a pick in `mode`. A column whose mode
  * changes forgets its resolutions, which were chosen for the other mode.
  */
-function _withModes(
-  state: ApplyDictionariesState,
-  columnIds: readonly string[],
-  mode: DictionaryBinding.Mode,
-): ApplyDictionariesState {
+function _withModes({
+  state,
+  columnIds,
+  mode,
+}: {
+  state: ApplyDictionariesState;
+  columnIds: readonly string[];
+  mode: DictionaryBinding.Mode;
+}): ApplyDictionariesState {
   return columnIds.reduce((current, columnId) => {
     const pick = current.picks[columnId];
     if (!pick) {
       return current;
     }
-    const updated = _inMode(pick, mode);
+    const updated = _inMode({ pick, mode });
     return {
       ...current,
       picks: { ...current.picks, [columnId]: updated },
       resolutions:
         updated.mode === pick.mode
           ? current.resolutions
-          : _withoutKey(current.resolutions, columnId),
+          : _withoutKey({ record: current.resolutions, key: columnId }),
     };
   }, state);
 }
 
-function _withAllModes(
-  state: ApplyDictionariesState,
-  mode: DictionaryBinding.Mode,
-): ApplyDictionariesState {
-  const updated = _withModes(state, Object.keys(state.picks), mode);
+function _withAllModes({
+  state,
+  mode,
+}: {
+  state: ApplyDictionariesState;
+  mode: DictionaryBinding.Mode;
+}): ApplyDictionariesState {
+  const updated = _withModes({
+    state,
+    columnIds: Object.keys(state.picks),
+    mode,
+  });
   return { ...updated, defaultMode: mode };
 }
 
-function _withDirection(
-  state: ApplyDictionariesState,
-  columnId: DatasetColumn.Id,
-  direction: DictionaryBinding.Direction,
-): ApplyDictionariesState {
-  const updated = _updatePick(state, columnId, (pick) => {
-    return { ...pick, direction, isDirectionFromData: false };
+function _withDirection({
+  state,
+  columnId,
+  direction,
+}: {
+  state: ApplyDictionariesState;
+  columnId: DatasetColumn.Id;
+  direction: DictionaryBinding.Direction;
+}): ApplyDictionariesState {
+  const updated = _updatePick({
+    state,
+    columnId,
+    update: (pick) => {
+      return { ...pick, direction, isDirectionFromData: false };
+    },
   });
-  return { ...updated, resolutions: _withoutKey(state.resolutions, columnId) };
+  return {
+    ...updated,
+    resolutions: _withoutKey({ record: state.resolutions, key: columnId }),
+  };
 }
 
 function _withResolution(
@@ -196,10 +239,13 @@ function _withResolution(
  * Stops using a dictionary: drops its picks and the resolutions of every
  * column it was picked for, which were chosen for its code lists.
  */
-function _withoutDictionary(
-  state: ApplyDictionariesState,
-  dictionaryId: DataDictionary.Id,
-): ApplyDictionariesState {
+function _withoutDictionary({
+  state,
+  dictionaryId,
+}: {
+  state: ApplyDictionariesState;
+  dictionaryId: DataDictionary.Id;
+}): ApplyDictionariesState {
   const droppedColumnIds = new Set(
     Object.keys(state.picks).filter((columnId) => {
       return state.picks[columnId]?.dictionaryId === dictionaryId;
@@ -228,7 +274,7 @@ function _withDictionary(
   }
   const added = Object.fromEntries(
     Object.entries(action.picks).map(([columnId, pick]) => {
-      return [columnId, _inMode(pick, state.defaultMode)] as const;
+      return [columnId, _inMode({ pick, mode: state.defaultMode })] as const;
     }),
   );
   return {
@@ -261,21 +307,21 @@ const HANDLERS: Handlers = {
   matches_ready: _withMatches,
   toggle_pick: (state, action) => {
     const isPicked = isSamePick(state.picks[action.columnId], action.pick);
-    return _withPick(
+    return _withPick({
       state,
-      action.columnId,
-      isPicked ? undefined : action.pick,
-    );
+      columnId: action.columnId,
+      pick: isPicked ? undefined : action.pick,
+    });
   },
   set_pick: (state, action) => {
-    return _withPick(state, action.columnId, action.pick);
+    return _withPick({ state, columnId: action.columnId, pick: action.pick });
   },
   select_column: (state, action) => {
     return { ...state, selectedColumnId: action.columnId };
   },
   add_dictionary: _withDictionary,
   remove_dictionary: (state, action) => {
-    return _withoutDictionary(state, action.dictionaryId);
+    return _withoutDictionary({ state, dictionaryId: action.dictionaryId });
   },
   toggle_unmatched: (state) => {
     return { ...state, isShowingUnmatched: !state.isShowingUnmatched };
@@ -284,20 +330,32 @@ const HANDLERS: Handlers = {
     return { ...state, step: action.step };
   },
   set_mode: (state, action) => {
-    return _withModes(state, [action.columnId], action.mode);
+    return _withModes({
+      state,
+      columnIds: [action.columnId],
+      mode: action.mode,
+    });
   },
   set_all_modes: (state, action) => {
-    return _withAllModes(state, action.mode);
+    return _withAllModes({ state, mode: action.mode });
   },
   set_direction: (state, action) => {
-    return _withDirection(state, action.columnId, action.direction);
+    return _withDirection({
+      state,
+      columnId: action.columnId,
+      direction: action.direction,
+    });
   },
   set_keeps_original: (state, action) => {
-    return _updatePick(state, action.columnId, (pick) => {
-      return {
-        ...pick,
-        keepsOriginal: pick.mode === "convert" && action.keepsOriginal,
-      };
+    return _updatePick({
+      state,
+      columnId: action.columnId,
+      update: (pick) => {
+        return {
+          ...pick,
+          keepsOriginal: pick.mode === "convert" && action.keepsOriginal,
+        };
+      },
     });
   },
   resolve_value: _withResolution,

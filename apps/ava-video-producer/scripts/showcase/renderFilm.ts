@@ -110,13 +110,6 @@ type FilmRender = {
   plan: Storyboard | undefined;
   progress: (message: string) => void;
 };
-/** What `delivery.json` records: the film, its video file, and its stock. */
-type DeliveryRecordOptions = {
-  film: Film;
-  directory: string;
-  finalVideoPath: string;
-  stockFingerprint: Readonly<StockFingerprint> | undefined;
-};
 async function _prepare({
   film,
   directory,
@@ -309,9 +302,17 @@ async function _encodeGateAndMix(
   }
   return finalVideoPath;
 }
-/** Writes `delivery.json`: the film, its theme, gate result, and file hash. */
+/**
+ * Writes `delivery.json`: the film, its theme, gate result, and file hash.
+ * What `delivery.json` records: the film, its video file, and its stock.
+ */
 async function _writeDeliveryRecord(
-  options: Readonly<DeliveryRecordOptions>,
+  options: Readonly<{
+    film: Film;
+    directory: string;
+    finalVideoPath: string;
+    stockFingerprint: Readonly<StockFingerprint> | undefined;
+  }>,
 ): Promise<void> {
   const { film, finalVideoPath, stockFingerprint } = options;
   const record = {

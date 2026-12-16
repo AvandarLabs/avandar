@@ -111,9 +111,9 @@ function _readRequiredOptionValue(
 }
 
 function _assignValueOption(
-  args: Readonly<{ flag: ValueFlag; value: string; options: CliOptions }>,
+  params: Readonly<{ flag: ValueFlag; value: string; options: CliOptions }>,
 ): void {
-  const { flag, value, options } = args;
+  const { flag, value, options } = params;
   if (flag === "--scope") {
     options.scopes.push(..._splitOptionList(value));
   } else if (flag === "--locale") {
@@ -124,13 +124,13 @@ function _assignValueOption(
 }
 
 function _applyArgAt(
-  args: Readonly<{
+  params: Readonly<{
     argv: readonly string[];
     index: number;
     options: CliOptions;
   }>,
 ): ArgStepResult {
-  const { argv, index, options } = args;
+  const { argv, index, options } = params;
   const arg = argv[index]!;
   if (arg === "-h" || arg === "--help") {
     options.help = true;

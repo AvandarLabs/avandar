@@ -33,10 +33,13 @@ type Props = {
   onDismiss: () => void;
 };
 
-function _buildLabelOptions(
-  editor: CaseTypeDraftEditor,
-  columnNamesById: Readonly<Record<string, string>>,
-): Array<{ value: string; label: string }> {
+function _buildLabelOptions({
+  editor,
+  columnNamesById,
+}: {
+  editor: CaseTypeDraftEditor;
+  columnNamesById: Readonly<Record<string, string>>;
+}): Array<{ value: string; label: string }> {
   return editor.draft.attributes
     .filter((attribute) => {
       return attribute.isIncluded;
@@ -59,7 +62,10 @@ function _buildLabelOptions(
  */
 export function CaseTypeDraftCard(props: Readonly<Props>): React.ReactNode {
   const { editor } = props;
-  const labelOptions = _buildLabelOptions(editor, props.columnNamesById);
+  const labelOptions = _buildLabelOptions({
+    editor,
+    columnNamesById: props.columnNamesById,
+  });
 
   return (
     <Paper withBorder shadow="xs" radius="md" p="md" bg="blue.0">

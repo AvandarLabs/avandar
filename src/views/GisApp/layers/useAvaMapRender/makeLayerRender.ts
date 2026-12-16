@@ -182,11 +182,15 @@ function _buildRenderedViewState(
   };
 }
 
-function _hasDisputedDrawnFeature(
-  layer: MapLayer.T,
-  featureCollection: GeoJSON.FeatureCollection,
-  isRendered: boolean,
-): boolean {
+function _hasDisputedDrawnFeature({
+  layer,
+  featureCollection,
+  isRendered,
+}: {
+  layer: MapLayer.T;
+  featureCollection: GeoJSON.FeatureCollection;
+  isRendered: boolean;
+}): boolean {
   return (
     isRendered &&
     DisputedBoundary.hasDrawnDisputedFeature({
@@ -258,10 +262,10 @@ export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),
     legendUpdate,
-    hasDrawnDisputedFeature: _hasDisputedDrawnFeature(
+    hasDrawnDisputedFeature: _hasDisputedDrawnFeature({
       layer,
-      geometry.featureCollection,
+      featureCollection: geometry.featureCollection,
       isRendered,
-    ),
+    }),
   };
 }

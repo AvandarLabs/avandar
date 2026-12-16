@@ -72,19 +72,26 @@ function _buildSummarySql(dataset: Readonly<DataAgentDataset>): string {
   return `SELECT concat_ws('|', ${fields.join(", ")}) FROM ${quoteSqlIdentifier(dataset.id)}`;
 }
 
-function _buildValuesSql(
-  dataset: Readonly<DataAgentDataset>,
-  columnName: string,
-  limit: number,
-): string {
+function _buildValuesSql({
+  dataset,
+  columnName,
+  limit,
+}: {
+  dataset: Readonly<DataAgentDataset>;
+  columnName: string;
+  limit: number;
+}): string {
   const name = quoteSqlIdentifier(columnName);
   return `SELECT ${name} FROM ${quoteSqlIdentifier(dataset.id)} WHERE ${name} IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT ${limit}`;
 }
 
-function _parseSummary(
-  dataset: Readonly<DataAgentDataset>,
-  summary: string,
-): OfflineDatasetProfile {
+function _parseSummary({
+  dataset,
+  summary,
+}: {
+  dataset: Readonly<DataAgentDataset>;
+  summary: string;
+}): OfflineDatasetProfile {
   const fields = summary.split("|");
   let index = 1;
   const columns = dataset.columns.map((column): OfflineColumnProfile => {
@@ -106,15 +113,18 @@ function _parseSummary(
   return { datasetId: dataset.id, rowCount: Number(fields[0] ?? 0), columns };
 }
 
-async function _profileDataset(
-  host: DataAgentHost,
-  dataset: Readonly<DataAgentDataset>,
-): Promise<OfflineDatasetProfile> {
+async function _profileDataset({
+  host,
+  dataset,
+}: {
+  host: DataAgentHost;
+  dataset: Readonly<DataAgentDataset>;
+}): Promise<OfflineDatasetProfile> {
   const summary = await host.readColumnValues(_buildSummarySql(dataset));
-  const profile = _parseSummary(
+  const profile = _parseSummary({
     dataset,
-    Array.isArray(summary) ? (summary[0] ?? "") : "",
-  );
+    summary: Array.isArray(summary) ? (summary[0] ?? "") : "",
+  });
   for (const column of profile.columns) {
     // Example values of a many-valued column are left out: small models
     // copy them into filters. The question's own values are looked up.
@@ -126,7 +136,11 @@ async function _profileDataset(
       continue;
     }
     const values = await host.readColumnValues(
-      _buildValuesSql(dataset, column.name, MAX_FULLY_LISTED_VALUES),
+      _buildValuesSql({
+        dataset,
+        columnName: column.name,
+        limit: MAX_FULLY_LISTED_VALUES,
+      }),
     );
     column.values = Array.isArray(values) ? values : [];
   }
@@ -145,7 +159,7 @@ export async function profileOfflineDatasets(
 ): Promise<OfflineDatasetProfile[]> {
   const profiles: OfflineDatasetProfile[] = [];
   for (const dataset of datasets) {
-    profiles.push(await _profileDataset(host, dataset));
+    profiles.push(await _profileDataset({ host, dataset }));
   }
   return profiles;
 }

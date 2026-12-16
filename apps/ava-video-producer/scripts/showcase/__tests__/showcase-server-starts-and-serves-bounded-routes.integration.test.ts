@@ -306,22 +306,43 @@ async function _verifyEvents(port: number): Promise<void> {
   assert.match(response, /^data: [0-9a-f-]{36}:\d+\n\n$/);
 }
 
+/** POSTs a body to the export route from the local origin by default. */
+function _post({
+  port,
+  body,
+  headers = { origin: `http://localhost:${port}` },
+}: Readonly<{
+  port: number;
+  body: string;
+  headers?: Record<string, string>;
+}>) {
+  return _request({
+    port,
+    pathname: "/api/exports",
+    method: "POST",
+    headers,
+    body,
+  });
+}
+
 async function _verifyExportValidation(port: number): Promise<void> {
-  const origin = `http://localhost:${port}`;
-  const post = (body: string, headers: Record<string, string> = { origin }) => {
-    return _request({
-      port,
-      pathname: "/api/exports",
-      method: "POST",
-      headers,
-      body,
-    });
-  };
-  assert.equal((await post('{"id":"title-study"}', {})).status, 403);
-  assert.equal((await post("{not json")).status, 400);
-  assert.equal((await post('{"id":"title-study","extra":true}')).status, 400);
-  assert.equal((await post('{"id":"not-a-film"}')).status, 400);
-  assert.equal((await post(`{"id":"${"x".repeat(300000)}"}`)).status, 413);
+  assert.equal(
+    (await _post({ port, body: '{"id":"title-study"}', headers: {} })).status,
+    403,
+  );
+  assert.equal((await _post({ port, body: "{not json" })).status, 400);
+  assert.equal(
+    (await _post({ port, body: '{"id":"title-study","extra":true}' })).status,
+    400,
+  );
+  assert.equal(
+    (await _post({ port, body: '{"id":"not-a-film"}' })).status,
+    400,
+  );
+  assert.equal(
+    (await _post({ port, body: `{"id":"${"x".repeat(300000)}"}` })).status,
+    413,
+  );
   const captions = await _request({
     port,
     pathname: "/api/captions",

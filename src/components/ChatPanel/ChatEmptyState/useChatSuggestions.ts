@@ -18,14 +18,14 @@ type SuggestionTarget = Pick<Dataset.T, "name"> & {
 };
 
 function _buildDashboardSuggestions(
-  parameters: Readonly<{
+  options: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] {
-  const { cachedSummaries, columns, datasetName, i18n } = parameters;
+  const { cachedSummaries, columns, datasetName, i18n } = options;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,
@@ -47,14 +47,14 @@ function _buildDashboardSuggestions(
  * dataset has no measure column or no date column.
  */
 function _buildMeasureSuggestions(
-  parameters: Readonly<{
+  options: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] | undefined {
-  const { cachedSummaries, columns, datasetName, i18n } = parameters;
+  const { cachedSummaries, columns, datasetName, i18n } = options;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,
@@ -76,14 +76,14 @@ function _buildMeasureSuggestions(
 }
 
 function _buildFallbackDataExplorerSuggestions(
-  parameters: Readonly<{
+  options: Readonly<{
     cachedSummaries: ReadonlyMap<string, ColumnSummary>;
     columns: readonly DatasetColumn.T[];
     datasetName: string;
     i18n: I18n;
   }>,
 ): string[] {
-  const { cachedSummaries, columns, datasetName, i18n } = parameters;
+  const { cachedSummaries, columns, datasetName, i18n } = options;
   const groupByColumn = ChatSuggestionColumnPicker.pickGroupByColumn(
     columns,
     cachedSummaries,

@@ -5,10 +5,13 @@ import type { PostgresConnectionFormValues } from "@/views/DataManagerApp/DataIm
 import type { I18n } from "@lingui/core";
 import type { ConnectorRelation } from "@sbfn/connectors/Connector";
 
-function _buildTestAndSaveBody(
-  workspaceId: string,
-  values: PostgresConnectionFormValues,
-): { workspaceId: string } & PostgresConnectionFormValues {
+function _buildTestAndSaveBody({
+  workspaceId,
+  values,
+}: {
+  workspaceId: string;
+  values: PostgresConnectionFormValues;
+}): { workspaceId: string } & PostgresConnectionFormValues {
   return {
     workspaceId,
     name: values.name,
@@ -44,7 +47,7 @@ export async function testAndSavePostgresConnection(
     const result = await APIClient.post({
       route: "connectors/:connectorType/connections/test-and-save",
       pathParams: { connectorType: "postgres" },
-      body: _buildTestAndSaveBody(workspaceId, values),
+      body: _buildTestAndSaveBody({ workspaceId, values }),
     });
     if ("error" in result) {
       JobProgressStore.failJob(jobId, result.error.message);

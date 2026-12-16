@@ -12,13 +12,13 @@ import type { DuckDbSniffableDataType } from "@etl/NodeDuckDb/DuckDbSniffableDat
 type UnknownRow = Record<string, unknown>;
 
 /** Returns SQL result rows for `NodeDuckDb.runRawQuery`. */
-function _connectionAll(
-  connection: duckdb.Connection,
-  sql: string,
-): Promise<duckdb.TableData> {
+function _connectionAll(options: {
+  connection: duckdb.Connection;
+  sql: string;
+}): Promise<duckdb.TableData> {
   return new Promise((resolve, reject) => {
-    connection.all(
-      sql,
+    options.connection.all(
+      options.sql,
       (err: duckdb.DuckDbError | null, rows: duckdb.TableData) => {
         if (err) {
           reject(err);
@@ -35,12 +35,12 @@ function _connectionAll(
  * `NodeDuckDb.readCsvIntoView`, and
  * `NodeDuckDb.exportTableOrViewAsZSTDParquetBlob`.
  */
-function _connectionExec(
-  connection: duckdb.Connection,
-  sql: string,
-): Promise<void> {
+function _connectionExec(options: {
+  connection: duckdb.Connection;
+  sql: string;
+}): Promise<void> {
   return new Promise((resolve, reject) => {
-    connection.exec(sql, (err: duckdb.DuckDbError | null) => {
+    options.connection.exec(options.sql, (err: duckdb.DuckDbError | null) => {
       if (err) {
         reject(err);
         return;
@@ -98,10 +98,13 @@ function _normalizeRow(row: UnknownRow): UnknownRow {
   return Object.fromEntries(entries);
 }
 
-function _applyParams(
-  queryString: string,
-  params: Record<string, string | number | bigint | undefined> | undefined,
-): string {
+function _applyParams({
+  queryString,
+  params,
+}: {
+  queryString: string;
+  params: Record<string, string | number | bigint | undefined> | undefined;
+}): string {
   if (!params) {
     return queryString;
   }
@@ -256,24 +259,31 @@ function _buildReadCsvSql(options: NodeDuckDbReadCsvIntoViewOptions): string {
   );
 }
 
-async function _runRawQuery<RowObject extends UnknownRow = UnknownRow>(
-  connection: duckdb.Connection,
-  queryString: string,
+async function _runRawQuery<RowObject extends UnknownRow = UnknownRow>({
+  connection,
+  queryString,
+  options,
+}: {
+  connection: duckdb.Connection;
+  queryString: string;
   options?: {
     params?: Record<string, string | number | bigint | undefined>;
-  },
-): Promise<readonly RowObject[]> {
-  const sql = _applyParams(queryString, options?.params);
-  const rows = await _connectionAll(connection, sql);
+  };
+}): Promise<readonly RowObject[]> {
+  const sql = _applyParams({ queryString, params: options?.params });
+  const rows = await _connectionAll({ connection, sql });
   return rows.map((row) => {
     return _normalizeRow(row as UnknownRow) as RowObject;
   });
 }
 
-async function _sniffCsv(
-  connection: duckdb.Connection,
-  options: { csvPath: string },
-): Promise<readonly NodeDuckDbSniffCsvColumn[]> {
+async function _sniffCsv({
+  connection,
+  options,
+}: {
+  connection: duckdb.Connection;
+  options: { csvPath: string };
+}): Promise<readonly NodeDuckDbSniffCsvColumn[]> {
   const pathLiteral = _escapeSQLSingleQuotedString(options.csvPath);
   const sampleSize = String(SNIFF_CSV_MAX_ROWS);
   const sql =
@@ -281,7 +291,7 @@ async function _sniffCsv(
     `header=true, sample_size=${sampleSize})`;
   const rows = await _runRawQuery<{
     Columns: ReadonlyArray<{ name: string; type: string }>;
-  }>(connection, sql);
+  }>({ connection, queryString: sql });
   const sniffRow = rows[0];
   if (!sniffRow?.Columns) {
     return [];
@@ -294,19 +304,19 @@ async function _sniffCsv(
   });
 }
 
-async function _exportTableOrViewAsZSTDParquetBlob(
-  connection: duckdb.Connection,
-  tableOrViewName: string,
-): Promise<Uint8Array> {
+async function _exportTableOrViewAsZSTDParquetBlob(options: {
+  connection: duckdb.Connection;
+  tableOrViewName: string;
+}): Promise<Uint8Array> {
   const tmpDir = await mkdtemp(join(tmpdir(), "node-duckdb-"));
   const outPath = join(tmpDir, `${randomUUID()}.parquet`);
   const outLiteral = _escapeSQLSingleQuotedString(outPath);
-  const relIdent = _quoteIdentifier(tableOrViewName);
+  const relIdent = _quoteIdentifier(options.tableOrViewName);
   const copySQL =
     `COPY ${relIdent} TO '${outLiteral}' ` +
     `(FORMAT PARQUET, COMPRESSION ZSTD);`;
   try {
-    await _connectionExec(connection, copySQL);
+    await _connectionExec({ connection: options.connection, sql: copySQL });
     const fileBytes = await readFile(outPath);
     return new Uint8Array(fileBytes);
   } finally {
@@ -314,19 +324,25 @@ async function _exportTableOrViewAsZSTDParquetBlob(
   }
 }
 
-async function _summarizeParquetFile(
-  connection: duckdb.Connection,
-  parquetPath: string,
-): Promise<NodeDuckDbParquetSummary> {
+async function _summarizeParquetFile({
+  connection,
+  parquetPath,
+}: {
+  connection: duckdb.Connection;
+  parquetPath: string;
+}): Promise<NodeDuckDbParquetSummary> {
   const escaped = _escapeSQLSingleQuotedString(parquetPath);
-  const countRows = await _runRawQuery<{ c: bigint | number }>(
+  const countRows = await _runRawQuery<{ c: bigint | number }>({
     connection,
-    `SELECT COUNT(*)::BIGINT AS c FROM read_parquet('${escaped}')`,
-  );
+    queryString: `SELECT COUNT(*)::BIGINT AS c FROM read_parquet('${escaped}')`,
+  });
   const describeRows = await _runRawQuery<{
     column_name: string;
     column_type: string;
-  }>(connection, `DESCRIBE SELECT * FROM read_parquet('${escaped}')`);
+  }>({
+    connection,
+    queryString: `DESCRIBE SELECT * FROM read_parquet('${escaped}')`,
+  });
   const firstCount = countRows[0]?.c;
   const rowCount =
     typeof firstCount === "bigint"
@@ -355,22 +371,25 @@ export function createNodeDuckDb(options?: {
 
   return {
     runRawQuery: (queryString, queryOptions) => {
-      return _runRawQuery(connection, queryString, queryOptions);
+      return _runRawQuery({ connection, queryString, options: queryOptions });
     },
     execSQL: (sql) => {
-      return _connectionExec(connection, sql);
+      return _connectionExec({ connection, sql });
     },
     sniffCsv: (sniffOptions) => {
-      return _sniffCsv(connection, sniffOptions);
+      return _sniffCsv({ connection, options: sniffOptions });
     },
     readCsvIntoView: async (readOptions) => {
-      await _connectionExec(connection, _buildReadCsvSql(readOptions));
+      await _connectionExec({ connection, sql: _buildReadCsvSql(readOptions) });
     },
     exportTableOrViewAsZSTDParquetBlob: (tableOrViewName) => {
-      return _exportTableOrViewAsZSTDParquetBlob(connection, tableOrViewName);
+      return _exportTableOrViewAsZSTDParquetBlob({
+        connection,
+        tableOrViewName,
+      });
     },
     summarizeParquetFile: (parquetPath) => {
-      return _summarizeParquetFile(connection, parquetPath);
+      return _summarizeParquetFile({ connection, parquetPath });
     },
     close: async () => {
       await _connectionClose(connection);

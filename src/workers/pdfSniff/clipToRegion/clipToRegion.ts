@@ -16,13 +16,25 @@ import type {
  */
 const MIN_INSIDE_FRACTION = 0.5;
 
-function _markOverlaps(markBBox: BBox, regionBBox: BBox): boolean {
+function _markOverlaps({
+  markBBox,
+  regionBBox,
+}: {
+  markBBox: BBox;
+  regionBBox: BBox;
+}): boolean {
   const [markX0, markY0, markX1, markY1] = markBBox;
   const [x0, y0, x1, y1] = regionBBox;
   return markX1 >= x0 && markX0 <= x1 && markY1 >= y0 && markY0 <= y1;
 }
 
-function _insideFraction(item: TextItem, bbox: BBox): number {
+function _insideFraction({
+  item,
+  bbox,
+}: {
+  item: TextItem;
+  bbox: BBox;
+}): number {
   const [x0, y0, x1, y1] = bbox;
   const itemRight = item.x + item.width;
   const overlapWidth = Math.min(itemRight, x1) - Math.max(item.x, x0);
@@ -55,7 +67,7 @@ export function clipToRegion(options: {
     pageIndex: page.pageIndex,
     bbox,
     textItems: page.textItems.filter((item) => {
-      return _insideFraction(item, bbox) >= MIN_INSIDE_FRACTION;
+      return _insideFraction({ item, bbox }) >= MIN_INSIDE_FRACTION;
     }),
     rules: page.rules.filter((rule) => {
       if (rule.orientation === "horizontal") {
@@ -66,7 +78,7 @@ export function clipToRegion(options: {
       return overlapsY && rule.position >= x0 && rule.position <= x1;
     }),
     marks: (page.marks ?? []).filter((mark) => {
-      return _markOverlaps(mark.bbox, bbox);
+      return _markOverlaps({ markBBox: mark.bbox, regionBBox: bbox });
     }),
   };
 }

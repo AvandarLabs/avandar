@@ -148,9 +148,9 @@ export function getAliasScopeIndexFromTokens(
  * alias being introduced. Both column readers skip these tokens.
  */
 export function shouldSkipIdentifier(
-  tokens: readonly SqlToken[],
-  index: number,
+  options: Readonly<{ tokens: readonly SqlToken[]; index: number }>,
 ): boolean {
+  const { tokens, index } = options;
   const token = tokens[index];
   if (token?.kind !== "identifier") {
     return true;

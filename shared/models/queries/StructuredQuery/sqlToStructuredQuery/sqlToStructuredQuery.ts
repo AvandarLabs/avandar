@@ -76,10 +76,13 @@ function _makeUnmappedResult(
   };
 }
 
-function _reconcileSourceColumns(
-  input: SqlMappingInput,
-  dataset: DatasetWithColumns | undefined,
-): QueryColumn.T[] {
+function _reconcileSourceColumns({
+  input,
+  dataset,
+}: {
+  input: SqlMappingInput;
+  dataset: DatasetWithColumns | undefined;
+}): QueryColumn.T[] {
   if (!dataset) {
     return [];
   }
@@ -137,7 +140,7 @@ function _reconcileColumnsForMapping(
   return {
     queryColumns,
     aggregations,
-    sourceColumns: _reconcileSourceColumns(input, dataset),
+    sourceColumns: _reconcileSourceColumns({ input, dataset }),
   };
 }
 

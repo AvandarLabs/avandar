@@ -13,12 +13,13 @@ export type HydrationResult = {
   isCatchUpSuppressed: boolean;
 };
 
-function _toHydrationResult(
-  progress: Awaited<ReturnType<typeof NuxProgressClient.ensureForCurrentUser>>,
-  overrides: Partial<
-    Pick<HydrationResult, "status" | "completedMilestones">
-  > = {},
-): HydrationResult {
+function _toHydrationResult({
+  progress,
+  overrides = {},
+}: {
+  progress: Awaited<ReturnType<typeof NuxProgressClient.ensureForCurrentUser>>;
+  overrides?: Partial<Pick<HydrationResult, "status" | "completedMilestones">>;
+}): HydrationResult {
   return {
     progressId: progress.progressId,
     status: overrides.status ?? progress.status,
@@ -42,7 +43,7 @@ export async function hydrateNuxProgressForWorkspace(
     progress.status === "completed" ||
     progress.isCatchUpSuppressed
   ) {
-    return _toHydrationResult(progress);
+    return _toHydrationResult({ progress });
   }
 
   const facts = await NuxProgressClient.getWorkspaceArtifacts({ workspaceId });
@@ -55,7 +56,7 @@ export async function hydrateNuxProgressForWorkspace(
   });
 
   if (keys.length === 0) {
-    return _toHydrationResult(progress);
+    return _toHydrationResult({ progress });
   }
 
   const completedMilestones = [...progress.completedMilestones, ...keys];
@@ -67,5 +68,8 @@ export async function hydrateNuxProgressForWorkspace(
     progressId: progress.progressId,
     data: { status, completedMilestones },
   });
-  return _toHydrationResult(progress, { status, completedMilestones });
+  return _toHydrationResult({
+    progress,
+    overrides: { status, completedMilestones },
+  });
 }

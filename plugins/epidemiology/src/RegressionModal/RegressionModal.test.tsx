@@ -10,24 +10,13 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import englishMessages from "../../locales/en.json";
 import { RegressionModal } from "./RegressionModal";
-import type {
-  AvandarApi,
-  FetchRowsResult,
-  QueryHandle,
-} from "@avandar/plugin-sdk";
-
-type Column = AvandarApi["context"]["columns"][number];
-
-const QUERY_HANDLE = "query-handle-1" as QueryHandle;
-const THREE_NUMERIC_COLUMNS: readonly Column[] = [
-  { name: "age", dataType: "bigint" },
-  { name: "weight", dataType: "double" },
-  { name: "height", dataType: "double" },
-  { name: "city", dataType: "varchar" },
-];
-const EXACT_LINE_ROWS = [1, 2, 3, 4, 5].map((age) => {
-  return { age, weight: 2 * age + 1 };
-});
+import {
+  type Column,
+  EXACT_LINE_ROWS,
+  QUERY_HANDLE,
+  THREE_NUMERIC_COLUMNS,
+} from "./RegressionModal.fixtures";
+import type { AvandarApi, FetchRowsResult } from "@avandar/plugin-sdk";
 
 function _makeRowsResult(options?: Partial<FetchRowsResult>): FetchRowsResult {
   return { rows: EXACT_LINE_ROWS, isTruncated: false, ...options };
@@ -78,7 +67,13 @@ function _renderModal(options: {
   return { fetchRows };
 }
 
-function _pickColumn(selectLabel: string, optionName: string): void {
+function _pickColumn({
+  selectLabel,
+  optionName,
+}: {
+  selectLabel: string;
+  optionName: string;
+}): void {
   fireEvent.click(screen.getByRole("combobox", { name: selectLabel }));
   const listbox = screen.getByRole("listbox", {
     name: selectLabel,
@@ -101,7 +96,13 @@ function _makeRowsFromAges(
   });
 }
 
-function _expectStatistic(label: string, value: string): void {
+function _expectStatistic({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}): void {
   const group = screen.getByRole("group", { name: label });
   expect(within(group).getByText(value)).toBeInTheDocument();
 }
@@ -148,10 +149,10 @@ describe("RegressionModal", () => {
     const { fetchRows } = _renderModal({});
     _clickFit();
     await screen.findByRole("group", { name: "Slope" });
-    _expectStatistic("Slope", "2");
-    _expectStatistic("Intercept", "1");
-    _expectStatistic("R²", "1");
-    _expectStatistic("Rows used", "5");
+    _expectStatistic({ label: "Slope", value: "2" });
+    _expectStatistic({ label: "Intercept", value: "1" });
+    _expectStatistic({ label: "R²", value: "1" });
+    _expectStatistic({ label: "Rows used", value: "5" });
     expect(fetchRows).toHaveBeenCalledWith(QUERY_HANDLE, {
       columns: ["age", "weight"],
     });
@@ -174,10 +175,10 @@ describe("RegressionModal", () => {
     });
     _clickFit();
     await screen.findByRole("group", { name: "Slope" });
-    _expectStatistic("Slope", "1.1");
-    _expectStatistic("Intercept", "0");
-    _expectStatistic("R²", "0.6914");
-    _expectStatistic("Rows used", "4");
+    _expectStatistic({ label: "Slope", value: "1.1" });
+    _expectStatistic({ label: "Intercept", value: "0" });
+    _expectStatistic({ label: "R²", value: "0.6914" });
+    _expectStatistic({ label: "Rows used", value: "4" });
   });
 
   it.each([
@@ -199,7 +200,7 @@ describe("RegressionModal", () => {
       });
       _clickFit();
       await screen.findByRole("group", { name: "Slope" });
-      _expectStatistic("Slope", text);
+      _expectStatistic({ label: "Slope", value: text });
     },
   );
 
@@ -217,9 +218,9 @@ describe("RegressionModal", () => {
     });
     _clickFit();
     await screen.findByRole("group", { name: "Slope" });
-    _expectStatistic("Slope", "0");
-    _expectStatistic("Intercept", "5");
-    _expectStatistic("R²", "Not available");
+    _expectStatistic({ label: "Slope", value: "0" });
+    _expectStatistic({ label: "Intercept", value: "5" });
+    _expectStatistic({ label: "R²", value: "Not available" });
     expect(document.body).not.toHaveTextContent("NaN");
   });
 
@@ -312,7 +313,7 @@ describe("RegressionModal", () => {
 
   it("refuses to fit a column against itself", async () => {
     const { fetchRows } = _renderModal({});
-    _pickColumn("Outcome (Y)", "age");
+    _pickColumn({ selectLabel: "Outcome (Y)", optionName: "age" });
     _clickFit();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Pick two different numeric columns",
@@ -355,7 +356,7 @@ describe("RegressionModal", () => {
     _renderModal({});
     _clickFit();
     await screen.findByRole("group", { name: "Slope" });
-    _pickColumn("Predictor (X)", "height");
+    _pickColumn({ selectLabel: "Predictor (X)", optionName: "height" });
     expect(screen.queryByRole("group", { name: "Slope" })).toBeNull();
   });
 
@@ -363,7 +364,7 @@ describe("RegressionModal", () => {
     _renderModal({});
     _clickFit();
     await screen.findByRole("group", { name: "Slope" });
-    _pickColumn("Outcome (Y)", "height");
+    _pickColumn({ selectLabel: "Outcome (Y)", optionName: "height" });
     expect(screen.queryByRole("group", { name: "Slope" })).toBeNull();
   });
 
@@ -380,7 +381,7 @@ describe("RegressionModal", () => {
         return translator(key, values);
       },
     });
-    _pickColumn("Outcome (Y)", "age");
+    _pickColumn({ selectLabel: "Outcome (Y)", optionName: "age" });
     const reasons = await _collectUnhandledRejections(async () => {
       _clickFit();
       await waitFor(() => {

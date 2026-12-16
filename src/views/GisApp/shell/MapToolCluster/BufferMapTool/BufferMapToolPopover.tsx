@@ -95,11 +95,15 @@ function _makeConfirmOptions(form: BufferFormState): BufferConfirmOptions {
   };
 }
 
-function _makeFormProps(
-  form: BufferFormState,
-  labelColumnOptions: readonly BufferLabelColumnOption[],
-  onConfirm: () => void,
-): ComponentProps<typeof BufferMapToolForm> {
+function _makeFormProps({
+  form,
+  labelColumnOptions,
+  onConfirm,
+}: {
+  form: BufferFormState;
+  labelColumnOptions: readonly BufferLabelColumnOption[];
+  onConfirm: () => void;
+}): ComponentProps<typeof BufferMapToolForm> {
   return {
     distance: form.distance,
     distanceUnit: form.distanceUnit,
@@ -157,10 +161,13 @@ function useBufferPopoverState(
   return { isOpen, createdBufferLayerId, form, toggle, close, confirm };
 }
 
-function _renderPopoverBody(
-  props: Readonly<Props>,
-  state: BufferPopoverState,
-): ReactNode {
+function _renderPopoverBody({
+  props,
+  state,
+}: {
+  props: Readonly<Props>;
+  state: BufferPopoverState;
+}): ReactNode {
   const { createdBufferLayerId } = state;
   if (createdBufferLayerId) {
     return (
@@ -178,11 +185,11 @@ function _renderPopoverBody(
       />
     );
   }
-  const formProps = _makeFormProps(
-    state.form,
-    props.labelColumnOptions,
-    state.confirm,
-  );
+  const formProps = _makeFormProps({
+    form: state.form,
+    labelColumnOptions: props.labelColumnOptions,
+    onConfirm: state.confirm,
+  });
   return <BufferMapToolForm {...formProps} />;
 }
 
@@ -220,7 +227,7 @@ export function BufferMapToolPopover(props: Readonly<Props>): ReactNode {
         />
       </Popover.Target>
       <Popover.Dropdown p="sm">
-        {_renderPopoverBody(props, state)}
+        {_renderPopoverBody({ props, state })}
       </Popover.Dropdown>
     </Popover>
   );

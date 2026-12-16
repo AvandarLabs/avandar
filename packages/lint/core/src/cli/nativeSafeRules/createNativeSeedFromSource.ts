@@ -1,5 +1,5 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
-import { basename } from "node:path";
+import { makeHeaderWitnessFromSource } from "./makeHeaderWitnessFromSource.ts";
 import { makeHelperOrderWitnessFromSource } from "./makeHelperOrderWitnessFromSource.ts";
 import type { Proof } from "./nativeSafeRules.types.ts";
 
@@ -131,6 +131,10 @@ const CLASS_SEED: string = "\nclass AvandarSeedRecord {}\n";
 const DEFAULT_EXPORT_SEED: string = "\nexport default 1;\n";
 const FUNCTION_STYLE_SEED: string = `
 const _avandarFunctionStyleSeed = function () { return 1; };
+`;
+const SIGNATURE_SEED: string = `
+function _avandarSignatureSeed(first, second) { return first + second; }
+_avandarSignatureSeed(1, 2);
 `;
 const TEST_SEED: string = `
 it("avandar seed", () => {});
@@ -272,6 +276,7 @@ function _getGuidedSeedSections({
     ["unconstrained-classes", CLASS_SEED],
     ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],
+    ["positional-parameters", SIGNATURE_SEED],
     ["assertion-free-tests", TEST_SEED],
     ...(/\.[jt]sx$/.test(path)
       ? ([["multiple-components", COMPONENTS_SEED]] as const)
@@ -326,34 +331,6 @@ function _getSeedSections({
   });
 }
 
-function _getHeaderWitness({
-  path,
-  source,
-  markerIndex,
-}: Readonly<{ path: string; source: string; markerIndex: number }>): {
-  originalSource: string;
-  range: { start: number; end: number };
-  mainExport: string;
-} {
-  const header = "\n/* Avandar file header witness. */\n\n";
-  const leading =
-    /^(?:\uFEFF)?(?:#![^\r\n\u2028\u2029]*)?/.exec(source)?.[0] ?? "";
-  const hashbangLineEnding =
-    /^\r\n|^[\n\r\u2028\u2029]/.exec(source.slice(leading.length))?.[0] ?? "";
-  const prefix = leading + hashbangLineEnding;
-  const start = Buffer.byteLength(prefix);
-  const name = basename(path).replace(/(?:\.d)?\.[cm]?[jt]sx?$/, "");
-  const hasPotentialExport = source.includes(name) || name === "default";
-  const binding = `avandarCoverage${markerIndex}MainExport`;
-  return {
-    originalSource: prefix + header + source.slice(prefix.length),
-    range: { start: start + 1, end: start + Buffer.byteLength(header) },
-    mainExport: hasPotentialExport
-      ? ""
-      : `\nconst ${binding} = 1; export { ${binding} as ${JSON.stringify(name)} };\n`,
-  };
-}
-
 /** Builds isolated, noncolliding native witness ranges for loadNativeProof. */
 export function createNativeSeedFromSource({
   path,
@@ -370,7 +347,7 @@ export function createNativeSeedFromSource({
   ) {
     markerIndex += 1;
   }
-  const { originalSource, range, mainExport } = _getHeaderWitness({
+  const { originalSource, range, mainExport } = makeHeaderWitnessFromSource({
     path,
     source,
     markerIndex,

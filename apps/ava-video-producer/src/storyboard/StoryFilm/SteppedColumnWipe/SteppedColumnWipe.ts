@@ -2,18 +2,6 @@ import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CSSProperties } from "react";
 
-type GetColumnWipeProgressOptions = {
-  frame: number;
-  durationInFrames: number;
-  options: SteppedColumnWipeOptions;
-  motion?: VideoMotion;
-};
-type GetSteppedColumnWipeStyleOptions = {
-  frame: number;
-  durationInFrames: number;
-  options: SteppedColumnWipeOptions;
-  motion?: VideoMotion;
-};
 /**
  * Defaults a `stepped-column-wipe` shot transition uses for omitted fields.
  * The stagger between columns defaults to the theme's `motion.stagger.column`.
@@ -46,7 +34,12 @@ function _getColumnWipeProgress({
   durationInFrames,
   options,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetColumnWipeProgressOptions>): number[] {
+}: Readonly<{
+  frame: number;
+  durationInFrames: number;
+  options: SteppedColumnWipeOptions;
+  motion?: VideoMotion;
+}>): number[] {
   const columns = options.columns ?? STEPPED_COLUMN_WIPE_DEFAULTS.columns;
   const stagger = options.staggerFrames ?? motion.stagger.column;
   // Every column travels for the same time, so the last one lands exactly
@@ -73,7 +66,12 @@ function _getSteppedColumnWipeStyle({
   durationInFrames,
   options,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetSteppedColumnWipeStyleOptions>): CSSProperties {
+}: Readonly<{
+  frame: number;
+  durationInFrames: number;
+  options: SteppedColumnWipeOptions;
+  motion?: VideoMotion;
+}>): CSSProperties {
   if (frame >= durationInFrames) {
     return {};
   }

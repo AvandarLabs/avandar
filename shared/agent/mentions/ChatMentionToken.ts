@@ -96,10 +96,13 @@ function _isTokenizable(ref: Gadget.Ref): boolean {
   );
 }
 
-function _replaceTokens(
-  text: string,
-  render: (ref: Gadget.Ref) => string,
-): string {
+function _replaceTokens({
+  text,
+  render,
+}: {
+  text: string;
+  render: (ref: Gadget.Ref) => string;
+}): string {
   return _parse(text)
     .map((segment) => {
       return segment.kind === "text" ? segment.text : render(segment.ref);
@@ -132,8 +135,11 @@ export const ChatMentionToken = {
 
   /** The text as a model reads it: each token as `@"<name>"`, escaped. */
   toModelText: (text: string, nameOf: (ref: Gadget.Ref) => string): string => {
-    return _replaceTokens(text, (ref) => {
-      return `@${quoteBlockText(nameOf(ref))}`;
+    return _replaceTokens({
+      text,
+      render: (ref) => {
+        return `@${quoteBlockText(nameOf(ref))}`;
+      },
     });
   },
 
@@ -142,8 +148,11 @@ export const ChatMentionToken = {
     text: string,
     nameOf: (ref: Gadget.Ref) => string,
   ): string => {
-    return _replaceTokens(text, (ref) => {
-      return `@${nameOf(ref)}`;
+    return _replaceTokens({
+      text,
+      render: (ref) => {
+        return `@${nameOf(ref)}`;
+      },
     });
   },
 };

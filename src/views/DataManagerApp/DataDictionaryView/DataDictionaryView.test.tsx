@@ -3,8 +3,6 @@ import { render, screen } from "@/test-utils";
 import { DataDictionaryView } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryView";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 
-type QueryState = { isError: boolean; isLoadingError: boolean };
-
 const DICTIONARY = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "Measles",
@@ -62,7 +60,10 @@ vi.mock(
   },
 );
 
-function _setDictionaryQuery(state: QueryState): void {
+function _setDictionaryQuery(state: {
+  isError: boolean;
+  isLoadingError: boolean;
+}): void {
   mocks.dictionaryQuery = state;
 }
 

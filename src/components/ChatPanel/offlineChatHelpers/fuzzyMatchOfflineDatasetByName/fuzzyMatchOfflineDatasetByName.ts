@@ -12,17 +12,17 @@ export const OFFLINE_DATASET_FUSE_THRESHOLD = 0.38;
  * Picks the workspace dataset whose label is closest to `searchText` using
  * fuzzy matching. Used when exact or token-heuristic resolution fails.
  */
-export function fuzzyMatchOfflineDatasetByName(args: {
+export function fuzzyMatchOfflineDatasetByName(options: {
   searchText: string;
   datasets: readonly OfflineChatSchemaDataset[];
 }): OfflineChatSchemaDataset | undefined {
-  const searchText = args.searchText.trim();
-  if (!searchText || args.datasets.length === 0) {
+  const searchText = options.searchText.trim();
+  if (!searchText || options.datasets.length === 0) {
     return undefined;
   }
 
   const fuse = new Fuse(
-    args.datasets.map((dataset) => {
+    options.datasets.map((dataset) => {
       return {
         id: dataset.id,
         name: dataset.name,
@@ -43,7 +43,7 @@ export function fuzzyMatchOfflineDatasetByName(args: {
     top.score !== undefined &&
     top.score <= OFFLINE_DATASET_FUSE_THRESHOLD
   ) {
-    return args.datasets.find(propEq("id", top.item.id));
+    return options.datasets.find(propEq("id", top.item.id));
   }
   return undefined;
 }

@@ -40,10 +40,13 @@ function _isGeometryFamily(value: unknown): value is MapLayer.GeometryFamily {
 }
 
 /** Picks a numeric diagnostic field when the payload contains one. */
-function _pickNumericDiagnostic<Key extends string>(
-  diagnostics: Record<string, unknown>,
-  key: Key,
-): Partial<Record<Key, number>> {
+function _pickNumericDiagnostic<Key extends string>({
+  diagnostics,
+  key,
+}: {
+  diagnostics: Record<string, unknown>;
+  key: Key;
+}): Partial<Record<Key, number>> {
   const value = diagnostics[key];
   return typeof value === "number"
     ? ({ [key]: value } as Partial<Record<Key, number>>)
@@ -51,10 +54,13 @@ function _pickNumericDiagnostic<Key extends string>(
 }
 
 /** Picks a string-array diagnostic field when every entry is a string. */
-function _pickStringArrayDiagnostic<Key extends string>(
-  diagnostics: Record<string, unknown>,
-  key: Key,
-): Partial<Record<Key, string[]>> {
+function _pickStringArrayDiagnostic<Key extends string>({
+  diagnostics,
+  key,
+}: {
+  diagnostics: Record<string, unknown>;
+  key: Key;
+}): Partial<Record<Key, string[]>> {
   const value = diagnostics[key];
   return Array.isArray(value) &&
     value.every((sample) => {
@@ -69,14 +75,38 @@ function _parseMatchDiagnostics(
   diagnostics: Record<string, unknown>,
 ): Partial<MapLayerSpatialDiagnostics> {
   return {
-    ..._pickNumericDiagnostic(diagnostics, "matchedSourceKeyCount"),
-    ..._pickNumericDiagnostic(diagnostics, "unmatchedSourceKeyCount"),
-    ..._pickNumericDiagnostic(diagnostics, "unmatchedBoundaryCount"),
-    ..._pickNumericDiagnostic(diagnostics, "duplicateBoundaryKeyCount"),
-    ..._pickNumericDiagnostic(diagnostics, "ambiguousSourceKeyCount"),
-    ..._pickStringArrayDiagnostic(diagnostics, "unmatchedSourceKeySamples"),
-    ..._pickStringArrayDiagnostic(diagnostics, "duplicateBoundaryKeySamples"),
-    ..._pickStringArrayDiagnostic(diagnostics, "ambiguousSourceKeySamples"),
+    ..._pickNumericDiagnostic({
+      diagnostics,
+      key: "matchedSourceKeyCount",
+    }),
+    ..._pickNumericDiagnostic({
+      diagnostics,
+      key: "unmatchedSourceKeyCount",
+    }),
+    ..._pickNumericDiagnostic({
+      diagnostics,
+      key: "unmatchedBoundaryCount",
+    }),
+    ..._pickNumericDiagnostic({
+      diagnostics,
+      key: "duplicateBoundaryKeyCount",
+    }),
+    ..._pickNumericDiagnostic({
+      diagnostics,
+      key: "ambiguousSourceKeyCount",
+    }),
+    ..._pickStringArrayDiagnostic({
+      diagnostics,
+      key: "unmatchedSourceKeySamples",
+    }),
+    ..._pickStringArrayDiagnostic({
+      diagnostics,
+      key: "duplicateBoundaryKeySamples",
+    }),
+    ..._pickStringArrayDiagnostic({
+      diagnostics,
+      key: "ambiguousSourceKeySamples",
+    }),
   };
 }
 
@@ -86,8 +116,8 @@ function _parseBinDiagnostics(
 ): Partial<MapLayerSpatialDiagnostics> {
   const isEmptyAfterDrops = diagnostics.isEmptyAfterDrops;
   return {
-    ..._pickNumericDiagnostic(diagnostics, "nonPointCount"),
-    ..._pickNumericDiagnostic(diagnostics, "suppressedCount"),
+    ..._pickNumericDiagnostic({ diagnostics, key: "nonPointCount" }),
+    ..._pickNumericDiagnostic({ diagnostics, key: "suppressedCount" }),
     ...(typeof isEmptyAfterDrops === "boolean" ? { isEmptyAfterDrops } : {}),
   };
 }
@@ -122,10 +152,13 @@ function _parseDiagnostics(value: unknown): MapLayerSpatialDiagnostics {
 }
 
 /** Validates the GeoJSON envelope and every feature geometry family. */
-function _parseFeatureCollection(
-  value: unknown,
-  family: MapLayer.GeometryFamily,
-): GeoJSON.FeatureCollection {
+function _parseFeatureCollection({
+  value,
+  family,
+}: {
+  value: unknown;
+  family: MapLayer.GeometryFamily;
+}): GeoJSON.FeatureCollection {
   const parsed = _parseJsonValue(value);
   if (!parsed || typeof parsed !== "object") {
     throw new Error("The spatial FeatureCollection is malformed");
@@ -173,10 +206,10 @@ export function parseMapLayerSpatialResult(options: {
     throw new Error("The source contains mixed geometry families");
   }
   return {
-    featureCollection: _parseFeatureCollection(
-      row[MapLayerSpatialQueryColumns.featureCollection],
+    featureCollection: _parseFeatureCollection({
+      value: row[MapLayerSpatialQueryColumns.featureCollection],
       family,
-    ),
+    }),
     diagnostics,
   };
 }

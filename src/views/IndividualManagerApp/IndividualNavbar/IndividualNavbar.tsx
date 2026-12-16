@@ -28,10 +28,13 @@ const ANYONE: AssigneeChoice = { kind: "anyone" };
  * What the list says when nothing matches. `undefined` leaves the rows'
  * default, which is for a case type with no records at all.
  */
-function _makeEmptyMessage(
-  hasStatuses: boolean,
-  assignee: AssigneeChoice,
-): ReactNode {
+function _makeEmptyMessage({
+  hasStatuses,
+  assignee,
+}: {
+  hasStatuses: boolean;
+  assignee: AssigneeChoice;
+}): ReactNode {
   const hasAssignee = assignee.kind !== "anyone";
   if (hasStatuses && hasAssignee) {
     return <Trans>No records match these filters</Trans>;
@@ -182,10 +185,10 @@ export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
       <IndividualNavbarRows
         isLoading={state.records.isLoading}
         hasRecords={state.records.allIndividuals.length > 0}
-        emptyMessage={_makeEmptyMessage(
-          state.statusIds.length > 0,
-          state.assignee,
-        )}
+        emptyMessage={_makeEmptyMessage({
+          hasStatuses: state.statusIds.length > 0,
+          assignee: state.assignee,
+        })}
         links={state.individualLinks}
         listHeight={state.listHeight}
       />

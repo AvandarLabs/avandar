@@ -20,10 +20,13 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 const SHEET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 
 /** The `runParquetQuery` the registry is built with, bound to `runQuery`. */
-function _getRunParquetQuery(
-  runQuery: QetlRunQuery,
-  onRelationFetched?: RelationFetchedListener,
-): DefaultRegistryOptions["runParquetQuery"] {
+function _getRunParquetQuery({
+  runQuery,
+  onRelationFetched,
+}: {
+  runQuery: QetlRunQuery;
+  onRelationFetched?: RelationFetchedListener;
+}): DefaultRegistryOptions["runParquetQuery"] {
   createRegistryForFetch({
     relationSources: [],
     datasetDuckDbLease: {} as DatasetDuckDbLease,
@@ -53,7 +56,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
       return parquetBlob;
     }) as unknown as QetlRunQuery;
 
-    const result = await _getRunParquetQuery(runQuery)({
+    const result = await _getRunParquetQuery({ runQuery })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 
@@ -65,7 +68,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
       .fn()
       .mockResolvedValue(new Blob(["rows"])) as unknown as QetlRunQuery;
 
-    const result = await _getRunParquetQuery(runQuery)({
+    const result = await _getRunParquetQuery({ runQuery })({
       rawSql: "garbage ((",
     });
 
@@ -78,10 +81,10 @@ describe("createRegistryForFetch runParquetQuery", () => {
       .fn()
       .mockResolvedValue(new Blob(["rows"])) as unknown as QetlRunQuery;
 
-    await _getRunParquetQuery(
+    await _getRunParquetQuery({
       runQuery,
       onRelationFetched,
-    )({
+    })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
     });
 

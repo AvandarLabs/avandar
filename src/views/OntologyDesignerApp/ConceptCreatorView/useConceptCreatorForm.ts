@@ -88,10 +88,13 @@ function _transformConceptFormValues(
   };
 }
 
-function useDebouncedNameWatch(
-  conceptForm: ConceptFormType,
-  onDebouncedNameChange: (name: string) => void,
-): void {
+function useDebouncedNameWatch({
+  conceptForm,
+  onDebouncedNameChange,
+}: {
+  conceptForm: ConceptFormType;
+  onDebouncedNameChange: (name: string) => void;
+}): void {
   const nameUpdateTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     return () => {
@@ -154,7 +157,7 @@ export function useConceptCreatorForm(
     transformValues: _transformConceptFormValues,
   });
 
-  useDebouncedNameWatch(conceptForm, onDebouncedNameChange);
+  useDebouncedNameWatch({ conceptForm, onDebouncedNameChange });
 
   return conceptForm;
 }

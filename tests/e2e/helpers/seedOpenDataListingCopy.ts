@@ -54,10 +54,13 @@ async function _readParquetShape(parquetPath: string): Promise<ParquetShape> {
 }
 
 /** Removes every object in one `opendata` folder. */
-async function _removeCopyFolder(
-  admin: AdminClient,
-  folderPath: string,
-): Promise<void> {
+async function _removeCopyFolder({
+  admin,
+  folderPath,
+}: {
+  admin: AdminClient;
+  folderPath: string;
+}): Promise<void> {
   const { data: objects, error: listError } = await admin.storage
     .from(OPEN_DATA_BUCKET)
     .list(folderPath);
@@ -198,10 +201,13 @@ export async function seedOpenDataListingCopy(
 }
 
 /** Deletes the workspace datasets that were added from the listings. */
-async function _deleteDatasetsAddedFromListings(
-  admin: AdminClient,
-  listingIds: readonly string[],
-): Promise<void> {
+async function _deleteDatasetsAddedFromListings({
+  admin,
+  listingIds,
+}: {
+  admin: AdminClient;
+  listingIds: readonly string[];
+}): Promise<void> {
   const { data: sources, error: sourcesError } = await admin
     .from("datasets__open_data")
     .select("dataset_id")
@@ -249,10 +255,13 @@ export async function deleteOpenDataListingCopies(
   const listingIds = listings.map((listing) => {
     return listing.id;
   });
-  await _deleteDatasetsAddedFromListings(admin, listingIds);
+  await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {
-      await _removeCopyFolder(admin, listing.parquet_cache_folder_path);
+      await _removeCopyFolder({
+        admin,
+        folderPath: listing.parquet_cache_folder_path,
+      });
     }
   }
   const { error } = await admin

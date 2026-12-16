@@ -13,12 +13,17 @@ type Props = {
   index: number;
 };
 
-function _replaceManualAttributeName(
-  conceptForm: FormType<ConceptFormValues>,
-  attribute: AttributeFormValues,
-  index: number,
-  name: string,
-): void {
+function _replaceManualAttributeName({
+  conceptForm,
+  attribute,
+  index,
+  name,
+}: {
+  conceptForm: FormType<ConceptFormValues>;
+  attribute: AttributeFormValues;
+  index: number;
+  name: string;
+}): void {
   // Reconstruct the array so label and identifier selects rebuild.
   conceptForm.replaceListItem("manualEntryAttributes", index, {
     ...attribute,
@@ -53,12 +58,12 @@ function useManualEntryRowHandlers(
     ["name", "allowManualEdit", "isArray"],
   );
   const onNameChange = (event: { currentTarget: { value: string } }) => {
-    _replaceManualAttributeName(
+    _replaceManualAttributeName({
       conceptForm,
       attribute,
       index,
-      event.currentTarget.value,
-    );
+      name: event.currentTarget.value,
+    });
   };
   const onRemove = () => {
     conceptForm.removeListItem("manualEntryAttributes", index);

@@ -40,11 +40,15 @@ function _notifyListeners(listeners: ReadonlySet<() => void>): void {
   });
 }
 
-async function _runListingVerification(
-  catalogListingId: DataCatalogListing.Id,
-  options: Readonly<VerificationCoordinatorOptions>,
-  state: VerificationCoordinatorState,
-): Promise<void> {
+async function _runListingVerification({
+  catalogListingId,
+  options,
+  state,
+}: {
+  catalogListingId: DataCatalogListing.Id;
+  options: Readonly<VerificationCoordinatorOptions>;
+  state: VerificationCoordinatorState;
+}): Promise<void> {
   try {
     await options.verify(catalogListingId);
     options.onVerified(catalogListingId);
@@ -98,11 +102,11 @@ export function createColumnTypeVerificationCoordinator(
       }
       state.attemptedListingIds.add(catalogListingId);
       state.failedListingIds.delete(catalogListingId);
-      const verification = _runListingVerification(
+      const verification = _runListingVerification({
         catalogListingId,
         options,
         state,
-      );
+      });
       state.runningVerifications.set(catalogListingId, verification);
       _notifyListeners(state.listeners);
       return verification;

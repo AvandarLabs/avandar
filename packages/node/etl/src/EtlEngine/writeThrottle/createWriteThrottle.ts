@@ -104,7 +104,13 @@ function _clampBudget(byteBudget: number): number {
   );
 }
 
-function _getRetryDelayMs(failureCount: number, random: () => number): number {
+function _getRetryDelayMs({
+  failureCount,
+  random,
+}: {
+  failureCount: number;
+  random: () => number;
+}): number {
   const baseDelayMs = Math.min(
     MAX_RETRY_DELAY_MS,
     FIRST_RETRY_DELAY_MS * 2 ** (failureCount - 1),
@@ -118,10 +124,13 @@ function _getRetryDelayMs(failureCount: number, random: () => number): number {
  * The byte budget after a write that took `writeMs`, and the slow-write
  * event when it was slow.
  */
-function _adaptToWrite(
-  byteBudget: number,
-  writeMs: number,
-): Readonly<{ byteBudget: number; event: EtlWriteThrottleEvent | undefined }> {
+function _adaptToWrite({
+  byteBudget,
+  writeMs,
+}: {
+  byteBudget: number;
+  writeMs: number;
+}): Readonly<{ byteBudget: number; event: EtlWriteThrottleEvent | undefined }> {
   if (writeMs < FAST_WRITE_MS) {
     return {
       byteBudget: _clampBudget(byteBudget + WRITE_BUDGET_STEP_BYTES),
@@ -150,13 +159,13 @@ function _adaptToWrite(
  * @throws When the failure is not transient, rethrowing it, and once it is
  *   the `MAX_TRANSIENT_FAILURES`th in a row, with it as the cause.
  */
-function _buildFailureEvent(args: {
+function _buildFailureEvent(options: {
   error: unknown;
   failureCount: number;
   byteBudget: number;
   random: () => number;
 }): EtlWriteThrottleEvent {
-  const { error, failureCount } = args;
+  const { error, failureCount } = options;
   if (!isEtlTransientStoreError(error)) {
     throw error;
   }
@@ -171,8 +180,8 @@ function _buildFailureEvent(args: {
     failureCount,
     maxFailures: MAX_TRANSIENT_FAILURES,
     message: error.message,
-    byteBudget: _clampBudget(args.byteBudget / 4),
-    pauseMs: _getRetryDelayMs(failureCount, args.random),
+    byteBudget: _clampBudget(options.byteBudget / 4),
+    pauseMs: _getRetryDelayMs({ failureCount, random: options.random }),
   };
 }
 
@@ -180,26 +189,29 @@ function _buildFailureEvent(args: {
  * Runs a request, and after each failure lets `waitAfterFailure` wait it out
  * or rethrow, then runs it again. Calls `onSuccess` once it succeeds.
  */
-async function _retryTransient<T>(args: {
+async function _retryTransient<T>(options: {
   request: () => Promise<T>;
   waitAfterFailure: (error: unknown) => Promise<void>;
   onSuccess: () => void;
 }): Promise<T> {
   try {
-    const result = await args.request();
-    args.onSuccess();
+    const result = await options.request();
+    options.onSuccess();
     return result;
   } catch (error: unknown) {
-    await args.waitAfterFailure(error);
-    return await _retryTransient(args);
+    await options.waitAfterFailure(error);
+    return await _retryTransient(options);
   }
 }
 
 /** Runs a write, and returns what it returned and how long it took. */
-async function _timeWrite<T>(
-  clock: EtlClock,
-  write: () => Promise<T>,
-): Promise<Readonly<{ result: T; writeMs: number }>> {
+async function _timeWrite<T>({
+  clock,
+  write,
+}: {
+  clock: EtlClock;
+  write: () => Promise<T>;
+}): Promise<Readonly<{ result: T; writeMs: number }>> {
   const startedMs = clock.monotonicMs();
   const result = await write();
   return { result, writeMs: clock.monotonicMs() - startedMs };
@@ -215,15 +227,46 @@ function _resolveSleep(clock: EtlClock): (ms: number) => Promise<void> {
   );
 }
 
-function _createPauseFn(
-  clock: EtlClock,
-  onEvent: ((event: EtlWriteThrottleEvent) => void) | undefined,
-): (event: EtlWriteThrottleEvent) => Promise<void> {
+function _createPauseFn({
+  clock,
+  onEvent,
+}: {
+  clock: EtlClock;
+  onEvent: ((event: EtlWriteThrottleEvent) => void) | undefined;
+}): (event: EtlWriteThrottleEvent) => Promise<void> {
   const sleep = _resolveSleep(clock);
   return async (event) => {
     onEvent?.(event);
     await sleep(event.pauseMs);
   };
+}
+
+/** The state one throttle keeps between requests. */
+type _WriteThrottleState = {
+  byteBudget: number;
+  failuresInARow: number;
+};
+
+/**
+ * Records a transient failure in the throttle's state, then waits out its
+ * pause. Rethrows an error that is not transient, and throws once the failure
+ * is the last one allowed in a row. Either way the state is left unchanged.
+ */
+async function _waitOutFailure(options: {
+  error: unknown;
+  state: _WriteThrottleState;
+  random?: () => number;
+  pauseFor: (event: EtlWriteThrottleEvent) => Promise<void>;
+}): Promise<void> {
+  const event = _buildFailureEvent({
+    error: options.error,
+    failureCount: options.state.failuresInARow + 1,
+    byteBudget: options.state.byteBudget,
+    random: options.random ?? Math.random,
+  });
+  options.state.failuresInARow += 1;
+  options.state.byteBudget = event.byteBudget;
+  await options.pauseFor(event);
 }
 
 /**
@@ -244,29 +287,29 @@ export function createWriteThrottle(options: {
   random?: () => number;
   onEvent?: (event: EtlWriteThrottleEvent) => void;
 }): WriteThrottle {
-  const pauseFor = _createPauseFn(options.clock, options.onEvent);
-  let byteBudget = INITIAL_WRITE_BYTE_BUDGET;
-  let failuresInARow = 0;
+  const { clock, onEvent } = options;
+  const pauseFor = _createPauseFn({ clock, onEvent });
+  const state: _WriteThrottleState = {
+    byteBudget: INITIAL_WRITE_BYTE_BUDGET,
+    failuresInARow: 0,
+  };
   const waitAfterFailure = async (error: unknown): Promise<void> => {
-    const event = _buildFailureEvent({
+    await _waitOutFailure({
       error,
-      failureCount: failuresInARow + 1,
-      byteBudget,
-      random: options.random ?? Math.random,
+      state,
+      random: options.random,
+      pauseFor,
     });
-    failuresInARow += 1;
-    byteBudget = event.byteBudget;
-    await pauseFor(event);
   };
   return {
     getByteBudget: () => {
-      return byteBudget;
+      return state.byteBudget;
     },
     timeWrite: async (write) => {
-      const { result, writeMs } = await _timeWrite(options.clock, write);
-      const adapted = _adaptToWrite(byteBudget, writeMs);
-      byteBudget = adapted.byteBudget;
-      failuresInARow = 0;
+      const { result, writeMs } = await _timeWrite({ clock, write });
+      const adapted = _adaptToWrite({ byteBudget: state.byteBudget, writeMs });
+      state.byteBudget = adapted.byteBudget;
+      state.failuresInARow = 0;
       if (adapted.event !== undefined) {
         await pauseFor(adapted.event);
       }
@@ -278,7 +321,7 @@ export function createWriteThrottle(options: {
         request,
         waitAfterFailure,
         onSuccess: () => {
-          failuresInARow = 0;
+          state.failuresInARow = 0;
         },
       });
     },

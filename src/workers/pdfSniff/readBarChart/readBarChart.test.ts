@@ -33,7 +33,15 @@ function rect(bbox: BBox): PathMark {
   };
 }
 
-function text(value: string, x: number, y: number): TextItem {
+function text({
+  value,
+  x,
+  y,
+}: {
+  value: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text: value,
     x,
@@ -64,7 +72,13 @@ function dataRows(table: ExtractedTable): ReadonlyArray<readonly string[]> {
   return table.cells.slice(table.headerRows);
 }
 
-async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
+async function pageOf({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -94,7 +108,10 @@ describe("readBarChart", () => {
             rect([10, 40, 70, 50]),
             rect([10, 60, 100, 70]),
           ],
-          textItems: [text("Alpha", 1, 21), text("Beta", 1, 41)],
+          textItems: [
+            text({ value: "Alpha", x: 1, y: 21 }),
+            text({ value: "Beta", x: 1, y: 41 }),
+          ],
         }),
         { regionId: "r" },
       ),
@@ -111,11 +128,11 @@ describe("readBarChart", () => {
           rect([10, 60, 100, 70]),
         ],
         textItems: [
-          text("Alpha", 105, 61),
-          text("9", 130, 61),
-          text("Beta", 75, 41),
-          text("Gamma", 45, 21),
-          text("3", 60, 21),
+          text({ value: "Alpha", x: 105, y: 61 }),
+          text({ value: "9", x: 130, y: 61 }),
+          text({ value: "Beta", x: 75, y: 41 }),
+          text({ value: "Gamma", x: 45, y: 21 }),
+          text({ value: "3", x: 60, y: 21 }),
         ],
       }),
       { regionId: "r" },
@@ -144,12 +161,12 @@ describe("readBarChart", () => {
           rect([10, 60, 100, 70]),
         ],
         textItems: [
-          text("Alpha", 105, 61),
-          text("20", 130, 61),
-          text("Beta", 75, 41),
-          text("6", 80, 41),
-          text("Gamma", 45, 21),
-          text("3", 60, 21),
+          text({ value: "Alpha", x: 105, y: 61 }),
+          text({ value: "20", x: 130, y: 61 }),
+          text({ value: "Beta", x: 75, y: 41 }),
+          text({ value: "6", x: 80, y: 41 }),
+          text({ value: "Gamma", x: 45, y: 21 }),
+          text({ value: "3", x: 60, y: 21 }),
         ],
       }),
       { regionId: "r" },
@@ -185,11 +202,11 @@ describe("readBarChart", () => {
           { orientation: "vertical", position: 30, span: [20, 140] },
         ],
         textItems: [
-          text("0", 20, 20),
-          text("100", 14, 120),
-          text("Jan", 42, 10),
-          text("Feb", 72, 10),
-          text("Mar", 102, 10),
+          text({ value: "0", x: 20, y: 20 }),
+          text({ value: "100", x: 14, y: 120 }),
+          text({ value: "Jan", x: 42, y: 10 }),
+          text({ value: "Feb", x: 72, y: 10 }),
+          text({ value: "Mar", x: 102, y: 10 }),
         ],
       }),
       { regionId: "r" },
@@ -212,7 +229,10 @@ describe("readBarChart", () => {
           rect([10, 40, 70, 50]),
           rect([10, 60, 100, 70]),
         ],
-        textItems: [text("Alpha", 105, 61), text("9", 130, 61)],
+        textItems: [
+          text({ value: "Alpha", x: 105, y: 61 }),
+          text({ value: "9", x: 130, y: 61 }),
+        ],
       }),
       {
         regionId: "r",
@@ -236,7 +256,10 @@ describe("readBarChart", () => {
 
   it("reads the six OCHA funding pillars with no near-ties left", async () => {
     const table = readBarChart(
-      clipToRegion({ page: await pageOf(OCHA, 3), bbox: OCHA_BARS }),
+      clipToRegion({
+        page: await pageOf({ path: OCHA, pageNumber: 3 }),
+        bbox: OCHA_BARS,
+      }),
       { regionId: "bars" },
     );
     expect(dataRows(table!)).toEqual([
