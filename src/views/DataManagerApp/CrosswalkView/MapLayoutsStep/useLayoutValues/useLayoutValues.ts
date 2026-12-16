@@ -302,6 +302,15 @@ function useLayoutRead(
   return { plan, read };
 }
 
+type UseLayoutValuesOptions = {
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id | undefined;
+  /** Layouts already read this session, from the reducer's state. */
+  readLayoutIds: readonly CrosswalkLayout.Id[];
+  context: CrosswalkContext;
+  dispatch: Dispatch<CrosswalkAction>;
+};
+
 /**
  * Reads the selected layout's values on this device: its first dataset's
  * profiles, the reference dataset's profiles for the targets, and the
@@ -313,14 +322,7 @@ function useLayoutRead(
  * reports "reading" while the catalog has not loaded the layout's datasets.
  */
 export function useLayoutValues(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layoutId: CrosswalkLayout.Id | undefined;
-    /** Layouts already read this session, from the reducer's state. */
-    readLayoutIds: readonly CrosswalkLayout.Id[];
-    context: CrosswalkContext;
-    dispatch: Dispatch<CrosswalkAction>;
-  }>,
+  options: Readonly<UseLayoutValuesOptions>,
 ): LayoutValues {
   const { draft, layoutId, readLayoutIds, context, dispatch } = options;
   const { plan, read } = useLayoutRead({ draft, layoutId, context });

@@ -85,18 +85,20 @@ function _getTargetColumns(
     });
 }
 
+type GetSourceColumnsOptions = {
+  draft: CrosswalkDraft.T;
+  layout: CrosswalkDraft.Layout;
+  mappings: Readonly<Record<string, CrosswalkDraft.Mapping>>;
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
+};
+
 /**
  * The layout's columns no fill reads and no combined-dataset column is
  * named like (ignoring case), typed from the layout's first dataset.
  */
 function _getSourceColumns(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layout: CrosswalkDraft.Layout;
-    mappings: Readonly<Record<string, CrosswalkDraft.Mapping>>;
-    datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-    profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-  }>,
+  options: Readonly<GetSourceColumnsOptions>,
 ): DictionaryMatchColumn[] {
   const takenKeys = new Set([
     ..._getUsedSourceKeys(options.mappings),
@@ -178,6 +180,18 @@ function _toCrosswalkRequest(
     : undefined;
 }
 
+/** Inputs for one layout's meaning-match request. */
+type MakeCrosswalkMatchesRequestOptions = {
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id;
+  /** Every readable dataset with its columns, for the layout's types. */
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+  targets: readonly CrosswalkMatch.Target[];
+  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
+  locale: string;
+  model: DictionarySuggestionModel;
+};
+
 /**
  * The meaning-match request for one layout: the combined dataset's columns
  * it has not filled, alternating with its own columns that no fill reads.
@@ -186,16 +200,7 @@ function _toCrosswalkRequest(
  * answer and still hold a column of each side.
  */
 export function makeCrosswalkMatchesRequest(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layoutId: CrosswalkLayout.Id;
-    /** Every readable dataset with its columns, for the layout's types. */
-    datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-    targets: readonly CrosswalkMatch.Target[];
-    profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-    locale: string;
-    model: DictionarySuggestionModel;
-  }>,
+  options: Readonly<MakeCrosswalkMatchesRequestOptions>,
 ): CrosswalkMatchesResult {
   const layout = options.draft.layouts.find((candidate) => {
     return candidate.id === options.layoutId;

@@ -96,17 +96,23 @@ function _reconcileSourceColumns(
   });
 }
 
-function _reconcileColumnsForMapping(options: {
+type ReconcileColumnsForMappingOptions = {
   ast: Record<string, unknown>;
   input: SqlMappingInput;
   dataset: DatasetWithColumns | undefined;
   skipColumnHydration: boolean;
   unmappedReasons: SqlFailedMappingReason[];
-}): {
+};
+
+type ReconciledMappingColumns = {
   queryColumns: QueryColumn.T[];
   aggregations: Record<QueryColumn.Id, QueryAggregationType.T>;
   sourceColumns: QueryColumn.T[];
-} {
+};
+
+function _reconcileColumnsForMapping(
+  options: ReconcileColumnsForMappingOptions,
+): ReconciledMappingColumns {
   const { ast, input, dataset, skipColumnHydration, unmappedReasons } = options;
   const projection = mapSqlProjectionsToQueryColumns({
     columnsList: ast.columns,

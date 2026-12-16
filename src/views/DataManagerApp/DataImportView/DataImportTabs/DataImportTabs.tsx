@@ -44,16 +44,18 @@ type Props = {
   onTabChange?: (tabId: DataImportTabId) => void;
 };
 
-function useDataImportTabState(
-  onTabChange?: (tabId: DataImportTabId) => void,
-): {
+type UseDataImportTabStateResult = {
   activeTabId: DataImportTabId;
   onSelectTab: (tabId: DataImportTabId) => void;
   search: string;
   setSearch: Dispatch<SetStateAction<string>>;
   isCatalogEmpty: boolean;
   setIsCatalogEmpty: Dispatch<SetStateAction<boolean>>;
-} {
+};
+
+function useDataImportTabState(
+  onTabChange?: (tabId: DataImportTabId) => void,
+): UseDataImportTabStateResult {
   const [activeTabId, setActiveTabId] =
     useState<DataImportTabId>("upload-view");
   const [search, setSearch] = useState("");

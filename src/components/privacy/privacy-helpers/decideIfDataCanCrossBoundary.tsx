@@ -135,7 +135,7 @@ function _getModalTitle(mode: ConsentModalMode): string {
   }
 }
 
-function _openModal(args: {
+type OpenModalArgs = {
   mode: ConsentModalMode;
   pii: PiiDetectionResult;
   biasHits: BiasHit[];
@@ -143,7 +143,9 @@ function _openModal(args: {
   sampleValues: readonly unknown[] | undefined;
   totalCount: number | undefined;
   columnName: string | undefined;
-}): Promise<ConsentDecision> {
+};
+
+function _openModal(args: OpenModalArgs): Promise<ConsentDecision> {
   return new Promise((resolve) => {
     const title = _getModalTitle(args.mode);
     let settled = false;

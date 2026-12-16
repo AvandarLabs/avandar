@@ -107,17 +107,19 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
   };
 }
 
-function _buildTagProps(
-  popover: ReturnType<typeof useHoverOrFocusOpen>,
-  keyboard: ReturnType<typeof useCodeListKeyboard>,
-): {
+type CodeListTagProps = {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
   onClick: (event: { stopPropagation: () => void }) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-} {
+};
+
+function _buildTagProps(
+  popover: ReturnType<typeof useHoverOrFocusOpen>,
+  keyboard: ReturnType<typeof useCodeListKeyboard>,
+): CodeListTagProps {
   return {
     onMouseEnter: popover.onPointerEnter,
     onMouseLeave: popover.onPointerLeave,

@@ -27,14 +27,16 @@ import type { ILogger } from "@avandar/logger";
 
 const PREVIEW_ROW_COUNT = 200;
 
+type DownloadCloudDatasetOptions = {
+  logger: ILogger;
+  insertLocalDataset: InsertLocalDatasetFn;
+  datasetId: Dataset.Id;
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+};
+
 async function _downloadCloudDataset(
-  options: Readonly<{
-    logger: ILogger;
-    insertLocalDataset: InsertLocalDatasetFn;
-    datasetId: Dataset.Id;
-    workspaceId: Workspace.Id;
-    userId: User.Id;
-  }>,
+  options: Readonly<DownloadCloudDatasetOptions>,
 ): Promise<LocalDataset | undefined> {
   const { logger: baseLogger, insertLocalDataset, ...params } = options;
   const logger = baseLogger.appendName("fetchCloudDatasetToLocalStorage");

@@ -190,6 +190,14 @@ function _toOutcome(
   };
 }
 
+type RunRegionModelAssistParams = {
+  pages: readonly PageGeometry[];
+  region: PdfRegion;
+  ruleTable: ExtractedTable;
+  workspaceId: Workspace.Id;
+  userId: string;
+};
+
 /**
  * Asks the assistant to finish what the rules could not read in one region.
  *
@@ -207,13 +215,7 @@ function _toOutcome(
  * makes "this works offline" a promise rather than a hope.
  */
 export async function runRegionModelAssist(
-  params: Readonly<{
-    pages: readonly PageGeometry[];
-    region: PdfRegion;
-    ruleTable: ExtractedTable;
-    workspaceId: Workspace.Id;
-    userId: string;
-  }>,
+  params: Readonly<RunRegionModelAssistParams>,
 ): Promise<RegionAssistOutcome> {
   const geometry = _mergeRegionGeometry(params.pages, params.region);
   if (!geometry) {

@@ -126,15 +126,17 @@ function _buildDataExplorerSuggestions(
   );
 }
 
+type UseChatSuggestionsParameters = {
+  app: ChatPageContext.ChatApp;
+  columns: readonly DatasetColumn.T[] | undefined;
+  queryClient: QueryClient;
+  suggestionTarget: SuggestionTarget | undefined;
+  workspaceId: Workspace.Id;
+};
+
 /** Builds starter prompts for the active chat application and dataset. */
 export function useChatSuggestions(
-  parameters: Readonly<{
-    app: ChatPageContext.ChatApp;
-    columns: readonly DatasetColumn.T[] | undefined;
-    queryClient: QueryClient;
-    suggestionTarget: SuggestionTarget | undefined;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: Readonly<UseChatSuggestionsParameters>,
 ): string[] {
   const {
     app,

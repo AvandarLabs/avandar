@@ -77,17 +77,19 @@ async function _removeCopyFolder(
   }
 }
 
+type InsertListingOptions = {
+  admin: AdminClient;
+  listingId: string;
+  folderPath: string;
+  pipelineName: string;
+  displayName: string;
+  byteSize: number;
+  rowCount: number;
+};
+
 /** Inserts a ready listing row that points at an uploaded copy. */
 async function _insertListing(
-  options: Readonly<{
-    admin: AdminClient;
-    listingId: string;
-    folderPath: string;
-    pipelineName: string;
-    displayName: string;
-    byteSize: number;
-    rowCount: number;
-  }>,
+  options: Readonly<InsertListingOptions>,
 ): Promise<void> {
   const { admin, listingId, folderPath, pipelineName } = options;
   const { error } = await admin.from("data_catalog_listings").insert({

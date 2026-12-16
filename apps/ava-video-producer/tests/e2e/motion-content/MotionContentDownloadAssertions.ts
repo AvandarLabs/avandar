@@ -3,19 +3,21 @@ import { expect, type Page, type Locator } from "@playwright/test";
 import { stockRequestSchema } from "../../../src/stock/contracts/stockRequestSchema/stockRequestSchema";
 import { ShowcaseScreenshots } from "../../helpers/ShowcaseScreenshots";
 
+type _CopyAndAssertWhitespaceRequestArgs = {
+  page: Page;
+  dialog: Locator;
+  authoredApproach: string;
+  authoredPriority: string;
+  authoredGain: string;
+};
+
 async function _copyAndAssertWhitespaceRequest({
   page,
   dialog,
   authoredApproach,
   authoredPriority,
   authoredGain,
-}: Readonly<{
-  page: Page;
-  dialog: Locator;
-  authoredApproach: string;
-  authoredPriority: string;
-  authoredGain: string;
-}>): Promise<
+}: Readonly<_CopyAndAssertWhitespaceRequestArgs>): Promise<
   Readonly<{
     copied: Extract<
       ReturnType<typeof stockRequestSchema.parse>,
@@ -71,19 +73,21 @@ async function _assertWhitespacePreviewLabels({
   ).toHaveAttribute("aria-label", authoredPriority);
 }
 
+type _AssertConfiguredDownloadTransportArgs = {
+  page: Page;
+  dialog: Locator;
+  copied: Readonly<{ schemaVersion: number; input: unknown }>;
+  contentTransportUrl: string;
+  getDownloadPayload: () => unknown;
+};
+
 async function _assertConfiguredDownloadTransport({
   page,
   dialog,
   copied,
   contentTransportUrl,
   getDownloadPayload,
-}: Readonly<{
-  page: Page;
-  dialog: Locator;
-  copied: Readonly<{ schemaVersion: number; input: unknown }>;
-  contentTransportUrl: string;
-  getDownloadPayload: () => unknown;
-}>): Promise<void> {
+}: Readonly<_AssertConfiguredDownloadTransportArgs>): Promise<void> {
   const downloadStarted = page.waitForEvent("download", { timeout: 5000 });
   await dialog
     .getByRole("button", {

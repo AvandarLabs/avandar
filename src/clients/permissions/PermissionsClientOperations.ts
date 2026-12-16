@@ -104,17 +104,19 @@ export async function getResourceEffectiveRole(
   return role;
 }
 
+type SaveMemberWorkspaceRolesParams = {
+  workspaceId: Workspace.Id;
+  membershipId: string;
+  userId: User.Id;
+  targetMatrix: UserAppRolesMatrix;
+  userGroupIds: readonly string[];
+  knownRoleGroups: readonly RoleGroupWithMatrix[];
+};
+
 /** Persists a member's role group and tag memberships. */
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  params: {
-    workspaceId: Workspace.Id;
-    membershipId: string;
-    userId: User.Id;
-    targetMatrix: UserAppRolesMatrix;
-    userGroupIds: readonly string[];
-    knownRoleGroups: readonly RoleGroupWithMatrix[];
-  },
+  params: SaveMemberWorkspaceRolesParams,
 ): Promise<void> {
   const logger = baseLogger.appendName("saveMemberWorkspaceRoles");
   logger.log("save member roles", {

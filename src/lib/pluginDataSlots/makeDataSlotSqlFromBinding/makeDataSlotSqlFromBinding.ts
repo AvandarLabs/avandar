@@ -40,6 +40,16 @@ function _getTableNameFromSource(source: DataSlotSource): string {
 /** How the SQL names each attribute's output column. */
 type DataSlotColumnAliasStyle = "attributeKey" | "position";
 
+type MakeDataSlotSqlFromBindingOptions = {
+  slot: PluginDataSlot;
+  source: DataSlotSource;
+  fieldsByAttributeKey: Readonly<
+    Record<string, DataSlotSourceField | undefined>
+  >;
+  limit?: number;
+  aliasStyle?: DataSlotColumnAliasStyle;
+};
+
 function _getAliasFromAttribute(
   options: Readonly<{
     attributeKey: string;
@@ -71,15 +81,7 @@ function _getAliasFromAttribute(
  *   so would bind `foo` to a `Foo` column.
  */
 export function makeDataSlotSqlFromBinding(
-  options: Readonly<{
-    slot: PluginDataSlot;
-    source: DataSlotSource;
-    fieldsByAttributeKey: Readonly<
-      Record<string, DataSlotSourceField | undefined>
-    >;
-    limit?: number;
-    aliasStyle?: DataSlotColumnAliasStyle;
-  }>,
+  options: Readonly<MakeDataSlotSqlFromBindingOptions>,
 ): string {
   const {
     slot,

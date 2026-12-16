@@ -357,19 +357,22 @@ function _createPlacesActions(
   };
 }
 
+/** The options `usePlacesActions` takes from the GIS app and its layers. */
+type UsePlacesActionsOptions = {
+  app: GisAppState;
+  datasets: readonly Dataset.T[];
+  datasetColumns: readonly DatasetColumn.T[];
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+  targetDatasetId: Dataset.Id | undefined;
+};
+
 /**
  * The place tool's writes: create a places dataset, show one on the map,
  * save a place, and the inspector's Edit, Move, and Delete. Used only by
  * `usePlaceTool`.
  */
 export function usePlacesActions(
-  options: Readonly<{
-    app: GisAppState;
-    datasets: readonly Dataset.T[];
-    datasetColumns: readonly DatasetColumn.T[];
-    placesDatasetIds: ReadonlySet<Dataset.Id>;
-    targetDatasetId: Dataset.Id | undefined;
-  }>,
+  options: Readonly<UsePlacesActionsOptions>,
 ): Pick<
   PlaceToolController,
   | "isSaving"

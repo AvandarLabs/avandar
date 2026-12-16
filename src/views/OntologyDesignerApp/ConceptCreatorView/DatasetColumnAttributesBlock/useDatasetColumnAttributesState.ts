@@ -186,13 +186,17 @@ function useAddDatasetColumnAttribute(
   ]);
 }
 
-function useRemoveDatasetColumnAttribute(options: {
+type RemoveDatasetColumnAttributeOptions = {
   conceptForm: ConceptFormType;
   addedAttributes: readonly AttributeFormValues[];
   selectedAttributeId: ConceptAttribute.Id | undefined;
   setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
-}): () => void {
+};
+
+function useRemoveDatasetColumnAttribute(
+  options: RemoveDatasetColumnAttributeOptions,
+): () => void {
   const {
     conceptForm,
     addedAttributes,
@@ -271,7 +275,7 @@ function _findSelectedAttribute(
     : undefined;
 }
 
-function useDatasetColumnAttributeActions(options: {
+type DatasetColumnAttributeActionsOptions = {
   conceptForm: ConceptFormType;
   conceptId: Concept.Id;
   addedAttributes: readonly AttributeFormValues[];
@@ -280,7 +284,11 @@ function useDatasetColumnAttributeActions(options: {
   selectedAttributeId: ConceptAttribute.Id | undefined;
   setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
-}): {
+};
+
+function useDatasetColumnAttributeActions(
+  options: DatasetColumnAttributeActionsOptions,
+): {
   addDatasetColumnAsAttribute: () => void;
   removeAttribute: () => void;
 } {

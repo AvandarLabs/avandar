@@ -73,6 +73,15 @@ function getIntlTimeZone(
   return zone;
 }
 
+type FormatLocalizedPartOptions = {
+  date: Date;
+  displayLocale: string;
+  intlTimeZone: string | undefined;
+  shapeKey: string;
+  fields: Intl.DateTimeFormatOptions;
+  partType: Intl.DateTimeFormatPart["type"];
+};
+
 function _formatLocalizedPart({
   date,
   displayLocale,
@@ -80,14 +89,7 @@ function _formatLocalizedPart({
   shapeKey,
   fields,
   partType,
-}: Readonly<{
-  date: Date;
-  displayLocale: string;
-  intlTimeZone: string | undefined;
-  shapeKey: string;
-  fields: Intl.DateTimeFormatOptions;
-  partType: Intl.DateTimeFormatPart["type"];
-}>): string {
+}: Readonly<FormatLocalizedPartOptions>): string {
   const parts = getDateTimeFormatter({
     locale: displayLocale,
     intlTimeZone,

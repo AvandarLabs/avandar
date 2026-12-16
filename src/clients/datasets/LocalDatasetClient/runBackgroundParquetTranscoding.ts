@@ -210,18 +210,23 @@ async function _onTranscodeFailure(
   }, 2000);
 }
 
-/**
- * The background parquet transcoding engine. Updates the LocalDataset row
- * through its parsing -> ready lifecycle, drives the DuckDB transcode,
- * reconciles columns, and emits the success / failure toast.
- */
-export async function runBackgroundParquetTranscoding(params: {
+/** Inputs for `runBackgroundParquetTranscoding`. */
+type RunBackgroundParquetTranscodingParams = {
   datasetId: DatasetId;
   workspaceId: Workspace.Id;
   userId: UserId;
   displayName?: string;
   source: BackgroundTranscodeSource;
-}): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
+};
+
+/**
+ * The background parquet transcoding engine. Updates the LocalDataset row
+ * through its parsing -> ready lifecycle, drives the DuckDB transcode,
+ * reconciles columns, and emits the success / failure toast.
+ */
+export async function runBackgroundParquetTranscoding(
+  params: RunBackgroundParquetTranscodingParams,
+): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   const { datasetId } = params;
   const startedAt = Date.now();
   const displayName = params.displayName ?? params.source.file.name;

@@ -95,14 +95,16 @@ type OverlayGestureState = {
   onPointerUp: (event: ReactPointerEvent) => void;
 };
 
-function _finishPointerGesture(options: {
+type FinishPointerGestureOptions = {
   start: PdfPoint;
   end: PdfPoint;
   mapping: Mapping;
   interaction: OverlayInteraction;
   onRegionDrawn: (bbox: BBox) => void;
   onPointPicked?: (point: PdfPoint) => void;
-}): void {
+};
+
+function _finishPointerGesture(options: FinishPointerGestureOptions): void {
   const isClick = _isClick(options.start, options.end);
   if (options.interaction === "pick") {
     if (isClick) {

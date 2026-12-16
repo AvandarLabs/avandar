@@ -30,14 +30,16 @@ type CreateSupabaseRestClientOverrides = {
   pageSize?: number;
 };
 
+type _SelectAllTableRowsOptions = {
+  url: string;
+  anonKey: string;
+  pageSize: number;
+  table: string;
+  accessToken: string;
+};
+
 async function _selectAllTableRows(
-  options: Readonly<{
-    url: string;
-    anonKey: string;
-    pageSize: number;
-    table: string;
-    accessToken: string;
-  }>,
+  options: Readonly<_SelectAllTableRowsOptions>,
 ): Promise<ReadonlyArray<Record<string, unknown>>> {
   const { url, anonKey, pageSize, table, accessToken } = options;
   // Per-call client so the user's JWT lives in this request's headers without

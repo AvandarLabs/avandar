@@ -7,13 +7,17 @@ type Props = {
   sizeStops: readonly MapLayer.SizeLegendStop[];
 };
 
-function _getSizeLegendMetrics(sizeStops: readonly MapLayer.SizeLegendStop[]): {
+type SizeLegendMetrics = {
   maxRadius: number;
   bottom: number;
   labelX: number;
   firstLabel: string;
   lastLabel: string;
-} {
+};
+
+function _getSizeLegendMetrics(
+  sizeStops: readonly MapLayer.SizeLegendStop[],
+): SizeLegendMetrics {
   const maxRadius = Math.max(
     ...sizeStops.map((stop) => {
       return stop.radiusPx;

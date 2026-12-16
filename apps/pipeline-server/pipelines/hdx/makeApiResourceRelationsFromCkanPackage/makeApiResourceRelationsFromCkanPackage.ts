@@ -149,7 +149,7 @@ function _buildAdditionalSourceMetadata(
   return Object.keys(parts).length > 0 ? parts : undefined;
 }
 
-function _toRelation(params: {
+type _ToRelationParams = {
   drive: Readonly<HdxDrive>;
   ckanPackage: Readonly<CkanPackage>;
   unmappedSourceRecord: unknown;
@@ -157,7 +157,9 @@ function _toRelation(params: {
   sourceUpdatedAt: Date;
   readability: _ResourceReadability;
   mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
-}): ApiResourceRelation {
+};
+
+function _toRelation(params: _ToRelationParams): ApiResourceRelation {
   const { drive, ckanPackage, resource, readability } = params;
   const additionalSourceMetadata = _buildAdditionalSourceMetadata(
     params.unmappedSourceRecord,
@@ -186,6 +188,16 @@ function _toRelation(params: {
     ...(resource.size === undefined ? {} : { sourceSizeBytes: resource.size }),
   };
 }
+
+type MakeApiResourceRelationsFromCkanPackageParams = {
+  drive: Readonly<HdxDrive>;
+  ckanPackage: Readonly<CkanPackage>;
+  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
+  unmappedSourceRecord: unknown;
+  scope: HdxScope;
+  readFileColumns: HdxFileColumnReader;
+  metrics: EtlPipelineMetrics;
+};
 
 /**
  * Builds one relation per CKAN resource in the scope, each dated by the
@@ -221,15 +233,9 @@ function _toRelation(params: {
  * @throws When a dataset with a resource in the scope has no
  * `metadata_modified`.
  */
-export async function makeApiResourceRelationsFromCkanPackage(params: {
-  drive: Readonly<HdxDrive>;
-  ckanPackage: Readonly<CkanPackage>;
-  mappedFields: CatalogMappedFields & Readonly<{ organization1Name: string }>;
-  unmappedSourceRecord: unknown;
-  scope: HdxScope;
-  readFileColumns: HdxFileColumnReader;
-  metrics: EtlPipelineMetrics;
-}): Promise<ApiResourceRelation[]> {
+export async function makeApiResourceRelationsFromCkanPackage(
+  params: MakeApiResourceRelationsFromCkanPackageParams,
+): Promise<ApiResourceRelation[]> {
   const { drive, ckanPackage } = params;
   const scopedResources = ckanPackage.resources.filter((resource) => {
     return _isInScope(resource, params.scope);

@@ -76,14 +76,16 @@ function _assertCanRun<TDrive, TConnection, TScope extends EtlScope>(args: {
   });
 }
 
-function _buildRunReport(args: {
+type _BuildRunReportArgs = {
   pipelineRunId: EtlPipelineRunId;
   mode: EtlRunMode;
   results: readonly CrawlScopeResult[];
   startedAt: Date;
   finishedAt: Date;
   setupMs: number;
-}): EtlRunReport {
+};
+
+function _buildRunReport(args: _BuildRunReportArgs): EtlRunReport {
   return {
     pipelineRunId: args.pipelineRunId,
     mode: args.mode,

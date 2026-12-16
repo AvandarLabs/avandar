@@ -141,15 +141,17 @@ function _wrapRow(
   };
 }
 
+type PlaceRowOptions = {
+  row: WrappedRow;
+  topMm: number;
+  leftMm: number;
+  columnWidthMm: number;
+  isHeader: boolean;
+};
+
 /** Positions every line of a row whose top edge is `topMm`. */
 function _placeRow(
-  options: Readonly<{
-    row: WrappedRow;
-    topMm: number;
-    leftMm: number;
-    columnWidthMm: number;
-    isHeader: boolean;
-  }>,
+  options: Readonly<PlaceRowOptions>,
 ): ExportFeatureTableText[] {
   const { row, topMm, leftMm, columnWidthMm, isHeader } = options;
   return row.cellLines.flatMap((lines, columnIndex) => {

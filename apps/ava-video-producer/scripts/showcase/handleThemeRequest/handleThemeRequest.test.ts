@@ -43,19 +43,21 @@ async function _withServer(run: (origin: string) => Promise<void>) {
     await fs.rm(directory, { recursive: true, force: true });
   }
 }
+type _WriteRequestArgs = {
+  origin: string;
+  method: string;
+  pathname: string;
+  body: unknown;
+  headers?: Readonly<Record<string, string>>;
+};
+
 function _write({
   origin,
   method,
   pathname,
   body,
   headers = {},
-}: Readonly<{
-  origin: string;
-  method: string;
-  pathname: string;
-  body: unknown;
-  headers?: Readonly<Record<string, string>>;
-}>) {
+}: Readonly<_WriteRequestArgs>) {
   return fetch(`${origin}${pathname}`, {
     method,
     headers: { "Content-Type": "application/json", Origin: origin, ...headers },

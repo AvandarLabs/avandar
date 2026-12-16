@@ -59,19 +59,24 @@ function _matchingResources(
   });
 }
 
+/** Inputs for `acquirePastedFile`. */
+type AcquirePastedFileInput = {
+  url: string;
+  memberPath?: string;
+  fetch: typeof fetch;
+  assertPublicHost: (host: string) => Promise<void>;
+  maxBytes?: number;
+};
+
 /**
  * Downloads a link pasted on the upload page and returns the one data file
  * it points at, or the list of data files to choose from. The link is not
  * stored. Callers pass `memberPath` when the person has chosen one file
  * from an archive this function already listed.
  */
-export async function acquirePastedFile(input: {
-  url: string;
-  memberPath?: string;
-  fetch: typeof fetch;
-  assertPublicHost: (host: string) => Promise<void>;
-  maxBytes?: number;
-}): Promise<AcquiredPastedFile> {
+export async function acquirePastedFile(
+  input: AcquirePastedFileInput,
+): Promise<AcquiredPastedFile> {
   const resolved = resolvePastedFileUrl(input.url);
   if (resolved.kind === "refuse") {
     return { outcome: "error", reason: resolved.reason };
