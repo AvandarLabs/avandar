@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -33,24 +32,9 @@ export function PeriodLabel({
     hint: { slotId, fieldPath },
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const localSlot = { ...slot, x: 0, y: 0 };
   return (
     <g>
-      {fitted.profile === "classic" ? (
-        <ClassicFitText
-          fitted={{ ...fitted, slot: localSlot }}
-          color={role.color}
-        />
-      ) : (
-        <GenericFitText
-          fitted={{ ...fitted, slot: localSlot }}
-          color={role.color}
-          slotId={slotId}
-        />
-      )}
+      <PaintedFitText fitted={fitted} position={{ x: 0, y: 0 }} />
     </g>
   );
 }

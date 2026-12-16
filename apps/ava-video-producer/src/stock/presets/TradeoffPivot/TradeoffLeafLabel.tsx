@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -127,16 +126,5 @@ export function TradeoffLeafLabel({
     return _reportUnsafeTravel(slot, travelField, collector);
   }
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color ?? role.color} />
-  ) : (
-    <GenericFitText
-      fitted={fitted}
-      color={color ?? role.color}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} color={color} />;
 }

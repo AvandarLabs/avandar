@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -27,7 +26,7 @@ type Props = {
 export function SeedCaption({
   label: [text, x, y, width, fontSize, maxLines],
   fit,
-  witnesses = [],
+  witnesses,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
@@ -45,21 +44,6 @@ export function SeedCaption({
     normalizeWhitespace: true,
     hint: fit,
   });
-  const fitted = measureSlotForPaint({ collector, slot });
-  // Classic measures the active literal using its authored wrapping rules.
-  if (fitted?.profile !== "classic") {
-    witnesses.forEach((witness) => {
-      if (witness.slotId !== slot.slotId) {
-        measureSlotForPaint({ collector, slot: { ...slot, ...witness } });
-      }
-    });
-  }
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={role.color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={role.color} slotId={slot.slotId} />
-  );
+  const fitted = measureSlotForPaint({ collector, slot, witnesses });
+  return <PaintedFitText fitted={fitted} />;
 }

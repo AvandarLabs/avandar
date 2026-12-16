@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -57,21 +56,6 @@ export function TrayFitText(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = _getTraySlot(props, role);
   const measured = measureSlotForPaint({ collector, slot });
-  if (!measured) {
-    return null;
-  }
-  const positionedSlot = { ...slot, x: props.x, y: props.y };
-  const fill = props.color ?? role.color;
-  return measured.profile === "classic" ? (
-    <ClassicFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
-    />
-  ) : (
-    <GenericFitText
-      fitted={{ ...measured, slot: positionedSlot }}
-      color={fill}
-      slotId={props.slotId}
-    />
-  );
+  const { x, y, color } = props;
+  return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

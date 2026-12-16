@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -70,31 +69,10 @@ function _getSlotAtCanvasPose(
 
 /** Measures handoff text at its painted pose, including envelope travel. */
 export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
-  const { x, y, slotId, witnesses = [] } = props;
+  const { x, y, witnesses, color } = props;
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = _getSlotAtCanvasPose(props, role);
-  const measured = measureSlotForPaint({ collector, slot });
-  // Classic measures the active literal using its authored wrapping rules.
-  if (measured?.profile !== "classic") {
-    witnesses.forEach((witness) => {
-      if (witness.slotId !== slotId) {
-        measureSlotForPaint({ collector, slot: { ...slot, ...witness } });
-      }
-    });
-  }
-  if (!measured) {
-    return null;
-  }
-  const paintedSlot = { ...slot, x, y };
-  const color = props.color ?? role.color;
-  return measured.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...measured, slot: paintedSlot }} color={color} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...measured, slot: paintedSlot }}
-      color={color}
-      slotId={slotId}
-    />
-  );
+  const measured = measureSlotForPaint({ collector, slot, witnesses });
+  return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

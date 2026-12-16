@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -55,18 +54,8 @@ export function AliquotVolume({
   const fitted = envelopes.map((envelopeTexts) => {
     return measureSlotForPaint({ collector, slot: { ...slot, envelopeTexts } });
   });
-  const current = fitted[0];
-  if (
-    !current ||
-    fitted.some((measurement) => {
-      return !measurement;
-    })
-  ) {
-    return null;
-  }
-  return current.profile === "classic" ? (
-    <ClassicFitText fitted={current} color={role.color} />
-  ) : (
-    <GenericFitText fitted={current} color={role.color} slotId={slot.slotId} />
+  const isEveryEnvelopeMeasured = fitted.every(Boolean);
+  return (
+    <PaintedFitText fitted={isEveryEnvelopeMeasured ? fitted[0] : undefined} />
   );
 }

@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -47,17 +46,7 @@ export function TopicLabel({
     },
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const localSlot = { ...slot, x: 0, y: 0 };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...fitted, slot: localSlot }} color={color} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={color}
-      slotId={slotId}
-    />
+  return (
+    <PaintedFitText fitted={fitted} position={{ x: 0, y: 0 }} color={color} />
   );
 }
