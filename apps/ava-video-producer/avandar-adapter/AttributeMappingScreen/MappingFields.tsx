@@ -18,7 +18,8 @@ export function MappingFields({ frame }: Props): ReactNode {
   });
   // The unchanged controls accept the complete form type. This seam supplies
   // only the checked read/binding methods they use, with inert write callbacks.
-  // Validation, submission, full model metadata and field watchers are absent.
+  // Validation, submission, full model metadata and change callbacks are
+  // absent.
   const conceptForm = projection as ComponentProps<
     typeof DatasetColumnMappingCreator
   >["conceptForm"];

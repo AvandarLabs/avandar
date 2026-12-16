@@ -24,9 +24,6 @@ export function getImportReviewForm({
     cps: 34,
   });
   return {
-    key: (field: string) => {
-      return field;
-    },
     getInputProps: (field: string) => {
       return {
         value: field === "name" ? name : description,
