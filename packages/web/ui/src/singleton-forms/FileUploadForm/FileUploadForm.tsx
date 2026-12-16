@@ -49,7 +49,7 @@ const SUBMIT_BOX_STYLE = { alignSelf: "flex-end", flexShrink: 0 };
  * to submit the file. This is useful for situations where you only
  * need a single file upload field.
  *
- * If you're using multiple file upload fields, use Mantine's `useForm` hook
+ * If you're using multiple file upload fields, use our `useForm` hook
  * instead of multiple FileUploadField components.
  */
 export function FileUploadForm({

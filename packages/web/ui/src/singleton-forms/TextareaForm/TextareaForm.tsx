@@ -69,7 +69,7 @@ type Props = {
  *
  * The form can be submitted with cmd+enter (Mac) or ctrl+enter (Windows/Linux).
  *
- * If you're using multiple fields, use Mantine's `useForm` hook instead of
+ * If you're using multiple fields, use our `useForm` hook instead of
  * multiple XField components.
  */
 export function TextareaForm({

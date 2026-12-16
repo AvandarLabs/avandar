@@ -47,7 +47,7 @@ type Props = {
  * to submit the value. This is useful for situations where you only
  * need a single field input.
  *
- * If you're using multiple fields, use Mantine's `useForm` hook instead of
+ * If you're using multiple fields, use our `useForm` hook instead of
  * multiple XField components.
  */
 export function InputTextForm({
