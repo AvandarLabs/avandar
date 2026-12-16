@@ -296,19 +296,17 @@ function _assertHoldOwnership(input: Input): void {
 }
 
 /** Inputs for assertEditOwnership. */
-type AssertEditOwnershipOptions = {
-  input: Input;
-  row: Input["rows"][number];
-  rowMarkup: string;
-  held: string;
-};
-
 function _assertEditOwnership({
   input,
   row,
   rowMarkup,
   held,
-}: AssertEditOwnershipOptions): void {
+}: {
+  input: Input;
+  row: Input["rows"][number];
+  rowMarkup: string;
+  held: string;
+}): void {
   const edit = _markedText({ markup: rowMarkup, marker: "edit-value" }),
     inline = input.comparison === "inline-ghost";
   const label = _labeledText({

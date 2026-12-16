@@ -25,11 +25,27 @@ type AskUserParams = Readonly<{
   multi?: boolean;
 }>;
 
-function _recordAndBuildAnswerResult(
-  state: DataAgentRunState,
-  question: string,
+/** The answer as the transcript records it. */
+function _answerToText(
   answer: Awaited<ReturnType<DataAgentHost["askUser"]>>,
+): string {
+  if (answer.kind === "picked") {
+    return answer.values.join(", ");
+  }
+  if (answer.kind === "typed") {
+    return answer.text;
+  }
+  return answer.kind === "deferred" ? "(on screen)" : "(dismissed)";
+}
+
+function _recordAndBuildAnswerResult(
+  options: Readonly<{
+    state: DataAgentRunState;
+    question: string;
+    answer: Awaited<ReturnType<DataAgentHost["askUser"]>>;
+  }>,
 ): AgentToolResult<undefined> {
+  const { state, question, answer } = options;
   if (answer.kind === "deferred") {
     state.questions.push({
       kind: "choice",
@@ -43,12 +59,7 @@ function _recordAndBuildAnswerResult(
       terminate: true,
     };
   }
-  const answerText =
-    answer.kind === "picked"
-      ? answer.values.join(", ")
-      : answer.kind === "typed"
-        ? answer.text
-        : "(dismissed)";
+  const answerText = _answerToText(answer);
   state.questions.push({
     kind: "choice",
     question,
@@ -69,10 +80,13 @@ function _recordAndBuildAnswerResult(
   };
 }
 
-async function _executeAskUser(
-  options: AskUserToolOptions,
-  params: AskUserParams,
-): Promise<AgentToolResult<undefined>> {
+async function _executeAskUser({
+  options,
+  params,
+}: Readonly<{
+  options: AskUserToolOptions;
+  params: AskUserParams;
+}>): Promise<AgentToolResult<undefined>> {
   const askedCount = options.state.questions.filter((question) => {
     return question.kind === "choice";
   }).length;
@@ -95,7 +109,11 @@ async function _executeAskUser(
     isMulti: params.multi ?? false,
     kind: "choice",
   });
-  return _recordAndBuildAnswerResult(options.state, params.question, answer);
+  return _recordAndBuildAnswerResult({
+    state: options.state,
+    question: params.question,
+    answer,
+  });
 }
 
 /**
@@ -109,7 +127,7 @@ export function createAskUserTool(
     ...ASK_USER_TOOL,
     executionMode: "sequential",
     execute: async (_toolCallId, params) => {
-      return _executeAskUser(options, params);
+      return _executeAskUser({ options, params });
     },
   };
 }

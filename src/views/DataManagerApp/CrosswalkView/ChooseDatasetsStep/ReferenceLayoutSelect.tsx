@@ -18,10 +18,13 @@ type Props = {
  * reference, weighted by how many datasets each other layout holds, or
  * undefined when there is no other dataset to cover.
  */
-function useCoverageText(
-  draft: CrosswalkDraft.T,
-  reference: CrosswalkDraft.Layout | undefined,
-): string | undefined {
+function useCoverageText({
+  draft,
+  reference,
+}: {
+  draft: CrosswalkDraft.T;
+  reference: CrosswalkDraft.Layout | undefined;
+}): string | undefined {
   const { t, i18n } = useLingui();
   if (!reference) {
     return undefined;
@@ -63,7 +66,7 @@ export function ReferenceLayoutSelect({
   const { t } = useLingui();
   const nameLayout = useLayoutNamer(datasetsById);
   const reference = CrosswalkDraft.getReferenceLayout(draft);
-  const coverageText = useCoverageText(draft, reference);
+  const coverageText = useCoverageText({ draft, reference });
   const isLocked = !canChangeReference(draft);
   return (
     <Select

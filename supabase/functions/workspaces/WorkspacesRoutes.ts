@@ -5,6 +5,7 @@ import {
 } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { hasSubscriptionPermission } from "@sbfn/subscriptions/services/hasSubscriptionPermission.ts";
 import { DeleteWorkspace } from "@sbfn/workspaces/[workspaceId].delete.ts";
+import { assertValidWorkspaceTags } from "@sbfn/workspaces/inviteEligibilityChecks.ts";
 import {
   makeRoleGroupIdFromAcceptedInvite,
   WorkspaceInviteRoleOverrideSchema,
@@ -22,25 +23,6 @@ import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { WorkspacesAPI } from "@sbfn/workspaces/WorkspacesRoutes.types.ts";
 
 type RoleOverride = z.infer<typeof WorkspaceInviteRoleOverrideSchema>;
-
-async function _assertValidWorkspaceTags(
-  supabaseClient: AvaSupabaseClient,
-  workspaceId: string,
-  tagIds: readonly string[],
-): Promise<void> {
-  if (tagIds.length === 0) {
-    return;
-  }
-  const { data: tagRows } = await supabaseClient
-    .from("user_groups")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .in("id", [...tagIds])
-    .throwOnError();
-  if (!tagRows || tagRows.length !== tagIds.length) {
-    throw new Error("One or more tags are invalid for this workspace.");
-  }
-}
 
 type ValidateInviteEligibilityOptions = {
   supabaseClient: AvaSupabaseClient;
@@ -88,7 +70,11 @@ async function _validateInviteEligibility(
   if (existingInvites && existingInvites.length > 0) {
     throw new Error("This email has already been invited.");
   }
-  await _assertValidWorkspaceTags(supabaseClient, workspaceId, options.tagIds);
+  await assertValidWorkspaceTags({
+    supabaseClient,
+    workspaceId,
+    tagIds: options.tagIds,
+  });
   return invitedUserId;
 }
 

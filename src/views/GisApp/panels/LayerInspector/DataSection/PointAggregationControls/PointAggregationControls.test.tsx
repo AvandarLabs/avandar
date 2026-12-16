@@ -108,10 +108,13 @@ function _createAggregatingLayer(points: MapLayer.PointBinding): MapLayer.T {
 }
 
 /** Applies every change the controls made to `layer`, in order. */
-function _pickColumns(
-  layer: MapLayer.T,
-  labels: readonly string[],
-): MapLayer.T {
+function _pickColumns({
+  layer,
+  labels,
+}: Readonly<{
+  layer: MapLayer.T;
+  labels: readonly string[];
+}>): MapLayer.T {
   const onLayerChange = vi.fn<LayerChangeHandler>();
   render(
     <PointAggregationControls
@@ -130,10 +133,13 @@ function _pickColumns(
 }
 
 /** The name of the query column a point binding id points at, if any. */
-function _getBoundColumnName(
-  layer: MapLayer.T,
-  columnId: string | undefined,
-): string | undefined {
+function _getBoundColumnName({
+  layer,
+  columnId,
+}: Readonly<{
+  layer: MapLayer.T;
+  columnId: string | undefined;
+}>): string | undefined {
   return layer.source.queryColumns.find((column) => {
     return column.id === columnId;
   })?.baseColumn.name;
@@ -165,14 +171,17 @@ describe("PointAggregationControls", () => {
       sourceCrs: undefined,
     });
 
-    const updatedLayer = _pickColumns(layer, ["Point geometry column"]);
+    const updatedLayer = _pickColumns({
+      layer,
+      labels: ["Point geometry column"],
+    });
 
     const points = _getPoints(updatedLayer);
     expect(
-      _getBoundColumnName(
-        updatedLayer,
-        points?.type === "geometryColumn" ? points.column : undefined,
-      ),
+      _getBoundColumnName({
+        layer: updatedLayer,
+        columnId: points?.type === "geometryColumn" ? points.column : undefined,
+      }),
     ).toBe("location");
     expect(_getRebindReason(updatedLayer)).not.toBe("missingSourceColumn");
   });
@@ -184,14 +193,15 @@ describe("PointAggregationControls", () => {
       longitude: undefined,
     });
 
-    const updatedLayer = _pickColumns(layer, ["Latitude"]);
+    const updatedLayer = _pickColumns({ layer, labels: ["Latitude"] });
 
     const points = _getPoints(updatedLayer);
     expect(
-      _getBoundColumnName(
-        updatedLayer,
-        points?.type === "latLngColumns" ? points.latitude : undefined,
-      ),
+      _getBoundColumnName({
+        layer: updatedLayer,
+        columnId:
+          points?.type === "latLngColumns" ? points.latitude : undefined,
+      }),
     ).toBe("latitude");
     expect(_getRebindReason(updatedLayer)).not.toBe("missingSourceColumn");
   });

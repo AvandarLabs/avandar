@@ -6,12 +6,6 @@ import { PlannerHand } from "./PlannerHand";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../AquiferAllocationBalance.schema";
 import type { ReactNode } from "react";
-/** Inputs for getPlannerReach. */
-type GetPlannerReachArguments = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
 
 /** Inputs for AllocationPlanner. */
 type Props = {
@@ -25,7 +19,10 @@ function _getPlannerReach({
   frame,
   input,
   motion,
-}: Readonly<GetPlannerReachArguments>): { knobX: number; handX: number } {
+}: Readonly<{ frame: number; input: Input; motion: VideoMotion }>): {
+  knobX: number;
+  handX: number;
+} {
   const reach = motion.ramp(frame, 28, motion.whip, motion.travel.easing),
     set = motion.ramp(frame, 36, motion.scale(14), motion.travel.easing);
   const share = input.flows.requestedWithdrawalM3

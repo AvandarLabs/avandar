@@ -11,9 +11,9 @@ export const NewEdgeFunctionCli = Acclimate.createCli("edge")
     type: "string",
     validator: isKebabCase("Function name must be kebab-case (e.g. healthz)."),
   })
-  .action((args: { functionName: string }) => {
+  .action((options: { functionName: string }) => {
     runNewEdgeFunction({
       projectRoot: process.cwd(),
-      functionName: args.functionName,
+      functionName: options.functionName,
     });
   });

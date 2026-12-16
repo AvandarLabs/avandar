@@ -68,7 +68,7 @@ function _getCallbackShape(call) {
   };
 }
 
-function _hasLiteralRows(call, key) {
+function _hasLiteralRows({ call, key }) {
   return call.callee.object.elements.every((element) => {
     const properties = getDataPropertiesFromNode(element);
     return (
@@ -109,7 +109,7 @@ export const propertyHelperCallbacks = {
         const sourceCode = context.sourceCode;
         if (
           !shape ||
-          !_hasLiteralRows(node, shape.key) ||
+          !_hasLiteralRows({ call: node, key: shape.key }) ||
           sourceCode.getCommentsInside(node).length
         ) {
           return;

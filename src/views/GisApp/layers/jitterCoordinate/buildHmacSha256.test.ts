@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { buildHmacSha256 } from "@/views/GisApp/layers/jitterCoordinate/buildHmacSha256";
 
 /** The reference digest from Node's own HMAC-SHA-256, as hex. */
-function _buildReferenceHex(key: string, message: string): string {
+function _buildReferenceHex({
+  key,
+  message,
+}: {
+  key: string;
+  message: string;
+}): string {
   return createHmac("sha256", key).update(message).digest("hex");
 }
 
@@ -28,7 +34,7 @@ describe("buildHmacSha256", () => {
     ["sälz", "ünïcode:42"],
   ])("matches Node's HMAC-SHA-256 for key %j", (key, message) => {
     expect(_toHex(buildHmacSha256({ key, message }))).toBe(
-      _buildReferenceHex(key, message),
+      _buildReferenceHex({ key, message }),
     );
   });
 });

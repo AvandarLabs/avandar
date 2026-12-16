@@ -12,27 +12,6 @@ type Props = {
   measureIndex: number;
 };
 
-type GetMeasureNameLabelSlotOptions = {
-  x: Readonly<Props>["scene"]["x"];
-  y: Readonly<Props>["scene"]["y"];
-  progress: Readonly<Props>["scene"]["progress"];
-  measure: Readonly<Props>["scene"]["measure"];
-};
-
-type GetMeasureLabelSlotsOptions = {
-  x: Readonly<Props>["scene"]["x"];
-  y: Readonly<Props>["scene"]["y"];
-  progress: Readonly<Props>["scene"]["progress"];
-  measure: Readonly<Props>["scene"]["measure"];
-};
-
-type GetSubjectLabelSlotOptions = {
-  x: Readonly<Props>["scene"]["x"];
-  y: Readonly<Props>["scene"]["y"];
-  progress: Readonly<Props>["scene"]["progress"];
-  subject: Readonly<Props>["scene"]["subject"];
-};
-
 /**
  * The labels fade in over the last part of the strip's travel. Both values are
  * fractions of that travel, not frames, so tempo never scales them.
@@ -78,9 +57,12 @@ function _getSubjectLabelSlot({
   y,
   progress,
   subject,
-}: Readonly<GetSubjectLabelSlotOptions>): NonNullable<
-  Parameters<typeof LabelSlots>[0]["labels"]
->[number] {
+}: Readonly<{
+  x: Readonly<Props>["scene"]["x"];
+  y: Readonly<Props>["scene"]["y"];
+  progress: Readonly<Props>["scene"]["progress"];
+  subject: Readonly<Props>["scene"]["subject"];
+}>): NonNullable<Parameters<typeof LabelSlots>[0]["labels"]>[number] {
   return [
     subject.label,
     x + 10,
@@ -101,9 +83,12 @@ function _getMeasureNameLabelSlot({
   y,
   progress,
   measure,
-}: Readonly<GetMeasureNameLabelSlotOptions>): NonNullable<
-  Parameters<typeof LabelSlots>[0]["labels"]
->[number] {
+}: Readonly<{
+  x: Readonly<Props>["scene"]["x"];
+  y: Readonly<Props>["scene"]["y"];
+  progress: Readonly<Props>["scene"]["progress"];
+  measure: Readonly<Props>["scene"]["measure"];
+}>): NonNullable<Parameters<typeof LabelSlots>[0]["labels"]>[number] {
   return [
     measure.label,
     x +
@@ -125,9 +110,12 @@ function _getMeasureLabelSlots({
   y,
   progress,
   measure,
-}: Readonly<GetMeasureLabelSlotsOptions>): NonNullable<
-  Parameters<typeof LabelSlots>[0]["labels"]
-> {
+}: Readonly<{
+  x: Readonly<Props>["scene"]["x"];
+  y: Readonly<Props>["scene"]["y"];
+  progress: Readonly<Props>["scene"]["progress"];
+  measure: Readonly<Props>["scene"]["measure"];
+}>): NonNullable<Parameters<typeof LabelSlots>[0]["labels"]> {
   return [
     _getMeasureNameLabelSlot({ x, y, progress, measure }),
     [

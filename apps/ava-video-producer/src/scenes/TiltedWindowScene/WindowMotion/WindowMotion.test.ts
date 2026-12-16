@@ -44,7 +44,13 @@ test("a whip exit accelerates past the left edge with growing blur", () => {
 });
 
 test("a whip exit with a longer duration is still on screen when the default would be gone", () => {
-  const offscreen = (frame: number, durationInFrames?: number) => {
+  const offscreen = ({
+    frame,
+    durationInFrames,
+  }: {
+    frame: number;
+    durationInFrames?: number;
+  }) => {
     return (
       box.x +
         box.width +
@@ -53,9 +59,9 @@ test("a whip exit with a longer duration is still on screen when the default wou
       0
     );
   };
-  assert.equal(offscreen(108), true);
-  assert.equal(offscreen(108, 12), false);
-  assert.equal(offscreen(112, 12), true);
+  assert.equal(offscreen({ frame: 108 }), true);
+  assert.equal(offscreen({ frame: 108, durationInFrames: 12 }), false);
+  assert.equal(offscreen({ frame: 112, durationInFrames: 12 }), true);
   assert.ok(
     WindowMotion.getWhipExit({ frame: 105, at: 100, box, durationInFrames: 12 })
       .translateX >

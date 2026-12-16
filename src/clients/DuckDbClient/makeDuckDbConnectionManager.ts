@@ -83,10 +83,13 @@ function _waitForDuckDbWorkerFailure(worker: Worker): Promise<never> {
   });
 }
 
-async function _disposeDuckDbInstance(
-  db: duckdb.AsyncDuckDB,
-  worker: Worker,
-): Promise<void> {
+async function _disposeDuckDbInstance({
+  db,
+  worker,
+}: {
+  db: duckdb.AsyncDuckDB;
+  worker: Worker;
+}): Promise<void> {
   worker.terminate();
   await db.terminate().catch(() => {});
 }
@@ -125,7 +128,7 @@ async function _initializeDuckDb(
       _waitForDuckDbWorkerFailure(worker),
     ]);
   } catch (error) {
-    await _disposeDuckDbInstance(db, worker);
+    await _disposeDuckDbInstance({ db, worker });
     throw error;
   }
 

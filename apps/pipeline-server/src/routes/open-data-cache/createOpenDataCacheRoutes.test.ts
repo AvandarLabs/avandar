@@ -33,16 +33,16 @@ describe("createOpenDataCacheRoutes", () => {
     await server.close();
   });
 
-  function _postBuild(args: {
+  function _postBuild(options: {
     listingId?: string;
     headers?: Record<string, string>;
     payload?: unknown;
   }) {
     return server.inject({
       method: "POST",
-      url: `/open-data-cache/${args.listingId ?? LISTING_ID}/build`,
-      headers: args.headers ?? HEADERS,
-      payload: (args.payload ?? { buildId: BUILD_ID }) as object,
+      url: `/open-data-cache/${options.listingId ?? LISTING_ID}/build`,
+      headers: options.headers ?? HEADERS,
+      payload: (options.payload ?? { buildId: BUILD_ID }) as object,
     });
   }
 

@@ -11,7 +11,7 @@ if (!openaiApiKey) {
   throw new Error("OPENAI_API_KEY environment variable is not set");
 }
 
-async function _requestGeneratedSql(args: {
+async function _requestGeneratedSql(options: {
   prompt: string;
   systemPrompt: string;
 }): Promise<string> {
@@ -24,8 +24,8 @@ async function _requestGeneratedSql(args: {
     body: JSON.stringify({
       model: "gpt-5.4-mini",
       messages: [
-        { role: "system", content: args.systemPrompt },
-        { role: "user", content: args.prompt },
+        { role: "system", content: options.systemPrompt },
+        { role: "user", content: options.prompt },
       ],
       temperature: 0.3,
       max_completion_tokens: 4096,
@@ -42,13 +42,16 @@ async function _requestGeneratedSql(args: {
   return sql;
 }
 
-function _sqlWithRelationIds(
-  sql: string,
+function _sqlWithRelationIds({
+  sql,
+  schema,
+}: {
+  sql: string;
   schema: {
     datasets: ReadonlyArray<{ id: string; name: string }>;
     concepts: ReadonlyArray<{ id: string; name: string }>;
-  },
-): string {
+  };
+}): string {
   return SqlTableAlias.applyToSql(
     cleanLlmGeneratedSql(sql),
     SqlTableAlias.fromSchema({
@@ -91,7 +94,7 @@ export const QueriesRoutes = defineRoutes<QueriesAPI>("queries", {
             conceptStatuses: schema.conceptStatuses,
           }),
         });
-        return { sql: _sqlWithRelationIds(rawSql, schema) };
+        return { sql: _sqlWithRelationIds({ sql: rawSql, schema }) };
       }),
   },
 });

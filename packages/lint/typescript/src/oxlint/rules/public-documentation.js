@@ -12,7 +12,7 @@ import {
 
 const RULE_ID = "avlint-common-005";
 
-function _hasEntryDocumentation(sourceCode, entry) {
+function _hasEntryDocumentation({ sourceCode, entry }) {
   if (entry.declaration.type !== "VariableDeclarator") {
     return getAttachedDocumentation(sourceCode, entry.anchor);
   }
@@ -23,7 +23,7 @@ function _hasEntryDocumentation(sourceCode, entry) {
   );
 }
 
-function _reportUndocumentedClassMethods(context, declaration, scope) {
+function _reportUndocumentedClassMethods({ context, declaration, scope }) {
   const { sourceCode } = context;
   const { documentedKeys } = getContractDocumentation({
     sourceCode,
@@ -65,7 +65,7 @@ function _reportUndocumentedClassMethods(context, declaration, scope) {
   });
 }
 
-function _reportUndocumentedObjectMethods(context, object) {
+function _reportUndocumentedObjectMethods({ context, object }) {
   const { sourceCode } = context;
   const methodGroups = new Map();
   object.properties.forEach((property) => {
@@ -97,11 +97,11 @@ function _reportUndocumentedObjectMethods(context, object) {
   });
 }
 
-function _reportUndocumentedExportMembers(context, declaration, scope) {
+function _reportUndocumentedExportMembers({ context, declaration, scope }) {
   const value =
     declaration.type === "VariableDeclarator" ? declaration.init : declaration;
   if (/^Class(?:Declaration|Expression)$/.test(value?.type)) {
-    _reportUndocumentedClassMethods(context, value, scope);
+    _reportUndocumentedClassMethods({ context, declaration: value, scope });
   }
   // TypeScript literals have their own key rule, which includes methods.
   if (
@@ -110,7 +110,7 @@ function _reportUndocumentedExportMembers(context, declaration, scope) {
     declaration.id?.type !== "ArrayPattern" &&
     value?.type === "ObjectExpression"
   ) {
-    _reportUndocumentedObjectMethods(context, value);
+    _reportUndocumentedObjectMethods({ context, object: value });
   }
 }
 
@@ -138,7 +138,10 @@ export const publicDocumentation = {
         forEachPublicExportGroup(program, (entries, scope) => {
           const { identifier, name, anchor } = entries[0];
           const hasDocumentation = entries.some((entry) => {
-            return _hasEntryDocumentation(context.sourceCode, entry);
+            return _hasEntryDocumentation({
+              sourceCode: context.sourceCode,
+              entry,
+            });
           });
           if (!hasDocumentation) {
             context.report({
@@ -148,7 +151,7 @@ export const publicDocumentation = {
             });
           }
           entries.forEach(({ declaration }) => {
-            _reportUndocumentedExportMembers(context, declaration, scope);
+            _reportUndocumentedExportMembers({ context, declaration, scope });
           });
         });
       },

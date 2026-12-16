@@ -56,10 +56,13 @@ function _isRealDateTime(match: RegExpExecArray): boolean {
   );
 }
 
-function _parseTimestamp(
-  name: "since" | "until",
-  value: unknown,
-): Date | undefined {
+function _parseTimestamp({
+  name,
+  value,
+}: {
+  name: "since" | "until";
+  value: unknown;
+}): Date | undefined {
   if (value === undefined) {
     return undefined;
   }
@@ -140,8 +143,8 @@ export function parsePipelineRunOptions(
   raw: RawPipelineRunOptions,
 ): PipelineRunOptions {
   const isIncremental = _parseIncremental(raw.incremental);
-  const since = _parseTimestamp("since", raw.since);
-  const until = _parseTimestamp("until", raw.until);
+  const since = _parseTimestamp({ name: "since", value: raw.since });
+  const until = _parseTimestamp({ name: "until", value: raw.until });
   const scopes = _parseScopes(raw.scopes);
   if (isIncremental && since !== undefined) {
     throw new Error(

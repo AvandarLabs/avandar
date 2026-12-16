@@ -23,11 +23,11 @@ interface _HooksMixin<QueryName extends string> extends MixinTypeLambda {
 }
 
 /** A stand-in for `withQueryHooks`: its members depend on the module. */
-function _withHooks<const QueryName extends string>(options: {
-  queryFns: readonly QueryName[];
-}): LambdaMixin<_HooksMixin<QueryName>> {
+function _withHooks<const QueryName extends string>(
+  queryFns: readonly QueryName[],
+): LambdaMixin<_HooksMixin<QueryName>> {
   return createLambdaMixin<_HooksMixin<QueryName>>((base) => {
-    const hookEntries = options.queryFns.map((queryFn) => {
+    const hookEntries = queryFns.map((queryFn) => {
       if (typeof base[queryFn] !== "function") {
         throw new Error(`No query function named "${queryFn}".`);
       }
@@ -179,7 +179,7 @@ describe("createModuleFactory: mixins", () => {
             return [];
           },
         }),
-        _withHooks({ queryFns: ["getUsers"] }),
+        _withHooks(["getUsers"]),
       ],
     });
     expect(service.useGetUsers()).toEqual({ data: undefined });
@@ -196,7 +196,7 @@ describe("createModuleFactory: mixins", () => {
           },
         };
       },
-      mixins: [_withHooks({ queryFns: ["getProfile"] })],
+      mixins: [_withHooks(["getProfile"])],
     });
     expectTypeOf(service.useGetProfile).parameter(0).toEqualTypeOf<{
       id: string;
@@ -287,7 +287,7 @@ describe("createModuleFactory: mixins", () => {
     expect(() => {
       // @ts-expect-error - getNothing is not a member
       ServiceFactory.create("NoQuery", {
-        mixins: [_withHooks({ queryFns: ["getNothing"] })],
+        mixins: [_withHooks(["getNothing"])],
       });
     }).toThrow(/getNothing/);
   });
@@ -297,7 +297,7 @@ describe("createModuleFactory: mixins", () => {
       // @ts-expect-error - getUsers does not exist yet when _withHooks runs
       ServiceFactory.create("WrongOrder", {
         mixins: [
-          _withHooks({ queryFns: ["getUsers"] }),
+          _withHooks(["getUsers"]),
           withNewMembers({
             getUsers: async () => {
               return [];

@@ -91,11 +91,15 @@ function _getPos(): number {
   return NODE_POSITION;
 }
 
-function _renderMenu(
-  display: "link" | "embed",
-  editor: FakeEditor,
-  getPos: () => number | undefined = _getPos,
-): void {
+function _renderMenu({
+  display,
+  editor,
+  getPos = _getPos,
+}: {
+  display: "link" | "embed";
+  editor: FakeEditor;
+  getPos?: () => number | undefined;
+}): void {
   render(
     <GadgetActionsMenu
       gadgetRef={DASHBOARD_REF}
@@ -132,7 +136,7 @@ afterEach(() => {
 describe("GadgetActionsMenu on an embed", () => {
   it("focuses the editor, then switches the embed to a link at its position", async () => {
     const { editor, calls } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Show as link"));
     expect(calls).toEqual([
       "focus",
@@ -144,7 +148,7 @@ describe("GadgetActionsMenu on an embed", () => {
   it("opens the gadget in a new tab so the draft is kept", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const { editor } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Open dashboard"));
     expect(mocks.buildLocation).toHaveBeenCalledWith(DASHBOARD_LINK);
     expect(open).toHaveBeenCalledWith(DASHBOARD_HREF, "_blank", "noopener");
@@ -158,7 +162,7 @@ describe("GadgetActionsMenu on an embed", () => {
       configurable: true,
     });
     const { editor } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Copy link"));
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}${DASHBOARD_HREF}`,
@@ -168,7 +172,7 @@ describe("GadgetActionsMenu on an embed", () => {
 
   it("reports a failed copy when the browser has no clipboard", async () => {
     const { editor } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     fireEvent.click(await _findEmbedMenuItem("Copy link"));
     expect(
       await screen.findByText("The link could not be copied."),
@@ -178,7 +182,7 @@ describe("GadgetActionsMenu on an embed", () => {
   it("offers only the display switch for a gadget the reader cannot open", async () => {
     mocks.useDashboardSummary.mockReturnValue({ status: "unavailable" });
     const { editor } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     await _findEmbedMenuItem("Show as link");
     expect(
       screen.getAllByRole("menuitem", { hidden: true }).map((item) => {
@@ -189,8 +193,12 @@ describe("GadgetActionsMenu on an embed", () => {
 
   it("does nothing when the node has no position", async () => {
     const { editor, calls } = _createEditor();
-    _renderMenu("embed", editor, () => {
-      return undefined;
+    _renderMenu({
+      display: "embed",
+      editor,
+      getPos: () => {
+        return undefined;
+      },
     });
     fireEvent.click(await _findEmbedMenuItem("Show as link"));
     expect(calls).toEqual([]);
@@ -199,7 +207,7 @@ describe("GadgetActionsMenu on an embed", () => {
   it("does nothing once the editor has turned read-only", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const { editor, calls } = _createEditor();
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     const openItem = await _findEmbedMenuItem("Open dashboard");
     editor.isEditable = false;
     fireEvent.click(openItem);
@@ -210,7 +218,7 @@ describe("GadgetActionsMenu on an embed", () => {
 
   it("renders no menu when the editor is read-only", () => {
     const { editor } = _createEditor({ isEditable: false });
-    _renderMenu("embed", editor);
+    _renderMenu({ display: "embed", editor });
     expect(
       screen.queryByRole("button", { name: "More actions" }),
     ).not.toBeInTheDocument();
@@ -224,7 +232,7 @@ describe("GadgetActionsMenu on a link", () => {
 
   it("switches the link to an embed from the menu the chip opens", async () => {
     const { editor, calls } = _createEditor();
-    _renderMenu("link", editor);
+    _renderMenu({ display: "link", editor });
     fireEvent.click(_getChip());
     fireEvent.click(
       await screen.findByRole("menuitem", {
@@ -241,7 +249,7 @@ describe("GadgetActionsMenu on a link", () => {
 
   it("opens the menu after the pointer rests on the chip and closes it after the pointer leaves", async () => {
     const { editor } = _createEditor();
-    _renderMenu("link", editor);
+    _renderMenu({ display: "link", editor });
     fireEvent.mouseEnter(_getChip());
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(await screen.findByRole("menu")).toBeInTheDocument();
@@ -253,7 +261,7 @@ describe("GadgetActionsMenu on a link", () => {
 
   it("keeps focus on the chip while the pointer opens the menu", async () => {
     const { editor } = _createEditor();
-    _renderMenu("link", editor);
+    _renderMenu({ display: "link", editor });
     _getChip().focus();
     fireEvent.mouseEnter(_getChip());
     await screen.findByRole("menu");
@@ -262,7 +270,7 @@ describe("GadgetActionsMenu on a link", () => {
 
   it("returns focus to the chip when Escape closes the menu", async () => {
     const { editor } = _createEditor();
-    _renderMenu("link", editor);
+    _renderMenu({ display: "link", editor });
     _getChip().focus();
     fireEvent.click(_getChip());
     const menu = await screen.findByRole("menu");
@@ -277,7 +285,7 @@ describe("GadgetActionsMenu on a link", () => {
 
   it("shows only an unlinked chip when the editor is read-only", () => {
     const { editor } = _createEditor({ isEditable: false });
-    _renderMenu("link", editor);
+    _renderMenu({ display: "link", editor });
     expect(_getChip()).not.toHaveAttribute("aria-haspopup");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });

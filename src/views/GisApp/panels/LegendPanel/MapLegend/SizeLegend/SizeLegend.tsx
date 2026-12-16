@@ -32,10 +32,13 @@ function _getSizeLegendMetrics(
   };
 }
 
-function _renderSizeStop(
-  stop: MapLayer.SizeLegendStop,
-  metrics: Readonly<{ maxRadius: number; bottom: number; labelX: number }>,
-): ReactNode {
+function _renderSizeStop({
+  stop,
+  metrics,
+}: Readonly<{
+  stop: MapLayer.SizeLegendStop;
+  metrics: Readonly<{ maxRadius: number; bottom: number; labelX: number }>;
+}>): ReactNode {
   const { maxRadius, bottom, labelX } = metrics;
   const centerY = bottom - stop.radiusPx;
   return (
@@ -85,7 +88,7 @@ export function SizeLegend({ sizeStops }: Readonly<Props>): ReactNode {
       viewBox={`0 0 ${labelX + 72} ${bottom + 4}`}
     >
       {sizeStops.map((stop) => {
-        return _renderSizeStop(stop, metrics);
+        return _renderSizeStop({ stop, metrics });
       })}
     </svg>
   );

@@ -1,6 +1,12 @@
 type Vertex = readonly [number, number];
 
-function _areVerticesEqual(left: Vertex, right: Vertex): boolean {
+function _areVerticesEqual({
+  left,
+  right,
+}: {
+  left: Vertex;
+  right: Vertex;
+}): boolean {
   return left[0] === right[0] && left[1] === right[1];
 }
 
@@ -30,12 +36,17 @@ function _isVertexOnSegment(options: {
   );
 }
 
-function _doSegmentsIntersect(
-  startA: Vertex,
-  endA: Vertex,
-  startB: Vertex,
-  endB: Vertex,
-): boolean {
+function _doSegmentsIntersect({
+  startA,
+  endA,
+  startB,
+  endB,
+}: {
+  startA: Vertex;
+  endA: Vertex;
+  startB: Vertex;
+  endB: Vertex;
+}): boolean {
   const d1 = _crossProduct({ origin: startB, first: endB, second: startA });
   const d2 = _crossProduct({ origin: startB, first: endB, second: endA });
   const d3 = _crossProduct({ origin: startA, first: endA, second: startB });
@@ -45,38 +56,41 @@ function _doSegmentsIntersect(
   if (abStraddles && cdStraddles) {
     return true;
   }
-  if (
-    d1 === 0 &&
-    _isVertexOnSegment({ vertex: startA, start: startB, end: endB })
-  ) {
-    return true;
-  }
-  if (
-    d2 === 0 &&
-    _isVertexOnSegment({ vertex: endA, start: startB, end: endB })
-  ) {
-    return true;
-  }
-  if (
-    d3 === 0 &&
-    _isVertexOnSegment({ vertex: startB, start: startA, end: endA })
-  ) {
-    return true;
-  }
-  if (
-    d4 === 0 &&
-    _isVertexOnSegment({ vertex: endB, start: startA, end: endA })
-  ) {
-    return true;
-  }
-  return false;
+  const touchChecks = [
+    { crossValue: d1, vertex: startA, start: startB, end: endB },
+    { crossValue: d2, vertex: endA, start: startB, end: endB },
+    { crossValue: d3, vertex: startB, start: startA, end: endA },
+    { crossValue: d4, vertex: endB, start: startA, end: endA },
+  ];
+  return touchChecks.some((touchCheck) => {
+    return _isCollinearVertexOnSegment(touchCheck);
+  });
 }
 
-function _areEdgesAdjacent(
-  leftIndex: number,
-  rightIndex: number,
-  edgeCount: number,
-): boolean {
+/** True when `vertex` lies on the segment and its cross product is zero. */
+function _isCollinearVertexOnSegment({
+  crossValue,
+  vertex,
+  start,
+  end,
+}: {
+  crossValue: number;
+  vertex: Vertex;
+  start: Vertex;
+  end: Vertex;
+}): boolean {
+  return crossValue === 0 && _isVertexOnSegment({ vertex, start, end });
+}
+
+function _areEdgesAdjacent({
+  leftIndex,
+  rightIndex,
+  edgeCount,
+}: {
+  leftIndex: number;
+  rightIndex: number;
+  edgeCount: number;
+}): boolean {
   if (rightIndex === leftIndex + 1) {
     return true;
   }
@@ -86,7 +100,10 @@ function _areEdgesAdjacent(
 function _hasConsecutiveDuplicate(ring: readonly Vertex[]): boolean {
   return ring.some((vertex, index) => {
     const nextVertex = ring[index + 1];
-    return nextVertex !== undefined && _areVerticesEqual(vertex, nextVertex);
+    return (
+      nextVertex !== undefined &&
+      _areVerticesEqual({ left: vertex, right: nextVertex })
+    );
   });
 }
 
@@ -97,7 +114,9 @@ function _hasSelfIntersectingSegments(ring: readonly Vertex[]): boolean {
       if (rightIndex <= leftIndex) {
         return false;
       }
-      if (_areEdgesAdjacent(leftIndex, rightIndex, edges.length)) {
+      if (
+        _areEdgesAdjacent({ leftIndex, rightIndex, edgeCount: edges.length })
+      ) {
         return false;
       }
       const startA = ring[leftIndex];
@@ -107,7 +126,7 @@ function _hasSelfIntersectingSegments(ring: readonly Vertex[]): boolean {
       if (!startA || !endA || !startB || !endB) {
         return false;
       }
-      return _doSegmentsIntersect(startA, endA, startB, endB);
+      return _doSegmentsIntersect({ startA, endA, startB, endB });
     });
   });
 }
@@ -128,7 +147,7 @@ export function isClosedRingValid(
   if (
     !firstVertex ||
     !lastVertex ||
-    !_areVerticesEqual(firstVertex, lastVertex)
+    !_areVerticesEqual({ left: firstVertex, right: lastVertex })
   ) {
     return false;
   }

@@ -18,7 +18,15 @@ const CASE: PdfAssistCase = {
 const TEXT =
   "In Darfur, 2.5 million people got water in 2024 (12). Deaths fell by 15.7% (p < 0.001). Rates were 64 � 5% overall.";
 
-function _row(subject: string, value: number, unit = "n") {
+function _row({
+  subject,
+  value,
+  unit = "n",
+}: {
+  subject: string;
+  value: number;
+  unit?: string;
+}) {
   return { subject, metric: "m", value, unit };
 }
 
@@ -50,13 +58,13 @@ describe("gradePdfAssist", () => {
     const grade = gradePdfAssist({
       testCase: CASE,
       regionText: TEXT,
-      ruleRows: [_row("", 15.7, "percent")],
+      ruleRows: [_row({ subject: "", value: 15.7, unit: "percent" })],
       modelRows: [
-        _row("Darfur", 2500000),
-        _row("", 15.7, "percent"),
-        _row("", 0.001),
-        _row("", 2024),
-        _row("", 999),
+        _row({ subject: "Darfur", value: 2500000 }),
+        _row({ subject: "", value: 15.7, unit: "percent" }),
+        _row({ subject: "", value: 0.001 }),
+        _row({ subject: "", value: 2024 }),
+        _row({ subject: "", value: 999 }),
       ],
     });
 
@@ -77,7 +85,10 @@ describe("gradePdfAssist", () => {
       testCase: CASE,
       regionText: TEXT,
       ruleRows: [],
-      modelRows: [_row("Darfur", 2500000), _row("", 15.7, "n")],
+      modelRows: [
+        _row({ subject: "Darfur", value: 2500000 }),
+        _row({ subject: "", value: 15.7, unit: "n" }),
+      ],
     });
 
     expect(grade.requiredFound).toBe(1);
@@ -89,7 +100,7 @@ describe("gradePdfAssist", () => {
       testCase: CASE,
       regionText: TEXT,
       ruleRows: [],
-      modelRows: [_row("Sudan", 2500000)],
+      modelRows: [_row({ subject: "Sudan", value: 2500000 })],
     });
 
     expect(grade.subjectMisses).toBe(1);

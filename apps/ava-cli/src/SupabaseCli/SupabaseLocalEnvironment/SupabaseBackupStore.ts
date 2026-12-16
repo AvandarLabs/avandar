@@ -15,20 +15,6 @@ import type {
   SupabaseSwitchTarget,
 } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/SupabaseLocalEnvironment.types";
 
-type CopyFileToBackupOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  sourcePath: string;
-  worktreePath: string;
-  filesDirectory: string;
-};
-
-type CopyFilesToBackupOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  sourcePaths: readonly string[];
-  worktreePath: string;
-  filesDirectory: string;
-};
-
 type CreateBackupOptions<Target extends SupabaseSwitchTarget> = {
   io: SupabaseLocalEnvironmentIo;
   branch: string;
@@ -84,7 +70,12 @@ async function _writeManifest(
 }
 
 async function _copyFileToBackup(
-  options: Readonly<CopyFileToBackupOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    sourcePath: string;
+    worktreePath: string;
+    filesDirectory: string;
+  }>,
 ): Promise<SupabaseBackupFile> {
   if (
     !SupabaseBackupPaths.isPathInside({
@@ -103,7 +94,12 @@ async function _copyFileToBackup(
 }
 
 async function _copyFilesToBackup(
-  options: Readonly<CopyFilesToBackupOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    sourcePaths: readonly string[];
+    worktreePath: string;
+    filesDirectory: string;
+  }>,
 ): Promise<SupabaseBackupFile[]> {
   return promiseMap(options.sourcePaths, (sourcePath) => {
     return _copyFileToBackup({ ...options, sourcePath });

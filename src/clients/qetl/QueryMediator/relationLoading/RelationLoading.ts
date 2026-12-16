@@ -70,10 +70,13 @@ type LoadRelationBytesOptions = {
 const _relationLogger: ILogger = Logger.appendName("QetlRelations");
 
 /** Excludes replacements for columns absent from the loaded Parquet. */
-function _isReplacementInLoadedRelation(
-  loadedColumns: readonly string[] | "all",
-  replacement: Readonly<ColumnReplacement>,
-): boolean {
+function _isReplacementInLoadedRelation({
+  loadedColumns,
+  replacement,
+}: {
+  loadedColumns: readonly string[] | "all";
+  replacement: Readonly<ColumnReplacement>;
+}): boolean {
   return (
     loadedColumns === "all" ||
     loadedColumns.includes(replacement.originalName) ||
@@ -181,10 +184,13 @@ async function _fetchRelationBytes(
  * The projection key to record with a loaded view: none for a `stored`
  * session, the catalog's key when read, or `UNREAD_PROJECTION_KEY` otherwise.
  */
-function _getRecordedProjectionKey(
-  columnReplacements: LoadedColumnReplacements | undefined,
-  datasetId: Dataset.Id,
-): string | undefined {
+function _getRecordedProjectionKey({
+  columnReplacements,
+  datasetId,
+}: {
+  columnReplacements: LoadedColumnReplacements | undefined;
+  datasetId: Dataset.Id;
+}): string | undefined {
   if (columnReplacements === undefined) {
     return undefined;
   }
@@ -213,7 +219,10 @@ async function _loadRelationBytes(
       datasetDuckDbLease: options.datasetDuckDbLease,
       columnReplacements: makeIdLookupRecord(
         replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation(relation.columns, replacement);
+          return _isReplacementInLoadedRelation({
+            loadedColumns: relation.columns,
+            replacement,
+          });
         }),
         { key: "originalName" },
       ),
@@ -222,10 +231,10 @@ async function _loadRelationBytes(
       datasetId: relation.datasetId,
       columns: relation.columns,
       staleAt: relation.staleAt,
-      projectionKey: _getRecordedProjectionKey(
-        options.columnReplacements,
-        relation.datasetId,
-      ),
+      projectionKey: _getRecordedProjectionKey({
+        columnReplacements: options.columnReplacements,
+        datasetId: relation.datasetId,
+      }),
     });
   });
 }

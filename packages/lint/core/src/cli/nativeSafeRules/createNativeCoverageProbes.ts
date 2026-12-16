@@ -17,14 +17,6 @@ import {
 import type { CoverageProbe } from "../coverageHelpers.ts";
 import type { Diagnostic, Proof } from "./nativeSafeRules.types.ts";
 
-/** Inputs consumed by _hasDiagnostic. */
-type HasDiagnosticOptions = {
-  proof: Readonly<Proof>;
-  capability: string;
-  code: string;
-  prefix?: string;
-};
-
 /** Inputs consumed by _getRecovery. */
 type GetRecoveryOptions = {
   proof: Readonly<Proof>;
@@ -81,7 +73,12 @@ function _hasDiagnostic({
   capability,
   code,
   prefix,
-}: Readonly<HasDiagnosticOptions>): boolean {
+}: Readonly<{
+  proof: Readonly<Proof>;
+  capability: string;
+  code: string;
+  prefix?: string;
+}>): boolean {
   const range = _getWitnessRange({ proof, capability });
   const isEndAnchored = capability in END_ANCHORED_RANGES;
   if (
@@ -291,19 +288,17 @@ function _getLanguagesForRule(ruleId: string): string[] {
     : ["typescript"];
 }
 
-type CreateUncheckedProbeOptions = {
-  ruleId: string;
-  language: string;
-  capability: string;
-  recovery: string;
-};
-
 function _createUncheckedProbe({
   ruleId,
   language,
   capability,
   recovery,
-}: Readonly<CreateUncheckedProbeOptions>): CoverageProbe {
+}: Readonly<{
+  ruleId: string;
+  language: string;
+  capability: string;
+  recovery: string;
+}>): CoverageProbe {
   return {
     ruleId,
     language,

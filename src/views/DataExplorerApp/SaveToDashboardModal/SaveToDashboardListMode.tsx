@@ -18,10 +18,13 @@ type Props = {
   onSelectAndSave: (dashboard: Dashboard.T) => void;
 };
 
-function _filterDashboards(
-  dashboards: readonly Dashboard.T[],
-  searchQuery: string,
-): readonly Dashboard.T[] {
+function _filterDashboards({
+  dashboards,
+  searchQuery,
+}: {
+  dashboards: readonly Dashboard.T[];
+  searchQuery: string;
+}): readonly Dashboard.T[] {
   const trimmed = searchQuery.trim().toLowerCase();
   if (trimmed.length === 0) {
     return dashboards;
@@ -44,7 +47,7 @@ export function SaveToDashboardListMode(props: Props): JSX.Element {
   const [selectedDashboardId, setSelectedDashboardId] =
     useState<DashboardId | null>(null);
   const filteredDashboards = useMemo(() => {
-    return _filterDashboards(props.dashboards, searchQuery);
+    return _filterDashboards({ dashboards: props.dashboards, searchQuery });
   }, [props.dashboards, searchQuery]);
 
   const onSave = () => {

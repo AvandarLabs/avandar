@@ -29,10 +29,13 @@ function _latLngGuess(
   );
 }
 
-function _findColumn(
-  columns: readonly QueryColumnModel.T[],
-  name: string,
-): QueryColumnModel.T | undefined {
+function _findColumn({
+  columns,
+  name,
+}: Readonly<{
+  columns: readonly QueryColumnModel.T[];
+  name: string;
+}>): QueryColumnModel.T | undefined {
   return columns.find((column) => {
     return QueryColumn.getDerivedColumnName(column) === name;
   });
@@ -46,10 +49,13 @@ function _hasLatLngAxis(layer: MapLayer.T): boolean {
   );
 }
 
-function _boundGeometryColumnName(
-  layer: MapLayer.T,
-  columns: readonly QueryColumnModel.T[],
-): string | undefined {
+function _boundGeometryColumnName({
+  layer,
+  columns,
+}: Readonly<{
+  layer: MapLayer.T;
+  columns: readonly QueryColumnModel.T[];
+}>): string | undefined {
   const binding = layer.geoBinding;
   if (binding?.type !== "geometryColumn") {
     return undefined;
@@ -60,13 +66,23 @@ function _boundGeometryColumnName(
   return column ? QueryColumn.getDerivedColumnName(column) : undefined;
 }
 
-function _applyLatLng(
-  layer: MapLayer.T,
-  columns: readonly QueryColumnModel.T[],
-  action: Extract<MapBindingAction, { type: "latLngColumns" }>,
-): MapLayer.T | undefined {
-  const latitude = _findColumn(columns, action.latitudeColumnName);
-  const longitude = _findColumn(columns, action.longitudeColumnName);
+function _applyLatLng({
+  layer,
+  columns,
+  action,
+}: Readonly<{
+  layer: MapLayer.T;
+  columns: readonly QueryColumnModel.T[];
+  action: Extract<MapBindingAction, { type: "latLngColumns" }>;
+}>): MapLayer.T | undefined {
+  const latitude = _findColumn({
+    columns,
+    name: action.latitudeColumnName,
+  });
+  const longitude = _findColumn({
+    columns,
+    name: action.longitudeColumnName,
+  });
   if (!latitude || !longitude) {
     return undefined;
   }
@@ -86,15 +102,19 @@ function _applyLatLng(
   });
 }
 
-function _applyAction(
-  layer: MapLayer.T,
-  columns: readonly QueryColumnModel.T[],
-  action: MapBindingAction,
-): MapLayer.T | undefined {
+function _applyAction({
+  layer,
+  columns,
+  action,
+}: Readonly<{
+  layer: MapLayer.T;
+  columns: readonly QueryColumnModel.T[];
+  action: MapBindingAction;
+}>): MapLayer.T | undefined {
   if (action.type === "latLngColumns") {
-    return _applyLatLng(layer, columns, action);
+    return _applyLatLng({ layer, columns, action });
   }
-  const column = _findColumn(columns, action.guess.columnName);
+  const column = _findColumn({ columns, name: action.guess.columnName });
   if (!column) {
     return undefined;
   }
@@ -106,10 +126,13 @@ function _applyAction(
   });
 }
 
-function _boundColumnHasGeometry(
-  columnName: string | undefined,
-  rows: readonly UnknownRow[] | undefined,
-): boolean {
+function _boundColumnHasGeometry({
+  columnName,
+  rows,
+}: Readonly<{
+  columnName: string | undefined;
+  rows: readonly UnknownRow[] | undefined;
+}>): boolean {
   if (!columnName || !rows) {
     return false;
   }
@@ -127,20 +150,20 @@ function _decisionInput(options: {
   geometrySample: ReturnType<typeof useGeometryBindingGuess>;
 }): MapBindingDecisionInput {
   const { layer, sourceColumns, latLngGuess, geometrySample } = options;
-  const boundGeometryColumnName = _boundGeometryColumnName(
+  const boundGeometryColumnName = _boundGeometryColumnName({
     layer,
-    sourceColumns,
-  );
+    columns: sourceColumns,
+  });
   return {
     hasLatLngAxis: _hasLatLngAxis(layer),
     hasNonLatLngBinding:
       layer.geoBinding !== undefined &&
       layer.geoBinding.type !== "latLngColumns",
     boundGeometryColumnName,
-    boundGeometryColumnHasGeometryValue: _boundColumnHasGeometry(
-      boundGeometryColumnName,
-      geometrySample.rows,
-    ),
+    boundGeometryColumnHasGeometryValue: _boundColumnHasGeometry({
+      columnName: boundGeometryColumnName,
+      rows: geometrySample.rows,
+    }),
     latLngGuess,
     geometryGuess: geometrySample.guess,
     isGeometrySampleSettled: geometrySample.isSettled,
@@ -245,7 +268,10 @@ export function useCoordinateBindingGuess(
         return;
       }
       onLayerChange((current) => {
-        return _applyAction(current, sourceColumns, action) ?? current;
+        return (
+          _applyAction({ layer: current, columns: sourceColumns, action }) ??
+          current
+        );
       });
     },
     [action, onLayerChange, sourceColumns],

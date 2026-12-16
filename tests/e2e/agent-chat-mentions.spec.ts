@@ -131,10 +131,13 @@ function _removeViewChangeLines(body: string): string {
 }
 
 /** Creates a dashboard through the UI and returns its id. */
-async function _createDashboard(
-  page: Page,
-  workspaceSlug: string,
-): Promise<string> {
+async function _createDashboard({
+  page,
+  workspaceSlug,
+}: {
+  page: Page;
+  workspaceSlug: string;
+}): Promise<string> {
   await page.goto(`/${workspaceSlug}/dashboards`);
   await page
     .getByRole("button", { name: "Create a dashboard" })
@@ -188,10 +191,10 @@ test.describe("agent context in the chat", () => {
         password: e2eWorkerDb.primaryUser.password,
         workspaceSlug: e2eWorkerDb.workspaceSlug,
       });
-      const dashboardId = await _createDashboard(
+      const dashboardId = await _createDashboard({
         page,
-        e2eWorkerDb.workspaceSlug,
-      );
+        workspaceSlug: e2eWorkerDb.workspaceSlug,
+      });
       createdDashboardIds.push(dashboardId);
       await openAgentChat(page);
 

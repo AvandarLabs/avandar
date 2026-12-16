@@ -19,14 +19,14 @@ async function _recordCancelledClarification(
 }
 
 async function _resolveCustomAnswer(
-  parameters: Readonly<{
+  options: Readonly<{
     answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "custom" }>>;
     request: Readonly<ChatClarifyRequestWithAudit>;
     userId: User.Id;
     workspaceId: Workspace.Id;
   }>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
-  const { answer, request, userId, workspaceId } = parameters;
+  const { answer, request, userId, workspaceId } = options;
   const result = await decideIfDataCanCrossBoundary({
     text: answer.text,
     context: "clarification_answer",
@@ -43,7 +43,7 @@ async function _resolveCustomAnswer(
 }
 
 async function _resolveDiscoveryAnswer(
-  parameters: Readonly<{
+  options: Readonly<{
     answer: Readonly<Extract<ClarificationSubmitAnswer, { kind: "preset" }>>;
     request: Readonly<ChatClarifyRequestWithAudit> & {
       responseShape: Extract<
@@ -55,7 +55,7 @@ async function _resolveDiscoveryAnswer(
     workspaceId: Workspace.Id;
   }>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
-  const { answer, request, userId, workspaceId } = parameters;
+  const { answer, request, userId, workspaceId } = options;
   const answerValues = Array.isArray(answer.value)
     ? answer.value
     : [answer.value];
@@ -82,14 +82,14 @@ async function _resolveDiscoveryAnswer(
 
 /** Validates a clarification answer and returns its approved form. */
 export async function resolveClarificationAnswer(
-  parameters: Readonly<{
+  options: Readonly<{
     answer: Readonly<ClarificationSubmitAnswer>;
     request: Readonly<ChatClarifyRequestWithAudit>;
     userId: User.Id | undefined;
     workspaceId: Workspace.Id;
   }>,
 ): Promise<ClarificationSubmitAnswer | undefined> {
-  const { answer, request, userId, workspaceId } = parameters;
+  const { answer, request, userId, workspaceId } = options;
   if (
     !userId ||
     !ClarificationAnswer.needsCrossBoundary({

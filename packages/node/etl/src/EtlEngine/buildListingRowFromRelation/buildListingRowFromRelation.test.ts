@@ -32,14 +32,17 @@ const PARQUET_RELATION: PipelineParquetRelation = {
   sourceUpdatedAt: undefined,
 };
 
-function _build(
-  relation: Relation,
-  options: {
+function _build({
+  relation,
+  options = {},
+}: {
+  relation: Relation;
+  options?: {
     service?: string | undefined;
     unloadableFormats?: readonly string[];
     driveId?: string;
-  } = {},
-) {
+  };
+}) {
   return buildListingRowFromRelation({
     relation,
     pipelineName: "socrata",
@@ -57,8 +60,8 @@ function _build(
 
 describe("buildListingRowFromRelation", () => {
   it("writes the organization levels, domains, tags, source record, and drive", () => {
-    const row = _build(
-      {
+    const row = _build({
+      relation: {
         ...API_RELATION,
         organization2Name: "Taxi and Limousine Commission",
         organization3Name: "Licensing",
@@ -66,8 +69,8 @@ describe("buildListingRowFromRelation", () => {
         tags: ["taxi", "fhv"],
         additionalSourceMetadata: { resource: { id: "8wbx-tsch" } },
       },
-      { driveId: "6f7e2c1a-0000-4000-8000-000000000001" },
-    );
+      options: { driveId: "6f7e2c1a-0000-4000-8000-000000000001" },
+    });
 
     expect(row).toMatchObject({
       organization2_name: "Taxi and Limousine Commission",
@@ -81,7 +84,7 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes null for every new column a relation leaves unset", () => {
-    const row = _build(API_RELATION);
+    const row = _build({ relation: API_RELATION });
 
     expect(row).toMatchObject({
       organization2_name: null,
@@ -95,7 +98,7 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("stamps the row with this run's pipeline, run id, and sync time", () => {
-    const row = _build(API_RELATION);
+    const row = _build({ relation: API_RELATION });
 
     expect([
       row.pipeline_name,
@@ -105,37 +108,45 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes the relation's source time to date_of_last_update", () => {
-    expect(_build(API_RELATION).date_of_last_update).toBe(
+    expect(_build({ relation: API_RELATION }).date_of_last_update).toBe(
       "2026-10-19T08:30:00.000Z",
     );
   });
 
   it("leaves an API relation's column types unverified when it read none", () => {
-    expect(_build(API_RELATION).date_column_type_last_verified).toBe(null);
+    expect(
+      _build({ relation: API_RELATION }).date_column_type_last_verified,
+    ).toBe(null);
   });
 
   it("writes when an API relation's column types were verified", () => {
     expect(
       _build({
-        ...API_RELATION,
-        columnTypesVerifiedAt: new Date("2026-10-20T11:00:00.000Z"),
+        relation: {
+          ...API_RELATION,
+          columnTypesVerifiedAt: new Date("2026-10-20T11:00:00.000Z"),
+        },
       }).date_column_type_last_verified,
     ).toBe("2026-10-20T11:00:00.000Z");
   });
 
   it("marks a Parquet relation's column types verified at sync time", () => {
     expect(
-      _build(PARQUET_RELATION, { service: undefined })
-        .date_column_type_last_verified,
+      _build({
+        relation: PARQUET_RELATION,
+        options: { service: undefined },
+      }).date_column_type_last_verified,
     ).toBe("2026-10-20T12:00:00.000Z");
   });
 
   it("records the scope that produced the row", () => {
-    expect(_build(API_RELATION).pipeline_scope_keys).toEqual(["format:csv"]);
+    expect(_build({ relation: API_RELATION }).pipeline_scope_keys).toEqual([
+      "format:csv",
+    ]);
   });
 
   it("writes an API relation's service, drive, and resource, and no Parquet column", () => {
-    const row = _build(API_RELATION);
+    const row = _build({ relation: API_RELATION });
 
     expect([
       row.access_kind,
@@ -155,7 +166,10 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes a Parquet relation's file name and no API column", () => {
-    const row = _build(PARQUET_RELATION, { service: undefined });
+    const row = _build({
+      relation: PARQUET_RELATION,
+      options: { service: undefined },
+    });
 
     expect([
       row.access_kind,
@@ -168,7 +182,7 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes exactly the contract's columns and never a Parquet copy column", () => {
-    const columns = Object.keys(_build(API_RELATION)).sort();
+    const columns = Object.keys(_build({ relation: API_RELATION })).sort();
 
     expect(columns).toEqual([...LISTING_CONTRACT_COLUMNS].sort());
     expect(
@@ -195,7 +209,9 @@ describe("buildListingRowFromRelation", () => {
       token: { kind: "body-sha256" },
     } as const;
 
-    const row = _build({ ...API_RELATION, companions, freshnessProbe });
+    const row = _build({
+      relation: { ...API_RELATION, companions, freshnessProbe },
+    });
 
     expect([row.companion_listings, row.api_freshness_probe]).toEqual([
       companions,
@@ -204,7 +220,7 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes no companions and no freshness probe when an API relation has none", () => {
-    const row = _build(API_RELATION);
+    const row = _build({ relation: API_RELATION });
 
     expect([row.companion_listings, row.api_freshness_probe]).toEqual([
       [],
@@ -213,7 +229,10 @@ describe("buildListingRowFromRelation", () => {
   });
 
   it("writes no companions and no freshness probe for a Parquet relation", () => {
-    const row = _build(PARQUET_RELATION, { service: undefined });
+    const row = _build({
+      relation: PARQUET_RELATION,
+      options: { service: undefined },
+    });
 
     expect([row.companion_listings, row.api_freshness_probe]).toEqual([
       [],
@@ -223,56 +242,69 @@ describe("buildListingRowFromRelation", () => {
 
   it("refuses an API relation when the engine has no service", () => {
     expect(() => {
-      return _build(API_RELATION, { service: undefined });
+      return _build({
+        relation: API_RELATION,
+        options: { service: undefined },
+      });
     }).toThrow("service");
   });
 
   it("names the relation when its source time is not a valid date", () => {
     expect(() => {
-      return _build({ ...API_RELATION, sourceUpdatedAt: new Date("nope") });
+      return _build({
+        relation: { ...API_RELATION, sourceUpdatedAt: new Date("nope") },
+      });
     }).toThrow(/Rodent Inspections.*abcd-1234/);
   });
 
   it("names the relation when a coverage date is not a valid date", () => {
     expect(() => {
-      return _build({ ...API_RELATION, coverageEndDate: new Date("nope") });
+      return _build({
+        relation: { ...API_RELATION, coverageEndDate: new Date("nope") },
+      });
     }).toThrow(/Rodent Inspections.*abcd-1234/);
   });
   describe("workspace loadability", () => {
     it("marks an API relation loadable when nothing rules it out", () => {
-      expect(_build(API_RELATION).is_workspace_loadable).toBe(true);
+      expect(_build({ relation: API_RELATION }).is_workspace_loadable).toBe(
+        true,
+      );
     });
 
     it("marks an API relation unloadable when the pipeline says so", () => {
-      const row = _build({ ...API_RELATION, isWorkspaceLoadable: false });
+      const row = _build({
+        relation: { ...API_RELATION, isWorkspaceLoadable: false },
+      });
 
       expect(row.is_workspace_loadable).toBe(false);
     });
 
     it("marks an API relation unloadable when its format is unloadable", () => {
-      const row = _build(
-        { ...API_RELATION, apiResourceFormat: "PDF" },
-        { unloadableFormats: ["pdf"] },
-      );
+      const row = _build({
+        relation: { ...API_RELATION, apiResourceFormat: "PDF" },
+        options: { unloadableFormats: ["pdf"] },
+      });
 
       expect(row.is_workspace_loadable).toBe(false);
     });
 
     it("lets the format rule win over a pipeline that calls it loadable", () => {
-      const row = _build(
-        {
+      const row = _build({
+        relation: {
           ...API_RELATION,
           apiResourceFormat: "XLSX",
           isWorkspaceLoadable: true,
         },
-        { unloadableFormats: ["xlsx"] },
-      );
+        options: { unloadableFormats: ["xlsx"] },
+      });
 
       expect(row.is_workspace_loadable).toBe(false);
     });
 
     it("marks an API relation with no format unloadable", () => {
-      const row = _build({ ...API_RELATION, apiResourceFormat: undefined });
+      const row = _build({
+        relation: { ...API_RELATION, apiResourceFormat: undefined },
+      });
 
       expect([row.is_workspace_loadable, row.api_resource_format]).toEqual([
         false,
@@ -281,16 +313,21 @@ describe("buildListingRowFromRelation", () => {
     });
 
     it("always marks a Parquet relation loadable", () => {
-      const row = _build(PARQUET_RELATION, { unloadableFormats: ["parquet"] });
+      const row = _build({
+        relation: PARQUET_RELATION,
+        options: { unloadableFormats: ["parquet"] },
+      });
 
       expect(row.is_workspace_loadable).toBe(true);
     });
 
     it("writes the source's asset type and download URL", () => {
       const row = _build({
-        ...API_RELATION,
-        sourceAssetType: "file",
-        sourceDownloadUrl: "https://example.invalid/download/abcd-1234",
+        relation: {
+          ...API_RELATION,
+          sourceAssetType: "file",
+          sourceDownloadUrl: "https://example.invalid/download/abcd-1234",
+        },
       });
 
       expect([row.source_asset_type, row.source_download_url]).toEqual([
@@ -300,7 +337,7 @@ describe("buildListingRowFromRelation", () => {
     });
 
     it("writes null asset type and download URL when unset", () => {
-      const row = _build(API_RELATION);
+      const row = _build({ relation: API_RELATION });
 
       expect([row.source_asset_type, row.source_download_url]).toEqual([
         null,

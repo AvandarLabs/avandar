@@ -33,10 +33,13 @@ type Options = {
 };
 
 /** Copies an address and reports whether it worked. */
-function _copyAddress(
-  address: string,
-  messages: { copied: string; failed: string },
-): void {
+function _copyAddress({
+  address,
+  messages,
+}: {
+  address: string;
+  messages: { copied: string; failed: string };
+}): void {
   try {
     navigator.clipboard.writeText(address).then(
       () => {
@@ -122,7 +125,10 @@ export function useGadgetActions(options: Options): readonly GadgetAction[] {
       onSelect: () => {
         if (editor.isEditable) {
           const { href } = router.buildLocation(link);
-          _copyAddress(`${window.location.origin}${href}`, messages);
+          _copyAddress({
+            address: `${window.location.origin}${href}`,
+            messages,
+          });
         }
       },
     },

@@ -73,10 +73,11 @@ function _createProxyStreamFn(workspaceId: Workspace.Id): StreamFn {
  * screen: the Data Explorer's result when the user is on it, else the last
  * chat result any turn of this conversation showed.
  */
-async function _runConversationPluginAiTool(
-  conversation: AgentConversationState,
-  request: Parameters<RunPluginAiTool>[0],
-): ReturnType<RunPluginAiTool> {
+async function _runConversationPluginAiTool(options: {
+  conversation: AgentConversationState;
+  request: Parameters<RunPluginAiTool>[0];
+}): ReturnType<RunPluginAiTool> {
+  const { conversation, request } = options;
   const { runPluginAiTool } =
     await import("@/lib/plugins/runPluginAiTool/runPluginAiTool");
   const turn = conversation.turnRef.current;
@@ -109,10 +110,11 @@ async function _runConversationPluginAiTool(
   });
 }
 
-function _createConversation(
-  turnRef: AgentConversationState["turnRef"],
-  datasets: readonly DataAgentDataset[],
-): DataAgentConversation {
+function _createConversation(options: {
+  turnRef: AgentConversationState["turnRef"];
+  datasets: readonly DataAgentDataset[];
+}): DataAgentConversation {
+  const { turnRef, datasets } = options;
   const conversation: DataAgentConversation = createAgentConversation({
     turnRef,
     datasets,
@@ -126,7 +128,7 @@ function _createConversation(
         sessionId: crypto.randomUUID(),
         getPluginAiTools: turnRef.current.getPluginAiTools,
         runPluginAiTool: (request) => {
-          return _runConversationPluginAiTool(conversation, request);
+          return _runConversationPluginAiTool({ conversation, request });
         },
       });
     },
@@ -168,7 +170,7 @@ export async function runDataAgentTurn(
       });
     },
     createConversation: async (turnRef) => {
-      return _createConversation(turnRef, datasets);
+      return _createConversation({ turnRef, datasets });
     },
   });
 }

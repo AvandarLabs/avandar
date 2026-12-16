@@ -146,10 +146,13 @@ function _applyLoadedSession(options: ApplyLoadedSessionOptions): void {
   }
 }
 
-function _persistCompletedRunThread(
-  refs: ChatRuntimeRefs,
-  runtime: LocalRuntime,
-): void {
+function _persistCompletedRunThread({
+  refs,
+  runtime,
+}: {
+  refs: ChatRuntimeRefs;
+  runtime: LocalRuntime;
+}): void {
   const currentUser = refs.userRef.current;
   const workspaceId = refs.workspaceIdRef.current;
   const sessionId = refs.activeSessionIdRef.current;
@@ -214,10 +217,13 @@ function usePersistContextTrayEffect(options: {
   );
 }
 
-function usePersistOnRunEndEffect(
-  runtime: LocalRuntime,
-  refs: ChatRuntimeRefs,
-): void {
+function usePersistOnRunEndEffect({
+  runtime,
+  refs,
+}: {
+  runtime: LocalRuntime;
+  refs: ChatRuntimeRefs;
+}): void {
   const refsRef = refs;
   useEffect(
     function persistCommittedThreadWhenRunEnds() {
@@ -236,7 +242,7 @@ function usePersistOnRunEndEffect(
             currentGeneration: refsRef.chatGenerationRef.current,
           })
         ) {
-          _persistCompletedRunThread(refsRef, runtime);
+          _persistCompletedRunThread({ refs: refsRef, runtime });
         }
         wasRunning = isRunning;
       });
@@ -367,5 +373,5 @@ export function useChatSessionLifecycle(
     user,
     workspaceId,
   });
-  usePersistOnRunEndEffect(runtime, refs);
+  usePersistOnRunEndEffect({ runtime, refs });
 }

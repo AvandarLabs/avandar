@@ -16,11 +16,15 @@ function _makeTempRepo(): string {
   return dir;
 }
 
-function _writeRepoFile(
-  rootDir: string,
-  relativePath: string,
-  content: string,
-): void {
+function _writeRepoFile({
+  rootDir,
+  relativePath,
+  content,
+}: {
+  rootDir: string;
+  relativePath: string;
+  content: string;
+}): void {
   const fullPath = path.join(rootDir, relativePath);
   mkdirSync(path.dirname(fullPath), { recursive: true });
   writeFileSync(fullPath, content, "utf-8");
@@ -102,36 +106,55 @@ describe("classifyFrontendTestFiles", () => {
   it("routes pure vs isolated node and dom tests, including 1-hop mock fixtures", () => {
     const root = _makeTempRepo();
 
-    _writeRepoFile(
-      root,
-      "src/math/add.test.ts",
-      'import { expect, it } from "vitest";\nit("works", () => expect(1).toBe(1));',
-    );
-    _writeRepoFile(
-      root,
-      "src/api/client.test.ts",
-      'import { vi } from "vitest";\nvi.mock("./net");',
-    );
-    _writeRepoFile(
-      root,
-      "src/ui/Card.test.tsx",
-      'import { expect, it } from "vitest";\nit("renders", () => expect(1).toBe(1));',
-    );
-    _writeRepoFile(
-      root,
-      "src/ui/TrayFixture.tsx",
-      'import { vi } from "vitest";\nvi.mock("@/hooks/useWorkspace");',
-    );
-    _writeRepoFile(
-      root,
-      "src/ui/Tray.test.tsx",
-      'import { helper } from "./TrayFixture";\nexpect(helper).toBeDefined();',
-    );
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/math/add.test.ts",
+      content:
+        'import { expect, it } from "vitest";\nit("works", () => expect(1).toBe(1));',
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/api/client.test.ts",
+      content: 'import { vi } from "vitest";\nvi.mock("./net");',
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/ui/Card.test.tsx",
+      content:
+        'import { expect, it } from "vitest";\nit("renders", () => expect(1).toBe(1));',
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/ui/TrayFixture.tsx",
+      content: 'import { vi } from "vitest";\nvi.mock("@/hooks/useWorkspace");',
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/ui/Tray.test.tsx",
+      content:
+        'import { helper } from "./TrayFixture";\nexpect(helper).toBeDefined();',
+    });
     // Excluded directories and executed tests must not be included.
-    _writeRepoFile(root, "apps/cli/foo.test.ts", "export {};");
-    _writeRepoFile(root, "packages/utils/bar.test.ts", "export {};");
-    _writeRepoFile(root, "tests/e2e/login.spec.ts", "export {};");
-    _writeRepoFile(root, "src/sql/query.executed.test.ts", "export {};");
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "apps/cli/foo.test.ts",
+      content: "export {};",
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "packages/utils/bar.test.ts",
+      content: "export {};",
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "tests/e2e/login.spec.ts",
+      content: "export {};",
+    });
+    _writeRepoFile({
+      rootDir: root,
+      relativePath: "src/sql/query.executed.test.ts",
+      content: "export {};",
+    });
 
     const classified = classifyFrontendTestFiles(root);
 

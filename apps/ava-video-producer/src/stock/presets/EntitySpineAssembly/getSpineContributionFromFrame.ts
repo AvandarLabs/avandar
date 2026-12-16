@@ -24,7 +24,7 @@ type GetSpineContributionFromFrameResult = {
 function _getSpineGroupStartFromInput({
   input,
   entityIndex,
-}: Readonly<GetSpineGroupStartFromInputOptions>): number {
+}: Readonly<{ input: Input; entityIndex: number }>): number {
   return (
     112 +
     input.entities.slice(0, entityIndex).reduce((height, entity) => {
@@ -120,8 +120,3 @@ export function getSpineContributionFromFrame({
     }, 0),
   };
 }
-
-type GetSpineGroupStartFromInputOptions = {
-  input: Input;
-  entityIndex: number;
-};

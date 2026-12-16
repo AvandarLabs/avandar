@@ -39,10 +39,13 @@ function useUpdatedWithinLabels(): Record<CatalogUpdatedWithin, string> {
   };
 }
 
-function _filterUpdatedWithinOptions(
-  options: Array<ComboboxParsedItem<CatalogUpdatedWithin>>,
-  search: string,
-): Array<ComboboxParsedItem<CatalogUpdatedWithin>> {
+function _filterUpdatedWithinOptions({
+  options,
+  search,
+}: Readonly<{
+  options: Array<ComboboxParsedItem<CatalogUpdatedWithin>>;
+  search: string;
+}>): Array<ComboboxParsedItem<CatalogUpdatedWithin>> {
   return filterAndRankByTokenSearch(options, search, (option) => {
     return "group" in option ? option.group : option.label;
   });
@@ -79,7 +82,7 @@ export function DataCatalogUpdatedWithinSelect(props: Props): ReactNode {
       searchValue={search}
       onSearchChange={setSearch}
       filter={({ options }) => {
-        return _filterUpdatedWithinOptions(options, typedSearch);
+        return _filterUpdatedWithinOptions({ options, search: typedSearch });
       }}
       nothingFoundMessage={t`No matches`}
       comboboxProps={FACET_DROPDOWN_PROPS}

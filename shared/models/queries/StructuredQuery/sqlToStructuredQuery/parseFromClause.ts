@@ -31,10 +31,13 @@ type ParsedFromItem = {
  * Finds the dataset a FROM-list table name refers to, by dataset ID or
  * case-insensitive dataset name, or `undefined` when none matches.
  */
-function _getDatasetFromTableName(
-  tableName: string,
-  datasets: readonly DatasetWithColumns[],
-): DatasetWithColumns | undefined {
+function _getDatasetFromTableName({
+  tableName,
+  datasets,
+}: {
+  tableName: string;
+  datasets: readonly DatasetWithColumns[];
+}): DatasetWithColumns | undefined {
   return datasets.find((datasetEntry) => {
     return (
       datasetEntry.dataset.id === tableName ||
@@ -61,10 +64,13 @@ function _joinKindFromKeyword(keyword: string): QueryJoinKind {
   return "inner";
 }
 
-function _parseJoinEquality(
-  obj: Record<string, unknown>,
-  unmappedReasons: SqlFailedMappingReason[],
-):
+function _parseJoinEquality({
+  obj,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  unmappedReasons: SqlFailedMappingReason[];
+}):
   | { predicates: QueryJoinOnEquality[]; combinator: QueryFilterCombinator }
   | undefined {
   const leftCol = columnRefName(obj.left);
@@ -89,10 +95,13 @@ function _parseJoinEquality(
   };
 }
 
-function _parseJoinOn(
-  onNode: unknown,
-  unmappedReasons: SqlFailedMappingReason[],
-):
+function _parseJoinOn({
+  onNode,
+  unmappedReasons,
+}: {
+  onNode: unknown;
+  unmappedReasons: SqlFailedMappingReason[];
+}):
   | { predicates: QueryJoinOnEquality[]; combinator: QueryFilterCombinator }
   | undefined {
   if (onNode === null || typeof onNode !== "object") {
@@ -104,8 +113,8 @@ function _parseJoinOn(
   }
   const operator = String(obj.operator ?? "").toUpperCase();
   if (operator === "AND" || operator === "OR") {
-    const left = _parseJoinOn(obj.left, unmappedReasons);
-    const right = _parseJoinOn(obj.right, unmappedReasons);
+    const left = _parseJoinOn({ onNode: obj.left, unmappedReasons });
+    const right = _parseJoinOn({ onNode: obj.right, unmappedReasons });
     if (!left || !right) {
       return undefined;
     }
@@ -118,7 +127,7 @@ function _parseJoinOn(
     unmappedReasons.push({ code: "joinNonEqualityOperator", operator });
     return undefined;
   }
-  return _parseJoinEquality(obj, unmappedReasons);
+  return _parseJoinEquality({ obj, unmappedReasons });
 }
 
 function _stringifyNodeSqlParserSelect(node: unknown): string {
@@ -150,11 +159,15 @@ function _readFromItem(rawItem: unknown): ParsedFromItem {
   return { joinKeyword, tableName, alias, subqueryExpr, onNode: item.on };
 }
 
-function _resolveBaseFromItem(
-  item: ParsedFromItem,
-  datasets: readonly DatasetWithColumns[],
-  unmappedReasons: SqlFailedMappingReason[],
-): {
+function _resolveBaseFromItem({
+  item,
+  datasets,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  datasets: readonly DatasetWithColumns[];
+  unmappedReasons: SqlFailedMappingReason[];
+}): {
   base?: DatasetWithColumns;
   baseAlias?: string;
   nestedSubquery?: NestedSubquerySource;
@@ -174,7 +187,10 @@ function _resolveBaseFromItem(
     return { nestedSubquery };
   }
   if (item.tableName) {
-    const base = _getDatasetFromTableName(item.tableName, datasets);
+    const base = _getDatasetFromTableName({
+      tableName: item.tableName,
+      datasets,
+    });
     if (!base) {
       unmappedReasons.push({
         code: "fromUnknownDataset",
@@ -187,32 +203,24 @@ function _resolveBaseFromItem(
   return {};
 }
 
-function _parseJoinFromItem(
-  item: ParsedFromItem,
-  index: number,
-  unmappedReasons: SqlFailedMappingReason[],
-): QueryJoin | undefined {
-  if (!item.joinKeyword) {
-    unmappedReasons.push({ code: "fromCommaJoin" });
-    return undefined;
-  }
-  const onParsed = _parseJoinOn(item.onNode, unmappedReasons);
-  const kind = _joinKindFromKeyword(item.joinKeyword);
+function _buildJoinTarget({
+  item,
+  index,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  index: number;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryJoin["target"] | undefined {
   if (item.subqueryExpr) {
     const sql = _stringifyNodeSqlParserSelect(item.subqueryExpr);
     if (!sql) {
       unmappedReasons.push({ code: "joinSubqueryUnserializable", index });
     }
     return {
-      id: uuid(),
-      kind,
-      target: {
-        type: "subquery",
-        subqueryId: sql || `/* unmapped subquery ${index} */`,
-        alias: item.alias ?? `j${index}`,
-      },
-      on: onParsed ? onParsed.predicates : [],
-      combinator: onParsed?.combinator ?? "AND",
+      type: "subquery",
+      subqueryId: sql || `/* unmapped subquery ${index} */`,
+      alias: item.alias ?? `j${index}`,
     };
   }
   if (!item.tableName) {
@@ -220,13 +228,35 @@ function _parseJoinFromItem(
     return undefined;
   }
   return {
+    type: "table",
+    tableName: item.tableName,
+    ...(item.alias ? { alias: item.alias } : {}),
+  };
+}
+
+function _parseJoinFromItem({
+  item,
+  index,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  index: number;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryJoin | undefined {
+  if (!item.joinKeyword) {
+    unmappedReasons.push({ code: "fromCommaJoin" });
+    return undefined;
+  }
+  const onParsed = _parseJoinOn({ onNode: item.onNode, unmappedReasons });
+  const kind = _joinKindFromKeyword(item.joinKeyword);
+  const target = _buildJoinTarget({ item, index, unmappedReasons });
+  if (!target) {
+    return undefined;
+  }
+  return {
     id: uuid(),
     kind,
-    target: {
-      type: "table",
-      tableName: item.tableName,
-      ...(item.alias ? { alias: item.alias } : {}),
-    },
+    target,
     on: onParsed ? onParsed.predicates : [],
     combinator: onParsed?.combinator ?? "AND",
   };
@@ -251,15 +281,19 @@ export function parseFromClause(
   }
 
   const parsedItems = fromList.map(_readFromItem);
-  const { base, baseAlias, nestedSubquery } = _resolveBaseFromItem(
-    parsedItems[0]!,
+  const { base, baseAlias, nestedSubquery } = _resolveBaseFromItem({
+    item: parsedItems[0]!,
     datasets,
     unmappedReasons,
-  );
+  });
   const joins = parsedItems
     .slice(1)
     .map((item, offset) => {
-      return _parseJoinFromItem(item, offset + 1, unmappedReasons);
+      return _parseJoinFromItem({
+        item,
+        index: offset + 1,
+        unmappedReasons,
+      });
     })
     .filter((join): join is QueryJoin => {
       return join !== undefined;

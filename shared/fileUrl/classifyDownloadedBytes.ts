@@ -10,16 +10,25 @@ import type {
 } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-function _classifyFile(
+function _classifyFile({
+  input,
+  fileName,
+}: {
   input: {
     bytes: Uint8Array;
     mediaType: string;
     sourceLabel: string;
     finalUrl: string;
-  },
-  fileName: string,
-): AcquiredPastedFile {
-  if (_isLoginPage(input.mediaType, input.finalUrl, input.bytes)) {
+  };
+  fileName: string;
+}): AcquiredPastedFile {
+  if (
+    _isLoginPage({
+      mediaType: input.mediaType,
+      finalUrl: input.finalUrl,
+      bytes: input.bytes,
+    })
+  ) {
     return { outcome: "error", reason: "not-public" };
   }
   const mediaType =
@@ -29,7 +38,7 @@ function _classifyFile(
   }
   return {
     outcome: "file",
-    fileName: _withExtension(fileName, mediaType),
+    fileName: _withExtension({ fileName, mediaType }),
     mediaType,
     bytes: input.bytes,
     sourceLabel: input.sourceLabel,
@@ -58,10 +67,14 @@ function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
     })
     .sort(_byPath);
   if (input.memberPath !== undefined) {
-    return _chosenMember(data, input.memberPath, input.sourceLabel);
+    return _chosenMember({
+      data,
+      memberPath: input.memberPath,
+      sourceLabel: input.sourceLabel,
+    });
   }
   if (data.length === 1) {
-    return _fileFromMember(data[0], input.sourceLabel);
+    return _fileFromMember({ member: data[0], sourceLabel: input.sourceLabel });
   }
   if (data.length > 1) {
     return {
@@ -79,24 +92,31 @@ function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
   };
 }
 
-function _chosenMember(
-  data: ArchiveMember[],
-  memberPath: string,
-  sourceLabel: string,
-): AcquiredPastedFile {
+function _chosenMember({
+  data,
+  memberPath,
+  sourceLabel,
+}: {
+  data: ArchiveMember[];
+  memberPath: string;
+  sourceLabel: string;
+}): AcquiredPastedFile {
   const chosen = data.find((member) => {
     return member.path === memberPath;
   });
   if (!chosen) {
     return { outcome: "error", reason: "member-missing" };
   }
-  return _fileFromMember(chosen, sourceLabel);
+  return _fileFromMember({ member: chosen, sourceLabel });
 }
 
-function _fileFromMember(
-  member: ArchiveMember | undefined,
-  sourceLabel: string,
-): AcquiredPastedFile {
+function _fileFromMember({
+  member,
+  sourceLabel,
+}: {
+  member: ArchiveMember | undefined;
+  sourceLabel: string;
+}): AcquiredPastedFile {
   if (!member) {
     return { outcome: "error", reason: "archive-empty" };
   }
@@ -145,7 +165,13 @@ function _mediaTypeFromHeader(mediaType: string): string | undefined {
   return undefined;
 }
 
-function _withExtension(fileName: string, mediaType: string): string {
+function _withExtension({
+  fileName,
+  mediaType,
+}: {
+  fileName: string;
+  mediaType: string;
+}): string {
   if (mediaTypeForFileName(fileName) !== undefined) {
     return fileName;
   }
@@ -164,11 +190,15 @@ function _withExtension(fileName: string, mediaType: string): string {
   return fileName;
 }
 
-function _isLoginPage(
-  mediaType: string,
-  finalUrl: string,
-  bytes: Uint8Array,
-): boolean {
+function _isLoginPage({
+  mediaType,
+  finalUrl,
+  bytes,
+}: {
+  mediaType: string;
+  finalUrl: string;
+  bytes: Uint8Array;
+}): boolean {
   if (!mediaType.includes("html")) {
     return false;
   }
@@ -199,5 +229,5 @@ export function classifyDownloadedBytes(
   if (isArchiveDownload(fileName, input.mediaType)) {
     return _classifyArchive({ ...input, fileName });
   }
-  return _classifyFile(input, fileName);
+  return _classifyFile({ input, fileName });
 }

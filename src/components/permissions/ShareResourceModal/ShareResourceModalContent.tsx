@@ -17,10 +17,13 @@ type Props = {
   onClose: () => void;
 };
 
-function _makeOnGeneralAccessChange(
-  publishing: ShareResourcePublishing | undefined,
-  onChange: ShareResourceModalState["generalAccess"]["onChange"],
-): ShareResourceModalState["generalAccess"]["onChange"] {
+function _makeOnGeneralAccessChange({
+  publishing,
+  onChange,
+}: Readonly<{
+  publishing: ShareResourcePublishing | undefined;
+  onChange: ShareResourceModalState["generalAccess"]["onChange"];
+}>): ShareResourceModalState["generalAccess"]["onChange"] {
   return (value) => {
     // The dropdown moves the publish target and writes share state; it
     // never writes visibility. The footer button does that.
@@ -29,10 +32,13 @@ function _makeOnGeneralAccessChange(
   };
 }
 
-function _isAddPrincipalDisabled(
-  generalAccess: ShareResourceModalState["generalAccess"],
-  canManageShares: boolean,
-): boolean {
+function _isAddPrincipalDisabled({
+  generalAccess,
+  canManageShares,
+}: Readonly<{
+  generalAccess: ShareResourceModalState["generalAccess"];
+  canManageShares: boolean;
+}>): boolean {
   return (
     generalAccess.displayedValue === "private" ||
     generalAccess.isBusy ||
@@ -55,17 +61,17 @@ export function ShareResourceModalContent(props: Readonly<Props>): ReactNode {
         workspaceShareRole={state.workspaceShareRole}
         isPublicOptionAvailable={publishing !== undefined}
         publicOptionDisabledReason={publishing?.publicOptionDisabledReason}
-        onChange={_makeOnGeneralAccessChange(
+        onChange={_makeOnGeneralAccessChange({
           publishing,
-          generalAccess.onChange,
-        )}
+          onChange: generalAccess.onChange,
+        })}
         onWorkspaceRoleChange={generalAccess.onWorkspaceRoleChange}
       />
       <ShareAddMembersSection
         members={state.memberOptions}
         groups={state.groupOptions}
         isAdding={state.isAddingPrincipal}
-        isDisabled={_isAddPrincipalDisabled(generalAccess, canManageShares)}
+        isDisabled={_isAddPrincipalDisabled({ generalAccess, canManageShares })}
         onAdd={state.onAddPrincipal}
       />
       <SharePrincipalList

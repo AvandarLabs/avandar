@@ -32,11 +32,17 @@ function _pixelsPerPoint(options: Mapping): number {
   return measured > 0 ? measured : options.fallbackScale;
 }
 
-function _cssToPdfPoint(local: PdfPoint, mapping: Mapping): PdfPoint {
+function _cssToPdfPoint({
+  point,
+  mapping,
+}: {
+  point: PdfPoint;
+  mapping: Mapping;
+}): PdfPoint {
   const pixelsPerPoint = _pixelsPerPoint(mapping);
   return {
-    x: local.x / pixelsPerPoint,
-    y: mapping.pageHeight - local.y / pixelsPerPoint,
+    x: point.x / pixelsPerPoint,
+    y: mapping.pageHeight - point.y / pixelsPerPoint,
   };
 }
 
@@ -49,9 +55,17 @@ export function pdfPointToCss(point: PdfPoint, mapping: Mapping): PdfPoint {
   };
 }
 
-function _bboxFromDrag(start: PdfPoint, end: PdfPoint, mapping: Mapping): BBox {
-  const startPdf = _cssToPdfPoint(start, mapping);
-  const endPdf = _cssToPdfPoint(end, mapping);
+function _bboxFromDrag({
+  start,
+  end,
+  mapping,
+}: {
+  start: PdfPoint;
+  end: PdfPoint;
+  mapping: Mapping;
+}): BBox {
+  const startPdf = _cssToPdfPoint({ point: start, mapping });
+  const endPdf = _cssToPdfPoint({ point: end, mapping });
   return [
     Math.min(startPdf.x, endPdf.x),
     Math.min(startPdf.y, endPdf.y),
@@ -60,17 +74,20 @@ function _bboxFromDrag(start: PdfPoint, end: PdfPoint, mapping: Mapping): BBox {
   ];
 }
 
-function _isClick(start: PdfPoint, end: PdfPoint): boolean {
+function _isClick({ start, end }: { start: PdfPoint; end: PdfPoint }): boolean {
   return (
     Math.abs(end.x - start.x) < MIN_DRAG_PX ||
     Math.abs(end.y - start.y) < MIN_DRAG_PX
   );
 }
 
-function _toLocalPoint(
-  event: ReactPointerEvent,
-  surface: HTMLDivElement | null,
-): PdfPoint {
+function _toLocalPoint({
+  event,
+  surface,
+}: {
+  event: ReactPointerEvent;
+  surface: HTMLDivElement | null;
+}): PdfPoint {
   const rect = surface?.getBoundingClientRect();
   return {
     x: event.clientX - (rect?.left ?? 0),
@@ -105,30 +122,55 @@ type FinishPointerGestureOptions = {
 };
 
 function _finishPointerGesture(options: FinishPointerGestureOptions): void {
-  const isClick = _isClick(options.start, options.end);
+  const isClick = _isClick({ start: options.start, end: options.end });
   if (options.interaction === "pick") {
     if (isClick) {
-      options.onPointPicked?.(_cssToPdfPoint(options.end, options.mapping));
+      options.onPointPicked?.(
+        _cssToPdfPoint({ point: options.end, mapping: options.mapping }),
+      );
     }
     return;
   }
   if (!isClick) {
     options.onRegionDrawn(
-      _bboxFromDrag(options.start, options.end, options.mapping),
+      _bboxFromDrag({
+        start: options.start,
+        end: options.end,
+        mapping: options.mapping,
+      }),
     );
   }
 }
 
-function _toDragPreviewRect(
-  start: PdfPoint,
-  current: PdfPoint,
-): DragPreviewRect {
+function _toDragPreviewRect({
+  start,
+  current,
+}: {
+  start: PdfPoint;
+  current: PdfPoint;
+}): DragPreviewRect {
   return {
     left: Math.min(start.x, current.x),
     top: Math.min(start.y, current.y),
     width: Math.abs(current.x - start.x),
     height: Math.abs(current.y - start.y),
   };
+}
+
+/** The live drag box while a drag runs, from its start to the pointer. */
+function _getDragPreview({
+  start,
+  event,
+  surfaceRef,
+}: {
+  start: PdfPoint;
+  event: ReactPointerEvent;
+  surfaceRef: RefObject<HTMLDivElement | null>;
+}): DragPreviewRect {
+  return _toDragPreviewRect({
+    start,
+    current: _toLocalPoint({ event, surface: surfaceRef.current }),
+  });
 }
 
 /** Pointer gesture handlers and PDF/CSS coordinate mapping for the overlay. */
@@ -152,7 +194,7 @@ export function usePdfRegionOverlayGesture(
     preview,
     getMapping,
     onPointerDown: (event) => {
-      startRef.current = _toLocalPoint(event, surfaceRef.current);
+      startRef.current = _toLocalPoint({ event, surface: surfaceRef.current });
       setPreview(undefined);
     },
     onPointerMove: (event) => {
@@ -160,9 +202,7 @@ export function usePdfRegionOverlayGesture(
       if (!start || input.interaction === "pick") {
         return;
       }
-      setPreview(
-        _toDragPreviewRect(start, _toLocalPoint(event, surfaceRef.current)),
-      );
+      setPreview(_getDragPreview({ start, event, surfaceRef }));
     },
     onPointerUp: (event) => {
       const start = startRef.current;
@@ -172,7 +212,7 @@ export function usePdfRegionOverlayGesture(
         _finishPointerGesture({
           ...input,
           start,
-          end: _toLocalPoint(event, surfaceRef.current),
+          end: _toLocalPoint({ event, surface: surfaceRef.current }),
           mapping: getMapping(),
         });
       }

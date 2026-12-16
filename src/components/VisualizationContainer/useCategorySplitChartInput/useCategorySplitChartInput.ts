@@ -95,9 +95,12 @@ function _buildSplitSeries(
 }
 
 function _splitChartInputByCategory(
-  input: ChartInput,
-  labels: Readonly<{ otherLabel: string; blankLabel: string }>,
+  options: Readonly<{
+    input: ChartInput;
+    labels: Readonly<{ otherLabel: string; blankLabel: string }>;
+  }>,
 ): CategorySplitChartInput {
+  const { input, labels } = options;
   const unchanged = { ...input, splitColumnName: undefined };
   const source = _getSplitSource(input);
   const wideResult =
@@ -154,9 +157,9 @@ export function useCategorySplitChartInput(
   const blankLabel = t`(Blank)`;
   const { columns, data, dateColumns, vizConfig } = input;
   return useMemo(() => {
-    return _splitChartInputByCategory(
-      { columns, data, dateColumns, vizConfig },
-      { otherLabel, blankLabel },
-    );
+    return _splitChartInputByCategory({
+      input: { columns, data, dateColumns, vizConfig },
+      labels: { otherLabel, blankLabel },
+    });
   }, [columns, data, dateColumns, vizConfig, otherLabel, blankLabel]);
 }

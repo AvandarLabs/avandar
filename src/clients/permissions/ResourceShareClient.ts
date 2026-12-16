@@ -81,10 +81,13 @@ type UpsertShareOptions = {
   requiresAppAccess?: boolean;
 };
 
-async function _findExistingShareId(
-  dbClient: AvaSupabaseDBClient,
-  options: UpsertShareOptions,
-): Promise<string | null> {
+async function _findExistingShareId({
+  dbClient,
+  options,
+}: {
+  dbClient: AvaSupabaseDBClient;
+  options: UpsertShareOptions;
+}): Promise<string | null> {
   let query = dbClient
     .from("resource_shares")
     .select("id")
@@ -103,11 +106,15 @@ async function _findExistingShareId(
   return data?.id ?? null;
 }
 
-async function _updateShareById(
-  dbClient: AvaSupabaseDBClient,
-  shareId: string,
-  patch: { role: RoleLevel; principalId?: string; requiresAppAccess?: boolean },
-): Promise<ResourceShareRow> {
+async function _updateShareById({
+  dbClient,
+  shareId,
+  patch,
+}: {
+  dbClient: AvaSupabaseDBClient;
+  shareId: string;
+  patch: { role: RoleLevel; principalId?: string; requiresAppAccess?: boolean };
+}): Promise<ResourceShareRow> {
   const updatePayload: {
     role: RoleLevel;
     principal_id?: string;
@@ -129,10 +136,13 @@ async function _updateShareById(
   return _mapResourceShareRow(data);
 }
 
-async function _insertShare(
-  dbClient: AvaSupabaseDBClient,
-  options: UpsertShareOptions,
-): Promise<ResourceShareRow> {
+async function _insertShare({
+  dbClient,
+  options,
+}: {
+  dbClient: AvaSupabaseDBClient;
+  options: UpsertShareOptions;
+}): Promise<ResourceShareRow> {
   const { data } = await dbClient
     .from("resource_shares")
     .insert({
@@ -156,14 +166,17 @@ type ShareOpDeps = {
   baseLogger: ILogger;
 };
 
-async function _getResourceSharingState(
-  { dbClient, baseLogger }: ShareOpDeps,
+async function _getResourceSharingState({
+  dbClient,
+  baseLogger,
+  options,
+}: ShareOpDeps & {
   options: {
     workspaceId: WorkspaceId;
     resourceType: ResourceType;
     resourceId: string;
-  },
-): Promise<ResourceSharingState> {
+  };
+}): Promise<ResourceSharingState> {
   const logger = baseLogger.appendName("getResourceSharingState");
   logger.log("fetch sharing state", options);
 
@@ -197,10 +210,11 @@ async function _getResourceSharingState(
   };
 }
 
-async function _upsertResourceShare(
-  { dbClient, baseLogger }: ShareOpDeps,
-  options: UpsertShareOptions,
-): Promise<ResourceShareRow> {
+async function _upsertResourceShare({
+  dbClient,
+  baseLogger,
+  options,
+}: ShareOpDeps & { options: UpsertShareOptions }): Promise<ResourceShareRow> {
   const logger = baseLogger.appendName("upsertResourceShare");
   logger.log("upsert share", options);
 
@@ -214,24 +228,29 @@ async function _upsertResourceShare(
     throw new Error("principalId is required for user and user_group.");
   }
 
-  const existingId = await _findExistingShareId(dbClient, options);
+  const existingId = await _findExistingShareId({ dbClient, options });
   if (existingId) {
-    return _updateShareById(dbClient, existingId, {
-      role: options.role,
-      principalId:
-        options.principalType === "workspace"
-          ? undefined
-          : (options.principalId ?? undefined),
-      requiresAppAccess: options.requiresAppAccess,
+    return _updateShareById({
+      dbClient,
+      shareId: existingId,
+      patch: {
+        role: options.role,
+        principalId:
+          options.principalType === "workspace"
+            ? undefined
+            : (options.principalId ?? undefined),
+        requiresAppAccess: options.requiresAppAccess,
+      },
     });
   }
-  return _insertShare(dbClient, options);
+  return _insertShare({ dbClient, options });
 }
 
-async function _deleteResourceShare(
-  { dbClient, baseLogger }: ShareOpDeps,
-  options: { shareId: string },
-): Promise<void> {
+async function _deleteResourceShare({
+  dbClient,
+  baseLogger,
+  options,
+}: ShareOpDeps & { options: { shareId: string } }): Promise<void> {
   const logger = baseLogger.appendName("deleteResourceShare");
   logger.log("delete share", options);
   await dbClient
@@ -241,15 +260,18 @@ async function _deleteResourceShare(
     .throwOnError();
 }
 
-async function _setResourceRestricted(
-  { dbClient, baseLogger }: ShareOpDeps,
+async function _setResourceRestricted({
+  dbClient,
+  baseLogger,
+  options,
+}: ShareOpDeps & {
   options: {
     workspaceId: WorkspaceId;
     resourceType: ResourceType;
     resourceId: string;
     isRestricted: boolean;
-  },
-): Promise<void> {
+  };
+}): Promise<void> {
   const logger = baseLogger.appendName("setResourceRestricted");
   logger.log("set restricted", options);
   const resourceTable = matchLiteral(options.resourceType, {
@@ -265,10 +287,13 @@ async function _setResourceRestricted(
     .throwOnError();
 }
 
-async function _makeResourcePrivate(
-  { dbClient, baseLogger }: ShareOpDeps,
-  options: Readonly<{ resourceType: ResourceType; resourceId: string }>,
-): Promise<void> {
+async function _makeResourcePrivate({
+  dbClient,
+  baseLogger,
+  options,
+}: ShareOpDeps & {
+  options: Readonly<{ resourceType: ResourceType; resourceId: string }>;
+}): Promise<void> {
   const logger = baseLogger.appendName("makeResourcePrivate");
   logger.log("make resource private", options);
   await dbClient
@@ -286,13 +311,13 @@ function _buildResourceShareMembers(deps: ShareOpDeps) {
       resourceType: ResourceType;
       resourceId: string;
     }) => {
-      return _getResourceSharingState(deps, options);
+      return _getResourceSharingState({ ...deps, options });
     },
     upsertResourceShare: (options: UpsertShareOptions) => {
-      return _upsertResourceShare(deps, options);
+      return _upsertResourceShare({ ...deps, options });
     },
     deleteResourceShare: (options: { shareId: string }) => {
-      return _deleteResourceShare(deps, options);
+      return _deleteResourceShare({ ...deps, options });
     },
     setResourceRestricted: (options: {
       workspaceId: WorkspaceId;
@@ -300,12 +325,12 @@ function _buildResourceShareMembers(deps: ShareOpDeps) {
       resourceId: string;
       isRestricted: boolean;
     }) => {
-      return _setResourceRestricted(deps, options);
+      return _setResourceRestricted({ ...deps, options });
     },
     makeResourcePrivate: (
       options: Readonly<{ resourceType: ResourceType; resourceId: string }>,
     ) => {
-      return _makeResourcePrivate(deps, options);
+      return _makeResourcePrivate({ ...deps, options });
     },
   };
 }

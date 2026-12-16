@@ -66,9 +66,9 @@ function _joinURLPaths(options: {
   return joinedPath.replace(/\/+$/, "");
 }
 
-function _buildForwardedRequestHeaders(options: {
-  readonly headers: Record<string, unknown>;
-}): Record<string, string> {
+function _buildForwardedRequestHeaders(
+  headers: Record<string, unknown>,
+): Record<string, string> {
   // headers that we block from being forwarded
   const blocked: Set<string> = new Set([
     "connection",
@@ -84,7 +84,7 @@ function _buildForwardedRequestHeaders(options: {
   ]);
 
   return objectValuesMap(
-    options.headers,
+    headers,
     (value, key) => {
       const lowerKey: string = key.toLowerCase();
       if (blocked.has(lowerKey)) {
@@ -172,9 +172,9 @@ async function _fanoutToDevURLs(options: {
   request: RequestInfo;
 }): Promise<readonly FanoutExecutionResult[]> {
   const { devTargets, request } = options;
-  const headers: Record<string, string> = _buildForwardedRequestHeaders({
-    headers: request.headers,
-  });
+  const headers: Record<string, string> = _buildForwardedRequestHeaders(
+    request.headers,
+  );
 
   const fanouts: Array<Promise<FanoutExecutionResult>> = devTargets.map(
     (target) => {

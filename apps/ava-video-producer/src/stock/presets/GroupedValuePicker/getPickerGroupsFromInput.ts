@@ -15,7 +15,10 @@ export type PickerValueGroup = {
 function _countPickerCandidatesFromValues({
   candidates,
   values,
-}: Readonly<CountPickerCandidatesFromValuesOptions>): Array<{
+}: Readonly<{
+  candidates: ReadonlyArray<number | null>;
+  values: ReadonlyArray<number | null>;
+}>): Array<{
   value: number | null;
   count: number;
 }> {
@@ -70,8 +73,3 @@ export function getPickerGroupsFromInput(
     { bottoms: [330, 330, 330], groups: [] },
   ).groups;
 }
-
-type CountPickerCandidatesFromValuesOptions = {
-  candidates: ReadonlyArray<number | null>;
-  values: ReadonlyArray<number | null>;
-};

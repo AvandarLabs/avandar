@@ -74,7 +74,13 @@ async function _getFileNamesInDir(dir: string): Promise<readonly string[]> {
 }
 
 /** Colors a line for stderr, or leaves it plain when color is off. */
-function _paint(colorCode: string, text: string): string {
+function _paint({
+  colorCode,
+  text,
+}: {
+  colorCode: string;
+  text: string;
+}): string {
   const isColorOn =
     process.stderr.isTTY === true &&
     !process.env.NO_COLOR &&
@@ -83,16 +89,21 @@ function _paint(colorCode: string, text: string): string {
 }
 
 /** Prints an error and the step that fixes it, on stderr. */
-function _printError(message: string, fix: string): void {
-  console.error(_paint("31", `❌ buildRetroReviewIssues: ${message}`));
-  console.error(_paint("33", `  ⚠️ ${fix}`));
+function _printError({ message, fix }: { message: string; fix: string }): void {
+  console.error(
+    _paint({ colorCode: "31", text: `❌ buildRetroReviewIssues: ${message}` }),
+  );
+  console.error(_paint({ colorCode: "33", text: `  ⚠️ ${fix}` }));
 }
 
 /** Gets the value after a flag, or undefined when the flag is absent. */
-function _getFlagValue(
-  args: readonly string[],
-  flag: string,
-): string | undefined {
+function _getFlagValue({
+  args,
+  flag,
+}: {
+  args: readonly string[];
+  flag: string;
+}): string | undefined {
   const flagIndex = args.indexOf(flag);
   return flagIndex === -1 ? undefined : args[flagIndex + 1];
 }
@@ -120,10 +131,13 @@ async function _promptForMissingValues(
 }
 
 /** Builds order.md: the features under one heading per tier, in order. */
-function _buildOrderMarkdown(
-  features: readonly ReviewFeature[],
-  pinnedSha: string,
-): string {
+function _buildOrderMarkdown({
+  features,
+  pinnedSha,
+}: {
+  features: readonly ReviewFeature[];
+  pinnedSha: string;
+}): string {
   const tierLines = REVIEW_TIERS.flatMap((tier) => {
     const tierFeatures = features.filter((feature) => {
       return getReviewTierFromSection(feature.section) === tier;
@@ -167,7 +181,7 @@ async function _writeDrafts(
   );
   await writeFile(
     path.join(outDir, "order.md"),
-    _buildOrderMarkdown(features, pinnedSha),
+    _buildOrderMarkdown({ features, pinnedSha }),
   );
 }
 
@@ -183,32 +197,32 @@ async function _getRunOptions(
   const flagWithoutValue = getFlagWithoutValue(args);
   if (flagWithoutValue !== undefined) {
     console.error(USAGE);
-    _printError(
-      `${flagWithoutValue} needs a value.`,
-      `Put the value right after ${flagWithoutValue}, or leave the flag out.`,
-    );
+    _printError({
+      message: `${flagWithoutValue} needs a value.`,
+      fix: `Put the value right after ${flagWithoutValue}, or leave the flag out.`,
+    });
     return undefined;
   }
   const { sha, outDir = DEFAULT_OUT_DIR } = await _promptForMissingValues({
-    sha: _getFlagValue(args, "--sha"),
-    outDir: _getFlagValue(args, "--out") ?? DEFAULT_OUT_DIR,
+    sha: _getFlagValue({ args, flag: "--sha" }),
+    outDir: _getFlagValue({ args, flag: "--out" }) ?? DEFAULT_OUT_DIR,
   });
   if (sha === undefined || !COMMIT_SHA_REGEX.test(sha)) {
     console.error(USAGE);
-    _printError(
-      `--sha must be a commit ID, got ${JSON.stringify(sha ?? "")}.`,
-      `Retry with --sha "$(git rev-parse HEAD)".`,
-    );
+    _printError({
+      message: `--sha must be a commit ID, got ${JSON.stringify(sha ?? "")}.`,
+      fix: `Retry with --sha "$(git rev-parse HEAD)".`,
+    });
     return undefined;
   }
   const leftoverDraftNames = getLeftoverDraftNames(
     await _getFileNamesInDir(outDir),
   );
   if (leftoverDraftNames.length > 0) {
-    _printError(
-      `${outDir} already holds ${leftoverDraftNames.length} files from an earlier run.`,
-      "Retry with --out <a new folder>, or delete the old F<n>.json files and order.md first.",
-    );
+    _printError({
+      message: `${outDir} already holds ${leftoverDraftNames.length} files from an earlier run.`,
+      fix: "Retry with --out <a new folder>, or delete the old F<n>.json files and order.md first.",
+    });
     return undefined;
   }
   return { sha, outDir };
@@ -242,10 +256,10 @@ async function _main(): Promise<number> {
   console.error(`Writing ${features.length} issue drafts to ${outDir}...`);
   await _writeDrafts({ features, pinnedSha: sha, outDir });
   console.error(
-    _paint(
-      "32",
-      `✅ Wrote ${features.length} drafts and order.md. Nothing was created on GitHub.`,
-    ),
+    _paint({
+      colorCode: "32",
+      text: `✅ Wrote ${features.length} drafts and order.md. Nothing was created on GitHub.`,
+    }),
   );
   console.log(outDir);
   return 0;
@@ -260,10 +274,10 @@ if (
       process.exitCode = exitCode;
     },
     (error: unknown) => {
-      _printError(
-        error instanceof Error ? error.message : String(error),
-        "Check that the feature log exists and the output folder is writable.",
-      );
+      _printError({
+        message: error instanceof Error ? error.message : String(error),
+        fix: "Check that the feature log exists and the output folder is writable.",
+      });
       process.exitCode = 1;
     },
   );

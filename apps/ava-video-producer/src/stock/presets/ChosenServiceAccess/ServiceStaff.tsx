@@ -7,12 +7,6 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { Input } from "./ChosenServiceAccess.schema";
 import type { ReactNode } from "react";
 
-type GetStaffHandOptions = {
-  input: Input;
-  frame: number;
-  x: number;
-  motion: VideoMotion;
-};
 type Props = {
   input: Input;
   frame: number;
@@ -25,7 +19,12 @@ function _getStaffHand({
   frame,
   x,
   motion,
-}: Readonly<GetStaffHandOptions>): { handX: number; handY: number } {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  x: number;
+  motion: VideoMotion;
+}>): { handX: number; handY: number } {
   const progress = motion.ramp(
     frame,
     44,

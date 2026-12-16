@@ -34,11 +34,15 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
 function _getHeaderKeys<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(
-  firstEntity: T,
-  editable: boolean | undefined,
-  itemRenderOptions?: ObjectRowRenderOptions<T, RootData>,
-): Array<StringKeyOf<T> | typeof ACTION_COLUMN_HEADER_KEY> {
+>({
+  firstEntity,
+  editable,
+  itemRenderOptions,
+}: {
+  firstEntity: T;
+  editable: boolean | undefined;
+  itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
+}): Array<StringKeyOf<T> | typeof ACTION_COLUMN_HEADER_KEY> {
   const {
     includeKeys = [],
     excludeKeys = [],
@@ -88,7 +92,11 @@ function _buildTableRenderModel<
       ...primitiveOptions,
       ...itemRenderOptions,
     } as AnyDescribableValueRenderOptions,
-    headerKeys: _getHeaderKeys(valuesToRender[0]!, editable, itemRenderOptions),
+    headerKeys: _getHeaderKeys({
+      firstEntity: valuesToRender[0]!,
+      editable,
+      itemRenderOptions,
+    }),
     rowEntries: createDescriptionValueEntries(valuesToRender, idKey),
     renderObjectKeyTransform:
       itemRenderOptions?.renderObjectKeyTransform ?? "camel-to-title-case",

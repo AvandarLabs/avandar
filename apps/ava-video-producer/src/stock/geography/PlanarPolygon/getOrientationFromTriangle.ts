@@ -1,13 +1,12 @@
 import { binary64ToInteger } from "./binary64ToInteger";
 
 type Point = readonly [number, number];
-type Triangle = { first: Point; second: Point; third: Point };
 /** The exact orientation sign of three binary64 coordinate pairs. */
 export function getOrientationFromTriangle({
   first,
   second,
   third,
-}: Readonly<Triangle>): number {
+}: Readonly<{ first: Point; second: Point; third: Point }>): number {
   const [firstX, firstY] = first.map(binary64ToInteger);
   const [secondX, secondY] = second.map(binary64ToInteger);
   const [thirdX, thirdY] = third.map(binary64ToInteger);

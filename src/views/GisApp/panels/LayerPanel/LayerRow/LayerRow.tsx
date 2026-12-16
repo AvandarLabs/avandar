@@ -25,10 +25,13 @@ type Props = {
   onOpenFeatureList?: () => void;
 };
 
-function _getOpenFeatureListHandler(
-  layer: MapLayer.T,
-  onOpenFeatureList: (() => void) | undefined,
-): (() => void) | undefined {
+function _getOpenFeatureListHandler({
+  layer,
+  onOpenFeatureList,
+}: Readonly<{
+  layer: MapLayer.T;
+  onOpenFeatureList: (() => void) | undefined;
+}>): (() => void) | undefined {
   return getFeatureListAccessFromMapLayer(layer) === "unavailable"
     ? undefined
     : onOpenFeatureList;
@@ -36,11 +39,11 @@ function _getOpenFeatureListHandler(
 
 /** Renders the selection, visibility, drag, status, and action controls. */
 export function LayerRow(props: Readonly<Props>): ReactNode {
-  const { layer, viewState, isSelected, rowIndex } = props;
+  const { layer, viewState, isSelected, rowIndex, onOpenFeatureList } = props;
   const dragId = `layer-${layer.id}-drag-instructions`;
   const keyboardMoveId = `layer-${layer.id}-keyboard-move-instructions`;
   const sortable = useSortable({ id: layer.id, index: rowIndex });
-  const openList = _getOpenFeatureListHandler(layer, props.onOpenFeatureList);
+  const openList = _getOpenFeatureListHandler({ layer, onOpenFeatureList });
   return (
     <li ref={sortable.ref}>
       <div

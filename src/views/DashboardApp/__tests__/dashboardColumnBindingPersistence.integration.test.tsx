@@ -113,10 +113,13 @@ it.each(["hook", "explicit"])(
   },
 );
 
-function _createHydratedStaleClient(
-  props: Extract<ReturnType<typeof _createProps>, { columnBindingVersion: 1 }>,
-  shape: string,
-): InstanceType<typeof QueryClient> {
+function _createHydratedStaleClient({
+  props,
+  shape,
+}: {
+  props: Extract<ReturnType<typeof _createProps>, { columnBindingVersion: 1 }>;
+  shape: string;
+}): InstanceType<typeof QueryClient> {
   const registry = props.columnBindings;
   const oldClient = new QueryClient();
   oldClient.setQueryData(
@@ -139,10 +142,13 @@ function _createHydratedStaleClient(
   return reopened;
 }
 
-function _mockTerritoryDuckDbRunQuery(
-  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0],
-  queries: string[],
-): void {
+function _mockTerritoryDuckDbRunQuery({
+  connection,
+  queries,
+}: {
+  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0];
+  queries: string[];
+}): void {
   mocks.filtersById = {
     filter: {
       filterId: "filter",
@@ -178,9 +184,9 @@ it.each(["verified", "older-discovery"])(
         throw new Error("Expected bound fixture");
       }
       const original = JSON.stringify(props);
-      const reopened = _createHydratedStaleClient(props, shape);
+      const reopened = _createHydratedStaleClient({ props, shape });
       const queries: string[] = [];
-      _mockTerritoryDuckDbRunQuery(connection, queries);
+      _mockTerritoryDuckDbRunQuery({ connection, queries });
       const view = _renderBlock({
         props,
         wrapper: _createWrapper(reopened),

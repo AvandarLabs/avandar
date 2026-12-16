@@ -205,9 +205,9 @@ function _getAliasScopeIndex(tokens: readonly SqlToken[]): number | undefined {
 }
 
 function _shouldSkipIdentifier(
-  tokens: readonly SqlToken[],
-  index: number,
+  options: Readonly<{ tokens: readonly SqlToken[]; index: number }>,
 ): boolean {
+  const { tokens, index } = options;
   const token = tokens[index];
   if (token?.kind !== "identifier") {
     return true;
@@ -290,15 +290,18 @@ function _getAliasReferenceColumns(
 }
 
 function _collectSqlColumns(
-  tokens: readonly SqlToken[],
-  sqlDatasetIds: readonly string[],
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    sqlDatasetIds: readonly string[];
+  }>,
 ): ColumnSetByDatasetId {
+  const { tokens, sqlDatasetIds } = options;
   const aliasNames = _getAliasNames(tokens);
   const aliasScopeIndex = _getAliasScopeIndex(tokens);
   const orderByIndex = _getTopLevelKeywordIndex({ tokens, keyword: "ORDER" });
   return tokens.reduce<ColumnSetByDatasetId>(
     (columnsByDatasetId, _token, index) => {
-      if (_shouldSkipIdentifier(tokens, index)) {
+      if (_shouldSkipIdentifier({ tokens, index })) {
         return columnsByDatasetId;
       }
       const columnRef = _getColumnRefAtIndex({
@@ -343,14 +346,17 @@ function _getSqlColumnsByDatasetId(
       }),
     );
   }
-  return _collectSqlColumns(tokens, sqlDatasetIds);
+  return _collectSqlColumns({ tokens, sqlDatasetIds });
 }
 
 function _getCombinedColumnSet(
-  sqlColumns: ColumnSetByDatasetId | "all",
-  conceptColumns: ColumnSetByDatasetId,
-  datasetId: Dataset.Id,
+  options: Readonly<{
+    sqlColumns: ColumnSetByDatasetId | "all";
+    conceptColumns: ColumnSetByDatasetId;
+    datasetId: Dataset.Id;
+  }>,
 ): ColumnSet {
+  const { sqlColumns, conceptColumns, datasetId } = options;
   if (sqlColumns === "all") {
     return "all";
   }
@@ -386,7 +392,7 @@ export function getNeededColumnsFromQuery(
     options.datasetIds.map((datasetId) => {
       return [
         datasetId,
-        _getCombinedColumnSet(sqlColumns, conceptColumns, datasetId),
+        _getCombinedColumnSet({ sqlColumns, conceptColumns, datasetId }),
       ];
     }),
   );

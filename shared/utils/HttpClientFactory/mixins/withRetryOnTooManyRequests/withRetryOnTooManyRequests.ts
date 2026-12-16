@@ -21,19 +21,21 @@ function _sleep(ms: number): Promise<void> {
   });
 }
 
-async function _sendWithRetries(args: {
+async function _sendWithRetries(params: {
   request: Readonly<HttpMiddlewareRequest>;
   sendNext: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
   options: _RetryOptions;
   attempt: number;
 }): Promise<Response> {
-  const response = await args.sendNext(args.request);
-  if (response.status !== 429 || args.attempt >= args.options.maxRetries) {
+  const response = await params.sendNext(params.request);
+  if (response.status !== 429 || params.attempt >= params.options.maxRetries) {
     return response;
   }
   await response.body?.cancel();
-  await args.options.sleep(args.options.initialDelayMs * 2 ** args.attempt);
-  return _sendWithRetries({ ...args, attempt: args.attempt + 1 });
+  await params.options.sleep(
+    params.options.initialDelayMs * 2 ** params.attempt,
+  );
+  return _sendWithRetries({ ...params, attempt: params.attempt + 1 });
 }
 
 /**

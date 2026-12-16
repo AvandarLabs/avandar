@@ -10,21 +10,21 @@ export type WdiYearCoverage = Readonly<{ minYear: number; maxYear: number }>;
  * @returns The coverage, or `undefined` when the CSV has no `Year` column or
  * no parseable year.
  */
-export async function getWdiYearCoverageFromCsv(args: {
+export async function getWdiYearCoverageFromCsv(options: {
   db: NodeDuckDb;
   csvPath: string;
   columnNames: readonly string[];
 }): Promise<WdiYearCoverage | undefined> {
-  const yearColumn = args.columnNames.find((name) => {
+  const yearColumn = options.columnNames.find((name) => {
     return name.toLowerCase() === "year";
   });
   if (yearColumn === undefined) {
     return undefined;
   }
-  const pathLiteral = args.csvPath.replace(/'/g, "''");
+  const pathLiteral = options.csvPath.replace(/'/g, "''");
   const yearIdentifier = `"${yearColumn.replace(/"/g, '""')}"`;
   const yearDigits = `TRY_CAST(regexp_extract(CAST(${yearIdentifier} AS VARCHAR), '([0-9]{4})', 1) AS BIGINT)`;
-  const rows = await args.db.runRawQuery<{
+  const rows = await options.db.runRawQuery<{
     min_y: bigint | number | null;
     max_y: bigint | number | null;
   }>(

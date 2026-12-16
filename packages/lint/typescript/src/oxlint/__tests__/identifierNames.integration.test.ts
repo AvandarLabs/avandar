@@ -30,10 +30,13 @@ function _getReports(source: string): string[] {
   );
 }
 
-function _expectReports(
-  source: string,
-  reports: ReadonlyArray<readonly [string, string]>,
-): void {
+function _expectReports({
+  source,
+  reports,
+}: {
+  source: string;
+  reports: ReadonlyArray<readonly [string, string]>;
+}): void {
   expect(_getReports(source)).toEqual(
     reports.map(([position, name]) => {
       return `${position}: ${_buildExpectedMessage(name)}`;
@@ -73,7 +76,7 @@ it.each([
   ['import val from "x";', "1:8", "val"],
   ['import * as matrix from "x";', "1:13", "matrix"],
 ])("reports a binding: %s", (source, position, name) => {
-  _expectReports(source, [[position, name]]);
+  _expectReports({ source, reports: [[position, name]] });
 });
 
 it.each([
@@ -101,29 +104,32 @@ it.each([
 });
 
 it("reports each binding once, at its declaration", () => {
-  _expectReports(
-    [
+  _expectReports({
+    source: [
       "function walk(next) {",
       "  const prev = next;",
       "  return [prev, next];",
       "}",
       "class n {}",
     ].join("\n"),
-    [
+    reports: [
       ["1:15", "next"],
       ["2:9", "prev"],
       ["5:7", "n"],
     ],
-  );
+  });
 });
 
 it("reports every denied binding in one pattern", () => {
-  _expectReports("const [next, { prev, n }, ...val] = rows;", [
-    ["1:8", "next"],
-    ["1:16", "prev"],
-    ["1:22", "n"],
-    ["1:30", "val"],
-  ]);
+  _expectReports({
+    source: "const [next, { prev, n }, ...val] = rows;",
+    reports: [
+      ["1:8", "next"],
+      ["1:16", "prev"],
+      ["1:22", "n"],
+      ["1:30", "val"],
+    ],
+  });
 });
 
 it("suppresses a binding under a reasoned disable", () => {

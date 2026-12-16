@@ -27,12 +27,17 @@ export type {
 
 type CompileOptions = CompileCrosswalkOptions;
 
-function _getFillProblem(
-  layout: CrosswalkDraftLayout,
-  columnId: CrosswalkColumn.Id,
-  fill: CrosswalkMapping.Fill,
-  codeListsById: CodeListsById,
-): CrosswalkProblem | undefined {
+function _getFillProblem({
+  layout,
+  columnId,
+  fill,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  columnId: CrosswalkColumn.Id;
+  fill: CrosswalkMapping.Fill;
+  codeListsById: CodeListsById;
+}): CrosswalkProblem | undefined {
   if (
     fill.kind === "expression" &&
     !validateCombineExpression({
@@ -53,10 +58,13 @@ function _getFillProblem(
 }
 
 /** The layout's mappings for columns the draft still has, by column id. */
-function _getLayoutMappings(
-  layout: CrosswalkDraftLayout,
-  draft: CrosswalkDraftT,
-): Array<[string, CrosswalkDraftMapping]> {
+function _getLayoutMappings({
+  layout,
+  draft,
+}: {
+  layout: CrosswalkDraftLayout;
+  draft: CrosswalkDraftT;
+}): Array<[string, CrosswalkDraftMapping]> {
   const columnIds = new Set<string>(
     draft.columns.map((column) => {
       return column.id;
@@ -69,12 +77,37 @@ function _getLayoutMappings(
   );
 }
 
-function _toLayoutPart(
-  layout: CrosswalkDraftLayout,
-  options: CompileOptions,
-  codeListsById: CodeListsById,
-): LayoutPart {
-  const fills = _getLayoutMappings(layout, options.draft);
+/** The problem each layout fill has, if any, in the layout's column order. */
+function _getFillProblems({
+  layout,
+  fills,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  fills: ReadonlyArray<[string, CrosswalkDraftMapping]>;
+  codeListsById: CodeListsById;
+}): CrosswalkProblem[] {
+  return fills.flatMap(([columnId, mapping]) => {
+    const problem = _getFillProblem({
+      layout,
+      columnId: columnId as CrosswalkColumn.Id,
+      fill: mapping.fill,
+      codeListsById,
+    });
+    return problem ? [problem] : [];
+  });
+}
+
+function _toLayoutPart({
+  layout,
+  options,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  options: CompileOptions;
+  codeListsById: CodeListsById;
+}): LayoutPart {
+  const fills = _getLayoutMappings({ layout, draft: options.draft });
   const { included, problems } = splitCrosswalkDatasets(
     layout,
     options.datasetsById,
@@ -87,15 +120,7 @@ function _toLayoutPart(
   if (included.length === 0) {
     return { sqlLayout: undefined, problems, unconfirmedCount: 0 };
   }
-  const fillProblems = fills.flatMap(([columnId, mapping]) => {
-    const problem = _getFillProblem(
-      layout,
-      columnId as CrosswalkColumn.Id,
-      mapping.fill,
-      codeListsById,
-    );
-    return problem ? [problem] : [];
-  });
+  const fillProblems = _getFillProblems({ layout, fills, codeListsById });
   return {
     sqlLayout: {
       layoutId: layout.id,
@@ -113,10 +138,13 @@ function _toLayoutPart(
   };
 }
 
-function _getBindings(
-  draft: CrosswalkDraftT,
-  entriesById: CompileOptions["entriesById"],
-): Crosswalk.CombinePayload["bindings"] {
+function _getBindings({
+  draft,
+  entriesById,
+}: {
+  draft: CrosswalkDraftT;
+  entriesById: CompileOptions["entriesById"];
+}): Crosswalk.CombinePayload["bindings"] {
   return draft.columns.flatMap((column) => {
     const entry =
       column.entryId === undefined
@@ -138,10 +166,13 @@ function _getBindings(
   });
 }
 
-function _countProblems(
-  draft: CrosswalkDraftT,
-  parts: readonly LayoutPart[],
-): CrosswalkProblem[] {
+function _countProblems({
+  draft,
+  parts,
+}: {
+  draft: CrosswalkDraftT;
+  parts: readonly LayoutPart[];
+}): CrosswalkProblem[] {
   const unconfirmedCount = parts.reduce((sum, part) => {
     return sum + part.unconfirmedCount;
   }, 0);
@@ -162,11 +193,15 @@ function _countProblems(
   ];
 }
 
-function _compileSql(
-  options: CompileOptions,
-  sqlLayouts: readonly CrosswalkSql.Layout[],
-  codeLists: CrosswalkSql.CodeLists,
-): CrosswalkSql.Output | undefined {
+function _compileSql({
+  options,
+  sqlLayouts,
+  codeLists,
+}: {
+  options: CompileOptions;
+  sqlLayouts: readonly CrosswalkSql.Layout[];
+  codeLists: CrosswalkSql.CodeLists;
+}): CrosswalkSql.Output | undefined {
   try {
     return CrosswalkSql.compile({
       codesOutputAs: options.draft.codesOutputAs,
@@ -189,16 +224,19 @@ function _compileSql(
 }
 
 /** Each layout's part of the SQL, and every problem the layouts report. */
-function _compileLayouts(
-  options: CompileOptions,
-  codeListsById: CodeListsById,
-): { sqlLayouts: CrosswalkSql.Layout[]; problems: CrosswalkProblem[] } {
+function _compileLayouts({
+  options,
+  codeListsById,
+}: {
+  options: CompileOptions;
+  codeListsById: CodeListsById;
+}): { sqlLayouts: CrosswalkSql.Layout[]; problems: CrosswalkProblem[] } {
   const parts = options.draft.layouts
     .filter((layout) => {
       return layout.status !== "skipped";
     })
     .map((layout) => {
-      return _toLayoutPart(layout, options, codeListsById);
+      return _toLayoutPart({ layout, options, codeListsById });
     });
   return {
     sqlLayouts: parts.flatMap((part) => {
@@ -208,16 +246,19 @@ function _compileLayouts(
       ...parts.flatMap((part) => {
         return part.problems;
       }),
-      ..._countProblems(options.draft, parts),
+      ..._countProblems({ draft: options.draft, parts }),
     ],
   };
 }
 
 /** A fingerprint of each code list the SQL embedded. */
-function _getCompiledCodeLists(
-  usedCodeListIds: readonly string[],
-  codeListsById: CodeListsById,
-): Crosswalk.CompiledCodeList[] {
+function _getCompiledCodeLists({
+  usedCodeListIds,
+  codeListsById,
+}: {
+  usedCodeListIds: readonly string[];
+  codeListsById: CodeListsById;
+}): Crosswalk.CompiledCodeList[] {
   return usedCodeListIds.flatMap((codeListId) => {
     const codeList = codeListsById.get(codeListId);
     return codeList
@@ -243,11 +284,11 @@ export function compileCrosswalk(
   options: CompileOptions,
 ): CompileCrosswalkResult {
   const codeLists = buildCodeListLookups(options.entriesById);
-  const { sqlLayouts, problems } = _compileLayouts(
+  const { sqlLayouts, problems } = _compileLayouts({
     options,
-    codeLists.codeListsById,
-  );
-  const output = _compileSql(options, sqlLayouts, codeLists);
+    codeListsById: codeLists.codeListsById,
+  });
+  const output = _compileSql({ options, sqlLayouts, codeLists });
   if (output === undefined) {
     return {
       status: "blocked",
@@ -265,11 +306,14 @@ export function compileCrosswalk(
     status: "ready",
     sql: output.sql,
     columns: output.columns,
-    bindings: _getBindings(options.draft, options.entriesById),
-    compiledCodeLists: _getCompiledCodeLists(
-      output.usedCodeListIds,
-      codeLists.codeListsById,
-    ),
+    bindings: _getBindings({
+      draft: options.draft,
+      entriesById: options.entriesById,
+    }),
+    compiledCodeLists: _getCompiledCodeLists({
+      usedCodeListIds: output.usedCodeListIds,
+      codeListsById: codeLists.codeListsById,
+    }),
     includedDatasetIds: sqlLayouts.flatMap((layout) => {
       return layout.datasets.map((dataset) => {
         return dataset.id;

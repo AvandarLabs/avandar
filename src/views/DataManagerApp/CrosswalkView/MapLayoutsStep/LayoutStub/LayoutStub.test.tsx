@@ -13,10 +13,13 @@ import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/Crossw
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { ReactElement } from "react";
 
-function _renderStub(
-  draft: CrosswalkDraft.T = makeMappedDraft(),
-  selectedLayoutId: CrosswalkLayout.Id = BRONX_LAYOUT_ID,
-) {
+function _renderStub({
+  draft = makeMappedDraft(),
+  selectedLayoutId = BRONX_LAYOUT_ID,
+}: Readonly<{
+  draft?: CrosswalkDraft.T;
+  selectedLayoutId?: CrosswalkLayout.Id;
+}> = {}) {
   const onSelectLayout = vi.fn();
   const buildStub = (selected: CrosswalkLayout.Id): ReactElement => {
     return (
@@ -68,11 +71,11 @@ describe("LayoutStub", () => {
   });
 
   it("keeps a skipped layout in the list", () => {
-    _renderStub(
-      makeMappedDraft({
+    _renderStub({
+      draft: makeMappedDraft({
         layouts: [BRONX_LAYOUT, { ...KINGS_LAYOUT, status: "skipped" }],
       }),
-    );
+    });
 
     expect(
       screen.getByRole("option", { name: /Kings line list 2026-03.*Skipped/ }),

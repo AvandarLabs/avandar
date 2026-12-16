@@ -13,33 +13,6 @@ type GetReadingGeometryFromInputResult = {
   progress: number;
 };
 
-type TableXOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    groupIndex: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    groupIndex: number;
-    motion: VideoMotion;
-  }>["frame"];
-  groupIndex: Readonly<{
-    input: Input;
-    frame: number;
-    groupIndex: number;
-    motion: VideoMotion;
-  }>["groupIndex"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    groupIndex: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type TableXResult = {
   tableX: number;
   startX: number;
@@ -57,7 +30,12 @@ function _getReadingGeometryFromInputTableXState({
   frame,
   groupIndex,
   motion,
-}: Readonly<TableXOptions>): TableXResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  groupIndex: number;
+  motion: VideoMotion;
+}>): TableXResult {
   const tableX =
     input.books.length === 1
       ? 480

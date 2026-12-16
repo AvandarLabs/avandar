@@ -33,7 +33,7 @@ async function _mapper(
   });
 }
 
-function _package(name: string, day: number): CkanPackage {
+function _package({ name, day }: { name: string; day: number }): CkanPackage {
   return {
     sourceRecord: {},
     id: name,
@@ -58,8 +58,14 @@ function _package(name: string, day: number): CkanPackage {
 }
 
 /** A dataset with one CSV and one Parquet resource. */
-function _packageWithParquet(name: string, day: number): CkanPackage {
-  const ckanPackage = _package(name, day);
+function _packageWithParquet({
+  name,
+  day,
+}: {
+  name: string;
+  day: number;
+}): CkanPackage {
+  const ckanPackage = _package({ name, day });
   const [csvResource] = ckanPackage.resources;
   return {
     ...ckanPackage,
@@ -120,7 +126,10 @@ describe("createHdxEtlEngine", () => {
 
     await createHdxEtlEngine({
       output: OUTPUT,
-      discovery: _discovery([_package("a", 1), _package("b", 2)]),
+      discovery: _discovery([
+        _package({ name: "a", day: 1 }),
+        _package({ name: "b", day: 2 }),
+      ]),
       drives: [DRIVE],
       mapper: await _mapper(),
       stores: {
@@ -159,12 +168,15 @@ describe("createHdxEtlEngine", () => {
     };
     await createHdxEtlEngine({
       ...engineArgs,
-      discovery: _discovery([_package("a", 1), _package("b", 2)]),
+      discovery: _discovery([
+        _package({ name: "a", day: 1 }),
+        _package({ name: "b", day: 2 }),
+      ]),
     }).run({ mode: "full" });
     const discovery = _discovery([
-      _package("a", 1),
-      _package("b", 2),
-      _package("c", 3),
+      _package({ name: "a", day: 1 }),
+      _package({ name: "b", day: 2 }),
+      _package({ name: "c", day: 3 }),
     ]);
 
     const report = await createHdxEtlEngine({ ...engineArgs, discovery }).run({
@@ -178,7 +190,7 @@ describe("createHdxEtlEngine", () => {
   });
 
   it("crawls nothing when the config lists no HDX drive", async () => {
-    const discovery = _discovery([_package("a", 1)]);
+    const discovery = _discovery([_package({ name: "a", day: 1 })]);
 
     const report = await createHdxEtlEngine({
       output: OUTPUT,
@@ -200,7 +212,7 @@ describe("createHdxEtlEngine", () => {
 
   it("crawls the CSV scope, the Parquet scope, then every other format, each writing only its own", async () => {
     const listings = createInMemoryListingsStore();
-    const discovery = _discovery([_packageWithParquet("a", 1)]);
+    const discovery = _discovery([_packageWithParquet({ name: "a", day: 1 })]);
 
     await createHdxEtlEngine({
       output: OUTPUT,
@@ -232,7 +244,7 @@ describe("createHdxEtlEngine", () => {
 
   it("writes header columns unverified, a CSV without headers with no columns, and a Parquet file's verified columns", async () => {
     const listings = createInMemoryListingsStore();
-    const [resource] = _package("a", 1).resources;
+    const [resource] = _package({ name: "a", day: 1 }).resources;
     const readFileColumns = vi.fn(async () => {
       return [
         { name: "year", originalDataType: "BIGINT", castDataType: "BIGINT" },
@@ -242,9 +254,9 @@ describe("createHdxEtlEngine", () => {
     await createHdxEtlEngine({
       output: OUTPUT,
       discovery: _discovery([
-        _package("with-headers", 1),
+        _package({ name: "with-headers", day: 1 }),
         {
-          ..._package("without-headers", 2),
+          ..._package({ name: "without-headers", day: 2 }),
           resources: [
             {
               ...resource!,
@@ -315,7 +327,9 @@ describe("createHdxEtlEngine", () => {
 
     await createHdxEtlEngine({
       output: OUTPUT,
-      discovery: _discovery([{ ..._package("a", 1), sourceRecord }]),
+      discovery: _discovery([
+        { ..._package({ name: "a", day: 1 }), sourceRecord },
+      ]),
       drives: [DRIVE],
       mapper: await _mapper({
         organization1_name: { from: "organization.title" },
@@ -347,7 +361,7 @@ describe("createHdxEtlEngine", () => {
 
       await createHdxEtlEngine({
         output: OUTPUT,
-        discovery: _discovery([_package("a", 1)]),
+        discovery: _discovery([_package({ name: "a", day: 1 })]),
         drives: [DRIVE],
         mapper: await _mapper({
           organization1_name: { from: "organization.title" },

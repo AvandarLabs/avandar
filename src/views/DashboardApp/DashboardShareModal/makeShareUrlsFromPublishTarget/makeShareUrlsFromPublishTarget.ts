@@ -21,17 +21,6 @@ function _origin(): string {
   return "";
 }
 
-type Options = {
-  workspaceSlug: string;
-  dashboardId: Dashboard.Id;
-  slug: string | undefined;
-  /**
-   * The audience the URLs are for, which is the publish TARGET while
-   * editing.
-   */
-  visibility: PublishedVisibility;
-};
-
 /**
  * Builds the canonical and optional vanity URLs for a published dashboard.
  *
@@ -42,19 +31,28 @@ type Options = {
  * `canonical` is what the QR affordance encodes. It points at those routes
  * rather than the legacy `/public/dashboards/...` path, which survives only as
  * a redirect for QR codes already in circulation.
+ *
+ * `options` names the dashboard and its slug, and the workspace slug. Its
+ * `visibility` is the audience the URLs are for, which is the publish TARGET
+ * while editing.
  */
 export function makeShareUrlsFromPublishTarget(
-  args: Readonly<Options>,
+  options: Readonly<{
+    workspaceSlug: string;
+    dashboardId: Dashboard.Id;
+    slug: string | undefined;
+    visibility: PublishedVisibility;
+  }>,
 ): ShareUrls {
   const base = _origin().replace(/\/$/, "");
   const prefix =
-    args.visibility === "public"
+    options.visibility === "public"
       ? `${base}/d`
-      : `${base}/${args.workspaceSlug}/d`;
+      : `${base}/${options.workspaceSlug}/d`;
   const pathPrefix = `${prefix}/`;
   return {
-    canonical: `${pathPrefix}${args.dashboardId}`,
-    vanity: args.slug ? `${pathPrefix}${args.slug}` : undefined,
+    canonical: `${pathPrefix}${options.dashboardId}`,
+    vanity: options.slug ? `${pathPrefix}${options.slug}` : undefined,
     pathPrefix,
   };
 }

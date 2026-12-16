@@ -58,10 +58,13 @@ function _isTransientCode(code: string | undefined): boolean {
  * just that page's title and the status, so a report does not carry a
  * whole web page.
  */
-function _summarizeMessage(
-  message: string,
-  status: number | undefined,
-): string {
+function _summarizeMessage({
+  message,
+  status,
+}: {
+  message: string;
+  status: number | undefined;
+}): string {
   const title = HTML_TITLE_PATTERN.exec(message)?.[1]?.trim();
   if (title === undefined) {
     return message;
@@ -77,17 +80,17 @@ function _summarizeMessage(
  * `EtlTransientStoreError`, which the engine retries. Any other failure
  * throws a plain `Error`.
  *
- * @param args.error - The `error` a Supabase request resolved with.
- * @param args.status - The `status` it resolved with, when known.
- * @param args.action - What was being done, such as `reading rows from x`.
+ * @param options.error - The `error` a Supabase request resolved with.
+ * @param options.status - The `status` it resolved with, when known.
+ * @param options.action - What was being done, such as `reading rows from x`.
  * @throws When `error` is not null.
  */
-export function throwOnSupabaseError(args: {
+export function throwOnSupabaseError(options: {
   error: SupabaseErrorLike | null;
   status?: number;
   action: string;
 }): void {
-  const { error, status } = args;
+  const { error, status } = options;
   if (!error) {
     return;
   }
@@ -99,7 +102,7 @@ export function throwOnSupabaseError(args: {
     return extra !== "";
   });
   const suffix = extras.length === 0 ? "" : ` (${extras.join("; ")})`;
-  const message = `Supabase failed ${args.action}: ${_summarizeMessage(error.message, status)}${suffix}`;
+  const message = `Supabase failed ${options.action}: ${_summarizeMessage({ message: error.message, status })}${suffix}`;
   const code = error.code === "" ? undefined : error.code;
   if (_isTransientStatus(status) || _isTransientCode(code)) {
     throw new EtlTransientStoreError(message, { status, code, cause: error });

@@ -68,11 +68,15 @@ async function _mapper(
   });
 }
 
-async function _engine(
-  stores: EtlStores,
-  catalog: readonly SocrataDiscoveryResult[],
-  unloadableFormats: readonly string[] = [],
-) {
+async function _engine({
+  stores,
+  catalog,
+  unloadableFormats = [],
+}: {
+  stores: EtlStores;
+  catalog: readonly SocrataDiscoveryResult[];
+  unloadableFormats?: readonly string[];
+}) {
   return createSocrataEtlEngine({
     output: OUTPUT,
     discovery: _discoveryOver(catalog),
@@ -92,7 +96,9 @@ describe("createSocrataEtlEngine", () => {
       checkpoints: createInMemoryCheckpointStore(),
     };
 
-    await (await _engine(stores, _catalog(3))).run({ mode: "full" });
+    await (
+      await _engine({ stores, catalog: _catalog(3) })
+    ).run({ mode: "full" });
 
     expect(
       listings.getRows().map((row) => {
@@ -123,14 +129,14 @@ describe("createSocrataEtlEngine", () => {
     });
 
     const report = await (
-      await _engine(
-        {
+      await _engine({
+        stores: {
           listings,
           objects: undefined,
           checkpoints: createInMemoryCheckpointStore(),
         },
         catalog,
-      )
+      })
     ).run({ mode: "full" });
 
     const [row, columnlessRow] = listings.getRows();
@@ -163,14 +169,14 @@ describe("createSocrataEtlEngine", () => {
     });
 
     await (
-      await _engine(
-        {
+      await _engine({
+        stores: {
           listings,
           objects: undefined,
           checkpoints: createInMemoryCheckpointStore(),
         },
         catalog,
-      )
+      })
     ).run({ mode: "full" });
 
     expect(
@@ -193,15 +199,15 @@ describe("createSocrataEtlEngine", () => {
     const listings = createInMemoryListingsStore();
 
     await (
-      await _engine(
-        {
+      await _engine({
+        stores: {
           listings,
           objects: undefined,
           checkpoints: createInMemoryCheckpointStore(),
         },
-        _catalog(1),
-        ["csv"],
-      )
+        catalog: _catalog(1),
+        unloadableFormats: ["csv"],
+      })
     ).run({ mode: "full" });
 
     expect(listings.getRows()[0]?.is_workspace_loadable).toBe(false);
@@ -215,7 +221,9 @@ describe("createSocrataEtlEngine", () => {
       checkpoints: createInMemoryCheckpointStore(),
     };
 
-    await (await _engine(stores, _catalog(1500))).run({ mode: "full" });
+    await (
+      await _engine({ stores, catalog: _catalog(1500) })
+    ).run({ mode: "full" });
 
     const upserted = listings.getUpsertBatches().reduce((sum, batch) => {
       return sum + batch.length;
@@ -230,10 +238,12 @@ describe("createSocrataEtlEngine", () => {
       objects: undefined,
       checkpoints: createInMemoryCheckpointStore(),
     };
-    await (await _engine(stores, _catalog(5))).run({ mode: "full", limit: 2 });
+    await (
+      await _engine({ stores, catalog: _catalog(5) })
+    ).run({ mode: "full", limit: 2 });
 
     const report = await (
-      await _engine(stores, _catalog(5))
+      await _engine({ stores, catalog: _catalog(5) })
     ).run({
       mode: "incremental",
     });

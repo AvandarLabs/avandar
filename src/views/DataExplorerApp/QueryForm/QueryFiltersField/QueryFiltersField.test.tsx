@@ -13,7 +13,13 @@ import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
-function _column(name: string, dataType: AvaDataType.T): QueryColumn.T {
+function _column({
+  name,
+  dataType,
+}: {
+  name: string;
+  dataType: AvaDataType.T;
+}): QueryColumn.T {
   return Model.make("QueryColumn", {
     id: `qc_${name}` as QueryColumn.Id,
     baseColumn: Model.make("DatasetColumn", {
@@ -28,9 +34,12 @@ function _column(name: string, dataType: AvaDataType.T): QueryColumn.T {
 }
 
 const COLUMNS = [
-  _column("Admin2", "varchar"),
-  _column("daily_new_cases", "bigint"),
-  _column("province_state_administrative_name", "varchar"),
+  _column({ name: "Admin2", dataType: "varchar" }),
+  _column({ name: "daily_new_cases", dataType: "bigint" }),
+  _column({
+    name: "province_state_administrative_name",
+    dataType: "varchar",
+  }),
 ];
 
 const ONE_TEXT_RULE: StructuredQuery.FilterGroup = {
@@ -49,10 +58,9 @@ const ONE_TEXT_RULE: StructuredQuery.FilterGroup = {
   ],
 };
 
-function _renderField(
-  value: StructuredQuery.FilterGroup,
-  onChange = vi.fn<(nextFilterGroup: StructuredQuery.FilterGroup) => void>(),
-) {
+function _renderField(value: StructuredQuery.FilterGroup) {
+  const onChange =
+    vi.fn<(nextFilterGroup: StructuredQuery.FilterGroup) => void>();
   render(
     <AvandarAppProvider>
       <QueryFiltersField columns={COLUMNS} value={value} onChange={onChange} />

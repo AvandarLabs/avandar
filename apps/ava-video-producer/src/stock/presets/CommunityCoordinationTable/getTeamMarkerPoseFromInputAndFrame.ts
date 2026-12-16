@@ -2,13 +2,6 @@ import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./CommunityCoordinationTable.schema";
-/** Inputs for getTeamMarkerPoseFromInputAndFrame. */
-type TeamMarkerPoseOptions = {
-  input: Input;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-};
 
 /** Data for getTeamMarkerPoseFromInputAndFrame. */
 type GetTeamMarkerPoseResult = {
@@ -17,13 +10,21 @@ type GetTeamMarkerPoseResult = {
   moved: boolean;
   lift: number;
 };
-/** The sole reassigned team lifts, carries and replaces its own marker. */
+/**
+ * The sole reassigned team lifts, carries and replaces its own marker.
+ * Inputs for getTeamMarkerPoseFromInputAndFrame.
+ */
 export function getTeamMarkerPoseFromInputAndFrame({
   input,
   index,
   frame,
   motion,
-}: Readonly<TeamMarkerPoseOptions>): GetTeamMarkerPoseResult {
+}: Readonly<{
+  input: Input;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+}>): GetTeamMarkerPoseResult {
   const team = input.teams[index];
   const origin = input.places.find(propEq("id", team.initialPlaceId))!;
   const destination = input.places.find(propEq("id", team.agreedPlaceId))!;

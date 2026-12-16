@@ -3,10 +3,13 @@ import { createPostgresConnector } from "@sbfn/connectors/postgres/createPostgre
 import { describe, expect, it, vi } from "vitest";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 
-function _makeFailingTableBuilder(
-  table: string,
-  deletedConnectionIds: string[],
-): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
+function _makeFailingTableBuilder({
+  table,
+  deletedConnectionIds,
+}: {
+  table: string;
+  deletedConnectionIds: string[];
+}): ReturnType<ConnectorContext["supabaseAdminClient"]["from"]> {
   const builder = {
     select: vi.fn(() => {
       return builder;
@@ -59,7 +62,7 @@ describe("createPostgresConnector - rolls back an orphaned Vault secret", () => 
         return { data: null, error: null };
       }),
       from: vi.fn((table: string) => {
-        return _makeFailingTableBuilder(table, deletedConnectionIds);
+        return _makeFailingTableBuilder({ table, deletedConnectionIds });
       }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
     };
 

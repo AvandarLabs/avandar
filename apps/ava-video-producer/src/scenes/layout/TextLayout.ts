@@ -237,15 +237,15 @@ function _getMetricSizesFromStep({
   Pick<MetricStepOptions, "step" | "contentWidth" | "numberWidth" | "unit">
 >): MetricSizes {
   const amount = step / 24;
-  const choose = (large: number, small: number) => {
+  const choose = ({ large, small }: { large: number; small: number }) => {
     return Math.round(large + (small - large) * amount);
   };
-  const paddingY = choose(50, 20),
-    numberGap = choose(28, 12),
-    unitGap = choose(28, 14),
-    unitSize = choose(48, 28);
+  const paddingY = choose({ large: 50, small: 20 }),
+    numberGap = choose({ large: 28, small: 12 }),
+    unitGap = choose({ large: 28, small: 14 }),
+    unitSize = choose({ large: 48, small: 28 });
   const numberSize = Math.min(
-    choose(154, 48),
+    choose({ large: 154, small: 48 }),
     Math.floor(
       (contentWidth - (unit ? _textUnits(unit) * unitSize + unitGap : 0)) /
         numberWidth,
@@ -263,7 +263,7 @@ function _getMetricCopyFromStep({
   Pick<MetricStepOptions, "step" | "contentWidth" | "label" | "detail">
 >): Pick<MetricContentFit, "label" | "detail"> {
   const amount = step / 24;
-  const choose = (large: number, small: number) => {
+  const choose = ({ large, small }: { large: number; small: number }) => {
     return Math.round(large + (small - large) * amount);
   };
   return {
@@ -271,7 +271,7 @@ function _getMetricCopyFromStep({
       lines: [label],
       width: contentWidth,
       height: 106,
-      requested: choose(42, 28),
+      requested: choose({ large: 42, small: 28 }),
       minimum: 28,
     }),
     detail: detail
@@ -279,7 +279,7 @@ function _getMetricCopyFromStep({
           lines: [detail],
           width: contentWidth,
           height: 110,
-          requested: choose(28, 20),
+          requested: choose({ large: 28, small: 20 }),
           minimum: 20,
         })
       : undefined,

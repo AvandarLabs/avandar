@@ -90,10 +90,13 @@ export function redactAgentPageContext(
  * The open dataset's line. The name comes first and the alias follows as a
  * note for SQL, so the model reads the name as what to call the dataset.
  */
-function _datasetLine(
-  dataset: NonNullable<AgentPageContext["dataset"]>,
-  options: BlockRenderOptions,
-): string {
+function _datasetLine({
+  dataset,
+  options,
+}: {
+  dataset: NonNullable<AgentPageContext["dataset"]>;
+  options: BlockRenderOptions;
+}): string {
   const entry = options.aliases.find((candidate) => {
     return candidate.kind === "dataset" && candidate.datasetId === dataset.id;
   });
@@ -103,10 +106,13 @@ function _datasetLine(
     : `Open dataset: ${name}`;
 }
 
-function _explorerLines(
-  explorer: NonNullable<AgentPageContext["explorer"]>,
-  options: BlockRenderOptions,
-): string[] {
+function _explorerLines({
+  explorer,
+  options,
+}: {
+  explorer: NonNullable<AgentPageContext["explorer"]>;
+  options: BlockRenderOptions;
+}): string[] {
   const columns = explorer.resultColumns.map((column) => {
     return `${inlineBlockText(options.mask(column.name))} ${inlineBlockText(column.dataType)}`;
   });
@@ -118,10 +124,13 @@ function _explorerLines(
   ];
 }
 
-function _dashboardLines(
-  dashboard: ListedDashboard,
-  options: BlockRenderOptions,
-): string[] {
+function _dashboardLines({
+  dashboard,
+  options,
+}: {
+  dashboard: ListedDashboard;
+  options: BlockRenderOptions;
+}): string[] {
   const listed = dashboard.tiles;
   const hiddenCount = dashboard.hiddenTileCount ?? 0;
   return [
@@ -134,10 +143,13 @@ function _dashboardLines(
   ];
 }
 
-function _caseLines(
-  context: RedactedPageContext,
-  options: BlockRenderOptions,
-): string[] {
+function _caseLines({
+  context,
+  options,
+}: {
+  context: RedactedPageContext;
+  options: BlockRenderOptions;
+}): string[] {
   return [
     ...(context.caseType
       ? [`Case type: ${quoteBlockText(options.mask(context.caseType.name))}`]
@@ -155,13 +167,19 @@ export function renderAgentPageContextBlock(
 ): string {
   const lines = [
     `Page: ${APP_LABELS[context.app]}`,
-    ...(context.dataset ? [_datasetLine(context.dataset, render)] : []),
-    ...(context.explorer ? _explorerLines(context.explorer, render) : []),
-    ...(context.dashboard ? _dashboardLines(context.dashboard, render) : []),
+    ...(context.dataset
+      ? [_datasetLine({ dataset: context.dataset, options: render })]
+      : []),
+    ...(context.explorer
+      ? _explorerLines({ explorer: context.explorer, options: render })
+      : []),
+    ...(context.dashboard
+      ? _dashboardLines({ dashboard: context.dashboard, options: render })
+      : []),
     ...(context.map
       ? [`Map: ${quoteBlockText(render.mask(context.map.name))}`]
       : []),
-    ..._caseLines(context, render),
+    ..._caseLines({ context, options: render }),
   ];
   return ["<current_page>", ...lines, "</current_page>"].join("\n");
 }

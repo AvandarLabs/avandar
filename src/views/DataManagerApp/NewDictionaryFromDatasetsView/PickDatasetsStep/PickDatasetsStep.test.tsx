@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@/test-utils";
 import { PickDatasetsStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-function _dataset(id: string, name: string): Dataset.T {
+function _dataset({ id, name }: { id: string; name: string }): Dataset.T {
   return Model.make("Dataset", {
     id: id as Dataset.Id,
     name,
@@ -22,20 +22,26 @@ function _dataset(id: string, name: string): Dataset.T {
   });
 }
 
-const KINGS = _dataset(
-  "00000000-0000-4000-8000-00000000000a",
-  "Kings line list",
-);
-const ERIE = _dataset("00000000-0000-4000-8000-00000000000b", "Erie cases");
+const KINGS = _dataset({
+  id: "00000000-0000-4000-8000-00000000000a",
+  name: "Kings line list",
+});
+const ERIE = _dataset({
+  id: "00000000-0000-4000-8000-00000000000b",
+  name: "Erie cases",
+});
 const COLUMN_COUNTS = new Map([
   [KINGS.id, 6],
   [ERIE.id, 9],
 ]);
 
-function _renderStep(
-  pickedDatasetIds: Dataset.Id[] = [],
-  columnCounts: ReadonlyMap<Dataset.Id, number> = COLUMN_COUNTS,
-) {
+function _renderStep({
+  pickedDatasetIds = [],
+  columnCounts = COLUMN_COUNTS,
+}: {
+  pickedDatasetIds?: Dataset.Id[];
+  columnCounts?: ReadonlyMap<Dataset.Id, number>;
+} = {}) {
   const dispatch = vi.fn();
   const onRead = vi.fn();
   render(
@@ -81,20 +87,20 @@ describe("PickDatasetsStep", () => {
   });
 
   it("counts the picked datasets' columns and reads them", () => {
-    const { onRead } = _renderStep([KINGS.id, ERIE.id]);
+    const { onRead } = _renderStep({ pickedDatasetIds: [KINGS.id, ERIE.id] });
     expect(screen.getByText("2 picked · 15 columns")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Read 2 datasets" }));
     expect(onRead).toHaveBeenCalledOnce();
   });
 
   it("formats column counts with the locale's separators", () => {
-    _renderStep(
-      [KINGS.id],
-      new Map([
+    _renderStep({
+      pickedDatasetIds: [KINGS.id],
+      columnCounts: new Map([
         [KINGS.id, 1234],
         [ERIE.id, 9],
       ]),
-    );
+    });
     expect(screen.getByText("1,234")).toBeInTheDocument();
   });
 });

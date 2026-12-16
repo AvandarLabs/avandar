@@ -3,12 +3,9 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 
-type MergeUiVizConfigEditOptions = {
-  uiVizConfig: UiVizConfig;
-  before: AvaVizConfig.T;
-  after: AvaVizConfig.T;
-  columns: readonly QueryResult.ColumnWithId[];
-};
+type UiVizConfigSettings = ReturnType<
+  typeof AvaVizConfigs.toUiVizConfig
+>["config"];
 
 type SeriesConfig = Extract<
   UiVizConfig,
@@ -47,6 +44,28 @@ function _mergeSeries({
 }
 
 /**
+ * The non-series settings whose value differs from the settings before the
+ * edit.
+ */
+function _getChangedSettings({
+  previous,
+  edited,
+}: {
+  previous: UiVizConfigSettings;
+  edited: UiVizConfigSettings;
+}): Record<string, unknown> {
+  const previousValues = new Map(Object.entries(previous));
+  return Object.fromEntries(
+    Object.entries(edited).filter(([key, value]) => {
+      return (
+        key !== "series" &&
+        JSON.stringify(previousValues.get(key)) !== JSON.stringify(value)
+      );
+    }),
+  );
+}
+
+/**
  * Applies a settings edit, made on the column ID form of a version 0 chart's
  * config, back onto its config keyed by `QueryResult` column name. Settings
  * and series whose names do not bind stay as saved. Called only by
@@ -57,7 +76,12 @@ export function mergeUiVizConfigEdit({
   before,
   after,
   columns,
-}: Readonly<MergeUiVizConfigEditOptions>): UiVizConfig {
+}: Readonly<{
+  uiVizConfig: UiVizConfig;
+  before: AvaVizConfig.T;
+  after: AvaVizConfig.T;
+  columns: readonly QueryResult.ColumnWithId[];
+}>): UiVizConfig {
   if (uiVizConfig.vizType !== after.vizType) {
     return uiVizConfig;
   }
@@ -72,15 +96,10 @@ export function mergeUiVizConfigEdit({
   if (edited.issues.length) {
     return uiVizConfig;
   }
-  const previousValues = new Map(Object.entries(previous));
-  const changes = Object.fromEntries(
-    Object.entries(edited.config).filter(([key, value]) => {
-      return (
-        key !== "series" &&
-        JSON.stringify(previousValues.get(key)) !== JSON.stringify(value)
-      );
-    }),
-  );
+  const changes = _getChangedSettings({
+    previous,
+    edited: edited.config,
+  });
   const series =
     "series" in uiVizConfig && "series" in edited.config
       ? {

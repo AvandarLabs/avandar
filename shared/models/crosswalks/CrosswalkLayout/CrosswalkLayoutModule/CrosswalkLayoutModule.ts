@@ -65,10 +65,13 @@ function _getColumnNames(dataset: Readonly<CrosswalkLayoutDataset>): string[] {
 }
 
 /** A group of datasets sorted by name, named after its first dataset. */
-function _toGroup(
-  key: string,
-  sortedDatasets: readonly CrosswalkLayoutDataset[],
-): CrosswalkLayoutGroup {
+function _toGroup({
+  key,
+  sortedDatasets,
+}: {
+  key: string;
+  sortedDatasets: readonly CrosswalkLayoutDataset[];
+}): CrosswalkLayoutGroup {
   const columnNames = sortedDatasets[0]
     ? _getColumnNames(sortedDatasets[0])
     : [];
@@ -98,7 +101,10 @@ function groupDatasetsByLayout(
   return [...datasetsByKey.entries()]
     .map(([key, groupDatasets]) => {
       const sorted = [...groupDatasets].sort(_compareDatasets);
-      return { group: _toGroup(key, sorted), firstName: sorted[0]?.name ?? "" };
+      return {
+        group: _toGroup({ key, sortedDatasets: sorted }),
+        firstName: sorted[0]?.name ?? "",
+      };
     })
     .sort((rankA, rankB) => {
       return (
@@ -114,11 +120,15 @@ function groupDatasetsByLayout(
 
 type NameScorer = ReturnType<typeof ColumnProfile.createNameScorer>;
 
-function _isCovered(
-  columnName: string,
-  candidateNames: readonly string[],
-  scorer: NameScorer,
-): boolean {
+function _isCovered({
+  columnName,
+  candidateNames,
+  scorer,
+}: {
+  columnName: string;
+  candidateNames: readonly string[];
+  scorer: NameScorer;
+}): boolean {
   const normalizedName = _normalizeColumnName(columnName);
   const columnId = scorer.getNameId(columnName);
   return candidateNames.some((candidateName) => {
@@ -138,14 +148,21 @@ type CoverageOptions = Readonly<{
   }>;
 }>;
 
-function _getCoverageWith(
-  options: CoverageOptions,
-  scorer: NameScorer,
-): { matchedCount: number; totalCount: number } {
+function _getCoverageWith({
+  options,
+  scorer,
+}: {
+  options: CoverageOptions;
+  scorer: NameScorer;
+}): { matchedCount: number; totalCount: number } {
   return options.others.reduce(
     (counts, other) => {
       const matchedNames = other.columnNames.filter((columnName) => {
-        return _isCovered(columnName, options.candidate, scorer);
+        return _isCovered({
+          columnName,
+          candidateNames: options.candidate,
+          scorer,
+        });
       });
       return {
         matchedCount:
@@ -168,16 +185,23 @@ function getCoverage(options: CoverageOptions): {
   matchedCount: number;
   totalCount: number;
 } {
-  return _getCoverageWith(options, ColumnProfile.createNameScorer());
+  return _getCoverageWith({
+    options,
+    scorer: ColumnProfile.createNameScorer(),
+  });
 }
 
-function _getCoverageShare(
-  group: Readonly<CrosswalkLayoutGroup>,
-  groups: readonly CrosswalkLayoutGroup[],
-  scorer: NameScorer,
-): number {
-  const { matchedCount, totalCount } = _getCoverageWith(
-    {
+function _getCoverageShare({
+  group,
+  groups,
+  scorer,
+}: {
+  group: Readonly<CrosswalkLayoutGroup>;
+  groups: readonly CrosswalkLayoutGroup[];
+  scorer: NameScorer;
+}): number {
+  const { matchedCount, totalCount } = _getCoverageWith({
+    options: {
       candidate: group.columnNames,
       others: groups
         .filter((other) => {
@@ -191,7 +215,7 @@ function _getCoverageShare(
         }),
     },
     scorer,
-  );
+  });
   return totalCount === 0 ? 1 : matchedCount / totalCount;
 }
 
@@ -208,7 +232,10 @@ function chooseReferenceLayout(
   const scorer = ColumnProfile.createNameScorer();
   const ranked = groups
     .map((group) => {
-      return { group, share: _getCoverageShare(group, groups, scorer) };
+      return {
+        group,
+        share: _getCoverageShare({ group, groups, scorer }),
+      };
     })
     .sort((rankA, rankB) => {
       return (

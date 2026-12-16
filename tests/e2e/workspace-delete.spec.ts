@@ -23,19 +23,17 @@ import type { Page } from "@playwright/test";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
-type CreateDeletableWorkspaceOptions = {
-  page: Page;
-  workspaceName: string;
-  workspaceSlug: string;
-};
-
 /**
  * Creates a workspace through the UI and selects Avandar Free so Settings
  * and the danger zone can render. New workspaces open the plan modal; the
  * Free path is the same as `workspace-billing`'s native-free spec.
  */
 async function _createDeletableWorkspaceViaUi(
-  options: Readonly<CreateDeletableWorkspaceOptions>,
+  options: Readonly<{
+    page: Page;
+    workspaceName: string;
+    workspaceSlug: string;
+  }>,
 ): Promise<void> {
   const { page, workspaceName, workspaceSlug } = options;
 
@@ -66,11 +64,6 @@ async function _createDeletableWorkspaceViaUi(
   await expect(getBillingPlanModal(page)).toBeHidden({ timeout: LONG_WAIT });
 }
 
-type SeedNestedWorkspaceStorageOptions = {
-  admin: AdminClient;
-  workspaceSlug: string;
-};
-
 /**
  * Uploads top-level and nested objects under the workspace prefix so
  * deletion must walk storage recursively.
@@ -78,7 +71,10 @@ type SeedNestedWorkspaceStorageOptions = {
  * @returns The workspace id used as the storage prefix.
  */
 async function _seedNestedWorkspaceStorage(
-  options: Readonly<SeedNestedWorkspaceStorageOptions>,
+  options: Readonly<{
+    admin: AdminClient;
+    workspaceSlug: string;
+  }>,
 ): Promise<string> {
   const { admin, workspaceSlug } = options;
   const workspaceId = await getWorkspaceIdBySlug({
@@ -147,18 +143,16 @@ async function _deleteWorkspaceViaDangerZone(options: {
   ).toBe(true);
 }
 
-type AssertWorkspaceAndStoragePurgedOptions = {
-  admin: AdminClient;
-  workspaceSlug: string;
-  workspaceId: string;
-};
-
 /**
  * Asserts the workspace row is gone and every seeded storage prefix is
  * empty, including nested folders.
  */
 async function _assertWorkspaceAndStoragePurged(
-  options: Readonly<AssertWorkspaceAndStoragePurgedOptions>,
+  options: Readonly<{
+    admin: AdminClient;
+    workspaceSlug: string;
+    workspaceId: string;
+  }>,
 ): Promise<void> {
   const { admin, workspaceSlug, workspaceId } = options;
   const { data: workspaceRow } = await admin
@@ -192,18 +186,16 @@ async function _assertWorkspaceAndStoragePurged(
     .toBe(0);
 }
 
-type CleanupOwnedWorkspaceOptions = {
-  workspaceSlug: string;
-  ownerEmail: string;
-};
-
 /**
  * Attempts to remove a workspace owned by the supplied user, logging cleanup
  * errors.
  * Use it, for example, to clean up a workspace after a deletion test.
  */
 async function _cleanupOwnedWorkspaceIfPresent(
-  options: Readonly<CleanupOwnedWorkspaceOptions>,
+  options: Readonly<{
+    workspaceSlug: string;
+    ownerEmail: string;
+  }>,
 ): Promise<void> {
   const { workspaceSlug, ownerEmail } = options;
   try {

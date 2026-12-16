@@ -43,10 +43,13 @@ function _compareFact(options: {
   }
 }
 
-function _evaluateFactComparison(
-  comparison: FactComparison,
-  facts: WhenFacts,
-): boolean {
+function _evaluateFactComparison({
+  comparison,
+  facts,
+}: {
+  comparison: FactComparison;
+  facts: WhenFacts;
+}): boolean {
   const comparisonEntries = Object.entries(comparison);
   const [comparisonEntry] = comparisonEntries;
   if (comparisonEntries.length !== 1 || comparisonEntry === undefined) {
@@ -91,24 +94,27 @@ function _collectFactNames(condition: WhenCondition): readonly string[] {
   return Object.keys(condition);
 }
 
-function _evaluateCondition(
-  condition: WhenCondition,
-  facts: WhenFacts,
-): boolean {
+function _evaluateCondition({
+  condition,
+  facts,
+}: {
+  condition: WhenCondition;
+  facts: WhenFacts;
+}): boolean {
   if (isAllCondition(condition)) {
     return condition.all.every((child) => {
-      return _evaluateCondition(child, facts);
+      return _evaluateCondition({ condition: child, facts });
     });
   }
   if (isAnyCondition(condition)) {
     return condition.any.some((child) => {
-      return _evaluateCondition(child, facts);
+      return _evaluateCondition({ condition: child, facts });
     });
   }
   if (isNotCondition(condition)) {
-    return !_evaluateCondition(condition.not, facts);
+    return !_evaluateCondition({ condition: condition.not, facts });
   }
-  return _evaluateFactComparison(condition, facts);
+  return _evaluateFactComparison({ comparison: condition, facts });
 }
 
 /**
@@ -137,5 +143,5 @@ export function evaluateWhenCondition(
   if (hasMissingFact) {
     return false;
   }
-  return _evaluateCondition(condition, facts);
+  return _evaluateCondition({ condition, facts });
 }

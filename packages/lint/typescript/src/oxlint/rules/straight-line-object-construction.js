@@ -7,7 +7,7 @@ import {
   isPrimitiveConstant,
 } from "./collectionSafety.js";
 
-function _getAssignment(statement, name) {
+function _getAssignment({ statement, name }) {
   const assignment =
     statement.type === "ExpressionStatement" ? statement.expression : undefined;
   const member = assignment?.left;
@@ -32,7 +32,7 @@ function _getAssignment(statement, name) {
   };
 }
 
-function _getObjectPlan(sourceCode, block) {
+function _getObjectPlan({ sourceCode, block }) {
   const construction = getConstructionFromBlock(
     sourceCode,
     block,
@@ -43,7 +43,10 @@ function _getObjectPlan(sourceCode, block) {
     return undefined;
   }
   const assignments = construction.operations.map((operation) => {
-    return _getAssignment(operation, construction.entry.id.name);
+    return _getAssignment({
+      statement: operation,
+      name: construction.entry.id.name,
+    });
   });
   const hasNullPrototype = properties.some((property) => {
     return property.key.name === "__proto__" && property.value.value === null;
@@ -75,7 +78,7 @@ function _getObjectPlan(sourceCode, block) {
   return { ...construction, properties, assignments, hasNullPrototype };
 }
 
-function _buildMergedEntries(sourceCode, plan) {
+function _buildMergedEntries({ sourceCode, plan }) {
   const assignedValues = new Map(
     plan.assignments.map((assignment) => {
       return [assignment.key, sourceCode.getText(assignment.value)];
@@ -127,7 +130,7 @@ export const straightLineObjectConstruction = {
     return {
       BlockStatement: (node) => {
         const sourceCode = context.sourceCode;
-        const plan = _getObjectPlan(sourceCode, node);
+        const plan = _getObjectPlan({ sourceCode, block: node });
         if (!plan) {
           return;
         }
@@ -142,7 +145,7 @@ export const straightLineObjectConstruction = {
                 buildCollectionLiteralFromConstruction(
                   sourceCode,
                   returned,
-                  _buildMergedEntries(sourceCode, plan),
+                  _buildMergedEntries({ sourceCode, plan }),
                   "{ ",
                   " }",
                 ),

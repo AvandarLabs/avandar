@@ -29,11 +29,15 @@ type SeriesAwareVizActions = {
   addSeries: () => void;
 };
 
-function _appendSeriesToConfig<TConfig extends HostConfig>(
-  config: TConfig,
-  isRadar: boolean,
-  nextNumericId: QueryResult.ColumnWithId["id"],
-): TConfig {
+function _appendSeriesToConfig<TConfig extends HostConfig>({
+  config,
+  isRadar,
+  nextNumericId,
+}: {
+  config: TConfig;
+  isRadar: boolean;
+  nextNumericId: QueryResult.ColumnWithId["id"];
+}): TConfig {
   if (isRadar) {
     const radarConfig = config as RadarHostConfig;
     const nextSeries: AvaRadarSeries = { key: nextNumericId };
@@ -57,10 +61,13 @@ type UseSeriesAwareVizActionsParams<TConfig extends HostConfig> = {
   onConfigChange: (nextConfig: TConfig) => void;
 };
 
-function _findNextUnusedNumericId(
-  series: ReadonlyArray<{ key: QueryResult.ColumnWithId["id"] }>,
-  numericFields: readonly QueryResult.ColumnWithId[],
-): QueryResult.ColumnWithId["id"] | undefined {
+function _findNextUnusedNumericId({
+  series,
+  numericFields,
+}: {
+  series: ReadonlyArray<{ key: QueryResult.ColumnWithId["id"] }>;
+  numericFields: readonly QueryResult.ColumnWithId[];
+}): QueryResult.ColumnWithId["id"] | undefined {
   const usedKeys = new Set(
     series.map((item) => {
       return item.key;
@@ -71,20 +78,63 @@ function _findNextUnusedNumericId(
   })?.id;
 }
 
-function _replaceSeriesInConfig<TConfig extends HostConfig>(
-  config: TConfig,
-  idx: number,
-  nextSeries: AvaXYSeries | AvaRadarSeries,
-): TConfig {
+/** The config with its axis key set, under `nameKey` for radar hosts. */
+function _applyAxisKey<TConfig extends HostConfig>({
+  config,
+  isRadar,
+  nextKey,
+}: {
+  config: TConfig;
+  isRadar: boolean;
+  nextKey: string | undefined;
+}): TConfig {
+  const updated = isRadar
+    ? { ...(config as RadarHostConfig), nameKey: nextKey }
+    : { ...(config as XYHostConfig), xAxisKey: nextKey };
+  return updated as TConfig;
+}
+
+/** The config plus one unused numeric series, or undefined if none is left. */
+function _buildConfigWithNextSeries<TConfig extends HostConfig>({
+  config,
+  isRadar,
+  numericFields,
+}: {
+  config: TConfig;
+  isRadar: boolean;
+  numericFields: readonly QueryResult.ColumnWithId[];
+}): TConfig | undefined {
+  const nextId = _findNextUnusedNumericId({
+    series: config.series,
+    numericFields,
+  });
+  if (nextId === undefined) {
+    return undefined;
+  }
+  return _appendSeriesToConfig({ config, isRadar, nextNumericId: nextId });
+}
+
+function _replaceSeriesInConfig<TConfig extends HostConfig>({
+  config,
+  idx,
+  nextSeries,
+}: {
+  config: TConfig;
+  idx: number;
+  nextSeries: AvaXYSeries | AvaRadarSeries;
+}): TConfig {
   const series = [...config.series];
   series[idx] = nextSeries as never;
   return { ...config, series } as TConfig;
 }
 
-function _removeSeriesInConfig<TConfig extends HostConfig>(
-  config: TConfig,
-  idx: number,
-): TConfig {
+function _removeSeriesInConfig<TConfig extends HostConfig>({
+  config,
+  idx,
+}: {
+  config: TConfig;
+  idx: number;
+}): TConfig {
   const series = removeAtIndex<(typeof config.series)[number]>(
     config.series,
     idx,
@@ -103,29 +153,30 @@ export function useSeriesAwareVizActions<TConfig extends HostConfig>(
 
   const updateAxisKey = useCallback(
     (nextKey: string | undefined) => {
-      const updated = isRadar
-        ? { ...(config as RadarHostConfig), nameKey: nextKey }
-        : { ...(config as XYHostConfig), xAxisKey: nextKey };
-      onConfigChange(updated as TConfig);
+      onConfigChange(_applyAxisKey({ config, isRadar, nextKey }));
     },
     [config, isRadar, onConfigChange],
   );
   const updateSeriesAt = useCallback(
     (idx: number, nextSeries: AvaXYSeries | AvaRadarSeries) => {
-      onConfigChange(_replaceSeriesInConfig(config, idx, nextSeries));
+      onConfigChange(_replaceSeriesInConfig({ config, idx, nextSeries }));
     },
     [config, onConfigChange],
   );
   const removeSeriesAt = useCallback(
     (idx: number) => {
-      onConfigChange(_removeSeriesInConfig(config, idx));
+      onConfigChange(_removeSeriesInConfig({ config, idx }));
     },
     [config, onConfigChange],
   );
   const addSeries = useCallback(() => {
-    const nextId = _findNextUnusedNumericId(config.series, numericFields);
-    if (nextId !== undefined) {
-      onConfigChange(_appendSeriesToConfig(config, isRadar, nextId));
+    const nextConfig = _buildConfigWithNextSeries({
+      config,
+      isRadar,
+      numericFields,
+    });
+    if (nextConfig !== undefined) {
+      onConfigChange(nextConfig);
     }
   }, [config, isRadar, numericFields, onConfigChange]);
 

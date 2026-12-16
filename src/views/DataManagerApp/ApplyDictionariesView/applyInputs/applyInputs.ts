@@ -35,10 +35,13 @@ export function isConvertingPick(
  * The resolutions that still name a value in the data, with the value's
  * stored text. When the values could not be read, every resolution counts.
  */
-function _resolvedValues(
-  resolutions: Resolutions,
-  unmatched: readonly UnmatchedValue[] | undefined,
-): Array<{ value: string; resolution: ValueResolution }> {
+function _resolvedValues({
+  resolutions,
+  unmatched,
+}: {
+  resolutions: Resolutions;
+  unmatched: readonly UnmatchedValue[] | undefined;
+}): Array<{ value: string; resolution: ValueResolution }> {
   return Object.entries(resolutions ?? {}).flatMap(([valueKey, resolution]) => {
     const found = unmatched?.find((item) => {
       return item.valueKey === valueKey;
@@ -51,10 +54,13 @@ function _resolvedValues(
 }
 
 /** Whether `codeList` has a pair with `code`, as the apply RPC checks. */
-function _hasCode(
-  codeList: DataDictionaryCodeList.T | undefined,
-  code: string,
-): boolean {
+function _hasCode({
+  codeList,
+  code,
+}: {
+  codeList: DataDictionaryCodeList.T | undefined;
+  code: string;
+}): boolean {
   return (codeList?.pairs ?? []).some((pair) => {
     return ColumnConversion.isSameCode(pair.code, code);
   });
@@ -64,17 +70,22 @@ function _hasCode(
  * Every resolution but Add to list, which adds a pair instead. A map to a
  * code `codeList` does not have keeps the value as is.
  */
-function _toOverrides(
-  resolutions: Resolutions,
-  unmatched: readonly UnmatchedValue[] | undefined,
-  codeList: DataDictionaryCodeList.T | undefined,
-): DictionaryBinding.ValueOverride[] {
-  return _resolvedValues(resolutions, unmatched).flatMap(
+function _toOverrides({
+  resolutions,
+  unmatched,
+  codeList,
+}: {
+  resolutions: Resolutions;
+  unmatched: readonly UnmatchedValue[] | undefined;
+  codeList: DataDictionaryCodeList.T | undefined;
+}): DictionaryBinding.ValueOverride[] {
+  return _resolvedValues({ resolutions, unmatched }).flatMap(
     ({ value, resolution }): DictionaryBinding.ValueOverride[] => {
       switch (resolution.action) {
         case "map":
           // A map with no label chosen yet keeps the value as is.
-          return resolution.code === "" || !_hasCode(codeList, resolution.code)
+          return resolution.code === "" ||
+            !_hasCode({ codeList, code: resolution.code })
             ? []
             : [{ value, action: "map", code: resolution.code }];
         case "keep":
@@ -121,11 +132,11 @@ export function buildBindingInputs(
         direction: pick.direction,
         keepsOriginal: isConverting && pick.keepsOriginal,
         valueOverrides: isConverting
-          ? _toOverrides(
-              options.resolutions[column.id],
-              options.unmatchedByColumnId.get(column.id),
-              options.codeLists.get(pick.codeListId),
-            )
+          ? _toOverrides({
+              resolutions: options.resolutions[column.id],
+              unmatched: options.unmatchedByColumnId.get(column.id),
+              codeList: options.codeLists.get(pick.codeListId),
+            })
           : [],
         isPinned: isConverting && options.isPinned,
       },
@@ -133,11 +144,15 @@ export function buildBindingInputs(
   });
 }
 
-function _toAddedPair(
-  pick: ColumnPick & { codeListId: DataDictionaryCodeList.Id },
-  value: string,
-  text: string,
-): DictionaryBinding.AddedPair {
+function _toAddedPair({
+  pick,
+  value,
+  text,
+}: {
+  pick: ColumnPick & { codeListId: DataDictionaryCodeList.Id };
+  value: string;
+  text: string;
+}): DictionaryBinding.AddedPair {
   // Data holding codes gains a label; data holding labels gains a code.
   return pick.direction === "decode"
     ? {
@@ -169,17 +184,21 @@ function _collectAdds(options: AddOptions): Array<{
       return [];
     }
     const withList = { ...pick, codeListId: pick.codeListId };
-    const resolved = _resolvedValues(
-      options.resolutions[columnId],
-      options.unmatchedByColumnId.get(columnId),
-    );
+    const resolved = _resolvedValues({
+      resolutions: options.resolutions[columnId],
+      unmatched: options.unmatchedByColumnId.get(columnId),
+    });
     return resolved.flatMap(({ value, resolution }) => {
       return resolution.action === "add" && resolution.text.trim() !== ""
         ? [
             {
               columnId,
               valueKey: toValueKey(value),
-              pair: _toAddedPair(withList, value, resolution.text),
+              pair: _toAddedPair({
+                pick: withList,
+                value,
+                text: resolution.text,
+              }),
             },
           ]
         : [];
@@ -287,28 +306,29 @@ type BuildDraftConversionOptions = {
 export function buildDraftConversion(
   options: Readonly<BuildDraftConversionOptions>,
 ): ColumnConversion.T {
-  const added = _resolvedValues(options.resolutions, options.unmatched).flatMap(
-    ({ value, resolution }) => {
-      if (resolution.action !== "add" || resolution.text.trim() === "") {
-        return [];
-      }
-      const { code, label } = _toAddedPair(
-        options.pick,
-        value,
-        resolution.text,
-      );
-      return [{ code, label, acceptedSpellings: [], isMissing: false }];
-    },
-  );
+  const added = _resolvedValues({
+    resolutions: options.resolutions,
+    unmatched: options.unmatched,
+  }).flatMap(({ value, resolution }) => {
+    if (resolution.action !== "add" || resolution.text.trim() === "") {
+      return [];
+    }
+    const { code, label } = _toAddedPair({
+      pick: options.pick,
+      value,
+      text: resolution.text,
+    });
+    return [{ code, label, acceptedSpellings: [], isMissing: false }];
+  });
   const pairs = [...options.codeList.pairs, ...added];
   return {
     ...buildMatchConversion(options),
     pairs,
-    overrides: _toOverrides(
-      options.resolutions,
-      options.unmatched,
-      options.codeList,
-    ),
+    overrides: _toOverrides({
+      resolutions: options.resolutions,
+      unmatched: options.unmatched,
+      codeList: options.codeList,
+    }),
     outputDataType: ColumnConversion.getOutputDataType({
       direction: options.pick.direction,
       pairs,

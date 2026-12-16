@@ -19,24 +19,6 @@ type GetPlannerHandsFromInputAndFrameWorkerOptions = {
   proposalContact: number;
 };
 
-type ParticipantOptions = {
-  input: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["input"];
-  frame: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["frame"];
-  motion: Readonly<{
-    input: Input;
-    frame: number;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
 type ParticipantResult = {
   participant: { x: number; y: number };
   agreement: { x: number; y: number };
@@ -100,7 +82,11 @@ function _getPlannerHandsFromInputAndFrameParticipantState({
   input,
   frame,
   motion,
-}: Readonly<ParticipantOptions>): ParticipantResult {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): ParticipantResult {
   const appointment = AppointmentGeometry.fromInput({ input, frame, motion });
   const participantContact =
     frame < 52

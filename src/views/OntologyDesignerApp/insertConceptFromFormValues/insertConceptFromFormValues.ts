@@ -53,10 +53,13 @@ function _datasetColumnMappingFromAttribute(options: {
     .exhaustive();
 }
 
-function _mappingsFromAttributes(
-  attributes: ConceptFormSubmitValues["attributes"],
-  workspaceId: Workspace.Id,
-): Array<AttributeMapping<"Insert">> {
+function _mappingsFromAttributes({
+  attributes,
+  workspaceId,
+}: {
+  attributes: ConceptFormSubmitValues["attributes"];
+  workspaceId: Workspace.Id;
+}): Array<AttributeMapping<"Insert">> {
   return attributes
     .map((attribute) => {
       const { mappingType, mappings } = attribute;
@@ -73,10 +76,13 @@ function _mappingsFromAttributes(
 }
 
 /** The form's status drafts as insert rows, numbered by their order. */
-function _statusesFromFormValues(
-  conceptFormValues: ConceptFormSubmitValues,
-  workspaceId: Workspace.Id,
-): Array<ConceptStatus.T<"Insert">> {
+function _statusesFromFormValues({
+  conceptFormValues,
+  workspaceId,
+}: {
+  conceptFormValues: ConceptFormSubmitValues;
+  workspaceId: Workspace.Id;
+}): Array<ConceptStatus.T<"Insert">> {
   return conceptFormValues.statuses.map((status, index) => {
     return Model.make("ConceptStatus", {
       id: status.id,
@@ -158,11 +164,11 @@ export async function insertConceptFromFormValues(
   const { attributes } = conceptFormValues;
   const conceptId = await ConceptClient.create({
     concept: { ...conceptFormValues, workspaceId },
-    statuses: _statusesFromFormValues(conceptFormValues, workspaceId),
+    statuses: _statusesFromFormValues({ conceptFormValues, workspaceId }),
     attributes: attributes.map((attribute) => {
       return { ...attribute, workspaceId };
     }),
-    mappings: _mappingsFromAttributes(attributes, workspaceId),
+    mappings: _mappingsFromAttributes({ attributes, workspaceId }),
   });
 
   _syncNewConceptInBackground(conceptId);

@@ -27,15 +27,18 @@ function _getBoundaryDatasetId(
   return undefined;
 }
 
-function _getNumericBoundaryColumns(
-  options: ReadonlyArray<{
+function _getNumericBoundaryColumns({
+  sources,
+  boundaryDatasetId,
+}: Readonly<{
+  sources: ReadonlyArray<{
     dataset: { id: string };
     columns: readonly DatasetColumn.T[];
-  }>,
-  boundaryDatasetId: string | undefined,
-): DatasetColumn.T[] {
+  }>;
+  boundaryDatasetId: string | undefined;
+}>): DatasetColumn.T[] {
   return (
-    options
+    sources
       .find(({ dataset }) => {
         return dataset.id === boundaryDatasetId;
       })
@@ -128,10 +131,10 @@ export function NormalizationControls({
   }
   const color = symbology.color;
   const columns = layer.source.queryColumns.filter(QueryColumn.isNumeric);
-  const boundaryColumns = _getNumericBoundaryColumns(
-    boundarySources.options,
-    _getBoundaryDatasetId(layer.geoBinding),
-  );
+  const boundaryColumns = _getNumericBoundaryColumns({
+    sources: boundarySources.options,
+    boundaryDatasetId: _getBoundaryDatasetId(layer.geoBinding),
+  });
   return (
     <>
       <Select

@@ -96,10 +96,13 @@ describe("getMapViewerPopupFromClick", () => {
       properties: { lat: 1, lng: 2, name: "Clinic", place_id: "p-1" },
     };
 
-    function _popupNames(
-      columnIds: "all" | string[],
-      placesDatasetIds: ReadonlySet<Dataset.Id>,
-    ): string[] | undefined {
+    function _popupNames({
+      columnIds,
+      placesDatasetIds,
+    }: {
+      columnIds: "all" | string[];
+      placesDatasetIds: ReadonlySet<Dataset.Id>;
+    }): string[] | undefined {
       const base = MapLayer.makeEmpty("Clinics");
       const layer: MapLayer.T = {
         ...base,
@@ -130,17 +133,27 @@ describe("getMapViewerPopupFromClick", () => {
     }
 
     it("hides bound lat/lng columns when the popup shows all fields", () => {
-      expect(_popupNames("all", NO_PLACES)).toEqual(["name", "place_id"]);
+      expect(
+        _popupNames({ columnIds: "all", placesDatasetIds: NO_PLACES }),
+      ).toEqual(["name", "place_id"]);
     });
 
     it("hides bound lat/lng columns even when the popup lists them", () => {
-      expect(_popupNames([columns[0]!.id, columns[2]!.id], NO_PLACES)).toEqual([
-        "name",
-      ]);
+      expect(
+        _popupNames({
+          columnIds: [columns[0]!.id, columns[2]!.id],
+          placesDatasetIds: NO_PLACES,
+        }),
+      ).toEqual(["name"]);
     });
 
     it("hides place_id on a places layer", () => {
-      expect(_popupNames("all", new Set([dataset.id]))).toEqual(["name"]);
+      expect(
+        _popupNames({
+          columnIds: "all",
+          placesDatasetIds: new Set([dataset.id]),
+        }),
+      ).toEqual(["name"]);
     });
   });
 });

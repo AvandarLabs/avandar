@@ -5932,7 +5932,7 @@ msgid "Write an update. Type @ to mention a teammate or link a dashboard, "
 msgstr "Escribe una actualización. Escribe @ para mencionar a un compañero de "
 "equipo o enlazar un panel, conjunto de datos o caso."
 
-#. placeholder {0}: _sumColumns(pickedDatasetIds, columnCounts)
+#. placeholder {0}: _sumColumns({ datasetIds: pickedDatasetIds, columnCounts })
 #. placeholder {0}: draft.columns.length
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsStep.tsx
@@ -7905,10 +7905,6 @@ msgstr "Mayormente único: <0>{0}</0> valores distintos en <1>{1}</1> filas."
 msgid "Boundary display name"
 msgstr "Nombre de visualización del límite"
 
-#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
-msgid "Description of {entryName}"
-msgstr "Descripción de {entryName}"
-
 #: src/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PairSeriesFieldset/PairSeriesCard.tsx
 msgid "Y column"
@@ -7939,7 +7935,7 @@ msgstr "Cuenta cuántas filas hay en {datasetName}"
 msgid "Column name"
 msgstr "Nombre de columna"
 
-#. placeholder {0}: _getRowLabel(leaf, columns)
+#. placeholder {0}: _getRowLabel({ leaf, columns })
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View details for {0}"
 msgstr "Ver detalles de {0}"
@@ -10617,10 +10613,6 @@ msgstr "no contiene"
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Hay un filtro activo en esta capa. Es posible que esté excluyendo todo."
 
-#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
-msgid "Recommended with it: {companionNames}"
-msgstr "Recomendado con él: {companionNames}"
-
 #: src/views/WorkspaceSettingsPage/WorkspaceGeneralTab.tsx
 msgid "Workspace name updated"
 msgstr "Nombre del espacio de trabajo actualizado"
@@ -12764,6 +12756,11 @@ msgstr "Tolerancia de simplificación"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} y sus capas se eliminarán. Esta acción no se puede deshacer."
 
+#. placeholder {0}: _formatCompanionNames(companions)
+#: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
+msgid "Recommended with it: {0}"
+msgstr "Recomendado con esto: {0}"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "... and {remainingCount} more"
 msgstr "... y {remainingCount} más"
@@ -12871,7 +12868,7 @@ msgstr "Cambiar los valores"
 msgid "Suggested rewrite:"
 msgstr "Reescritura sugerida:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "The offline models could not be loaded."
 msgstr "No se pudieron cargar los modelos sin conexión."
 
@@ -15052,7 +15049,7 @@ msgstr "{dictionaryName} no se volvió a aplicar a {datasetName}. Inténtelo de 
 msgid "From your prompt:"
 msgstr "De tu solicitud:"
 
-#: src/stores/OfflineChatEngineStore/OfflineChatEngineStore.ts
+#: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Mantén esta pestaña abierta hasta que termine."
 
@@ -16516,6 +16513,11 @@ msgstr "Descargar PNG"
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "Add at least one X / Y series"
 msgstr "Agrega al menos una serie de X / Y"
+
+#. placeholder {0}: entry.name
+#: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
+msgid "Description of {0}"
+msgstr "Descripción de {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Show QR code"

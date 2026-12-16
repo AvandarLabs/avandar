@@ -31,10 +31,13 @@ function _readyViewState(): MapLayerViewState {
   };
 }
 
-function _replaceAnnotationInConfig(
-  current: AvaMapConfig.T,
-  nextFeature: AvaMapConfig.AnnotationFeature,
-): AvaMapConfig.T {
+function _replaceAnnotationInConfig({
+  current,
+  nextFeature,
+}: Readonly<{
+  current: AvaMapConfig.T;
+  nextFeature: AvaMapConfig.AnnotationFeature;
+}>): AvaMapConfig.T {
   return {
     ...current,
     annotations: {
@@ -46,10 +49,13 @@ function _replaceAnnotationInConfig(
   };
 }
 
-function useNotifyConfigChange(
-  config: AvaMapConfig.T,
-  onConfigChange: ((config: AvaMapConfig.T) => void) | undefined,
-): void {
+function useNotifyConfigChange({
+  config,
+  onConfigChange,
+}: Readonly<{
+  config: AvaMapConfig.T;
+  onConfigChange: ((config: AvaMapConfig.T) => void) | undefined;
+}>): void {
   const onConfigChangeRef = useRef(onConfigChange);
   onConfigChangeRef.current = onConfigChange;
   const isFirstRef = useRef(true);
@@ -88,10 +94,13 @@ function _renderHarnessLayerList(config: AvaMapConfig.T): ReactNode {
   );
 }
 
-function _findTextFeature(
-  config: AvaMapConfig.T,
-  featureId: AvaMapConfig.AnnotationFeatureId | undefined,
-): TextAnnotation | undefined {
+function _findTextFeature({
+  config,
+  featureId,
+}: Readonly<{
+  config: AvaMapConfig.T;
+  featureId: AvaMapConfig.AnnotationFeatureId | undefined;
+}>): TextAnnotation | undefined {
   const feature = config.annotations.features.find((item) => {
     return item.id === featureId && item.kind === "text";
   });
@@ -126,7 +135,7 @@ function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
     AvaMapConfig.AnnotationFeatureId | undefined
   >();
   const mapRef = useRef(props.fakeMap.map);
-  useNotifyConfigChange(config, props.onConfigChange);
+  useNotifyConfigChange({ config, onConfigChange: props.onConfigChange });
   const gestures = useMapToolGestures({
     mapRef,
     mapToolMode,
@@ -144,7 +153,10 @@ function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
     mapToolMode,
     setMapToolMode,
     setSelectedFeatureId,
-    editingFeature: _findTextFeature(config, editingTextFeatureId),
+    editingFeature: _findTextFeature({
+      config,
+      featureId: editingTextFeatureId,
+    }),
     setEditingTextFeatureId,
     gestures,
     selectedFeature,
@@ -174,7 +186,7 @@ export function AnnotateHarness(props: Readonly<Props>): ReactNode {
         selectedFeature={state.selectedFeature}
         onReplaceFeature={(nextFeature) => {
           state.setConfig((current) => {
-            return _replaceAnnotationInConfig(current, nextFeature);
+            return _replaceAnnotationInConfig({ current, nextFeature });
           });
         }}
         onEditingTextFeatureIdChange={state.setEditingTextFeatureId}

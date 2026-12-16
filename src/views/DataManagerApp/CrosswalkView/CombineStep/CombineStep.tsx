@@ -47,11 +47,15 @@ function useExistingDataset(
  * open is denied too, and an unanswered lookup holds `checking`, since the
  * combine would otherwise leave that dataset out without a word.
  */
-function useGuardedAccess(
-  outputDatasetId: Dataset.Id | undefined,
-  existing: ExistingDataset,
-  hasUnreadableDatasets: boolean | undefined,
-): CombineAccess {
+function useGuardedAccess({
+  outputDatasetId,
+  existing,
+  hasUnreadableDatasets,
+}: Readonly<{
+  outputDatasetId: Dataset.Id | undefined;
+  existing: ExistingDataset;
+  hasUnreadableDatasets: boolean | undefined;
+}>): CombineAccess {
   const access = useCombineAccess(outputDatasetId);
   if (access.status !== "allowed") {
     return access;
@@ -67,27 +71,32 @@ function useGuardedAccess(
     : access;
 }
 
+type UseDisabledReasonOptions = {
+  result: CompileCrosswalkResult;
+  access: CombineAccess;
+  datasetName: string;
+  existingName: string | undefined;
+  hasOutputDataset: boolean;
+};
+
 /** Why the primary button cannot be used yet, or undefined. */
-function useDisabledReason(
-  result: CompileCrosswalkResult,
-  access: CombineAccess,
-  options: Readonly<{
-    datasetName: string;
-    existingName: string | undefined;
-    hasOutputDataset: boolean;
-  }>,
-): string | undefined {
+function useDisabledReason({
+  result,
+  access,
+  datasetName,
+  existingName,
+  hasOutputDataset,
+}: Readonly<UseDisabledReasonOptions>): string | undefined {
   const { t } = useLingui();
   if (result.status === "blocked") {
     return t`Fix the problems above to combine.`;
   }
-  if (options.datasetName.trim() === "") {
+  if (datasetName.trim() === "") {
     return t`Enter a name for the combined dataset.`;
   }
   if (access.status !== "denied") {
     return undefined;
   }
-  const { existingName } = options;
   switch (access.reason) {
     case "not_admin":
       return t`Only workspace admins can add datasets.`;
@@ -98,7 +107,7 @@ function useDisabledReason(
         ? t`You need edit access to the combined dataset to update it.`
         : t`You need edit access to ${existingName} to update it.`;
     case "unreadable_datasets":
-      return options.hasOutputDataset
+      return hasOutputDataset
         ? t`This crosswalk includes a dataset you can't open, so only someone who can open every dataset can update the combined dataset.`
         : t`This crosswalk includes a dataset you can't open, so only someone who can open every dataset can create the combined dataset.`;
     case "failed":
@@ -114,17 +123,19 @@ function useDisabledReason(
  * then the combined dataset. A crosswalk save that did not go through
  * (offline, refused, or a second press) stops here. The flow has said why.
  */
-function useCombineSave(
-  flow: CrosswalkFlow,
-  options: Readonly<{
-    result: CompileCrosswalkResult;
-    datasetName: string;
-    outputDatasetId: Dataset.Id | undefined;
-  }>,
-): { save: () => Promise<void>; isSaving: boolean } {
+function useCombineSave({
+  flow,
+  result,
+  datasetName,
+  outputDatasetId,
+}: Readonly<{
+  flow: CrosswalkFlow;
+  result: CompileCrosswalkResult;
+  datasetName: string;
+  outputDatasetId: Dataset.Id | undefined;
+}>): { save: () => Promise<void>; isSaving: boolean } {
   const [saveCombined, isSavingCombined] = useSaveCombinedDataset();
   const save = async (): Promise<void> => {
-    const { result } = options;
     if (result.status !== "ready") {
       return;
     }
@@ -134,9 +145,9 @@ function useCombineSave(
     }
     await saveCombined({
       crosswalkId: draft.crosswalkId,
-      outputDatasetId: options.outputDatasetId,
+      outputDatasetId,
       result,
-      datasetName: options.datasetName,
+      datasetName,
     });
   };
   return { save, isSaving: flow.isSaving || isSavingCombined };
@@ -173,12 +184,14 @@ function useCombineState(
   const hasUnreadableDatasets = useHasUnreadableDatasets(
     draft.isSaved ? draft.crosswalkId : undefined,
   );
-  const access = useGuardedAccess(
+  const access = useGuardedAccess({
     outputDatasetId,
     existing,
     hasUnreadableDatasets,
-  );
-  const disabledReason = useDisabledReason(result, access, {
+  });
+  const disabledReason = useDisabledReason({
+    result,
+    access,
     datasetName,
     existingName: existing.name,
     hasOutputDataset: outputDatasetId !== undefined,
@@ -202,7 +215,12 @@ export function CombineStep(props: Readonly<CrosswalkStepProps>): ReactNode {
   const { t } = useLingui();
   const { flow } = props;
   const state = useCombineState(props);
-  const { save, isSaving } = useCombineSave(flow, state);
+  const { save, isSaving } = useCombineSave({
+    flow,
+    result: state.result,
+    datasetName: state.datasetName,
+    outputDatasetId: state.outputDatasetId,
+  });
   return (
     <>
       <CombineBody

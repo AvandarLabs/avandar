@@ -21,13 +21,6 @@ type BallotGeometryArgs = Readonly<{
   motion: VideoMotion;
 }>;
 
-type ColumnWidthOptions = {
-  input: BallotGeometryArgs["input"];
-  frame: BallotGeometryArgs["frame"];
-  index: BallotGeometryArgs["index"];
-  motion: BallotGeometryArgs["motion"];
-};
-
 type ColumnWidthResult = {
   columnWidth: number;
   isRows: boolean;
@@ -39,13 +32,6 @@ type ColumnWidthResult = {
   unfold: number;
 };
 
-type GetBallotGeometryFromInputAndFrameYOptions = {
-  targetY: ColumnWidthResult["targetY"];
-  cast: ColumnWidthResult["cast"];
-  lift: ColumnWidthResult["lift"];
-  unfold: ColumnWidthResult["unfold"];
-};
-
 /**
  * Samples the ballot geometry from input and frame y for the current authored
  * frame.
@@ -55,7 +41,12 @@ function _getBallotGeometryFromInputAndFrameY({
   cast,
   lift,
   unfold,
-}: Readonly<GetBallotGeometryFromInputAndFrameYOptions>): number {
+}: Readonly<{
+  targetY: ColumnWidthResult["targetY"];
+  cast: ColumnWidthResult["cast"];
+  lift: ColumnWidthResult["lift"];
+  unfold: ColumnWidthResult["unfold"];
+}>): number {
   return Motion.mix({
     t: unfold,
     from: Motion.mix({
@@ -114,7 +105,12 @@ function _getBallotGeometryFromInputAndFrameColumnWidthState({
   frame,
   index,
   motion,
-}: Readonly<ColumnWidthOptions>): ColumnWidthResult {
+}: Readonly<{
+  input: BallotGeometryArgs["input"];
+  frame: BallotGeometryArgs["frame"];
+  index: BallotGeometryArgs["index"];
+  motion: BallotGeometryArgs["motion"];
+}>): ColumnWidthResult {
   const ballot = input.ballots[index];
   const columnWidth = 864 / (input.projects.length + 1);
   const isRows = input.tallyArrangement === "rows";

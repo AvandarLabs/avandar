@@ -19,7 +19,18 @@ type Props = {
   width?: number;
   fill?: string;
 };
-function _append({ lines, text, width, size }: AppendOptions): string[] {
+/** Inputs for append. */
+function _append({
+  lines,
+  text,
+  width,
+  size,
+}: {
+  lines: readonly string[];
+  text: string;
+  width: number;
+  size: number;
+}): string[] {
   const candidate = `${lines.at(-1) ?? ""}${text}`;
   return lines.length &&
     getConservativeWidthFromText({
@@ -89,10 +100,3 @@ export function ForkLabel({
     </g>
   );
 }
-/** Inputs for append. */
-type AppendOptions = {
-  lines: readonly string[];
-  text: string;
-  width: number;
-  size: number;
-};

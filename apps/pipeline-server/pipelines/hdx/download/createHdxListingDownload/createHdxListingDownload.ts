@@ -11,16 +11,16 @@ import type { ListingDownloadScript } from "@avandar/etl";
  * and host-checked exactly as the app's resource route does, but with no
  * size limit, because the pipeline server streams it to disk.
  *
- * @param args.createHttp - Creates the client that reads CKAN metadata from
+ * @param options.createHttp - Creates the client that reads CKAN metadata from
  *   a drive's base URL.
  * @returns The download script.
  */
 export function createHdxListingDownload(
-  args: Readonly<{ createHttp: (baseUrl: string) => OpenDataHttp }>,
+  options: Readonly<{ createHttp: (baseUrl: string) => OpenDataHttp }>,
 ): ListingDownloadScript {
   return async ({ listing }) => {
     const ckanPackage = await createCkanClient(
-      args.createHttp(listing.apiBaseUrl),
+      options.createHttp(listing.apiBaseUrl),
     ).getPackage({
       baseUrl: listing.apiBaseUrl,
       ckanDatasetId: listing.externalDatasetId,

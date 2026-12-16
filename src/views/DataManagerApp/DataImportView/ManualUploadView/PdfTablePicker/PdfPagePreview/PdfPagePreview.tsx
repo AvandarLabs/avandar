@@ -72,11 +72,15 @@ async function _renderAndNotify(
   }
 }
 
-function usePdfPageRenderStatus(
-  props: Readonly<Props>,
-  width: number,
-  canvasRef: RefObject<HTMLCanvasElement | null>,
-): RenderStatus {
+function usePdfPageRenderStatus({
+  props,
+  width,
+  canvasRef,
+}: {
+  props: Readonly<Props>;
+  width: number;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+}): RenderStatus {
   const { file, pageIndex, highlights, onScaleChange, onPageSizeChange } =
     props;
   const [status, setStatus] = useState<RenderStatus>("loading");
@@ -124,7 +128,7 @@ export function PdfPagePreview(props: Readonly<Props>): ReactNode {
   const { width = 320 } = props;
   const { t } = useLingui();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const status = usePdfPageRenderStatus(props, width, canvasRef);
+  const status = usePdfPageRenderStatus({ props, width, canvasRef });
 
   return (
     <Box pos="relative" w={width}>

@@ -18,13 +18,6 @@ import type {
 
 const HASH = /^[a-f0-9]{64}$/;
 const IMAGE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.(?:png|jpe?g|webp)$/;
-/** What `_readScreenshotAndClaimFilename` checks one checkpoint against. */
-type ScreenshotCheck = {
-  checkpoint: CaptureCheckpoint;
-  flows: ReadonlySet<string>;
-  filenames: Set<string>;
-  sourceDirectory: string;
-};
 function _readArray<T>({
   value,
   label,
@@ -149,11 +142,32 @@ function _readActions({
   });
 }
 /**
+ * Returns the plain image filename, and claims it so a duplicate name fails.
+ */
+function _claimScreenshotFilename(options: {
+  capturePath: string;
+  filenames: Set<string>;
+}): string {
+  const filename = basename(options.capturePath);
+  if (!IMAGE.test(filename) || options.filenames.has(filename)) {
+    throw new Error("Screenshot filenames must be unique plain image names");
+  }
+  options.filenames.add(filename);
+  return filename;
+}
+
+/**
  * Validates one checkpoint, checks its screenshot's hash, and adds its
  * filename to the caller's `filenames` set so a duplicate name fails.
+ * What `_readScreenshotAndClaimFilename` checks one checkpoint against.
  */
 async function _readScreenshotAndClaimFilename(
-  options: Readonly<ScreenshotCheck>,
+  options: Readonly<{
+    checkpoint: CaptureCheckpoint;
+    flows: ReadonlySet<string>;
+    filenames: Set<string>;
+    sourceDirectory: string;
+  }>,
 ): Promise<CuratedScreenshot> {
   const { checkpoint, filenames } = options;
   if (checkpoint.status !== "passed" || !options.flows.has(checkpoint.flowId)) {
@@ -169,11 +183,7 @@ async function _readScreenshotAndClaimFilename(
     value: checkpoint.screenshot?.path,
     name: "screenshot path",
   });
-  const filename = basename(capturePath);
-  if (!IMAGE.test(filename) || filenames.has(filename)) {
-    throw new Error("Screenshot filenames must be unique plain image names");
-  }
-  filenames.add(filename);
+  const filename = _claimScreenshotFilename({ capturePath, filenames });
   const source = await PlainPaths.getPlainPathFromRoot({
     root: options.sourceDirectory,
     name: capturePath,

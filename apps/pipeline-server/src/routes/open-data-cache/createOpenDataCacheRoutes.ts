@@ -43,11 +43,15 @@ const BUILD_ROUTE_SCHEMA = {
   },
 } as const;
 
-async function _requestBuild(
-  request: BuildRequest,
-  reply: FastifyReply,
-  enqueueBuild: (build: ParquetCopyBuildRequest) => boolean,
-): Promise<FastifyReply> {
+async function _requestBuild({
+  request,
+  reply,
+  enqueueBuild,
+}: {
+  request: BuildRequest;
+  reply: FastifyReply;
+  enqueueBuild: (build: ParquetCopyBuildRequest) => boolean;
+}): Promise<FastifyReply> {
   if (request.validationError) {
     return await reply.status(400).send({
       ok: false,
@@ -104,11 +108,11 @@ export function createOpenDataCacheRoutes(deps: {
         },
       },
       async (request, reply) => {
-        return await _requestBuild(
-          request as BuildRequest,
+        return await _requestBuild({
+          request: request as BuildRequest,
           reply,
-          deps.enqueueBuild,
-        );
+          enqueueBuild: deps.enqueueBuild,
+        });
       },
     );
   };

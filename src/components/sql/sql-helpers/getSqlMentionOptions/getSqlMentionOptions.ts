@@ -15,7 +15,10 @@ export type SqlMentionOption =
       insertText: string;
     };
 
-function _matchesQuery(label: string, query: string): boolean {
+function _matchesQuery({
+  label,
+  query,
+}: Readonly<{ label: string; query: string }>): boolean {
   if (query.length === 0) {
     return true;
   }
@@ -31,10 +34,10 @@ export function getSqlMentionOptions(
   query: string,
 ): SqlMentionOption[] {
   return catalog.datasets.flatMap((dataset) => {
-    const datasetOption: SqlMentionOption | undefined = _matchesQuery(
-      dataset.name,
+    const datasetOption: SqlMentionOption | undefined = _matchesQuery({
+      label: dataset.name,
       query,
-    )
+    })
       ? {
           kind: "dataset",
           label: dataset.name,
@@ -44,7 +47,7 @@ export function getSqlMentionOptions(
 
     const columnOptions: SqlMentionOption[] = dataset.columns
       .filter((column) => {
-        return _matchesQuery(column.name, query);
+        return _matchesQuery({ label: column.name, query });
       })
       .map((column) => {
         return {

@@ -20,12 +20,6 @@ import type { BarChartProps } from "./explorerUrlChartRestore.fixtures";
 import type { DataExplorerUrlSearch } from "@/views/DataExplorerApp/DataExplorerUrlState";
 import type { ReactNode } from "react";
 
-type DataQueryOptions = {
-  query: PartialStructuredQuery;
-  rawSql: string | undefined;
-  isStructuredQueryInSync?: boolean;
-};
-
 const fixtures = vi.hoisted(() => {
   return {
     datasets: [] as unknown[],
@@ -105,7 +99,11 @@ vi.mock("@/views/DataExplorerApp/useDataQuery/useDataQuery", async () => {
   const { selectSqlToExecute } =
     await import("@/views/DataExplorerApp/selectSqlToExecute/selectSqlToExecute");
   return {
-    useDataQuery: (options: DataQueryOptions) => {
+    useDataQuery: (options: {
+      query: PartialStructuredQuery;
+      rawSql: string | undefined;
+      isStructuredQueryInSync?: boolean;
+    }) => {
       const sql = selectSqlToExecute({
         rawSql: options.rawSql,
         isStructuredQueryInSync: options.isStructuredQueryInSync ?? true,

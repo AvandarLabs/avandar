@@ -18,10 +18,13 @@ type ParseRemapResult = {
   tablesRemapped?: boolean;
 };
 
-function _applyParseFailureHeuristics(
-  sql: string,
-  errorMessage: string,
-): { sql: string; applied: string[] } {
+function _applyParseFailureHeuristics({
+  sql,
+  errorMessage,
+}: {
+  sql: string;
+  errorMessage: string;
+}): { sql: string; applied: string[] } {
   const applied: string[] = [];
   let current = sql;
   if (/\bTOP\b/i.test(errorMessage) || /\bSELECT\s+TOP\b/i.test(current)) {
@@ -47,15 +50,18 @@ function _applyParseFailureHeuristics(
   return { sql: current, applied };
 }
 
-function _remapTableInFromList(
-  fromList: unknown,
-  args: {
+function _remapTableInFromList({
+  fromList,
+  options,
+}: {
+  fromList: unknown;
+  options: {
     datasets: OfflineChatSchema["datasets"];
     concepts: OfflineChatSchema["concepts"];
     lastUserPrompt: string;
     preferredDatasetId?: string;
-  },
-): boolean {
+  };
+}): boolean {
   if (!Array.isArray(fromList)) {
     return false;
   }
@@ -68,10 +74,10 @@ function _remapTableInFromList(
     }
     const matched = matchOfflineDatasetTable({
       tableRef: tableName,
-      datasets: args.datasets,
-      lastUserPrompt: args.lastUserPrompt,
-      preferredDatasetId: args.preferredDatasetId,
-      concepts: args.concepts ?? [],
+      datasets: options.datasets,
+      lastUserPrompt: options.lastUserPrompt,
+      preferredDatasetId: options.preferredDatasetId,
+      concepts: options.concepts ?? [],
     });
     if (matched && matched.id !== tableName) {
       item.table = matched.id;
@@ -81,10 +87,13 @@ function _remapTableInFromList(
   return changed;
 }
 
-function _parseSingleSelectAst(
-  parser: Parser,
-  sql: string,
-): { ast: Record<string, unknown> } | { error: string } {
+function _parseSingleSelectAst({
+  parser,
+  sql,
+}: {
+  parser: Parser;
+  sql: string;
+}): { ast: Record<string, unknown> } | { error: string } {
   let parsedAst = parser.astify(sql.trim(), { database: PARSER_DATABASE });
   if (Array.isArray(parsedAst)) {
     if (parsedAst.length !== 1) {
@@ -99,7 +108,7 @@ function _parseSingleSelectAst(
   return { ast };
 }
 
-function _tryParseRemapAndSqlify(args: {
+function _tryParseRemapAndSqlify(options: {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
@@ -107,18 +116,26 @@ function _tryParseRemapAndSqlify(args: {
 }): ParseRemapResult {
   const parser = new Parser();
   try {
-    const parsed = _parseSingleSelectAst(parser, args.sql);
+    const parsed = _parseSingleSelectAst({ parser, sql: options.sql });
     if ("error" in parsed) {
-      return { sql: args.sql, ok: false, error: parsed.error, remapped: false };
+      return {
+        sql: options.sql,
+        ok: false,
+        error: parsed.error,
+        remapped: false,
+      };
     }
     const namespaceStripped = OfflineSqlTableNamespaces.stripInSelectAst(
       parsed.ast,
     );
-    const tablesRemapped = _remapTableInFromList(parsed.ast.from, {
-      datasets: args.schema.datasets,
-      concepts: args.schema.concepts,
-      lastUserPrompt: args.lastUserPrompt,
-      preferredDatasetId: args.preferredDatasetId,
+    const tablesRemapped = _remapTableInFromList({
+      fromList: parsed.ast.from,
+      options: {
+        datasets: options.schema.datasets,
+        concepts: options.schema.concepts,
+        lastUserPrompt: options.lastUserPrompt,
+        preferredDatasetId: options.preferredDatasetId,
+      },
     });
     const sql = parser.sqlify(
       parsed.ast as unknown as Parameters<Parser["sqlify"]>[0],
@@ -132,7 +149,7 @@ function _tryParseRemapAndSqlify(args: {
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { sql: args.sql, ok: false, error: message, remapped: false };
+    return { sql: options.sql, ok: false, error: message, remapped: false };
   }
 }
 
@@ -175,7 +192,10 @@ export function runOfflineSqlParseRepairRounds(
       }
       break;
     }
-    const heuristic = _applyParseFailureHeuristics(sql, attempt.error ?? "");
+    const heuristic = _applyParseFailureHeuristics({
+      sql,
+      errorMessage: attempt.error ?? "",
+    });
     if (heuristic.applied.length > 0) {
       args.appliedSteps.push(...heuristic.applied);
       sql = heuristic.sql;

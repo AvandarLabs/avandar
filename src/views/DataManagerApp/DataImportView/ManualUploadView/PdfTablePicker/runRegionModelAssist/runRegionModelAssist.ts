@@ -61,10 +61,13 @@ export function getCoverageFlagFromTable(
  * extracting it. Reusing `clipToRegion` here is what keeps "what the
  * assistant is sent" identical to "what the user drew a box around".
  */
-function _mergeRegionGeometry(
-  pages: readonly PageGeometry[],
-  region: PdfRegion,
-): RegionGeometry | undefined {
+function _mergeRegionGeometry({
+  pages,
+  region,
+}: {
+  pages: readonly PageGeometry[];
+  region: PdfRegion;
+}): RegionGeometry | undefined {
   const pagesByIndex = new Map(
     pages.map((page) => {
       return [page.pageIndex, page];
@@ -140,10 +143,13 @@ export function mergeModelRows(options: {
  * rewritten, so the text posted has to be that same text; the server refuses
  * the request without it.
  */
-async function _askToSend(
-  params: Readonly<{ workspaceId: Workspace.Id; userId: string }>,
-  regionText: string,
-): Promise<{ text: string; ackToken: string } | undefined> {
+async function _askToSend({
+  params,
+  regionText,
+}: {
+  params: Readonly<{ workspaceId: Workspace.Id; userId: string }>;
+  regionText: string;
+}): Promise<{ text: string; ackToken: string } | undefined> {
   const consent = await decideIfDataCanCrossBoundary({
     text: regionText,
     values: [regionText],
@@ -217,7 +223,10 @@ type RunRegionModelAssistParams = {
 export async function runRegionModelAssist(
   params: Readonly<RunRegionModelAssistParams>,
 ): Promise<RegionAssistOutcome> {
-  const geometry = _mergeRegionGeometry(params.pages, params.region);
+  const geometry = _mergeRegionGeometry({
+    pages: params.pages,
+    region: params.region,
+  });
   if (!geometry) {
     return { kind: "skipped", reason: "region_not_on_page" };
   }
@@ -226,7 +235,7 @@ export async function runRegionModelAssist(
     return { kind: "skipped", reason: "no_text" };
   }
 
-  const consented = await _askToSend(params, regionText);
+  const consented = await _askToSend({ params, regionText });
   if (!consented) {
     return { kind: "skipped", reason: "consent_declined" };
   }

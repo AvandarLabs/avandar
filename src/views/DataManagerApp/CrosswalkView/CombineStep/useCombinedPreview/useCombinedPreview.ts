@@ -44,10 +44,13 @@ export function buildCombinedPreviewSql(
   };
 }
 
-function _toPreviewRow(
-  row: Readonly<Record<string, unknown>>,
-  columnNames: readonly string[],
-): CombinedPreviewRow {
+function _toPreviewRow({
+  row,
+  columnNames,
+}: Readonly<{
+  row: Readonly<Record<string, unknown>>;
+  columnNames: readonly string[];
+}>): CombinedPreviewRow {
   return Object.fromEntries(
     columnNames.map((name) => {
       const value = row[name];
@@ -97,7 +100,7 @@ async function _readCombinedPreview(
   timing.finish({ datasetIds: options.datasetIds });
   return {
     rows: rows.data.map((row) => {
-      return _toPreviewRow(row, columnNames);
+      return _toPreviewRow({ row, columnNames });
     }),
     rowCount: Number(count.data[0]?.rows ?? 0),
   };

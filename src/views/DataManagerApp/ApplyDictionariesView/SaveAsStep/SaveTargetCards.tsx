@@ -23,10 +23,13 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
-function _dispatchSaveTarget(
-  dispatch: Dispatch<ApplyDictionariesAction>,
-  value: string,
-): void {
+function _dispatchSaveTarget({
+  dispatch,
+  value,
+}: {
+  dispatch: Dispatch<ApplyDictionariesAction>;
+  value: string;
+}): void {
   dispatch({ type: "set_save_target", saveTarget: value as SaveTarget });
 }
 
@@ -57,7 +60,7 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
           labelProps={{ id: titleId }}
           value={state.saveTarget ?? ""}
           onChange={(value) => {
-            _dispatchSaveTarget(dispatch, value);
+            _dispatchSaveTarget({ dispatch, value });
           }}
         >
           <Stack gap="sm">

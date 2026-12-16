@@ -67,10 +67,13 @@ export function pickDefaultsForColumns(
  * columns first, then in `dictionaries` order. The order never depends on
  * the order the columns arrived in.
  */
-function _rankDictionariesByPicks(
-  picks: Readonly<Record<string, ColumnPick>>,
-  dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>,
-): DataDictionary.Id[] {
+function _rankDictionariesByPicks({
+  picks,
+  dictionaries,
+}: {
+  picks: Readonly<Record<string, ColumnPick>>;
+  dictionaries: ReadonlyArray<{ id: DataDictionary.Id }>;
+}): DataDictionary.Id[] {
   const counts = new Map<DataDictionary.Id, number>();
   Object.values(picks).forEach((pick) => {
     counts.set(pick.dictionaryId, (counts.get(pick.dictionaryId) ?? 0) + 1);
@@ -95,10 +98,13 @@ function _rankDictionariesByPicks(
 }
 
 /** Where `id` sits in `rankedIds`, with unranked ids last. */
-function _rankOf(
-  rankedIds: readonly DataDictionary.Id[],
-  id: DataDictionary.Id,
-): number {
+function _rankOf({
+  rankedIds,
+  id,
+}: {
+  rankedIds: readonly DataDictionary.Id[];
+  id: DataDictionary.Id;
+}): number {
   const rank = rankedIds.indexOf(id);
   return rank === -1 ? rankedIds.length : rank;
 }
@@ -125,10 +131,13 @@ function _picksFromBindings(
 }
 
 /** New picks with a code list start in `mode`. */
-function _inDefaultMode(
-  picks: Readonly<Record<string, ColumnPick>>,
-  mode: DictionaryBinding.Mode,
-): Record<string, ColumnPick> {
+function _inDefaultMode({
+  picks,
+  mode,
+}: {
+  picks: Readonly<Record<string, ColumnPick>>;
+  mode: DictionaryBinding.Mode;
+}): Record<string, ColumnPick> {
   return Object.fromEntries(
     Object.entries(picks).map(([columnId, pick]) => {
       return [
@@ -148,10 +157,13 @@ function _toResolution(
 }
 
 /** Whether a saved override can still be sent: a map needs its code listed. */
-function _isStillValid(
-  override: DictionaryBinding.ValueOverride,
-  codeList: DataDictionaryCodeList.T | undefined,
-): boolean {
+function _isStillValid({
+  override,
+  codeList,
+}: {
+  override: DictionaryBinding.ValueOverride;
+  codeList: DataDictionaryCodeList.T | undefined;
+}): boolean {
   if (override.action !== "map") {
     return true;
   }
@@ -182,7 +194,7 @@ export function resolutionsFromBindings(
         const byKey = Object.fromEntries(
           binding.valueOverrides
             .filter((override) => {
-              return _isStillValid(override, codeList);
+              return _isStillValid({ override, codeList });
             })
             .map((override) => {
               return [
@@ -217,7 +229,10 @@ export function makeInitialSelection(
   options: Readonly<MakeInitialSelectionOptions>,
 ): { dictionaryIds: DataDictionary.Id[]; picks: Record<string, ColumnPick> } {
   const existing = _picksFromBindings(options.existingBindings);
-  const existingIds = _rankDictionariesByPicks(existing, options.dictionaries);
+  const existingIds = _rankDictionariesByPicks({
+    picks: existing,
+    dictionaries: options.dictionaries,
+  });
   const newIds = options.preselectedDictionaryId
     ? [options.preselectedDictionaryId]
     : existingIds.length > 0
@@ -229,21 +244,21 @@ export function makeInitialSelection(
     ...options,
     dictionaryIds: newIds,
   });
-  const rankedIds = _rankDictionariesByPicks(
-    { ...firstDefaults, ...existing },
-    options.dictionaries,
-  );
+  const rankedIds = _rankDictionariesByPicks({
+    picks: { ...firstDefaults, ...existing },
+    dictionaries: options.dictionaries,
+  });
   // Pick again in ranked order, so a tie goes to the dictionary shown first.
   // Re-picking only moves picks toward earlier dictionaries, so the ranking
   // still holds.
   const defaults = pickDefaultsForColumns({
     ...options,
     dictionaryIds: [...newIds].sort((idA, idB) => {
-      return _rankOf(rankedIds, idA) - _rankOf(rankedIds, idB);
+      return _rankOf({ rankedIds, id: idA }) - _rankOf({ rankedIds, id: idB });
     }),
   });
   const picks = {
-    ..._inDefaultMode(defaults, options.defaultMode),
+    ..._inDefaultMode({ picks: defaults, mode: options.defaultMode }),
     ...existing,
   };
   // A dictionary the user named stays in use even when nothing matched.

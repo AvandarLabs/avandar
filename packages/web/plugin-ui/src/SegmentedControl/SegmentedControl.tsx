@@ -4,7 +4,13 @@ import type { ComponentProps, ReactNode, Ref } from "react";
 
 type Props = ComponentProps<typeof MantineSegmentedControl>;
 
-function _setRef(ref: Ref<HTMLDivElement> | undefined, node: HTMLDivElement) {
+function _setRef({
+  ref,
+  node,
+}: {
+  ref: Ref<HTMLDivElement> | undefined;
+  node: HTMLDivElement;
+}) {
   if (typeof ref === "function") {
     ref(node);
   } else if (ref) {
@@ -69,7 +75,7 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
     (node: HTMLDivElement | null) => {
       setRoot(node);
       if (node !== null) {
-        _setRef(ref, node);
+        _setRef({ ref, node });
       }
     },
     [ref],

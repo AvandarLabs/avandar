@@ -27,11 +27,15 @@ export type UnmatchedRow = {
 /** A whole number as the conversion's `TRY_CAST` to `BIGINT` reads it. */
 const WHOLE_NUMBER = /^ *-?[0-9]{1,18} *$/;
 
-function _cannotStayAsText(
-  item: UnmatchedValue,
-  pick: ColumnPick,
-  pairs: readonly DataDictionaryCodeList.Pair[],
-): boolean {
+function _cannotStayAsText({
+  item,
+  pick,
+  pairs,
+}: {
+  item: UnmatchedValue;
+  pick: ColumnPick;
+  pairs: readonly DataDictionaryCodeList.Pair[];
+}): boolean {
   const outputDataType = ColumnConversion.getOutputDataType({
     direction: pick.direction,
     pairs: [...pairs],
@@ -43,11 +47,15 @@ function _cannotStayAsText(
   );
 }
 
-function _isInListWithoutLabel(
-  item: UnmatchedValue,
-  pick: ColumnPick,
-  codeList: DataDictionaryCodeList.T,
-): boolean {
+function _isInListWithoutLabel({
+  item,
+  pick,
+  codeList,
+}: {
+  item: UnmatchedValue;
+  pick: ColumnPick;
+  codeList: DataDictionaryCodeList.T;
+}): boolean {
   return (
     pick.direction === "decode" &&
     codeList.pairs.some((pair) => {
@@ -147,12 +155,12 @@ export function buildUnmatchedRows(
         pick,
         codeList,
         item,
-        isInListWithoutLabel: _isInListWithoutLabel(item, pick, codeList),
-        cannotStayAsText: _cannotStayAsText(
+        isInListWithoutLabel: _isInListWithoutLabel({ item, pick, codeList }),
+        cannotStayAsText: _cannotStayAsText({
           item,
           pick,
-          pairsByListId.get(codeList.id) ?? codeList.pairs,
-        ),
+          pairs: pairsByListId.get(codeList.id) ?? codeList.pairs,
+        }),
       };
     });
   });

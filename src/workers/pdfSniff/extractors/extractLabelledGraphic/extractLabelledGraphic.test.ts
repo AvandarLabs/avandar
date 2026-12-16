@@ -6,7 +6,17 @@ import type {
   TextItem,
 } from "../../pdfSniff.types";
 
-function item(text: string, x: number, y: number, width?: number): TextItem {
+function item({
+  text,
+  x,
+  y,
+  width,
+}: {
+  text: string;
+  x: number;
+  y: number;
+  width?: number;
+}): TextItem {
   return {
     text,
     x,
@@ -18,11 +28,15 @@ function item(text: string, x: number, y: number, width?: number): TextItem {
   };
 }
 
-function region(
-  textItems: readonly TextItem[],
-  rules: readonly RuleSegment[] = [],
-  bbox: RegionGeometry["bbox"] = [0, 0, 600, 600],
-): RegionGeometry {
+function region({
+  textItems,
+  rules = [],
+  bbox = [0, 0, 600, 600],
+}: {
+  textItems: readonly TextItem[];
+  rules?: readonly RuleSegment[];
+  bbox?: RegionGeometry["bbox"];
+}): RegionGeometry {
   return { pageIndex: 0, bbox, textItems, rules, marks: [] };
 }
 
@@ -40,12 +54,14 @@ const TREND_BBOX: RegionGeometry["bbox"] = [30, 55, 570, 215];
 describe("extractLabelledGraphic", () => {
   it("produces a two-column label-and-value table", () => {
     const result = extractLabelledGraphic(
-      region([
-        item("KHARTOUM", 480, 302, 45),
-        item("408", 490, 292, 15),
-        item("KASSALA", 560, 402, 40),
-        item("200", 566, 392, 15),
-      ]),
+      region({
+        textItems: [
+          item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+          item({ text: "408", x: 490, y: 292, width: 15 }),
+          item({ text: "KASSALA", x: 560, y: 402, width: 40 }),
+          item({ text: "200", x: 566, y: 392, width: 15 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -59,7 +75,12 @@ describe("extractLabelledGraphic", () => {
 
   it("normalises values through normalizeCellValue", () => {
     const result = extractLabelledGraphic(
-      region([item("WASH", 100, 300, 25), item("$3,000", 100, 290, 30)]),
+      region({
+        textItems: [
+          item({ text: "WASH", x: 100, y: 300, width: 25 }),
+          item({ text: "$3,000", x: 100, y: 290, width: 30 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -75,12 +96,14 @@ describe("extractLabelledGraphic", () => {
     // so that no label is left over: an unmatched label carries a flag of
     // its own, which would drown out the one under test.
     const result = extractLabelledGraphic(
-      region([
-        item("RIVER NILE", 440, 289, 45),
-        item("RED SEA", 520, 289, 35),
-        item("83", 493, 289, 12),
-        item("12", 595, 289, 10),
-      ]),
+      region({
+        textItems: [
+          item({ text: "RIVER NILE", x: 440, y: 289, width: 45 }),
+          item({ text: "RED SEA", x: 520, y: 289, width: 35 }),
+          item({ text: "83", x: 493, y: 289, width: 12 }),
+          item({ text: "12", x: 595, y: 289, width: 10 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -93,11 +116,13 @@ describe("extractLabelledGraphic", () => {
     // Dropping it would quietly shrink the dataset. A reviewer needs to see
     // that we found the label and no figure for it.
     const result = extractLabelledGraphic(
-      region([
-        item("KHARTOUM", 480, 302, 45),
-        item("408", 490, 292, 15),
-        item("ABYEI", 100, 100, 25),
-      ]),
+      region({
+        textItems: [
+          item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+          item({ text: "408", x: 490, y: 292, width: 15 }),
+          item({ text: "ABYEI", x: 100, y: 100, width: 25 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -116,13 +141,15 @@ describe("extractLabelledGraphic", () => {
     // nearby label must surface as unmatched rather than be paired to
     // whatever state happens to be closest.
     const result = extractLabelledGraphic(
-      region([
-        item("KHARTOUM", 480, 302, 45),
-        item("408", 490, 292, 15),
-        item("10", 100, 50, 10),
-        item("500", 140, 50, 15),
-        item("1,000", 180, 50, 20),
-      ]),
+      region({
+        textItems: [
+          item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+          item({ text: "408", x: 490, y: 292, width: 15 }),
+          item({ text: "10", x: 100, y: 50, width: 10 }),
+          item({ text: "500", x: 140, y: 50, width: 15 }),
+          item({ text: "1,000", x: 180, y: 50, width: 20 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -137,13 +164,15 @@ describe("extractLabelledGraphic", () => {
     // The OCHA funding bar, item for item. Before unit-aware assembly the
     // "M (15%)" became a label, took the 3 for itself, and left WASH empty.
     const result = extractLabelledGraphic(
-      region([
-        item("WASH", 334.34, 426.04, 16.44),
-        item("3", 513.06, 425.9, 3.63),
-        item("M", 516.7, 425.9, 5.42),
-        item(" ", 522.11, 425.9, 0.23),
-        item("(15%)", 523.77, 425.9, 15.78),
-      ]),
+      region({
+        textItems: [
+          item({ text: "WASH", x: 334.34, y: 426.04, width: 16.44 }),
+          item({ text: "3", x: 513.06, y: 425.9, width: 3.63 }),
+          item({ text: "M", x: 516.7, y: 425.9, width: 5.42 }),
+          item({ text: " ", x: 522.11, y: 425.9, width: 0.23 }),
+          item({ text: "(15%)", x: 523.77, y: 425.9, width: 15.78 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -155,12 +184,14 @@ describe("extractLabelledGraphic", () => {
     // A map table is [label, value]. A unit column there is noise; the unit
     // still has to reach observations mode, which is what `rowUnits` is for.
     const result = extractLabelledGraphic(
-      region([
-        item("CFR", 100, 300, 20),
-        item("2.6%", 100, 290, 20),
-        item("CASES", 300, 300, 30),
-        item("83,000", 300, 290, 30),
-      ]),
+      region({
+        textItems: [
+          item({ text: "CFR", x: 100, y: 300, width: 20 }),
+          item({ text: "2.6%", x: 100, y: 290, width: 20 }),
+          item({ text: "CASES", x: 300, y: 300, width: 30 }),
+          item({ text: "83,000", x: 300, y: 290, width: 30 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -174,11 +205,13 @@ describe("extractLabelledGraphic", () => {
 
   it("has no unit for a label it found no figure for", () => {
     const result = extractLabelledGraphic(
-      region([
-        item("KHARTOUM", 480, 302, 45),
-        item("408", 490, 292, 15),
-        item("ABYEI", 100, 100, 25),
-      ]),
+      region({
+        textItems: [
+          item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+          item({ text: "408", x: 490, y: 292, width: 15 }),
+          item({ text: "ABYEI", x: 100, y: 100, width: 25 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -189,7 +222,12 @@ describe("extractLabelledGraphic", () => {
 
   it("records row provenance for the page overlay", () => {
     const result = extractLabelledGraphic(
-      region([item("KHARTOUM", 480, 302, 45), item("408", 490, 292, 15)]),
+      region({
+        textItems: [
+          item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+          item({ text: "408", x: 490, y: 292, width: 15 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -199,7 +237,12 @@ describe("extractLabelledGraphic", () => {
 
   it("reports rules-based extraction", () => {
     const result = extractLabelledGraphic(
-      region([item("A", 100, 300, 10), item("1", 100, 290, 10)]),
+      region({
+        textItems: [
+          item({ text: "A", x: 100, y: 300, width: 10 }),
+          item({ text: "1", x: 100, y: 290, width: 10 }),
+        ],
+      }),
       { regionId: "r1" },
     );
 
@@ -208,19 +251,19 @@ describe("extractLabelledGraphic", () => {
 
   it("does not pair a chart title or month names when a plot frame is present", () => {
     const result = extractLabelledGraphic(
-      region(
-        [
-          item("Cholera cases trend", 36, 198.1, 79.5),
-          item("10,000", 42, 180.5, 15.2),
-          item("0", 54.4, 91.8, 2.8),
-          item("1", 70.7, 80.3, 2.8),
-          item("2", 89.7, 80.3, 2.8),
-          item("January", 97.5, 64.9, 25.4),
-          item("February", 182, 64.9, 27.8),
+      region({
+        textItems: [
+          item({ text: "Cholera cases trend", x: 36, y: 198.1, width: 79.5 }),
+          item({ text: "10,000", x: 42, y: 180.5, width: 15.2 }),
+          item({ text: "0", x: 54.4, y: 91.8, width: 2.8 }),
+          item({ text: "1", x: 70.7, y: 80.3, width: 2.8 }),
+          item({ text: "2", x: 89.7, y: 80.3, width: 2.8 }),
+          item({ text: "January", x: 97.5, y: 64.9, width: 25.4 }),
+          item({ text: "February", x: 182, y: 64.9, width: 27.8 }),
         ],
-        TREND_RULES,
-        TREND_BBOX,
-      ),
+        rules: TREND_RULES,
+        bbox: TREND_BBOX,
+      }),
       { regionId: "trend" },
     );
 
@@ -234,15 +277,15 @@ describe("extractLabelledGraphic", () => {
 
   it("still pairs a label printed inside the plot", () => {
     const result = extractLabelledGraphic(
-      region(
-        [
-          item("Cholera cases trend", 36, 198.1, 79.5),
-          item("WASH", 200, 150, 20),
-          item("3", 220, 140, 8),
+      region({
+        textItems: [
+          item({ text: "Cholera cases trend", x: 36, y: 198.1, width: 79.5 }),
+          item({ text: "WASH", x: 200, y: 150, width: 20 }),
+          item({ text: "3", x: 220, y: 140, width: 8 }),
         ],
-        TREND_RULES,
-        TREND_BBOX,
-      ),
+        rules: TREND_RULES,
+        bbox: TREND_BBOX,
+      }),
       { regionId: "trend" },
     );
 

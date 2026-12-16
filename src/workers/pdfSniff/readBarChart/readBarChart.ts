@@ -29,10 +29,13 @@ import type { BarChartRow, TickSource, ValueScale } from "./readBarChartRows";
  */
 const RESIDUAL_TOLERANCE = 2;
 
-function _chartAxis(
-  calibration: AxisCalibration,
-  ticks: readonly AxisTick[],
-): ChartAxisFit {
+function _chartAxis({
+  calibration,
+  ticks,
+}: {
+  calibration: AxisCalibration;
+  ticks: readonly AxisTick[];
+}): ChartAxisFit {
   const values = ticks.map((tick) => {
     return tick.value;
   });
@@ -60,10 +63,13 @@ type Reading = {
  * calibration's job on a labelled row is to check it; on an unlabelled row it
  * is the only reading there is.
  */
-function _readingFor(
-  row: BarChartRow,
-  calibration: AxisCalibration | undefined,
-): Reading | undefined {
+function _readingFor({
+  row,
+  calibration,
+}: {
+  row: BarChartRow;
+  calibration: AxisCalibration | undefined;
+}): Reading | undefined {
   if (row.quantity !== undefined) {
     return {
       value: row.quantity.value,
@@ -82,10 +88,13 @@ function _readingFor(
 }
 
 /** How far a row's printed figure is from the length its bar was drawn at. */
-function _residualOf(
-  row: BarChartRow,
-  calibration: AxisCalibration | undefined,
-): number | undefined {
+function _residualOf({
+  row,
+  calibration,
+}: {
+  row: BarChartRow;
+  calibration: AxisCalibration | undefined;
+}): number | undefined {
   const value = row.quantity && barNumericValue(row.quantity);
   if (
     row.bar === undefined ||
@@ -100,12 +109,17 @@ function _residualOf(
     : Math.abs(expected - row.bar.freeEdge);
 }
 
-function _flagsFor(
-  row: BarChartRow,
-  rowIndex: number,
-  calibration: AxisCalibration | undefined,
-  source: TickSource,
-): PdfCellFlag[] {
+function _flagsFor({
+  row,
+  rowIndex,
+  calibration,
+  source,
+}: {
+  row: BarChartRow;
+  rowIndex: number;
+  calibration: AxisCalibration | undefined;
+  source: TickSource;
+}): PdfCellFlag[] {
   if (row.bar !== undefined && row.label === "") {
     return [
       {
@@ -126,7 +140,7 @@ function _flagsFor(
    * case is reported once, about the chart.
    */
   const residual =
-    source === "labels" ? undefined : _residualOf(row, calibration);
+    source === "labels" ? undefined : _residualOf({ row, calibration });
   if (residual === undefined || residual <= RESIDUAL_TOLERANCE) {
     return [];
   }
@@ -143,10 +157,13 @@ function _flagsFor(
   ];
 }
 
-function _regionFlags(
-  calibration: AxisCalibration,
-  scale: ValueScale,
-): PdfCellFlag[] {
+function _regionFlags({
+  calibration,
+  scale,
+}: {
+  calibration: AxisCalibration;
+  scale: ValueScale;
+}): PdfCellFlag[] {
   if (calibration.maxResidual <= RESIDUAL_TOLERANCE) {
     return [];
   }
@@ -187,9 +204,16 @@ function _buildBarChartTable(
     headerRows: 1,
     flags: [
       ...readable.flatMap(({ row }, rowIndex) => {
-        return _flagsFor(row, rowIndex, calibration, scale.source);
+        return _flagsFor({
+          row,
+          rowIndex,
+          calibration,
+          source: scale.source,
+        });
       }),
-      ...(calibration === undefined ? [] : _regionFlags(calibration, scale)),
+      ...(calibration === undefined
+        ? []
+        : _regionFlags({ calibration, scale })),
     ],
     extractedBy: "rules",
     rowProvenance: readable.map(({ reading }) => {
@@ -200,7 +224,7 @@ function _buildBarChartTable(
     }),
     ...(calibration === undefined
       ? {}
-      : { chartAxis: _chartAxis(calibration, scale.ticks) }),
+      : { chartAxis: _chartAxis({ calibration, ticks: scale.ticks }) }),
   };
 }
 
@@ -251,7 +275,7 @@ export function readBarChart(
   const calibration = calibrateAxis(scale.ticks);
 
   const readable = rows.flatMap((row) => {
-    const reading = _readingFor(row, calibration);
+    const reading = _readingFor({ row, calibration });
     return reading === undefined ? [] : [{ row, reading }];
   });
   if (readable.length === 0) {

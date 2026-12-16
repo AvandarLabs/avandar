@@ -24,17 +24,28 @@ const MAP_NAME = "E2E GIS buffer layer";
 const BUFFER_LAYER_NAME = `Buffer of ${POINT_DATASET_NAME}`;
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-function _layerRow(page: Page, layerName: string): Locator {
+function _layerRow({
+  page,
+  layerName,
+}: {
+  page: Page;
+  layerName: string;
+}): Locator {
   return page
     .getByRole("region", { name: "Layers" })
     .getByRole("listitem")
@@ -47,10 +58,13 @@ function _layerRow(page: Page, layerName: string): Locator {
  * MapLibre source id for a layer row, taken from the reorder control's
  * `aria-describedby` (`layer-<id>-drag-instructions`).
  */
-async function _readLayerSourceId(
-  row: Locator,
-  layerName: string,
-): Promise<string | undefined> {
+async function _readLayerSourceId({
+  row,
+  layerName,
+}: {
+  row: Locator;
+  layerName: string;
+}): Promise<string | undefined> {
   const describedBy = await row
     .getByRole("button", { name: `Reorder layer ${layerName}` })
     .getAttribute("aria-describedby");
@@ -63,10 +77,13 @@ async function _readLayerSourceId(
 }
 
 /** Distinct geometry types in one GeoJSON source, or empty if it is missing. */
-async function _readSourceGeometryTypes(
-  page: Page,
-  sourceId: string,
-): Promise<string[]> {
+async function _readSourceGeometryTypes({
+  page,
+  sourceId,
+}: {
+  page: Page;
+  sourceId: string;
+}): Promise<string[]> {
   return page.evaluate((id) => {
     const source = window.__avandarE2EMap?.getStyle()?.sources[id];
     if (
@@ -122,14 +139,16 @@ async function _expectPolygonOnlyBuffer(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const sourceId = await _readLayerSourceId(
-          _layerRow(page, BUFFER_LAYER_NAME),
-          BUFFER_LAYER_NAME,
-        );
+        const sourceId = await _readLayerSourceId({
+          row: _layerRow({ page, layerName: BUFFER_LAYER_NAME }),
+          layerName: BUFFER_LAYER_NAME,
+        });
         if (!sourceId) {
           return false;
         }
-        return _isPolygonOnly(await _readSourceGeometryTypes(page, sourceId));
+        return _isPolygonOnly(
+          await _readSourceGeometryTypes({ page, sourceId }),
+        );
       },
       { timeout: LONG_WAIT },
     )
@@ -146,10 +165,13 @@ async function _expectPolygonOnlyBuffer(page: Page): Promise<void> {
 }
 
 /** Binds lat/lng points to the seeded P-code boundary polygons. */
-async function _bindAggregatePointsToBoundaries(
-  page: Page,
-  inspector: Locator,
-): Promise<void> {
+async function _bindAggregatePointsToBoundaries({
+  page,
+  inspector,
+}: {
+  page: Page;
+  inspector: Locator;
+}): Promise<void> {
   const geometry = inspector.getByRole("combobox", { name: "Geometry" });
   await expect(async () => {
     if ((await geometry.getAttribute("aria-expanded")) !== "true") {
@@ -168,14 +190,24 @@ async function _bindAggregatePointsToBoundaries(
       exact: true,
     })
     .click();
-  await _selectOption(
+  await _selectOption({
     page,
-    inspector,
-    "Boundary dataset",
-    BOUNDARY_DATASET_NAME,
-  );
-  await _selectOption(page, inspector, "Boundary geometry column", "geometry");
-  await _selectOption(page, inspector, "Boundary key column", "pcode");
+    scope: inspector,
+    label: "Boundary dataset",
+    option: BOUNDARY_DATASET_NAME,
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Boundary geometry column",
+    option: "geometry",
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Boundary key column",
+    option: "pcode",
+  });
 }
 
 test(
@@ -236,9 +268,14 @@ test(
       await expect(inspector.getByText("9 of 9 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });
-      await _bindAggregatePointsToBoundaries(page, inspector);
+      await _bindAggregatePointsToBoundaries({ page, inspector });
       await inspector.getByRole("button", { name: /^Sensitivity/ }).click();
-      await _selectOption(page, inspector, "Handling", "Aggregate only");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Handling",
+        option: "Aggregate only",
+      });
       await expect(
         inspector.getByRole("combobox", { name: "Handling" }),
       ).toHaveValue("Aggregate only");
@@ -247,7 +284,9 @@ test(
         .click();
       await page.getByRole("button", { name: "Confirm" }).click();
       await page.getByRole("button", { name: "Back to layers" }).click();
-      await expect(_layerRow(page, BUFFER_LAYER_NAME)).toBeVisible({
+      await expect(
+        _layerRow({ page, layerName: BUFFER_LAYER_NAME }),
+      ).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
       await _expectPolygonOnlyBuffer(page);
@@ -256,7 +295,9 @@ test(
       ).toBeVisible({ timeout: MEDIUM_WAIT });
 
       await page.reload();
-      await expect(_layerRow(page, BUFFER_LAYER_NAME)).toBeVisible({
+      await expect(
+        _layerRow({ page, layerName: BUFFER_LAYER_NAME }),
+      ).toBeVisible({
         timeout: LONG_WAIT,
       });
       await expect

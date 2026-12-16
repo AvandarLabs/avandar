@@ -1,8 +1,5 @@
 import type { Input } from "../ReferralReturnAcknowledgement.schema.ts";
 
-/** Values needed to derive this visual's layout and appearance. */
-type Options = { input: Input; frame: number };
-
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
   rows: Array<
@@ -12,13 +9,15 @@ type Presentation = {
 };
 
 /**
+ * Values needed to derive this visual's layout and appearance.
+ *
  * Returns waiting, attended, and acknowledged referral ledger rows for
  * `ReferralLedger`.
  */
 export function getReferralLedgerLayout({
   input,
   frame,
-}: Readonly<Options>): Presentation {
+}: Readonly<{ input: Input; frame: number }>): Presentation {
   const numAttended = input.referrals.filter((referral, index) => {
     return referral.attended && frame >= 77 + index * 2;
   }).length;

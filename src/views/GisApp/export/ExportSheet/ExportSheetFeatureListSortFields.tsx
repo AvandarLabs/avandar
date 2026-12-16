@@ -16,10 +16,13 @@ type Props = {
 /** The "Sort by" option value that clears the sort. */
 const DEFAULT_ORDER_VALUE = "default";
 
-function _updateSortColumn(
-  onConfigChange: Props["onConfigChange"],
-  columnId: string | null,
-): void {
+function _updateSortColumn({
+  onConfigChange,
+  columnId,
+}: {
+  onConfigChange: Props["onConfigChange"];
+  columnId: string | null;
+}): void {
   updateExportFeatureList({
     onConfigChange,
     update: (current) => {
@@ -31,10 +34,13 @@ function _updateSortColumn(
   });
 }
 
-function _updateSortDirection(
-  onConfigChange: Props["onConfigChange"],
-  direction: string,
-): void {
+function _updateSortDirection({
+  onConfigChange,
+  direction,
+}: {
+  onConfigChange: Props["onConfigChange"];
+  direction: string;
+}): void {
   updateExportFeatureList({
     onConfigChange,
     update: (current) => {
@@ -72,7 +78,7 @@ export function ExportSheetFeatureListSortFields(
         value={featureList.sort?.columnId ?? DEFAULT_ORDER_VALUE}
         allowDeselect={false}
         onChange={(columnId) => {
-          _updateSortColumn(onConfigChange, columnId);
+          _updateSortColumn({ onConfigChange, columnId });
         }}
       />
       <SegmentedControl
@@ -84,7 +90,7 @@ export function ExportSheetFeatureListSortFields(
         ]}
         value={featureList.sort?.direction ?? "asc"}
         onChange={(direction) => {
-          _updateSortDirection(onConfigChange, direction);
+          _updateSortDirection({ onConfigChange, direction });
         }}
       />
     </Stack>

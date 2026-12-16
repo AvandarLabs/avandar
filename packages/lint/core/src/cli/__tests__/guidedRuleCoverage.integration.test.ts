@@ -28,6 +28,11 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-021", "handle-prefixed-declarations", "avandar/handler-names"],
   ["avlint-ts-022", "helpers-below-users", "avandar/helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
+  [
+    "avlint-ts-032",
+    "positional-parameters",
+    "avandar/function-signature-shape",
+  ],
   ["avlint-ts-041", "unconstrained-classes", "avandar/class-declarations"],
 ];
 /** Capabilities only TypeScript modules prove under the root config. */

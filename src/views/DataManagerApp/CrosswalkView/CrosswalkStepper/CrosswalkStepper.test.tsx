@@ -9,11 +9,15 @@ const LABELS = {
   combine: "Create combined dataset",
 };
 
-function _renderStepper(
-  step: CrosswalkStep,
-  reachable: CrosswalkStep[],
+function _renderStepper({
+  step,
+  reachable,
   onStepClick = vi.fn(),
-) {
+}: Readonly<{
+  step: CrosswalkStep;
+  reachable: CrosswalkStep[];
+  onStepClick?: ReturnType<typeof vi.fn>;
+}>) {
   render(
     <CrosswalkStepper
       step={step}
@@ -27,7 +31,7 @@ function _renderStepper(
 
 describe("CrosswalkStepper", () => {
   it("shows all three steps", () => {
-    _renderStepper("datasets", ["datasets"]);
+    _renderStepper({ step: "datasets", reachable: ["datasets"] });
     expect(
       screen.getByRole("button", { name: /Choose datasets/ }),
     ).toBeInTheDocument();
@@ -40,11 +44,10 @@ describe("CrosswalkStepper", () => {
   });
 
   it("opens a step the crosswalk can reach, ahead or behind", () => {
-    const onStepClick = _renderStepper("datasets", [
-      "datasets",
-      "map",
-      "combine",
-    ]);
+    const onStepClick = _renderStepper({
+      step: "datasets",
+      reachable: ["datasets", "map", "combine"],
+    });
     fireEvent.click(
       screen.getByRole("button", { name: /Create combined dataset/ }),
     );
@@ -52,7 +55,10 @@ describe("CrosswalkStepper", () => {
   });
 
   it("does not open a step the crosswalk cannot reach yet", () => {
-    const onStepClick = _renderStepper("datasets", ["datasets"]);
+    const onStepClick = _renderStepper({
+      step: "datasets",
+      reachable: ["datasets"],
+    });
     fireEvent.click(screen.getByRole("button", { name: /Map each dataset/ }));
     expect(onStepClick).not.toHaveBeenCalled();
   });

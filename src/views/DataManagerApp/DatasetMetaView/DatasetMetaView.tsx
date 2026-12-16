@@ -16,10 +16,13 @@ type Props = {
   dataset: Dataset.T;
 };
 
-function useEditableDescription(
-  dataset: Dataset.T,
-  updateDataset: DatasetMetaData["updateDataset"],
-): EditableDescriptionState {
+function useEditableDescription({
+  dataset,
+  updateDataset,
+}: {
+  dataset: Dataset.T;
+  updateDataset: DatasetMetaData["updateDataset"];
+}): EditableDescriptionState {
   const [description, setDescription] = useState(dataset.description ?? "");
   useEffect(() => {
     setDescription(dataset.description ?? "");
@@ -57,7 +60,10 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
   const [activeTab, setActiveTab] = useState<DatasetTabId>("dataset-metadata");
   const [activeColumnName, setActiveColumnName] = useState<string>();
   const data = useDatasetMetaData(dataset);
-  const descriptionField = useEditableDescription(dataset, data.updateDataset);
+  const descriptionField = useEditableDescription({
+    dataset,
+    updateDataset: data.updateDataset,
+  });
   const onSaveName = (newName: string): void => {
     data.updateDataset({ id: dataset.id, data: { name: newName.trim() } });
   };

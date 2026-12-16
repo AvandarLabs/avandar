@@ -7,7 +7,10 @@ const MIGRATIONS_DIR = path.join("supabase", "migrations");
 const CONFIG_TOML = path.join("supabase", "config.toml");
 
 /** Run git and return trimmed stdout, or undefined when the command fails. */
-function _readGit(repoRoot: string, args: string[]): string | undefined {
+function _readGit({
+  repoRoot,
+  args,
+}: Readonly<{ repoRoot: string; args: string[] }>): string | undefined {
   try {
     return execFileSync("git", args, {
       cwd: repoRoot,
@@ -20,8 +23,11 @@ function _readGit(repoRoot: string, args: string[]): string | undefined {
 }
 
 /** Lines of git output, with the blank trailing line dropped. */
-function _readGitLines(repoRoot: string, args: string[]): string[] {
-  const output = _readGit(repoRoot, args);
+function _readGitLines({
+  repoRoot,
+  args,
+}: Readonly<{ repoRoot: string; args: string[] }>): string[] {
+  const output = _readGit({ repoRoot, args });
   return output === undefined || output.length === 0 ? [] : output.split("\n");
 }
 
@@ -37,20 +43,23 @@ function _findBaseRef(repoRoot: string): string | undefined {
   const candidates = ["origin/develop", "develop", "origin/main", "main"];
   return candidates.find((ref) => {
     return (
-      _readGit(repoRoot, ["rev-parse", "--verify", "--quiet", ref]) !==
-      undefined
+      _readGit({
+        repoRoot,
+        args: ["rev-parse", "--verify", "--quiet", ref],
+      }) !== undefined
     );
   });
 }
 
 /** Migration basenames recorded on `ref`. */
-function _readMigrationsOnRef(repoRoot: string, ref: string): string[] {
-  return _readGitLines(repoRoot, [
-    "ls-tree",
-    "--name-only",
-    ref,
-    `${MIGRATIONS_DIR}/`,
-  ])
+function _readMigrationsOnRef({
+  repoRoot,
+  ref,
+}: Readonly<{ repoRoot: string; ref: string }>): string[] {
+  return _readGitLines({
+    repoRoot,
+    args: ["ls-tree", "--name-only", ref, `${MIGRATIONS_DIR}/`],
+  })
     .map((filePath) => {
       return path.basename(filePath);
     })
@@ -84,19 +93,25 @@ function _readModifiedExistingMigrations(
   }>,
 ): string[] {
   const { repoRoot, baseRef, migrationsOnBase } = options;
-  const mergeBase = _readGit(repoRoot, ["merge-base", baseRef, "HEAD"]);
+  const mergeBase = _readGit({
+    repoRoot,
+    args: ["merge-base", baseRef, "HEAD"],
+  });
   if (mergeBase === undefined) {
     return [];
   }
 
-  return _readGitLines(repoRoot, [
-    "diff",
-    "--name-only",
-    "--diff-filter=MDR",
-    mergeBase,
-    "--",
-    `${MIGRATIONS_DIR}/`,
-  ])
+  return _readGitLines({
+    repoRoot,
+    args: [
+      "diff",
+      "--name-only",
+      "--diff-filter=MDR",
+      mergeBase,
+      "--",
+      `${MIGRATIONS_DIR}/`,
+    ],
+  })
     .map((filePath) => {
       return path.basename(filePath);
     })
@@ -143,12 +158,11 @@ export function readMigrationsSnapshot(
     return undefined;
   }
 
-  const currentBranch = _readGit(repoRoot, [
-    "rev-parse",
-    "--abbrev-ref",
-    "HEAD",
-  ]);
-  const baseBranchMigrations = _readMigrationsOnRef(repoRoot, baseRef);
+  const currentBranch = _readGit({
+    repoRoot,
+    args: ["rev-parse", "--abbrev-ref", "HEAD"],
+  });
+  const baseBranchMigrations = _readMigrationsOnRef({ repoRoot, ref: baseRef });
   const workingTreeMigrations = _readMigrationsInWorkingTree(repoRoot);
   const migrationsOnBase = new Set(baseBranchMigrations);
 

@@ -23,10 +23,13 @@ type Props = {
   state: LocalFilterStateApi;
 };
 
-function _hasActiveLocalFilterValue(
-  localFilters: readonly LocalFilter[],
-  valuesById: LocalFilterStateApi["valuesById"],
-): boolean {
+function _hasActiveLocalFilterValue({
+  localFilters,
+  valuesById,
+}: {
+  localFilters: readonly LocalFilter[];
+  valuesById: LocalFilterStateApi["valuesById"];
+}): boolean {
   return localFilters.some((localFilter) => {
     const filterValue = valuesById[localFilter.id];
     if (filterValue === undefined) {
@@ -48,10 +51,10 @@ export function DataVizLocalFilters({ localFilters, state }: Props): ReactNode {
     return null;
   }
 
-  const hasActiveValue = _hasActiveLocalFilterValue(
+  const hasActiveValue = _hasActiveLocalFilterValue({
     localFilters,
-    state.valuesById,
-  );
+    valuesById: state.valuesById,
+  });
 
   return (
     <Stack gap={6} p="sm" className={css.dataVizLocalFiltersContainer}>

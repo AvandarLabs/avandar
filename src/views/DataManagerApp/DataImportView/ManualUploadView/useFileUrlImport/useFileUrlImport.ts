@@ -84,11 +84,15 @@ async function _loadFileUrl(input: LoadFileUrlInput): Promise<void> {
   }
 }
 
-function useFocusLinkFieldOnRequest(
-  fieldRef: RefObject<HTMLInputElement | null>,
-  focusRequest: number,
-  phase: Phase,
-): void {
+function useFocusLinkFieldOnRequest({
+  fieldRef,
+  focusRequest,
+  phase,
+}: {
+  fieldRef: RefObject<HTMLInputElement | null>;
+  focusRequest: number;
+  phase: Phase;
+}): void {
   useEffect(
     function focusLinkField() {
       if (focusRequest === 0 || phase !== "idle") {
@@ -177,7 +181,7 @@ export function useFileUrlImport(
     locale: i18n.locale,
   });
 
-  useFocusLinkFieldOnRequest(fieldRef, focusRequest, phase);
+  useFocusLinkFieldOnRequest({ fieldRef, focusRequest, phase });
   const actions = _createFileUrlActions({
     url,
     pendingUrl,

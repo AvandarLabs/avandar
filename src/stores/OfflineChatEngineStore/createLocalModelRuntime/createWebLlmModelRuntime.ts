@@ -77,11 +77,15 @@ function _buildCompletionInput(request: Readonly<LocalModelRequest>) {
   };
 }
 
-async function _streamCompletion(
-  engine: WebLlmEngine,
-  request: Readonly<LocalModelRequest>,
-  onToken: (delta: string) => void,
-): Promise<LocalLlmCompletion> {
+async function _streamCompletion({
+  engine,
+  request,
+  onToken,
+}: {
+  engine: WebLlmEngine;
+  request: Readonly<LocalModelRequest>;
+  onToken: (delta: string) => void;
+}): Promise<LocalLlmCompletion> {
   const stream = (await engine.chat.completions.create({
     ..._buildCompletionInput(request),
     stream: true,
@@ -124,7 +128,7 @@ export function createWebLlmModelRuntime(
     complete: async (request) => {
       const engine = await getEngine();
       if (request.onToken) {
-        return _streamCompletion(engine, request, request.onToken);
+        return _streamCompletion({ engine, request, onToken: request.onToken });
       }
       const reply = (await engine.chat.completions.create(
         _buildCompletionInput(request),

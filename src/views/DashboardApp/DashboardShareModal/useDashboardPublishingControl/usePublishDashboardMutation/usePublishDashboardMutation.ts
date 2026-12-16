@@ -26,10 +26,13 @@ function usePublishErrorMessage(): (error: Error) => string {
   };
 }
 
-function _recordDashboardPublished(
-  previousDashboard: Dashboard.T,
-  updatedDashboard: Dashboard.T,
-): void {
+function _recordDashboardPublished({
+  previousDashboard,
+  updatedDashboard,
+}: {
+  previousDashboard: Dashboard.T;
+  updatedDashboard: Dashboard.T;
+}): void {
   void AnalyticsClient.logEvent({
     ...makeDashboardPublishAnalyticsEventFromDashboards({
       previousDashboard,
@@ -75,7 +78,10 @@ export function usePublishDashboardMutation(
           ? t`Dashboard published!`
           : t`Dashboard share settings updated.`,
       );
-      _recordDashboardPublished(currentDashboard, updatedDashboard);
+      _recordDashboardPublished({
+        previousDashboard: currentDashboard,
+        updatedDashboard,
+      });
       onPublished(updatedDashboard);
     },
     onError: (error: Error) => {

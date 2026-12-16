@@ -211,10 +211,13 @@ function _makeTranscodeReviewedPdfExtraction(
 }
 
 function _resolveResumeSource(
-  sourceFileType: LocalDatasetSourceFileType,
-  file: File,
-  parseOptions: NonNullable<LocalDataset["parseOptions"]>,
+  options: Readonly<{
+    sourceFileType: LocalDatasetSourceFileType;
+    file: File;
+    parseOptions: NonNullable<LocalDataset["parseOptions"]>;
+  }>,
 ) {
+  const { sourceFileType, file, parseOptions } = options;
   return match(sourceFileType)
     .with("csv", () => {
       return {
@@ -256,7 +259,11 @@ function _makeResumeImport(
       row.sourceFileName ?? `${row.datasetId}.${sourceFileType}`,
       { type: row.sourceBytes.type },
     );
-    const source = _resolveResumeSource(sourceFileType, file, row.parseOptions);
+    const source = _resolveResumeSource({
+      sourceFileType,
+      file,
+      parseOptions: row.parseOptions,
+    });
     if (!source) {
       logger.log("Cannot resume: unsupported source file type", {
         ...params,

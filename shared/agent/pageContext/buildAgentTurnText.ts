@@ -17,20 +17,26 @@ export const ATTACHED_CLEARED_BLOCK =
 export const TRY_AGAIN_LINE =
   "The user clicked Try again: they want a different answer to the message below than your last one above, one that still does everything the message asks, exactly as asked, even what your last answer already did, since that answer is the one being replaced. Do not repeat it, but if the message has only one right answer, give that answer again, reached another way. Read the message another way, take a different approach, or ask one question if your last answer had to guess, but never change what the message asks for.";
 
-function _pageText(
-  pageBlock: string | undefined,
-  previousPageBlock: string | undefined,
-): string | undefined {
+function _pageText({
+  pageBlock,
+  previousPageBlock,
+}: {
+  pageBlock: string | undefined;
+  previousPageBlock: string | undefined;
+}): string | undefined {
   if (pageBlock === undefined) {
     return undefined;
   }
   return pageBlock === previousPageBlock ? PAGE_UNCHANGED_BLOCK : pageBlock;
 }
 
-function _attachedText(
-  attachedBlock: string | undefined,
-  previousAttachedBlock: string | undefined,
-): string | undefined {
+function _attachedText({
+  attachedBlock,
+  previousAttachedBlock,
+}: {
+  attachedBlock: string | undefined;
+  previousAttachedBlock: string | undefined;
+}): string | undefined {
   if (attachedBlock === undefined) {
     return previousAttachedBlock === undefined
       ? undefined
@@ -75,8 +81,14 @@ export function buildAgentTurnText(
 ): string {
   const blocks = [
     ...(options.dashboardCardLines ?? []),
-    _pageText(options.pageBlock, options.previousPageBlock),
-    _attachedText(options.attachedBlock, options.previousAttachedBlock),
+    _pageText({
+      pageBlock: options.pageBlock,
+      previousPageBlock: options.previousPageBlock,
+    }),
+    _attachedText({
+      attachedBlock: options.attachedBlock,
+      previousAttachedBlock: options.previousAttachedBlock,
+    }),
     options.mentionedBlock,
   ].filter((block): block is string => {
     return block !== undefined;

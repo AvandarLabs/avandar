@@ -11,7 +11,13 @@ const KEY: CheckpointKey = {
   scopeKey: "format:csv",
 };
 
-function _checkpoint(iso: string, pipelineRunId = "run-1"): StoredCheckpoint {
+function _checkpoint({
+  iso,
+  pipelineRunId = "run-1",
+}: {
+  iso: string;
+  pipelineRunId?: string;
+}): StoredCheckpoint {
   return { ...KEY, highWaterMark: new Date(iso), pipelineRunId };
 }
 
@@ -24,8 +30,10 @@ describe("createInMemoryCheckpointStore", () => {
 
   it("reads back the last value written for a key", async () => {
     const store = createInMemoryCheckpointStore();
-    await store.write(_checkpoint("2026-10-01T00:00:00.000Z"));
-    await store.write(_checkpoint("2026-10-02T00:00:00.000Z", "run-2"));
+    await store.write(_checkpoint({ iso: "2026-10-01T00:00:00.000Z" }));
+    await store.write(
+      _checkpoint({ iso: "2026-10-02T00:00:00.000Z", pipelineRunId: "run-2" }),
+    );
 
     await expect(store.read(KEY)).resolves.toEqual(
       new Date("2026-10-02T00:00:00.000Z"),
@@ -34,7 +42,7 @@ describe("createInMemoryCheckpointStore", () => {
 
   it("keeps each pipeline, drive, and scope apart", async () => {
     const store = createInMemoryCheckpointStore({
-      checkpoints: [_checkpoint("2026-10-01T00:00:00.000Z")],
+      checkpoints: [_checkpoint({ iso: "2026-10-01T00:00:00.000Z" })],
     });
 
     const reads = await Promise.all([
@@ -48,19 +56,26 @@ describe("createInMemoryCheckpointStore", () => {
 
   it("lists every checkpoint with the run that last wrote it", async () => {
     const store = createInMemoryCheckpointStore({
-      checkpoints: [_checkpoint("2026-10-01T00:00:00.000Z")],
+      checkpoints: [_checkpoint({ iso: "2026-10-01T00:00:00.000Z" })],
     });
-    await store.write(_checkpoint("2026-10-03T00:00:00.000Z", "run-3"));
+    await store.write(
+      _checkpoint({ iso: "2026-10-03T00:00:00.000Z", pipelineRunId: "run-3" }),
+    );
 
     expect([store.getCheckpoints(), store.getWriteCount()]).toEqual([
-      [_checkpoint("2026-10-03T00:00:00.000Z", "run-3")],
+      [
+        _checkpoint({
+          iso: "2026-10-03T00:00:00.000Z",
+          pipelineRunId: "run-3",
+        }),
+      ],
       1,
     ]);
   });
 
   it("is not changed by editing a date it returned", async () => {
     const store = createInMemoryCheckpointStore({
-      checkpoints: [_checkpoint("2026-10-01T00:00:00.000Z")],
+      checkpoints: [_checkpoint({ iso: "2026-10-01T00:00:00.000Z" })],
     });
 
     (await store.read(KEY))?.setTime(0);

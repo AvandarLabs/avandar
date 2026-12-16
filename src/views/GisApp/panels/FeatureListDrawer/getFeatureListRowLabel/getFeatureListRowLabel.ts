@@ -10,10 +10,13 @@ const CODE_COLUMN_PATTERN = /code|(^|_)(id|key|ref)$/i;
 const CODE_VALUE_PATTERN = /^[A-Z0-9_-]+$/;
 
 /** The cell's trimmed text, or undefined when it is not non-blank text. */
-function _getText(
-  row: MapLayerFeatureList["rows"][number],
-  column: MapLayerFeatureListColumn,
-): string | undefined {
+function _getText({
+  row,
+  column,
+}: Readonly<{
+  row: MapLayerFeatureList["rows"][number];
+  column: MapLayerFeatureListColumn;
+}>): string | undefined {
   const value = row[column.key];
   if (typeof value !== "string") {
     return undefined;
@@ -44,7 +47,7 @@ export function getFeatureListRowLabel(
       return /name/i.test(column.key);
     })
     .map((column) => {
-      return _getText(row, column);
+      return _getText({ row, column });
     })
     .find((text) => {
       return text !== undefined;
@@ -57,7 +60,7 @@ export function getFeatureListRowLabel(
       return !CODE_COLUMN_PATTERN.test(column.key);
     })
     .map((column) => {
-      return _getText(row, column);
+      return _getText({ row, column });
     })
     .find((text) => {
       return text !== undefined && !CODE_VALUE_PATTERN.test(text);
