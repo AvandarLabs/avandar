@@ -30,7 +30,10 @@ type Props = {
    * `width: 100%` applied to it
    */
   fullWidth?: boolean;
-} & Omit<FileInputProps, "clearable" | "accept" | "onSubmit">;
+} & Omit<
+  FileInputProps,
+  "clearable" | "accept" | "onSubmit" | "value" | "onChange"
+>;
 
 const FILE_INPUT_STYLES = {
   input: {

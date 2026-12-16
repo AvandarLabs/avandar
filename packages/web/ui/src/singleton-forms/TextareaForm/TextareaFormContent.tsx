@@ -5,7 +5,13 @@ import type { TextareaProps } from "@mantine/core";
 
 type ExtraTextareaProps = Omit<
   TextareaProps,
-  "defaultValue" | "required" | "minLength" | "label" | "onSubmit"
+  | "value"
+  | "onChange"
+  | "defaultValue"
+  | "required"
+  | "minLength"
+  | "label"
+  | "onSubmit"
 >;
 
 type Props = {

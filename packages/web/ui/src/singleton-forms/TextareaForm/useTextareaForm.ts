@@ -1,8 +1,15 @@
+import { isNotEmpty } from "@mantine/form";
 import { getHotkeyHandler } from "@mantine/hooks";
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { useId, useRef } from "react";
-import type { FormEvent, KeyboardEventHandler, RefObject } from "react";
+import type { FormType } from "@ui/hooks/useForm/useForm.types";
+import type {
+  FormEvent,
+  KeyboardEventHandler,
+  ReactNode,
+  RefObject,
+} from "react";
 
 type SingleInputForm = {
   value: string;
@@ -26,7 +33,7 @@ type UseTextareaFormParams = {
 /** State, refs, and handlers shared across `TextareaForm` sub-components. */
 export type UseTextareaFormReturn = {
   formId: string;
-  form: ReturnType<typeof useForm<SingleInputForm>>;
+  form: FormType<SingleInputForm>;
   formRef: RefObject<HTMLFormElement | null>;
   onFormSubmit: (event?: FormEvent<HTMLFormElement>) => void;
   onFieldSubmit: (() => void) | undefined;
@@ -39,7 +46,7 @@ function _validateTextareaValue(
     UseTextareaFormParams,
     "required" | "minLength" | "hideLabel" | "label"
   > & { i18n: ReturnType<typeof useI18nMessages> },
-): string | null {
+): ReactNode {
   const {
     required = false,
     minLength,
@@ -47,8 +54,11 @@ function _validateTextareaValue(
     label,
     i18n,
   } = params;
-  if (required && value.trim().length === 0) {
-    return i18n.fieldCannotBeEmpty;
+  const emptyError = required
+    ? isNotEmpty(i18n.fieldCannotBeEmpty)(value)
+    : null;
+  if (emptyError) {
+    return emptyError;
   }
   if (minLength && value.length < minLength) {
     const fieldName = hideLabel || !label ? i18n.thisField : label;
@@ -85,7 +95,6 @@ export function useTextareaForm(
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const form = useForm<SingleInputForm>({
-    mode: "uncontrolled",
     initialValues: { value: params.defaultValue },
     validateInputOnBlur: params.validateOnBlur ?? false,
     validateInputOnChange: params.validateOnChange ?? false,

@@ -1,4 +1,4 @@
-import { TruncatedText } from "../text/TruncatedText";
+import { TruncatedText } from "@ui/text/TruncatedText";
 
 type Props = {
   value: null | File | File[];
