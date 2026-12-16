@@ -1,9 +1,9 @@
-import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 import {
   createOwnedWorkspaceFixture,
   createUserFootprintFixture,
   NO_RESOURCES_IN_OTHER_WORKSPACES,
 } from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
+import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 import { describe, expect, it } from "vitest";
 import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
