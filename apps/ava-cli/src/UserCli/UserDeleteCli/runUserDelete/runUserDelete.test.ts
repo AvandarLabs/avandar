@@ -1,8 +1,8 @@
-import { runUserDelete } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
 import {
   createOwnedWorkspaceFixture,
   createUserFootprintFixture,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.fixtures";
+} from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
+import { runUserDelete } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
 import { describe, expect, it, vi } from "vitest";
 import type { RunUserDeleteDependencies } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
 import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
@@ -22,7 +22,7 @@ function _createDependencies(
   });
   const printedLines: string[] = [];
   const dependencies: RunUserDeleteDependencies = {
-    resolveUserId: async () => {
+    getUserIdFromTarget: async () => {
       return "user-1";
     },
     readFootprint: async () => {
@@ -51,8 +51,8 @@ const EMAIL_TARGET = { kind: "email", email: "someone@example.com" } as const;
 describe("runUserDelete", () => {
   it("exits 1 and deletes nothing when no user has that email", async () => {
     const { dependencies, runDeletion, printedLines } = _createDependencies({
-      resolveUserId: async () => {
-        return null;
+      getUserIdFromTarget: async () => {
+        return undefined;
       },
     });
 

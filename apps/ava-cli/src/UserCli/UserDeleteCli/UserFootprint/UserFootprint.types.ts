@@ -1,30 +1,22 @@
+import type {
+  CLEARED_ROW_KINDS,
+  OWNED_RESOURCE_KINDS,
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
+
 /** A number of rows in one workspace. */
 export type WorkspaceRowCount = Readonly<{
   workspaceId: string;
-  count: number;
+  numRows: number;
 }>;
 
 /** Resources a user owns through an `owner_id` column. */
-export type OwnedResourceKind =
-  | "dataset"
-  | "dashboard"
-  | "map"
-  | "concept"
-  | "dataDictionary"
-  | "crosswalk";
+export type OwnedResourceKind = (typeof OWNED_RESOURCE_KINDS)[number];
 
 /**
  * Rows in other people's workspaces whose foreign key clears the user's id on
  * delete. The rows stay as that workspace's record.
  */
-export type ClearedRowKind =
-  | "comment"
-  | "commentRevision"
-  | "activityEvent"
-  | "connection"
-  | "pluginInstallation"
-  | "pluginContentImport"
-  | "pluginDataSlotBinding";
+export type ClearedRowKind = (typeof CLEARED_ROW_KINDS)[number];
 
 /** A workspace the user owns, and what deleting it removes. */
 export type OwnedWorkspaceFootprint = Readonly<{
@@ -33,15 +25,15 @@ export type OwnedWorkspaceFootprint = Readonly<{
   otherMemberCount: number;
   resourceCounts: Readonly<Record<OwnedResourceKind, number>>;
   storedFileCount: number;
-  subscription: Readonly<{ polarSubscriptionId: string | null }> | null;
+  subscription?: Readonly<{ polarSubscriptionId?: string }>;
 }>;
 
 /** The user being deleted, as Supabase Auth describes them. */
 export type FootprintUser = Readonly<{
   id: string;
-  email: string | null;
+  email: string | undefined;
   createdAt: string;
-  lastSignInAt: string | null;
+  lastSignInAt: string | undefined;
 }>;
 
 /** Everything a user deletion would remove, clear, or be blocked by. */

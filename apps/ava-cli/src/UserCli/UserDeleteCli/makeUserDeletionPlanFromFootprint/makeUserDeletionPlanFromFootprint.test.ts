@@ -1,18 +1,18 @@
-import { createUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
+import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 import {
   createOwnedWorkspaceFixture,
   createUserFootprintFixture,
   NO_RESOURCES_IN_OTHER_WORKSPACES,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.fixtures";
+} from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
 import { describe, expect, it } from "vitest";
-import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 function _getBlockers(footprint: UserFootprint, hasPolarCredentials = true) {
-  return createUserDeletionPlanFromFootprint({ footprint, hasPolarCredentials })
+  return makeUserDeletionPlanFromFootprint({ footprint, hasPolarCredentials })
     .blockers;
 }
 
-describe("createUserDeletionPlanFromFootprint", () => {
+describe("makeUserDeletionPlanFromFootprint", () => {
   it("has no blockers for a user with no workspace", () => {
     expect(_getBlockers(createUserFootprintFixture())).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe("createUserDeletionPlanFromFootprint", () => {
     const footprint = createUserFootprintFixture({
       resourcesInOtherWorkspaces: {
         ...NO_RESOURCES_IN_OTHER_WORKSPACES,
-        dataset: [{ workspaceId: "workspace-other", count: 3 }],
+        dataset: [{ workspaceId: "workspace-other", numRows: 3 }],
       },
     });
     expect(_getBlockers(footprint)).toEqual([
@@ -49,7 +49,7 @@ describe("createUserDeletionPlanFromFootprint", () => {
         kind: "resourcesInOtherWorkspace",
         workspaceId: "workspace-other",
         resourceKind: "dataset",
-        count: 3,
+        numResources: 3,
       },
     ]);
   });
@@ -57,14 +57,14 @@ describe("createUserDeletionPlanFromFootprint", () => {
   it("blocks on cases assigned to the user in someone else's workspace", () => {
     const footprint = createUserFootprintFixture({
       assignedCasesInOtherWorkspaces: [
-        { workspaceId: "workspace-other", count: 2 },
+        { workspaceId: "workspace-other", numRows: 2 },
       ],
     });
     expect(_getBlockers(footprint)).toEqual([
       {
         kind: "assignedCasesInOtherWorkspace",
         workspaceId: "workspace-other",
-        count: 2,
+        numCases: 2,
       },
     ]);
   });
@@ -81,14 +81,14 @@ describe("createUserDeletionPlanFromFootprint", () => {
   it("blocks on a Google Sheets dataset elsewhere that reads through the user's connection", () => {
     const footprint = createUserFootprintFixture({
       googleSheetsInOtherWorkspaces: [
-        { workspaceId: "workspace-other", count: 1 },
+        { workspaceId: "workspace-other", numRows: 1 },
       ],
     });
     expect(_getBlockers(footprint)).toEqual([
       {
         kind: "googleSheetsInOtherWorkspace",
         workspaceId: "workspace-other",
-        count: 1,
+        numSheets: 1,
       },
     ]);
   });
@@ -121,7 +121,7 @@ describe("createUserDeletionPlanFromFootprint", () => {
     const footprint = createUserFootprintFixture({
       ownedWorkspaces: [
         createOwnedWorkspaceFixture({
-          subscription: { polarSubscriptionId: null },
+          subscription: { polarSubscriptionId: undefined },
         }),
       ],
     });

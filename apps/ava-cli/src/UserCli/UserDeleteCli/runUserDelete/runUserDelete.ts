@@ -1,8 +1,8 @@
-import { createUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
+import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 import { UserDeletionText } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionText/UserDeletionText";
+import type { UserDeletionPlan } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
-import type { UserDeletionPlan } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
-import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /** Who to delete, from `--email` or `--id`. */
 export type UserDeleteTarget =
@@ -11,7 +11,9 @@ export type UserDeleteTarget =
 
 /** Everything `runUserDelete` reads, changes, or asks through. */
 export type RunUserDeleteDependencies = Readonly<{
-  resolveUserId: (target: UserDeleteTarget) => Promise<string | null>;
+  getUserIdFromTarget: (
+    target: UserDeleteTarget,
+  ) => Promise<string | undefined>;
   readFootprint: (userId: string) => Promise<UserFootprint>;
   hasPolarCredentials: () => boolean;
   runDeletion: (plan: UserDeletionPlan) => Promise<UserDeletionResult>;
@@ -56,17 +58,19 @@ export async function runUserDelete(
 ): Promise<number> {
   const { target, isDryRun, isYes, dependencies } = options;
   const { envName, apiUrl, writeLines } = dependencies;
-  writeLines(UserDeletionText.buildTargetLines({ envName, apiUrl }));
-  const userId = await dependencies.resolveUserId(target);
-  if (userId === null) {
-    writeLines([UserDeletionText.buildNotFoundLine(target)]);
+  writeLines(
+    UserDeletionText.makeTargetLinesFromEnvironment({ envName, apiUrl }),
+  );
+  const userId = await dependencies.getUserIdFromTarget(target);
+  if (userId === undefined) {
+    writeLines([UserDeletionText.makeNotFoundLineFromTarget(target)]);
     return 1;
   }
-  const plan = createUserDeletionPlanFromFootprint({
+  const plan = makeUserDeletionPlanFromFootprint({
     footprint: await dependencies.readFootprint(userId),
     hasPolarCredentials: dependencies.hasPolarCredentials(),
   });
-  writeLines(UserDeletionText.buildPlanLines({ plan, envName }));
+  writeLines(UserDeletionText.makeLinesFromPlan({ plan, envName }));
   if (plan.blockers.length > 0 || isDryRun) {
     return plan.blockers.length > 0 ? 1 : 0;
   }
@@ -80,6 +84,6 @@ export async function runUserDelete(
     return 0;
   }
   const result = await dependencies.runDeletion(plan);
-  writeLines(UserDeletionText.buildResultLines(result));
+  writeLines(UserDeletionText.makeLinesFromResult(result));
   return result.status === "deleted" ? 0 : 1;
 }

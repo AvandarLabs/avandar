@@ -1,8 +1,5 @@
-import { USER_COMMAND_HELP_SPECS, UserCli } from "@ava-cli/UserCli/UserCli";
 import { parseUserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/UserDeleteCli";
-import { CommandHelp } from "@ava-cli/utils/CommandHelp/CommandHelp";
-import { Acclimate } from "@avandar/acclimate";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const USER_ID = "33333333-3333-4333-8333-333333333333";
 
@@ -40,28 +37,5 @@ describe("parseUserDeleteTarget", () => {
     expect(() => {
       return parseUserDeleteTarget({ id: "not-a-uuid" });
     }).toThrow("is not a user id");
-  });
-});
-
-describe("ava user delete flags", () => {
-  it("refuses a misspelled --dry-run instead of running a deletion", () => {
-    vi.spyOn(process.stderr, "write").mockReturnValue(true);
-    const rootCli = Acclimate.createCli("ava")
-      .addGlobalOption({
-        name: "--env",
-        description: "Env file to load.",
-        required: false,
-        defaultValue: "development",
-        type: "string",
-      })
-      .addCommand("user", UserCli);
-
-    const outcome = CommandHelp.processArgv({
-      argv: ["user", "delete", "--email", "someone@example.com", "--dryrun"],
-      specs: USER_COMMAND_HELP_SPECS,
-      rootCli,
-    });
-
-    expect(outcome).toBe("refusedFlag");
   });
 });

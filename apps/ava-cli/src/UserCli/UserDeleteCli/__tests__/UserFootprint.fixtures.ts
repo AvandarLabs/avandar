@@ -4,7 +4,7 @@ import type {
   OwnedWorkspaceFootprint,
   UserFootprint,
   WorkspaceRowCount,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /** Zero of every owned resource. */
 export const ZERO_RESOURCE_COUNTS: Readonly<Record<OwnedResourceKind, number>> =
@@ -51,7 +51,7 @@ export function createOwnedWorkspaceFixture(
     otherMemberCount: 0,
     resourceCounts: ZERO_RESOURCE_COUNTS,
     storedFileCount: 0,
-    subscription: null,
+    subscription: undefined,
     ...overrides,
   };
 }
@@ -65,7 +65,7 @@ export function createUserFootprintFixture(
       id: "user-1",
       email: "someone@example.com",
       createdAt: "2026-01-02T00:00:00Z",
-      lastSignInAt: null,
+      lastSignInAt: undefined,
     },
     ownedWorkspaces: [],
     workspaceNamesById: {},

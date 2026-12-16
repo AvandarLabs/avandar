@@ -1,19 +1,21 @@
 import {
   CLEARED_ROW_KINDS,
   OWNED_RESOURCE_KINDS,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
-import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
-import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
+import { propEq } from "@avandar/utils";
+import { match } from "ts-pattern";
 import type {
   UserDeletionBlocker,
   UserDeletionPlan,
-} from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
+} from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
+import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
+import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
 import type {
   ClearedRowKind,
   OwnedResourceKind,
   OwnedWorkspaceFootprint,
   UserFootprint,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 const RESOURCE_NOUNS: Readonly<
   Record<OwnedResourceKind, Readonly<{ one: string; many: string }>>
@@ -36,41 +38,36 @@ const CLEARED_ROW_LABELS: Readonly<Record<ClearedRowKind, string>> = {
   pluginDataSlotBinding: "Plugin data slot bindings",
 };
 
-const AUTH_DELETE_HINT =
-  "Supabase refuses to delete a user who still owns Storage objects, such " +
-  "as a file they uploaded into someone else's workspace. Remove those " +
-  "files, then rerun.";
-
 function _countNoun(
-  count: number,
+  numItems: number,
   noun: Readonly<{ one: string; many: string }>,
 ): string {
-  return `${count} ${count === 1 ? noun.one : noun.many}`;
+  return `${numItems} ${numItems === 1 ? noun.one : noun.many}`;
 }
 
 function _workspaceLabel(footprint: UserFootprint, workspaceId: string) {
-  const ownedName = footprint.ownedWorkspaces.find((workspace) => {
-    return workspace.id === workspaceId;
-  })?.name;
+  const ownedName = footprint.ownedWorkspaces.find(
+    propEq("id", workspaceId),
+  )?.name;
   const name = ownedName ?? footprint.workspaceNamesById[workspaceId] ?? "?";
   return `Workspace "${name}" (${workspaceId})`;
 }
 
 function _subscriptionText(workspace: OwnedWorkspaceFootprint): string {
-  if (workspace.subscription === null) {
+  if (workspace.subscription === undefined) {
     return "no subscription";
   }
-  return workspace.subscription.polarSubscriptionId === null
+  return workspace.subscription.polarSubscriptionId === undefined
     ? "native free subscription"
     : "subscription billed through Polar";
 }
 
 function _ownedWorkspaceLine(workspace: OwnedWorkspaceFootprint): string {
-  const counts = OWNED_RESOURCE_KINDS.map((kind) => {
+  const resourceCountPhrases = OWNED_RESOURCE_KINDS.map((kind) => {
     return `${RESOURCE_NOUNS[kind].many} ${workspace.resourceCounts[kind]}`;
   });
   return (
-    `  Workspace "${workspace.name}" (${workspace.id}): ${counts.join(", ")}, ` +
+    `  Workspace "${workspace.name}" (${workspace.id}): ${resourceCountPhrases.join(", ")}, ` +
     `other members ${workspace.otherMemberCount}, ` +
     `stored files ${workspace.storedFileCount}, ${_subscriptionText(workspace)}`
   );
@@ -115,26 +112,35 @@ function _blockerText(
 ): string {
   const { blocker, footprint, envName } = options;
   const workspace = _workspaceLabel(footprint, blocker.workspaceId);
-  switch (blocker.kind) {
-    case "sharedOwnedWorkspace":
-      return `${workspace} has ${_countNoun(blocker.otherMemberCount, { one: "other member", many: "other members" })}. Remove them or transfer the workspace in the product, then rerun.`;
-    case "resourcesInOtherWorkspace":
-      return `The user owns ${_countNoun(blocker.count, RESOURCE_NOUNS[blocker.resourceKind])} in ${workspace}. Transfer them to another member in that workspace's settings, then rerun.`;
-    case "assignedCasesInOtherWorkspace":
-      return `The user is assigned ${_countNoun(blocker.count, { one: "case", many: "cases" })} in ${workspace}. Reassign them, then rerun.`;
-    case "billingOwnerOfOtherWorkspace":
+  return match(blocker)
+    .with({ kind: "sharedOwnedWorkspace" }, ({ otherMemberCount }) => {
+      return `${workspace} has ${_countNoun(otherMemberCount, { one: "other member", many: "other members" })}. Remove them or transfer the workspace in the product, then rerun.`;
+    })
+    .with(
+      { kind: "resourcesInOtherWorkspace" },
+      ({ numResources, resourceKind }) => {
+        return `The user owns ${_countNoun(numResources, RESOURCE_NOUNS[resourceKind])} in ${workspace}. Transfer them to another member in that workspace's settings, then rerun.`;
+      },
+    )
+    .with({ kind: "assignedCasesInOtherWorkspace" }, ({ numCases }) => {
+      return `The user is assigned ${_countNoun(numCases, { one: "case", many: "cases" })} in ${workspace}. Reassign them, then rerun.`;
+    })
+    .with({ kind: "billingOwnerOfOtherWorkspace" }, () => {
       return `The user is the billing owner of the subscription on ${workspace}. Resolve the subscription's owner, then rerun.`;
-    case "googleSheetsInOtherWorkspace":
-      return `${_countNoun(blocker.count, { one: "Google Sheets dataset", many: "Google Sheets datasets" })} in ${workspace} read through the user's Google connection. Reconnect or remove them, then rerun.`;
-    case "missingPolarCredentials":
+    })
+    .with({ kind: "googleSheetsInOtherWorkspace" }, ({ numSheets }) => {
+      return `${_countNoun(numSheets, { one: "Google Sheets dataset", many: "Google Sheets datasets" })} in ${workspace} read through the user's Google connection. Reconnect or remove them, then rerun.`;
+    })
+    .with({ kind: "missingPolarCredentials" }, () => {
       return `${workspace} has a subscription billed through Polar, and .env.${envName} lacks POLAR_ACCESS_TOKEN or POLAR_SERVER_TYPE. Add them, then rerun.`;
-  }
+    })
+    .exhaustive();
 }
 
 /** Lines `ava user delete` prints. Plain text: the caller adds color. */
 export const UserDeletionText = {
   /** Which database the command reads and changes. */
-  buildTargetLines: (
+  makeTargetLinesFromEnvironment: (
     options: Readonly<{ envName: string; apiUrl: string }>,
   ): string[] => {
     return [
@@ -146,14 +152,14 @@ export const UserDeletionText = {
   },
 
   /** The line for an email or id that matches no user. */
-  buildNotFoundLine: (target: UserDeleteTarget): string => {
+  makeNotFoundLineFromTarget: (target: UserDeleteTarget): string => {
     return target.kind === "email"
       ? `No user with email "${target.email}".`
       : `No user with id "${target.id}".`;
   },
 
   /** The user, what will be deleted or kept, and every blocker. */
-  buildPlanLines: (
+  makeLinesFromPlan: (
     options: Readonly<{ plan: UserDeletionPlan; envName: string }>,
   ): string[] => {
     const { plan, envName } = options;
@@ -170,7 +176,7 @@ export const UserDeletionText = {
   },
 
   /** What a deletion run did, and what to do after a failure. */
-  buildResultLines: (result: UserDeletionResult): string[] => {
+  makeLinesFromResult: (result: UserDeletionResult): string[] => {
     const doneLines = result.completedStepLabels.map((label) => {
       return `  Done: ${label}`;
     });
@@ -180,7 +186,11 @@ export const UserDeletionText = {
     return [
       `Stopped at "${result.failedStep.label}": ${result.errorMessage}`,
       ...(result.failedStep.kind === "deleteAuthUser"
-        ? [AUTH_DELETE_HINT]
+        ? [
+            "Supabase refuses to delete a user who still owns Storage " +
+              "objects, such as a file they uploaded into someone else's " +
+              "workspace. Remove those files, then rerun.",
+          ]
         : []),
       ...doneLines,
       "Rerun the same command to finish.",

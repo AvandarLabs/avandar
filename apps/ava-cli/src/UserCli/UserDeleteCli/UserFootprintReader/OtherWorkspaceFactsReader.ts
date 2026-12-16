@@ -1,20 +1,20 @@
 import {
   CLEARED_ROW_KINDS,
   OWNED_RESOURCE_KINDS,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
-import { readAllRows } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/readAllRows";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
 import {
   COUNT_ONLY,
   OWNED_RESOURCE_TABLES,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
-import { makeObjectFromEntries } from "@avandar/utils";
+import { makeBucketMap, makeObjectFromEntries, prop } from "@avandar/utils";
+import { readAllRows } from "$/db/supabase/readAllRows";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
   ClearedRowKind,
   OwnedResourceKind,
   UserFootprint,
   WorkspaceRowCount,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /**
  * What `OtherWorkspaceFactsReader.read` reads for: the user, and the ids of
@@ -80,53 +80,56 @@ type MembershipWorkspaceIds = Readonly<{
 const CLEARED_ROW_COUNT_QUERIES: Readonly<
   Record<
     ClearedRowKind,
-    (client: AvaSupabaseDBClient, userId: string) => UserRowCountQuery
+    (
+      supabaseAdminClient: AvaSupabaseDBClient,
+      userId: string,
+    ) => UserRowCountQuery
   >
 > = {
-  comment: (client, userId) => {
-    return client
+  comment: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("comments")
       .select("id", COUNT_ONLY)
       .eq("author_user_id", userId)
       .throwOnError();
   },
-  commentRevision: (client, userId) => {
-    return client
+  commentRevision: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("comment_revisions")
       .select("id", COUNT_ONLY)
       .eq("revised_by_user_id", userId)
       .throwOnError();
   },
-  activityEvent: (client, userId) => {
-    return client
+  activityEvent: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("activity_events")
       .select("id", COUNT_ONLY)
       .eq("actor_user_id", userId)
       .throwOnError();
   },
-  connection: (client, userId) => {
-    return client
+  connection: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("connections")
       .select("id", COUNT_ONLY)
       .eq("created_by", userId)
       .throwOnError();
   },
-  pluginInstallation: (client, userId) => {
-    return client
+  pluginInstallation: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("plugin_installations")
       .select("id", COUNT_ONLY)
       .eq("installed_by", userId)
       .throwOnError();
   },
-  pluginContentImport: (client, userId) => {
-    return client
+  pluginContentImport: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("plugin_content_imports")
       .select("id", COUNT_ONLY)
       .eq("imported_by", userId)
       .throwOnError();
   },
-  pluginDataSlotBinding: (client, userId) => {
-    return client
+  pluginDataSlotBinding: (supabaseAdminClient, userId) => {
+    return supabaseAdminClient
       .from("plugin_data_slot_bindings")
       .select("id", COUNT_ONLY)
       .eq("bound_by", userId)
@@ -163,15 +166,13 @@ function _countPerOtherWorkspace(
     ownedWorkspaceIds: ReadonlySet<string>;
   }>,
 ): WorkspaceRowCount[] {
-  const countByWorkspaceId = options.workspaceIds
-    .filter((workspaceId) => {
+  const rowsByWorkspaceId = makeBucketMap(
+    options.workspaceIds.filter((workspaceId) => {
       return !options.ownedWorkspaceIds.has(workspaceId);
-    })
-    .reduce((counts, workspaceId) => {
-      return counts.set(workspaceId, (counts.get(workspaceId) ?? 0) + 1);
-    }, new Map<string, number>());
-  return [...countByWorkspaceId].map(([workspaceId, count]) => {
-    return { workspaceId, count };
+    }),
+  );
+  return [...rowsByWorkspaceId].map(([workspaceId, rows]) => {
+    return { workspaceId, numRows: rows.length };
   });
 }
 
@@ -205,11 +206,11 @@ async function _readClearedRowCounts(
   const { supabaseAdminClient: client, userId, ownedWorkspaceIds } = options;
   const countsByKind = await Promise.all(
     CLEARED_ROW_KINDS.map(async (kind) => {
-      const count = await _countOutsideWorkspaces({
+      const numRows = await _countOutsideWorkspaces({
         query: CLEARED_ROW_COUNT_QUERIES[kind](client, userId),
         ownedWorkspaceIds,
       });
-      return [kind, count] as const;
+      return [kind, numRows] as const;
     }),
   );
   return makeObjectFromEntries(countsByKind);
@@ -233,9 +234,7 @@ async function _readGoogleSheetsInOtherWorkspaces(
       .range(fromRow, toRow)
       .throwOnError();
   });
-  const googleAccountIds = tokens.map((token) => {
-    return token.google_account_id;
-  });
+  const googleAccountIds = tokens.map(prop("google_account_id"));
   if (googleAccountIds.length === 0) {
     return [];
   }
@@ -335,9 +334,7 @@ async function _read(
     ),
     billingOwnerOfOtherWorkspaceIds: countElsewhere(
       membershipWorkspaceIds.billing,
-    ).map(({ workspaceId }) => {
-      return workspaceId;
-    }),
+    ).map(prop("workspaceId")),
     googleSheetsInOtherWorkspaces,
     ...membershipCounts,
     clearedRowCounts,
@@ -347,17 +344,11 @@ async function _read(
 function _getBlockingWorkspaceIds(facts: OtherWorkspaceFacts): string[] {
   const workspaceIds = [
     ...OWNED_RESOURCE_KINDS.flatMap((kind) => {
-      return facts.resourcesInOtherWorkspaces[kind].map(({ workspaceId }) => {
-        return workspaceId;
-      });
+      return facts.resourcesInOtherWorkspaces[kind].map(prop("workspaceId"));
     }),
-    ...facts.assignedCasesInOtherWorkspaces.map(({ workspaceId }) => {
-      return workspaceId;
-    }),
+    ...facts.assignedCasesInOtherWorkspaces.map(prop("workspaceId")),
     ...facts.billingOwnerOfOtherWorkspaceIds,
-    ...facts.googleSheetsInOtherWorkspaces.map(({ workspaceId }) => {
-      return workspaceId;
-    }),
+    ...facts.googleSheetsInOtherWorkspaces.map(prop("workspaceId")),
   ];
   return [...new Set(workspaceIds)];
 }

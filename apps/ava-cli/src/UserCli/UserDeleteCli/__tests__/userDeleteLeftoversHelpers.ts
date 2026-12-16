@@ -1,4 +1,5 @@
 import { USER_ID_COLUMNS } from "@ava-cli/UserCli/UserDeleteCli/__tests__/userDeleteFixtures";
+import { prop } from "@avandar/utils";
 import type { Client } from "pg";
 
 /** One count of the user's rows, labeled with where it looks. */
@@ -59,17 +60,17 @@ export async function findRowsLeftForUser(
   options: Readonly<{ db: Client; userId: string; email: string }>,
 ): Promise<string[]> {
   const { db, userId, email } = options;
-  const counts = await Promise.all(
+  const leftoverEntries = await Promise.all(
     _buildCountQueries({ userId, email }).map((query) => {
       return _countQuery({ db, query });
     }),
   );
-  return counts
-    .filter(([, count]) => {
-      return count > 0;
+  return leftoverEntries
+    .filter(([, numRows]) => {
+      return numRows > 0;
     })
-    .map(([label, count]) => {
-      return `${label}: ${count}`;
+    .map(([label, numRows]) => {
+      return `${label}: ${numRows}`;
     });
 }
 
@@ -88,9 +89,7 @@ export async function findFilesLeft(
       "and split_part(name, '/', 2) = any ($2::text[]))",
     [options.workspaceIds, options.dashboardIds],
   );
-  return rows.map((row) => {
-    return row.path;
-  });
+  return rows.map(prop("path"));
 }
 
 /** Each `public` column with a foreign key to `auth.users`, as table.column. */
@@ -104,7 +103,5 @@ export async function listUserForeignKeyColumns(db: Client): Promise<string[]> {
       "where c.contype = 'f' and c.confrelid = 'auth.users'::regclass " +
       "and n.nspname = 'public'",
   );
-  return rows.map((row) => {
-    return row.table_column;
-  });
+  return rows.map(prop("table_column"));
 }

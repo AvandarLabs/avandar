@@ -1,11 +1,11 @@
-import { OWNED_RESOURCE_KINDS } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
+import { OWNED_RESOURCE_KINDS } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
 import { OtherWorkspaceFactsReader } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/OtherWorkspaceFactsReader";
-import { readAllRows } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/readAllRows";
 import {
   COUNT_ONLY,
   OWNED_RESOURCE_TABLES,
 } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader.constants";
-import { makeObjectFromEntries } from "@avandar/utils";
+import { makeObject, makeObjectFromEntries, prop } from "@avandar/utils";
+import { readAllRows } from "$/db/supabase/readAllRows";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
@@ -14,7 +14,7 @@ import type {
   OwnedResourceKind,
   OwnedWorkspaceFootprint,
   UserFootprint,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 type ReaderOptions = Readonly<{
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -38,9 +38,9 @@ async function _readUser(options: ReaderOptions): Promise<FootprintUser> {
   }
   return {
     id: data.user.id,
-    email: data.user.email ?? null,
+    email: data.user.email,
     createdAt: data.user.created_at,
-    lastSignInAt: data.user.last_sign_in_at ?? null,
+    lastSignInAt: data.user.last_sign_in_at,
   };
 }
 
@@ -53,24 +53,42 @@ async function _readResourceCounts(
   const { supabaseAdminClient: client, workspaceId } = options;
   const countsByKind = await Promise.all(
     OWNED_RESOURCE_KINDS.map(async (kind) => {
-      const count = await _countRows(
+      const numRows = await _countRows(
         client
           .from(OWNED_RESOURCE_TABLES[kind])
           .select("id", COUNT_ONLY)
           .eq("workspace_id", workspaceId)
           .throwOnError(),
       );
-      return [kind, count] as const;
+      return [kind, numRows] as const;
     }),
   );
   return makeObjectFromEntries(countsByKind);
+}
+
+/** The workspace's subscription, or undefined when it has none. */
+async function _readSubscription(
+  options: Readonly<{
+    supabaseAdminClient: AvaSupabaseDBClient;
+    workspaceId: string;
+  }>,
+): Promise<OwnedWorkspaceFootprint["subscription"]> {
+  const { data: subscription } = await options.supabaseAdminClient
+    .from("subscriptions")
+    .select("polar_subscription_id")
+    .eq("workspace_id", options.workspaceId)
+    .maybeSingle()
+    .throwOnError();
+  return subscription === null
+    ? undefined
+    : { polarSubscriptionId: subscription.polar_subscription_id ?? undefined };
 }
 
 async function _readOwnedWorkspace(
   options: ReaderOptions & Readonly<{ workspace: OwnedWorkspaceRow }>,
 ): Promise<OwnedWorkspaceFootprint> {
   const { supabaseAdminClient: client, userId, workspace } = options;
-  const [otherMemberCount, resourceCounts, fileLists, subscriptionResponse] =
+  const [otherMemberCount, resourceCounts, fileLists, subscription] =
     await Promise.all([
       _countRows(
         client
@@ -88,14 +106,11 @@ async function _readOwnedWorkspace(
         supabaseAdminClient: client,
         workspaceId: workspace.id,
       }),
-      client
-        .from("subscriptions")
-        .select("polar_subscription_id")
-        .eq("workspace_id", workspace.id)
-        .maybeSingle()
-        .throwOnError(),
+      _readSubscription({
+        supabaseAdminClient: client,
+        workspaceId: workspace.id,
+      }),
     ]);
-  const subscription = subscriptionResponse.data;
   return {
     id: workspace.id,
     name: workspace.name,
@@ -104,10 +119,7 @@ async function _readOwnedWorkspace(
     storedFileCount: fileLists.reduce((total, fileList) => {
       return total + fileList.paths.length;
     }, 0),
-    subscription:
-      subscription === null
-        ? null
-        : { polarSubscriptionId: subscription.polar_subscription_id },
+    subscription,
   };
 }
 
@@ -153,22 +165,18 @@ async function _readWorkspaceNames(
       .range(fromRow, toRow)
       .throwOnError();
   });
-  return Object.fromEntries(
-    workspaces.map((workspace) => {
-      return [workspace.id, workspace.name];
-    }),
-  );
+  return makeObject(workspaces, { key: "id", valueKey: "name" });
 }
 
 /** Ids of every invite addressed to the email, matched case-insensitively. */
 async function _readEmailInviteIds(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
-    email: string | null;
+    email: string | undefined;
   }>,
 ): Promise<string[]> {
   const { supabaseAdminClient: client, email } = options;
-  if (email === null) {
+  if (email === undefined) {
     return [];
   }
   // ilike reads _ and % in an address as wildcards, so it can match other
@@ -186,9 +194,7 @@ async function _readEmailInviteIds(
     .filter((invite) => {
       return invite.email.toLowerCase() === email.toLowerCase();
     })
-    .map((invite) => {
-      return invite.id;
-    });
+    .map(prop("id"));
 }
 
 async function _read(options: ReaderOptions): Promise<UserFootprint> {
@@ -197,11 +203,7 @@ async function _read(options: ReaderOptions): Promise<UserFootprint> {
     _readUser(options),
     _readOwnedWorkspaceRows(options),
   ]);
-  const ownedWorkspaceIds = new Set(
-    ownedRows.map((workspace) => {
-      return workspace.id;
-    }),
-  );
+  const ownedWorkspaceIds = new Set(ownedRows.map(prop("id")));
   const [
     ownedWorkspaces,
     otherWorkspaceFacts,
@@ -232,26 +234,26 @@ async function _read(options: ReaderOptions): Promise<UserFootprint> {
   };
 }
 
-async function _resolveUserId(
+async function _getUserIdFromTarget(
   options: Readonly<{
     supabaseAdminClient: AvaSupabaseDBClient;
     target: UserDeleteTarget;
   }>,
-): Promise<string | null> {
+): Promise<string | undefined> {
   const { supabaseAdminClient: client, target } = options;
   if (target.kind === "email") {
     const { data: userId } = await client
       .rpc("util__get_user_id_by_email", { p_email: target.email })
       .throwOnError();
     // Typed as a string, but the function returns null for an unknown email.
-    return userId ?? null;
+    return userId ?? undefined;
   }
   const { data, error } = await client.auth.admin.getUserById(target.id);
   if (error === null) {
     return data.user.id;
   }
   if (error.status === 404) {
-    return null;
+    return undefined;
   }
   throw new Error(`Looking up user ${target.id} failed: ${error.message}`);
 }
@@ -261,8 +263,8 @@ async function _resolveUserId(
  * plan a deletion. It changes nothing.
  */
 export const UserFootprintReader = {
-  /** The auth user id for an email or id, or null when there is none. */
-  resolveUserId: _resolveUserId,
+  /** The auth user id for an email or id, or undefined when there is none. */
+  getUserIdFromTarget: _getUserIdFromTarget,
 
   /** Everything the user's deletion would remove, clear, or be blocked by. */
   read: _read,

@@ -1,6 +1,6 @@
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { UserDeletionPlan } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
+import type { UserDeletionPlan } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
 
 /** What a deletion step removes. */
 export type UserDeletionStepKind =
@@ -27,7 +27,7 @@ export type UserDeletionResult =
       errorMessage: string;
     }>;
 
-type BuildStepsOptions = Readonly<{
+type MakeStepsOptions = Readonly<{
   supabaseAdminClient: AvaSupabaseDBClient;
   plan: UserDeletionPlan;
   revokePolarSubscription: (polarSubscriptionId: string) => Promise<void>;
@@ -49,7 +49,7 @@ function _getErrorMessage(error: unknown): string {
   return String(error);
 }
 
-function _buildWorkspaceSteps(options: BuildStepsOptions): UserDeletionStep[] {
+function _buildWorkspaceSteps(options: MakeStepsOptions): UserDeletionStep[] {
   const { supabaseAdminClient, plan, revokePolarSubscription } = options;
   return plan.footprint.ownedWorkspaces.map((workspace) => {
     return {
@@ -67,7 +67,7 @@ function _buildWorkspaceSteps(options: BuildStepsOptions): UserDeletionStep[] {
 }
 
 /** The last step. Deleting the auth user cascades to the user's own rows. */
-function _buildAuthUserStep(options: BuildStepsOptions): UserDeletionStep {
+function _buildAuthUserStep(options: MakeStepsOptions): UserDeletionStep {
   const { supabaseAdminClient: client, plan } = options;
   return {
     kind: "deleteAuthUser",
@@ -83,9 +83,11 @@ function _buildAuthUserStep(options: BuildStepsOptions): UserDeletionStep {
   };
 }
 
-function _buildAccountSteps(options: BuildStepsOptions): UserDeletionStep[] {
+function _buildAccountSteps(options: MakeStepsOptions): UserDeletionStep[] {
   const { supabaseAdminClient: client, plan } = options;
   const { user, emailInviteIds } = plan.footprint;
+  // Analytics events go before the auth user because their foreign key would
+  // otherwise clear the user id and leave the rows behind.
   return [
     {
       kind: "deleteShareGrants",
@@ -128,16 +130,15 @@ function _buildAccountSteps(options: BuildStepsOptions): UserDeletionStep[] {
 }
 
 /**
- * Deletes a planned user: each owned workspace through the product's
- * workspace path, then the user's share grants, invites, analytics events,
- * and finally the auth user, whose deletion cascades to the user's own rows.
- *
- * Analytics events go before the auth user because their foreign key would
- * otherwise clear the user id and leave the rows behind.
+ * Builds and runs the ordered steps that delete a planned user. Used by
+ * `createUserDeleteDependencies` to give `runUserDelete` its deletion.
  */
 export const UserDeletion = {
   /** The steps for a plan, in the order they must run. */
-  buildSteps: (options: BuildStepsOptions): UserDeletionStep[] => {
+  makeStepsFromPlan: (options: MakeStepsOptions): UserDeletionStep[] => {
+    // Each owned workspace goes through the product's workspace path first.
+    // The auth user goes last, and its deletion cascades to the user's own
+    // rows.
     return [..._buildWorkspaceSteps(options), ..._buildAccountSteps(options)];
   },
 

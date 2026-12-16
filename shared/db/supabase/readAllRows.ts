@@ -26,9 +26,9 @@ async function _readRowsFrom<Row>(
 
 /**
  * Reads every row a PostgREST query matches, one `max_rows` page at a time,
- * so no row past the first 1,000 is lost. `UserFootprintReader` and
- * `OtherWorkspaceFactsReader` read each list whose length depends on the user
- * through it, since a lost row could hide a fact that blocks the deletion.
+ * so no row past the first 1,000 is lost. Use it for any list whose length
+ * has no fixed bound, for example every workspace a user owns, or every
+ * dashboard in a workspace whose snapshots a deletion must remove.
  *
  * `readPage` must order its rows by a unique column, such as `id`, or the
  * pages can skip or repeat rows.

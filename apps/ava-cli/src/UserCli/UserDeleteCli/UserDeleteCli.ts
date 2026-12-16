@@ -1,5 +1,5 @@
 import { AvaEnv } from "@ava-cli/AvaEnv/AvaEnv";
-import { createPolarSdkFromEnv } from "@ava-cli/PolarCli/PolarClient/createPolarCliClient";
+import { makePolarSdkFromEnv } from "@ava-cli/PolarCli/PolarClient/makePolarSdkFromEnv";
 import { createPolarSubscriptionRevoker } from "@ava-cli/UserCli/UserDeleteCli/createPolarSubscriptionRevoker/createPolarSubscriptionRevoker";
 import { createUserDeleteDependencies } from "@ava-cli/UserCli/UserDeleteCli/createUserDeleteDependencies/createUserDeleteDependencies";
 import { runUserDelete } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
@@ -13,9 +13,6 @@ import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDel
 import type { CommandHelpSpec } from "@ava-cli/utils/CommandHelp/CommandHelp";
 
 const COMMAND_NAME = "ava user delete";
-
-const CONFIRM_QUESTION =
-  "Delete this user and everything above? This cannot be undone.";
 
 type UserDeleteFlags = Readonly<{
   email?: string;
@@ -58,12 +55,6 @@ function _hasPolarCredentials(): boolean {
   );
 }
 
-function _writeLines(lines: readonly string[]): void {
-  lines.forEach((text) => {
-    CliTheme.writeLine({ stream: process.stdout, text });
-  });
-}
-
 async function _run(flags: UserDeleteFlags): Promise<void> {
   const target = parseUserDeleteTarget(flags);
   const apiUrl = AvaEnv.requireVar("VITE_SUPABASE_API_URL").replace(/\/+$/, "");
@@ -80,18 +71,23 @@ async function _run(flags: UserDeleteFlags): Promise<void> {
       supabaseAdminClient,
       revokePolarSubscription: createPolarSubscriptionRevoker({
         getSubscriptionsApi: () => {
-          return createPolarSdkFromEnv().subscriptions;
+          return makePolarSdkFromEnv().subscriptions;
         },
       }),
       hasPolarCredentials: _hasPolarCredentials,
       isInteractive: TerminalMenu.isAvailable,
       confirm: () => {
         return TerminalMenu.confirm({
-          question: CONFIRM_QUESTION,
+          question:
+            "Delete this user and everything above? This cannot be undone.",
           isYesDefault: false,
         });
       },
-      writeLines: _writeLines,
+      writeLines: (lines) => {
+        lines.forEach((text) => {
+          CliTheme.writeLine({ stream: process.stdout, text });
+        });
+      },
       envName: AvaEnv.getLoadedEnvName(),
       apiUrl,
     }),

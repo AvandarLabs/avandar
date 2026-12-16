@@ -18,7 +18,7 @@ import {
   findFilesLeft,
   findRowsLeftForUser,
   listUserForeignKeyColumns,
-} from "@ava-cli/UserCli/UserDeleteCli/__tests__/userDeleteLeftovers";
+} from "@ava-cli/UserCli/UserDeleteCli/__tests__/userDeleteLeftoversHelpers";
 import { createUserDeleteDependencies } from "@ava-cli/UserCli/UserDeleteCli/createUserDeleteDependencies/createUserDeleteDependencies";
 import { runUserDelete } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -89,7 +89,7 @@ function _rowsLeft(user: FixtureUser): Promise<string[]> {
 }
 
 describe("ava user delete against the local stack", () => {
-  it("checks every foreign key to auth.users for leftover rows", async () => {
+  it("covers every foreign key column that references auth.users", async () => {
     const checkedColumns = USER_ID_COLUMNS.map(([table, column]) => {
       return `${table}.${column}`;
     });
@@ -144,7 +144,7 @@ describe("ava user delete against the local stack", () => {
     expect(await countDailyActiveUsersOnFixtureDate(db)).toBe(0);
   });
 
-  it("revokes a Polar-billed subscription before deleting it", async () => {
+  it("revokes a Polar-billed subscription once and leaves no row behind", async () => {
     const user = await _createUser("polar");
     const workspaceId = await createOwnedWorkspace(user);
     const polarSubscriptionId = randomUUID();

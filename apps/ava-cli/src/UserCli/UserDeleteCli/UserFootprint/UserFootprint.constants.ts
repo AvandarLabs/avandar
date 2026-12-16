@@ -1,20 +1,15 @@
-import type {
-  ClearedRowKind,
-  OwnedResourceKind,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
-
 /** Every owned resource kind, in the order the CLI prints them. */
-export const OWNED_RESOURCE_KINDS: readonly OwnedResourceKind[] = [
+export const OWNED_RESOURCE_KINDS = [
   "dataset",
   "dashboard",
   "map",
   "concept",
   "dataDictionary",
   "crosswalk",
-];
+] as const;
 
 /** Every cleared row kind, in the order the CLI prints them. */
-export const CLEARED_ROW_KINDS: readonly ClearedRowKind[] = [
+export const CLEARED_ROW_KINDS = [
   "comment",
   "commentRevision",
   "activityEvent",
@@ -22,4 +17,4 @@ export const CLEARED_ROW_KINDS: readonly ClearedRowKind[] = [
   "pluginInstallation",
   "pluginContentImport",
   "pluginDataSlotBinding",
-];
+] as const;

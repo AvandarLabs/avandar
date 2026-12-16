@@ -1,17 +1,17 @@
-import { createUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
-import { UserDeletionText } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionText/UserDeletionText";
 import {
   createOwnedWorkspaceFixture,
   createUserFootprintFixture,
   ZERO_CLEARED_ROW_COUNTS,
   ZERO_RESOURCE_COUNTS,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.fixtures";
+} from "@ava-cli/UserCli/UserDeleteCli/__tests__/UserFootprint.fixtures";
+import { makeUserDeletionPlanFromFootprint } from "@ava-cli/UserCli/UserDeleteCli/makeUserDeletionPlanFromFootprint/makeUserDeletionPlanFromFootprint";
+import { UserDeletionText } from "@ava-cli/UserCli/UserDeleteCli/UserDeletionText/UserDeletionText";
 import { describe, expect, it } from "vitest";
-import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+import type { UserFootprint } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 function _planText(footprint: UserFootprint, hasPolarCredentials = true) {
-  return UserDeletionText.buildPlanLines({
-    plan: createUserDeletionPlanFromFootprint({
+  return UserDeletionText.makeLinesFromPlan({
+    plan: makeUserDeletionPlanFromFootprint({
       footprint,
       hasPolarCredentials,
     }),
@@ -43,13 +43,13 @@ describe("UserDeletionText", () => {
 
   it("prints the production warning only for the production env", () => {
     expect(
-      UserDeletionText.buildTargetLines({
+      UserDeletionText.makeTargetLinesFromEnvironment({
         envName: "production",
         apiUrl: "https://example.supabase.co",
       }),
     ).toContain("WARNING: this deletes data from the PRODUCTION database.");
     expect(
-      UserDeletionText.buildTargetLines({
+      UserDeletionText.makeTargetLinesFromEnvironment({
         envName: "development",
         apiUrl: "http://127.0.0.1:54321",
       }),
@@ -97,7 +97,7 @@ describe("UserDeletionText", () => {
   });
 
   it("names Storage ownership when the auth delete fails", () => {
-    const text = UserDeletionText.buildResultLines({
+    const text = UserDeletionText.makeLinesFromResult({
       status: "failed",
       completedStepLabels: ["Delete the user's analytics events"],
       failedStep: { kind: "deleteAuthUser", label: "Delete the auth user" },

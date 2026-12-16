@@ -27,15 +27,18 @@ export function createUserDeleteDependencies(
     options;
   return {
     ...interaction,
-    resolveUserId: (target) => {
-      return UserFootprintReader.resolveUserId({ supabaseAdminClient, target });
+    getUserIdFromTarget: (target) => {
+      return UserFootprintReader.getUserIdFromTarget({
+        supabaseAdminClient,
+        target,
+      });
     },
     readFootprint: (userId) => {
       return UserFootprintReader.read({ supabaseAdminClient, userId });
     },
     runDeletion: (plan) => {
       return UserDeletion.runSteps(
-        UserDeletion.buildSteps({
+        UserDeletion.makeStepsFromPlan({
           supabaseAdminClient,
           plan,
           revokePolarSubscription,

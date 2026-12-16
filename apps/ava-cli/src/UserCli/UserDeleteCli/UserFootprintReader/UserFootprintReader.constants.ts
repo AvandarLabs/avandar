@@ -1,5 +1,5 @@
 import type { Database } from "$/types/database.types";
-import type { OwnedResourceKind } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+import type { OwnedResourceKind } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /**
  * `select` options that ask PostgREST for a row count and no rows. The

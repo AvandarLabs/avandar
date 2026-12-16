@@ -5,12 +5,13 @@
  * after the first 1,000, and with them any blocker listed there.
  */
 import { UserFootprintReader } from "@ava-cli/UserCli/UserDeleteCli/UserFootprintReader/UserFootprintReader";
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
   UserFootprint,
   WorkspaceRowCount,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /** The most rows the fake returns for one request, as PostgREST does. */
 const POSTGREST_MAX_ROWS = 1000;
@@ -182,12 +183,12 @@ function _createFakeClient(tables: FakeTables): AvaSupabaseDBClient {
   } as unknown as AvaSupabaseDBClient;
 }
 
-/** `count` rows with ids that sort in the order they are built. */
+/** `numRows` rows with ids that sort in the order they are built. */
 function _buildRows(
-  count: number,
+  numRows: number,
   makeRow: (id: string) => FakeRow,
 ): FakeRow[] {
-  return Array.from({ length: count }, (_, index) => {
+  return Array.from({ length: numRows }, (_, index) => {
     return makeRow(`row-${String(index).padStart(4, "0")}`);
   });
 }
@@ -210,9 +211,9 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
       ],
     });
 
-    const lastWorkspace = footprint.ownedWorkspaces.find((workspace) => {
-      return workspace.id === ROW_1001_ID;
-    });
+    const lastWorkspace = footprint.ownedWorkspaces.find(
+      propEq("id", ROW_1001_ID),
+    );
     expect(lastWorkspace?.otherMemberCount).toBe(1);
   });
 
@@ -256,7 +257,7 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
       const footprint = await _readFootprint({ [table]: rows });
 
       const expected: WorkspaceRowCount[] = [
-        { workspaceId: OTHER_WORKSPACE_ID, count: 1 },
+        { workspaceId: OTHER_WORKSPACE_ID, numRows: 1 },
       ];
       expect(getCounts(footprint)).toEqual(expected);
     },
@@ -267,9 +268,7 @@ describe("UserFootprintReader.read past PostgREST's 1,000-row limit", () => {
       return { id, owner_id: USER_ID, name: id };
     });
     const billedWorkspaceIds = [
-      ...ownedWorkspaces.map((workspace) => {
-        return workspace.id;
-      }),
+      ...ownedWorkspaces.map(prop("id")),
       OTHER_WORKSPACE_ID,
     ];
 

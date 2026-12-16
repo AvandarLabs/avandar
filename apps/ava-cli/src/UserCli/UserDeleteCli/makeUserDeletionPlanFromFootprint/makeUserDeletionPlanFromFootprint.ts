@@ -1,9 +1,9 @@
-import { OWNED_RESOURCE_KINDS } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
+import { OWNED_RESOURCE_KINDS } from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.constants";
 import type {
   OwnedResourceKind,
   OwnedWorkspaceFootprint,
   UserFootprint,
-} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint/UserFootprint.types";
 
 /** A reason the command refuses to delete the user. */
 export type UserDeletionBlocker =
@@ -16,18 +16,18 @@ export type UserDeletionBlocker =
       kind: "resourcesInOtherWorkspace";
       workspaceId: string;
       resourceKind: OwnedResourceKind;
-      count: number;
+      numResources: number;
     }>
   | Readonly<{
       kind: "assignedCasesInOtherWorkspace";
       workspaceId: string;
-      count: number;
+      numCases: number;
     }>
   | Readonly<{ kind: "billingOwnerOfOtherWorkspace"; workspaceId: string }>
   | Readonly<{
       kind: "googleSheetsInOtherWorkspace";
       workspaceId: string;
-      count: number;
+      numSheets: number;
     }>
   | Readonly<{ kind: "missingPolarCredentials"; workspaceId: string }>;
 
@@ -45,8 +45,8 @@ function _getOwnedWorkspaceBlockers(
 ): UserDeletionBlocker[] {
   const { workspace, hasPolarCredentials } = options;
   const isPolarBilled =
-    workspace.subscription !== null &&
-    workspace.subscription.polarSubscriptionId !== null;
+    workspace.subscription !== undefined &&
+    workspace.subscription.polarSubscriptionId !== undefined;
   return [
     ...(workspace.otherMemberCount > 0
       ? [
@@ -74,35 +74,37 @@ function _getOtherWorkspaceBlockers(
   return [
     ...OWNED_RESOURCE_KINDS.flatMap((resourceKind) => {
       return footprint.resourcesInOtherWorkspaces[resourceKind].map(
-        ({ workspaceId, count }) => {
+        ({ workspaceId, numRows }) => {
           return {
             kind: "resourcesInOtherWorkspace" as const,
             workspaceId,
             resourceKind,
-            count,
+            numResources: numRows,
           };
         },
       );
     }),
     ...footprint.assignedCasesInOtherWorkspaces.map(
-      ({ workspaceId, count }) => {
+      ({ workspaceId, numRows }) => {
         return {
           kind: "assignedCasesInOtherWorkspace" as const,
           workspaceId,
-          count,
+          numCases: numRows,
         };
       },
     ),
     ...footprint.billingOwnerOfOtherWorkspaceIds.map((workspaceId) => {
       return { kind: "billingOwnerOfOtherWorkspace" as const, workspaceId };
     }),
-    ...footprint.googleSheetsInOtherWorkspaces.map(({ workspaceId, count }) => {
-      return {
-        kind: "googleSheetsInOtherWorkspace" as const,
-        workspaceId,
-        count,
-      };
-    }),
+    ...footprint.googleSheetsInOtherWorkspaces.map(
+      ({ workspaceId, numRows }) => {
+        return {
+          kind: "googleSheetsInOtherWorkspace" as const,
+          workspaceId,
+          numSheets: numRows,
+        };
+      },
+    ),
   ];
 }
 
@@ -111,7 +113,7 @@ function _getOtherWorkspaceBlockers(
  * run: every blocker is data someone other than the user still depends on,
  * or a credential the deletion needs.
  */
-export function createUserDeletionPlanFromFootprint(
+export function makeUserDeletionPlanFromFootprint(
   options: Readonly<{ footprint: UserFootprint; hasPolarCredentials: boolean }>,
 ): UserDeletionPlan {
   const { footprint, hasPolarCredentials } = options;
