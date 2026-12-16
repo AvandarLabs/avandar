@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -45,13 +44,5 @@ export function ConvoyLabel({
     collector,
     slot: { ...slot, height: _getClassicHeight(slot) },
   });
-  if (!fitted) {
-    return null;
-  }
-  const fill = color ?? role.color;
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={fill} />
-  ) : (
-    <GenericFitText fitted={fitted} color={fill} slotId={slotId} />
-  );
+  return <PaintedFitText fitted={fitted} color={color} />;
 }

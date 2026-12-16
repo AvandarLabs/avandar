@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -51,20 +50,10 @@ export function AttributionStampLabel(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const slot = _getStampSlot(props, role);
   const measured = measureSlotForPaint({ collector, slot });
-  const positionedSlot = { ...slot, x: props.x, y: props.y };
-  const fill = props.color ?? role.color;
-  const text =
-    measured?.profile === "classic" ? (
-      <ClassicFitText
-        fitted={{ ...measured, slot: positionedSlot }}
-        color={fill}
-      />
-    ) : measured ? (
-      <GenericFitText
-        fitted={{ ...measured, slot: positionedSlot }}
-        color={fill}
-        slotId={props.slotId}
-      />
-    ) : null;
-  return <g>{text}</g>;
+  const { x, y, color } = props;
+  return (
+    <g>
+      <PaintedFitText fitted={measured} position={{ x, y }} color={color} />
+    </g>
+  );
 }

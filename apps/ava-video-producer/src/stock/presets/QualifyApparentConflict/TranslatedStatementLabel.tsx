@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -37,18 +36,5 @@ export function TranslatedStatementLabel({
     normalizeWhitespace,
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const fill = color ?? role.color;
-  const localSlot = { ...slot, x };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={{ ...fitted, slot: localSlot }} color={fill} />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={fill}
-      slotId={slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} position={{ x }} color={color} />;
 }

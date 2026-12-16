@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -38,17 +37,11 @@ export function FractionMaterialTranslationFitText({
     hint: { slotId, fieldPath },
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const positioned = { ...fitted, slot: { ...slot, x: label.x, y: label.y } };
-  return positioned.profile === "classic" ? (
-    <ClassicFitText fitted={positioned} color={color ?? role.color} />
-  ) : (
-    <GenericFitText
-      fitted={positioned}
-      color={color ?? role.color}
-      slotId={slotId}
+  return (
+    <PaintedFitText
+      fitted={fitted}
+      position={{ x: label.x, y: label.y }}
+      color={color}
     />
   );
 }

@@ -1,6 +1,5 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -59,23 +58,7 @@ function _getBadgeSlot(
 export function GisBadgeNumber(props: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const role = tokens.text.graphic.data;
   const slot = _getBadgeSlot(props, tokens);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  const localSlot = { ...fitted.slot, x: 0, y: 4 };
-  return fitted.profile === "classic" ? (
-    <ClassicFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={role.color}
-    />
-  ) : (
-    <GenericFitText
-      fitted={{ ...fitted, slot: localSlot }}
-      color={role.color}
-      slotId={slot.slotId}
-    />
-  );
+  return <PaintedFitText fitted={fitted} position={{ x: 0, y: 4 }} />;
 }

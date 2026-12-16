@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -38,12 +37,5 @@ export function ZoneRate(props: Readonly<Props>): ReactNode {
     collector,
     slot: { ...slot, envelopeTexts },
   });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={color} slotId={slot.slotId} />
-  );
+  return <PaintedFitText fitted={fitted} color={color} />;
 }
