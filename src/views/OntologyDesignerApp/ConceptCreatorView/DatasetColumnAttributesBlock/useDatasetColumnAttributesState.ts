@@ -85,11 +85,15 @@ function _buildDatasetColumnLookup(
   );
 }
 
-function _removeUnusedSourceDataset(
-  conceptForm: ConceptFormType,
-  remainingAttributes: readonly AttributeFormValues[],
-  sourceDatasetId: Dataset.Id | undefined,
-): void {
+function _removeUnusedSourceDataset({
+  conceptForm,
+  remainingAttributes,
+  sourceDatasetId,
+}: {
+  conceptForm: ConceptFormType;
+  remainingAttributes: readonly AttributeFormValues[];
+  sourceDatasetId: Dataset.Id | undefined;
+}): void {
   const isSourceDatasetStillUsed = remainingAttributes.some(
     propEq("mappings.datasetColumn.datasetId", sourceDatasetId),
   );
@@ -130,10 +134,13 @@ type AddColumnActionOptions = {
   updateAttributeToColumnMap: AttributeMapUpdater;
 };
 
-function _insertSourceDatasetIfMissing(
-  conceptForm: ConceptFormType,
-  dataset: Dataset.WithColumns,
-): void {
+function _insertSourceDatasetIfMissing({
+  conceptForm,
+  dataset,
+}: {
+  conceptForm: ConceptFormType;
+  dataset: Dataset.WithColumns;
+}): void {
   const { sourceDatasets } = conceptForm.getValues();
   if (!sourceDatasets.some(propEq("dataset.id", dataset.id))) {
     conceptForm.insertListItem("sourceDatasets", {
@@ -174,7 +181,7 @@ function useAddDatasetColumnAttribute(
       setSelectedAttributeId(newAttribute.id);
     }
     conceptForm.insertListItem("datasetColumnAttributes", newAttribute);
-    _insertSourceDatasetIfMissing(conceptForm, entry.dataset);
+    _insertSourceDatasetIfMissing({ conceptForm, dataset: entry.dataset });
   }, [
     addedCount,
     conceptForm,
@@ -214,7 +221,11 @@ function useRemoveDatasetColumnAttribute(options: {
     conceptForm.setFieldValue("datasetColumnAttributes", newAttributes);
     updateAttributeToColumnMap.delete(selectedAttributeId);
     setSelectedAttributeId(newAttributes[0]?.id);
-    _removeUnusedSourceDataset(conceptForm, newAttributes, sourceDatasetId);
+    _removeUnusedSourceDataset({
+      conceptForm,
+      remainingAttributes: newAttributes,
+      sourceDatasetId,
+    });
   }, [
     conceptForm,
     addedAttributes,
@@ -262,10 +273,13 @@ function useDatasetColumnLookups(
   };
 }
 
-function _findSelectedAttribute(
-  addedAttributes: readonly AttributeFormValues[],
-  selectedAttributeId: ConceptAttribute.Id | undefined,
-): AttributeFormValues | undefined {
+function _findSelectedAttribute({
+  addedAttributes,
+  selectedAttributeId,
+}: {
+  addedAttributes: readonly AttributeFormValues[];
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+}): AttributeFormValues | undefined {
   return selectedAttributeId
     ? addedAttributes.find(propEq("id", selectedAttributeId))
     : undefined;
@@ -327,10 +341,10 @@ export function useDatasetColumnAttributesState(
     identifierColumnIds: _getIdentifierColumnIds(values.sourceDatasets),
     selectedDatasetColumnId,
     selectedAttributeId,
-    selectedAttribute: _findSelectedAttribute(
+    selectedAttribute: _findSelectedAttribute({
       addedAttributes,
       selectedAttributeId,
-    ),
+    }),
     setSelectedDatasetColumnId,
     setSelectedAttributeId,
   };

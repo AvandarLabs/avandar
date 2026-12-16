@@ -22,10 +22,13 @@ export type SeedEntry = {
   otherCodeLists?: readonly SeedCodeList[];
 };
 
-async function _getOwnerProfile(
-  admin: AvaSupabaseDBClient,
-  workspaceId: string,
-): Promise<{ id: string; user_id: string }> {
+async function _getOwnerProfile({
+  admin,
+  workspaceId,
+}: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+}): Promise<{ id: string; user_id: string }> {
   const { data: workspace } = await admin
     .from("workspaces")
     .select("owner_id")
@@ -133,7 +136,7 @@ export async function seedDataDictionary(
   }>,
 ): Promise<DataDictionary.Id> {
   const { admin, workspaceId } = options;
-  const owner = await _getOwnerProfile(admin, workspaceId);
+  const owner = await _getOwnerProfile({ admin, workspaceId });
   const { data: dictionary } = await admin
     .from("data_dictionaries")
     .insert({

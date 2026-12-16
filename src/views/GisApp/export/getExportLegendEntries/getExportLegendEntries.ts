@@ -66,10 +66,13 @@ function _getFlatColor(symbology: NonHeatmapSymbology): string | undefined {
  * legend keeps the size gradation the on-screen `SizeLegend` conveys instead
  * of collapsing every entry to the layer's largest radius.
  */
-function _getSizeStopEntries(
-  sizeStops: readonly MapLayer.SizeLegendStop[],
-  color: string,
-): ExportLegendEntry[] {
+function _getSizeStopEntries({
+  sizeStops,
+  color,
+}: {
+  sizeStops: readonly MapLayer.SizeLegendStop[];
+  color: string;
+}): ExportLegendEntry[] {
   return sizeStops.map((stop) => {
     return {
       label: stop.label,
@@ -84,10 +87,13 @@ function _getSizeStopEntries(
  * flat-color row, matching what `MapLegendGroup` shows on screen for the
  * same layer.
  */
-function _getLayerEntries(
-  layer: MapLayer.T,
-  symbology: NonHeatmapSymbology,
-): ExportLegendEntry[] {
+function _getLayerEntries({
+  layer,
+  symbology,
+}: {
+  layer: MapLayer.T;
+  symbology: NonHeatmapSymbology;
+}): ExportLegendEntry[] {
   const shape = _getSwatchShape(symbology);
   const flatColor = _getFlatColor(symbology);
   if (
@@ -95,7 +101,10 @@ function _getLayerEntries(
     layer.legend.sizeStops.length > 0 &&
     flatColor !== undefined
   ) {
-    return _getSizeStopEntries(layer.legend.sizeStops, flatColor);
+    return _getSizeStopEntries({
+      sizeStops: layer.legend.sizeStops,
+      color: flatColor,
+    });
   }
   const entries = layer.legend.entries.filter((entry) => {
     return entry.type !== "noData" || layer.legend.showNoData;
@@ -125,10 +134,13 @@ function _getLayerEntries(
  * colors carry no label, matching the screen, which has no per-stop data
  * for them either.
  */
-function _getHeatmapEntries(
-  ramp: readonly string[],
-  labels: HeatmapEndpointLabels,
-): ExportLegendEntry[] {
+function _getHeatmapEntries({
+  ramp,
+  labels,
+}: {
+  ramp: readonly string[];
+  labels: HeatmapEndpointLabels;
+}): ExportLegendEntry[] {
   const lastIndex = ramp.length - 1;
   return ramp.map((color, index) => {
     const label =
@@ -164,8 +176,8 @@ export function getExportLegendEntries(
       return [];
     }
     if (layer.symbology.type === "heatmap") {
-      return _getHeatmapEntries(layer.symbology.ramp, labels);
+      return _getHeatmapEntries({ ramp: layer.symbology.ramp, labels });
     }
-    return _getLayerEntries(layer, layer.symbology);
+    return _getLayerEntries({ layer, symbology: layer.symbology });
   });
 }

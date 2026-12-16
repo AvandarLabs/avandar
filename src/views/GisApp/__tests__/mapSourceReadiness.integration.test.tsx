@@ -103,11 +103,20 @@ function _createFixtureColumns(): DatasetColumn.T[] {
   });
 }
 
-function _createFixtureSource(
-  emptySource: MapLayer.T["source"],
-  projections: readonly QueryColumn.T[],
-  clause: "where" | "having",
-): Record<string, unknown> {
+const FIXTURE_DATASET = Model.make("Dataset", {
+  id: "cases",
+  name: "cases",
+}) as Dataset.T;
+
+function _createFixtureSource({
+  emptySource,
+  projections,
+  clause,
+}: {
+  emptySource: MapLayer.T["source"];
+  projections: readonly QueryColumn.T[];
+  clause: "where" | "having";
+}): Record<string, unknown> {
   const shape = projections[0]!;
   const observedAt = projections[1]!;
   const total = {
@@ -117,10 +126,7 @@ function _createFixtureSource(
   };
   return {
     ...emptySource,
-    dataSource: Model.make("Dataset", {
-      id: "cases",
-      name: "cases",
-    }) as Dataset.T,
+    dataSource: FIXTURE_DATASET,
     queryColumns:
       clause === "having" ? [shape, observedAt, total] : [shape, observedAt],
     aggregations:
@@ -146,10 +152,13 @@ function _createFixtureSource(
   };
 }
 
-function _createFixtureLayer(
-  columns: readonly DatasetColumn.T[],
-  clause: "where" | "having",
-): Record<string, unknown> & { id: string } {
+function _createFixtureLayer({
+  columns,
+  clause,
+}: {
+  columns: readonly DatasetColumn.T[];
+  clause: "where" | "having";
+}): Record<string, unknown> & { id: string } {
   const projections = columns.map(QueryColumn.makeFromDatasetColumn);
   const empty = MapLayer.makeEmpty("cases");
   return {
@@ -161,7 +170,11 @@ function _createFixtureLayer(
       encoding: "wkt",
       family: "point",
     },
-    source: _createFixtureSource(empty.source, projections, clause),
+    source: _createFixtureSource({
+      emptySource: empty.source,
+      projections,
+      clause,
+    }),
   };
 }
 
@@ -173,7 +186,7 @@ function _createFixture({
   bufferDepth?: number;
 }): { config: AvaMapConfig.T; columns: DatasetColumn.T[] } {
   const columns = _createFixtureColumns();
-  const baseLayer = _createFixtureLayer(columns, clause);
+  const baseLayer = _createFixtureLayer({ columns, clause });
   const buffers = makeBufferLayersFromSource({
     sourceId: baseLayer.id as MapLayer.Id,
     bufferDepth,

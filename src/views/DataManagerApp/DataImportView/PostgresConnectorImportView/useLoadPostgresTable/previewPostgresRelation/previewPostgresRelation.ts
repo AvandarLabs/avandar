@@ -15,10 +15,13 @@ type PreviewColumn = {
   dataType: DatasetColumn.T["dataType"];
 };
 
-function _toSyntheticCsvSniff(
-  columns: readonly PreviewColumn[],
-  tableName: Dataset.Id,
-): PostgresTableDataSourceMetadata["datasetLoadResult"]["csvSniff"] {
+function _toSyntheticCsvSniff({
+  columns,
+  tableName,
+}: {
+  columns: readonly PreviewColumn[];
+  tableName: Dataset.Id;
+}): PostgresTableDataSourceMetadata["datasetLoadResult"]["csvSniff"] {
   // Not a real sniff: types come directly from Postgres schema metadata.
   return {
     Delimiter: ",",
@@ -78,7 +81,10 @@ function _buildPostgresTableMetadata(options: {
       tableName: options.tableName,
       numRejectedRows: 0,
       errors: { rejectedScans: [], rejectedRows: [] },
-      csvSniff: _toSyntheticCsvSniff(options.columns, newDatasetId),
+      csvSniff: _toSyntheticCsvSniff({
+        columns: options.columns,
+        tableName: newDatasetId,
+      }),
       schemaName: options.schemaName,
       relationKind: options.relationKind,
       previewRows: options.previewRows,

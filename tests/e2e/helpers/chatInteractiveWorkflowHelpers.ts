@@ -37,11 +37,11 @@ export type OpenChatAndSendMessageParameters = {
 };
 
 /** Intercepts the chat edge-function routes with a local responder. */
-export async function mountMockChat(args: {
+export async function mountMockChat(options: {
   page: Page;
   responder: (turnIndex: number, body: unknown) => MockChatResponse;
 }): Promise<void> {
-  const { page, responder } = args;
+  const { page, responder } = options;
   let turnIndex = 0;
 
   await page.route("**/functions/v1/chat/*/session-secret", async (route) => {

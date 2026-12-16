@@ -48,10 +48,13 @@ function _hasUsableBoundary(options: readonly BoundarySourceOption[]): boolean {
   });
 }
 
-function _getSpatialDescription(
-  i18n: I18n,
-  availability: DuckDbSpatialAvailability,
-): string | undefined {
+function _getSpatialDescription({
+  i18n,
+  availability,
+}: Readonly<{
+  i18n: I18n;
+  availability: DuckDbSpatialAvailability;
+}>): string | undefined {
   if (availability === "loading") {
     // "geometry support", not "DuckDB Spatial": the engine's name means
     // nothing to the person reading this. And "downloading", not "loading",
@@ -138,10 +141,13 @@ function _getPointsFromLayer(layer: MapLayer.T): MapLayer.PointBinding {
   return { type: "latLngColumns", latitude: undefined, longitude: undefined };
 }
 
-function _columnNamed(
-  columns: readonly QueryColumnModel.T[],
-  name: string | undefined,
-): QueryColumnModel.T | undefined {
+function _columnNamed({
+  columns,
+  name,
+}: Readonly<{
+  columns: readonly QueryColumnModel.T[];
+  name: string | undefined;
+}>): QueryColumnModel.T | undefined {
   if (!name) {
     return undefined;
   }
@@ -156,7 +162,10 @@ function _withGeometryColumnChoice(options: {
   geometryGuess: GeometryBindingGuess | undefined;
 }): MapLayer.T {
   const { layer, sourceColumns, geometryGuess } = options;
-  const guessedColumn = _columnNamed(sourceColumns, geometryGuess?.columnName);
+  const guessedColumn = _columnNamed({
+    columns: sourceColumns,
+    name: geometryGuess?.columnName,
+  });
   const geometryColumn = guessedColumn ?? sourceColumns[0];
   if (!geometryColumn) {
     return layer;
@@ -277,7 +286,7 @@ export function GeometryBindingTypeSelect({
       })}
       value={_getSelectedBindingType(layer)}
       allowDeselect={false}
-      description={_getSpatialDescription(i18n, availability)}
+      description={_getSpatialDescription({ i18n, availability })}
       onChange={(value) => {
         if (!value) {
           return;

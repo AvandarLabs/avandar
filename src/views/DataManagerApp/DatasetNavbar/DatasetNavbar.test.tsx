@@ -120,10 +120,13 @@ describe("DatasetNavbar", () => {
   });
 });
 
-function _createDictionary(
-  name: string,
+function _createDictionary({
+  name,
   id = "22222222-2222-4222-8222-222222222222",
-): DataDictionary.T {
+}: {
+  name: string;
+  id?: string;
+}): DataDictionary.T {
   return {
     id,
     name,
@@ -135,7 +138,7 @@ describe("DatasetNavbar dictionaries", () => {
     render(
       <DatasetNavbar
         datasets={[_createDataset("Bronx line list")]}
-        dictionaries={[_createDictionary("NYS measles case report")]}
+        dictionaries={[_createDictionary({ name: "NYS measles case report" })]}
         isLoading={false}
       />,
     );
@@ -163,7 +166,7 @@ describe("DatasetNavbar dictionaries", () => {
     render(
       <DatasetNavbar
         datasets={[]}
-        dictionaries={[_createDictionary("NYS measles case report")]}
+        dictionaries={[_createDictionary({ name: "NYS measles case report" })]}
         isLoading={false}
       />,
     );
@@ -180,10 +183,10 @@ describe("DatasetNavbar dictionaries", () => {
       } as Dataset.T;
     });
     const dictionaries = Array.from({ length: 3 }, (_, index) => {
-      return _createDictionary(
-        `Dictionary ${index}`,
-        `22222222-2222-4222-8222-22222222222${index}`,
-      );
+      return _createDictionary({
+        name: `Dictionary ${index}`,
+        id: `22222222-2222-4222-8222-22222222222${index}`,
+      });
     });
     const { rerender } = render(
       <DatasetNavbar
@@ -213,10 +216,10 @@ describe("DatasetNavbar dictionaries", () => {
     expect(screen.getByText("No data yet")).toBeInTheDocument();
 
     const dictionaries = Array.from({ length: 8 }, (_, index) => {
-      return _createDictionary(
-        `Dictionary ${index}`,
-        `22222222-2222-4222-8222-22222222222${index}`,
-      );
+      return _createDictionary({
+        name: `Dictionary ${index}`,
+        id: `22222222-2222-4222-8222-22222222222${index}`,
+      });
     });
     rerender(
       <DatasetNavbar
@@ -236,10 +239,13 @@ describe("DatasetNavbar dictionaries", () => {
   });
 });
 
-function _createCrosswalk(
-  name: string,
+function _createCrosswalk({
+  name,
   id = "33333333-3333-4333-8333-333333333333",
-): Crosswalk.T {
+}: {
+  name: string;
+  id?: string;
+}): Crosswalk.T {
   return { id, name } as Crosswalk.T;
 }
 
@@ -248,8 +254,8 @@ describe("DatasetNavbar crosswalks", () => {
     render(
       <DatasetNavbar
         datasets={[_createDataset("Bronx line list")]}
-        dictionaries={[_createDictionary("NYS measles case report")]}
-        crosswalks={[_createCrosswalk("Measles line lists")]}
+        dictionaries={[_createDictionary({ name: "NYS measles case report" })]}
+        crosswalks={[_createCrosswalk({ name: "Measles line lists" })]}
         isLoading={false}
       />,
     );
@@ -267,7 +273,7 @@ describe("DatasetNavbar crosswalks", () => {
     render(
       <DatasetNavbar
         datasets={[_createDataset("Bronx line list")]}
-        dictionaries={[_createDictionary("NYS measles case report")]}
+        dictionaries={[_createDictionary({ name: "NYS measles case report" })]}
         crosswalks={[]}
         isLoading={false}
       />,
@@ -286,7 +292,7 @@ describe("DatasetNavbar crosswalks", () => {
     render(
       <DatasetNavbar
         datasets={datasets}
-        crosswalks={[_createCrosswalk("Measles line lists")]}
+        crosswalks={[_createCrosswalk({ name: "Measles line lists" })]}
         isLoading={false}
       />,
     );

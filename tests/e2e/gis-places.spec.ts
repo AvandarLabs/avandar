@@ -2,6 +2,11 @@ import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
+import {
+  expectFeatureCount,
+  layerRow,
+  readLayerSourceId,
+} from "./helpers/gisLayerListHelpers";
 import { seedAvaMap } from "./helpers/seedAvaMap";
 import {
   createSupabaseAdminClient,
@@ -32,13 +37,6 @@ function _mapRegion(page: Page): Locator {
   return page.getByRole("region", { name: new RegExp(MAP_NAME) });
 }
 
-function _layerRow(page: Page, layerName: string): Locator {
-  return page
-    .getByRole("region", { name: "Layers" })
-    .getByRole("listitem")
-    .filter({ has: page.getByText(layerName, { exact: true }) });
-}
-
 /** Seeds an empty map and returns what cleanup needs, before any UI step. */
 async function _seedMap(e2eWorkerDb: E2EWorkerDb): Promise<PlacesSession> {
   const supabaseAdminClient = createSupabaseAdminClient();
@@ -62,10 +60,13 @@ async function _seedMap(e2eWorkerDb: E2EWorkerDb): Promise<PlacesSession> {
 }
 
 /** Signs in and opens the seeded map. */
-async function _openSeededMap(
-  page: Page,
-  e2eWorkerDb: E2EWorkerDb,
-): Promise<void> {
+async function _openSeededMap({
+  page,
+  e2eWorkerDb,
+}: {
+  page: Page;
+  e2eWorkerDb: E2EWorkerDb;
+}): Promise<void> {
   const { primaryUser, workspaceSlug } = e2eWorkerDb;
   await signInWithEmailPassword(page, {
     email: primaryUser.email,
@@ -83,10 +84,13 @@ async function _openSeededMap(
  * layer list (which dismisses the place popover) and then reopens "Add a
  * place", which now targets the new dataset.
  */
-async function _createPlacesDataset(
-  page: Page,
-  datasetName: string,
-): Promise<void> {
+async function _createPlacesDataset({
+  page,
+  datasetName,
+}: {
+  page: Page;
+  datasetName: string;
+}): Promise<void> {
   const addPlaceButton = page.getByRole("button", { name: "Add a place" });
   await addPlaceButton.click();
   await page
@@ -94,7 +98,7 @@ async function _createPlacesDataset(
     .fill(datasetName);
   await page.getByRole("button", { name: "Create places dataset" }).click();
   await page.getByRole("button", { name: "Back to layers" }).click();
-  await expect(_layerRow(page, datasetName)).toBeVisible({
+  await expect(layerRow({ page, layerName: datasetName })).toBeVisible({
     timeout: LONG_WAIT,
   });
   await addPlaceButton.click();
@@ -103,11 +107,15 @@ async function _createPlacesDataset(
   );
 }
 
-async function _clickCanvasFraction(
-  page: Page,
-  xFraction: number,
-  yFraction: number,
-): Promise<void> {
+async function _clickCanvasFraction({
+  page,
+  xFraction,
+  yFraction,
+}: {
+  page: Page;
+  xFraction: number;
+  yFraction: number;
+}): Promise<void> {
   const mapCanvas = _mapRegion(page).locator(".maplibregl-canvas");
   const canvasBox = await mapCanvas.boundingBox();
   if (!canvasBox) {
@@ -122,25 +130,19 @@ async function _clickCanvasFraction(
   });
 }
 
-/** The source id of a layer's GeoJSON on the live MapLibre map. */
-async function _readLayerSourceId(
-  page: Page,
-  layerName: string,
-): Promise<string | undefined> {
-  const describedBy = await _layerRow(page, layerName)
-    .getByRole("button", { name: `Reorder layer ${layerName}` })
-    .getAttribute("aria-describedby");
-  const layerId = describedBy?.match(/^layer-(.+)-drag-instructions$/)?.[1];
-  return layerId ? `ava-map-source-${layerId}` : undefined;
-}
-
 /**
  * Clicks the layer's only place where the map draws it. The camera can move
  * after a save (the map fits a new layer), so the place is located on screen
  * from its coordinates rather than assumed to sit at the canvas centre.
  */
-async function _clickOnlyPlace(page: Page, layerName: string): Promise<void> {
-  const sourceId = await _readLayerSourceId(page, layerName);
+async function _clickOnlyPlace({
+  page,
+  layerName,
+}: {
+  page: Page;
+  layerName: string;
+}): Promise<void> {
+  const sourceId = await readLayerSourceId({ page, layerName });
   const placePixel = await page.evaluate((id) => {
     const map = window.__avandarE2EMap;
     const source = id ? map?.getStyle()?.sources[id] : undefined;
@@ -164,7 +166,13 @@ async function _clickOnlyPlace(page: Page, layerName: string): Promise<void> {
 }
 
 /** Names the place in the open form, saves it, and waits for the save. */
-async function _savePlace(page: Page, placeName: string): Promise<void> {
+async function _savePlace({
+  page,
+  placeName,
+}: {
+  page: Page;
+  placeName: string;
+}): Promise<void> {
   await page.getByRole("textbox", { name: /Place name/ }).fill(placeName);
   const saveButton = page.getByRole("button", { name: "Save place" });
   await saveButton.click();
@@ -172,43 +180,6 @@ async function _savePlace(page: Page, placeName: string): Promise<void> {
   await expect(page.getByText("Place saved.").last()).toBeVisible({
     timeout: LONG_WAIT,
   });
-}
-
-/** Features in the layer's GeoJSON source, read off the live MapLibre map. */
-async function _readLayerFeatureCount(
-  page: Page,
-  layerName: string,
-): Promise<number | undefined> {
-  const sourceId = await _readLayerSourceId(page, layerName);
-  if (!sourceId) {
-    return undefined;
-  }
-  return page.evaluate((id) => {
-    const source = window.__avandarE2EMap?.getStyle()?.sources[id];
-    if (
-      !source ||
-      source.type !== "geojson" ||
-      typeof source.data !== "object"
-    ) {
-      return undefined;
-    }
-    return (source.data as GeoJSON.FeatureCollection).features.length;
-  }, sourceId);
-}
-
-async function _expectFeatureCount(
-  page: Page,
-  layerName: string,
-  featureCount: number,
-): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        return await _readLayerFeatureCount(page, layerName);
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe(featureCount);
 }
 
 /** The places dataset's stored SQL, read as an oracle. */
@@ -275,13 +246,17 @@ test(
     let session: PlacesSession | undefined;
     try {
       session = await _seedMap(e2eWorkerDb);
-      await _openSeededMap(page, e2eWorkerDb);
-      await _createPlacesDataset(page, session.datasetName);
+      await _openSeededMap({ page, e2eWorkerDb });
+      await _createPlacesDataset({ page, datasetName: session.datasetName });
 
       await page.getByRole("button", { name: "Click the map" }).click();
-      await _clickCanvasFraction(page, 0.5, 0.5);
-      await _savePlace(page, "Clicked restaurant");
-      await _expectFeatureCount(page, session.datasetName, 1);
+      await _clickCanvasFraction({ page, xFraction: 0.5, yFraction: 0.5 });
+      await _savePlace({ page, placeName: "Clicked restaurant" });
+      await expectFeatureCount({
+        page,
+        layerName: session.datasetName,
+        featureCount: 1,
+      });
 
       await page.getByRole("button", { name: "Add a place" }).click();
       const coordinates = page.getByRole("textbox", {
@@ -289,8 +264,12 @@ test(
       });
       await coordinates.fill("40.7603, -73.9885");
       await coordinates.press("Enter");
-      await _savePlace(page, "O'Brien's Café");
-      await _expectFeatureCount(page, session.datasetName, 2);
+      await _savePlace({ page, placeName: "O'Brien's Café" });
+      await expectFeatureCount({
+        page,
+        layerName: session.datasetName,
+        featureCount: 2,
+      });
 
       const storedSql = await _readStoredSql(session);
       expect(storedSql).toContain("'Clicked restaurant'");
@@ -320,8 +299,8 @@ test(
         });
       });
       session = await _seedMap(e2eWorkerDb);
-      await _openSeededMap(page, e2eWorkerDb);
-      await _createPlacesDataset(page, session.datasetName);
+      await _openSeededMap({ page, e2eWorkerDb });
+      await _createPlacesDataset({ page, datasetName: session.datasetName });
 
       await page
         .getByRole("textbox", { name: "Search an address" })
@@ -333,8 +312,12 @@ test(
       await expect(page.getByRole("textbox", { name: "Address" })).toHaveValue(
         GEOCODE_CANDIDATE.label,
       );
-      await _savePlace(page, "Restaurant, W 46th St");
-      await _expectFeatureCount(page, session.datasetName, 1);
+      await _savePlace({ page, placeName: "Restaurant, W 46th St" });
+      await expectFeatureCount({
+        page,
+        layerName: session.datasetName,
+        featureCount: 1,
+      });
 
       expect(await _readStoredSql(session)).toContain(
         `'${GEOCODE_CANDIDATE.label}'`,
@@ -352,19 +335,23 @@ test(
     let session: PlacesSession | undefined;
     try {
       session = await _seedMap(e2eWorkerDb);
-      await _openSeededMap(page, e2eWorkerDb);
+      await _openSeededMap({ page, e2eWorkerDb });
       const openSession = session;
-      await _createPlacesDataset(page, session.datasetName);
+      await _createPlacesDataset({ page, datasetName: session.datasetName });
       await page.getByRole("button", { name: "Click the map" }).click();
-      await _clickCanvasFraction(page, 0.5, 0.5);
-      await _savePlace(page, "Clinic");
-      await _expectFeatureCount(page, session.datasetName, 1);
+      await _clickCanvasFraction({ page, xFraction: 0.5, yFraction: 0.5 });
+      await _savePlace({ page, placeName: "Clinic" });
+      await expectFeatureCount({
+        page,
+        layerName: session.datasetName,
+        featureCount: 1,
+      });
 
-      await _clickOnlyPlace(page, session.datasetName);
+      await _clickOnlyPlace({ page, layerName: session.datasetName });
       await page.getByRole("button", { name: "Edit place" }).click();
       const nameField = page.getByRole("textbox", { name: /Place name/ });
       await expect(nameField).toHaveValue("Clinic");
-      await _savePlace(page, "Clinic, side door");
+      await _savePlace({ page, placeName: "Clinic, side door" });
       await expect
         .poll(
           async () => {
@@ -374,7 +361,7 @@ test(
         )
         .toContain("'Clinic, side door'");
 
-      await _clickOnlyPlace(page, session.datasetName);
+      await _clickOnlyPlace({ page, layerName: session.datasetName });
       await page.getByRole("button", { name: "Delete place" }).click();
       await page
         .getByRole("dialog")
@@ -382,7 +369,9 @@ test(
         .click();
       // An empty dataset draws no source at all, so the layer row says so.
       await expect(
-        _layerRow(page, session.datasetName).getByText(/no rows/i),
+        layerRow({ page, layerName: session.datasetName }).getByText(
+          /no rows/i,
+        ),
       ).toBeVisible({ timeout: LONG_WAIT });
       expect(await _readStoredSql(session)).not.toContain(
         "'Clinic, side door'",

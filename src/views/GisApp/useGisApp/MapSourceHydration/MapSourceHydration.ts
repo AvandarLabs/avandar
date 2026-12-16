@@ -29,20 +29,18 @@ type HydrationResult = {
   issues: ReturnType<typeof normalizeQueryFilters>["issues"];
 };
 
-type LayerHydrationInput = {
-  layer: AvaMapConfig.T["layers"][number];
-  options: Readonly<MapSourceHydrationOptions>;
-};
-
 type LayerHydrationResult = {
   layer: AvaMapConfig.T["layers"][number];
   issues: HydrationResult["issues"];
 };
 
-function _normalizeHydratedLayer(
-  layer: AvaMapConfig.T["layers"][number],
-  query: StructuredQuery.Partial,
-): LayerHydrationResult {
+function _normalizeHydratedLayer({
+  layer,
+  query,
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  query: StructuredQuery.Partial;
+}): LayerHydrationResult {
   const filters = normalizeQueryFilters({
     filter: query.filters,
     columns: query.sourceColumns ?? [],
@@ -65,7 +63,10 @@ function _normalizeHydratedLayer(
 function _getLayerFromMetadata({
   layer,
   options,
-}: LayerHydrationInput): LayerHydrationResult {
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  options: Readonly<MapSourceHydrationOptions>;
+}): LayerHydrationResult {
   const source = layer.source.dataSource;
   if (!source) {
     return { layer, issues: [] };
@@ -89,7 +90,7 @@ function _getLayerFromMetadata({
     previousInput,
     columns: metadata,
   });
-  return _normalizeHydratedLayer(layer, query);
+  return _normalizeHydratedLayer({ layer, query });
 }
 
 function _getHavingColumns(query: StructuredQuery.Partial): QueryColumn.T[] {

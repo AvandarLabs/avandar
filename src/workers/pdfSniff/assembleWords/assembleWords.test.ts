@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { assembleWords } from "./assembleWords";
 import type { TextItem } from "../pdfSniff.types";
 
-function glyph(text: string, x: number, y = 100, width = 6): TextItem {
+function glyph({
+  text,
+  x,
+  y = 100,
+  width = 6,
+}: {
+  text: string;
+  x: number;
+  y?: number;
+  width?: number;
+}): TextItem {
   return {
     text,
     x,
@@ -18,16 +28,18 @@ describe("assembleWords", () => {
   it("leaves items that already contain spaces alone", () => {
     // The common case. Most generators emit whole words or whole lines, and
     // re-splitting them would be a regression.
-    const items = [glyph("Deaths by state", 100, 100, 60)];
+    const items = [
+      glyph({ text: "Deaths by state", x: 100, y: 100, width: 60 }),
+    ];
     expect(assembleWords(items)).toEqual(items);
   });
 
   it("joins adjacent glyphs into one word", () => {
     const items = [
-      glyph("K", 100),
-      glyph("h", 106),
-      glyph("a", 112),
-      glyph("r", 118),
+      glyph({ text: "K", x: 100 }),
+      glyph({ text: "h", x: 106 }),
+      glyph({ text: "a", x: 112 }),
+      glyph({ text: "r", x: 118 }),
     ];
 
     const words = assembleWords(items);
@@ -40,12 +52,12 @@ describe("assembleWords", () => {
   it("splits on a gap wide enough to be a space", () => {
     // 6pt glyphs on a 10pt font: a 5pt gap is a space, a 0pt gap is not.
     const items = [
-      glyph("R", 100),
-      glyph("e", 106),
-      glyph("d", 112),
-      glyph("S", 123),
-      glyph("e", 129),
-      glyph("a", 135),
+      glyph({ text: "R", x: 100 }),
+      glyph({ text: "e", x: 106 }),
+      glyph({ text: "d", x: 112 }),
+      glyph({ text: "S", x: 123 }),
+      glyph({ text: "e", x: 129 }),
+      glyph({ text: "a", x: 135 }),
     ];
 
     const words = assembleWords(items);
@@ -58,7 +70,11 @@ describe("assembleWords", () => {
   });
 
   it("spans the full width of the assembled word", () => {
-    const items = [glyph("a", 100), glyph("b", 106), glyph("c", 112)];
+    const items = [
+      glyph({ text: "a", x: 100 }),
+      glyph({ text: "b", x: 106 }),
+      glyph({ text: "c", x: 112 }),
+    ];
 
     const [word] = assembleWords(items);
 
@@ -68,7 +84,10 @@ describe("assembleWords", () => {
   });
 
   it("does not join glyphs on different lines", () => {
-    const items = [glyph("a", 100, 200), glyph("b", 106, 100)];
+    const items = [
+      glyph({ text: "a", x: 100, y: 200 }),
+      glyph({ text: "b", x: 106, y: 100 }),
+    ];
 
     const words = assembleWords(items);
 
@@ -79,8 +98,8 @@ describe("assembleWords", () => {
     // A bold run-in label followed by body text is two words even with no
     // gap, and the repeating-block parser depends on that boundary surviving.
     const items = [
-      { ...glyph("a", 100), fontName: "bold" },
-      { ...glyph("b", 106), fontName: "body" },
+      { ...glyph({ text: "a", x: 100 }), fontName: "bold" },
+      { ...glyph({ text: "b", x: 106 }), fontName: "body" },
     ];
 
     const words = assembleWords(items);
@@ -90,9 +109,9 @@ describe("assembleWords", () => {
 
   it("preserves the worst unmapped-character ratio in the run", () => {
     const items = [
-      { ...glyph("8", 100), unmappedCharRatio: 0 },
-      { ...glyph("", 106), unmappedCharRatio: 1 },
-      { ...glyph("7", 112), unmappedCharRatio: 0 },
+      { ...glyph({ text: "8", x: 100 }), unmappedCharRatio: 0 },
+      { ...glyph({ text: "", x: 106 }), unmappedCharRatio: 1 },
+      { ...glyph({ text: "7", x: 112 }), unmappedCharRatio: 0 },
     ];
 
     const [word] = assembleWords(items);

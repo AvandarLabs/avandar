@@ -78,10 +78,13 @@ function _jitterGeometry(
 }
 
 /** True when the layer draws geometry that jitter cannot displace. */
-function _isUndisplaceable(
-  layer: MapLayer.T,
-  sourceLayer: MapLayer.T,
-): boolean {
+function _isUndisplaceable({
+  layer,
+  sourceLayer,
+}: {
+  layer: MapLayer.T;
+  sourceLayer: MapLayer.T;
+}): boolean {
   const binding = layer.geoBinding;
   if (binding?.type === "geometryColumn") {
     return binding.family !== "point";
@@ -132,7 +135,7 @@ export function displaceSpatialFeatures({
   if (sensitivity.mode !== "jitter") {
     return featureCollection;
   }
-  if (_isUndisplaceable(layer, sourceLayer)) {
+  if (_isUndisplaceable({ layer, sourceLayer })) {
     throw new SensitivityViolationError("jitterRequiresPoints", layer.name);
   }
   if (layer.geoBinding?.type !== "geometryColumn") {

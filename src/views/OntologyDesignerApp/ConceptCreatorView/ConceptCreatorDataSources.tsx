@@ -22,10 +22,13 @@ type ManualEntryToggleState = {
   onToggleManualEntry: (isChecked: boolean) => void;
 };
 
-function useManualEntryToggle(
-  conceptForm: ConceptFormType,
-  conceptId: Concept.Id,
-): ManualEntryToggleState {
+function useManualEntryToggle({
+  conceptForm,
+  conceptId,
+}: {
+  conceptForm: ConceptFormType;
+  conceptId: Concept.Id;
+}): ManualEntryToggleState {
   const { t } = useLingui();
   const [allowManualEntryAttributes, setAllowManualEntryAttributes] =
     useState(false);
@@ -58,7 +61,7 @@ export function ConceptCreatorDataSources(props: Readonly<Props>): JSX.Element {
   const { t } = useLingui();
   const [allowDatasetAttributes, setAllowDatasetAttributes] = useState(false);
   const { allowManualEntryAttributes, onToggleManualEntry } =
-    useManualEntryToggle(conceptForm, conceptId);
+    useManualEntryToggle({ conceptForm, conceptId });
 
   return (
     <>

@@ -24,10 +24,13 @@ type Props = {
  * id would append a second entry for a column already selected elsewhere
  * (e.g. as the time column).
  */
-function _queryColumnOnLayer(
-  layer: MapLayer.T,
-  column: QueryColumn.T,
-): QueryColumn.T {
+function _queryColumnOnLayer({
+  layer,
+  column,
+}: Readonly<{
+  layer: MapLayer.T;
+  column: QueryColumn.T;
+}>): QueryColumn.T {
   return (
     layer.source.queryColumns.find(
       propEq("baseColumn.id", column.baseColumn.id),
@@ -44,17 +47,23 @@ function _queryColumnOnLayer(
  * to whichever column object ends up on the query, so the reference id and
  * the query entry never drift apart.
  */
-function _bindSelectedColumn(
-  layer: MapLayer.T,
-  selected: ColumnOption | undefined,
-): MapLayer.T {
+function _bindSelectedColumn({
+  layer,
+  selected,
+}: Readonly<{
+  layer: MapLayer.T;
+  selected: ColumnOption | undefined;
+}>): MapLayer.T {
   if (selected?.queryColumn === undefined) {
     return MapLayerUpdates.withDisputedStatusColumn({
       layer,
       reference: selected?.reference,
     });
   }
-  const boundColumn = _queryColumnOnLayer(layer, selected.queryColumn);
+  const boundColumn = _queryColumnOnLayer({
+    layer,
+    column: selected.queryColumn,
+  });
   return MapLayerUpdates.withDisputedStatusColumn({
     layer: withQueryColumn({ layer, column: boundColumn }),
     reference: { type: "queryColumn", column: boundColumn.id },
@@ -87,7 +96,7 @@ export function DisputedColumnSelect({
             ? undefined
             : options.find(propEq("value", nextValue));
         onLayerChange((current) => {
-          return _bindSelectedColumn(current, selected);
+          return _bindSelectedColumn({ layer: current, selected });
         });
       }}
     />

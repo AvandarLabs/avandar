@@ -49,10 +49,13 @@ function _textColumnNames(columns: readonly QueryColumnModel.T[]): string[] {
   });
 }
 
-function _guessFromRows(
-  columnNames: readonly string[],
-  rows: readonly UnknownRow[] | undefined,
-): GeometryBindingGuess | undefined {
+function _guessFromRows({
+  columnNames,
+  rows,
+}: Readonly<{
+  columnNames: readonly string[];
+  rows: readonly UnknownRow[] | undefined;
+}>): GeometryBindingGuess | undefined {
   if (!rows) {
     return undefined;
   }
@@ -101,7 +104,7 @@ export function useGeometryBindingGuess(
   });
   const rows = result?.data;
   const guess = useMemo(() => {
-    return _guessFromRows(columnNames, rows);
+    return _guessFromRows({ columnNames, rows });
   }, [columnNames, rows]);
   return {
     guess,

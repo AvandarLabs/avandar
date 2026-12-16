@@ -26,7 +26,13 @@ type Props = {
   onSubmit: (input: PlaceInput) => void;
 };
 
-function _reasonToMessage(reason: PlaceInputInvalidReason, i18n: I18n): string {
+function _reasonToMessage({
+  reason,
+  i18n,
+}: {
+  reason: PlaceInputInvalidReason;
+  i18n: I18n;
+}): string {
   return i18n._(
     matchLiteral(reason, {
       nameRequired: msg`Give the place a name.`,
@@ -53,7 +59,9 @@ function _submitPlaceValues(options: {
     ...options.coordinate,
   });
   if (result.type === "invalid") {
-    options.setErrorMessage(_reasonToMessage(result.reason, options.i18n));
+    options.setErrorMessage(
+      _reasonToMessage({ reason: result.reason, i18n: options.i18n }),
+    );
     return;
   }
   options.setErrorMessage(undefined);

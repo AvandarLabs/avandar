@@ -8,7 +8,13 @@ const METERS_PER_DEGREE_LATITUDE = 111_320;
  * radius, and original coordinates) still cannot recompute the offset, so
  * the exact location cannot be recovered by subtracting it.
  */
-function _buildKeyedSeedHash(salt: string, seed: string): number {
+function _buildKeyedSeedHash({
+  salt,
+  seed,
+}: {
+  salt: string;
+  seed: string;
+}): number {
   const digest = buildHmacSha256({ key: salt, message: seed });
   return new DataView(digest.buffer).getUint32(0);
 }
@@ -67,7 +73,7 @@ export function jitterCoordinate({
   if (radiusMeters <= 0) {
     return { longitude, latitude };
   }
-  const seedHash = _buildKeyedSeedHash(salt, seed);
+  const seedHash = _buildKeyedSeedHash({ salt, seed });
   // Split the hash into two independent unit fractions: one for the bearing,
   // one for the radius. Square-rooting the radius fraction spreads points
   // uniformly over the disc instead of clustering them at the center.

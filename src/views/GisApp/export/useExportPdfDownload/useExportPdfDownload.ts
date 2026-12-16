@@ -129,7 +129,13 @@ function _formatProducedAt(producedAt: Date): string {
 }
 
 /** A localized, user-facing message for a capture or compose failure. */
-function _getErrorMessage(error: unknown, i18n: I18n): string {
+function _getErrorMessage({
+  error,
+  i18n,
+}: {
+  error: unknown;
+  i18n: I18n;
+}): string {
   const detail = error instanceof Error ? error.message : String(error);
   return i18n._(msg`The PDF could not be created: ${detail}`);
 }
@@ -304,7 +310,7 @@ export function useExportPdfDownload(
       setStatus("success");
     } catch (error) {
       setStatus("error");
-      setErrorMessage(_getErrorMessage(error, i18n));
+      setErrorMessage(_getErrorMessage({ error, i18n }));
     }
   };
 

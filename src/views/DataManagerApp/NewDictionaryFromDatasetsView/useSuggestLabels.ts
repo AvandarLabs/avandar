@@ -74,11 +74,6 @@ export type SuggestLabels = {
 };
 
 /** One request: the list to label, and the read it was asked for. */
-type SuggestRequest = {
-  codeList: DictionaryProposal.CodeList;
-  readId: ProposalReadId | undefined;
-};
-
 function _getLabelsBlockReason(
   options: Readonly<{
     proposal: DictionaryProposal.T | undefined;
@@ -102,7 +97,10 @@ function useSuggestLabelsMutation(options: SuggestOptions) {
   const { t, i18n } = useLingui();
   const isMountedRef = useIsMounted();
   return useMutation({
-    mutationFn: (request: SuggestRequest) => {
+    mutationFn: (request: {
+      codeList: DictionaryProposal.CodeList;
+      readId: ProposalReadId | undefined;
+    }) => {
       return _requestLabelSuggestions({
         proposal: options.proposal,
         codeList: request.codeList,

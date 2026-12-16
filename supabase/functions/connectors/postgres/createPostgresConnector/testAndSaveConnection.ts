@@ -56,12 +56,17 @@ function _throwIfSupabaseError(error: { message: string } | undefined): void {
  * workspace simply will not be found, rather than silently updating someone
  * else's connection.
  */
-async function _rotateConnection(
-  context: ConnectorContext,
-  connectionId: string,
-  input: PostgresTestAndSaveInput,
-  nowIso: string,
-): Promise<string> {
+async function _rotateConnection({
+  context,
+  connectionId,
+  input,
+  nowIso,
+}: {
+  context: ConnectorContext;
+  connectionId: string;
+  input: PostgresTestAndSaveInput;
+  nowIso: string;
+}): Promise<string> {
   const existing = await fetchConnectionRow(context, connectionId);
 
   const { error: updateSecretError } = await context.supabaseAdminClient.rpc(
@@ -105,10 +110,13 @@ async function _rotateConnection(
  * logging - it means a secret is now orphaned for real, not just at risk of
  * it.
  */
-async function _rollbackOrphanedVaultSecret(
-  context: ConnectorContext,
-  secretId: string,
-): Promise<void> {
+async function _rollbackOrphanedVaultSecret({
+  context,
+  secretId,
+}: {
+  context: ConnectorContext;
+  secretId: string;
+}): Promise<void> {
   const { error } = await context.supabaseAdminClient.rpc(
     "rpc_connections__delete_vault_secret",
     { p_secret_id: secretId, p_workspace_id: context.workspaceId },
@@ -122,10 +130,13 @@ async function _rollbackOrphanedVaultSecret(
 }
 
 /** Creates the Vault secret that will hold a new connection's password. */
-async function _createVaultSecretForConnection(
-  context: ConnectorContext,
-  input: PostgresTestAndSaveInput,
-): Promise<string> {
+async function _createVaultSecretForConnection({
+  context,
+  input,
+}: {
+  context: ConnectorContext;
+  input: PostgresTestAndSaveInput;
+}): Promise<string> {
   const { data: secretId, error } = await context.supabaseAdminClient.rpc(
     "rpc_connections__create_vault_secret",
     {
@@ -148,11 +159,15 @@ async function _createVaultSecretForConnection(
  * the just-created Vault secret if it fails - nothing yet points at that
  * secret, so it would otherwise be orphaned.
  */
-async function _insertConnectionRow(
-  context: ConnectorContext,
-  input: PostgresTestAndSaveInput,
-  secretId: string,
-): Promise<string> {
+async function _insertConnectionRow({
+  context,
+  input,
+  secretId,
+}: {
+  context: ConnectorContext;
+  input: PostgresTestAndSaveInput;
+  secretId: string;
+}): Promise<string> {
   const { data: connectionRow, error } = await context.supabaseAdminClient
     .from("connections")
     .insert({
@@ -163,7 +178,7 @@ async function _insertConnectionRow(
     .select("id")
     .single();
   if (error || !connectionRow) {
-    await _rollbackOrphanedVaultSecret(context, secretId);
+    await _rollbackOrphanedVaultSecret({ context, secretId });
     throw new ConnectorError(
       "unknown",
       error?.message ?? "Failed to create connection",
@@ -178,13 +193,19 @@ async function _insertConnectionRow(
  * every failed creation would leave a connection that looks real (it has a
  * name and a type) but has no host, port, or credential behind it at all.
  */
-async function _insertPostgresConnectionRow(
-  context: ConnectorContext,
-  input: PostgresTestAndSaveInput,
-  nowIso: string,
-  connectionId: string,
-  secretId: string,
-): Promise<void> {
+async function _insertPostgresConnectionRow({
+  context,
+  input,
+  nowIso,
+  connectionId,
+  secretId,
+}: {
+  context: ConnectorContext;
+  input: PostgresTestAndSaveInput;
+  nowIso: string;
+  connectionId: string;
+  secretId: string;
+}): Promise<void> {
   const { error } = await context.supabaseAdminClient
     .from("connections__postgres")
     .insert({
@@ -202,7 +223,7 @@ async function _insertPostgresConnectionRow(
     return;
   }
 
-  await _rollbackOrphanedVaultSecret(context, secretId);
+  await _rollbackOrphanedVaultSecret({ context, secretId });
   const { error: deleteConnectionError } = await context.supabaseAdminClient
     .from("connections")
     .delete()
@@ -217,20 +238,28 @@ async function _insertPostgresConnectionRow(
 }
 
 /** Creates a new Vault secret and a new saved connection pointing at it. */
-async function _createConnection(
-  context: ConnectorContext,
-  input: PostgresTestAndSaveInput,
-  nowIso: string,
-): Promise<string> {
-  const secretId = await _createVaultSecretForConnection(context, input);
-  const connectionId = await _insertConnectionRow(context, input, secretId);
-  await _insertPostgresConnectionRow(
+async function _createConnection({
+  context,
+  input,
+  nowIso,
+}: {
+  context: ConnectorContext;
+  input: PostgresTestAndSaveInput;
+  nowIso: string;
+}): Promise<string> {
+  const secretId = await _createVaultSecretForConnection({ context, input });
+  const connectionId = await _insertConnectionRow({
+    context,
+    input,
+    secretId,
+  });
+  await _insertPostgresConnectionRow({
     context,
     input,
     nowIso,
     connectionId,
     secretId,
-  );
+  });
   return connectionId;
 }
 
@@ -260,8 +289,13 @@ export async function testAndSaveConnection(
     });
     const nowIso = new Date().toISOString();
     const connectionId = input.connectionId
-      ? await _rotateConnection(context, input.connectionId, input, nowIso)
-      : await _createConnection(context, input, nowIso);
+      ? await _rotateConnection({
+          context,
+          connectionId: input.connectionId,
+          input,
+          nowIso,
+        })
+      : await _createConnection({ context, input, nowIso });
 
     return { connectionId, relations };
   } catch (error) {

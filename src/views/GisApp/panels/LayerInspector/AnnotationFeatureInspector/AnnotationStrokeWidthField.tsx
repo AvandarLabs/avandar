@@ -10,10 +10,13 @@ type Props = {
   label: string;
 };
 
-function _withStrokeWidth(
-  feature: AvaMapConfig.AnnotationFeature,
-  widthPx: number,
-): AvaMapConfig.AnnotationFeature {
+function _withStrokeWidth({
+  feature,
+  widthPx,
+}: Readonly<{
+  feature: AvaMapConfig.AnnotationFeature;
+  widthPx: number;
+}>): AvaMapConfig.AnnotationFeature {
   return match(feature)
     .with({ kind: "text" }, (textFeature) => {
       return textFeature;
@@ -47,7 +50,7 @@ export function AnnotationStrokeWidthField({
         if (!isNumber(nextValue)) {
           return;
         }
-        onFeatureChange(_withStrokeWidth(feature, nextValue));
+        onFeatureChange(_withStrokeWidth({ feature, widthPx: nextValue }));
       }}
     />
   );

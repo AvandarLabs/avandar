@@ -18,10 +18,13 @@ const STORAGE_PAGE_SIZE = 100;
  */
 const DASHBOARD_SNAPSHOT_BUCKETS = ["published", "published-private"] as const;
 
-async function _revokeAndDeleteSubscription(
-  supabaseAdminClient: AvaSupabaseClient,
-  workspaceId: string,
-): Promise<void> {
+async function _revokeAndDeleteSubscription({
+  supabaseAdminClient,
+  workspaceId,
+}: {
+  supabaseAdminClient: AvaSupabaseClient;
+  workspaceId: string;
+}): Promise<void> {
   // subscriptions has ON DELETE RESTRICT, so it must be removed before the
   // workspace row. Revoke any live Polar subscription first to stop billing,
   // then delete the DB row.
@@ -103,10 +106,13 @@ async function _listStorageFilePaths(options: {
   return paths.flat();
 }
 
-async function _purgeWorkspaceStorage(
-  supabaseAdminClient: AvaSupabaseClient,
-  workspaceId: string,
-): Promise<void> {
+async function _purgeWorkspaceStorage({
+  supabaseAdminClient,
+  workspaceId,
+}: {
+  supabaseAdminClient: AvaSupabaseClient;
+  workspaceId: string;
+}): Promise<void> {
   try {
     const filePaths = await _listStorageFilePaths({
       supabaseAdminClient,
@@ -124,10 +130,13 @@ async function _purgeWorkspaceStorage(
   }
 }
 
-async function _purgeDashboardSnapshots(
-  supabaseAdminClient: AvaSupabaseClient,
-  workspaceId: string,
-): Promise<void> {
+async function _purgeDashboardSnapshots({
+  supabaseAdminClient,
+  workspaceId,
+}: {
+  supabaseAdminClient: AvaSupabaseClient;
+  workspaceId: string;
+}): Promise<void> {
   // Published dashboard snapshots must be removed BEFORE the workspace row is
   // deleted because cascading deletes drop `dashboards`, after which storage
   // policies can no longer map snapshot paths to their workspace.
@@ -199,9 +208,9 @@ export const DeleteWorkspace = POST({
       );
     }
 
-    await _revokeAndDeleteSubscription(supabaseAdminClient, workspaceId);
-    await _purgeWorkspaceStorage(supabaseAdminClient, workspaceId);
-    await _purgeDashboardSnapshots(supabaseAdminClient, workspaceId);
+    await _revokeAndDeleteSubscription({ supabaseAdminClient, workspaceId });
+    await _purgeWorkspaceStorage({ supabaseAdminClient, workspaceId });
+    await _purgeDashboardSnapshots({ supabaseAdminClient, workspaceId });
 
     // ON DELETE CASCADE propagates deletion to workspace-scoped tables.
     await supabaseAdminClient

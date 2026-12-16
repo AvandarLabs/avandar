@@ -174,14 +174,14 @@ function _makeConceptAttributeColumn(
  * with the same `ConceptStatusColumn.fromConceptId` the Data Explorer uses, so
  * its name is the one the concept view emits.
  */
-function _makeConceptStatusColumn(args: {
+function _makeConceptStatusColumn(options: {
   id: string;
   aggregation?: QueryAggregationTypeT;
 }): QueryColumnRead {
   return Model.make("QueryColumn", {
-    id: args.id as QueryColumnId,
+    id: options.id as QueryColumnId,
     baseColumn: ConceptStatusColumn.fromConceptId(_CONCEPT_ID as Concept.Id),
-    aggregation: args.aggregation,
+    aggregation: options.aggregation,
   });
 }
 

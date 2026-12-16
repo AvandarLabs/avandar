@@ -153,11 +153,15 @@ function _isPdfWorkerRequest(data: unknown): data is PdfWorkerRequest {
   return type === "sniff" || type === "extract";
 }
 
-async function _scanPageRange(
-  doc: PDFDocumentProxy,
-  firstPage: number,
-  lastPage: number,
-): Promise<PageGeometry[]> {
+async function _scanPageRange({
+  doc,
+  firstPage,
+  lastPage,
+}: {
+  doc: PDFDocumentProxy;
+  firstPage: number;
+  lastPage: number;
+}): Promise<PageGeometry[]> {
   const pageCountToScan = lastPage - firstPage + 1;
   const pages: PageGeometry[] = [];
 
@@ -230,7 +234,7 @@ async function _onSniffRequest(request: SniffRequest): Promise<void> {
     return;
   }
 
-  const pages = await _scanPageRange(doc, firstPage, lastPage);
+  const pages = await _scanPageRange({ doc, firstPage, lastPage });
   const textLayerError = _buildTextLayerError(pages);
   if (textLayerError !== null) {
     _post(textLayerError);

@@ -19,10 +19,13 @@ const START_TIMEOUT_MS = 10_000;
  */
 const SAMPLE_START_TIMEOUT_MS = 60_000;
 
-function _read(
-  getEnv: (name: string) => string | undefined,
-  name: string,
-): string | undefined {
+function _read({
+  getEnv,
+  name,
+}: {
+  getEnv: (name: string) => string | undefined;
+  name: string;
+}): string | undefined {
   const value = getEnv(name)?.trim();
   return value === undefined || value === "" ? undefined : value;
 }
@@ -40,12 +43,12 @@ function _read(
 export function readPipelineServerTarget(
   getEnv: (name: string) => string | undefined,
 ): PipelineServerTarget | undefined {
-  const serverUrl = _read(getEnv, "AVA_PIPELINE_SERVER_URL");
-  const serverSecret = _read(getEnv, "AVA_PIPELINE_SERVER_SECRET");
+  const serverUrl = _read({ getEnv, name: "AVA_PIPELINE_SERVER_URL" });
+  const serverSecret = _read({ getEnv, name: "AVA_PIPELINE_SERVER_SECRET" });
   const supabaseUrl =
-    _read(getEnv, "AVA_PIPELINE_SERVER_SUPABASE_URL") ??
-    _read(getEnv, "SUPABASE_URL");
-  const serviceRoleKey = _read(getEnv, "SB_SECRET_KEY");
+    _read({ getEnv, name: "AVA_PIPELINE_SERVER_SUPABASE_URL" }) ??
+    _read({ getEnv, name: "SUPABASE_URL" });
+  const serviceRoleKey = _read({ getEnv, name: "SB_SECRET_KEY" });
   if (
     serverUrl === undefined ||
     serverSecret === undefined ||
@@ -62,16 +65,16 @@ export function readPipelineServerTarget(
  * copy. The server answers as soon as the build is queued. The project's
  * key travels in a header, never in the body, and no error repeats it.
  *
- * @param args.target Where the build goes, and the project it builds in.
- * @param args.catalogListingId The listing.
- * @param args.buildId The build id the claim returned.
- * @param args.completeSampleCsv A column type sample that holds the whole
+ * @param options.target Where the build goes, and the project it builds in.
+ * @param options.catalogListingId The listing.
+ * @param options.buildId The build id the claim returned.
+ * @param options.completeSampleCsv A column type sample that holds the whole
  *   source, which the server copies instead of reading the source again.
- * @param args.fetchImpl Replaces `fetch`, for tests.
+ * @param options.fetchImpl Replaces `fetch`, for tests.
  * @throws When the server cannot be reached or does not accept the build.
  */
 export async function startParquetCopyBuild(
-  args: Readonly<{
+  options: Readonly<{
     target: PipelineServerTarget;
     catalogListingId: string;
     buildId: string;
@@ -79,10 +82,10 @@ export async function startParquetCopyBuild(
     fetchImpl?: typeof fetch;
   }>,
 ): Promise<void> {
-  const { target } = args;
-  const fetchImpl = args.fetchImpl ?? fetch;
+  const { target } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
   const serverUrl = target.serverUrl.replace(/\/+$/, "");
-  const listingPath = encodeURIComponent(args.catalogListingId);
+  const listingPath = encodeURIComponent(options.catalogListingId);
   const response = await fetchImpl(
     `${serverUrl}/open-data-cache/${listingPath}/build`,
     {
@@ -94,13 +97,13 @@ export async function startParquetCopyBuild(
         "x-ava-supabase-service-role-key": target.serviceRoleKey,
       },
       body: JSON.stringify({
-        buildId: args.buildId,
-        ...(args.completeSampleCsv === undefined
+        buildId: options.buildId,
+        ...(options.completeSampleCsv === undefined
           ? {}
-          : { completeSampleCsv: args.completeSampleCsv }),
+          : { completeSampleCsv: options.completeSampleCsv }),
       }),
       signal: AbortSignal.timeout(
-        args.completeSampleCsv === undefined
+        options.completeSampleCsv === undefined
           ? START_TIMEOUT_MS
           : SAMPLE_START_TIMEOUT_MS,
       ),

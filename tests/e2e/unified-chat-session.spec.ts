@@ -26,11 +26,11 @@ type ChatResponse = {
   assistantText: string;
 };
 
-async function mountMockChat(args: {
+async function mountMockChat(options: {
   page: Page;
   responder: (turnIndex: number, body: unknown) => ChatResponse;
 }): Promise<void> {
-  const { page, responder } = args;
+  const { page, responder } = options;
   let turnIndex = 0;
 
   await page.route("**/functions/v1/chat/*/session-secret", async (route) => {
@@ -63,13 +63,16 @@ async function mountMockChat(args: {
   });
 }
 
-async function signInAndOpenDataExplorerChat(
-  page: Page,
+async function signInAndOpenDataExplorerChat({
+  page,
+  e2eWorkerDb,
+}: {
+  page: Page;
   e2eWorkerDb: {
     workspaceSlug: string;
     primaryUser: { email: string; password: string };
-  },
-): Promise<void> {
+  };
+}): Promise<void> {
   await signInWithEmailPassword(page, {
     email: e2eWorkerDb.primaryUser.email,
     password: e2eWorkerDb.primaryUser.password,
@@ -82,7 +85,13 @@ async function signInAndOpenDataExplorerChat(
   await openChatPanelIfClosed(page);
 }
 
-async function sendChatMessage(page: Page, message: string): Promise<void> {
+async function sendChatMessage({
+  page,
+  message,
+}: {
+  page: Page;
+  message: string;
+}): Promise<void> {
   const composer = getChatComposerInput(page);
   await composer.fill(message);
   await composer.press("Enter");
@@ -118,8 +127,8 @@ test.describe("unified chat session", () => {
         },
       });
 
-      await signInAndOpenDataExplorerChat(page, e2eWorkerDb);
-      await sendChatMessage(page, "explorer question");
+      await signInAndOpenDataExplorerChat({ page, e2eWorkerDb });
+      await sendChatMessage({ page, message: "explorer question" });
       await expect(page.getByText("From explorer")).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
@@ -136,7 +145,7 @@ test.describe("unified chat session", () => {
         { timeout: MEDIUM_WAIT },
       );
       await openChatPanelIfClosed(page);
-      await sendChatMessage(page, "dashboard question");
+      await sendChatMessage({ page, message: "dashboard question" });
 
       await expect(page.getByText("From explorer")).toBeVisible({
         timeout: MEDIUM_WAIT,
@@ -161,8 +170,8 @@ test.describe("unified chat session", () => {
       },
     });
 
-    await signInAndOpenDataExplorerChat(page, e2eWorkerDb);
-    await sendChatMessage(page, "explorer question");
+    await signInAndOpenDataExplorerChat({ page, e2eWorkerDb });
+    await sendChatMessage({ page, message: "explorer question" });
     await expect(page.getByText("From explorer")).toBeVisible({
       timeout: MEDIUM_WAIT,
     });
@@ -187,8 +196,8 @@ test.describe("unified chat session", () => {
       },
     });
 
-    await signInAndOpenDataExplorerChat(page, e2eWorkerDb);
-    await sendChatMessage(page, "explorer question");
+    await signInAndOpenDataExplorerChat({ page, e2eWorkerDb });
+    await sendChatMessage({ page, message: "explorer question" });
     await expect(page.getByText("From explorer")).toBeVisible({
       timeout: MEDIUM_WAIT,
     });
@@ -213,8 +222,8 @@ test.describe("unified chat session", () => {
       },
     });
 
-    await signInAndOpenDataExplorerChat(page, e2eWorkerDb);
-    await sendChatMessage(page, "explorer question");
+    await signInAndOpenDataExplorerChat({ page, e2eWorkerDb });
+    await sendChatMessage({ page, message: "explorer question" });
     await expect(page.getByText("From explorer")).toBeVisible({
       timeout: MEDIUM_WAIT,
     });

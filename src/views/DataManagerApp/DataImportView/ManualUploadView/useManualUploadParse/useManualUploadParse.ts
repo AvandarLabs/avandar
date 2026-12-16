@@ -150,10 +150,13 @@ function _submitManualUploadFile(
   });
 }
 
-function useAutoParseInitialFile(
-  initialFile: File | undefined,
-  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>,
-): void {
+function useAutoParseInitialFile({
+  initialFile,
+  requestFileParse,
+}: {
+  initialFile: File | undefined;
+  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
+}): void {
   const hasAutoParsedInitialFileRef = useRef(false);
   useEffect(
     function autoParseInitialFile() {
@@ -194,7 +197,7 @@ export function useManualUploadParse(
     });
   };
 
-  useAutoParseInitialFile(initialFile, requestFileParse);
+  useAutoParseInitialFile({ initialFile, requestFileParse });
 
   return {
     ...manualFileLoad,

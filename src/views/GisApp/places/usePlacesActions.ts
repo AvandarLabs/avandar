@@ -77,7 +77,10 @@ function _requireSignedIn(session: PlacesSession): SignedInPlacesSession {
   return { ...session, userId: session.userId };
 }
 
-function _addLayer(app: GisAppState, layer: MapLayer.T): void {
+function _addLayer(
+  options: Readonly<{ app: GisAppState; layer: MapLayer.T }>,
+): void {
+  const { app, layer } = options;
   app.updateConfig((current) => {
     return AvaMapConfig.withLayerAdded({ config: current, layer });
   });
@@ -152,10 +155,12 @@ function _applySave(
   };
 }
 
-function useCreatePlacesDataset(
-  app: GisAppState,
-  session: PlacesSession,
-): UseMutationResultTuple<MapLayer.T, string> {
+type PlacesMutationContext = { app: GisAppState; session: PlacesSession };
+
+function useCreatePlacesDataset({
+  app,
+  session,
+}: PlacesMutationContext): UseMutationResultTuple<MapLayer.T, string> {
   const { t } = useLingui();
   const toErrorMessage = usePlacesErrorMessage();
   return useMutation({
@@ -177,7 +182,7 @@ function useCreatePlacesDataset(
       [VirtualDatasetClient.getClientName()],
     ],
     onSuccess: (layer) => {
-      _addLayer(app, layer);
+      _addLayer({ app, layer });
     },
     onError: (error) => {
       Logger.error(error, { devMsg: "Places dataset creation failed" });
@@ -189,9 +194,9 @@ function useCreatePlacesDataset(
 }
 
 function useSavePlace(
-  app: GisAppState,
-  session: PlacesSession,
+  options: PlacesMutationContext,
 ): UseMutationResultTuple<PlacesEditOutcome, SavePlaceVariables> {
+  const { app, session } = options;
   const { t } = useLingui();
   const toErrorMessage = usePlacesErrorMessage();
   const maxPlaces = PLACES_MAX_ROWS;
@@ -228,9 +233,9 @@ function useSavePlace(
 }
 
 function useDeletePlace(
-  app: GisAppState,
-  session: PlacesSession,
+  options: PlacesMutationContext,
 ): UseMutationResultTuple<PlacesEditOutcome, PlaceFeatureTarget> {
+  const { app, session } = options;
   const { t } = useLingui();
   const staleMapMessage = t`Place deleted. Reload the map to see the change.`;
   const toErrorMessage = usePlacesErrorMessage();
@@ -267,9 +272,9 @@ function useDeletePlace(
 }
 
 function useLoadPlace(
-  app: GisAppState,
-  session: PlacesSession,
+  options: PlacesMutationContext,
 ): UseMutationResultTuple<PlaceRow | undefined, LoadPlaceVariables> {
+  const { app, session } = options;
   const { t } = useLingui();
   const toErrorMessage = usePlacesErrorMessage();
   return useMutation({
@@ -326,13 +331,13 @@ function _createPlacesActions(
     addPlacesLayer: (datasetId) => {
       const dataset = inputs.datasets.find(propEq("id", datasetId));
       if (dataset) {
-        _addLayer(
+        _addLayer({
           app,
-          createPlacesLayer({
+          layer: createPlacesLayer({
             dataset,
             datasetColumns: inputs.datasetColumns,
           }),
-        );
+        });
       }
     },
     savePlace: (input) => {
@@ -380,10 +385,10 @@ export function usePlacesActions(
 > {
   const { app } = options;
   const session = usePlacesSession(app);
-  const [createDataset, isCreating] = useCreatePlacesDataset(app, session);
-  const [savePlace, isSavingPlace] = useSavePlace(app, session);
-  const [deletePlace, isDeleting] = useDeletePlace(app, session);
-  const [loadPlace, isLoading] = useLoadPlace(app, session);
+  const [createDataset, isCreating] = useCreatePlacesDataset({ app, session });
+  const [savePlace, isSavingPlace] = useSavePlace({ app, session });
+  const [deletePlace, isDeleting] = useDeletePlace({ app, session });
+  const [loadPlace, isLoading] = useLoadPlace({ app, session });
   return _createPlacesActions({
     ...options,
     isSaving: isCreating || isSavingPlace || isDeleting || isLoading,

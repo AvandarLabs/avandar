@@ -34,10 +34,13 @@ export type DatasetNavbarData = {
   isGrouped: boolean;
 };
 
-function _filterByName<TItem extends { name: string }>(
-  items: readonly TItem[],
-  filter: string,
-): readonly TItem[] {
+function _filterByName<TItem extends { name: string }>({
+  items,
+  filter,
+}: {
+  items: readonly TItem[];
+  filter: string;
+}): readonly TItem[] {
   const query = filter.trim().toLocaleLowerCase();
   if (query === "") {
     return items;
@@ -111,7 +114,7 @@ export function useDatasetNavbarData(
 
   const datasetGroups = useMemo(() => {
     return _buildDatasetGroups({
-      datasets: _filterByName(datasets, filter),
+      datasets: _filterByName({ items: datasets, filter }),
       localDatasetIds,
       workspaceSlug,
       isOnline,
@@ -119,13 +122,13 @@ export function useDatasetNavbarData(
   }, [datasets, filter, localDatasetIds, workspaceSlug, isOnline]);
 
   const dictionaryLinks = useMemo(() => {
-    return _filterByName(dictionaries, filter).map((dictionary) => {
+    return _filterByName({ items: dictionaries, filter }).map((dictionary) => {
       return makeNavLinkFromDictionary({ workspaceSlug, dictionary });
     });
   }, [dictionaries, filter, workspaceSlug]);
 
   const crosswalkLinks = useMemo(() => {
-    return _filterByName(crosswalks, filter).map((crosswalk) => {
+    return _filterByName({ items: crosswalks, filter }).map((crosswalk) => {
       return makeNavLinkFromCrosswalk({ workspaceSlug, crosswalk });
     });
   }, [crosswalks, filter, workspaceSlug]);

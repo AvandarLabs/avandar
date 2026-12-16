@@ -9,6 +9,7 @@ import {
   makeRoleGroupIdFromAcceptedInvite,
   WorkspaceInviteRoleOverrideSchema,
 } from "@sbfn/workspaces/makeRoleGroupIdFromAcceptedInvite/makeRoleGroupIdFromAcceptedInvite.ts";
+import { assertUserNotMember, assertValidWorkspaceTags } from "@sbfn/workspaces/inviteEligibilityChecks.ts";
 import { z } from "zod";
 import { EmailClient } from "$/EmailClient/EmailClient.tsx";
 import { Permissions } from "$/models/Permissions/Permissions.ts";
@@ -22,25 +23,6 @@ import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { WorkspacesAPI } from "@sbfn/workspaces/WorkspacesRoutes.types.ts";
 
 type RoleOverride = z.infer<typeof WorkspaceInviteRoleOverrideSchema>;
-
-async function _assertValidWorkspaceTags(
-  supabaseClient: AvaSupabaseClient,
-  workspaceId: string,
-  tagIds: readonly string[],
-): Promise<void> {
-  if (tagIds.length === 0) {
-    return;
-  }
-  const { data: tagRows } = await supabaseClient
-    .from("user_groups")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .in("id", [...tagIds])
-    .throwOnError();
-  if (!tagRows || tagRows.length !== tagIds.length) {
-    throw new Error("One or more tags are invalid for this workspace.");
-  }
-}
 
 async function _validateInviteEligibility(options: {
   supabaseClient: AvaSupabaseClient;
@@ -56,16 +38,11 @@ async function _validateInviteEligibility(options: {
     "util__get_user_id_by_email",
     { p_email: emailToInvite },
   );
-  if (invitedUserId) {
-    const { data: workspaceMembers } = await supabaseClient
-      .from("user_profiles")
-      .select("user_id")
-      .eq("user_id", invitedUserId)
-      .eq("workspace_id", workspaceId);
-    if (workspaceMembers && workspaceMembers.length > 0) {
-      throw new Error("This user is already a member of the workspace.");
-    }
-  }
+  await assertUserNotMember({
+    supabaseClient,
+    workspaceId,
+    userId: invitedUserId,
+  });
   const canInviteUsers = await hasSubscriptionPermission({
     workspaceId: workspaceId as WorkspaceId,
     permissionType: "can_invite_users",
@@ -84,7 +61,11 @@ async function _validateInviteEligibility(options: {
   if (existingInvites && existingInvites.length > 0) {
     throw new Error("This email has already been invited.");
   }
-  await _assertValidWorkspaceTags(supabaseClient, workspaceId, options.tagIds);
+  await assertValidWorkspaceTags({
+    supabaseClient,
+    workspaceId,
+    tagIds: options.tagIds,
+  });
   return invitedUserId;
 }
 

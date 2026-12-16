@@ -46,7 +46,13 @@ function _readMixed(): NewDictionaryState {
   });
 }
 
-function _descriptionOf(state: NewDictionaryState, entryKey: string) {
+function _descriptionOf({
+  state,
+  entryKey,
+}: {
+  state: NewDictionaryState;
+  entryKey: string;
+}) {
   return state.proposal?.entries.find((entry) => {
     return entry.key === entryKey;
   });
@@ -77,7 +83,7 @@ describe("newDictionaryReducer descriptions", () => {
       suggestions: [{ entryKey: NOTES_KEY, description: "Nurse notes." }],
       rewritableEntryKeys: [],
     });
-    expect(_descriptionOf(state, NOTES_KEY)).toMatchObject({
+    expect(_descriptionOf({ state, entryKey: NOTES_KEY })).toMatchObject({
       description: "Nurse notes.",
       isDescriptionSuggested: true,
     });
@@ -100,11 +106,11 @@ describe("newDictionaryReducer descriptions", () => {
       ],
       rewritableEntryKeys: [NOTES_KEY],
     });
-    expect(_descriptionOf(state, GENDER_KEY)).toMatchObject({
+    expect(_descriptionOf({ state, entryKey: GENDER_KEY })).toMatchObject({
       description: `Typed for ${GENDER_KEY}`,
       isDescriptionSuggested: false,
     });
-    expect(_descriptionOf(state, NOTES_KEY)).toMatchObject({
+    expect(_descriptionOf({ state, entryKey: NOTES_KEY })).toMatchObject({
       description: "Suggested notes.",
       isDescriptionSuggested: true,
     });
@@ -123,7 +129,9 @@ describe("newDictionaryReducer descriptions", () => {
       suggestions: [{ entryKey: NOTES_KEY, description: "Second try." }],
       rewritableEntryKeys: [],
     });
-    expect(_descriptionOf(second, NOTES_KEY)?.description).toBe("Second try.");
+    expect(
+      _descriptionOf({ state: second, entryKey: NOTES_KEY })?.description,
+    ).toBe("Second try.");
   });
 
   it("drops suggestions asked for an earlier read of the datasets", () => {

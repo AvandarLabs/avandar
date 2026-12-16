@@ -6,7 +6,13 @@ function _toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-function _areVerticesEqual(left: Vertex, right: Vertex): boolean {
+function _areVerticesEqual({
+  left,
+  right,
+}: {
+  left: Vertex;
+  right: Vertex;
+}): boolean {
   return left[0] === right[0] && left[1] === right[1];
 }
 
@@ -17,7 +23,7 @@ function _closedRing(ring: readonly Vertex[]): readonly Vertex[] | undefined {
     !firstVertex ||
     !lastVertex ||
     ring.length < 4 ||
-    !_areVerticesEqual(firstVertex, lastVertex)
+    !_areVerticesEqual({ left: firstVertex, right: lastVertex })
   ) {
     return undefined;
   }

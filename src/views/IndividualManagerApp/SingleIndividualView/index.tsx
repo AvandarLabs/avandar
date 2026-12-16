@@ -37,10 +37,13 @@ type SingleIndividualData = {
   sortedStatuses: ConceptStatus.T[] | undefined;
 };
 
-function useSingleIndividualData(
-  concept: Concept.T,
-  individual: Individual.T,
-): SingleIndividualData {
+function useSingleIndividualData({
+  concept,
+  individual,
+}: {
+  concept: Concept.T;
+  individual: Individual.T;
+}): SingleIndividualData {
   const recordFields = useRecordFields({ concept, individual });
   const [members, isLoadingMembers, membersQuery] =
     WorkspaceClient.useGetUsersForWorkspace({
@@ -89,7 +92,7 @@ export function SingleIndividualView({
   individual,
   highlightedCommentId,
 }: Props): JSX.Element {
-  const data = useSingleIndividualData(concept, individual);
+  const data = useSingleIndividualData({ concept, individual });
   const loadError = data.recordFields.isLoadError
     ? {
         isRetrying: data.recordFields.isRetrying,

@@ -30,12 +30,15 @@ function _getMostRecentConnection(
   })[0];
 }
 
-function _findFallbackSavedConnectionId(
+function _findFallbackSavedConnectionId({
+  savedConnections,
+  lastSavedConnectionId,
+}: {
   savedConnections:
     | readonly PostgresDatabaseConnectionWithDetails[]
-    | undefined,
-  lastSavedConnectionId: DatabaseConnection.Id | undefined,
-): DatabaseConnection.Id | undefined {
+    | undefined;
+  lastSavedConnectionId: DatabaseConnection.Id | undefined;
+}): DatabaseConnection.Id | undefined {
   if (!isNonEmptyArray(savedConnections)) {
     return undefined;
   }
@@ -224,10 +227,10 @@ function useCancelPostgresConnectionCallback(options: {
 
   return useCallback(() => {
     hasAutoSelectedRef.current = true;
-    const fallbackConnectionId = _findFallbackSavedConnectionId(
+    const fallbackConnectionId = _findFallbackSavedConnectionId({
       savedConnections,
-      lastSavedConnectionIdRef.current,
-    );
+      lastSavedConnectionId: lastSavedConnectionIdRef.current,
+    });
     if (fallbackConnectionId) {
       onSelectConnection(fallbackConnectionId);
       return;
@@ -287,10 +290,13 @@ function usePostgresConnectorMutations(state: PostgresSelectionState) {
   };
 }
 
-function usePostgresMutationsAndSelection(
-  savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined,
-  state: PostgresSelectionState,
-): PostgresMutationsAndSelectionResult {
+function usePostgresMutationsAndSelection({
+  savedConnections,
+  state,
+}: {
+  savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined;
+  state: PostgresSelectionState;
+}): PostgresMutationsAndSelectionResult {
   const mutations = usePostgresConnectorMutations(state);
   useDefaultMostRecentConnection({
     ...state,
@@ -331,7 +337,10 @@ export function useLoadPostgresTable(): PostgresTableLoad {
   const [savedConnections, isLoadingSavedConnections] =
     DatabaseConnectionClient.useGetAllPostgres({ workspaceId: workspace.id });
   const state = usePostgresSelectionState();
-  const mutations = usePostgresMutationsAndSelection(savedConnections, state);
+  const mutations = usePostgresMutationsAndSelection({
+    savedConnections,
+    state,
+  });
   const relationHandlers = usePostgresRelationHandlers({
     ...state,
     forgetPreviewRequest: mutations.forgetPreviewRequest,

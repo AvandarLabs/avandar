@@ -60,7 +60,7 @@ function _hexDecode(input: string): Uint8Array {
   return output;
 }
 
-function _timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+function _timingSafeEqual({ a, b }: { a: Uint8Array; b: Uint8Array }): boolean {
   if (a.length !== b.length) {
     return false;
   }
@@ -130,22 +130,22 @@ async function _computeExpectedSignature(options: {
  * Verifies an ack token against the authenticated workspace, user, and
  * approved payload hash. Returns a discriminated union for failure handling.
  */
-export async function verifyAckToken(args: {
+export async function verifyAckToken(options: {
   token: string;
   expectedWorkspaceId: string;
   expectedUserId: string;
   expectedPayloadHash: string;
 }): Promise<VerifyAckTokenResult> {
-  const parsed = _parseAckTokenParts(args.token);
+  const parsed = _parseAckTokenParts(options.token);
   if (!parsed) {
     return { valid: false, reason: "malformed" };
   }
   const expectedSignature = await _computeExpectedSignature({
     headerB64: parsed.headerB64,
-    workspaceId: args.expectedWorkspaceId,
-    userId: args.expectedUserId,
+    workspaceId: options.expectedWorkspaceId,
+    userId: options.expectedUserId,
   });
-  if (!_timingSafeEqual(parsed.signature, expectedSignature)) {
+  if (!_timingSafeEqual({ a: parsed.signature, b: expectedSignature })) {
     return { valid: false, reason: "bad_signature" };
   }
 
@@ -154,13 +154,13 @@ export async function verifyAckToken(args: {
   if (now > header.expiresAt) {
     return { valid: false, reason: "expired" };
   }
-  if (header.workspaceId !== args.expectedWorkspaceId) {
+  if (header.workspaceId !== options.expectedWorkspaceId) {
     return { valid: false, reason: "wrong_workspace" };
   }
-  if (header.userId !== args.expectedUserId) {
+  if (header.userId !== options.expectedUserId) {
     return { valid: false, reason: "wrong_user" };
   }
-  if (header.payloadHash !== args.expectedPayloadHash) {
+  if (header.payloadHash !== options.expectedPayloadHash) {
     return { valid: false, reason: "payload_hash_mismatch" };
   }
 

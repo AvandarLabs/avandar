@@ -32,7 +32,13 @@ function _centerX(item: TextItem): number {
   return item.x + item.width / 2;
 }
 
-function _markCoversFrame(mark: PathMark, frame: PlotFrame): boolean {
+function _markCoversFrame({
+  mark,
+  frame,
+}: {
+  mark: PathMark;
+  frame: PlotFrame;
+}): boolean {
   const overlapX =
     Math.min(mark.bbox[2], frame.right) - Math.max(mark.bbox[0], frame.left);
   return overlapX >= MIN_WIDTH_COVERAGE * (frame.right - frame.left);
@@ -57,7 +63,7 @@ export function findSeriesMark(
       return (
         mark.kind === "closed" &&
         mark.points.length >= MIN_SERIES_POINTS &&
-        _markCoversFrame(mark, frame)
+        _markCoversFrame({ mark, frame })
       );
     })
     .sort((left, right) => {
@@ -65,7 +71,13 @@ export function findSeriesMark(
     })[0];
 }
 
-function _seriesVertices(mark: PathMark, frame: PlotFrame): PathPoint[] {
+function _seriesVertices({
+  mark,
+  frame,
+}: {
+  mark: PathMark;
+  frame: PlotFrame;
+}): PathPoint[] {
   return mark.points
     .filter((point) => {
       return Math.abs(point.y - frame.bottom) > BASELINE_TOLERANCE;
@@ -75,19 +87,25 @@ function _seriesVertices(mark: PathMark, frame: PlotFrame): PathPoint[] {
     });
 }
 
-function _nearestVertex(
-  vertices: readonly PathPoint[],
-  x: number,
-): PathPoint | undefined {
+function _nearestVertex({
+  vertices,
+  x,
+}: {
+  vertices: readonly PathPoint[];
+  x: number;
+}): PathPoint | undefined {
   return [...vertices].sort((left, right) => {
     return Math.abs(left.x - x) - Math.abs(right.x - x);
   })[0];
 }
 
-function _yAxisTicks(
-  yTicks: readonly TextItem[],
-  hints: readonly AxisTick[],
-): readonly AxisTick[] {
+function _yAxisTicks({
+  yTicks,
+  hints,
+}: {
+  yTicks: readonly TextItem[];
+  hints: readonly AxisTick[];
+}): readonly AxisTick[] {
   if (calibrateAxis(hints) !== undefined) {
     return hints;
   }
@@ -97,10 +115,13 @@ function _yAxisTicks(
   });
 }
 
-function _chartAxis(
-  calibration: AxisCalibration,
-  ticks: readonly AxisTick[],
-): ChartAxisFit {
+function _chartAxis({
+  calibration,
+  ticks,
+}: {
+  calibration: AxisCalibration;
+  ticks: readonly AxisTick[];
+}): ChartAxisFit {
   const values = ticks.map((tick) => {
     return tick.value;
   });
@@ -140,14 +161,19 @@ function _sortedXTicks(ticks: readonly TextItem[]): TextItem[] {
   });
 }
 
-function _seriesRows(
-  ticks: readonly TextItem[],
-  vertices: readonly PathPoint[],
-  calibration: AxisCalibration,
-  fallbackBBox: BBox,
-): Array<{ week: string; value: string; bbox: BBox }> {
+function _seriesRows({
+  ticks,
+  vertices,
+  calibration,
+  fallbackBBox,
+}: {
+  ticks: readonly TextItem[];
+  vertices: readonly PathPoint[];
+  calibration: AxisCalibration;
+  fallbackBBox: BBox;
+}): Array<{ week: string; value: string; bbox: BBox }> {
   return ticks.map((tick) => {
-    const vertex = _nearestVertex(vertices, _centerX(tick));
+    const vertex = _nearestVertex({ vertices, x: _centerX(tick) });
     const value =
       vertex === undefined
         ? 0
@@ -158,6 +184,40 @@ function _seriesRows(
       bbox: vertex === undefined ? fallbackBBox : _vertexBox(vertex),
     };
   });
+}
+
+function _seriesTable({
+  regionId,
+  pageIndex,
+  rows,
+  calibration,
+  axisTicks,
+}: {
+  regionId: string;
+  pageIndex: number;
+  rows: Array<{ week: string; value: string; bbox: BBox }>;
+  calibration: AxisCalibration;
+  axisTicks: readonly AxisTick[];
+}): ExtractedTable {
+  return {
+    regionId,
+    cells: [
+      ["week", "value"],
+      ...rows.map((row) => {
+        return [row.week, row.value];
+      }),
+    ],
+    headerRows: 1,
+    flags: _flagsFor(calibration),
+    extractedBy: "rules",
+    rowProvenance: rows.map((row) => {
+      return { page: pageIndex, bbox: row.bbox };
+    }),
+    rowUnits: rows.map(() => {
+      return "n" as const;
+    }),
+    chartAxis: _chartAxis({ calibration, ticks: axisTicks }),
+  };
 }
 
 /** Options for {@link readCartesianChart}. */
@@ -183,35 +243,31 @@ export function readCartesianChart(
     return undefined;
   }
   const partition = partitionTextByFrame(region, frame);
-  const axisTicks = _yAxisTicks(partition.yTicks, options.yAxisHints ?? []);
+  const axisTicks = _yAxisTicks({
+    yTicks: partition.yTicks,
+    hints: options.yAxisHints ?? [],
+  });
   const calibration = calibrateAxis(axisTicks);
   const mark = findSeriesMark(region, frame);
   if (calibration === undefined || mark === undefined) {
     return undefined;
   }
-  const vertices = _seriesVertices(mark, frame);
+  const vertices = _seriesVertices({ mark, frame });
   const xTicks = _sortedXTicks(partition.xTicks);
   if (vertices.length < MIN_SERIES_POINTS || xTicks.length === 0) {
     return undefined;
   }
-  const rows = _seriesRows(xTicks, vertices, calibration, region.bbox);
-  return {
+  const rows = _seriesRows({
+    ticks: xTicks,
+    vertices,
+    calibration,
+    fallbackBBox: region.bbox,
+  });
+  return _seriesTable({
     regionId: options.regionId,
-    cells: [
-      ["week", "value"],
-      ...rows.map((row) => {
-        return [row.week, row.value];
-      }),
-    ],
-    headerRows: 1,
-    flags: _flagsFor(calibration),
-    extractedBy: "rules",
-    rowProvenance: rows.map((row) => {
-      return { page: region.pageIndex, bbox: row.bbox };
-    }),
-    rowUnits: rows.map(() => {
-      return "n" as const;
-    }),
-    chartAxis: _chartAxis(calibration, axisTicks),
-  };
+    pageIndex: region.pageIndex,
+    rows,
+    calibration,
+    axisTicks,
+  });
 }

@@ -25,10 +25,13 @@ type CatalogColumn = Pick<
   "id" | "datasetId" | "name" | "dataType"
 >;
 
-function _findColumn(
-  columns: readonly CatalogColumn[],
-  columnId: string,
-): CatalogColumn | undefined {
+function _findColumn({
+  columns,
+  columnId,
+}: {
+  columns: readonly CatalogColumn[];
+  columnId: string;
+}): CatalogColumn | undefined {
   return columns.find((column) => {
     return column.id === columnId;
   });
@@ -68,7 +71,7 @@ function _getShapeFromCatalog(
       const bucketColumn =
         attribute.bucketColumnId === undefined
           ? undefined
-          : _findColumn(columns, attribute.bucketColumnId);
+          : _findColumn({ columns, columnId: attribute.bucketColumnId });
       if (
         attribute.bucketGrain === undefined ||
         bucketColumn === undefined ||
@@ -203,7 +206,10 @@ function _makeMissingIdentifierAttributes(options: {
     if (identifiedDatasetIds.has(identity.datasetId)) {
       return [];
     }
-    const column = _findColumn(columns, identity.primaryKeyColumnId);
+    const column = _findColumn({
+      columns,
+      columnId: identity.primaryKeyColumnId,
+    });
     if (!column) {
       return [];
     }
@@ -254,7 +260,7 @@ function _makeAttributesFromDatasetColumnAttribute(
   }>,
 ): AttributeFormValues[] {
   const { attribute, columns } = options;
-  const column = _findColumn(columns, attribute.columnId);
+  const column = _findColumn({ columns, columnId: attribute.columnId });
   if (!column) {
     return [];
   }

@@ -58,7 +58,7 @@ export function makeDatasetColumn(
   });
 }
 
-function _makeMapping(args: {
+function _makeMapping(options: {
   conceptAttributeId: ConceptAttributeId;
   datasetColumnId: DatasetColumnId;
   valuePickerRuleType?: DatasetColumnMapping["valuePickerRuleType"];
@@ -67,17 +67,17 @@ function _makeMapping(args: {
     id: uuid<DatasetColumnMappingId>(),
     workspaceId: WORKSPACE_ID,
     type: "dataset_column",
-    conceptAttributeId: args.conceptAttributeId,
-    valuePickerRuleType: args.valuePickerRuleType ?? "first",
+    conceptAttributeId: options.conceptAttributeId,
+    valuePickerRuleType: options.valuePickerRuleType ?? "first",
     datasetId: DATASET_ID,
-    datasetColumnId: args.datasetColumnId,
+    datasetColumnId: options.datasetColumnId,
     bucketColumnId: undefined,
     createdAt: "2026-08-19T00:00:00.000Z",
     updatedAt: "2026-08-19T00:00:00.000Z",
   };
 }
 
-function _makeConceptAttribute(args: {
+function _makeConceptAttribute(options: {
   id: ConceptAttributeId;
   name: string;
   isIdentifier: boolean;
@@ -87,25 +87,25 @@ function _makeConceptAttribute(args: {
 }): BuildableConcept["attributes"][number] {
   return {
     ...Model.make("ConceptAttribute", {
-      id: args.id,
+      id: options.id,
       conceptId: CONCEPT_ID,
       workspaceId: WORKSPACE_ID,
-      name: args.name,
+      name: options.name,
       description: undefined,
       createdAt: "2026-08-19T00:00:00.000Z",
       updatedAt: "2026-08-19T00:00:00.000Z",
       dataType: "varchar" as const,
       mappingType: "dataset_column" as const,
-      isLabel: args.isLabel,
-      isIdentifier: args.isIdentifier,
+      isLabel: options.isLabel,
+      isIdentifier: options.isIdentifier,
       allowManualEdit: false,
       isArray: false,
       bucketGrain: undefined,
     }),
     mapping: _makeMapping({
-      conceptAttributeId: args.id,
-      datasetColumnId: args.datasetColumnId,
-      valuePickerRuleType: args.valuePickerRuleType,
+      conceptAttributeId: options.id,
+      datasetColumnId: options.datasetColumnId,
+      valuePickerRuleType: options.valuePickerRuleType,
     }),
   };
 }

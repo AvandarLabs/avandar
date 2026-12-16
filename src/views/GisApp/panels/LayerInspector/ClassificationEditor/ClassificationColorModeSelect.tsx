@@ -48,11 +48,15 @@ function _getDefaultValue(layer: MapLayer.T):
     : undefined;
 }
 
-function _makeGraduatedColor(
-  value: MapLayer.LayerValue,
-  column: QueryColumn.T | undefined,
-  noData: ClassifiedColor["noData"],
-): CreatedColor {
+function _makeGraduatedColor({
+  value,
+  column,
+  noData,
+}: Readonly<{
+  value: MapLayer.LayerValue;
+  column: QueryColumn.T | undefined;
+  noData: ClassifiedColor["noData"];
+}>): CreatedColor {
   return {
     column,
     color: {
@@ -69,11 +73,15 @@ function _makeGraduatedColor(
   };
 }
 
-function _makeCategoricalColor(
-  value: MapLayer.LayerValue,
-  column: QueryColumn.T | undefined,
-  noData: ClassifiedColor["noData"],
-): CreatedColor {
+function _makeCategoricalColor({
+  value,
+  column,
+  noData,
+}: Readonly<{
+  value: MapLayer.LayerValue;
+  column: QueryColumn.T | undefined;
+  noData: ClassifiedColor["noData"];
+}>): CreatedColor {
   return {
     column,
     color: {
@@ -90,10 +98,13 @@ function _makeCategoricalColor(
   };
 }
 
-function _createColor(
-  layer: MapLayer.T,
-  mode: ColorMode,
-): CreatedColor | undefined {
+function _createColor({
+  layer,
+  mode,
+}: Readonly<{
+  layer: MapLayer.T;
+  mode: ColorMode;
+}>): CreatedColor | undefined {
   if (layer.symbology.type === "heatmap") {
     return undefined;
   }
@@ -120,8 +131,8 @@ function _createColor(
       ? { color: "#ced4da", label: "" }
       : current.noData;
   return mode === "graduated"
-    ? _makeGraduatedColor(value, defaults?.column, noData)
-    : _makeCategoricalColor(value, defaults?.column, noData);
+    ? _makeGraduatedColor({ value, column: defaults?.column, noData })
+    : _makeCategoricalColor({ value, column: defaults?.column, noData });
 }
 
 function _isColorMode(value: string | null): value is ColorMode {
@@ -149,7 +160,7 @@ export function ClassificationColorModeSelect({
         if (!_isColorMode(mode)) {
           return;
         }
-        const nextColor = _createColor(layer, mode);
+        const nextColor = _createColor({ layer, mode });
         if (nextColor) {
           onLayerChange((current) => {
             const withColumn = nextColor.column

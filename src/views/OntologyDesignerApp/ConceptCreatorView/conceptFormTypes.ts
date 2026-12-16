@@ -203,10 +203,13 @@ export function makeDefaultManualEntryAttribute({
 }
 
 /** Returns the attribute with its value rule set to `ruleType`. */
-function _withValueRule(
-  attribute: AttributeFormValues,
-  ruleType: ValuePickerRule.T,
-): AttributeFormValues {
+function _withValueRule({
+  attribute,
+  ruleType,
+}: {
+  attribute: AttributeFormValues;
+  ruleType: ValuePickerRule.T;
+}): AttributeFormValues {
   return {
     ...attribute,
     mappings: {
@@ -262,7 +265,7 @@ export function withFieldDataTypes(
       columnDataType,
     });
     return {
-      ..._withValueRule(attribute, ruleType),
+      ..._withValueRule({ attribute, ruleType }),
       dataType: ConceptAttribute.getOutputDataType({
         valueShape: ConceptAttribute.getValueShape(attribute),
         ruleType,
@@ -281,5 +284,8 @@ export function withFieldDataTypes(
 export function withDefaultValueRule(
   attribute: AttributeFormValues,
 ): AttributeFormValues {
-  return _withValueRule(attribute, ValuePickerRule.DEFAULT_RULE_TYPE);
+  return _withValueRule({
+    attribute,
+    ruleType: ValuePickerRule.DEFAULT_RULE_TYPE,
+  });
 }
