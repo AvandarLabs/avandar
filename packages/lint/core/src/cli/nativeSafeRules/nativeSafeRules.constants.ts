@@ -96,6 +96,7 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-ts-024",
   "avlint-ts-027",
   "avlint-ts-029",
+  "avlint-ts-032",
   "avlint-ts-041",
 ];
 /**
