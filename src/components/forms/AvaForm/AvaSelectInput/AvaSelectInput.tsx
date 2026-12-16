@@ -1,45 +1,56 @@
 import { Select } from "@avandar/ui";
 import type { AvaFieldsForm } from "@/components/forms/AvaForm/AvaForm.types";
-import type { SelectOption, SelectProps } from "@avandar/ui";
+import type { SelectData, SelectOption, SelectProps } from "@avandar/ui";
 
 type Props<FieldKey extends string, FieldValue extends string> = {
   fieldKey: FieldKey;
 
   /** The form that holds this field */
-  form: AvaFieldsForm<FieldKey, FieldValue | null>;
+  form: AvaFieldsForm<FieldKey>;
+
+  /**
+   * Called when the value changes. When the value is cleared, `option` is the
+   * one that was cleared.
+   */
   onChange?: (
     value: FieldValue | null,
     option: SelectOption<FieldValue>,
   ) => void;
-} & Omit<SelectProps<FieldValue>, "onChange" | "form">;
+} & Omit<SelectProps<FieldValue>, "value" | "onChange" | "form">;
 
-/** Renders ava select input. */
+function _findSelectOption<FieldValue extends string>(
+  data: SelectData<FieldValue>,
+  value: string | null,
+): SelectOption<FieldValue> | undefined {
+  return data
+    .flatMap((item) => {
+      return typeof item === "object" && "items" in item ? item.items : [item];
+    })
+    .map((item) => {
+      return typeof item === "object" ? item : { value: item, label: item };
+    })
+    .find((option) => {
+      return option.value === value;
+    });
+}
+
+/** The select for one of an `AvaForm`'s select fields. */
 export function AvaSelectInput<
   FieldKey extends string,
   FieldValue extends string,
 >({
   fieldKey,
-  data,
+  data = [],
   form,
   onChange,
   ...props
-}: Props<FieldKey, FieldValue>): JSX.Element {
-  const onValueChange = (
-    value: FieldValue | null,
-    option: SelectOption<FieldValue>,
-  ) => {
-    if (onChange) {
-      onChange(value, option);
+}: Readonly<Props<FieldKey, FieldValue>>): JSX.Element {
+  form.useFieldWatch(fieldKey, ({ value, previousValue }) => {
+    const option = _findSelectOption(data, value ?? previousValue);
+    if (option) {
+      onChange?.(value === null ? null : option.value, option);
     }
-    form.setFieldValue(fieldKey, value);
-  };
+  });
 
-  return (
-    <Select
-      {...form.getInputProps(fieldKey)}
-      {...props}
-      data={data}
-      onChange={onValueChange}
-    />
-  );
+  return <Select {...form.getInputProps(fieldKey)} {...props} data={data} />;
 }

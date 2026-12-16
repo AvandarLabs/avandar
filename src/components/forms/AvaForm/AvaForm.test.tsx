@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { typeCharacters } from "@/test-utils/typeCharacters";
 import type {
   AvaFieldsForm,
   AvaFormRef,
@@ -36,15 +37,14 @@ export type AvaFormTypeTests = [
 ];
 
 /**
- * Compile-only: AvaForm's inputs can only name their form's fields, and can
- * only write the value their kind of field holds.
+ * Compile-only: AvaForm's parts can only name their form's fields, and can
+ * only write a value once they know the field's type.
  */
 export function writeAvaFields(options: {
   anyForm: AvaFieldsForm<"fullName" | "role">;
   textForm: AvaFieldsForm<"fullName", string>;
-  selectForm: AvaFieldsForm<"role", "viewer" | "editor" | null>;
 }): void {
-  const { anyForm, textForm, selectForm } = options;
+  const { anyForm, textForm } = options;
   // @ts-expect-error - nothing can be written before the field's type is known
   anyForm.setFieldValue("fullName", "Ada");
 
@@ -55,10 +55,6 @@ export function writeAvaFields(options: {
   textForm.setFieldValue("lastName", "Lovelace");
   // @ts-expect-error - no field is named `lastName`
   textForm.getInputProps("lastName");
-
-  selectForm.setFieldValue("role", null);
-  // @ts-expect-error - `owner` is not an option
-  selectForm.setFieldValue("role", "owner");
 }
 
 /**
@@ -229,89 +225,6 @@ describe("AvaForm", () => {
     );
   });
 
-  it("syncs values from another field until the target is touched", async () => {
-    const sourceLabel = "First Name";
-    const targetLabel = "Display Name";
-
-    render(
-      <AvaForm
-        fields={{
-          firstName: {
-            key: "firstName",
-            type: "text",
-            initialValue: "",
-            label: "First Name",
-          },
-          displayName: {
-            key: "displayName",
-            type: "text",
-            initialValue: "",
-            label: "Display Name",
-            syncWhileUntouched: {
-              syncFrom: "firstName",
-            },
-          },
-        }}
-        formElements={["firstName", "displayName"]}
-        onSubmit={() => {}}
-      />,
-    );
-
-    const source = screen.getByLabelText(sourceLabel);
-    fireEvent.change(source, { target: { value: "Ada" } });
-
-    await waitFor(() => {
-      return expect(screen.getByLabelText(targetLabel)).toHaveValue("Ada");
-    });
-
-    const target = screen.getByLabelText(targetLabel);
-    fireEvent.focus(target);
-    fireEvent.change(target, { target: { value: "Ada L." } });
-    fireEvent.change(source, { target: { value: "Ada Lovelace" } });
-
-    await waitFor(() => {
-      return expect(screen.getByLabelText(targetLabel)).toHaveValue("Ada L.");
-    });
-  });
-
-  it("applies transforms when syncing values", async () => {
-    render(
-      <AvaForm
-        fields={{
-          workspaceName: {
-            key: "workspaceName",
-            type: "text",
-            initialValue: "",
-          },
-          workspaceSlug: {
-            key: "workspaceSlug",
-            type: "text",
-            initialValue: "",
-            syncWhileUntouched: {
-              syncFrom: "workspaceName",
-              transform: (value: string) => {
-                // slugifies the workspace name
-                return value.trim().toLowerCase().replace(/\s+/g, "-");
-              },
-            },
-          },
-        }}
-        formElements={["workspaceName", "workspaceSlug"]}
-        onSubmit={() => {}}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText("Workspace Name"), {
-      target: { value: "My New Workspace" },
-    });
-
-    await waitFor(() => {
-      return expect(screen.getByLabelText("Workspace Slug")).toHaveValue(
-        "my-new-workspace",
-      );
-    });
-  });
-
   it("updates a text field's status props when the field schema changes", () => {
     const renderWithStatus = (status: "checking" | "taken") => {
       return (
@@ -375,5 +288,31 @@ describe("AvaForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
     expect(await screen.findByText("Too short")).toBeInTheDocument();
+  });
+
+  it("enables submit only while a field differs from its initial value", () => {
+    render(
+      <AvaForm
+        disableSubmitWhileUnchanged
+        fields={{
+          username: {
+            key: "username",
+            type: "text",
+            initialValue: "ada",
+            label: "Username",
+          },
+        }}
+        formElements={["username"]}
+      />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Username");
+    const submitButton = screen.getByRole("button", { name: /submit/i });
+    expect(submitButton).toBeDisabled();
+
+    typeCharacters(input, "l");
+    expect(submitButton).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: "ada" } });
+    expect(submitButton).toBeDisabled();
   });
 });

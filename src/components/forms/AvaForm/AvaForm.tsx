@@ -4,6 +4,7 @@ import { Stack } from "@mantine/core";
 import { useImperativeHandle, useMemo, useRef } from "react";
 import { AvaFormElementList } from "@/components/forms/AvaForm/AvaFormElementList";
 import { AvaFormSubmitRow } from "@/components/forms/AvaForm/AvaFormSubmitRow";
+import { AvaTextFieldWatchers } from "@/components/forms/AvaForm/AvaTextFieldWatchers/AvaTextFieldWatchers";
 import {
   buildAvaFormInitializer,
   hydrateAvaFormFields,
@@ -119,7 +120,13 @@ function useAvaFormInstance<
     };
   }, [form, formNodeRef]);
 
-  return { improvedFields, form };
+  // TypeScript cannot tell that a field key is one of the paths of a generic
+  // `FormValues`. `AvaFormTypeTests` proves it for real ones.
+  const fieldsForm = form as unknown as AvaFieldsForm<
+    StringKeyOf<FieldSchemaRecord>
+  >;
+
+  return { improvedFields, form, fieldsForm };
 }
 
 /**
@@ -135,14 +142,15 @@ export function AvaForm<
   FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
 >(props: Props<FieldSchemaRecord, FieldKey, FormValues>): JSX.Element {
   const formNodeRef = useRef<HTMLFormElement>(null);
-  const { improvedFields, form } = useAvaFormInstance<
+  const { improvedFields, form, fieldsForm } = useAvaFormInstance<
     FieldSchemaRecord,
     FieldKey,
     FormValues
   >(props.fields, props.ref, formNodeRef);
+  const isDirty = form.useDirty();
   const isSubmitDisabled =
     props.submitIsLoading ||
-    (props.disableSubmitWhileUnchanged && !form.isDirty()) ||
+    (props.disableSubmitWhileUnchanged && !isDirty) ||
     props.submitIsDisabled;
 
   return (
@@ -153,13 +161,10 @@ export function AvaForm<
       })}
       onKeyDown={props.onKeyDown}
     >
+      <AvaTextFieldWatchers form={fieldsForm} fields={improvedFields} />
       <Stack gap="md">
         <AvaFormElementList
-          // TypeScript cannot tell that a field key is one of the paths of a
-          // generic `FormValues`. `AvaFormTypeTests` proves it for real ones.
-          form={
-            form as unknown as AvaFieldsForm<StringKeyOf<FieldSchemaRecord>>
-          }
+          form={fieldsForm}
           fields={props.fields}
           improvedFields={improvedFields}
           formElements={props.formElements}

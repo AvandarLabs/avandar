@@ -74,7 +74,6 @@ export function AvaFormElementList<
             key={field.key}
             fieldKey={field.key}
             parentForm={form}
-            fields={improvedFields}
             field={field}
           />
         );

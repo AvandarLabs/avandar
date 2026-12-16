@@ -20,9 +20,6 @@ type Props<
 
   /** The form that holds this field */
   parentForm: AvaFieldsForm<StringKeyOf<FieldSchemaRecord>>;
-
-  /** The record of all field schemas */
-  fields: FieldSchemaRecord;
 };
 
 /** Renders the input component matching a field's discriminated schema type. */
@@ -30,19 +27,22 @@ export function UnknownAvaInput<
   FieldSchemaRecord extends GenericFormSchemaRecord,
   FieldKey extends StringKeyOf<FieldSchemaRecord>,
 >(props: Props<FieldSchemaRecord, FieldKey>): JSX.Element | null {
-  const { fieldKey, fields, field, parentForm } = props;
+  const { fieldKey, field, parentForm } = props;
   return match(field)
     .with({ type: "text" }, (fieldSchema) => {
-      const { key, syncWhileUntouched, initialValue, ...textInputProps } =
-        fieldSchema;
+      // `AvaTextFieldWatchers` handles the sync and the `onChange` callback
+      const {
+        key,
+        initialValue,
+        syncWhileUntouched,
+        onChange,
+        debounceMs,
+        ...textInputProps
+      } = fieldSchema;
       return (
         <AvaTextInput
           fieldKey={fieldKey}
-          fields={fields}
-          // A text field holds a string, and so do the fields that sync from it
-          form={
-            parentForm as AvaFieldsForm<StringKeyOf<FieldSchemaRecord>, string>
-          }
+          form={parentForm}
           {...textInputProps}
         />
       );
@@ -52,13 +52,7 @@ export function UnknownAvaInput<
       return (
         <AvaSelectInput
           fieldKey={fieldKey}
-          // A select field holds one of its options, or `null` when cleared
-          form={
-            parentForm as AvaFieldsForm<
-              StringKeyOf<FieldSchemaRecord>,
-              string | null
-            >
-          }
+          form={parentForm}
           {...selectInputProps}
         />
       );
