@@ -1,6 +1,5 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
 import { FitText } from "../../../primitives/FitText/FitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { CitationUnderline } from "../CitationUnderline";
 import { useMeasuredCitationExcerpt } from "./useMeasuredCitationExcerpt";
 import { useSourcePassageCopyPresentation } from "./useSourcePassageCopyPresentation";
@@ -17,19 +16,6 @@ type Props = {
   frame: number;
   sheet: SourceCopySheet;
 };
-function _paintSelectedExcerpt(
-  fitted: ReturnType<typeof useMeasuredCitationExcerpt>,
-): ReactNode {
-  if (!fitted) {
-    return null;
-  }
-  const color = fitted.slot.role.color;
-  return fitted.profile === "classic" ? (
-    <ClassicFitText fitted={fitted} color={color} />
-  ) : (
-    <GenericFitText fitted={fitted} color={color} slotId={fitted.slot.slotId} />
-  );
-}
 
 /** Source text stays upright even when its background sheet fans out. */
 export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
@@ -43,7 +29,7 @@ export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
           return <FitText key={label.y} {...label} />;
         })}
         {props.selected ? (
-          _paintSelectedExcerpt(fitted)
+          <PaintedFitText fitted={fitted} />
         ) : (
           <FitText {...excerpt} />
         )}
