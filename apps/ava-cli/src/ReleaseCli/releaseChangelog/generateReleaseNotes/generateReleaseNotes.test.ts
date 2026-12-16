@@ -48,7 +48,7 @@ describe("generateReleaseNotes", () => {
           },
         ],
       }),
-    ) as unknown as typeof fetch;
+    );
     const globalFetchSpy = vi.spyOn(globalThis, "fetch");
 
     const notes = await generateReleaseNotes({
@@ -96,7 +96,7 @@ describe("generateReleaseNotes", () => {
       commits: [],
       apiKey: "secret-key",
       model: "the-model",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
     });
 
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
@@ -128,7 +128,7 @@ describe("generateReleaseNotes", () => {
         commits: [],
         apiKey: "k",
         model: "m",
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: fetchImpl,
       }),
     ).rejects.toThrow(/OpenAI request failed \(429\)/);
   });
@@ -155,7 +155,7 @@ describe("generateReleaseNotes", () => {
         commits: [],
         apiKey: "k",
         model: "m",
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: fetchImpl,
       }),
     ).rejects.toThrow(/bullets array/);
   });

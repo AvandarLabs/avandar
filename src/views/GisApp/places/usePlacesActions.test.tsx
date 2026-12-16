@@ -73,6 +73,9 @@ const PLACE_INPUT: PlaceInput = {
 };
 
 function _createApp(): GisAppState {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture is partial: it omits required model fields, and TypeScript
+     cannot prove the subset is the full type. */
   return {
     avaMap: { workspaceId: WORKSPACE_ID },
     placeToolState: {

@@ -53,6 +53,9 @@ export function makePluginManifestModule(
   icons: Record<string, unknown>,
   manifestOverrides: Record<string, unknown> = {},
 ): PluginManifestModule {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture carries only the manifest fields the tab reads, so it is a
+     partial module that TypeScript cannot relate to PluginManifestModule */
   return {
     manifest: {
       id: pluginId,

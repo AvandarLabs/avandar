@@ -28,6 +28,9 @@ vi.mock("$/lib/uuid", () => {
 const dropFileMock = vi.fn();
 const runRawQueryMock = vi.fn();
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fake implements only getDb and runRawQuery. TypeScript cannot relate
+   that partial double to DuckDbClientOperations, which has more members. */
 const CLIENT = {
   getDb: async () => {
     return { dropFile: dropFileMock };
@@ -35,6 +38,9 @@ const CLIENT = {
   runRawQuery: runRawQueryMock,
 } as unknown as DuckDbClientOperations;
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   DATASET_DUCKDB_LEASE_MARKER is private to DatasetDuckDbCoordinator, so a
+   test lease cannot carry the brand the DatasetDuckDbLease type requires. */
 const LEASE = {
   datasetIds: new Set<string>(),
 } as unknown as DatasetDuckDbLease;

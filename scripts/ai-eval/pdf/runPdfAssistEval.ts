@@ -105,6 +105,10 @@ function _writeRun(label: string, results: readonly PdfAssistResult[]): void {
  */
 function _listHoldoutCases(): PdfAssistCase[] {
   return (
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       Holdout regions come from a generated JSON file whose file names are
+       plain strings. TypeScript cannot prove they are keys of
+       PDF_ASSIST_FILES. */
     holdoutRegions as unknown as Array<
       Pick<PdfAssistCase, "file" | "page" | "bbox">
     >

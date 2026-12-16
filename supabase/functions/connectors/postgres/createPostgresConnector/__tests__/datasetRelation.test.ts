@@ -80,6 +80,9 @@ function _makeAdminClient(
     return builder;
   });
   // A partial fake: only the query builder calls this lookup makes.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only from(), and TypeScript cannot prove that this
+     partial query builder is a SupabaseClient. */
   return { from } as unknown as ConnectorContext["supabaseAdminClient"];
 }
 

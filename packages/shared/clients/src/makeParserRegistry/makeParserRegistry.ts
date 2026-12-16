@@ -171,9 +171,9 @@ export function makeParserRegistry<M extends CrudModelSpec = never>(): {
     ): ModelCrudParserRegistry<M> => {
       const dbKeys: ReadonlyArray<DBReadKey<M>> =
         config.dbKeys ??
-        (objectKeys(
+        (Object.keys(
           (config.DBReadSchema as ObjectDBReadSchema<M>).shape,
-        ) as unknown as Array<DBReadKey<M>>);
+        ) as Array<DBReadKey<M>>);
       const undefinableKeys = _getUndefinableKeys(config.DBReadSchema);
 
       return {

@@ -65,6 +65,10 @@ export function makeWizardDraft(slotId: string): PluginDataSlotBinding.Draft {
 export function makeWizardManifestModule(
   manifestOverrides: Record<string, unknown> = {},
 ): PluginManifestModule {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture carries only the manifest fields the install wizard reads,
+     and TypeScript cannot relate that partial object to the full
+     PluginManifestModule its callers take */
   return {
     manifest: {
       id: "avandar.epidemiology",

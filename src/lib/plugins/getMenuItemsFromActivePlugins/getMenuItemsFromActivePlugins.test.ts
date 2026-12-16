@@ -14,6 +14,9 @@ function _TrendingUpIcon(): null {
 }
 
 function _makeActivePlugin(when?: WhenCondition): ActivePlugin {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test builds only the manifest fields the menu resolver reads, not a
+     full ActivePlugin installation */
   return {
     entry: { id: PLUGIN_ID },
     manifestModule: {

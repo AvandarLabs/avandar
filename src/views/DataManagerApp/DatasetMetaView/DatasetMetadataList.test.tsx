@@ -62,6 +62,9 @@ function makeCodes(overrides: Partial<ColumnCodes.T> = {}): ColumnCodes.T {
 const GENDER = makeColumn("GENDER", undefined, 0);
 const SEX_AT_BIRTH = makeColumn("SEX_AT_BIRTH", "Sex assigned at birth.", 1);
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture carries only the dataset fields this list reads, which
+   TypeScript cannot prove make it the full dataset-with-columns shape. */
 const DATASET = {
   id: DATASET_ID,
   columns: [GENDER, SEX_AT_BIRTH],

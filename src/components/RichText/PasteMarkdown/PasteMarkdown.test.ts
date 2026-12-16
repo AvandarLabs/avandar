@@ -18,6 +18,9 @@ function _paste(
   text: string,
   types: string[] = ["text/plain"],
 ): boolean {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the paste handler reads only clipboardData types and getData, so the event
+     is a partial double of ClipboardEvent */
   const event = {
     clipboardData: {
       types,

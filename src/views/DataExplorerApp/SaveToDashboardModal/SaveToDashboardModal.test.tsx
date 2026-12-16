@@ -153,6 +153,10 @@ function _makeDashboard(overrides: Partial<Dashboard.T> = {}): Dashboard.T {
     ownerId: "00000000-0000-4000-8000-0000000000bb" as UserId,
     ownerProfileId: "00000000-0000-4000-8000-0000000000cc" as UserProfileId,
     workspaceId: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The config is a Puck document, and this fixture holds only a root title
+       and one heading block, so it is a partial document TypeScript cannot
+       relate to the full Dashboard config type */
     config: {
       root: { props: { title: "Existing" } },
       content: [{ type: "HeadingBlock", props: { id: "h-1", text: "Pre" } }],

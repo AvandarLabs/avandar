@@ -30,6 +30,7 @@ copied here from its JSON output.
 | phase-4-typescript-diagnostics-reviewed | 13183 | 12359 | 14081 | 14449 | 14104 | 13599 | 14081 | 0, 0, 0, 0, 0, 0 |
 | phase-4-name-large-inline-object-type | 104890 | 45718 | 46484 | 58066 | 53427 | 44462 | 46484 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics-reviewed | 26651 | 14854 | 14316 | 13917 | 13727 | 13359 | 13917 | 0, 0, 0, 0, 0, 0 |
+| phase-4-no-double-assertion | 163700 | n/a | n/a | n/a | n/a | n/a | n/a | 0 |
 
 ## Diagnostic contract batch
 
@@ -161,3 +162,11 @@ and `pnpm lint` ends with React Doctor scoped to files changed against
 rule. The rule is one syntactic visit per type literal and adds no type
 information. Record a cleaner baseline for the next phase 4 batch from a branch
 with a small diff.
+## No double assertion batch
+
+`avandar/no-double-assertion` is now `error` and its 471 violations are
+cleared or carry a reasoned disable. The row records one cold `pnpm lint` run
+(163,700 ms, exit 0) on a heavily loaded machine that also ran other
+agents, and includes React Doctor. It is not comparable to the quieter rows
+above, and no warm samples were taken, so it does not feed the stop rule. The
+rule adds one AST visit per `TSAsExpression` and `TSTypeAssertion`.

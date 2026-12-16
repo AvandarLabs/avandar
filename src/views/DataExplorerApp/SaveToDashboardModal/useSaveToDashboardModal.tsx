@@ -51,12 +51,12 @@ function _buildAppendedDashboardConfig(
   newBlock: ReturnType<typeof createDataVizBlock>,
 ): Dashboard.T["config"] {
   const existingConfig = upgradeAvaPageData(
-    targetDashboard.config as unknown as AvaPageGenericData,
+    targetDashboard.config as AvaPageGenericData,
   );
   return {
     ...existingConfig,
     content: [...(existingConfig.content ?? []), newBlock],
-  } as unknown as Dashboard.T["config"];
+  } as Dashboard.T["config"];
 }
 
 function _buildSeededDashboardConfig(
@@ -67,6 +67,9 @@ function _buildSeededDashboardConfig(
     root: { props: Record<string, unknown> };
     content: unknown[];
   };
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The seeded Puck data holds DataVizDashboardBlock content, which TS cannot
+     prove is the JSON-shaped Dashboard config type. */
   return {
     ...baseConfig,
     root: {

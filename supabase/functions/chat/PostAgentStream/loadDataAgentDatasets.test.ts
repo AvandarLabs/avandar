@@ -15,6 +15,10 @@ function _createClient(
   rowsByTable: Record<string, unknown[]>,
 ): AvaSupabaseClient {
   // Fakes only the query chain, too unlike the client for a single `as`.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only the from() query chain the loader calls, not
+     the full AvaSupabaseClient surface, so TypeScript cannot relate it to
+     that type */
   return {
     from: (table: string) => {
       const chain = {

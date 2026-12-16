@@ -10,7 +10,7 @@ function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
     description: undefined,
     visibility,
     updatedAt: "2026-08-01T00:00:00Z",
-  } as unknown as Dashboard.T;
+  } as Dashboard.T;
 }
 
 describe("DashboardCard", () => {

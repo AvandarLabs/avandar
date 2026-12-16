@@ -94,6 +94,9 @@ const DISTRICTS = {
   file: "content/mz-adm2.csv",
 };
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture carries only the manifest fields the content section reads,
+   which TypeScript cannot prove make it a full PluginManifestModule. */
 const MANIFEST_MODULE = {
   manifest: {
     id: "avandar.mozambique",

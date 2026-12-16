@@ -85,6 +85,9 @@ function _createApp(): GisAppState {
     dataSource: PLACES_DATASET,
     name: PLACES_DATASET.name,
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the place tool reads only the app slices the test sets, not the full
+     GisAppState */
   return {
     avaMap: { workspaceId: WORKSPACE_ID },
     mapConfig: { layers: [layer] },

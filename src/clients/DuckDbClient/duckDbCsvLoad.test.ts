@@ -53,6 +53,10 @@ function _createFakeClient(): {
         : [{ count: 1n }],
     };
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub implements only the operations the loader calls, not the
+     full DuckDbClientOperations surface, so TypeScript cannot relate it to
+     that type */
   const client = {
     connect: vi.fn(async () => {
       return {};
@@ -65,7 +69,6 @@ function _createFakeClient(): {
     loadParquet: vi.fn(async () => {}),
     logger: { log: vi.fn(), error: vi.fn() },
     runRawQuery,
-    // A single cast fails: the stub has only the operations the loader calls.
   } as unknown as DuckDbClientOperations;
   return { client, runRawQuery };
 }

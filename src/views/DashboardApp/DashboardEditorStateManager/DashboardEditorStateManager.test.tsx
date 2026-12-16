@@ -5,6 +5,9 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactNode } from "react";
 
 function createEditorData(): AvaPageData {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test checks only content blocks, so the root carries an empty props
+     object; a full AvaPageRootProps is not built here */
   return {
     root: { props: {} },
     content: [],
@@ -12,6 +15,9 @@ function createEditorData(): AvaPageData {
 }
 
 function createBlock(id: string): AvaPageData["content"][number] {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test uses a stand-in block type that is not in PBlockPropsRegistry,
+     because the queue only compares block identity */
   return {
     type: "Text",
     props: { id },
@@ -167,7 +173,7 @@ describe("DashboardEditorStateManager", () => {
       result.current.dispatch.updateEditorData({
         root: { props: {} },
         content: [block],
-      } as unknown as AvaPageData);
+      } as AvaPageData);
     });
     expect(result.current.state.pendingBlocks).toHaveLength(0);
 
@@ -196,6 +202,9 @@ describe("DashboardEditorStateManager", () => {
     expect(result.current.state.hasUnsavedChanges).toBe(false);
 
     act(() => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the test checks only content blocks, so the root carries an empty props
+         object; a full AvaPageRootProps is not built here */
       result.current.dispatch.updateEditorData({
         root: { props: {} },
         content: [],

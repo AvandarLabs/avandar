@@ -121,6 +121,10 @@ export function makeRecordingPickerAPI(): {
     },
   });
 
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub implements only the picker members these fixtures call, and
+     GooglePickerAPI has many more, so TypeScript cannot relate the stub
+     to it */
   const pickerAPI = {
     PickerBuilder: function PickerBuilderStub() {
       return builder;

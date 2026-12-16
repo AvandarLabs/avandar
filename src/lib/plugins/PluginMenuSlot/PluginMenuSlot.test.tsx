@@ -346,6 +346,9 @@ describe("PluginMenuSlot", () => {
     // JSON persistence turns a component into `{}`, which React cannot render.
     _renderSlotWithItems({
       itemCount: 1,
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The value under test is the `{}` that JSON persistence leaves in
+         place of a component, which TypeScript cannot type as a component */
       icon: {} as unknown as PluginIconComponent,
     });
 
@@ -356,6 +359,9 @@ describe("PluginMenuSlot", () => {
   it("still renders a menu item when its icon is not a component", async () => {
     _renderSlotWithItems({
       itemCount: 3,
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The value under test is the `{}` that JSON persistence leaves in
+         place of a component, which TypeScript cannot type as a component */
       icon: {} as unknown as PluginIconComponent,
     });
 

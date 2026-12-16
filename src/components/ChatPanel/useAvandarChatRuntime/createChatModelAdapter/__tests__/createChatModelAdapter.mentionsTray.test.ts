@@ -16,6 +16,16 @@ import {
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
+function _runOptionsFromTurns(
+  messages: readonly unknown[],
+): Parameters<ChatModelAdapter["run"]>[0] {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The adapter reads only each turn's role, content, and metadata, so the test
+     turns omit the ids, timestamps, and run fields (runConfig, abortSignal,
+     context, unstable_getMessage) that a full run request carries. */
+  return { messages } as unknown as Parameters<ChatModelAdapter["run"]>[0];
+}
+
 const {
   apiPostMock,
   runOfflineDataAgentTurnMock,
@@ -196,15 +206,15 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: "How many cases?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     expect(createLoaderMock).not.toHaveBeenCalled();
     expect(loadGadgetsMock).not.toHaveBeenCalled();
@@ -215,8 +225,8 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: `Show ${DATASET_TOKEN}` }],
@@ -232,8 +242,8 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
           content: [{ type: "text", text: "And by state?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).toMatchObject({ mentionCount: 0 });
@@ -289,15 +299,15 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
   it("ignores the tray with the switch off", async () => {
     await createTestAdapter("dashboards", {
       contextTrayRef: { current: [DASHBOARD_REF] },
-    }).run({
-      messages: [
+    }).run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: "How many cases?" }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     expect(loadGadgetsMock).not.toHaveBeenCalled();
     expect(_postedLastMessage().content).toBe("How many cases?");
@@ -312,7 +322,7 @@ describe("createChatModelAdapter mention trays, counts, and resets", () => {
 
     const result = await askWithMention("dashboards", [], {
       chatGenerationRef,
-    } as unknown as Partial<CreateChatModelAdapterOptions>);
+    } satisfies Partial<CreateChatModelAdapterOptions>);
 
     expect(result).toEqual({ content: [] });
     expect(apiPostMock).not.toHaveBeenCalled();

@@ -57,6 +57,9 @@ const MATCHES = new Map([
   ],
 ]);
 const DICTIONARIES = [{ id: NYS }, { id: CDC }];
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture is partial: it omits required model fields, and TypeScript
+   cannot prove the subset is the full type. */
 const REFERENCE_BINDING = {
   datasetColumnId: GENDER.id,
   dictionaryId: NYS,
@@ -75,6 +78,9 @@ const SEX_LIST_ID = "list-129" as DataDictionaryCodeList.Id;
 const CODE_LISTS = new Map([
   [
     SEX_LIST_ID,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The fixture is partial: it omits required model fields, and TypeScript
+       cannot prove the subset is the full type. */
     {
       id: SEX_LIST_ID,
       pairs: [

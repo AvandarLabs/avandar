@@ -80,6 +80,9 @@ export function createTestClusterMapRef(
   const getClusterExpansionZoom = vi.fn().mockResolvedValue(14);
   const easeTo = vi.fn();
   const source = { getClusterLeaves, getClusterExpansionZoom };
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub map implements only getSource and easeTo, the two members the
+     cluster table calls, so TypeScript cannot relate it to the MapLibre Map */
   const map = {
     getSource: vi.fn().mockReturnValue(source),
     easeTo,

@@ -32,6 +32,10 @@ function _createFakeClient(
   });
 
   return {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The fake implements only from() and the insert chain these tests read.
+       TypeScript cannot relate that partial double to the full
+       AvaSupabaseClient type. */
     client: { from } as unknown as AvaSupabaseClient,
     from,
     insert,

@@ -78,6 +78,9 @@ function _createClientReturningRows(rowCount: number): SupabaseClient {
   );
   // Only the query chain a read uses is faked. A partial object cannot meet
   // SupabaseClient's full type, so the cast goes through `unknown`.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only from() and the query chain a read uses. TypeScript
+     cannot relate that partial double to the full SupabaseClient type. */
   return {
     from: () => {
       return query;

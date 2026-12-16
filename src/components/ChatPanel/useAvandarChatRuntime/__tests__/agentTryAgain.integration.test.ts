@@ -124,7 +124,10 @@ function _createAdapter(): ChatModelAdapter {
   const ref = <T>(current: T) => {
     return { current };
   };
-  // Stub refs and dispatches only partly match, so this needs as unknown as.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The dispatch registries and several refs are empty stand-ins, since only
+     the paths under test read them and a full state-manager registry is not
+     built here, so TypeScript cannot relate the options to their full type */
   return createChatModelAdapter({
     chatGenerationRef: ref(0),
     lastTurnRef: ref(undefined),

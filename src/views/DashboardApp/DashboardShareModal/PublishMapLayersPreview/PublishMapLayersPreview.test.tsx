@@ -22,6 +22,9 @@ vi.mock(
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
 
 function _makeDashboard(content: unknown[]): Dashboard.T {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture carries only the dashboard fields the preview reads, and its
+     unknown content cannot be proven to fit the Json config type. */
   return {
     id: "00000000-0000-4000-8000-000000000001",
     workspaceId: "00000000-0000-4000-8000-000000000002",

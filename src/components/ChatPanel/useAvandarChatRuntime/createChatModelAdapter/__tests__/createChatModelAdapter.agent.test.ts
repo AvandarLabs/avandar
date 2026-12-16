@@ -161,6 +161,9 @@ describe("createChatModelAdapter with the agent on", () => {
   it("gives the agent the open editor and the session", async () => {
     const queuePendingBlock = vi.fn();
     await askSimple(
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the test sets only the editor ref fields the agent reads, so the nested
+         page state is partial by design */
       createTestAdapter("dashboards", {
         dashboardEditorStateRef: { current: { activeDashboardId: "d-open" } },
         dashboardEditorDispatch: { queuePendingBlock },
@@ -210,6 +213,9 @@ describe("createChatModelAdapter with the agent on", () => {
 
   it("passes the page state to the agent", async () => {
     await askSimple(
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the test sets only the editor ref fields the agent reads, so the nested
+         page state is partial by design */
       createTestAdapter("dashboards", {
         dashboardEditorStateRef: { current: { selectedItem: "tile-1" } },
       } as unknown as Partial<CreateChatModelAdapterOptions>),
@@ -230,6 +236,9 @@ describe("createChatModelAdapter with the agent on", () => {
       current: [{ entry: { id: "avandar.epidemiology" } }],
     };
     await askSimple(
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the test sets only the editor ref fields the agent reads, so the nested
+         page state is partial by design */
       createTestAdapter("dashboards", {
         activePluginsRef,
       } as unknown as Partial<CreateChatModelAdapterOptions>),
@@ -266,6 +275,9 @@ describe("createChatModelAdapter with the agent on", () => {
     );
 
     await askSimple(
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         the test sets only the editor ref fields the agent reads, so the nested
+         page state is partial by design */
       createTestAdapter("dashboards", {
         pathnameRef,
         dashboardEditorStateRef,

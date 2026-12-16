@@ -5,6 +5,9 @@ import plugin from "../index";
 import type { ESLint } from "eslint";
 
 const LinterInstance: Linter = new Linter();
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The index is an @oxlint/plugins Plugin, which TypeScript cannot
+   relate to ESLint's Plugin type. ESLint's Linter accepts its rules. */
 const eslintPlugin = plugin as unknown as ESLint.Plugin;
 
 function _fix({

@@ -35,6 +35,9 @@ function _ChartBarIcon(): null {
   return null;
 }
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture carries only the manifest fields the picker reads, which
+   TypeScript cannot prove make it a full ActivePlugin. */
 const EPIDEMIOLOGY_PLUGIN = {
   entry: { id: PLUGIN_ID },
   manifestModule: {

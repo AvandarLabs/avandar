@@ -73,6 +73,9 @@ function _ChartBarIcon(): null {
   return null;
 }
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture is partial: it omits required model fields, and TypeScript
+   cannot prove the subset is the full type. */
 const EPIDEMIOLOGY_PLUGIN = {
   entry: { id: PLUGIN_ID },
   manifestModule: {

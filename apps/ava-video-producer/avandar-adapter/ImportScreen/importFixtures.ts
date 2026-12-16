@@ -90,6 +90,10 @@ export const source = Model.make("CsvFileDataset", {
 // Fixture records carry only the fields this film shows. Filling the rest of
 // the product type would put invented values on screen, so the cast stays.
 /** Metadata available to import screen callers. */
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture carries only the fields this film shows. Filling the rest of
+   the data source metadata would put invented values on screen, so the cast
+   stays. */
 export const metadata = {
   sourceType: "csv_file",
   onlineStorageAllowed: true,

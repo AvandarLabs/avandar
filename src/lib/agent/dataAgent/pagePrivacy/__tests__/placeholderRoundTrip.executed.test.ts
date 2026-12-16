@@ -18,7 +18,7 @@ const TABLE = "0b1c2d3e-1111-4111-8111-aaaaaaaaaaaa";
 
 const ALIASES = [
   { alias: "t0", tableName: TABLE, kind: "dataset", datasetId: TABLE },
-] as unknown as SqlTableAlias.T[];
+] as SqlTableAlias.T[];
 
 /** A vault holding `'Jane Doe'` as `<value 1>`, from a chart's filter. */
 function _createVault(): ReturnType<typeof createSqlPlaceholderVault> {

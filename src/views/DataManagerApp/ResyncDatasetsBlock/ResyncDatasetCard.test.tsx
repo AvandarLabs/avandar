@@ -122,7 +122,7 @@ function _renderCard(): void {
           name: "Districts",
           sourceType: "csv_file",
           workspaceId: "workspace-id",
-        } as unknown as Dataset.T
+        } as Dataset.T
       }
     />,
   );

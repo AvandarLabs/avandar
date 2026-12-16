@@ -35,6 +35,10 @@ describe("applyChatModelTurnResponse", () => {
   it("labels the explorer's prompt with the question label", async () => {
     const setNlPrompt = vi.fn();
 
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The test passes only the fields each case reads. The dispatch and
+       state refs are inert stubs, which TypeScript cannot prove are the
+       full ApplyChatModelTurnResponseOptions. */
     await applyChatModelTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText: "Here.",
@@ -71,6 +75,10 @@ describe("applyChatModelTurnResponse", () => {
   it("does not put a query on the explorer for a column comparison", async () => {
     const setRawSql = vi.fn();
 
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The test passes only the fields each case reads. The dispatch and
+       state refs are inert stubs, which TypeScript cannot prove are the
+       full ApplyChatModelTurnResponseOptions. */
     await applyChatModelTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText:
@@ -120,6 +128,10 @@ describe("applyChatModelTurnResponse question cards", () => {
   it("records a card once and gives the card its row's audit id", async () => {
     const setPendingClarification = vi.fn();
 
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The test passes only the fields each case reads. The dispatch and
+       state refs are inert stubs, which TypeScript cannot prove are the
+       full ApplyChatModelTurnResponseOptions. */
     await applyChatModelTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText: "Which state?",

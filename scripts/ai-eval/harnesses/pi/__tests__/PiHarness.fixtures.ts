@@ -19,7 +19,7 @@ export const QUESTION = {
   prompt: "How many cases?",
   clarification: "not_needed",
   truth: {},
-} as unknown as EvalQuestion;
+} as EvalQuestion;
 
 /** QUESTION configured as a Try again eval case. */
 export const TRY_AGAIN_QUESTION = {
@@ -27,7 +27,7 @@ export const TRY_AGAIN_QUESTION = {
   id: "T02",
   category: "try_again",
   tryAgain: {},
-} as unknown as EvalQuestion;
+} as EvalQuestion;
 
 /** Dashboard gadget context fixture for mention tests. */
 export const DASHBOARD_CONTEXT: AgentGadgetContext = {
@@ -85,13 +85,32 @@ export function createMentionQuestion(
 }
 
 /**
+ * Builds a DataAgent double from its message log and `ask`. The fakes carry
+ * only the fields the harness reads: the pi Agent class and the full reply
+ * type are not implemented, so TypeScript cannot prove the fake is a DataAgent.
+ */
+function _createStubDataAgent(options: {
+  messages: unknown[];
+  ask: (message: string) => Promise<unknown>;
+}): DataAgent {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake agent has only state.messages and the replies have only the
+     fields the harness reads, so TS cannot prove they fit the DataAgent
+     type. */
+  return {
+    agent: { state: { messages: options.messages } },
+    ask: options.ask,
+  } as unknown as DataAgent;
+}
+
+/**
  * A data agent whose answer records one billed model call, then fails the
  * way `createDataAgent` does when a later call is refused.
  */
 export function createFailingAgent(): DataAgent {
   const messages: unknown[] = [];
-  return {
-    agent: { state: { messages } },
+  return _createStubDataAgent({
+    messages,
     ask: async () => {
       messages.push(
         { role: "user", content: "How many cases?" },
@@ -110,7 +129,7 @@ export function createFailingAgent(): DataAgent {
       );
       throw new Error("429 Too Many Requests");
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /**
@@ -122,8 +141,8 @@ export function createPlaceholderAgent(
   host: DataAgentHost,
   asked: string[],
 ): DataAgent {
-  return {
-    agent: { state: { messages: [] } },
+  return _createStubDataAgent({
+    messages: [],
     ask: async (text: string) => {
       asked.push(text);
       await host.showQuery({
@@ -139,13 +158,13 @@ export function createPlaceholderAgent(
         usage: {},
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /** A data agent that only records the text of each message it is asked. */
 export function createRecordingAgent(asked: string[]): DataAgent {
-  return {
-    agent: { state: { messages: [] } },
+  return _createStubDataAgent({
+    messages: [],
     ask: async (text: string) => {
       asked.push(text);
       return {
@@ -154,7 +173,7 @@ export function createRecordingAgent(asked: string[]): DataAgent {
         usage: {},
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /** An agent that reads the store during `ask` and calls `fitRegression`. */
@@ -162,8 +181,8 @@ export function createFitAgent(
   seenDuringAsk: Array<ReturnType<typeof ExplorerPluginResultStore.get>>,
 ): DataAgent {
   const messages: unknown[] = [];
-  return {
-    agent: { state: { messages } },
+  return _createStubDataAgent({
+    messages,
     ask: async () => {
       seenDuringAsk.push(ExplorerPluginResultStore.get());
       messages.push(
@@ -181,7 +200,7 @@ export function createFitAgent(
         usage: {},
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /** A fake agent that adds `block` to `dashboard` once. */
@@ -189,8 +208,8 @@ export function createAddingAgent(
   host: DataAgentHost,
   request: { dashboard: string; block: ChatGeneratedDashboardBlock },
 ): DataAgent {
-  return {
-    agent: { state: { messages: [] } },
+  return _createStubDataAgent({
+    messages: [],
     ask: async () => {
       await host.addDashboardBlock!(request);
       return {
@@ -199,7 +218,7 @@ export function createAddingAgent(
         usage: {},
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /**
@@ -211,8 +230,8 @@ export function createQueryingAgent(
   asked: string[],
   sql: string,
 ): DataAgent {
-  return {
-    agent: { state: { messages: [] } },
+  return _createStubDataAgent({
+    messages: [],
     ask: async (text: string) => {
       asked.push(text);
       await host.showQuery({ sql, summary: "Totals" });
@@ -222,7 +241,7 @@ export function createQueryingAgent(
         usage: {},
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /**
@@ -234,8 +253,8 @@ export function createTwoAttemptAgent(
   asked: string[],
   cardAnswers?: DataAgentUserAnswer[],
 ): DataAgent {
-  return {
-    agent: { state: { messages: [] } },
+  return _createStubDataAgent({
+    messages: [],
     ask: async (text: string) => {
       asked.push(text);
       if (cardAnswers) {
@@ -261,7 +280,7 @@ export function createTwoAttemptAgent(
         },
       };
     },
-  } as unknown as DataAgent;
+  });
 }
 
 /** A two-attempt agent whose first ask fails on a model call. */

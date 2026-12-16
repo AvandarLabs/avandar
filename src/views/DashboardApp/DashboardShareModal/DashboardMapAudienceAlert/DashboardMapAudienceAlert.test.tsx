@@ -23,6 +23,9 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5";
 const OTHER_MAP_ID = "00000000-0000-4000-8000-0000000000f6";
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture sets only id, workspaceId and config. The full Dashboard.T type
+   requires more members, which this alert test does not build. */
 const DASHBOARD = {
   id: "00000000-0000-4000-8000-000000000001",
   workspaceId: "00000000-0000-4000-8000-000000000002",
@@ -67,7 +70,7 @@ describe("DashboardMapAudienceAlert", () => {
           { type: "Map", props: { id: "Map-2", mapId: OTHER_MAP_ID } },
         ],
       },
-    } as unknown as Dashboard.T;
+    } as Dashboard.T;
 
     render(
       <DashboardMapAudienceAlert

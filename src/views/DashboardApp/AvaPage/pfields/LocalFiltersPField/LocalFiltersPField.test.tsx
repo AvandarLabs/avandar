@@ -41,6 +41,9 @@ function _renderField(
   }>,
 ): void {
   // The field reads only these four members of the authoring object.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the field reads only the four authoring members the test sets, not the full
+     Authoring result */
   vi.mocked(useDataVizAuthoring).mockReturnValue({
     props: { columnBindingVersion: 1, localFilters: [] },
     runtime: { localFilters: options.localFilters ?? [] },

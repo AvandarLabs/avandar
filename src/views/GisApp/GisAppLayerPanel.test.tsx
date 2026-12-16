@@ -57,6 +57,9 @@ function _app(
     config: AvaMapConfig.makeEmpty(),
     layer,
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The panel reads a subset of GisAppState, and the rest of its members are
+     not built here, so TypeScript cannot relate this double to the full type */
   return {
     rows: config.layers,
     layerViewStates: new Map([[layer.id, VIEW_STATE]]),

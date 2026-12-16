@@ -6,12 +6,12 @@ import type {
   ValuesOfFieldRecord,
 } from "@/components/forms/AvaForm/AvaForm.types";
 import type { FormType } from "@avandar/ui/hooks";
-import type { ObjectPaths, PathValue, StringKeyOf } from "@avandar/utils";
+import type { ObjectPaths, PathValue } from "@avandar/utils";
 import type { TextInputProps } from "@mantine/core";
 import type { ChangeEvent } from "react";
 
-type SyncedField<FieldSchemaRecord extends GenericFormSchemaRecord> = {
-  fieldKey: StringKeyOf<FieldSchemaRecord>;
+type SyncedField = {
+  fieldKey: string;
   transform: ((value: string) => string) | undefined;
   isDebounced: boolean;
   debounceMs: number;
@@ -37,10 +37,7 @@ type Props<
 
 function _findFieldsSyncedFrom<
   FieldSchemaRecord extends GenericFormSchemaRecord,
->(
-  fields: FieldSchemaRecord,
-  sourceFieldKey: string,
-): Array<SyncedField<FieldSchemaRecord>> {
+>(fields: FieldSchemaRecord, sourceFieldKey: string): SyncedField[] {
   return objectKeys(fields)
     .map((otherFieldKey) => {
       const otherField = fields[otherFieldKey]!;
@@ -63,12 +60,9 @@ function _applySyncedFieldUpdates<
   FormValues extends ValuesOfFieldRecord<FieldSchemaRecord>,
 >(
   form: FormType<FormValues>,
-  fieldsToSyncTo: ReadonlyArray<SyncedField<FieldSchemaRecord>>,
+  fieldsToSyncTo: readonly SyncedField[],
   newValue: string,
-  onDebouncedSync: (
-    syncedValue: string,
-    syncedField: SyncedField<FieldSchemaRecord>,
-  ) => void,
+  onDebouncedSync: (syncedValue: string, syncedField: SyncedField) => void,
 ): void {
   fieldsToSyncTo.forEach((syncedField) => {
     if (form.isTouched(syncedField.fieldKey)) {
@@ -78,7 +72,7 @@ function _applySyncedFieldUpdates<
       ? syncedField.transform(newValue)
       : newValue;
     form.setFieldValue(
-      syncedField.fieldKey as unknown as ObjectPaths<FormValues>,
+      syncedField.fieldKey as ObjectPaths<FormValues>,
       nextValue as PathValue<FormValues, ObjectPaths<FormValues>>,
     );
     if (syncedField.isDebounced) {
@@ -97,7 +91,7 @@ type UseAvaTextInputChangeHandlerParams<
 > = {
   fieldKey: FieldKey;
   form: FormType<FormValues>;
-  fieldsToSyncTo: ReadonlyArray<SyncedField<FieldSchemaRecord>>;
+  fieldsToSyncTo: readonly SyncedField[];
   debounceMs: number | undefined;
   onChange: ((value: FormValues[FieldKey]) => void) | undefined;
   formOnChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -121,14 +115,14 @@ function useAvaTextInputChangeHandler<
     (value: FormValues[FieldKey]) => {
       onChange?.(value);
       form.setFieldValue(
-        fieldKey as unknown as ObjectPaths<FormValues>,
+        fieldKey as ObjectPaths<FormValues>,
         value as PathValue<FormValues, ObjectPaths<FormValues>>,
       );
     },
     debounceMs ?? 0,
   );
   const onDebouncedSync = useDebouncedCallback(
-    (syncedValue: string, syncedField: SyncedField<FieldSchemaRecord>) => {
+    (syncedValue: string, syncedField: SyncedField) => {
       syncedField.onChange?.(syncedValue);
     },
     Math.max(...fieldsToSyncTo.map(prop("debounceMs"))),
@@ -162,7 +156,7 @@ export function AvaTextInput<
   ...props
 }: Props<FieldKey, FieldSchemaRecord, FormValues>): JSX.Element {
   const formInputProps = form.getInputProps(
-    fieldKey as unknown as ObjectPaths<FormValues>,
+    fieldKey as ObjectPaths<FormValues>,
   );
   const fieldsToSyncTo = _findFieldsSyncedFrom(fields, fieldKey);
   const onInputChange = useAvaTextInputChangeHandler({
@@ -176,7 +170,7 @@ export function AvaTextInput<
 
   return (
     <TextInput
-      key={form.key(fieldKey as unknown as ObjectPaths<FormValues>)}
+      key={form.key(fieldKey as ObjectPaths<FormValues>)}
       {...formInputProps}
       {...props}
       error={error ?? formInputProps.error}

@@ -223,6 +223,10 @@ export function MiniServer<API extends GenericRouteAPIRecord>(
     );
   }
   const functionName = functionNames[0]!;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Each route handler is typed for its own method, path, and body, and this
+     erased table is the runtime dispatch over all of them, so TypeScript cannot
+     prove a route-specific handler is an ErasedRouteHandler. */
   const routeHandlers = routeAPI[
     functionName as keyof typeof routeAPI
   ] as unknown as Record<

@@ -75,6 +75,9 @@ vi.mock(
   },
 );
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture is partial: it omits required model fields, and TypeScript
+   cannot prove the subset is the full type. */
 const CONTENTS = {
   crosswalk: {
     id: CROSSWALK_ID,

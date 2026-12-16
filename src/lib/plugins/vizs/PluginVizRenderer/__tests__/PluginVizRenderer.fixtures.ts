@@ -140,6 +140,10 @@ const CASE_NOTES_VIZ_TYPE = {
 
 /** Builds a test plugin manifest module declaring sample chart types. */
 export function makeTestManifestModule(pluginId: string): PluginManifestModule {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture carries only the manifest fields these tests read. The manifest
+     type also requires fields such as license and engines, which the fixture
+     leaves out, so TypeScript cannot relate the two. */
   return {
     manifest: {
       id: pluginId,

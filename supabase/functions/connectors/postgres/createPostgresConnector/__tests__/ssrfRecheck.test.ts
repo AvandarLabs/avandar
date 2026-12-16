@@ -22,6 +22,10 @@ describe("createPostgresConnector - SSRF re-check on an already-saved connection
         }
         return { data: null, error: null };
       }),
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The mock implements only the table builder chain these tests read.
+         TypeScript cannot relate a vi.fn mock to the full PostgREST from()
+         signature. */
       from: vi.fn(() => {
         const builder = {
           select: vi.fn(() => {
@@ -59,9 +63,16 @@ describe("createPostgresConnector - SSRF re-check on an already-saved connection
     const connector = createPostgresConnector({ connectToPostgres: vi.fn() });
     const context: ConnectorContext = {
       workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         listRelations never reads supabaseClient on this path. undefined does
+         not overlap with the SupabaseClient type, so no single assertion
+         compiles. */
+      supabaseClient: undefined as unknown as ConnectorContext["supabaseClient"],
       supabaseAdminClient:
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The fake covers only the RPC and table chain the SSRF re-check reads.
+           TypeScript cannot relate that partial client to the full
+           SupabaseClient type. */
         _makeSavedLoopbackConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"],
     };
 

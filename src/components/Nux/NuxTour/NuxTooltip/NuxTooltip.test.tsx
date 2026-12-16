@@ -9,10 +9,27 @@ import type { NuxJoyrideStepData } from "@/components/Nux/NuxTour/makeJoyrideSte
 import type { ReactNode } from "react";
 import type { TooltipRenderProps } from "react-joyride";
 
+/** A Joyride button's props, named by its label. */
+function _buttonProps(
+  label: string,
+  onClick: TooltipRenderProps["primaryProps"]["onClick"] = vi.fn(),
+): TooltipRenderProps["primaryProps"] {
+  return {
+    "aria-label": label,
+    "data-action": label.toLowerCase(),
+    onClick,
+    role: "button",
+    title: label,
+  };
+}
+
 function _tooltipProps(
   data: NuxJoyrideStepData | undefined,
   overrides: Partial<TooltipRenderProps> = {},
 ): TooltipRenderProps {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Joyride's render props nest its full StepMerged and Controls types, which
+     a test step and no-op controls cannot build, so the double is partial. */
   return {
     index: 0,
     size: 3,
@@ -89,10 +106,7 @@ describe("NuxTooltip", () => {
     _renderTooltip(undefined, {
       index: 2,
       isLastStep: true,
-      primaryProps: {
-        "aria-label": "Done",
-        onClick: vi.fn(),
-      } as unknown as TooltipRenderProps["primaryProps"],
+      primaryProps: _buttonProps("Done"),
     });
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
   });
@@ -134,10 +148,7 @@ describe("NuxTooltip", () => {
     _renderTooltip(
       undefined,
       {
-        closeProps: {
-          "aria-label": "Close",
-          onClick: joyrideClose,
-        } as unknown as TooltipRenderProps["closeProps"],
+        closeProps: _buttonProps("Close", joyrideClose),
       },
       <MilestoneProbe />,
     );

@@ -159,6 +159,10 @@ describe("makeThreadMessagesFromSnapshot", () => {
 describe("useChatViewTranscript", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The mock supplies only getState and reset, the two members the transcript
+       hook reads, and ThreadRuntime has more members, so TS cannot prove the
+       partial runtime fits. */
     vi.mocked(useThreadRuntime).mockReturnValue({
       getState: getStateMock,
       reset: resetMock,

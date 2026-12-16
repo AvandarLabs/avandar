@@ -80,6 +80,10 @@ function _createRlsScopedClient(rowsByTable: Record<string, Row[]>): {
   supabaseClient: AvaSupabaseClient;
   selectUnfiltered: (table: string) => Row[];
 } {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only the `from` chain these queries use (select, eq,
+     in, throwOnError), so TypeScript cannot prove it is the full
+     AvaSupabaseClient */
   const supabaseClient = {
     from(table: string) {
       const filters: RowFilter[] = [];

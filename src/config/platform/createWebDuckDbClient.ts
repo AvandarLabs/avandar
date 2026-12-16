@@ -37,6 +37,9 @@ async function runStructuredQuery<TRow extends Record<string, unknown>>(
   // the same arrangement the desktop adapter makes.
   type LegacyArg = Parameters<typeof LegacyDuckDbClient.runStructuredQuery>[0];
   const result = await LegacyDuckDbClient.runStructuredQuery<TRow>(
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The platform StructuredQuery is `{ _placeholder: unknown }`, which TS
+       cannot prove is the legacy structured-query AST. */
     query as unknown as LegacyArg,
   );
   return result.data;

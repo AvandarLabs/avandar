@@ -55,6 +55,7 @@ export const CAPABILITIES = [
     "name-large-inline-object-type",
   ],
   ["avlint-ts-025", "explicit-any", "no-explicit-any"],
+  ["avlint-ts-026", "double-assertions", "no-double-assertion"],
   [
     "avlint-ts-030",
     "missing-boundary-return-types",
@@ -93,6 +94,7 @@ export const CUSTOM_RULE_IDS: readonly string[] = [
   "avlint-ts-021",
   "avlint-ts-022",
   "avlint-ts-024",
+  "avlint-ts-026",
   "avlint-ts-027",
   "avlint-ts-029",
   "avlint-ts-041",

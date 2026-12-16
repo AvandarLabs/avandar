@@ -13,6 +13,10 @@ function _makeCallerClient(
     return answer;
   });
   // A partial fake: the access check is the only call this makes.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only rpc, which is the one call assertMaySelectDataset
+     makes, and TypeScript cannot prove that partial client is a full
+     AvaSupabaseClient. */
   return { rpc } as unknown as AvaSupabaseClient;
 }
 

@@ -34,11 +34,11 @@ vi.mock("@/utils/notifications/notify", () => {
 });
 
 const READ_ID = uuid<ProposalReadId>();
-const PROPOSAL = { entries: [] } as unknown as DictionaryProposal.T;
+const PROPOSAL = { entries: [] } as DictionaryProposal.T;
 const CODE_LIST = {
   key: "list-1",
   entryKeys: ["entry-1"],
-} as unknown as DictionaryProposal.CodeList;
+} as DictionaryProposal.CodeList;
 const LABELS_REQUEST = {
   task: "labels",
   locale: "en",

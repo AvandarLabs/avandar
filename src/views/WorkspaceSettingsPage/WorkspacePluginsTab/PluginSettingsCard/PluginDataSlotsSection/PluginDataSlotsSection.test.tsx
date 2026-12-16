@@ -76,6 +76,9 @@ const INSTALLATION = {
   pluginId: "avandar.epidemiology",
 } as PluginInstallation.T;
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture is partial: it omits required model fields, and TypeScript
+   cannot prove the subset is the full type. */
 const MANIFEST_MODULE = {
   manifest: {
     id: "avandar.epidemiology",

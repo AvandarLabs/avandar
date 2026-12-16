@@ -84,10 +84,10 @@ export const DASHBOARD_CONTEXT: AgentGadgetContext = {
 /** A result with only an `x` column, for a plugin tool to run against. */
 export const PLUGIN_TOOL_CONTEXT = {
   slotId: "agent.tool",
-  queryHandle: "query-handle-1",
+  queryHandle: "query-handle-1" as AgentToolContext["queryHandle"],
   columns: [{ name: "x", dataType: "double" }],
   rowCount: 0,
-} as unknown as AgentToolContext;
+} satisfies AgentToolContext;
 
 /** Fit regression declaration available to run data agent turn tests. */
 export const FIT_REGRESSION_DECLARATION = PLUGIN_AI_TOOLS.find(
@@ -114,6 +114,10 @@ export function makeDataAgentTurn(
   chatGeneration = 0,
 ): DataAgentTurnOptions {
   const contents = typeof content === "string" ? [content] : content;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     These tests never call the Data Explorer dispatch, and use only
+     setPendingClarification from the chat panel dispatch, so both are partial
+     doubles of state managers whose full action sets TypeScript cannot build */
   return {
     apiMessages: contents.map((text, index) => {
       return { role: index % 2 === 0 ? "user" : "assistant", content: text };

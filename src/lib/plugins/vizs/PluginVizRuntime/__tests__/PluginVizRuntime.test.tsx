@@ -204,7 +204,7 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
             xColumn: "region",
             series: [{ column: "cases" }],
           },
-        } as unknown as PluginVizTransformResult;
+        } as PluginVizTransformResult;
       }).status,
     ).toBe("failed");
   });
@@ -212,6 +212,9 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
   it("reports failed when the rows are not an array", () => {
     expect(
       _runTransformFunction(() => {
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The result is deliberately malformed (rows is not an array) to
+           test the runtime's validation of transform output */
         return {
           rows: { region: "North", cases: 3 },
           chart: {

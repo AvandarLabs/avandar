@@ -30,6 +30,10 @@ function _tile(title: string) {
 }
 
 function _conversation(): DataAgentConversation {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture sets only the fields these tests read. The full
+     DataAgentConversation type requires dataAgent, datasets and the rest of
+     the agent state, which this test does not build. */
   return {
     sqlVault: createSqlPlaceholderVault(),
     results: [],
@@ -38,6 +42,10 @@ function _conversation(): DataAgentConversation {
 }
 
 function _turn(): DataAgentTurnOptions {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture sets only the turn fields these tests read. The full
+     DataAgentTurnOptions type requires the remaining turn members, which this
+     test does not build. */
   return {
     workspaceId: IDENTITY.workspaceId,
     currentUser: { id: IDENTITY.userId },
@@ -210,7 +218,7 @@ describe("buildAgentTurnInputs", () => {
             ],
           ]),
         },
-      } as unknown as DataAgentTurnOptions;
+      } as DataAgentTurnOptions;
     }
 
     function _build(
@@ -316,7 +324,7 @@ describe("buildAgentTurnInputs", () => {
             ],
           ]),
         },
-      } as unknown as DataAgentTurnOptions;
+      } as DataAgentTurnOptions;
       const options = {
         conversation: _conversation(),
         datasets: DATASETS,

@@ -43,8 +43,11 @@ const SETTINGS = [
     control: { kind: "text" },
     required: false,
   },
-] as unknown as readonly PluginVizSetting[];
+] as readonly PluginVizSetting[];
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The controls under test need only the settings list, so the manifest is an
+   empty stand-in that PluginManifestModule does not accept as typed. */
 const MANIFEST_MODULE = {
   manifest: {},
   strings: { en: {} },

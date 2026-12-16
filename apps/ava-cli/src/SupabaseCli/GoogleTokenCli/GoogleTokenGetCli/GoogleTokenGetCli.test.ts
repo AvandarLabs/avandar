@@ -39,15 +39,14 @@ function _mockFetchReturning(
       text: () => {
         return Promise.resolve(JSON.stringify(rows));
       },
-    } as unknown as Response);
+    } satisfies Partial<Response>);
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
 function _getCombinedLogs(): string {
-  const logCalls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.flat().join("\n");
 }
 
@@ -180,7 +179,7 @@ describe("runGoogleTokenGet", () => {
         text: () => {
           return Promise.resolve('{"message":"Invalid API key"}');
         },
-      } as unknown as Response);
+      } satisfies Partial<Response>);
     });
     vi.stubGlobal("fetch", fetchMock);
 

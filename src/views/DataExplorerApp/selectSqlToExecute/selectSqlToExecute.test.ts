@@ -7,6 +7,10 @@ import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/St
 const datasetId = "dataset_large" as DatasetId;
 
 function _datasetQuery(): PartialStructuredQuery {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The dataSource is a dataset stub with only the id and name this test sets.
+     The full Dataset type requires more members, which this test does not
+     build. */
   return {
     ...StructuredQuery.makeEmpty(),
     dataSource: {

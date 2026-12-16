@@ -27,6 +27,9 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 });
 
 // A lease is opaque to this module; it only has to be handed through unchanged.
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The lease is an opaque handle whose marker is a module-private unique
+   symbol, so TypeScript cannot construct a DatasetDuckDbLease in a test. */
 const LEASE = {
   datasetIds: new Set([SPINE_TABLE]),
 } as unknown as DatasetDuckDbLease;

@@ -21,6 +21,9 @@ describe("makeIdLookupRecord", () => {
   it("supports a custom shallow key and skips nullish ids", () => {
     const data = [
       { uuid: "u1", name: "Alpha" },
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The runtime skips a nullish id, but the PropertyKey id type excludes
+         null, so TypeScript cannot accept this row without the assertion */
       { uuid: null as unknown as string, name: "Missing" },
       { uuid: "u2", name: "Beta" },
     ];

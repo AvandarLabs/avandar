@@ -11,6 +11,24 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
+/**
+ * Assembles the connector context from the fake admin client. The fake
+ * implements only the `rpc` and `from` members this path calls, and the
+ * context has no user-scoped client, so TypeScript cannot prove the fakes
+ * are the full `SupabaseClient` and `AvaSupabaseClient` types the context
+ * declares.
+ */
+function _makeConnectorContext(supabaseAdminClient: object): ConnectorContext {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     A partial fake cannot be proven to be the full SupabaseClient and
+     AvaSupabaseClient types, and the context has no user-scoped client */
+  return {
+    workspaceId: "33333333-3333-3333-3333-333333333333",
+    supabaseClient: undefined,
+    supabaseAdminClient,
+  } as unknown as ConnectorContext;
+}
+
 describe("createPostgresConnector - getRelationRows row/byte cap enforcement", () => {
   /**
    * `getRelationRows`'s pre-read and post-read size gates both go through
@@ -58,7 +76,7 @@ describe("createPostgresConnector - getRelationRows row/byte cap enforcement", (
           }),
         };
         return builder;
-      }) as unknown as ConnectorContext["supabaseAdminClient"]["from"],
+      }),
     };
     return client;
   }
@@ -108,13 +126,7 @@ describe("createPostgresConnector - getRelationRows row/byte cap enforcement", (
       return _makeFakeSqlForRows({ rowCount: 20_000_000, dataRows: [] });
     });
     const connector = createPostgresConnector({ connectToPostgres });
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        _makeSavedConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = _makeConnectorContext(_makeSavedConnectionAdminClient());
 
     try {
       await connector.getRelationRows(context, {
@@ -137,13 +149,7 @@ describe("createPostgresConnector - getRelationRows row/byte cap enforcement", (
       return _makeFakeSqlForRows({ rowCount: dataRows.length, dataRows });
     });
     const connector = createPostgresConnector({ connectToPostgres });
-    const context: ConnectorContext = {
-      workspaceId: "33333333-3333-3333-3333-333333333333",
-      supabaseClient:
-        undefined as unknown as ConnectorContext["supabaseClient"],
-      supabaseAdminClient:
-        _makeSavedConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"],
-    };
+    const context = _makeConnectorContext(_makeSavedConnectionAdminClient());
 
     const csv = await connector.getRelationRows(context, {
       connectionId: "44444444-4444-4444-4444-444444444444",

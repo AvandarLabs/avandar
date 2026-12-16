@@ -12,9 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let repoRoot: string;
 
 function _getLoggedLines(): string[] {
-  const logCalls = (
-    Acclimate.log as unknown as { mock: { calls: unknown[][] } }
-  ).mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.map((call) => {
     return String(call[0]);
   });

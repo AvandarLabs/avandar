@@ -25,7 +25,10 @@ function _createClient(
       return { data: answer.rows };
     },
   };
-  // Fakes only the query chain, too unlike the client for a single `as`.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     This fake implements only `from` and the query chain. TypeScript
+     cannot prove it is a full AvaSupabaseClient, and a single `as` is
+     rejected (TS2352). */
   return {
     from: (name: string) => {
       table = name;

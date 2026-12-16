@@ -33,6 +33,9 @@ vi.mock(
   },
 );
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The lazy part reads only the data and name of MessagePartState, and its
+   status and runtime fields are not built here, so the props are partial. */
 const PROPS = {
   type: "data",
   name: AgentQueryResult.PART_NAME,
@@ -64,6 +67,9 @@ describe("AgentQueryResultPartLazy", () => {
   it("draws nothing for data that is not a result", () => {
     render(
       <AgentQueryResultPartLazy
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           Non-result data is the case under test, and the props stay partial
+           because the lazy part reads only data and name from the state */
         {...({ data: { nope: true } } as unknown as DataMessagePartProps)}
       />,
     );

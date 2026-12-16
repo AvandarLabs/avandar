@@ -27,6 +27,9 @@ function _createFakeClient(): {
         : [{ count: 3n }],
     };
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub implements only the operations loadParquetIntoDuckDb calls, and
+     TypeScript cannot prove it is the full DuckDbClientOperations shape. */
   const client = {
     connect: vi.fn(async () => {
       return { query: vi.fn(async () => {}) };
@@ -37,7 +40,6 @@ function _createFakeClient(): {
       return {};
     }),
     runRawQuery,
-    // A single cast fails: the stub has only the operations the loader calls.
   } as unknown as DuckDbClientOperations;
   return { client, runRawQuery };
 }

@@ -124,6 +124,9 @@ describe("PendingClarificationBlock", () => {
     useStateMock.mockReturnValue({
       pendingClarification,
     });
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The fake runtime implements only append, the one member this component
+       calls. ThreadRuntime has many more members. */
     vi.mocked(useThreadRuntime).mockReturnValue({
       append: appendMock,
     } as unknown as ReturnType<typeof useThreadRuntime>);

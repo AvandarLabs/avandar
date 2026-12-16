@@ -294,7 +294,7 @@ function _createUserClient(options?: TUserClientOptions): TUserClient {
   return {
     ...client,
     ...withSupabaseClient(dbClient)().members,
-  } as unknown as TUserClient;
+  } as TUserClient;
 }
 
 /** User client available to clients callers. */

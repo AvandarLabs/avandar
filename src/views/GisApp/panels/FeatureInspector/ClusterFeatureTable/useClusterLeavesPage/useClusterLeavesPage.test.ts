@@ -39,6 +39,9 @@ function _makeMapRef(
   ) => Promise<GeoJSON.Feature[]>,
 ): RefObject<MapLibreMap | undefined> {
   const source = { getClusterLeaves };
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The hook reads only getSource from the map, and a full MapLibreMap
+     cannot be built in a unit test, so TS cannot prove the partial double. */
   const map = {
     getSource: vi.fn().mockReturnValue(source),
   } as unknown as MapLibreMap;
@@ -102,6 +105,9 @@ describe("useClusterLeavesPage", () => {
   });
 
   it("reports an error when the source cannot supply cluster leaves", async () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The hook reads only getSource from the map, and a full MapLibreMap
+       cannot be built in a unit test, so TS cannot prove the partial double. */
     const map = {
       getSource: vi.fn().mockReturnValue(undefined),
     } as unknown as MapLibreMap;

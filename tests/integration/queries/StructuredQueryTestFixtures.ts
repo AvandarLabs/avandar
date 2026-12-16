@@ -112,7 +112,7 @@ function _makeDataset(tableName: string): DatasetModel["Read"] {
   return Model.make("Dataset", {
     id: tableName,
     name: tableName,
-  }) as unknown as DatasetModel["Read"];
+  }) as DatasetModel["Read"];
 }
 
 /**
@@ -130,7 +130,7 @@ function _makeColumn(args: MakeColumnOptions): QueryColumnRead {
       columnIdx: 0,
     }),
     aggregation: args.aggregation,
-  }) as unknown as QueryColumnRead;
+  }) as QueryColumnRead;
 }
 
 /** The concept the concept cases query, as a `QueryDataSource` model row. */
@@ -138,7 +138,7 @@ function _makeConcept(): ConceptModel["Read"] {
   return Model.make("Concept", {
     id: _CONCEPT_ID,
     name: "Household",
-  }) as unknown as ConceptModel["Read"];
+  }) as ConceptModel["Read"];
 }
 
 /**
@@ -166,7 +166,7 @@ function _makeConceptAttributeColumn(
     ...(args.resultColumnName === undefined
       ? {}
       : { resultColumnName: args.resultColumnName }),
-  }) as unknown as QueryColumnRead;
+  }) as QueryColumnRead;
 }
 
 /**
@@ -211,7 +211,7 @@ function _makeQuery(args: MakeQueryOptions): PartialStructuredQuery {
     joins: args.joins ?? [],
     offset: args.offset,
     limit: args.limit,
-  }) as unknown as PartialStructuredQuery;
+  }) as PartialStructuredQuery;
 }
 
 function _normalizeValue(value: unknown): unknown {

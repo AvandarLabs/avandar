@@ -76,10 +76,13 @@ async function _invokeRpc<TResult = unknown>(
   args?: Readonly<Record<string, unknown>>,
 ): Promise<TResult> {
   const client = AvaSupabase.db();
-  // Supabase's `.rpc()` signature is typed against the registered Database;
-  // at this generic boundary we cast through `unknown` because the
-  // platform-level interface deliberately keeps RPCs string-keyed.
+  // Supabase's `.rpc()` signature is typed against the registered Database.
+  // The RPC name here is a runtime string that TypeScript cannot prove is one
+  // of those function names, so the signature is narrowed at this boundary.
   const { data, error } = await (
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       A runtime RPC name string cannot prove Database function names, so the
+       generic rpc signature cannot be narrowed to a string-keyed call. */
     client.rpc as unknown as (
       rpcName: string,
       rpcArgs: Record<string, unknown> | undefined,
@@ -97,10 +100,12 @@ async function _invokeEdgeFunction<TResult = unknown>(
   const client = AvaSupabase.db();
   const relativeUrl = buildRelativeFunctionUrl(request);
 
+  // The request type leaves `body` as unknown. Callers such as APIClient send
+  // a JSON-encoded string, so the body is narrowed to that here.
   const sendOnce = () => {
     return client.functions.invoke(relativeUrl, {
       method: request.method,
-      body: request.body as unknown as Record<string, unknown> | undefined,
+      body: request.body as string | undefined,
     });
   };
 

@@ -76,6 +76,9 @@ describe("applyTargets", () => {
   });
 
   it("opens on Change for a dataset already converted in place", () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       applyTargets reads only mode and pinnedPairs from the binding, so the
+       test supplies those two fields */
     const pinned = {
       mode: "convert",
       pinnedPairs: [],
@@ -128,6 +131,9 @@ describe("applyTargets", () => {
   });
 
   it("knows an upload already converted in place", () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       applyTargets reads only mode and pinnedPairs from the binding, so the
+       test supplies those two fields */
     const pinned = {
       mode: "convert",
       pinnedPairs: [],

@@ -49,6 +49,10 @@ function _createMockRoleGroupsDb(options: {
   nonBuiltinCount: number | null;
   isNameTaken: (name: string) => boolean;
 }): AvaSupabaseDBClient {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The mock implements only the from().select() chain that
+     buildInitialCustomRoleGroupName calls, and TypeScript cannot prove that
+     this partial chain is a full AvaSupabaseDBClient. */
   return {
     from(table: string) {
       if (table !== "role_groups") {

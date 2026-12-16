@@ -83,6 +83,9 @@ afterEach(() => {
 describe("createAgentConversation", () => {
   it("gives the agent a host that reads the conversation it returns", async () => {
     let agentHost: DataAgentHost | undefined;
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test supplies only the DataAgent method or turn field the host reads,
+       not the full type */
     const dataAgent = { ask: vi.fn() } as unknown as DataAgent;
     const datasets = [{ id: "dataset-1", name: "cases.csv", columns: [] }];
 
@@ -118,6 +121,9 @@ describe("createAgentConversation", () => {
       datasets: [],
       createDataAgent: (host) => {
         agentHost = host;
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           the test supplies only the DataAgent method or turn field the host
+           reads, not the full type */
         return { ask: vi.fn() } as unknown as DataAgent;
       },
     });
@@ -173,6 +179,9 @@ describe("createConversationAgentHost question cards", () => {
   });
 
   it("numbers a card after two card answers as the third", async () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test supplies only the DataAgent method or turn field the host reads,
+       not the full type */
     const turn = makeAgentTurn("dashboard", {
       apiMessages: [
         { role: "user", content: "show me deaths in georgia" },

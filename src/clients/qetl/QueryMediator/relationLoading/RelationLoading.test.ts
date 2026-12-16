@@ -18,6 +18,14 @@ import type {
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 
+/** A run-query stub; the tests never call it, so no query runs. */
+function _createRunQueryStub(): QetlRunQuery {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     QetlRunQuery is an overloaded function type, and a vi.fn mock cannot be
+     proven to match each overload, so the stub is cast to it. */
+  return vi.fn() as unknown as QetlRunQuery;
+}
+
 const { getWrapperForRefMock, loadParquetMock } = vi.hoisted(() => {
   return { getWrapperForRefMock: vi.fn(), loadParquetMock: vi.fn() };
 });
@@ -174,6 +182,9 @@ describe("virtual dataset definitions", () => {
         };
       },
     });
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The relation fake carries only the Dataset and VirtualDataset fields that
+       fetchRelationBytes reads, not the full shells RelationSource requires */
     const relationSource = {
       sourceType: "virtual",
       dataset: { id: DATASET_ID, workspaceId: "workspace-1", name: "linked" },
@@ -185,7 +196,7 @@ describe("virtual dataset definitions", () => {
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [relationSource],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
     });
     const relationCache = createInMemoryRelationCache();
     const writeSpy = vi.spyOn(relationCache, "write");
@@ -215,6 +226,9 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
   const SECOND_ID = "aaaaaaaa-3333-4333-8333-aaaaaaaaaaaa" as Dataset.Id;
 
   function _csvSource(id: Dataset.Id): RelationSource {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The relation fake carries only the Dataset and CsvFileDataset fields that
+       fetchRelationBytes reads, not the full shells RelationSource requires */
     return {
       sourceType: "csv_file",
       dataset: { id, workspaceId: "workspace-1", name: id },
@@ -241,7 +255,7 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
       onRelationFetched: (datasetId) => {
         order.push(`fetched ${datasetId}`);
       },
@@ -275,7 +289,7 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
       onRelationFetched,
     });
 

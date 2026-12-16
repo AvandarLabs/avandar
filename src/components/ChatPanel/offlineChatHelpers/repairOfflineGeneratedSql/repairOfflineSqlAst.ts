@@ -1,4 +1,5 @@
 import { Parser } from "node-sql-parser";
+import type { Select } from "node-sql-parser";
 import { matchOfflineDatasetTable } from "@/components/ChatPanel/offlineChatHelpers/matchOfflineDatasetTable";
 import { OfflineSqlHallucinationSubstitutions } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/OfflineSqlHallucinationSubstitutions/OfflineSqlHallucinationSubstitutions";
 import { OfflineSqlTableNamespaces } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/OfflineSqlTableNamespaces/OfflineSqlTableNamespaces";
@@ -8,6 +9,12 @@ const PARSER_DATABASE = "postgresql";
 const MAX_REPAIR_ROUNDS = 4;
 
 type FromEntry = Record<string, unknown>;
+
+/**
+ * A parsed SELECT. The index signature lets the namespace helpers read fields
+ * that the parser's Select type does not list.
+ */
+type SelectAst = Select & Record<string, unknown>;
 
 type ParseRemapResult = {
   sql: string;
@@ -84,7 +91,7 @@ function _remapTableInFromList(
 function _parseSingleSelectAst(
   parser: Parser,
   sql: string,
-): { ast: Record<string, unknown> } | { error: string } {
+): { ast: SelectAst } | { error: string } {
   let parsedAst = parser.astify(sql.trim(), { database: PARSER_DATABASE });
   if (Array.isArray(parsedAst)) {
     if (parsedAst.length !== 1) {
@@ -92,11 +99,10 @@ function _parseSingleSelectAst(
     }
     parsedAst = parsedAst[0]!;
   }
-  const ast = parsedAst as unknown as Record<string, unknown> | null;
-  if (!ast || ast.type !== "select") {
+  if (!parsedAst || parsedAst.type !== "select") {
     return { error: "not a select" };
   }
-  return { ast };
+  return { ast: parsedAst as SelectAst };
 }
 
 function _tryParseRemapAndSqlify(args: {
@@ -120,9 +126,7 @@ function _tryParseRemapAndSqlify(args: {
       lastUserPrompt: args.lastUserPrompt,
       preferredDatasetId: args.preferredDatasetId,
     });
-    const sql = parser.sqlify(
-      parsed.ast as unknown as Parameters<Parser["sqlify"]>[0],
-    );
+    const sql = parser.sqlify(parsed.ast);
     return {
       sql,
       ok: true,

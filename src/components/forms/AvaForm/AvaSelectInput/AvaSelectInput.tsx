@@ -40,7 +40,7 @@ export function AvaSelectInput<
   ...props
 }: Props<FieldKey, FieldSchemaRecord, FormValues>): JSX.Element {
   const formInputProps = form.getInputProps(
-    fieldKey as unknown as ObjectPaths<FormValues>,
+    fieldKey as ObjectPaths<FormValues>,
   );
 
   const onValueChange = (
@@ -58,7 +58,7 @@ export function AvaSelectInput<
 
   return (
     <Select
-      key={form.key(fieldKey as unknown as ObjectPaths<FormValues>)}
+      key={form.key(fieldKey as ObjectPaths<FormValues>)}
       {...formInputProps}
       {...props}
       data={data}

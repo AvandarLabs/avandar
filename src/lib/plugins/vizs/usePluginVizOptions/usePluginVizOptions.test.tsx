@@ -16,6 +16,10 @@ function _makeActivePlugin(options: {
   pluginId: string;
   vizTypes: ReadonlyArray<{ id: string; title: string }>;
 }): ActivePlugin {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture fills only the entry id and manifest fields the hook reads, but
+     ActivePlugin also requires the full installation record and the compiled
+     manifest, so TypeScript cannot prove the partial value fits. */
   return {
     entry: { id: options.pluginId },
     manifestModule: {

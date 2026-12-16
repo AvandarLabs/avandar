@@ -33,6 +33,9 @@ function _client(): Pick<DuckDbClientOperations, "getDb" | "runRawQuery"> {
   };
 }
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   DATASET_DUCKDB_LEASE_MARKER is private to DatasetDuckDbCoordinator, so a
+   test lease cannot carry the brand the DatasetDuckDbLease type requires. */
 const LEASE = {
   datasetIds: new Set<string>(),
 } as unknown as DatasetDuckDbLease;

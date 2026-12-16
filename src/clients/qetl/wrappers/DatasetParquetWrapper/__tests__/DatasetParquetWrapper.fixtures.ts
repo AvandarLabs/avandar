@@ -32,6 +32,9 @@ export const CONTEXT = {
   /** Workspace ID used by the dataset parquet wrapper test assertions. */
   workspaceId: WORKSPACE_ID,
   /** Logger used by the dataset parquet wrapper test assertions. */
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     console has no ILogger members (isEnabled, setEnabled, appendName,
+     setCallerName), so TypeScript cannot prove it is an ILogger. */
   logger: console as unknown as ILogger,
 };
 

@@ -126,11 +126,11 @@ type SniffResponse =
   | PdfSniffError;
 
 function _post(message: SniffResponse): void {
-  (self as unknown as DedicatedWorkerGlobalScope).postMessage(message);
+  (self as DedicatedWorkerGlobalScope).postMessage(message);
 }
 
 function _close(): void {
-  (self as unknown as DedicatedWorkerGlobalScope).close();
+  (self as DedicatedWorkerGlobalScope).close();
 }
 
 /**

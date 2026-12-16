@@ -9,6 +9,9 @@ function _makeSavedConnectionAdminClient() {
     rpc: vi.fn(async () => {
       return { data: "hunter2", error: null };
     }),
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The builder implements only select, eq, and maybeSingle, the chain these
+       tests call, so TypeScript cannot prove it is a full PostgREST query. */
     from: vi.fn(() => {
       const builder = {
         select: vi.fn(() => {
@@ -65,8 +68,16 @@ describe("createPostgresConnector - relation name quoting", () => {
     const context: ConnectorContext = {
       workspaceId: "33333333-3333-3333-3333-333333333333",
       supabaseClient:
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The connector context has no user-scoped client by design, and
+           TypeScript types supabaseClient as required, so this test passes
+           undefined on purpose. */
         undefined as unknown as ConnectorContext["supabaseClient"],
       supabaseAdminClient:
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The saved-connection admin client is a partial fake with only the
+           rpc and from calls the connector reads, so TypeScript cannot prove it
+           is a full supabaseAdminClient. */
         _makeSavedConnectionAdminClient() as unknown as ConnectorContext["supabaseAdminClient"],
     };
 

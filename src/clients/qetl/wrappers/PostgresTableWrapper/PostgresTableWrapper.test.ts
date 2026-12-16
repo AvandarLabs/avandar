@@ -17,9 +17,31 @@ const DATASET_REF = {
   id: "44444444-4444-4444-8444-444444444444" as Dataset.Id,
 } as const satisfies RelationRef.T;
 
+/** A logger that records nothing, so the test output stays quiet. */
+function _createSilentLogger(): ILogger {
+  const logger: ILogger = {
+    error: () => {},
+    warn: () => {},
+    log: () => {},
+    isEnabled: () => {
+      return false;
+    },
+    setEnabled: () => {
+      return logger;
+    },
+    appendName: () => {
+      return logger;
+    },
+    setCallerName: () => {
+      return logger;
+    },
+  };
+  return logger;
+}
+
 const CONTEXT = {
   workspaceId: "99999999-9999-4999-8999-999999999999" as Workspace.Id,
-  logger: console as unknown as ILogger,
+  logger: _createSilentLogger(),
 };
 
 const { datasetColumnGetAllMock } = vi.hoisted(() => {

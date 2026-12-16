@@ -40,7 +40,7 @@ type MapAddedToast = (
 function _pageDataToDashboardConfig(
   pageData: AvaPageData,
 ): Dashboard.T["config"] {
-  return pageData as unknown as Dashboard.T["config"];
+  return pageData as Dashboard.T["config"];
 }
 
 /** A success toast whose link opens the dashboard in its editor. */
@@ -156,9 +156,7 @@ export function useAddMapToDashboard(
   return {
     addToDashboard: (dashboard) => {
       const pageData = MapPBlockDashboardConfigs.appendToPageData({
-        pageData: upgradeAvaPageData(
-          dashboard.config as unknown as AvaPageGenericData,
-        ),
+        pageData: upgradeAvaPageData(dashboard.config as AvaPageGenericData),
         mapId: options.mapId,
       });
       updateDashboard({

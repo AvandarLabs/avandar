@@ -205,6 +205,10 @@ function _makeSlot(isRequired: boolean): Record<string, unknown> {
 function _makeManifestModule(
   dataSlots: Record<string, unknown>,
 ): PluginManifestModule {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     This manifest module is a partial double: the wizard reads only the
+     fields set here, and TS cannot prove the partial object is a
+     PluginManifestModule. */
   return {
     manifest: {
       id: "avandar.epidemiology",

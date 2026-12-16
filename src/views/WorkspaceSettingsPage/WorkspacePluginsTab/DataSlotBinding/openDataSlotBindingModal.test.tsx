@@ -125,6 +125,10 @@ const INSTALLATION = {
   pluginId: "avandar.epidemiology",
 } as PluginInstallation.T;
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The module carries only the manifest fields the slot binding modal reads,
+   and TypeScript cannot relate that partial object to the full
+   PluginManifestModule that the manifestModule prop takes */
 const MANIFEST_MODULE = {
   manifest: {
     id: "avandar.epidemiology",

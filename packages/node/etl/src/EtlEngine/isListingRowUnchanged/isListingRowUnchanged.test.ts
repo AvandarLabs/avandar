@@ -208,6 +208,11 @@ describe("isListingRowUnchanged", () => {
   it("treats a pipeline_name filled in for the first time as a change", () => {
     expect(
       isListingRowUnchanged({
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The test deliberately feeds a null pipeline_name, the value a row
+           has before it is first filled in. ListingRowValues types the field
+           as string, and a single assertion from null to string does not
+           compile, so the value can only pass through unknown. */
         stored: { ..._stored(), pipeline_name: null as unknown as string },
         candidate: _row(),
       }),

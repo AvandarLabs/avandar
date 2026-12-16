@@ -47,6 +47,9 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   return {
     queriedTables,
     selectedColumnsByTable,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The fake implements only from(), the one client method this schema
+       read calls, so it cannot satisfy the full AvaSupabaseClient type. */
     supabaseClient: {
       from(table: string) {
         queriedTables.push(table);

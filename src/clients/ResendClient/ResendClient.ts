@@ -7,7 +7,7 @@ import type { ErrorResponse } from "resend";
 const LIMITER_ID = "resend-rate-limit";
 
 // Reuse singletons across hot reloads and serverless invocations
-const g = globalThis as unknown as {
+const g = globalThis as typeof globalThis & {
   __resendRateLimiter?: Ratelimit;
 };
 

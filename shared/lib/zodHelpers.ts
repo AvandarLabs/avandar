@@ -24,6 +24,10 @@ export function uuidType<
   B extends string,
   BrandType extends string = B extends UUID<infer U> ? U : B,
 >(): z.ZodType<UUID<BrandType>, UUID<BrandType>> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Zod's z.uuid() outputs a plain string, and the brand exists only at
+     compile time, so TypeScript cannot prove a validated UUID carries
+     UUID<BrandType>. */
   return z.uuid() as unknown as z.ZodType<UUID<BrandType>, UUID<BrandType>>;
 }
 
@@ -32,6 +36,10 @@ export function brandedStringType<
   B extends string,
   BrandType extends string = B extends Brand<string, infer U> ? U : B,
 >(): z.ZodType<Brand<string, BrandType>, Brand<string, BrandType>> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Zod's z.string() outputs a plain string, and the brand exists only at
+     compile time, so TypeScript cannot prove a parsed string carries
+     Brand<string, BrandType>. */
   return z.string() as unknown as z.ZodType<
     Brand<string, BrandType>,
     Brand<string, BrandType>

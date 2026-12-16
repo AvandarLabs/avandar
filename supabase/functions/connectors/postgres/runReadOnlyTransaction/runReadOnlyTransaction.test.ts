@@ -12,6 +12,9 @@ function _makeRecordingSql(): {
   queries: Array<{ text: string; values: unknown[] }>;
 } {
   const queries: Array<{ text: string; values: unknown[] }> = [];
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     A fake tagged-template runner has only the mocked `unsafe` member, so TS
+     cannot prove the partial double is a PostgresQueryRunner. */
   const transaction = vi.fn(
     (strings: TemplateStringsArray, ...values: unknown[]) => {
       queries.push({ text: strings.join("?"), values });
@@ -19,6 +22,9 @@ function _makeRecordingSql(): {
     },
   ) as unknown as PostgresQueryRunner;
   transaction.unsafe = vi.fn(identity);
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake connection mocks only `begin`, so TS cannot prove the partial
+     object is a PostgresSql. */
   const sql = {
     begin: vi.fn(
       async (

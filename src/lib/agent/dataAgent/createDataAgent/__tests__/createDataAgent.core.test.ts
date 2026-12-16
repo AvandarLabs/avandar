@@ -40,6 +40,10 @@ function _avandarWithRows(
   rows: readonly Row[],
   columnNames: readonly string[],
 ): AvandarApi {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only the context and data members the agent tool
+     reads, and AvandarApi has more members, so TypeScript cannot prove the
+     fake is one */
   return {
     context: {
       slotId: "agent.tool",

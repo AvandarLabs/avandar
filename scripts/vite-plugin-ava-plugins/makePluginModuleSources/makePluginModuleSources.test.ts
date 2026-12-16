@@ -9,6 +9,9 @@ import type { PluginDirectory } from "@avandar/plugin-manifest/node";
 
 // A partial fixture: it carries only the fields the module sources read, so
 // the cast skips filling in the rest of the manifest and directory shape.
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   These module sources read only part of PluginDirectory, and TS cannot prove
+   the partial fixture is a full PluginDirectory, so a single `as` fails. */
 const PLUGIN = {
   folderName: "epidemiology",
   directory: "/repo/plugins/epidemiology",
@@ -67,7 +70,7 @@ function _makePluginWithIcons(options: {
         },
       },
     },
-  } as unknown as PluginDirectory;
+  } as PluginDirectory;
 }
 
 /** A copy of `PLUGIN` that declares one viz type per icon name. */

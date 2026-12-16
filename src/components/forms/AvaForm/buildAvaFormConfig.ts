@@ -60,6 +60,11 @@ function _buildFieldValidator<
           ? field.validateFn(
               value,
               allFormValues,
+              /* oxlint-disable-next-line avandar/no-double-assertion --
+                 The form library passes the key of the field being validated as
+                 a path string. TypeScript cannot prove that path is this
+                 validator's FieldKey, which the validator is attached under by
+                 construction. */
               currentFieldKey as unknown as FieldKey,
             )
           : copy.nonStringText;
@@ -72,6 +77,11 @@ function _buildFieldValidator<
           ? field.validateFn(
               value,
               allFormValues,
+              /* oxlint-disable-next-line avandar/no-double-assertion --
+                 The form library passes the key of the field being validated as
+                 a path string. TypeScript cannot prove that path is this
+                 validator's FieldKey, which the validator is attached under by
+                 construction. */
               currentFieldKey as unknown as FieldKey,
             )
           : copy.nonStringSelect;
@@ -116,5 +126,5 @@ export function buildAvaFormInitializer<
     touchTrigger: anyFieldRequiresSync
       ? ("focus" as const)
       : ("change" as const),
-  } as unknown as UseFormInput<FormValues>;
+  } as UseFormInput<FormValues>;
 }

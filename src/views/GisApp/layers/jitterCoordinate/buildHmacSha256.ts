@@ -51,7 +51,7 @@ function _fillMessageSchedule(
 function _compressBlock(state: Uint32Array, schedule: Uint32Array): void {
   const work = Uint32Array.from(state);
   for (let index = 0; index < 64; index += 1) {
-    const [a, b, c, , e, f, g, h] = work as unknown as number[];
+    const [a, b, c, , e, f, g, h] = work;
     const sumOne =
       _rotateRight(e!, 6) ^ _rotateRight(e!, 11) ^ _rotateRight(e!, 25);
     const choice = (e! & f!) ^ (~e! & g!);

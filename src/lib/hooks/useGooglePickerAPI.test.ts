@@ -27,12 +27,15 @@ function _makeConstructorLessPickerNamespace(): void {
     picker: {
       ViewId: { SPREADSHEETS: "spreadsheets" },
       Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
-    } as unknown as GooglePickerAPI,
+    } as GooglePickerAPI,
   };
 }
 
 function _installLivePickerNamespace(): void {
   window.google = {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test installs only the gapi.load entry point the hook calls, not the
+       full gapi namespace */
     picker: {
       PickerBuilder: function PickerBuilderStub() {
         return {};
@@ -62,6 +65,9 @@ function _installGAPI(options: { namespaceDelayMs?: number } = {}): {
     callback?.();
     window.setTimeout(_installLivePickerNamespace, options.namespaceDelayMs);
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test installs only the gapi.load entry point the hook calls, not the
+     full gapi namespace */
   window.gapi = { load } as unknown as typeof gapi;
   return { load };
 }
@@ -181,6 +187,9 @@ describe("useGooglePickerAPI", () => {
   });
 
   it("stops loading and reports the failure when gapi cannot load the module", async () => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test installs only the gapi.load entry point the hook calls, not the
+       full gapi namespace */
     window.gapi = {
       load: vi.fn((_library: string, spec: gapi.CallbackOrConfig) => {
         if (typeof spec !== "function") {
@@ -213,6 +222,9 @@ describe("useGooglePickerAPI", () => {
         }
       },
     );
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       the test installs only the gapi.load entry point the hook calls, not the
+       full gapi namespace */
     window.gapi = { load: failingLoad } as unknown as typeof gapi;
     const { useGooglePickerAPI } = await _importHook();
 

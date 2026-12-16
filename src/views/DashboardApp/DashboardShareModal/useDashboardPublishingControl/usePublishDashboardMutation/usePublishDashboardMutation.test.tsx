@@ -43,6 +43,9 @@ vi.mock("@/utils/notifications/notify", () => {
 });
 
 function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     the test supplies only the dashboard fields the publish mutation reads, not
+     a full Dashboard.T */
   return {
     id: "11111111-2222-4333-8444-555555555555",
     workspaceId: "ws-1",

@@ -96,11 +96,15 @@ function _renderMenu(
   editor: FakeEditor,
   getPos: () => number | undefined = _getPos,
 ): void {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only the Editor members the menu reads (isEditable and
+     chain), so TypeScript cannot relate it to Tiptap's full Editor class. */
+  const menuEditor = editor as unknown as Editor;
   render(
     <GadgetActionsMenu
       gadgetRef={DASHBOARD_REF}
       display={display}
-      editor={editor as unknown as Editor}
+      editor={menuEditor}
       getPos={getPos}
     />,
   );

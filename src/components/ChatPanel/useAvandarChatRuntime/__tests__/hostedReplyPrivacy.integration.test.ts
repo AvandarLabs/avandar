@@ -28,6 +28,7 @@ import type {
 } from "$/agent/pageContext/AgentPageContext";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   ChatModelAdapter,
   ChatModelRunResult,
@@ -145,19 +146,26 @@ let workspaceCount = 0;
 /** A fresh adapter on its own workspace, so no conversation carries over. */
 function _createFixture(): Fixture {
   workspaceCount += 1;
-  const workspaceId = `workspace-hosted-reply-${workspaceCount}`;
+  const workspaceId =
+    `workspace-hosted-reply-${workspaceCount}` as Workspace.Id;
   const ref = <T>(current: T) => {
     return { current };
   };
   const chatGenerationRef = ref(0);
   const titleMaskRef = ref<((text: string) => string) | undefined>(undefined);
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Empty stub refs and dispatchers stand in for editor state this test never
+     reads, which TypeScript cannot prove matches those types. */
   const adapter = createChatModelAdapter({
     chatGenerationRef,
     lastTurnRef: ref(undefined),
     pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
     userRef: ref(undefined),
     workspaceIdRef: ref(workspaceId),
-    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+    workspaceRef: ref({
+      id: workspaceId,
+      slug: "acme",
+    } satisfies Partial<Workspace.T>),
     pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
     dashboardEditorStateRef: ref({}),
     parseSqlRef: ref(vi.fn()),
@@ -197,9 +205,7 @@ async function _run(
 ): Promise<ChatModelRunResult> {
   return (await adapter.run({
     messages,
-  } as unknown as Parameters<
-    ChatModelAdapter["run"]
-  >[0])) as ChatModelRunResult;
+  } as Parameters<ChatModelAdapter["run"]>[0])) as ChatModelRunResult;
 }
 
 /** The text the agent was asked on its `index`th ask. */

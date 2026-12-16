@@ -329,6 +329,9 @@ describe("makeUiVizConfigFromAvaVizConfig", () => {
   it.each([undefined, null])(
     "leaves a stored plugin config whose column settings are %s as it is",
     (columnSettings) => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         AvaVizConfig.Plugin types columnSettings as undefined or an object, so
+         TypeScript cannot prove that a stored null is a valid plugin config. */
       const config = {
         ...PLUGIN_CONFIG,
         columnSettings,

@@ -19,6 +19,9 @@ function _createFakeClient(): {
     };
   });
   return {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The stub client implements only the from() call the analytics emit
+       makes, so TypeScript cannot relate it to the full Supabase client */
     client: {
       from: vi.fn(() => {
         return { insert };

@@ -25,6 +25,10 @@ function _buildFailingClient(): AvaSupabaseClient {
   const throwOnError = vi.fn(async () => {
     throw new Error("permission denied for table plugin_installations");
   });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The client fake implements only the from/select/eq/throwOnError chain
+     these tests call, and SupabaseClient has far more members, so TypeScript
+     cannot prove the fake is one */
   return {
     from: () => {
       return {
@@ -59,6 +63,9 @@ function _buildFakeClient(rows: readonly unknown[]): {
     return { select };
   });
   return {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The mocked `from` chain is the same partial client fake as above, so
+       TypeScript cannot prove it is a SupabaseClient */
     client: { from } as unknown as AvaSupabaseClient,
     from,
     select,

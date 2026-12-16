@@ -63,6 +63,10 @@ const DISTRICTS: PluginContentItem = {
   file: "content/mz-adm2.csv",
 };
 
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture carries only the manifest fields these tests read. The manifest
+   type also requires fields such as license and engines, which the fixture
+   leaves out, so TypeScript cannot relate the two. */
 const MANIFEST_MODULE = {
   manifest: {
     id: "avandar.mozambique",

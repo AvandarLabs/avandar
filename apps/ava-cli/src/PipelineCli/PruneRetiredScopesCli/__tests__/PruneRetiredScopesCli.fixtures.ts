@@ -132,7 +132,6 @@ export function getExecutionBodies(
 
 /** Joins every argument recorded by the `Acclimate.log` spy. */
 export function getCombinedLogs(): string {
-  const logCalls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.flat().join("\n");
 }

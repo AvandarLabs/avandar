@@ -102,7 +102,7 @@ function _createTurnOptions(
     dataExplorerDispatch: {},
     chatPanelDispatch: { setPendingClarification: vi.fn() },
     ...overrides,
-  } as unknown as DataAgentTurnOptions;
+  } as DataAgentTurnOptions;
 }
 
 function _page(): AgentPageInputs {

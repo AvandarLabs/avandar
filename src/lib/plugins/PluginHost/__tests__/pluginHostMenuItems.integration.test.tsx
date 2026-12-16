@@ -67,6 +67,9 @@ function _makeInstallation(pluginId: string): unknown {
 }
 
 function _makeManifestModule(pluginId: string): PluginManifestModule {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture carries only the manifest fields the menu tests read, which
+     TypeScript cannot prove make it a full PluginManifestModule. */
   return {
     manifest: {
       id: pluginId,

@@ -78,6 +78,10 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 type SavedPageItem = { type: string; props: { mapId?: string } };
 
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The modal reads only the id, name, and config fields of the dashboard, and
+   Dashboard.T requires about fourteen more fields it never touches, so
+   TypeScript cannot prove this partial dashboard fits. */
 const DASHBOARD = {
   __type: "Dashboard",
   id: "00000000-0000-4000-8000-000000000001",

@@ -62,7 +62,7 @@ async function _appendedConfig(
   workspaceId: Workspace.Id,
 ): Promise<Dashboard.T["config"]> {
   const data = upgradeAvaPageData(
-    dashboard.config as unknown as AvaPageGenericData,
+    dashboard.config as AvaPageGenericData,
   );
   const appended = {
     ...data,
@@ -73,7 +73,7 @@ async function _appendedConfig(
     auth: { auth: "workspace", workspaceId },
     queryClient: AvaQueryClient,
   });
-  return prepared as unknown as Dashboard.T["config"];
+  return prepared as Dashboard.T["config"];
 }
 
 /** One read, append, and save. Undefined when the row changed meanwhile. */

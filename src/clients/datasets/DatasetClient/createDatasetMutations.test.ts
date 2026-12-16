@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDatasetMutations } from "@/clients/datasets/DatasetClient/createDatasetMutations";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetMutationConfig } from "@/clients/datasets/DatasetClient/DatasetClient.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type {
+  DatasetMutationConfig,
+  GoogleSheetsDatasetInsertParams,
+} from "@/clients/datasets/DatasetClient/DatasetClient.types";
 import type { ILogger } from "@avandar/logger";
 
 const mocks = vi.hoisted(() => {
@@ -81,6 +85,9 @@ function _makeLogger(): ILogger {
       return undefined;
     },
   };
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake implements only the logger methods these tests reach, and
+     ILogger has more members, so TypeScript cannot prove the fake is one */
   return logger as unknown as ILogger;
 }
 
@@ -91,11 +98,11 @@ const CONFIG = {
       return row;
     },
   },
-} as unknown as DatasetMutationConfig;
+} as DatasetMutationConfig;
 
-const BASE_PARAMS = {
+const BASE_PARAMS: GoogleSheetsDatasetInsertParams = {
   datasetId: "11111111-1111-4111-8111-111111111111" as Dataset.Id,
-  workspaceId: "33333333-3333-4333-8333-333333333333",
+  workspaceId: "33333333-3333-4333-8333-333333333333" as Workspace.Id,
   datasetName: "Quarterly numbers",
   datasetDescription: "",
   columns: [],
@@ -103,11 +110,7 @@ const BASE_PARAMS = {
   // A Google `sub`, which is what `tokens__google.google_account_id` stores.
   googleAccountId: "108374652910384756291",
   googleDocumentId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
-} as unknown as Parameters<
-  ReturnType<
-    typeof import("@/clients/datasets/DatasetClient/createDatasetMutations").createDatasetMutations
-  >["insertGoogleSheetsDataset"]
->[0];
+};
 
 async function _insert(
   overrides: Readonly<{ sheetName?: string }> = {},
@@ -162,7 +165,7 @@ describe("fullDelete", () => {
     const config = {
       ...CONFIG,
       client: { getById: getByIdMock, delete: deleteRowMock, getAll: vi.fn() },
-    } as unknown as DatasetMutationConfig;
+    } as DatasetMutationConfig;
     return createDatasetMutations(config).fullDelete({ id: datasetId });
   };
 

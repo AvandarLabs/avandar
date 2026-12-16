@@ -17,6 +17,9 @@ export function createTestDashboard(
   visibility: Dashboard.Visibility,
   options: Readonly<{ isRestricted?: boolean }> = {},
 ): Dashboard.T {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture is partial: it omits required model fields, and TypeScript
+     cannot prove the subset is the full type. */
   return {
     id: "11111111-2222-4333-8444-555555555555",
     workspaceId: "ws-1",

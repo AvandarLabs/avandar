@@ -145,6 +145,9 @@ async function _askAfterTileMention(
       ],
     ]),
   );
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The run options are a partial double: the adapter reads only messages, and
+     TS cannot prove a messages-only object is a full ChatModelRunOptions. */
   await createTestAdapter(app, overrides).run({
     messages: [
       {
@@ -169,6 +172,9 @@ async function _askAfterTileMention(
 
 /** Posts a follow-up after an assistant reply stored with the offline mark. */
 async function _postAfterOfflineReply(reply: string): Promise<string> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The run options are a partial double: the adapter reads only messages, and
+     TS cannot prove a messages-only object is a full ChatModelRunOptions. */
   await createTestAdapter("dashboards").run({
     messages: [
       {

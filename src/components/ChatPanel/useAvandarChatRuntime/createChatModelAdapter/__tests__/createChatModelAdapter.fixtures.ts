@@ -95,6 +95,10 @@ export function createTestAdapter(
   };
   // The adapter reads only these refs and dispatches on the paths under
   // test, so the rest stay empty stand-ins.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The dispatch registries and several refs are empty stand-ins, since only
+     the paths under test read them and a full state-manager registry is not
+     built here, so TypeScript cannot relate the options to their full type */
   return createChatModelAdapter({
     chatGenerationRef: ref(0),
     lastTurnRef: ref(undefined),
@@ -123,6 +127,10 @@ export function createTestAdapter(
 
 /** Runs a single standard user question through the given adapter. */
 export async function askSimple(adapter: ChatModelAdapter): Promise<unknown> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     ChatModelRunOptions needs full ThreadMessage objects (ids, timestamps,
+     status) and a getMessage callback, which the adapter never reads, so this
+     message list is a partial double TypeScript cannot relate to the type */
   return adapter.run({
     messages: [
       {
@@ -138,6 +146,10 @@ export async function askSimple(adapter: ChatModelAdapter): Promise<unknown> {
 export async function askAfterStoredCaseView(
   adapter: ChatModelAdapter,
 ): Promise<unknown> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     ChatModelRunOptions needs full ThreadMessage objects (ids, timestamps,
+     status) and a getMessage callback, which the adapter never reads, so this
+     message list is a partial double TypeScript cannot relate to the type */
   return adapter.run({
     messages: [
       {
@@ -163,6 +175,10 @@ export async function askWithMention(
   return createTestAdapter(app, {
     contextTrayRef: { current: tray },
     ...overrides,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       ChatModelRunOptions needs full ThreadMessage objects (ids, timestamps,
+       status) and a getMessage callback, which the adapter never reads, so this
+       message list is a partial double TypeScript cannot relate to the type */
   }).run({
     messages: [
       {
@@ -190,6 +206,10 @@ export function markOfflineBundleDownloaded(): void {
 export function createThreadWithReply(
   metadata: Record<string, unknown>,
 ): Parameters<ChatModelAdapter["run"]>[0] {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     ChatModelRunOptions needs full ThreadMessage objects (ids, timestamps,
+     status) and a getMessage callback, which the adapter never reads, so this
+     message list is a partial double TypeScript cannot relate to the type */
   return {
     messages: [
       {

@@ -79,6 +79,9 @@ export function createFakeMap(): FakeMap {
 
 /** The one place the fake is widened to the real MapLibre surface. */
 export function asMapLibreMap(map: FakeMap): MapLibreMap {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     FakeMap implements only the MapLibre methods the sync code calls, not the
+     full Map class, so TypeScript cannot relate it to MapLibreMap */
   return map as unknown as MapLibreMap;
 }
 

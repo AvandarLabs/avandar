@@ -33,6 +33,10 @@ function makeFakeSpawn(result: FakeChildResult): {
   calls: SpawnCall[];
 } {
   const calls: SpawnCall[] = [];
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake returns only the stdin, stdout, stderr, and exited members that
+     createKeychain reads, and typeof Bun.spawn has overloads that a partial
+     return cannot be proven to match */
   const spawn = ((argv: readonly string[], _options: unknown) => {
     const call: SpawnCall = { argv, stdinWrites: [], stdinEnded: false };
     calls.push(call);

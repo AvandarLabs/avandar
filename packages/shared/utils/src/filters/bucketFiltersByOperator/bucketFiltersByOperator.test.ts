@@ -28,6 +28,10 @@ describe("bucketFiltersByOperator", () => {
 
   it("ignores operator values with invalid types", () => {
     const result = bucketFiltersByOperator({
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The test passes an array where the filter type requires a single
+         value, on purpose, to prove the runtime guard drops it. TypeScript
+         rejects that input by design, so no type relates it to the filter */
       status: { eq: ["bad", "value"] as unknown as string },
     });
 

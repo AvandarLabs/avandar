@@ -77,7 +77,7 @@ function _installFakeGooglePickerInWindow(args: FakePickerInitArgs): void {
     };
     return builder;
   };
-  const googleWindow = window as unknown as { google?: object };
+  const googleWindow = window as { google?: object };
   googleWindow.google = {
     ...googleWindow.google,
     picker: {

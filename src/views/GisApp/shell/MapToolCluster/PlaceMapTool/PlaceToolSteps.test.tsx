@@ -33,6 +33,9 @@ const ROW: PlaceRow = {
 
 function PlaceToolHarness(props: { start: "new" | "edit" }): ReactNode {
   const state = usePlaceToolState();
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fake controller carries only the state and save fields the harness
+     uses, which TypeScript cannot prove make it a full PlaceToolController. */
   const controller = {
     state,
     isSaving: false,
