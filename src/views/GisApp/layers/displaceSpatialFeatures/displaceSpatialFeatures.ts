@@ -38,18 +38,20 @@ function _jitterPosition(
   return [displaced.longitude, displaced.latitude];
 }
 
+type JitterGeometryOptions = {
+  geometry: GeoJSON.Geometry;
+  radiusMeters: number;
+  salt: string;
+  layerId: string;
+  layerName: string;
+};
+
 /**
  * Displaces a point or every member of a multipoint. Any other geometry type
  * throws, so a feature that cannot be displaced is never drawn exactly.
  */
 function _jitterGeometry(
-  options: Readonly<{
-    geometry: GeoJSON.Geometry;
-    radiusMeters: number;
-    salt: string;
-    layerId: string;
-    layerName: string;
-  }>,
+  options: Readonly<JitterGeometryOptions>,
 ): GeoJSON.Geometry {
   const { geometry, radiusMeters, salt, layerId } = options;
   if (geometry.type === "Point") {

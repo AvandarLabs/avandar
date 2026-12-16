@@ -175,14 +175,16 @@ async function _generateNotesOrFail(
   }
 }
 
+type _PublishGeneratedNotesArgs = {
+  git: ReleaseCommands;
+  releaseTag: string;
+  notes: string;
+  dryRun: boolean;
+  options: PublishReleaseNotesOptions;
+};
+
 function _publishGeneratedNotes(
-  args: Readonly<{
-    git: ReleaseCommands;
-    releaseTag: string;
-    notes: string;
-    dryRun: boolean;
-    options: PublishReleaseNotesOptions;
-  }>,
+  args: Readonly<_PublishGeneratedNotesArgs>,
 ): PublishReleaseNotesOutcome {
   const { git, releaseTag, notes, dryRun, options } = args;
   if (notes.trim().length === 0) {

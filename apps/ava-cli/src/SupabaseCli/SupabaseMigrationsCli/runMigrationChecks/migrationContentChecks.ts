@@ -27,20 +27,22 @@ const ENUM_CHURN_PATTERN = /_old_version_to_be_dropped/i;
  */
 const STORAGE_SCHEMA_PATTERN = /"?\bstorage\b"?\s*\./i;
 
+type MakeMigrationCheckResultOptions = {
+  title: string;
+  problems: readonly string[];
+  passSummary: string;
+  failSummary: string;
+  failStatus?: MigrationCheckStatus;
+  passDetails?: readonly string[];
+  fixHints?: readonly string[];
+};
+
 /**
  * Builds a migration check result that passes when `problems` is empty and
  * fails otherwise. Used by `runMigrationChecks` and its content checks.
  */
 export function makeMigrationCheckResult(
-  options: Readonly<{
-    title: string;
-    problems: readonly string[];
-    passSummary: string;
-    failSummary: string;
-    failStatus?: MigrationCheckStatus;
-    passDetails?: readonly string[];
-    fixHints?: readonly string[];
-  }>,
+  options: Readonly<MakeMigrationCheckResultOptions>,
 ): MigrationCheckResult {
   const {
     title,

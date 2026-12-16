@@ -60,10 +60,8 @@ function _createSubmitOnEnterHandler(
   };
 }
 
-/** Manages state and submission for a single-option clarification. */
-export function useSingleOptionAnswer(
-  onSubmit: (answer: ClarificationSubmitAnswer) => void,
-): {
+/** The state and handlers that drive a single-option clarification. */
+type SingleOptionAnswerState = {
   canSubmit: boolean;
   customText: string;
   isCustomSelected: boolean;
@@ -72,7 +70,12 @@ export function useSingleOptionAnswer(
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
   onOptionChange: (value: string) => void;
   onSubmitAnswer: () => void;
-} {
+};
+
+/** Manages state and submission for a single-option clarification. */
+export function useSingleOptionAnswer(
+  onSubmit: (answer: ClarificationSubmitAnswer) => void,
+): SingleOptionAnswerState {
   const [selectedOption, setSelectedOption] = useState<string>();
   const [customText, setCustomText] = useState("");
   const isCustomSelected = selectedOption === ClarificationAnswer.somethingElse;

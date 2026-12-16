@@ -42,15 +42,17 @@ async function _getOwnerProfile(
   return profile;
 }
 
+type SeedCodeListOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entryId: string;
+  codeList: SeedCodeList;
+  isPrimary: boolean;
+};
+
 async function _seedCodeList(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entryId: string;
-    codeList: SeedCodeList;
-    isPrimary: boolean;
-  }>,
+  options: Readonly<SeedCodeListOptions>,
 ): Promise<void> {
   const { admin, workspaceId, dictionaryId } = options;
   const { data: codeList } = await admin
@@ -76,15 +78,15 @@ async function _seedCodeList(
     .throwOnError();
 }
 
-async function _seedEntry(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entry: SeedEntry;
-    position: number;
-  }>,
-): Promise<void> {
+type SeedEntryOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entry: SeedEntry;
+  position: number;
+};
+
+async function _seedEntry(options: Readonly<SeedEntryOptions>): Promise<void> {
   const { admin, workspaceId, dictionaryId, entry } = options;
   const { data: entryRow } = await admin
     .from("data_dictionaries__entries")

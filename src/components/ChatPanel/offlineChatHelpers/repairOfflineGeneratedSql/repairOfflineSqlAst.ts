@@ -136,17 +136,21 @@ function _tryParseRemapAndSqlify(args: {
   }
 }
 
-/**
- * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
- * failure heuristics until SQL parses cleanly or reaches a fixed point.
- */
-export function runOfflineSqlParseRepairRounds(args: {
+type RunOfflineSqlParseRepairRoundsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   lastUserPrompt: string;
   preferredDatasetId?: string;
   appliedSteps: string[];
-}): string {
+};
+
+/**
+ * Iteratively strips namespaces, parses/remaps FROM tables, and applies parse
+ * failure heuristics until SQL parses cleanly or reaches a fixed point.
+ */
+export function runOfflineSqlParseRepairRounds(
+  args: RunOfflineSqlParseRepairRoundsArgs,
+): string {
   let sql = args.sql;
   for (let round = 0; round < MAX_REPAIR_ROUNDS; round += 1) {
     const before = sql;

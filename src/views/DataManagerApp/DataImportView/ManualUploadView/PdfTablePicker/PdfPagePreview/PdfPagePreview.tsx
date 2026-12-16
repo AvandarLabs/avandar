@@ -30,7 +30,7 @@ type Props = {
 
 type RenderStatus = "loading" | "ready" | "error";
 
-async function _renderAndNotify(options: {
+type RenderAndNotifyOptions = {
   file: File;
   pageIndex: number;
   width: number;
@@ -40,7 +40,11 @@ async function _renderAndNotify(options: {
   onScaleChange?: (scale: number) => void;
   onPageSizeChange?: (size: { widthPt: number; heightPt: number }) => void;
   setStatus: (status: RenderStatus) => void;
-}): Promise<void> {
+};
+
+async function _renderAndNotify(
+  options: RenderAndNotifyOptions,
+): Promise<void> {
   options.setStatus("loading");
   try {
     const metrics = await renderPdfPageOnCanvas({

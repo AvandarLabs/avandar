@@ -200,13 +200,17 @@ async function _importSourceDatasets(options: {
   };
 }
 
-async function _cleanupCrosswalkFixture(options: {
+type CleanupCrosswalkFixtureOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   crosswalkIds: ReadonlySet<string>;
   importedIds: readonly string[];
   dictionaryId: string;
-}): Promise<void> {
+};
+
+async function _cleanupCrosswalkFixture(
+  options: CleanupCrosswalkFixtureOptions,
+): Promise<void> {
   const { admin, workspaceId, crosswalkIds, importedIds, dictionaryId } =
     options;
   await _deleteCrosswalks({ admin, workspaceId, crosswalkIds });

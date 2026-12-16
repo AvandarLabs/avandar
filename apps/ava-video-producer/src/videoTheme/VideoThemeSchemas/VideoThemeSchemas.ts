@@ -136,13 +136,15 @@ function _leafSchema({
     ...colorPair,
   ]);
 }
-function _tokenMeta(definition: TokenDefinition): {
+type _TokenMetaResult = {
   title: string;
   description: string;
   control: string;
   unit?: string;
   surface?: string;
-} {
+};
+
+function _tokenMeta(definition: TokenDefinition): _TokenMetaResult {
   return {
     title: definition.label,
     description: definition.description,
@@ -252,19 +254,20 @@ function _themeShape(isComplete: boolean): Record<string, z.ZodType> {
 }
 /** A sparse fragment: what a per-item override or an unsaved draft holds. */
 export const videoThemePatchSchema = z.strictObject(_themeShape(false));
-function _documentSchema(isComplete: boolean): z.ZodObject<
-  {
-    $schema: z.ZodOptional<z.ZodString>;
-    schemaVersion: z.ZodLiteral<1>;
-    id: z.ZodString;
-    label: z.ZodString;
-    extends: z.ZodOptional<z.ZodString>;
-    overrides: z.ZodOptional<
-      z.ZodRecord<z.ZodString, typeof videoThemePatchSchema>
-    >;
-  },
-  z.core.$strict
-> {
+type _DocumentSchemaShape = {
+  $schema: z.ZodOptional<z.ZodString>;
+  schemaVersion: z.ZodLiteral<1>;
+  id: z.ZodString;
+  label: z.ZodString;
+  extends: z.ZodOptional<z.ZodString>;
+  overrides: z.ZodOptional<
+    z.ZodRecord<z.ZodString, typeof videoThemePatchSchema>
+  >;
+};
+
+function _documentSchema(
+  isComplete: boolean,
+): z.ZodObject<_DocumentSchemaShape, z.core.$strict> {
   return z.strictObject({
     $schema: z.string().optional(),
     schemaVersion: z.literal(1),

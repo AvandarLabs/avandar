@@ -213,13 +213,17 @@ function _applyBoundaryBinding(options: {
   });
 }
 
-function _applyBindingTypeChange(options: {
+type ApplyBindingTypeChangeOptions = {
   layer: MapLayer.T;
   value: string;
   sourceColumns: readonly QueryColumnModel.T[];
   boundaryOptions: readonly BoundarySourceOption[];
   geometryGuess: GeometryBindingGuess | undefined;
-}): MapLayer.T {
+};
+
+function _applyBindingTypeChange(
+  options: ApplyBindingTypeChangeOptions,
+): MapLayer.T {
   const { layer, value, sourceColumns, boundaryOptions } = options;
   if (value === "binPointsToGrid") {
     return MapLayerUpdates.withGridBin(layer);

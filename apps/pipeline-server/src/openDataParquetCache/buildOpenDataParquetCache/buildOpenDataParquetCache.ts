@@ -113,15 +113,17 @@ async function _readDownload(
   return { download, pageRows: pageRows ?? 0 };
 }
 
+type _RunCopyIntoFolderArgs = {
+  context: CopyContext;
+  listing: BuildListing;
+  download: ListingDownload;
+  pageRows: number;
+  sourceVersion: string;
+  completeSampleCsv?: string;
+};
+
 async function _runCopyIntoFolder(
-  args: Readonly<{
-    context: CopyContext;
-    listing: BuildListing;
-    download: ListingDownload;
-    pageRows: number;
-    sourceVersion: string;
-    completeSampleCsv?: string;
-  }>,
+  args: Readonly<_RunCopyIntoFolderArgs>,
 ): Promise<OpenDataParquetCache> {
   const { context, listing, download, pageRows, sourceVersion } = args;
   if (args.completeSampleCsv !== undefined) {

@@ -134,13 +134,17 @@ function _toPreviewListing(listing: DataCatalogListing.T): PreviewListing {
   };
 }
 
-function _toPreviewState(options: {
+type ToPreviewStateOptions = {
   isAvailable: boolean;
   readStoredCopy: boolean;
   readLiveSample: boolean;
   storedQuery: UseQueryResult<CatalogListingPreview>;
   liveQuery: UseQueryResult<CatalogListingPreview>;
-}): CatalogListingPreviewState {
+};
+
+function _toPreviewState(
+  options: ToPreviewStateOptions,
+): CatalogListingPreviewState {
   const preview = _resolveShownPreview(
     options.storedQuery.data,
     options.liveQuery.data,

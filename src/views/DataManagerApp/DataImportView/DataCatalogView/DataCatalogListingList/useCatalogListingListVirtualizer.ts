@@ -45,13 +45,15 @@ type UseCatalogListingListVirtualizerResult = {
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 };
 
-function useLoadMoreOnScrollEnd(options: {
+type UseLoadMoreOnScrollEndOptions = {
   lastRenderedIndex: number | undefined;
   numListings: number;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => unknown;
-}): void {
+};
+
+function useLoadMoreOnScrollEnd(options: UseLoadMoreOnScrollEndOptions): void {
   const {
     lastRenderedIndex,
     numListings,
@@ -77,14 +79,18 @@ function useLoadMoreOnScrollEnd(options: {
   ]);
 }
 
-function _createListboxKeyDownHandler(options: {
+type CreateListboxKeyDownHandlerOptions = {
   activeListing: DataCatalogListing.SearchResult | undefined;
   clampedActiveIndex: number;
   numRows: number;
   onSelect: (id: DataCatalogListing.Id) => void;
   setActiveIndex: (index: number) => void;
   scrollToIndex: (index: number) => void;
-}): (event: KeyboardEvent<HTMLDivElement>) => void {
+};
+
+function _createListboxKeyDownHandler(
+  options: CreateListboxKeyDownHandlerOptions,
+): (event: KeyboardEvent<HTMLDivElement>) => void {
   return (event) => {
     if ((event.key === "Enter" || event.key === " ") && options.activeListing) {
       event.preventDefault();

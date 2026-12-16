@@ -103,6 +103,18 @@ type CreateAppStateOptions<
   actions: ActionRegistry;
 };
 
+type CreateAppStateManagerWithInitFnOptions<
+  InitArg,
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+> = {
+  name: string;
+  initArg: InitArg;
+  initFn: (initArg: InitArg) => State;
+  defaultState?: State | undefined;
+  actions: ActionRegistry;
+};
+
 function _createDefaultActions<
   State,
   ActionRegistry extends GenericActionRegistry<State>,
@@ -298,13 +310,13 @@ export function createAppStateManager<
   InitArg,
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->(options: {
-  name: string;
-  initArg: InitArg;
-  initFn: (initArg: InitArg) => State;
-  defaultState?: State | undefined;
-  actions: ActionRegistry;
-}): AppStateManager<InitArg, State, ActionRegistry>;
+>(
+  options: CreateAppStateManagerWithInitFnOptions<
+    InitArg,
+    State,
+    ActionRegistry
+  >,
+): AppStateManager<InitArg, State, ActionRegistry>;
 export function createAppStateManager<
   InitArg,
   State,

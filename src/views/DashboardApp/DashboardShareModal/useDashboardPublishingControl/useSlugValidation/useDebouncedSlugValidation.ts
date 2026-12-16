@@ -22,16 +22,16 @@ type DebouncedSlugValidationOptions = {
   validateSlug: ReturnType<typeof DashboardClient.useValidateDashboardSlug>[0];
 };
 
+type DispatchSlugValidationOptions = {
+  dashboardId: Dashboard.Id;
+  normalisedSlug: string;
+  targetVisibility: Dashboard.Visibility;
+  latestRequestRef: RefObject<SlugValidationRequest | undefined>;
+  validateSlug: ReturnType<typeof DashboardClient.useValidateDashboardSlug>[0];
+};
+
 function _dispatchSlugValidation(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    normalisedSlug: string;
-    targetVisibility: Dashboard.Visibility;
-    latestRequestRef: RefObject<SlugValidationRequest | undefined>;
-    validateSlug: ReturnType<
-      typeof DashboardClient.useValidateDashboardSlug
-    >[0];
-  }>,
+  options: Readonly<DispatchSlugValidationOptions>,
 ): void {
   if (options.targetVisibility === "draft") {
     // A draft has no URL, so it has no namespace to collide in.

@@ -77,14 +77,16 @@ function _isBetter(
  * Leaves the values uncompared when the name and type alone could not
  * reach `minimumScore`, or beat a certain match already found.
  */
+type GetMemberPlacementOptions = {
+  cluster: Cluster;
+  clusterMember: Member;
+  member: Member;
+  best: Placement | undefined;
+  search: PlacementSearch;
+};
+
 function _getMemberPlacement(
-  options: Readonly<{
-    cluster: Cluster;
-    clusterMember: Member;
-    member: Member;
-    best: Placement | undefined;
-    search: PlacementSearch;
-  }>,
+  options: Readonly<GetMemberPlacementOptions>,
 ): Placement | undefined {
   const { cluster, clusterMember, member, best, search } = options;
   const { nameScorer, minimumScore } = search;

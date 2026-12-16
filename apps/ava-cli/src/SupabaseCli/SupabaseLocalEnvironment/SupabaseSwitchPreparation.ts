@@ -187,16 +187,18 @@ async function _selectSwitchPorts(
   return { basePort, derivedPorts };
 }
 
+type _SelectDevServerPortOptions = {
+  io: SupabaseLocalEnvironmentIo;
+  envFiles: readonly string[];
+  currentApiPort: number;
+  basePort: number;
+  derivedPorts: Record<string, number>;
+  occupiedHostPorts: readonly number[];
+};
+
 /** Moves the dev server off the port every other worktree serves on. */
 async function _selectDevServerPort(
-  options: Readonly<{
-    io: SupabaseLocalEnvironmentIo;
-    envFiles: readonly string[];
-    currentApiPort: number;
-    basePort: number;
-    derivedPorts: Record<string, number>;
-    occupiedHostPorts: readonly number[];
-  }>,
+  options: Readonly<_SelectDevServerPortOptions>,
 ): Promise<number> {
   const {
     io,
