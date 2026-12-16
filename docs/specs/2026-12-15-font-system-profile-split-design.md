@@ -250,9 +250,11 @@ The target is at least 600 net deleted lines of production code under `src/`, wi
 | A witness is measured in another order, so a failure names another field | Verdict and issue comparison. The order in `measureSlotForPaint` matches the two presets' |
 | Conflict with other work on presets | M7 and M8 are merged, and M12 starts after M9 |
 
-## Open questions
+## Decided question
 
 ### Q1. Should M9 also remove registry checks that change nothing?
+
+**Decided: option A.** The 25 no-effect checks are removed in batch B8, after B6.
 
 The 39 registry checks ask the same question of the font instead of the layout. `AVA-784` does not count them. `LedgerCount`'s goes in B5. The other 38 split in two.
 
