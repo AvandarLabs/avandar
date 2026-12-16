@@ -45,21 +45,22 @@ async function _getOrganizationId(polar: Polar): Promise<string> {
 }
 
 /**
+ * Creates a Polar SDK client from `POLAR_ACCESS_TOKEN` and
+ * `POLAR_SERVER_TYPE` in whichever env file this invocation loaded.
+ */
+export function createPolarSdkFromEnv(): Polar {
+  const accessToken = AvaEnv.requireVar("POLAR_ACCESS_TOKEN");
+  return new Polar({ accessToken, server: _getPolarServerType() });
+}
+
+/**
  * Create an authenticated Polar client and resolve the organizationId.
  *
  * Reads `POLAR_ACCESS_TOKEN` and `POLAR_SERVER_TYPE` from whichever env file
  * this invocation loaded.
  */
 export async function createPolarCliClient(): Promise<PolarCliClient> {
-  const accessToken = AvaEnv.requireVar("POLAR_ACCESS_TOKEN");
-  const serverType = _getPolarServerType();
-
-  const polar = new Polar({
-    accessToken,
-    server: serverType,
-  });
-
+  const polar = createPolarSdkFromEnv();
   const organizationId = await _getOrganizationId(polar);
-
   return { polar, organizationId };
 }
