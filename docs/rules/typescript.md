@@ -1220,10 +1220,8 @@ type AuditLogEntry = Readonly<{
 
 - Before using any Mantine component, check if we we have a wrapper in
   `src/lib/ui` or `packages/web/ui` that you can use instead.
-- Use our `useForm` wrapper in `@/lib/hooks/ui/useForm` instead of using Mantine's
+- Use our `useForm` wrapper in `@avandar/ui/hooks` instead of using Mantine's
   `useForm` directly.
-- When using `useForm`, always set a `key={form.key('fieldId')}` prop
-  to each input component even if they are not in an array.
 
 ### Supabase-js
 
