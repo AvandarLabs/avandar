@@ -116,14 +116,15 @@ describe("UserDeletionText", () => {
     expect(text).toContain(".env.production lacks POLAR_ACCESS_TOKEN");
   });
 
-  it("names Storage ownership when the auth delete fails", () => {
+  it("reports the failed step and how to rerun when the auth delete fails", () => {
     const text = UserDeletionText.makeLinesFromResult({
       status: "failed",
       completedStepLabels: ["Delete the user's analytics events"],
       failedStep: { kind: "deleteAuthUser", label: "Delete the auth user" },
       errorMessage: "Database error deleting user",
     }).join("\n");
-    expect(text).toContain("still owns Storage objects");
+    expect(text).toContain('Stopped at "Delete the auth user"');
+    expect(text).not.toContain("Storage");
     expect(text).toContain("Rerun the same command to finish.");
   });
 });

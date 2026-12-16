@@ -202,13 +202,6 @@ export const UserDeletionText = {
     }
     return [
       `Stopped at "${result.failedStep.label}": ${result.errorMessage}`,
-      ...(result.failedStep.kind === "deleteAuthUser"
-        ? [
-            "Supabase refuses to delete a user who still owns Storage " +
-              "objects, such as a file they uploaded into someone else's " +
-              "workspace. Remove those files, then rerun.",
-          ]
-        : []),
       ...doneLines,
       "Rerun the same command to finish.",
     ];
