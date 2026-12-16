@@ -1,6 +1,7 @@
 import { buildDiagnosticMessage } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
 import { isInAmbientContext } from "./ambientContext.js";
+import { getInlineObjectTypeFix } from "./inlineObjectTypeFix.js";
 import {
   countObjectTypeProperties,
   MINIMUM_NAMED_PROPERTIES,
@@ -75,6 +76,7 @@ export const nameLargeInlineObjectType = {
         "https://github.com/AvandarLabs/avandar/blob/develop/packages/lint/docs/rules/name-large-inline-object-type.md",
     }),
     type: "suggestion",
+    fixable: "code",
     schema: [],
     messages: {
       largeInlineObjectType: buildDiagnosticMessage({
@@ -103,6 +105,7 @@ export const nameLargeInlineObjectType = {
             node,
             messageId: "largeInlineObjectType",
             data: { propertyCount: String(propertyCount) },
+            fix: getInlineObjectTypeFix(context, node),
           });
         }
       },

@@ -41,13 +41,16 @@ export type OxlintJsonOutput = {
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
 /**
- * Lints every file under `directory` once with `directory`'s
- * `.oxlintrc.json` and every fix applied, and fails unless oxlint ran
- * cleanly over exactly `fileCount` files. Oxlint reports each diagnostic it
- * did not fix, so when no fixture may change, the output is the full report.
+ * Lints the expected number of files using the directory's `.oxlintrc.json`.
+ * Pass `fixArgs` to choose which fixes to apply, or omit it to apply all.
+ * Oxlint reports each diagnostic left over after that pass.
  */
 export async function runOxlintWithFixes(
-  options: Readonly<{ directory: string; fileCount: number }>,
+  options: Readonly<{
+    directory: string;
+    fileCount: number;
+    fixArgs?: readonly string[];
+  }>,
 ): Promise<OxlintJsonOutput> {
   const result = await runProcess({
     command: join(ROOT, "node_modules/.bin/oxlint"),
@@ -56,9 +59,11 @@ export async function runOxlintWithFixes(
       ".oxlintrc.json",
       "--format",
       "json",
-      "--fix",
-      "--fix-suggestions",
-      "--fix-dangerously",
+      ...(options.fixArgs ?? [
+        "--fix",
+        "--fix-suggestions",
+        "--fix-dangerously",
+      ]),
       ".",
     ],
     cwd: options.directory,
@@ -119,15 +124,19 @@ function _writeFixtures(
 
 /**
  * Lints fixtures with the `oxlint` binary, only one rule of the Avandar
- * plugin enabled, and every fix applied. Use it to test a rule against
+ * plugin enabled and the requested fix flags. Use it to test a rule against
  * Oxlint's own TypeScript parser and scope analysis, which ESLint's default
  * parser cannot read. A parse error or a crash in the rule fails the run.
  *
  * `reportsByPath` holds only the reports oxlint did not fix, so a caller
- * must also check that `sourcesAfterFix` keeps each fixture's source.
+ * can check `sourcesAfterFix` for the resulting edits.
  */
 export async function lintFixturesWithRule(
-  options: Readonly<{ ruleName: string; fixtures: readonly RuleFixture[] }>,
+  options: Readonly<{
+    ruleName: string;
+    fixtures: readonly RuleFixture[];
+    fixArgs?: readonly string[];
+  }>,
 ): Promise<RuleLintResult> {
   const directory = mkdtempSync(join(tmpdir(), `${options.ruleName}-`));
   try {
@@ -135,6 +144,7 @@ export async function lintFixturesWithRule(
     const output = await runOxlintWithFixes({
       directory,
       fileCount: options.fixtures.length,
+      fixArgs: options.fixArgs,
     });
     // A parse error or a rule that throws comes back as a diagnostic without
     // the rule's code, so only the rule's own reports may appear.

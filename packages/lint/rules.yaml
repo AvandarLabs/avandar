@@ -554,7 +554,7 @@ rules:
     phases:
       - 4
     owner: lint
-    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt"
+    boundary: "`avandar/name-large-inline-object-type` on object type literals with five or more property or method signatures written in code; literals inside type aliases or interfaces, nested in a reported literal, or in ambient code exempt; partial fix for closed object types in eligible top-level function signatures"
   - id: avlint-ts-030
     slug: explicit-module-boundary-types
     title: Explicit module-boundary types
