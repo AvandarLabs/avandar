@@ -1,5 +1,4 @@
 import { useForm as mantineUseForm } from "@mantine/form";
-import { useKeysAndPropsCallback } from "@ui/hooks/useForm/useKeysAndPropsCallback";
 import type { ObjectPaths, UnknownObject } from "@avandar/utils";
 import type {
   FormErrors,
@@ -90,16 +89,22 @@ export type UseFormInput<
 >;
 
 /**
- * `useForm` extends the functionality of the mantine useForm hook by adding
- * a tuple of `form` and a `formSetters` object with improved type safety.
+ * Mantine's `useForm`, with paths and values typed by the form's values. Use
+ * it for any form in place of Mantine's own hook, whose path arguments accept
+ * any string.
+ *
+ * The form is uncontrolled: typing re-renders the input being typed in, not
+ * the component that calls this hook. A component that shows a form value
+ * subscribes to it with `form.useWatchValue`.
  *
  * ```ts
- * const [form, formSetters] = useForm<Values>(formOptions);
- * formSetters.insertListItem("fields", newField);
+ * const form = useForm({ initialValues: { name: "", tags: [] as string[] } });
+ * form.getInputProps("name");
+ * form.insertListItem("tags", "new");
  * ```
  *
- * @param formOptions - The options for the form.
- * @returns A tuple of [form, formSetters]
+ * @param formOptions Mantine's form options, with a stricter `validate`.
+ * @returns The form.
  */
 export function useForm<
   FormValues extends UnknownObject,
@@ -108,19 +113,12 @@ export function useForm<
 >(
   formOptions: UseFormInput<FormValues, TransformValues, FormPath>,
 ): FormType<FormValues, TransformValues, FormPath> {
-  // Mantine v10 defaults to uncontrolled forms. The app's forms read
-  // `form.values` during render, so they stay controlled unless a caller opts
-  // out.
-  const form = mantineUseForm<FormValues, TransformValues>({
-    mode: "controlled",
-    ...(formOptions as MantineUseFormInput<FormValues, TransformValues>),
-  });
-
-  const keysAndProps = useKeysAndPropsCallback(form);
+  const form = mantineUseForm<FormValues, TransformValues>(
+    formOptions as MantineUseFormInput<FormValues, TransformValues>,
+  );
 
   return {
     ...form,
-    keysAndProps,
     useFieldWatch: form.watch,
   } as FormType<FormValues, TransformValues, FormPath>;
 }
