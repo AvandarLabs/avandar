@@ -1,0 +1,189 @@
+import {
+  CLEARED_ROW_KINDS,
+  OWNED_RESOURCE_KINDS,
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.constants";
+import type { UserDeleteTarget } from "@ava-cli/UserCli/UserDeleteCli/runUserDelete/runUserDelete";
+import type { UserDeletionResult } from "@ava-cli/UserCli/UserDeleteCli/UserDeletion/UserDeletion";
+import type {
+  UserDeletionBlocker,
+  UserDeletionPlan,
+} from "@ava-cli/UserCli/UserDeleteCli/UserDeletionPlan/UserDeletionPlan";
+import type {
+  ClearedRowKind,
+  OwnedResourceKind,
+  OwnedWorkspaceFootprint,
+  UserFootprint,
+} from "@ava-cli/UserCli/UserDeleteCli/UserFootprint.types";
+
+const RESOURCE_NOUNS: Readonly<
+  Record<OwnedResourceKind, Readonly<{ one: string; many: string }>>
+> = {
+  dataset: { one: "dataset", many: "datasets" },
+  dashboard: { one: "dashboard", many: "dashboards" },
+  map: { one: "map", many: "maps" },
+  concept: { one: "concept", many: "concepts" },
+  dataDictionary: { one: "data dictionary", many: "data dictionaries" },
+  crosswalk: { one: "crosswalk", many: "crosswalks" },
+};
+
+const CLEARED_ROW_LABELS: Readonly<Record<ClearedRowKind, string>> = {
+  comment: "Comments",
+  commentRevision: "Comment revisions",
+  activityEvent: "Activity events",
+  connection: "Database connections",
+  pluginInstallation: "Plugin installations",
+  pluginContentImport: "Plugin content imports",
+  pluginDataSlotBinding: "Plugin data slot bindings",
+};
+
+const AUTH_DELETE_HINT =
+  "Supabase refuses to delete a user who still owns Storage objects, such " +
+  "as a file they uploaded into someone else's workspace. Remove those " +
+  "files, then rerun.";
+
+function _countNoun(
+  count: number,
+  noun: Readonly<{ one: string; many: string }>,
+): string {
+  return `${count} ${count === 1 ? noun.one : noun.many}`;
+}
+
+function _workspaceLabel(footprint: UserFootprint, workspaceId: string) {
+  const ownedName = footprint.ownedWorkspaces.find((workspace) => {
+    return workspace.id === workspaceId;
+  })?.name;
+  const name = ownedName ?? footprint.workspaceNamesById[workspaceId] ?? "?";
+  return `Workspace "${name}" (${workspaceId})`;
+}
+
+function _subscriptionText(workspace: OwnedWorkspaceFootprint): string {
+  if (workspace.subscription === null) {
+    return "no subscription";
+  }
+  return workspace.subscription.polarSubscriptionId === null
+    ? "native free subscription"
+    : "subscription billed through Polar";
+}
+
+function _ownedWorkspaceLine(workspace: OwnedWorkspaceFootprint): string {
+  const counts = OWNED_RESOURCE_KINDS.map((kind) => {
+    return `${RESOURCE_NOUNS[kind].many} ${workspace.resourceCounts[kind]}`;
+  });
+  return (
+    `  Workspace "${workspace.name}" (${workspace.id}): ${counts.join(", ")}, ` +
+    `other members ${workspace.otherMemberCount}, ` +
+    `stored files ${workspace.storedFileCount}, ${_subscriptionText(workspace)}`
+  );
+}
+
+function _userLines(footprint: UserFootprint): string[] {
+  const { user } = footprint;
+  return [
+    `User: ${user.email ?? "(no email)"} (${user.id})`,
+    `  Created ${user.createdAt.slice(0, 10)}, last signed in ` +
+      `${user.lastSignInAt?.slice(0, 10) ?? "never"}`,
+  ];
+}
+
+function _willDeleteLines(footprint: UserFootprint): string[] {
+  return [
+    "Will delete:",
+    ...footprint.ownedWorkspaces.map(_ownedWorkspaceLine),
+    `  Memberships in other workspaces: ${footprint.otherMembershipCount}`,
+    `  Share grants: ${footprint.shareGrantCount}`,
+    `  Invites to this email: ${footprint.emailInviteIds.length}`,
+    `  Analytics events: ${footprint.analyticsEventCount}`,
+    "  The account, its profiles, and its personal settings",
+  ];
+}
+
+function _clearedLines(footprint: UserFootprint): string[] {
+  const lines = CLEARED_ROW_KINDS.filter((kind) => {
+    return footprint.clearedRowCounts[kind] > 0;
+  }).map((kind) => {
+    return `  ${CLEARED_ROW_LABELS[kind]}: ${footprint.clearedRowCounts[kind]}`;
+  });
+  return lines.length === 0 ? [] : ["Kept with the user cleared:", ...lines];
+}
+
+function _blockerText(
+  options: Readonly<{
+    blocker: UserDeletionBlocker;
+    footprint: UserFootprint;
+    envName: string;
+  }>,
+): string {
+  const { blocker, footprint, envName } = options;
+  const workspace = _workspaceLabel(footprint, blocker.workspaceId);
+  switch (blocker.kind) {
+    case "sharedOwnedWorkspace":
+      return `${workspace} has ${_countNoun(blocker.otherMemberCount, { one: "other member", many: "other members" })}. Remove them or transfer the workspace in the product, then rerun.`;
+    case "resourcesInOtherWorkspace":
+      return `The user owns ${_countNoun(blocker.count, RESOURCE_NOUNS[blocker.resourceKind])} in ${workspace}. Transfer them to another member in that workspace's settings, then rerun.`;
+    case "assignedCasesInOtherWorkspace":
+      return `The user is assigned ${_countNoun(blocker.count, { one: "case", many: "cases" })} in ${workspace}. Reassign them, then rerun.`;
+    case "billingOwnerOfOtherWorkspace":
+      return `The user is the billing owner of the subscription on ${workspace}. Resolve the subscription's owner, then rerun.`;
+    case "googleSheetsInOtherWorkspace":
+      return `${_countNoun(blocker.count, { one: "Google Sheets dataset", many: "Google Sheets datasets" })} in ${workspace} read through the user's Google connection. Reconnect or remove them, then rerun.`;
+    case "missingPolarCredentials":
+      return `${workspace} has a subscription billed through Polar, and .env.${envName} lacks POLAR_ACCESS_TOKEN or POLAR_SERVER_TYPE. Add them, then rerun.`;
+  }
+}
+
+/** Lines `ava user delete` prints. Plain text: the caller adds color. */
+export const UserDeletionText = {
+  /** Which database the command reads and changes. */
+  buildTargetLines: (
+    options: Readonly<{ envName: string; apiUrl: string }>,
+  ): string[] => {
+    return [
+      `Target: ${options.envName} (${options.apiUrl})`,
+      ...(options.envName === "production"
+        ? ["WARNING: this deletes data from the PRODUCTION database."]
+        : []),
+    ];
+  },
+
+  /** The line for an email or id that matches no user. */
+  buildNotFoundLine: (target: UserDeleteTarget): string => {
+    return target.kind === "email"
+      ? `No user with email "${target.email}".`
+      : `No user with id "${target.id}".`;
+  },
+
+  /** The user, what will be deleted or kept, and every blocker. */
+  buildPlanLines: (
+    options: Readonly<{ plan: UserDeletionPlan; envName: string }>,
+  ): string[] => {
+    const { plan, envName } = options;
+    const { footprint } = plan;
+    const blockerLines = plan.blockers.map((blocker) => {
+      return `  ${_blockerText({ blocker, footprint, envName })}`;
+    });
+    return [
+      ..._userLines(footprint),
+      ..._willDeleteLines(footprint),
+      ..._clearedLines(footprint),
+      ...(blockerLines.length === 0 ? [] : ["Blocked:", ...blockerLines]),
+    ];
+  },
+
+  /** What a deletion run did, and what to do after a failure. */
+  buildResultLines: (result: UserDeletionResult): string[] => {
+    const doneLines = result.completedStepLabels.map((label) => {
+      return `  Done: ${label}`;
+    });
+    if (result.status === "deleted") {
+      return ["Deleted the user.", ...doneLines];
+    }
+    return [
+      `Stopped at "${result.failedStep.label}": ${result.errorMessage}`,
+      ...(result.failedStep.kind === "deleteAuthUser"
+        ? [AUTH_DELETE_HINT]
+        : []),
+      ...doneLines,
+      "Rerun the same command to finish.",
+    ];
+  },
+};
