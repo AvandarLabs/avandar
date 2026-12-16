@@ -2,8 +2,8 @@ import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GenericText } from "./GenericText";
 import { getScalarTextFromChildren } from "./getScalarTextFromChildren";
+import { PaintedSvgText } from "./PaintedSvgText/PaintedSvgText";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitHint } from "../textFit/textFit.types";
@@ -117,25 +117,17 @@ export function MeasuredSvgText({
     collector,
     slot: offset ? _offsetSlot(slot, offset) : slot,
   });
-  if (!measured || measured.profile === "classic") {
-    return measured ? children : null;
-  }
   return (
-    <GenericText
+    <PaintedSvgText
+      fitted={measured}
+      position={{ x: slot.x, y: slot.y }}
       dataAttributes={_getDataAttributes(children.props)}
-      x={slot.x}
-      y={slot.y}
-      anchor={slot.anchor ?? "start"}
-      role={slot.role}
       fill={children.props.fill}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-      slotId={fit?.slotId}
       ariaLabel={nativePresentation?.["aria-label"]}
       opacity={nativePresentation?.opacity}
       xmlSpace={nativePresentation?.xmlSpace}
     >
-      {slot.text}
-    </GenericText>
+      {children}
+    </PaintedSvgText>
   );
 }
