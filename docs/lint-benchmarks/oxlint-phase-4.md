@@ -28,7 +28,7 @@ copied here from its JSON output.
 | phase-4-typescript-diagnostics | 12585 | 12187 | 12794 | 12438 | 12519 | 12250 | 12438 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics | 19086 | 12078 | 12212 | 11814 | 11653 | 12016 | 12016 | 0, 0, 0, 0, 0, 0 |
 | phase-4-typescript-diagnostics-reviewed | 13183 | 12359 | 14081 | 14449 | 14104 | 13599 | 14081 | 0, 0, 0, 0, 0, 0 |
-| phase-4-name-large-inline-object-type | 73767 | 33588 | 30266 | 27027 | 29518 | 28875 | 29518 | 0, 0, 0, 0, 0, 0 |
+| phase-4-name-large-inline-object-type | 104890 | 45718 | 46484 | 58066 | 53427 | 44462 | 46484 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics-reviewed | 26651 | 14854 | 14316 | 13917 | 13727 | 13359 | 13917 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
@@ -152,11 +152,12 @@ as the preceding baseline for the next phase 4 batch.
 ## Name large inline object types
 
 The batch turns on `avandar/name-large-inline-object-type` for every `.js`,
-`.jsx`, `.ts` and `.tsx` file after naming the 874 inline object types that
-broke it. `phase-4-name-large-inline-object-type` measured 29,518 ms, well
-above `phase-4-typescript-diagnostics` at 12,438 ms. The sample ran on a
-branch that changes 654 files, and `pnpm lint` ends with React Doctor scoped
-to files changed against `develop`, so the sample mostly measures React
-Doctor over those files, not the rule. The rule is one syntactic visit per
-type literal and adds no type information. Record a cleaner baseline for the
-next phase 4 batch from a branch with a small diff.
+`.jsx`, `.ts` and `.tsx` file after naming the 343 inline object types of five
+or more properties that broke it. `phase-4-name-large-inline-object-type`
+measured 46,484 ms, well above `phase-4-typescript-diagnostics` at 12,438 ms.
+The sample ran on a branch that changes about 290 files, on a loaded machine,
+and `pnpm lint` ends with React Doctor scoped to files changed against
+`develop`, so the sample mostly measures React Doctor over those files, not the
+rule. The rule is one syntactic visit per type literal and adds no type
+information. Record a cleaner baseline for the next phase 4 batch from a branch
+with a small diff.
