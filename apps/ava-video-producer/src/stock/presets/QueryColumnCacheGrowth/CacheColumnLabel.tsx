@@ -1,5 +1,4 @@
-import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -52,17 +51,7 @@ export function CacheColumnLabel(props: Readonly<Props>): ReactNode {
   const fitted = measureSlotForPaint({ collector, slot });
   return (
     <g>
-      {fitted?.profile === "classic" ? (
-        <ClassicFitText fitted={fitted} color={role.color} />
-      ) : (
-        fitted && (
-          <GenericFitText
-            fitted={fitted}
-            color={role.color}
-            slotId={slot.slotId}
-          />
-        )
-      )}
+      <PaintedFitText fitted={fitted} />
     </g>
   );
 }

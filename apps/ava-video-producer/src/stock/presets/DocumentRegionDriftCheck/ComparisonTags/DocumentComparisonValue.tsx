@@ -1,6 +1,5 @@
-import { ClassicLiteralDataText } from "../../../primitives/LiteralDataText/ClassicLiteralDataText";
-import { GenericLiteralDataText } from "../../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
+import { PaintedLiteralDataText } from "../../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -55,36 +54,21 @@ export function DocumentComparisonValue({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const value = input[side][field];
   const x = (
     side === "saved" ? SAVED_PAGE_BOUNDS : CURRENT_PAGE_ORIGINS.settled
   ).x;
   const bounds = _getColumnBounds({ input, side, theme });
-  const slotId = `${side}.${field}`;
   const slot = getLiteralDataTextSlot({
     theme,
     item: "document-region-drift-check",
-    slotId,
+    slotId: `${side}.${field}`,
     fieldPath: [side, field],
-    text: value,
+    text: input[side][field],
     x,
     y,
     width: bounds.x + bounds.width - x,
     availableBounds: bounds,
   });
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <ClassicLiteralDataText {...{ value, x, y }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y, slotId }}
-      role={slot.role}
-      highlight={theme.semantic.color.highlight}
-      style={fitted.style}
-      run={fitted.layout.lines[0]?.run}
-    />
-  );
+  return <PaintedLiteralDataText fitted={fitted} />;
 }

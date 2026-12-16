@@ -95,6 +95,8 @@ export function getGridLiteralCellLines({
   if (!resolved.ok) {
     return [value];
   }
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic wraps a cell at its frozen conservative width per character. */
   if (resolved.value.profile === "classic") {
     return _getClassicLiteralLines(value, role.fontSize);
   }

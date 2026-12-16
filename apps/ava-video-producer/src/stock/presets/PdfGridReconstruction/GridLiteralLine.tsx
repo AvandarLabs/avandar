@@ -1,7 +1,6 @@
-import { ClassicLiteralDataText } from "../../primitives/LiteralDataText/ClassicLiteralDataText";
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
@@ -48,18 +47,5 @@ export function GridLiteralLine({
     collector,
     slot: container ? withContainer({ slot, container }) : slot,
   });
-  if (!measured) {
-    return null;
-  }
-  return measured.profile === "classic" ? (
-    <ClassicLiteralDataText {...{ value, x, y, color }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y, color, slotId }}
-      role={slot.role}
-      highlight={theme.semantic.color.highlight}
-      style={measured.style}
-      run={measured.layout.lines[0]?.run}
-    />
-  );
+  return <PaintedLiteralDataText fitted={measured} color={color} />;
 }

@@ -1,6 +1,5 @@
-import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
@@ -94,25 +93,12 @@ function _getSlot(
 
 /** Measures the sheet value at its pose and paints in local coordinates. */
 export function StationLiteralValue(props: Readonly<Props>): ReactNode {
-  const { value, x, y, color } = props;
+  const { x, y, color } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const collector = useTextFitCollector();
   const slot = _getSlot(props, theme);
   const fitted = measureSlotForPaint({ collector, slot });
-  if (!fitted) {
-    return null;
-  }
-  return fitted.profile === "classic" ? (
-    <LiteralDataText {...{ value, x, y, color }} />
-  ) : (
-    <GenericLiteralDataText
-      {...{ value, x, y, color }}
-      highlight={tokens.color.highlight}
-      role={slot.role}
-      style={{ ...fitted.style, textTransform: "none" }}
-      run={fitted.layout.lines[0]?.run}
-      slotId={slot.slotId}
-    />
+  return (
+    <PaintedLiteralDataText fitted={fitted} position={{ x, y }} color={color} />
   );
 }
