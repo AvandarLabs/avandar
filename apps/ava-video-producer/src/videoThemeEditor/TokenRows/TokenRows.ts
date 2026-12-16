@@ -125,7 +125,7 @@ function _isPathOwnedByItem({
   documentPath,
 }: Readonly<{
   context: RowContext;
-  documentPath: string;
+  documentPath: readonly string[];
 }>): boolean | undefined {
   return context.itemOwn?.patches.some((patch) => {
     return (
