@@ -130,7 +130,7 @@ function _getStoredRuleType(
       });
 }
 
-function _makeMappedAttribute(options: {
+type MakeMappedAttributeOptions = {
   conceptId: ConceptId;
   name: string;
   description: string | undefined;
@@ -139,7 +139,11 @@ function _makeMappedAttribute(options: {
   isLabel: boolean;
   shape: MappedAttributeShape;
   valuePickerRuleType: ValuePickerRule.T;
-}): AttributeFormValues {
+};
+
+function _makeMappedAttribute(
+  options: MakeMappedAttributeOptions,
+): AttributeFormValues {
   const conceptAttributeId = uuid<ConceptAttributeId>();
   // An identifier matches rows to a record and the label names it, so
   // neither is ever a list of either kind.

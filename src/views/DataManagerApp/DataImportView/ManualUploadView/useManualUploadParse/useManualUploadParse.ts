@@ -184,7 +184,6 @@ export function useManualUploadParse(
   const [uploadedFile, setUploadedFile] = useState<File | undefined>();
   const [isReparsePending, setIsReparsePending] = useState(false);
   const manualFileLoad = useLoadManualUploadFile();
-
   const requestFileParse = (
     params: Readonly<FileParseRequest>,
   ): Promise<void> => {
@@ -198,11 +197,8 @@ export function useManualUploadParse(
   useAutoParseInitialFile(initialFile, requestFileParse);
 
   return {
+    ...manualFileLoad,
     uploadedFile,
-    previewRows: manualFileLoad.previewRows,
-    dataSourceMetadata: manualFileLoad.dataSourceMetadata,
-    setDataSourceMetadata: manualFileLoad.setDataSourceMetadata,
-    isLoadingFile: manualFileLoad.isLoadingFile,
     isReparsePending,
     onFileSubmit: (file) => {
       _submitManualUploadFile({

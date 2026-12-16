@@ -11,29 +11,29 @@ import type {
 } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { I18n } from "@lingui/core";
 
+function _createEmbedBlockFields(
+  i18n: I18n,
+): AvaPageConfig["components"]["EmbedBlock"]["fields"] {
+  return {
+    title: { label: i18n._(msg`Title`), type: "text" },
+    url: { label: i18n._(msg`URL`), type: "text" },
+    height: {
+      label: i18n._(msg`Height`),
+      type: "number",
+      min: 200,
+      max: 1200,
+      step: 10,
+    },
+  };
+}
+
 /** Creates the EmbedBlock Puck configuration for the dashboard editor. */
 export function createEmbedBlockConfig({
   i18n,
 }: Readonly<{ i18n: I18n }>): AvaPageConfig["components"]["EmbedBlock"] {
   return {
     label: i18n._(msg`Embed`),
-    fields: {
-      title: {
-        label: i18n._(msg`Title`),
-        type: "text",
-      },
-      url: {
-        label: i18n._(msg`URL`),
-        type: "text",
-      },
-      height: {
-        label: i18n._(msg`Height`),
-        type: "number",
-        min: 200,
-        max: 1200,
-        step: 10,
-      },
-    },
+    fields: _createEmbedBlockFields(i18n),
     defaultProps: {
       height: 480,
       title: "",
@@ -41,7 +41,6 @@ export function createEmbedBlockConfig({
     },
     render: (props: EmbedBlockProps) => {
       const url: string | undefined = getEmbedUrlFromValue(props.url);
-
       if (!url) {
         return (
           <Text c="dimmed" fz="sm">
@@ -51,7 +50,6 @@ export function createEmbedBlockConfig({
           </Text>
         );
       }
-
       return (
         <Paper withBorder p={0} radius="sm">
           <iframe

@@ -78,14 +78,24 @@ const BAR_BASELINE: UiVizConfigBar = {
  * read those props back.
  */
 export const BarChartTestFixtures = {
+  /** Expect used by the bar chart test assertions. */
   expect,
+  /** It used by the bar chart test assertions. */
   it,
+  /** Avandar app provider used by the bar chart test assertions. */
   AvandarAppProvider,
+  /** Bar chart used by the bar chart test assertions. */
   BarChart,
+  /** Render used by the bar chart test assertions. */
   render,
+  /** Mantine bar chart mock used by the bar chart test assertions. */
   mantineBarChartMock,
+  /** Mantine composite chart mock used by the bar chart test assertions. */
   mantineCompositeChartMock,
+  /** Last props used by the bar chart test assertions. */
   lastProps,
+  /** Renders bar. */
   renderBar,
+  /** Bar baseline used by the bar chart test assertions. */
   BAR_BASELINE,
 };

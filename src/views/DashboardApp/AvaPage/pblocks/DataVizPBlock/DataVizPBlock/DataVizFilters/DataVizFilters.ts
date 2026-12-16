@@ -3,6 +3,7 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { DashboardFilterMode } from "$/types/dashboard.types";
 import type { DashboardFilterRecord } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
 
+/** Public type for global filter subscription mode. */
 export type GlobalFilterSubscriptionMode = "all" | "selected" | "none";
 
 /**
@@ -34,6 +35,7 @@ export type LocalFilter = Omit<LegacyLocalFilter, "columnName"> & {
   columnId: QueryColumn.Id;
 };
 
+/** Public type for global filter subscription. */
 export type GlobalFilterSubscription = {
   /** How the visualization reacts to dashboard filters. */
   mode: GlobalFilterSubscriptionMode;
@@ -41,6 +43,7 @@ export type GlobalFilterSubscription = {
   subscribedFilterIds: readonly string[];
 };
 
+/** Inputs accepted by data viz filter. */
 export type DataVizFilterProps = {
   /** Dashboard-level filters applied to the visualization. */
   globalFilterSubscription: GlobalFilterSubscription;

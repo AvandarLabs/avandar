@@ -15,11 +15,11 @@ const MODULE_ONLY = [
   ["avlint-ts-008", "private-direct-calls"],
 ] as const;
 
-it("preserves props aliases in scripts with possible cross-file type references", () => {
+it("preserves props aliases in scripts with possible cross-file type references", async () => {
   const source =
     "type CardProps = { count: number }; function Card(props: CardProps) { return <div />; }";
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: ["component-props-name"],
@@ -27,14 +27,14 @@ it("preserves props aliases in scripts with possible cross-file type references"
   ).toBe(source);
 });
 
-it("keeps a JSX child unchanged when its ternary would exceed the root line limit", () => {
+it("keeps a JSX child unchanged when its ternary would exceed the root line limit", async () => {
   const source = [
     "export function Card(): unknown {",
     "  return <Observer>{someLongConditionName !== null && <Node />}</Observer>;",
     "}",
   ].join("\n");
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: undefined,
@@ -110,10 +110,10 @@ it.each([
   "const Other = () => <span />;",
   "class Other { render() { return <span />; } }",
   "function other() { return <span />; }",
-])("preserves props when another JSX owner exists: %s", (other) => {
+])("preserves props when another JSX owner exists: %s", async (other) => {
   const source = `export {}; ${other} type CardProps = { count: number }; export function Card(props: CardProps) { return <div />; }`;
   expect(
-    fixComponentSource({
+    await fixComponentSource({
       source: source,
       extension: "tsx",
       rules: ["component-props-name"],

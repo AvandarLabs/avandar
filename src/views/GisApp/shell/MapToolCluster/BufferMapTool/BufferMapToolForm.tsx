@@ -1,16 +1,6 @@
-import { isNumber } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import {
-  Button,
-  Group,
-  NumberInput,
-  Select,
-  Stack,
-  Switch,
-} from "@mantine/core";
-import { BUFFER_DISTANCE_UNITS } from "$/models/AvaMap/MapLayer/MapLayer";
-import { getBufferDistanceLimitsFromUnit } from "@/views/GisApp/layers/bufferDistanceLimits/bufferDistanceLimits";
-import { BUFFER_DISTANCE_UNIT_LABELS } from "@/views/GisApp/layers/BufferDistanceUnit.constants";
+import { Button, Select, Stack, Switch } from "@mantine/core";
+import { BufferDistanceFields } from "@/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { BufferLabelColumnOption } from "@/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferMapTool.types";
@@ -28,66 +18,6 @@ type Props = {
   onLabelColumnChange: (labelColumn: QueryColumn.Id | undefined) => void;
   onConfirm: () => void;
 };
-
-type DistanceFieldsProps = Pick<
-  Props,
-  "distance" | "distanceUnit" | "onDistanceChange" | "onDistanceUnitChange"
->;
-
-/**
- * The distance number and its unit, side by side. The number is held within
- * the buffer limits restated in the chosen unit.
- */
-function BufferDistanceFields({
-  distance,
-  distanceUnit,
-  onDistanceChange,
-  onDistanceUnitChange,
-}: DistanceFieldsProps): ReactNode {
-  const { i18n, t } = useLingui();
-  const { minDistance, maxDistance } =
-    getBufferDistanceLimitsFromUnit(distanceUnit);
-  const unitLabel = i18n._(BUFFER_DISTANCE_UNIT_LABELS[distanceUnit]);
-  return (
-    <Group gap="xs" wrap="nowrap" align="flex-start">
-      <NumberInput
-        label={t`Distance`}
-        description={t`At least ${minDistance} ${unitLabel}`}
-        value={distance}
-        min={minDistance}
-        max={maxDistance}
-        clampBehavior="blur"
-        allowNegative={false}
-        decimalScale={2}
-        onChange={(value) => {
-          if (isNumber(value)) {
-            onDistanceChange(value);
-          }
-        }}
-      />
-      <Select<MapLayer.BufferDistanceUnit>
-        label={t`Unit`}
-        // Kept inside the popover: an option in a portal counts as a press
-        // outside it and would close the popover mid-pick.
-        comboboxProps={{ withinPortal: false }}
-        w={88}
-        allowDeselect={false}
-        value={distanceUnit}
-        data={BUFFER_DISTANCE_UNITS.map((unit) => {
-          return {
-            value: unit,
-            label: i18n._(BUFFER_DISTANCE_UNIT_LABELS[unit]),
-          };
-        })}
-        onChange={(unit) => {
-          if (unit) {
-            onDistanceUnitChange(unit);
-          }
-        }}
-      />
-    </Group>
-  );
-}
 
 /**
  * Distance, unit, dissolve, ring label, and confirm controls for inserting a

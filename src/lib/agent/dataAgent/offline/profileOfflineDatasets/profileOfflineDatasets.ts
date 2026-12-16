@@ -55,15 +55,17 @@ export function hasListedCodes(
  * the host's one-column reader.
  */
 function _buildSummarySql(dataset: Readonly<DataAgentDataset>): string {
-  const parts = ["count(*)"];
-  for (const column of dataset.columns) {
+  const columnParts = dataset.columns.flatMap((column) => {
     const name = quoteSqlIdentifier(column.name);
     if (isTextColumn(column)) {
-      parts.push(`approx_count_distinct(${name})`);
-    } else if (_isDateColumn(column)) {
-      parts.push(`min(${name})::DATE`, `max(${name})::DATE`);
+      return [`approx_count_distinct(${name})`];
     }
-  }
+    if (_isDateColumn(column)) {
+      return [`min(${name})::DATE`, `max(${name})::DATE`];
+    }
+    return [];
+  });
+  const parts = ["count(*)", ...columnParts];
   const fields = parts.map((part) => {
     return `coalesce(CAST(${part} AS VARCHAR), '')`;
   });

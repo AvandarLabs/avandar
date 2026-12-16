@@ -2,6 +2,7 @@ import { propEq } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
+/** Public type for dashboard editor pending block. */
 export type DashboardEditorPendingBlock = {
   /**
    * The block payload to append to the active dashboard's content. We carry
@@ -21,6 +22,7 @@ export type DashboardEditorPendingBlock = {
   dashboardId?: string | undefined;
 };
 
+/** Public type for dashboard editor app state. */
 export type DashboardEditorAppState = {
   /**
    * Set only when a dashboard editor is currently mounted. The chat panel

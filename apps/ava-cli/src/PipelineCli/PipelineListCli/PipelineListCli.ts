@@ -16,6 +16,7 @@ async function _hasRunFile(directoryPath: string): Promise<boolean> {
   }
 }
 
+/** Returns available pipeline names. */
 export async function getAvailablePipelineNames(
   options: GetAvailablePipelineNamesOptions = {},
 ): Promise<readonly string[]> {
@@ -45,6 +46,7 @@ export async function getAvailablePipelineNames(
     .sort();
 }
 
+/** Runs pipeline list. */
 export async function runPipelineList(
   options: GetAvailablePipelineNamesOptions = {},
 ): Promise<void> {
@@ -71,6 +73,7 @@ export async function runPipelineList(
   }
 }
 
+/** Pipeline list CLI available to pipeline list CLI callers. */
 export const PipelineListCli = Acclimate.createCli("list")
   .description("List all available pipelines.")
   .action(runPipelineList);

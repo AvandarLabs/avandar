@@ -106,6 +106,34 @@ function _hasImportRepairBoundary(sourceCode) {
   });
 }
 
+function _buildImportInsertionPlan(sourceCode, declaration, name) {
+  if (
+    sourceCode.getCommentsInside(declaration).length ||
+    declaration.attributes?.length ||
+    declaration.assertions?.length
+  ) {
+    return undefined;
+  }
+  const named = declaration.specifiers.filter((specifier) => {
+    return specifier.type === "ImportSpecifier";
+  });
+  if (!named.length && declaration.specifiers.length) {
+    return undefined;
+  }
+  return {
+    localName: name,
+    declaration,
+    hasEdits: true,
+    fix: (fixer) => {
+      return [
+        named.length
+          ? fixer.insertTextAfter(named.at(-1), `, ${name}`)
+          : fixer.insertTextBefore(declaration.source, `{ ${name} } from `),
+      ];
+    },
+  };
+}
+
 /**
  * Plans a safe utility helper binding, or returns undefined when unavailable.
  * Use it, for example, when replacing a callback with a property helper.
@@ -135,30 +163,5 @@ export function getUtilityImportFromSource(sourceCode, node, name, filename) {
   ) {
     return undefined;
   }
-  const declaration = imports.at(-1);
-  if (
-    sourceCode.getCommentsInside(declaration).length ||
-    declaration.attributes?.length ||
-    declaration.assertions?.length
-  ) {
-    return undefined;
-  }
-  const named = declaration.specifiers.filter((specifier) => {
-    return specifier.type === "ImportSpecifier";
-  });
-  if (!named.length && declaration.specifiers.length) {
-    return undefined;
-  }
-  return {
-    localName: name,
-    declaration,
-    hasEdits: true,
-    fix: (fixer) => {
-      return [
-        named.length
-          ? fixer.insertTextAfter(named.at(-1), `, ${name}`)
-          : fixer.insertTextBefore(declaration.source, `{ ${name} } from `),
-      ];
-    },
-  };
+  return _buildImportInsertionPlan(sourceCode, imports.at(-1), name);
 }

@@ -8,7 +8,7 @@ import { useShareButtonState } from "@/components/permissions/useShareButtonStat
 import { DashboardShareModal } from "@/views/DashboardApp/DashboardShareModal/DashboardShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ButtonProps } from "@mantine/core";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 type Props = {
   dashboard: Dashboard.T | undefined;
@@ -50,6 +50,15 @@ function _openDashboardShareModal(
   });
 }
 
+function _getShareButtonColor(
+  dashboard: Dashboard.T | undefined,
+): string | undefined {
+  if (dashboard === undefined || dashboard.visibility === "draft") {
+    return undefined;
+  }
+  return dashboard.visibility === "public" ? "orange" : "teal";
+}
+
 /**
  * Opens the merged share and publish modal.
  *
@@ -63,11 +72,8 @@ function _openDashboardShareModal(
  * The filled variant signals that the dashboard is published, so a draft is
  * distinguishable from a live dashboard without opening the modal.
  */
-export function DashboardShareButton({
-  dashboard,
-  hasUnsavedChanges,
-  size,
-}: Readonly<Props>): ReactNode {
+export function DashboardShareButton(props: Readonly<Props>): ReactNode {
+  const { dashboard, hasUnsavedChanges, size } = props;
   const { t } = useLingui();
   const { isDisabled, tooltip } = useShareButtonState({
     resourceType: "dashboard",
@@ -76,6 +82,18 @@ export function DashboardShareButton({
   });
   const isPublished =
     dashboard !== undefined && dashboard.visibility !== "draft";
+  const onShareClick = (event: MouseEvent): void => {
+    if (!dashboard || isDisabled) {
+      event.preventDefault();
+      return;
+    }
+    const resourceName = dashboard.name;
+    _openDashboardShareModal({
+      dashboard,
+      hasUnsavedChanges,
+      title: t`Share “${resourceName}”`,
+    });
+  };
   return (
     <Box
       component="span"
@@ -86,28 +104,11 @@ export function DashboardShareButton({
         <Button
           size={size}
           variant={isPublished ? "filled" : "default"}
-          color={
-            isPublished
-              ? dashboard.visibility === "public"
-                ? "orange"
-                : "teal"
-              : undefined
-          }
+          color={_getShareButtonColor(dashboard)}
           leftSection={<IconShare size={16} />}
           data-disabled={isDisabled || undefined}
           aria-disabled={isDisabled || undefined}
-          onClick={(event) => {
-            if (!dashboard || isDisabled) {
-              event.preventDefault();
-              return;
-            }
-            const resourceName = dashboard.name;
-            _openDashboardShareModal({
-              dashboard,
-              hasUnsavedChanges,
-              title: t`Share “${resourceName}”`,
-            });
-          }}
+          onClick={onShareClick}
         >
           <Trans>Share</Trans>
         </Button>

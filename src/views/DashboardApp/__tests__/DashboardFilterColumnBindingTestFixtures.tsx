@@ -124,21 +124,41 @@ beforeEach(() => {
  * target ownership and reopen tests.
  */
 export const DashboardFilterColumnBindingTestFixtures = {
+  /** Dashboard configs used by the dashboard app test assertions. */
   DashboardConfigs,
+  /** With duck db used by the dashboard app test assertions. */
   withDuckDb,
+  /** Data viz column bindings used by the dashboard app test assertions. */
   DataVizColumnBindings,
+  /** Applys dashboard filters to SQL. */
   applyDashboardFiltersToSql,
+  /** Query client used by the dashboard app test assertions. */
   QueryClient,
+  /** Renders hook. */
   renderHook,
+  /** Waits for. */
   waitFor,
+  /** Expect used by the dashboard app test assertions. */
   expect,
+  /** It used by the dashboard app test assertions. */
   it,
+  /**
+   * Dashboard column binding preparation used by the dashboard app test
+   * assertions.
+   */
   DashboardColumnBindingPreparation,
+  /** Makes runtime column bindings from data viz props. */
   makeRuntimeColumnBindingsFromDataVizProps,
+  /** Provides data viz runtime column bindings to calling components. */
   useDataVizRuntimeColumnBindings,
+  /** Filter used by the dashboard app test assertions. */
   FILTER,
+  /** Auth used by the dashboard app test assertions. */
   AUTH,
+  /** SQL used by the dashboard app test assertions. */
   SQL,
+  /** Creates props. */
   _createProps,
+  /** Creates wrapper. */
   _createWrapper,
 };

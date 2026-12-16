@@ -65,7 +65,7 @@ function _hasNewLineOverflow(sourceCode, expression, replacement) {
  * children,
  * preserving their values when rewriting them as ternaries.
  */
-const rule = {
+export const jsxConditionalTernary = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-011",
@@ -79,6 +79,7 @@ const rule = {
       ternary: "avlint-ts-011: Use a ternary for this boolean JSX child.",
     },
   },
+  /** Checks JSX expressions that render boolean and chains. */
   createOnce: (context) => {
     return {
       JSXExpressionContainer: (node) => {
@@ -117,4 +118,3 @@ const rule = {
     };
   },
 };
-export default rule;

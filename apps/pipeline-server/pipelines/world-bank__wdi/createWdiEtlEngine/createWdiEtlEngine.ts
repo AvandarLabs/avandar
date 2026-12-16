@@ -1,10 +1,10 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  createNodeDuckDb,
   EtlEngine,
   getEtlOutputDir,
   getEtlPipelineInputDir,
-  NodeDuckDb,
 } from "@avandar/etl";
 import { getWdiYearCoverageFromCsv } from "@pipelines/world-bank__wdi/getWdiYearCoverageFromCsv/getWdiYearCoverageFromCsv";
 import { makeWdiParquetRelation } from "@pipelines/world-bank__wdi/makeWdiParquetRelation/makeWdiParquetRelation";
@@ -89,7 +89,7 @@ async function* _extractWdiCsvFiles(
 async function _transformWdiCsvFile(
   file: WdiCsvFile,
 ): Promise<PipelineParquetRelation> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     const csvColumns = await db.sniffCsv({ csvPath: file.csvPath });
     const yearCoverage = await getWdiYearCoverageFromCsv({

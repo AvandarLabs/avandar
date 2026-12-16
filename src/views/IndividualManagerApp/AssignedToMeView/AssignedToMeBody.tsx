@@ -1,9 +1,7 @@
-import { AssignedRecordGroups } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups";
-import {
-  AssignedToMeEmpty,
-  AssignedToMeError,
-  AssignedToMeLoading,
-} from "@/views/IndividualManagerApp/AssignedToMeView/AssignedToMeStates";
+import { AssignedRecordGroups } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups";
+import { AssignedToMeEmpty } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty";
+import { AssignedToMeError } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError";
+import { AssignedToMeLoading } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedToMeLoading";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { useAssignedRecords } from "@/views/IndividualManagerApp/AssignedToMeView/useAssignedRecords";

@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { DATA_MANAGER_LINKS } from "./dataManagerLinks";
 import type { LinkProps } from "@avandar/ui";
 import type { Key } from "react";
 
@@ -25,14 +26,21 @@ export type AppLink<
   isAvailableOffline: boolean;
 };
 
-type AppLinksRecord = Record<
+/**
+ * Named map of static `AppLink` descriptors and parameterized link builders,
+ * used to type-check `AppLinks` and split registries like `dataManagerLinks`.
+ */
+export type AppLinksRecord = Record<
   string,
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Link builders take differing params; parameters are contravariant */
   AppLink | ((params: any) => AppLink)
 >;
 
+/** App links available to app links callers. */
 export const AppLinks = {
   // Root-level links
+  /** Home exposed by `AppLinks`. */
   home: {
     key: "home",
     to: "/",
@@ -41,6 +49,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Signin exposed by `AppLinks`. */
   signin: {
     key: "signin",
     to: "/signin",
@@ -49,6 +58,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Invalid workspace exposed by `AppLinks`. */
   invalidWorkspace: {
     key: "invalid-workspace",
     to: "/invalid-workspace",
@@ -57,6 +67,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Updates password. */
   updatePassword: {
     key: "update-password",
     to: "/update-password",
@@ -67,6 +78,7 @@ export const AppLinks = {
   },
 
   // Workspace root link
+  /** Workspace home exposed by `AppLinks`. */
   workspaceHome: (workspaceSlug: string) => {
     return {
       key: "workspace-home",
@@ -80,6 +92,7 @@ export const AppLinks = {
   },
 
   // Profile links
+  /** Profile exposed by `AppLinks`. */
   profile: (workspaceSlug: string) => {
     return {
       key: "profile",
@@ -93,147 +106,10 @@ export const AppLinks = {
   },
 
   // Data Manager links
-  dataManagerHome: (workspaceSlug: string) => {
-    return {
-      key: "data-manager",
-      to: "/$workspaceSlug/data-manager",
-      params: { workspaceSlug },
-      label: (): string => {
-        return t`Data Sources`;
-      },
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerDatasetView: ({
-    workspaceSlug,
-    datasetId,
-    datasetName,
-  }: {
-    workspaceSlug: string;
-    datasetId: string;
-    datasetName: string;
-  }) => {
-    return {
-      key: "data-manager-dataset-view",
-      to: "/$workspaceSlug/data-manager/$datasetId",
-      params: {
-        workspaceSlug,
-        datasetId,
-      },
-      label: () => {
-        return datasetName;
-      },
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerApplyDictionaries: ({
-    workspaceSlug,
-    datasetId,
-  }: {
-    workspaceSlug: string;
-    datasetId: string;
-  }) => {
-    return {
-      key: "data-manager-apply-dictionaries",
-      to: "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries",
-      params: { workspaceSlug, datasetId },
-      label: (): string => {
-        return t`Apply dictionaries`;
-      },
-      // Matching runs on the device. Only attaching needs a connection, and
-      // the Attach step gates that button itself.
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerDictionaryView: ({
-    workspaceSlug,
-    dictionaryId,
-    dictionaryName,
-  }: {
-    workspaceSlug: string;
-    dictionaryId: string;
-    dictionaryName: string;
-  }) => {
-    return {
-      key: "data-manager-dictionary-view",
-      to: "/$workspaceSlug/data-manager/dictionaries/$dictionaryId",
-      params: {
-        workspaceSlug,
-        dictionaryId,
-      },
-      label: () => {
-        return dictionaryName;
-      },
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerNewDictionary: (workspaceSlug: string) => {
-    return {
-      key: "data-manager-new-dictionary",
-      to: "/$workspaceSlug/data-manager/dictionaries/new",
-      params: { workspaceSlug },
-      label: (): string => {
-        return t`New dictionary`;
-      },
-      // Reading datasets and labeling work offline. Only saving needs a
-      // connection, and the Save step gates that button itself.
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerNewCrosswalk: (workspaceSlug: string) => {
-    return {
-      key: "data-manager-new-crosswalk",
-      to: "/$workspaceSlug/data-manager/crosswalks/new",
-      params: { workspaceSlug },
-      label: (): string => {
-        return t`New crosswalk`;
-      },
-      // Choosing datasets and grouping layouts run on the device. Only
-      // saving needs a connection, and saving says so when offline.
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerCrosswalkView: ({
-    workspaceSlug,
-    crosswalkId,
-    crosswalkName,
-    step,
-    layoutId,
-  }: {
-    workspaceSlug: string;
-    crosswalkId: string;
-    crosswalkName: string;
-    step?: "datasets" | "map" | "combine";
-    layoutId?: string;
-  }) => {
-    return {
-      key: "data-manager-crosswalk-view",
-      to: "/$workspaceSlug/data-manager/crosswalks/$crosswalkId",
-      params: { workspaceSlug, crosswalkId },
-      search: { step, layoutId },
-      label: () => {
-        return crosswalkName;
-      },
-      // A crosswalk read from the persisted cache can be mapped offline.
-      // Saving says so when there is no connection.
-      isAvailableOffline: true,
-    };
-  },
-  dataImport: (workspaceSlug: string) => {
-    return {
-      key: "dataImport",
-      to: "/$workspaceSlug/data-manager/data-import",
-      params: {
-        workspaceSlug: workspaceSlug,
-      },
-      label: (): string => {
-        return t`Import data`;
-      },
-      isAvailableOffline: true,
-    };
-  },
+  ...DATA_MANAGER_LINKS,
 
   // Data Explorer links
+  /** Data explorer exposed by `AppLinks`. */
   dataExplorer: (workspaceSlug: string) => {
     return {
       key: "data-explorer",
@@ -247,6 +123,7 @@ export const AppLinks = {
   },
 
   // Dashboards links
+  /** Dashboards exposed by `AppLinks`. */
   dashboards: (workspaceSlug: string) => {
     return {
       key: "dashboards",
@@ -260,6 +137,7 @@ export const AppLinks = {
   },
 
   // Map links
+  /** Map exposed by `AppLinks`. */
   map: (workspaceSlug: string) => {
     return {
       key: "map",
@@ -291,6 +169,7 @@ export const AppLinks = {
   },
 
   // Ontology Designer links
+  /** Ontology designer home exposed by `AppLinks`. */
   ontologyDesignerHome: (workspaceSlug: string) => {
     return {
       key: "ontology-designer",
@@ -302,6 +181,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Ontology designer concept view exposed by `AppLinks`. */
   ontologyDesignerConceptView: ({
     workspaceSlug,
     conceptId,
@@ -324,6 +204,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Ontology designer creator view exposed by `AppLinks`. */
   ontologyDesignerCreatorView: (workspaceSlug: string) => {
     return {
       key: "concept-creator",
@@ -337,6 +218,7 @@ export const AppLinks = {
   },
 
   // Individual Manager links
+  /** Assigned to me exposed by `AppLinks`. */
   assignedToMe: (workspaceSlug: string) => {
     return {
       key: "assigned-to-me",
@@ -348,6 +230,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Individual manager home exposed by `AppLinks`. */
   individualManagerHome: ({
     workspaceSlug,
     conceptId,
@@ -370,6 +253,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Individual manager individual view exposed by `AppLinks`. */
   individualManagerIndividualView: ({
     workspaceSlug,
     conceptId,
@@ -397,6 +281,7 @@ export const AppLinks = {
   },
 
   // Settings link
+  /** Workspace settings exposed by `AppLinks`. */
   workspaceSettings: (workspaceSlug: string) => {
     return {
       key: "workspace-settings",
@@ -410,4 +295,5 @@ export const AppLinks = {
   },
 } as const satisfies AppLinksRecord;
 
+/** Public type for app link key. */
 export type AppLinkKey = keyof typeof AppLinks;

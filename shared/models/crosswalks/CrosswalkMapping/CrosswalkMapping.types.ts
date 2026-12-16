@@ -10,6 +10,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "CrosswalkMapping";
+/** Public type for crosswalk mapping ID. */
 export type CrosswalkMappingId = UUID<ModelType>;
 
 /** Whether a mapping is a guess the user has not confirmed yet. */

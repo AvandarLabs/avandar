@@ -1,6 +1,7 @@
 import { Model } from "@avandar/models";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
+/** Shared chat page context module configuration. */
 export const ChatPageContextModule = {
   /**
    * Builds the chat context for the Data Explorer app. The optional fields are

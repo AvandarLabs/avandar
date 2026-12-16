@@ -1,0 +1,35 @@
+{
+  "avandar": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "( cd \"$(git rev-parse --show-toplevel)\" || exit 1; corepack enable >/dev/null 2>&1 || true; if [ ! -d node_modules ] || [ pnpm-lock.yaml -nt node_modules/.modules.yaml ]; then pnpm install --frozen-lockfile >/dev/null 2>&1 || { echo 'SessionStart: pnpm install failed' >&2; exit 1; }; fi; if [ ! -f apps/ava-cli/dist/main.cjs ]; then pnpm build:ava-cli >/dev/null 2>&1 || { echo 'SessionStart: build:ava-cli failed' >&2; exit 1; }; fi ) >&2; hook_status=$?; printf '{}\\n'; exit $hook_status # avandar-agent-hooks:install-dependencies"
+      },
+      {
+        "type": "command",
+        "command": "( if ! command -v ngrok >/dev/null 2>&1; then if command -v brew >/dev/null 2>&1; then brew install ngrok >/dev/null 2>&1 || brew install --cask ngrok >/dev/null 2>&1; else echo 'ngrok not installed and brew not available' >&2; fi; fi ) >&2; hook_status=$?; printf '{}\\n'; exit $hook_status # avandar-agent-hooks:install-ngrok"
+      },
+      {
+        "type": "command",
+        "command": "( \"$(git rev-parse --show-toplevel)/scripts/cloudBootstrapEnv.sh\" ) >&2; hook_status=$?; printf '{}\\n'; exit $hook_status # avandar-agent-hooks:bootstrap-cloud-env"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-frontends/hooks/react-doctor.mjs\" # avandar-agent-hooks:react-doctor"
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-frontends/hooks/react-doctor.mjs\" # avandar-agent-hooks:react-doctor"
+      }
+    ]
+  }
+}

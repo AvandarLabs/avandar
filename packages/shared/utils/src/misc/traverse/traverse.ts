@@ -37,8 +37,8 @@ export function traverse(
         _traverse(mapValue);
       });
     } else if (node instanceof Set || Array.isArray(node)) {
-      node.forEach((val) => {
-        _traverse(val);
+      node.forEach((item) => {
+        _traverse(item);
       });
     } else {
       Object.keys(node).forEach((key) => {

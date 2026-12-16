@@ -12,6 +12,7 @@ type Props = {
   size?: number;
 };
 
+/** Renders funnel chart. */
 export function FunnelChart({
   data,
   nameKey,

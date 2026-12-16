@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avandar.dev/schemas/review-protocol/v1/viewed.schema.json",
+  "title": "Ava Review Protocol Viewed File State (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "files"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "files": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/SafeRepoPath"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/ViewedEntry"
+      }
+    }
+  },
+  "$defs": {
+    "SafeRepoPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*/$)(?!.*//)(?!.*\\\\)(?!.*(?:^|/)\\.(?:$|/))(?!.*(?:^|/)\\.\\.(?:$|/))(?!.*(?:^|/)[.][gG][iI][tT](?:$|/))[^\\x00\\r\\n]+$"
+    },
+    "IsoTimestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "ContentHash": {
+      "oneOf": [
+        { "type": "null" },
+        { "const": "deleted" },
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "ViewedEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "contentHash", "updatedAt", "source"],
+      "properties": {
+        "state": {
+          "enum": ["VIEWED", "UNVIEWED", "DISMISSED"]
+        },
+        "contentHash": {
+          "$ref": "#/$defs/ContentHash"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/IsoTimestamp"
+        },
+        "source": {
+          "enum": ["local", "github"]
+        }
+      }
+    }
+  }
+}

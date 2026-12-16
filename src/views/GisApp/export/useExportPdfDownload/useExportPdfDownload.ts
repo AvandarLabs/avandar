@@ -16,6 +16,8 @@ import { loadExportFeatureTable } from "@/views/GisApp/export/loadExportFeatureT
 import { makeExportMapSpec } from "@/views/GisApp/export/makeExportMapSpec/makeExportMapSpec";
 import { MapScale } from "@/views/GisApp/shell/MapFurnitureBar/MapScale/MapScale";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ExportPdfInput } from "@/views/GisApp/export/composeExportPdf/composeExportPdf";
 import type { ExportFeatureTable } from "@/views/GisApp/export/composeExportPdf/drawExportFeatureTable/drawExportFeatureTable";
@@ -33,6 +35,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
  */
 const SCALE_LABEL_WIDTH_DIVISOR = 6;
 
+/** Public type for export download status. */
 export type ExportDownloadStatus = "idle" | "pending" | "success" | "error";
 
 /** Everything one PDF download needs that is not resolved at download time. */
@@ -131,6 +134,16 @@ function _getErrorMessage(error: unknown, i18n: I18n): string {
   return i18n._(msg`The PDF could not be created: ${detail}`);
 }
 
+type BuildExportStringsOptions = {
+  config: AvaMapConfig.T;
+  view: AvaMapConfig.ViewState;
+  mapName: string;
+  basemapAttribution: string;
+  page: ExportPageGeometry;
+  producedAt: Date;
+  i18n: I18n;
+};
+
 /**
  * Resolves every displayable string `composeExportPdf` needs, so the hook's
  * `download` function stays a short, linear pipeline. `i18n` is a plain
@@ -138,15 +151,7 @@ function _getErrorMessage(error: unknown, i18n: I18n): string {
  * helper: the same is not true of `t`.
  */
 function _buildExportStrings(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    view: AvaMapConfig.ViewState;
-    mapName: string;
-    basemapAttribution: string;
-    page: ExportPageGeometry;
-    producedAt: Date;
-    i18n: I18n;
-  }>,
+  options: Readonly<BuildExportStringsOptions>,
 ): ResolvedExportStrings {
   const { config, view, mapName, basemapAttribution, page, producedAt, i18n } =
     options;
@@ -176,17 +181,19 @@ function _buildExportStrings(
   };
 }
 
+type BuildComposePdfInputOptions = {
+  canvas: HTMLCanvasElement;
+  page: ExportPageGeometry;
+  config: AvaMapConfig.T;
+  strings: ResolvedExportStrings;
+  input: UseExportPdfDownloadInput;
+  i18n: I18n;
+  featureTable: ExportFeatureTable | undefined;
+};
+
 /** Assembles the full `composeExportPdf` input from the resolved strings. */
 function _buildComposePdfInput(
-  options: Readonly<{
-    canvas: HTMLCanvasElement;
-    page: ExportPageGeometry;
-    config: AvaMapConfig.T;
-    strings: ResolvedExportStrings;
-    input: UseExportPdfDownloadInput;
-    i18n: I18n;
-    featureTable: ExportFeatureTable | undefined;
-  }>,
+  options: Readonly<BuildComposePdfInputOptions>,
 ): ExportPdfInput {
   const { canvas, page, config, strings, input, i18n, featureTable } = options;
   return {
@@ -208,6 +215,58 @@ function _buildComposePdfInput(
     },
     featureTable,
   };
+}
+
+type RunExportPdfOptions = Readonly<{
+  input: Readonly<UseExportPdfDownloadInput>;
+  datasets: readonly Dataset.T[] | undefined;
+  datasetColumns: readonly DatasetColumn.T[] | undefined;
+  i18n: I18n;
+}>;
+
+async function _runExportPdfDownload(
+  options: RunExportPdfOptions,
+): Promise<void> {
+  const { input, datasets, datasetColumns, i18n } = options;
+  const { config, spec, view, mapName, basemapAttribution } = input;
+  const page = ExportPageLayout.fromLayout(config.exportLayout);
+  const featureTable = await loadExportFeatureTable({
+    config,
+    workspaceId: input.workspaceId,
+    datasets,
+    datasetColumns,
+    i18n,
+  });
+  const exportSpec = makeExportMapSpec({
+    spec,
+    annotations: config.annotations,
+  });
+  const canvas = await captureExportMapCanvas({
+    spec: exportSpec,
+    styleUrl: BasemapStyle.fromBasemap(config.basemap),
+    view,
+    mapCanvasPx: page.mapCanvasPx,
+  });
+  const strings = _buildExportStrings({
+    config,
+    view,
+    mapName,
+    basemapAttribution,
+    page,
+    producedAt: new Date(),
+    i18n,
+  });
+  await composeExportPdf(
+    _buildComposePdfInput({
+      canvas,
+      page,
+      config,
+      strings,
+      input,
+      i18n,
+      featureTable,
+    }),
+  );
 }
 
 /**
@@ -239,55 +298,13 @@ export function useExportPdfDownload(
     where("workspace_id", "eq", input.workspaceId),
   );
   const [status, setStatus] = useState<ExportDownloadStatus>("idle");
-  const [errorMessage, setErrorMessage] = useState<string | undefined>(
-    undefined,
-  );
+  const [errorMessage, setErrorMessage] = useState<string>();
 
   const download = async (): Promise<void> => {
     setStatus("pending");
     setErrorMessage(undefined);
     try {
-      const { config, spec, view, mapName, basemapAttribution } = input;
-      const page = ExportPageLayout.fromLayout(config.exportLayout);
-      const featureTable = await loadExportFeatureTable({
-        config,
-        workspaceId: input.workspaceId,
-        datasets,
-        datasetColumns,
-        i18n,
-      });
-      const exportSpec = makeExportMapSpec({
-        spec,
-        annotations: config.annotations,
-      });
-      const canvas = await captureExportMapCanvas({
-        spec: exportSpec,
-        styleUrl: BasemapStyle.fromBasemap(config.basemap),
-        view,
-        mapCanvasPx: page.mapCanvasPx,
-      });
-
-      const producedAt = new Date();
-      const strings = _buildExportStrings({
-        config,
-        view,
-        mapName,
-        basemapAttribution,
-        page,
-        producedAt,
-        i18n,
-      });
-      await composeExportPdf(
-        _buildComposePdfInput({
-          canvas,
-          page,
-          config,
-          strings,
-          input,
-          i18n,
-          featureTable,
-        }),
-      );
+      await _runExportPdfDownload({ input, datasets, datasetColumns, i18n });
       setStatus("success");
     } catch (error) {
       setStatus("error");

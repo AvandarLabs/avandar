@@ -32,10 +32,12 @@ type State = Readonly<{ hasError: boolean }>;
 export class PluginErrorBoundary extends Component<Props, State> {
   override state: State = { hasError: false };
 
+  /** Returns derived state from error. */
   static getDerivedStateFromError(): State {
     return { hasError: true };
   }
 
+  /** Component did catch available to plugin error boundary callers. */
   override componentDidCatch(error: unknown): void {
     Logger.error("Plugin UI crashed", {
       pluginName: this.props.pluginName,
@@ -43,6 +45,7 @@ export class PluginErrorBoundary extends Component<Props, State> {
     });
   }
 
+  /** Render available to plugin error boundary callers. */
   override render(): ReactNode {
     if (!this.state.hasError) {
       return this.props.children;

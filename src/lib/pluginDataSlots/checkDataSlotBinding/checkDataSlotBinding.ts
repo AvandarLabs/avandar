@@ -62,6 +62,20 @@ function _buildCountsSql(
   ].join("\n");
 }
 
+function _buildFilledCounts(
+  attributeKeys: readonly string[],
+  countsRow: Readonly<Record<string, unknown>>,
+): Record<string, number> {
+  return Object.fromEntries(
+    attributeKeys.map((attributeKey, index) => {
+      return [
+        attributeKey,
+        _getNumberFromCount(countsRow[`filled_count_${index}`]),
+      ];
+    }),
+  );
+}
+
 /**
  * Runs a data slot's query on a mapping before it is saved, and reports
  * what it reads: the row count, each attribute's filled count, and the
@@ -107,14 +121,7 @@ export async function checkDataSlotBinding(
   const countsRow = counts.data[0] ?? {};
   return {
     rowCount: _getNumberFromCount(countsRow.row_count),
-    filledCountsByAttributeKey: Object.fromEntries(
-      attributeKeys.map((attributeKey, index) => {
-        return [
-          attributeKey,
-          _getNumberFromCount(countsRow[`filled_count_${index}`]),
-        ];
-      }),
-    ),
+    filledCountsByAttributeKey: _buildFilledCounts(attributeKeys, countsRow),
     sampleRows: sample.data,
   };
 }

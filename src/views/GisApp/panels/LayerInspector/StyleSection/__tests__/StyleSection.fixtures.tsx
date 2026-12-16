@@ -7,6 +7,7 @@ import { vi } from "vitest";
  */
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { createStyleSectionMapLayerUpdatesMock } from "@/views/GisApp/panels/LayerInspector/StyleSection/__tests__/StyleSection.mapLayerUpdatesMock";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -31,6 +32,7 @@ function createNumericColumn(name: string): DatasetColumn.T {
   });
 }
 
+/** Creates text column. */
 export function createTextColumn(name: string): DatasetColumn.T {
   const now = new Date().toISOString();
   return Model.make("DatasetColumn", {
@@ -49,10 +51,12 @@ export function createTextColumn(name: string): DatasetColumn.T {
   });
 }
 
+/** Query column available to style section tests. */
 export const queryColumn = QueryColumn.makeFromDatasetColumn(
   createNumericColumn("Population"),
 );
 
+/** Returns circle symbology. */
 export function getCircleSymbology(
   layer: MapLayer.T,
 ): Extract<MapLayer.Symbology, { type: "circle" }> {
@@ -85,79 +89,7 @@ vi.mock(
 );
 
 vi.mock("@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates", () => {
-  return {
-    MapLayerUpdates: {
-      getQueryColumnFromLayer: vi.fn(() => {
-        return undefined;
-      }),
-      withSymbologyType: vi.fn(({ layer, change }) => {
-        if (change.nextType === "circle") {
-          const remembered = change.remembered;
-          return {
-            ...layer,
-            symbology: remembered ?? {
-              type: "circle",
-              radius: 6,
-              color: layer.symbology.color,
-              stroke: layer.symbology.stroke,
-            },
-          };
-        }
-        return {
-          ...layer,
-          symbology: change.remembered ?? {
-            type: "proportionalSymbol",
-            value: change.valueColumn?.id ?? queryColumn.id,
-            minRadius: 4,
-            maxRadius: 24,
-            scale: "sqrt",
-            color: layer.symbology.color,
-            stroke: layer.symbology.stroke,
-          },
-        };
-      }),
-      withSymbolColor: vi.fn(({ layer, color }) => {
-        return {
-          ...layer,
-          symbology: {
-            ...layer.symbology,
-            color: { type: "single", color },
-          },
-        };
-      }),
-      withCircleRadius: vi.fn(({ layer, radius }) => {
-        return { ...layer, symbology: { ...layer.symbology, radius } };
-      }),
-      withSymbolSizeColumn: vi.fn(({ layer, column }) => {
-        return {
-          ...layer,
-          symbology: {
-            ...layer.symbology,
-            type: "proportionalSymbol",
-            value: column?.id,
-          },
-        };
-      }),
-      withMaxSymbolRadius: vi.fn(({ layer, maxRadius }) => {
-        return { ...layer, symbology: { ...layer.symbology, maxRadius } };
-      }),
-      withMinSymbolRadius: vi.fn(({ layer, minRadius }) => {
-        return { ...layer, symbology: { ...layer.symbology, minRadius } };
-      }),
-      withSymbolScale: vi.fn(({ layer, scale }) => {
-        return { ...layer, symbology: { ...layer.symbology, scale } };
-      }),
-      withStroke: vi.fn(({ layer, stroke }) => {
-        return {
-          ...layer,
-          symbology: {
-            ...layer.symbology,
-            stroke: { ...layer.symbology.stroke, ...stroke },
-          },
-        };
-      }),
-    },
-  };
+  return createStyleSectionMapLayerUpdatesMock(queryColumn.id);
 });
 
 vi.mock(
@@ -186,6 +118,7 @@ vi.mock(
   },
 );
 
+/** Applys latest update. */
 export function applyLatestUpdate(
   options: Readonly<{
     onLayerChange: ReturnType<typeof vi.fn>;

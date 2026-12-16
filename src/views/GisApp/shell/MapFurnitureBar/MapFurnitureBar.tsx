@@ -6,7 +6,7 @@ import css from "@/views/GisApp/shell/MapFurnitureBar/MapFurnitureBar.module.css
 import { MapScale } from "@/views/GisApp/shell/MapFurnitureBar/MapScale/MapScale";
 import { useMapPointerCoordinates } from "@/views/GisApp/shell/MapFurnitureBar/useMapPointerCoordinates/useMapPointerCoordinates";
 import type { MapInstance } from "@/views/GisApp/MapCanvas/useMapInstance";
-import type { MessageDescriptor } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -40,37 +40,36 @@ function _hemisphereMessage(
     .exhaustive();
 }
 
+function _formatCoordinateAxis(
+  value: number,
+  axis: "lat" | "lng",
+  i18n: I18n,
+): string {
+  const formatted = formatNumber(Math.abs(value), {
+    locale: i18n.locale,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  });
+  return `${formatted} ${i18n._(_hemisphereMessage({ value, axis }))}`;
+}
+
 /** Renders the docked coordinate, scale, attribution, and disclaimer strip. */
 export function MapFurnitureBar({
   mapInstance,
   attribution,
   disclaimer,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { i18n, t } = useLingui();
   const coordinates = useMapPointerCoordinates(mapInstance);
   const scale = MapScale.useMapScale(mapInstance);
+  const coordinateText = coordinates
+    ? `${_formatCoordinateAxis(coordinates.latitude, "lat", i18n)}, ${_formatCoordinateAxis(coordinates.longitude, "lng", i18n)}`
+    : t`Move the pointer over the map to read a coordinate`;
 
   return (
     <div className={css.mapFurnitureBar} data-testid="map-furniture-bar">
-      <span className={css.mapFurnitureBarCoordinates}>
-        {coordinates
-          ? `${formatNumber(Math.abs(coordinates.latitude), {
-              locale: i18n.locale,
-              minimumFractionDigits: 3,
-              maximumFractionDigits: 3,
-              useGrouping: false,
-            })} ${i18n._(
-              _hemisphereMessage({ value: coordinates.latitude, axis: "lat" }),
-            )}, ${formatNumber(Math.abs(coordinates.longitude), {
-              locale: i18n.locale,
-              minimumFractionDigits: 3,
-              maximumFractionDigits: 3,
-              useGrouping: false,
-            })} ${i18n._(
-              _hemisphereMessage({ value: coordinates.longitude, axis: "lng" }),
-            )}`
-          : t`Move the pointer over the map to read a coordinate`}
-      </span>
+      <span className={css.mapFurnitureBarCoordinates}>{coordinateText}</span>
       <span className={css.mapFurnitureBarSpacer} />
       {scale?.kind === "bar" ? (
         <span className={css.mapFurnitureBarScale}>

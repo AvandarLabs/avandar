@@ -10,6 +10,7 @@ import type { AssembledLabel, TextItem } from "../pdfSniff.types";
  */
 const DEFAULT_AMBIGUITY_THRESHOLD = 0.8;
 
+/** Public type for proximity pair. */
 export type ProximityPair = {
   value: string;
   label: string;
@@ -22,6 +23,7 @@ export type ProximityPair = {
   labelCentroid: { cx: number; cy: number };
 };
 
+/** Result returned by proximity. */
 export type ProximityResult = {
   pairs: readonly ProximityPair[];
   /** Labels that no value was assigned to, in input order. */
@@ -34,6 +36,59 @@ function _distance(item: TextItem, label: AssembledLabel): number {
   const cx = item.x + item.width / 2;
   const cy = item.y + item.height / 2;
   return Math.hypot(cx - label.cx, cy - label.cy);
+}
+
+type ScoredCandidate = {
+  valueItem: TextItem;
+  label: AssembledLabel;
+  distance: number;
+};
+
+function _scorePairs(
+  values: readonly TextItem[],
+  labels: readonly AssembledLabel[],
+): ScoredCandidate[] {
+  return values
+    .flatMap((valueItem) => {
+      return labels.map((label) => {
+        return { valueItem, label, distance: _distance(valueItem, label) };
+      });
+    })
+    .sort((a, b) => {
+      return a.distance - b.distance;
+    });
+}
+
+function _buildProximityPair(
+  candidate: ScoredCandidate,
+  labels: readonly AssembledLabel[],
+  threshold: number,
+): ProximityPair {
+  // The runner-up is the nearest label this value did NOT get, whether or
+  // not that label is still free: what matters is how close the decision
+  // was, not what happened to it afterwards.
+  const runnerUp = labels
+    .filter((label) => {
+      return label !== candidate.label;
+    })
+    .reduce<number>((best, label) => {
+      return Math.min(best, _distance(candidate.valueItem, label));
+    }, Number.POSITIVE_INFINITY);
+
+  const ambiguityRatio =
+    Number.isFinite(runnerUp) && runnerUp > 0
+      ? candidate.distance / runnerUp
+      : 0;
+
+  return {
+    value: candidate.valueItem.text,
+    label: candidate.label.text,
+    distance: candidate.distance,
+    ambiguityRatio,
+    isAmbiguous: ambiguityRatio > threshold,
+    valueItem: candidate.valueItem,
+    labelCentroid: { cx: candidate.label.cx, cy: candidate.label.cy },
+  };
 }
 
 /**
@@ -62,57 +117,22 @@ export function pairByProximity({
   labels: readonly AssembledLabel[];
   ambiguityThreshold?: number;
 }): ProximityResult {
-  const threshold = ambiguityThreshold;
-
-  const scored = values.flatMap((valueItem) => {
-    return labels.map((label) => {
-      return { valueItem, label, distance: _distance(valueItem, label) };
-    });
-  });
-  scored.sort((a, b) => {
-    return a.distance - b.distance;
-  });
-
+  const scored = _scorePairs(values, labels);
   const usedValues = new Set<TextItem>();
   const usedLabels = new Set<AssembledLabel>();
   const pairs: ProximityPair[] = [];
 
-  for (const candidate of scored) {
+  scored.forEach((candidate) => {
     if (
       usedValues.has(candidate.valueItem) ||
       usedLabels.has(candidate.label)
     ) {
-      continue;
+      return;
     }
     usedValues.add(candidate.valueItem);
     usedLabels.add(candidate.label);
-
-    // The runner-up is the nearest label this value did NOT get, whether or
-    // not that label is still free: what matters is how close the decision
-    // was, not what happened to it afterwards.
-    const runnerUp = labels
-      .filter((label) => {
-        return label !== candidate.label;
-      })
-      .reduce<number>((best, label) => {
-        return Math.min(best, _distance(candidate.valueItem, label));
-      }, Number.POSITIVE_INFINITY);
-
-    const ambiguityRatio =
-      Number.isFinite(runnerUp) && runnerUp > 0
-        ? candidate.distance / runnerUp
-        : 0;
-
-    pairs.push({
-      value: candidate.valueItem.text,
-      label: candidate.label.text,
-      distance: candidate.distance,
-      ambiguityRatio,
-      isAmbiguous: ambiguityRatio > threshold,
-      valueItem: candidate.valueItem,
-      labelCentroid: { cx: candidate.label.cx, cy: candidate.label.cy },
-    });
-  }
+    pairs.push(_buildProximityPair(candidate, labels, ambiguityThreshold));
+  });
 
   return {
     pairs,

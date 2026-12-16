@@ -10,25 +10,6 @@ import type {
 } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-/**
- * Turns downloaded bytes into one importable file, a choice among the data
- * files in an archive, or a refusal. A nested archive is not opened.
- */
-export function classifyDownloadedBytes(input: {
-  bytes: Uint8Array;
-  fileName: string | undefined;
-  mediaType: string;
-  sourceLabel: string;
-  finalUrl: string;
-  memberPath?: string;
-}): AcquiredPastedFile {
-  const fileName = input.fileName ?? "download";
-  if (isArchiveDownload(fileName, input.mediaType)) {
-    return _classifyArchive({ ...input, fileName });
-  }
-  return _classifyFile(input, fileName);
-}
-
 function _classifyFile(
   input: {
     bytes: Uint8Array;
@@ -55,13 +36,15 @@ function _classifyFile(
   };
 }
 
-function _classifyArchive(input: {
+type ClassifyArchiveInput = {
   bytes: Uint8Array;
   fileName: string;
   mediaType: string;
   sourceLabel: string;
   memberPath?: string;
-}): AcquiredPastedFile {
+};
+
+function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
   const read = readArchive({
     bytes: input.bytes,
     fileName: archiveFileName(input.fileName, input.mediaType),
@@ -194,4 +177,27 @@ function _isLoginPage(
   }
   const preview = new TextDecoder().decode(bytes.subarray(0, 2000));
   return preview.includes("accounts.google.com");
+}
+
+type ClassifyDownloadedBytesInput = {
+  bytes: Uint8Array;
+  fileName: string | undefined;
+  mediaType: string;
+  sourceLabel: string;
+  finalUrl: string;
+  memberPath?: string;
+};
+
+/**
+ * Turns downloaded bytes into one importable file, a choice among the data
+ * files in an archive, or a refusal. A nested archive is not opened.
+ */
+export function classifyDownloadedBytes(
+  input: ClassifyDownloadedBytesInput,
+): AcquiredPastedFile {
+  const fileName = input.fileName ?? "download";
+  if (isArchiveDownload(fileName, input.mediaType)) {
+    return _classifyArchive({ ...input, fileName });
+  }
+  return _classifyFile(input, fileName);
 }

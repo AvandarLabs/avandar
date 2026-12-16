@@ -25,7 +25,7 @@ import type { CommandHelpSpec } from "@ava-cli/utils/CommandHelp/CommandHelp";
 
 /**
  * The `ava supabase` commands with their own `--help` screen. The entry point
- * hands them to `CommandHelp.handleArgv`, which also refuses a flag one of
+ * hands them to `CommandHelp.processArgv`, which also refuses a flag one of
  * them does not accept.
  */
 export const SUPABASE_COMMAND_HELP_SPECS: CommandHelpSpec[] = [

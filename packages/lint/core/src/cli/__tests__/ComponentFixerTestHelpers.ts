@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -12,6 +11,8 @@ import { join, resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, expect } from "vitest";
+import { disableGuidedDocumentationRules } from "../../__tests__/disableGuidedDocumentationRules";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
@@ -72,14 +73,14 @@ export function createComponentRepository(extension: string = "tsx"): string {
 }
 
 /** Fixes component source and verifies the second pass is idempotent. */
-export function fixComponentSource({
+export async function fixComponentSource({
   source,
   extension = "tsx",
   rules = SAFE.map(([, , name]) => {
     return name;
   }),
   root = false,
-}: Readonly<FixComponentSourceOptions>): string {
+}: Readonly<FixComponentSourceOptions>): Promise<string> {
   const directory = createComponentRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -93,21 +94,27 @@ export function fixComponentSource({
     );
     config.overrides = [];
     config.options = {};
+    // Only avandar rules stay on, so loading the other JS plugins would
+    // only add startup time to every oxlint run.
+    config.jsPlugins = config.jsPlugins.filter((plugin: { name?: string }) => {
+      return plugin.name === "avandar";
+    });
   }
+  disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
-  const run = () => {
-    return spawnSync(
+  const run = async () => {
+    return await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
   };
-  const first = run();
+  const first = await run();
   expect(first.error, `${first.stdout}${first.stderr}`).toBeUndefined();
   expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  const second = run();
+  const second = await run();
   expect(second.status, `${second.stdout}${second.stderr}`).toBe(0);
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return fixed;
@@ -165,10 +172,12 @@ export async function collectComponentCoverage({
 }
 
 /** Checks component source with the fixture TypeScript compiler. */
-export function getComponentTypeDiagnosticsFromSource(source: string): {
+export async function getComponentTypeDiagnosticsFromSource(
+  source: string,
+): Promise<{
   status: number | undefined;
   diagnostics: string;
-} {
+}> {
   const directory = createComponentRepository();
   writeFileSync(join(directory, "src/reviewed.tsx"), source);
   writeFileSync(
@@ -186,10 +195,10 @@ export function getComponentTypeDiagnosticsFromSource(source: string): {
       include: ["src"],
     }),
   );
-  const result = spawnSync(
+  const result = await runProcess(
     join(ROOT, "node_modules/.bin/tsc"),
     ["--project", directory, "--pretty", "false"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.error).toBeUndefined();
   return {

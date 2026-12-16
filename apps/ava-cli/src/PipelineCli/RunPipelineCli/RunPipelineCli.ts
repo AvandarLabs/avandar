@@ -98,6 +98,26 @@ async function _runOnServer(args: {
   }).finally(progressPrinter.stop);
 }
 
+type RunPipelineCommandOptions = {
+  name: string;
+  local: boolean;
+  incremental?: boolean;
+  since?: string;
+  until?: string;
+  limit?: number;
+  scope?: string;
+};
+
+type RunPipelineCliArgs = {
+  name: string;
+  local: boolean;
+  incremental: boolean;
+  since?: string;
+  until?: string;
+  limit?: number;
+  scope?: string;
+};
+
 /**
  * Runs a pipeline, on the pipeline-server or locally through vite-node.
  * When every crawl failed, it prints the report and sets the exit code to 1
@@ -112,15 +132,9 @@ async function _runOnServer(args: {
  * @param options.limit - Process at most this many datasets.
  * @param options.scope - Comma-separated scope keys to crawl.
  */
-export async function runPipelineCommand(options: {
-  name: string;
-  local: boolean;
-  incremental?: boolean;
-  since?: string;
-  until?: string;
-  limit?: number;
-  scope?: string;
-}): Promise<void> {
+export async function runPipelineCommand(
+  options: RunPipelineCommandOptions,
+): Promise<void> {
   const { name, local } = options;
   const runOptions: PipelineRunRequestOptions = {
     incremental: options.incremental,
@@ -159,6 +173,7 @@ export async function runPipelineCommand(options: {
   }
 }
 
+/** Runs pipeline CLI. */
 export const RunPipelineCli = Acclimate.createCli("run")
   .description(
     "Run a pipeline on the pipeline-server, or use --local to run the " +
@@ -231,18 +246,6 @@ export const RunPipelineCli = Acclimate.createCli("run")
       "format:csv,format:parquet. A scope never crawled before starts from " +
       "the beginning, even with --incremental.",
   })
-  .action(
-    (
-      args: Readonly<{
-        name: string;
-        local: boolean;
-        incremental: boolean;
-        since?: string;
-        until?: string;
-        limit?: number;
-        scope?: string;
-      }>,
-    ) => {
-      return runPipelineCommand(args);
-    },
-  );
+  .action((args: Readonly<RunPipelineCliArgs>) => {
+    return runPipelineCommand(args);
+  });

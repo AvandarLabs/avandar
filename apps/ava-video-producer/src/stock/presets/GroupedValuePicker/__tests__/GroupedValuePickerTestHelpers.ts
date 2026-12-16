@@ -30,6 +30,7 @@ const CLASSIC_MOTION = makeVideoMotionFromTokens(
   makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).semantic.motion,
 );
 
+/** Render available to grouped value picker tests. */
 function _render({ frame, input }: Readonly<RenderArguments>): string {
   return renderToStaticMarkup(
     createElement(GroupedValuePicker, {
@@ -41,6 +42,7 @@ function _render({ frame, input }: Readonly<RenderArguments>): string {
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -48,6 +50,7 @@ function _getVisibleTexts({
   return [input.labels.entity, input.labels.field, input.labels.result];
 }
 
+/** Options available to grouped value picker tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -80,6 +83,7 @@ type MovingCopy = {
   body: string;
 };
 
+/** Returns moving copy. */
 function _getMovingCopy({
   markup,
   id,
@@ -114,6 +118,7 @@ type AssertCardClearanceCopies = {
   height: number;
 };
 
+/** Asserts card clearance. */
 function _assertCardClearance({
   copies,
   message,
@@ -134,6 +139,7 @@ function _assertCardClearance({
   });
 }
 
+/** Asserts reused column clearance. */
 function _assertReusedColumnClearance(
   values: ReadonlyArray<number | null>,
 ): void {
@@ -175,6 +181,7 @@ function _assertReusedColumnClearance(
   _assertModeArrival(input);
 }
 
+/** Asserts mode arrival. */
 function _assertModeArrival(input: Input): void {
   const arrivedMarkup = _render({ frame: 96, input: input });
   input.observations.forEach(({ id, value }, index) => {
@@ -219,6 +226,7 @@ function _assertModeArrival(input: Input): void {
   });
 }
 
+/** Returns permuted orders. */
 function _getPermutedOrders(
   values: ReadonlyArray<number | null>,
 ): Array<Array<number | null>> {
@@ -234,6 +242,7 @@ function _getPermutedOrders(
   );
 }
 
+/** Asserts permuted copy clearance. */
 function _assertPermutedCopyClearance(
   order: ReadonlyArray<number | null>,
 ): void {

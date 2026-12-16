@@ -1,19 +1,8 @@
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { isErrorSubclass } from "./classHeritage.js";
 import { hasRenameCollision } from "./functionSafety.js";
 
 const ERROR_SUFFIX = "Error";
-
-function _getSuperclassName(node) {
-  const superClass = node.superClass;
-  if (superClass?.type === "Identifier") {
-    return superClass.name;
-  }
-  return superClass?.type === "MemberExpression" &&
-    !superClass.computed &&
-    superClass.property.type === "Identifier"
-    ? superClass.property.name
-    : undefined;
-}
 
 function _isEscapingReference(reference) {
   const use = reference.identifier;
@@ -66,7 +55,7 @@ function _getRenameBinding(sourceCode, node, newName) {
  * `Error`, without an `Error` suffix of their own. Module-private classes are
  * renamed in place when every reference stays inside the file.
  */
-const rule = {
+export const errorClassSuffix = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-017",
@@ -80,12 +69,12 @@ const rule = {
       suffix: "avlint-ts-017: Name this Error subclass `{{name}}`.",
     },
   },
+  /** Checks names of classes derived from error types. */
   createOnce: (context) => {
     const check = (node) => {
-      const superclassName = _getSuperclassName(node);
       if (
         !node.id ||
-        !superclassName?.endsWith(ERROR_SUFFIX) ||
+        !isErrorSubclass(node) ||
         node.id.name.endsWith(ERROR_SUFFIX)
       ) {
         return;
@@ -113,4 +102,3 @@ const rule = {
     return { ClassDeclaration: check, ClassExpression: check };
   },
 };
-export default rule;

@@ -4,12 +4,18 @@ import { loadNativeProof } from "./loadNativeProof.ts";
 import {
   CAPABILITIES,
   CUSTOM_RULE_IDS,
+  END_ANCHORED_RANGES,
   JS_RULE_IDS,
+  MINIMUM_DIAGNOSTIC_COUNTS,
   NATIVE_CODES,
+  PINNED_LIMIT_TEXTS,
+  SHAPE_LIMITED_RULE_IDS,
+  UNCHECKED_CAPABILITIES,
+  UNDIAGNOSED_RECOVERIES,
   UNPROVEN,
 } from "./nativeSafeRules.constants.ts";
 import type { CoverageProbe } from "../coverageHelpers.ts";
-import type { Proof } from "./nativeSafeRules.types.ts";
+import type { Diagnostic, Proof } from "./nativeSafeRules.types.ts";
 
 /** Inputs consumed by _hasDiagnostic. */
 type HasDiagnosticOptions = {
@@ -26,7 +32,49 @@ type GetRecoveryOptions = {
   hasProvenContext: boolean;
   requiresOriginalModule: boolean;
   hasOriginalModule: boolean;
+  capability: string;
+  isDiagnosed: boolean;
 };
+
+function _getWitnessRange({
+  proof,
+  capability,
+}: Readonly<{ proof: Readonly<Proof>; capability: string }>):
+  | { start: number; end: number }
+  | undefined {
+  return proof.capabilityRanges[END_ANCHORED_RANGES[capability] ?? capability];
+}
+
+function _isSpanInRange({
+  span,
+  range,
+  isEndAnchored,
+}: Readonly<{
+  span: Readonly<{ offset?: number; length?: number }> | undefined;
+  range: Readonly<{ start: number; end: number }>;
+  isEndAnchored: boolean;
+}>): boolean {
+  const offset = span?.offset;
+  const length = span?.length;
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length)) {
+    return false;
+  }
+  const end = offset! + length!;
+  return isEndAnchored
+    ? offset! >= 0 && length! >= 0 && end >= range.end - 1 && end <= range.end
+    : offset! >= range.start && length! > 0 && end <= range.end;
+}
+
+function _hasPinnedText({
+  diagnostic,
+  capability,
+}: Readonly<{
+  diagnostic: Readonly<Diagnostic>;
+  capability: string;
+}>): boolean {
+  const pinned = PINNED_LIMIT_TEXTS[capability];
+  return !pinned || diagnostic[pinned.field]?.endsWith(pinned.suffix) === true;
+}
 
 function _hasDiagnostic({
   proof,
@@ -34,7 +82,8 @@ function _hasDiagnostic({
   code,
   prefix,
 }: Readonly<HasDiagnosticOptions>): boolean {
-  const range = proof.capabilityRanges[capability];
+  const range = _getWitnessRange({ proof, capability });
+  const isEndAnchored = capability in END_ANCHORED_RANGES;
   if (
     !range ||
     !proof.directory ||
@@ -44,27 +93,21 @@ function _hasDiagnostic({
   ) {
     return false;
   }
-  return proof.diagnostics.some((diagnostic) => {
+  const matches = proof.diagnostics.filter((diagnostic) => {
     return (
       diagnostic.severity === "error" &&
       diagnostic.code === code &&
       (!prefix || diagnostic.message?.startsWith(prefix)) &&
+      _hasPinnedText({ diagnostic, capability }) &&
       typeof diagnostic.filename === "string" &&
       diagnostic.filename.length > 0 &&
       resolve(proof.directory!, diagnostic.filename) === proof.mirrorPath &&
       diagnostic.labels?.some(({ span }) => {
-        const offset = span?.offset;
-        const length = span?.length;
-        return (
-          Number.isSafeInteger(offset) &&
-          Number.isSafeInteger(length) &&
-          offset! >= range.start &&
-          length! > 0 &&
-          offset! + length! <= range.end
-        );
+        return _isSpanInRange({ span, range, isEndAnchored });
       }) === true
     );
   });
+  return matches.length >= (MINIMUM_DIAGNOSTIC_COUNTS[capability] ?? 1);
 }
 
 function _hasOriginalModule(proof: Readonly<Proof>): boolean {
@@ -88,6 +131,9 @@ function _hasProvenRuleContext({
   ruleId: string;
   path: string;
 }>): boolean {
+  if (ruleId === "avlint-common-004") {
+    return proof.hasProvenCommentWidthContext === true;
+  }
   if (!CUSTOM_RULE_IDS.includes(ruleId)) {
     return true;
   }
@@ -107,7 +153,20 @@ function _getRecovery({
   hasProvenContext,
   requiresOriginalModule,
   hasOriginalModule,
+  capability,
+  isDiagnosed,
 }: Readonly<GetRecoveryOptions>): string | undefined {
+  const isMirrored = Boolean(proof.mirrorPath) && proof.evidence.operational;
+  if (isMirrored && !_getWitnessRange({ proof, capability })) {
+    return (
+      proof.skippedWitnesses?.[capability] ??
+      "Run fallback review for this file type. No native witness applies to it."
+    );
+  }
+  const undiagnosedRecovery = UNDIAGNOSED_RECOVERIES[capability];
+  if (isMirrored && !isDiagnosed && !hasSuppression && undiagnosedRecovery) {
+    return undiagnosedRecovery;
+  }
   return hasSuppression
     ? "Run fallback review for original suppression contexts. A tail seed cannot prove enforcement in disabled regions or lines, even after re-enable."
     : !hasProvenContext && proof.mirrorPath && proof.evidence.operational
@@ -120,8 +179,87 @@ function _getRecovery({
         : proof.evidence.recovery;
 }
 
-function _createProbe({
+/**
+ * Matches disables as Oxlint applies them: a built-in rule under its base name
+ * with any plugin prefix, and a JavaScript plugin rule only by its exact name.
+ */
+function _isSuppressed({
+  proof,
+  ruleId,
+  nativeRule,
+}: Readonly<{
+  proof: Readonly<Proof>;
+  ruleId: string;
+  nativeRule: string;
+}>): boolean {
+  const pluginRuleName = CUSTOM_RULE_IDS.includes(ruleId)
+    ? `avandar/${nativeRule}`
+    : nativeRule.includes("/")
+      ? nativeRule
+      : undefined;
+  return (
+    proof.suppressedRuleNames?.some((name) => {
+      return (
+        name === "*" ||
+        (pluginRuleName
+          ? name === pluginRuleName
+          : name.split("/").at(-1) === nativeRule)
+      );
+    }) === true
+  );
+}
+
+const ORIGINAL_MODULE_RULE_IDS = [
+  "avlint-ts-006",
+  "avlint-ts-007",
+  "avlint-ts-008",
+];
+
+function _evaluateProofForCapability({
+  proof,
+  path,
   capabilityDefinition: [ruleId, capability, nativeRule],
+}: Readonly<{
+  proof: Readonly<Proof>;
+  path: string;
+  capabilityDefinition: (typeof CAPABILITIES)[number];
+}>): ReturnType<CoverageProbe["prove"]> extends Promise<infer E> ? E : never {
+  const hasOriginalModule = _hasOriginalModule(proof);
+  const requiresOriginalModule = ORIGINAL_MODULE_RULE_IDS.includes(ruleId);
+  const isCustomRule = CUSTOM_RULE_IDS.includes(ruleId);
+  const code = isCustomRule
+    ? `avandar(${nativeRule})`
+    : NATIVE_CODES[nativeRule]!;
+  const hasProvenContext = _hasProvenRuleContext({ proof, ruleId, path });
+  const hasSuppression = _isSuppressed({ proof, ruleId, nativeRule });
+  const diagnosed =
+    !hasSuppression &&
+    hasProvenContext &&
+    (!requiresOriginalModule || hasOriginalModule) &&
+    _hasDiagnostic({
+      proof,
+      capability,
+      code,
+      prefix: isCustomRule ? `${ruleId}:` : undefined,
+    });
+  return {
+    ...proof.evidence,
+    recovery: _getRecovery({
+      proof,
+      hasSuppression,
+      hasProvenContext,
+      requiresOriginalModule,
+      hasOriginalModule,
+      capability,
+      isDiagnosed: diagnosed,
+    }),
+    enabled: diagnosed,
+    diagnosticRuleIds: diagnosed ? [ruleId] : [],
+  };
+}
+
+function _createProbe({
+  capabilityDefinition,
   language,
   getProof,
 }: Readonly<{
@@ -131,54 +269,57 @@ function _createProbe({
     options: Readonly<{ path: string; cwd: string }>,
   ) => Promise<Proof>;
 }>): CoverageProbe {
+  const [ruleId, capability] = capabilityDefinition;
   return {
     ruleId,
     language,
     capability,
     prove: async ({ path, cwd }) => {
       const proof = await getProof({ path, cwd });
-      const hasOriginalModule = _hasOriginalModule(proof);
-      const requiresOriginalModule = [
-        "avlint-ts-006",
-        "avlint-ts-007",
-        "avlint-ts-008",
-      ].includes(ruleId);
-      const code = CUSTOM_RULE_IDS.includes(ruleId)
-        ? `avandar(${nativeRule})`
-        : NATIVE_CODES[nativeRule]!;
-      const hasProvenContext = _hasProvenRuleContext({
-        proof: proof,
-        ruleId: ruleId,
-        path: path,
+      return _evaluateProofForCapability({
+        proof,
+        path,
+        capabilityDefinition,
       });
-      const hasSuppression =
-        proof.suppressedRuleNames?.some((name) => {
-          return name === "*" || name === nativeRule;
-        }) === true;
-      const diagnosed =
-        !hasSuppression &&
-        hasProvenContext &&
-        (!requiresOriginalModule || hasOriginalModule) &&
-        _hasDiagnostic({
-          proof: proof,
-          capability: capability,
-          code: code,
-          prefix: CUSTOM_RULE_IDS.includes(ruleId) ? `${ruleId}:` : undefined,
-        });
-      return {
-        ...proof.evidence,
-        recovery: _getRecovery({
-          proof,
-          hasSuppression,
-          hasProvenContext,
-          requiresOriginalModule,
-          hasOriginalModule,
-        }),
-        enabled: diagnosed,
-        diagnosticRuleIds: diagnosed ? [ruleId] : [],
-      };
     },
   };
+}
+
+function _getLanguagesForRule(ruleId: string): string[] {
+  return JS_RULE_IDS.includes(ruleId)
+    ? ["typescript", "javascript"]
+    : ["typescript"];
+}
+
+type CreateUncheckedProbeOptions = {
+  ruleId: string;
+  language: string;
+  capability: string;
+  recovery: string;
+};
+
+function _createUncheckedProbe({
+  ruleId,
+  language,
+  capability,
+  recovery,
+}: Readonly<CreateUncheckedProbeOptions>): CoverageProbe {
+  return {
+    ruleId,
+    language,
+    capability,
+    prove: async () => {
+      return { ...UNPROVEN, recovery };
+    },
+  };
+}
+
+function _createUncheckedProbes(): CoverageProbe[] {
+  return UNCHECKED_CAPABILITIES.flatMap(([ruleId, capability, recovery]) => {
+    return _getLanguagesForRule(ruleId).map((language) => {
+      return _createUncheckedProbe({ ruleId, language, capability, recovery });
+    });
+  });
 }
 
 /**
@@ -187,34 +328,27 @@ function _createProbe({
  */
 export function createNativeCoverageProbes(): CoverageProbe[] {
   const getProof = loadNativeProof();
-  return CAPABILITIES.flatMap((capability) => {
-    const languages = JS_RULE_IDS.includes(capability[0])
-      ? ["typescript", "javascript"]
-      : ["typescript"];
-    return languages.flatMap((language) => {
+  const probes = CAPABILITIES.flatMap((capability) => {
+    return _getLanguagesForRule(capability[0]).flatMap((language) => {
       const probe = _createProbe({
         capabilityDefinition: capability,
         language: language,
         getProof: getProof,
       });
-      if (!CUSTOM_RULE_IDS.includes(capability[0])) {
+      if (!SHAPE_LIMITED_RULE_IDS.includes(capability[0])) {
         return [probe];
       }
       return [
         probe,
-        {
+        _createUncheckedProbe({
           ruleId: capability[0],
           language,
           capability: "unsupported-shapes",
-          prove: async () => {
-            return {
-              ...UNPROVEN,
-              recovery:
-                "Run fallback review for unsupported syntax shapes. No exact syntax classifier is installed.",
-            };
-          },
-        },
+          recovery:
+            "Run fallback review for unsupported syntax shapes. No exact syntax classifier is installed.",
+        }),
       ];
     });
   });
+  return [...probes, ..._createUncheckedProbes()];
 }

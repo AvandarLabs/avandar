@@ -71,6 +71,69 @@ function _validateLiteral(
         : undefined;
 }
 
+function _validateRegexRule(
+  rule: QueryFilterRule,
+): QueryFilterValidationReason | undefined {
+  const pattern = String(QueryFilterValue.getScalar(rule.value));
+  try {
+    new RegExp(pattern);
+  } catch {
+    return { code: "regexDoesNotCompile", value: pattern };
+  }
+  return undefined;
+}
+
+function _validatePairValue(
+  rule: QueryFilterRule,
+): QueryFilterValidationReason | undefined {
+  const pair = QueryFilterValue.getPair(rule.value);
+  if (!pair) {
+    return undefined;
+  }
+  const [lower, upper] = pair;
+  const literalReason =
+    _validateLiteral(lower, rule.columnDataType) ??
+    _validateLiteral(upper, rule.columnDataType);
+  if (literalReason) {
+    return literalReason;
+  }
+  const comparable =
+    rule.columnDataType !== undefined &&
+    AvaDataType.isNumeric(rule.columnDataType)
+      ? [Number(lower), Number(upper)]
+      : [String(lower), String(upper)];
+  return comparable[0]! > comparable[1]!
+    ? ({ code: "betweenBoundsReversed" } as const)
+    : undefined;
+}
+
+function _validateRuleValue(
+  rule: QueryFilterRule,
+  arity: NonNullable<ReturnType<typeof QueryFilterOperator.getSpec>>["arity"],
+): QueryFilterValidationReason | undefined {
+  return match(arity)
+    .with("none", () => {
+      return undefined;
+    })
+    .with("scalar", () => {
+      const value = QueryFilterValue.getScalar(rule.value);
+      return value === undefined
+        ? undefined
+        : _validateLiteral(value, rule.columnDataType);
+    })
+    .with("list", () => {
+      return QueryFilterValue.getList({ value: rule.value }).reduce<
+        QueryFilterValidationReason | undefined
+      >((reason, item) => {
+        return reason ?? _validateLiteral(item, rule.columnDataType);
+      }, undefined);
+    })
+    .with("pair", () => {
+      return _validatePairValue(rule);
+    })
+    .exhaustive();
+}
+
 function _validateRule(
   rule: QueryFilterRule,
 ): QueryFilterValidationReason | undefined {
@@ -95,53 +158,9 @@ function _validateRule(
     rule.operator === "matches_regex" ||
     rule.operator === "not_matches_regex"
   ) {
-    const pattern = String(QueryFilterValue.getScalar(rule.value));
-    try {
-      new RegExp(pattern);
-    } catch {
-      return { code: "regexDoesNotCompile", value: pattern };
-    }
-    return undefined;
+    return _validateRegexRule(rule);
   }
-  return match(spec.arity)
-    .with("none", () => {
-      return undefined;
-    })
-    .with("scalar", () => {
-      const value = QueryFilterValue.getScalar(rule.value);
-      return value === undefined
-        ? undefined
-        : _validateLiteral(value, rule.columnDataType);
-    })
-    .with("list", () => {
-      return QueryFilterValue.getList({ value: rule.value }).reduce<
-        QueryFilterValidationReason | undefined
-      >((reason, item) => {
-        return reason ?? _validateLiteral(item, rule.columnDataType);
-      }, undefined);
-    })
-    .with("pair", () => {
-      const pair = QueryFilterValue.getPair(rule.value);
-      if (!pair) {
-        return undefined;
-      }
-      const [lower, upper] = pair;
-      const literalReason =
-        _validateLiteral(lower, rule.columnDataType) ??
-        _validateLiteral(upper, rule.columnDataType);
-      if (literalReason) {
-        return literalReason;
-      }
-      const comparable =
-        rule.columnDataType !== undefined &&
-        AvaDataType.isNumeric(rule.columnDataType)
-          ? [Number(lower), Number(upper)]
-          : [String(lower), String(upper)];
-      return comparable[0]! > comparable[1]!
-        ? ({ code: "betweenBoundsReversed" } as const)
-        : undefined;
-    })
-    .exhaustive();
+  return _validateRuleValue(rule, spec.arity);
 }
 
 /**

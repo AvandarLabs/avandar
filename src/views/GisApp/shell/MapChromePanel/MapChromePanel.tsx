@@ -42,35 +42,26 @@ type Props = {
   children: ReactNode;
 };
 
-/** Renders a collapsible, accessible landmark over the map. */
-export function MapChromePanel({
-  variant,
-  id,
-  title,
-  itemCount,
-  leading,
-  headerActions,
-  isCollapsed,
-  onToggleCollapsed,
-  collapseLabel,
-  expandLabel,
-  bodyId: providedBodyId,
-  children,
-}: Props): ReactNode {
-  const titleId = `${id}-title`;
-  const bodyId = providedBodyId ?? `${id}-body`;
-  const variantClassName = matchLiteral(variant, {
+function _getVariantClassName(variant: MapChromePanelVariant): string {
+  return matchLiteral(variant, {
     layers: css["mapChromePanel--layers"]!,
     inspector: css["mapChromePanel--inspector"]!,
     legend: css["mapChromePanel--legend"]!,
     workspace: css["mapChromePanel--workspace"]!,
   });
+}
+
+/** Renders a collapsible, accessible landmark over the map. */
+export function MapChromePanel(props: Readonly<Props>): ReactNode {
+  const titleId = `${props.id}-title`;
+  const bodyId = props.bodyId ?? `${props.id}-body`;
+  const variantClassName = _getVariantClassName(props.variant);
 
   return (
     <Paper
       component="section"
       className={clsx(css.mapChromePanel, variantClassName)}
-      data-collapsed={isCollapsed}
+      data-collapsed={props.isCollapsed}
       aria-labelledby={titleId}
       p={0}
       radius={0}
@@ -78,24 +69,24 @@ export function MapChromePanel({
       shadow="none"
     >
       <MapChromePanelHeader
-        title={title}
-        itemCount={itemCount}
-        leading={leading}
-        headerActions={headerActions}
-        isCollapsed={isCollapsed}
-        onToggleCollapsed={onToggleCollapsed}
-        collapseLabel={collapseLabel}
-        expandLabel={expandLabel}
+        title={props.title}
+        itemCount={props.itemCount}
+        leading={props.leading}
+        headerActions={props.headerActions}
+        isCollapsed={props.isCollapsed}
+        onToggleCollapsed={props.onToggleCollapsed}
+        collapseLabel={props.collapseLabel}
+        expandLabel={props.expandLabel}
         titleId={titleId}
         bodyId={bodyId}
       />
       <Collapse
         className={css.mapChromePanelBody}
         id={bodyId}
-        tabIndex={providedBodyId === undefined ? undefined : -1}
-        expanded={!isCollapsed}
+        tabIndex={props.bodyId === undefined ? undefined : -1}
+        expanded={!props.isCollapsed}
       >
-        {children}
+        {props.children}
       </Collapse>
     </Paper>
   );

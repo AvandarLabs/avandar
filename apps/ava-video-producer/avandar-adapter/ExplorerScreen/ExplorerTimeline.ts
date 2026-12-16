@@ -26,9 +26,13 @@ function _getStageTime({
 export type ExplorerMode = "filter" | "query" | "chart" | "full";
 /** The empty structured-query filter group every stage falls back to. */
 export const emptyFilter = {
+  /** Type exposed by `emptyFilter`. */
   type: "group",
+  /** ID exposed by `emptyFilter`. */
   id: "demo-root",
+  /** Combinator exposed by `emptyFilter`. */
   combinator: "AND",
+  /** Rules exposed by `emptyFilter`. */
   rules: [],
 } as const;
 /**

@@ -1,3 +1,4 @@
+import { AUTH_ADMIN_GRANTEE } from "../PrivilegeReconciliation/PrivilegeReconciliation";
 import type {
   AclEntry,
   AclKind,
@@ -26,6 +27,7 @@ function _toValuesList(names: readonly string[]): string {
     .join(",")}`;
 }
 
+/** Public type for scope. */
 export type Scope = Readonly<{
   /** Schemas whose relations, columns, and functions we declare. */
   relationSchemas: readonly string[];
@@ -33,26 +35,21 @@ export type Scope = Readonly<{
   schemaAclSchemas: readonly string[];
   /** Schemas whose default privileges we declare. */
   defaultAclSchemas: readonly string[];
+  /** Functions whose `supabase_auth_admin` privileges we declare. */
+  authAdminFunctionSignatures: readonly string[];
 }>;
 
 /**
- * Reads every managed ACL out of the catalogs as one row per
- * (object, column, grantee, privilege).
- *
- * A NULL `proacl` is expanded through `acldefault`, because for a function NULL
- * does not mean "no privileges": it means Postgres's built-in EXECUTE to
- * `PUBLIC` applies. Leaving it NULL would hide the single most important
- * exposure this script exists to catch. A NULL `relacl`, `attacl`, or `nspacl`
- * genuinely does mean owner-only, so those stay unexpanded.
+ * Selects the OID of every signature Postgres can resolve, or no rows. Use it
+ * to match declared function signatures against `pg_proc`, for example to
+ * find the functions whose `supabase_auth_admin` privileges are reconciled.
  */
-function _getSnapshotSql(scope: Scope): string {
-  const grantee = `case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end`;
-  return `
-with rel_schemas (nspname) as (${_toValuesList(scope.relationSchemas)}),
-acl_schemas (nspname) as (${_toValuesList(scope.schemaAclSchemas)}),
-def_schemas (nspname) as (${_toValuesList(scope.defaultAclSchemas)}),
-entries as (
-  select 'relation'::text as kind,
+function _getResolvedFunctionOidsSql(signatures: readonly string[]): string {
+  return `select to_regprocedure(signature)::oid from (${_toValuesList(signatures)}) as declared (signature) where to_regprocedure(signature) is not null`;
+}
+
+function _getRelationAndColumnSnapshotSql(grantee: string): string {
+  return `  select 'relation'::text as kind,
          format('%I.%I', n.nspname, c.relname) as object,
          ''::text as col,
          ${grantee} as grantee,
@@ -77,9 +74,11 @@ entries as (
     join rel_schemas rs on rs.nspname = n.nspname
    cross join lateral aclexplode(att.attacl) a
    where att.attnum > 0 and not att.attisdropped
-     and strpos(c.relname, '${PROBE_TABLE_PREFIX}') <> 1
-  union all
-  select 'function',
+     and strpos(c.relname, '${PROBE_TABLE_PREFIX}') <> 1`;
+}
+
+function _getFunctionSchemaDefaultSnapshotSql(grantee: string): string {
+  return `  select 'function',
          format('%I.%I(%s)', n.nspname, p.proname,
                 pg_get_function_identity_arguments(p.oid)),
          '',
@@ -103,12 +102,48 @@ entries as (
     join pg_namespace dn on dn.oid = d.defaclnamespace
     join def_schemas ds on ds.nspname = dn.nspname
    cross join lateral aclexplode(d.defaclacl) a
-   where d.defaclrole = 'postgres'::regrole
+   where d.defaclrole = 'postgres'::regrole`;
+}
+
+/**
+ * Reads every managed ACL out of the catalogs as one row per
+ * (object, column, grantee, privilege).
+ *
+ * A NULL `proacl` is expanded through `acldefault`, because for a function NULL
+ * does not mean "no privileges": it means Postgres's built-in EXECUTE to
+ * `PUBLIC` applies. Leaving it NULL would hide the single most important
+ * exposure this script exists to catch. A NULL `relacl`, `attacl`, or `nspacl`
+ * genuinely does mean owner-only, so those stay unexpanded.
+ *
+ * Rows for `supabase_auth_admin` are kept only on the functions in
+ * `scope.authAdminFunctionSignatures`. Any other privilege that role holds is
+ * Supabase's, not ours, so it never reaches the comparison.
+ */
+function _getSnapshotSql(scope: Scope): string {
+  const grantee = `case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end`;
+  return `
+with rel_schemas (nspname) as (${_toValuesList(scope.relationSchemas)}),
+acl_schemas (nspname) as (${_toValuesList(scope.schemaAclSchemas)}),
+def_schemas (nspname) as (${_toValuesList(scope.defaultAclSchemas)}),
+auth_admin_functions (object) as (
+  select format('%I.%I(%s)', n.nspname, p.proname,
+                pg_get_function_identity_arguments(p.oid))
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where p.oid in (${_getResolvedFunctionOidsSql(scope.authAdminFunctionSignatures)})
+),
+entries as (
+${_getRelationAndColumnSnapshotSql(grantee)}
+  union all
+${_getFunctionSchemaDefaultSnapshotSql(grantee)}
 )
 select concat_ws(chr(31),
                  kind, object, col, grantee, privilege, is_grantable::text)
   from entries
  where grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role')
+    or (kind = 'function'
+        and grantee = '${AUTH_ADMIN_GRANTEE}'
+        and object in (select object from auth_admin_functions))
  order by 1;
 `;
 }
@@ -140,9 +175,27 @@ function _parseSnapshot(output: string): AclEntry[] {
 }
 
 /**
+ * The PL/pgSQL loop inside `_getStripSql` that revokes `supabase_auth_admin`'s
+ * privileges on the functions whose schema file names that role.
+ */
+function _getAuthAdminFunctionStripLoopSql(scope: Scope): string {
+  return `  for target in
+    select p.oid::regprocedure as signature
+      from pg_proc p
+     where p.oid in (${_getResolvedFunctionOidsSql(scope.authAdminFunctionSignatures)})
+  loop
+    execute format(
+      'revoke all privileges on function %s from ${AUTH_ADMIN_GRANTEE}',
+      target.signature);
+  end loop;`;
+}
+
+/**
  * Removes every managed relation, column, and schema privilege, leaving the
  * state a freshly created object has. Functions and default privileges are left
- * alone on purpose; see the file header.
+ * alone on purpose; see the file header. The one function privilege removed is
+ * `supabase_auth_admin`'s on the functions whose schema file names it, because
+ * their declarations grant to that role without first revoking from it.
  */
 function _getStripSql(scope: Scope): string {
   return `
@@ -186,6 +239,8 @@ begin
       'revoke all privileges on schema %I from public, anon, authenticated, service_role',
       target.schema_name);
   end loop;
+
+${_getAuthAdminFunctionStripLoopSql(scope)}
 end
 $$;
 `;
@@ -319,7 +374,8 @@ export const PrivilegeSql = {
   parseSnapshot: _parseSnapshot,
 
   /**
-   * Removes every managed relation, column, and schema privilege, leaving the
+   * Removes every managed relation, column, and schema privilege, plus
+   * `supabase_auth_admin`'s on the functions that declare it, leaving the
    * state a freshly created object has.
    */
   getStripSql: _getStripSql,

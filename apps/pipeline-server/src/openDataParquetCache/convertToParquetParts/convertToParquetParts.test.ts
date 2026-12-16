@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import {
   convertCsvFileToParquetParts,
   convertCsvPageToParquetFile,
@@ -22,7 +22,7 @@ async function _readRows(
       return `'${path}'`;
     })
     .join(", ");
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     return await db.runRawQuery(
       sql.replace("$parts", `read_parquet([${list}])`),

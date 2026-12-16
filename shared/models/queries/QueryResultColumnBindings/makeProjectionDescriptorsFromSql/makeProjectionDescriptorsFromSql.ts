@@ -131,19 +131,16 @@ function _getRowCountQueryResultColumnName(
   return matches.length === 1 ? matches[0]!.name : undefined;
 }
 
-// One aggregate of a column, or `count(*)`, which is keyed as a count of
-// the column `*`.
-function _getAggregateProjection({
-  expression,
-  alias,
-  source,
-  columns,
-}: {
-  expression: Readonly<Record<string, unknown>>;
-  alias: string | undefined;
-  source: Readonly<Source>;
-  columns: readonly QueryResult.Column[];
-}): ProjectionDescriptor | undefined {
+function _parseAggregateCall(
+  expression: Readonly<Record<string, unknown>>,
+  source: Readonly<Source>,
+):
+  | {
+      aggregation: QueryAggregationType.T;
+      argument: string;
+      argumentNode: Record<string, unknown>;
+    }
+  | undefined {
   if (
     expression.type !== "aggr_func" ||
     expression.over ||
@@ -157,7 +154,7 @@ function _getAggregateProjection({
     typeof expression.name === "string"
       ? matchAggregation(expression.name)
       : undefined;
-  const argument = _getColumn({ node: args.expr, source: source });
+  const argument = _getColumn({ node: args.expr, source });
   if (
     !aggregation ||
     !argument ||
@@ -169,22 +166,42 @@ function _getAggregateProjection({
   ) {
     return undefined;
   }
+  return { aggregation, argument, argumentNode: args.expr };
+}
+
+// One aggregate of a column, or `count(*)`, which is keyed as a count of
+// the column `*`.
+function _getAggregateProjection({
+  expression,
+  alias,
+  source,
+  columns,
+}: {
+  expression: Readonly<Record<string, unknown>>;
+  alias: string | undefined;
+  source: Readonly<Source>;
+  columns: readonly QueryResult.Column[];
+}): ProjectionDescriptor | undefined {
+  const parsed = _parseAggregateCall(expression, source);
+  if (!parsed) {
+    return undefined;
+  }
   const queryResultColumnName =
     alias ??
-    (argument === "*"
+    (parsed.argument === "*"
       ? _getRowCountQueryResultColumnName(columns)
       : _getAggregateQueryResultColumnName({
-          argument: args.expr,
-          aggregation: aggregation,
-          columns: columns,
+          argument: parsed.argumentNode,
+          aggregation: parsed.aggregation,
+          columns,
         }));
   return queryResultColumnName === undefined
     ? undefined
     : _createDescriptor({
-        source: source,
-        column: argument,
-        queryResultColumnName: queryResultColumnName,
-        aggregation: aggregation,
+        source,
+        column: parsed.argument,
+        queryResultColumnName,
+        aggregation: parsed.aggregation,
       });
 }
 

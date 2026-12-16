@@ -57,6 +57,27 @@ function _truncateDiff(diff: string): string {
     : `${diff.slice(0, MAX_DIFF_CHARS_PER_COMMIT)}\n… [diff truncated]`;
 }
 
+type CommitLogEntry = Readonly<{ sha: string; subject: string }>;
+
+function _parseCommitLogEntries(log: string): CommitLogEntry[] {
+  return log
+    .split("\n")
+    .map((line) => {
+      const [sha, subject] = line.split(LOG_FIELD_SEPARATOR);
+      return sha !== undefined && subject !== undefined
+        ? { sha, subject }
+        : undefined;
+    })
+    .filter((entry): entry is CommitLogEntry => {
+      return (
+        entry !== undefined &&
+        !HOUSEKEEPING_SUBJECT_PATTERNS.some((pattern) => {
+          return pattern.test(entry.subject);
+        })
+      );
+    });
+}
+
 /**
  * The real, non-housekeeping commits between `previousTag` and
  * `headRevision`, each carrying enough diff context for an LLM to judge
@@ -87,31 +108,15 @@ export function collectReleaseChangelogCommits(
     return [];
   }
 
-  return log
-    .split("\n")
-    .map((line) => {
-      const [sha, subject] = line.split(LOG_FIELD_SEPARATOR);
-      return sha !== undefined && subject !== undefined
-        ? { sha, subject }
-        : undefined;
-    })
-    .filter((entry): entry is { sha: string; subject: string } => {
-      return (
-        entry !== undefined &&
-        !HOUSEKEEPING_SUBJECT_PATTERNS.some((pattern) => {
-          return pattern.test(entry.subject);
-        })
-      );
-    })
-    .map(({ sha, subject }) => {
-      const stat = git.readGit(["show", "--stat", "--format=", sha]) ?? "";
-      const diff = git.readGit(["show", "--format=", sha]) ?? "";
-      return {
-        sha,
-        shortSha: shortSha(sha),
-        subject,
-        stat: stat.trim(),
-        diff: _truncateDiff(diff.trim()),
-      };
-    });
+  return _parseCommitLogEntries(log).map(({ sha, subject }) => {
+    const stat = git.readGit(["show", "--stat", "--format=", sha]) ?? "";
+    const diff = git.readGit(["show", "--format=", sha]) ?? "";
+    return {
+      sha,
+      shortSha: shortSha(sha),
+      subject,
+      stat: stat.trim(),
+      diff: _truncateDiff(diff.trim()),
+    };
+  });
 }

@@ -36,6 +36,7 @@ type DatasetColumnMappingFormValues = SetOptional<
   "datasetId" | "datasetColumnId" | "workspaceId"
 > & { valuePickerRuleType: ValuePickerRule.T };
 
+/** Public type for attribute form values. */
 export type AttributeFormValues = SetRequired<
   SetOptional<ConceptAttributeModel["Insert"], "workspaceId">,
   "id"
@@ -60,6 +61,7 @@ type _Test_AttributeFormValues = Expect<
     : false
 >;
 
+/** Public type for concept form values. */
 export type ConceptFormValues = SetOptional<
   SetRequired<ConceptModel["Insert"], "id">,
   "workspaceId"
@@ -86,15 +88,18 @@ export type ConceptFormValues = SetOptional<
   statuses: readonly ConceptStatus.Draft[];
 };
 
+/** Public type for concept form submit values. */
 export type ConceptFormSubmitValues = ConceptFormValues & {
   attributes: AttributeFormValues[];
 };
 
+/** Public type for concept form type. */
 export type ConceptFormType = FormType<
   ConceptFormValues,
   ConceptFormSubmitValues
 >;
 
+/** Returns default concept form values. */
 export function getDefaultConceptFormValues(): ConceptFormValues {
   const conceptId: ConceptId = uuid();
   const { statuses, defaultStatusId } = makeDefaultStatusDrafts();
@@ -113,19 +118,23 @@ export function getDefaultConceptFormValues(): ConceptFormValues {
   });
 }
 
+/** The inputs `makeDefaultDatasetColumnAttribute` builds an attribute from. */
+export type MakeDefaultDatasetColumnAttributeOptions = {
+  conceptId: ConceptId;
+  name: string;
+  dataset: Dataset.T;
+  datasetColumn: DatasetColumnRead;
+  isIdentifier?: boolean;
+};
+
+/** Makes default dataset column attribute. */
 export function makeDefaultDatasetColumnAttribute({
   conceptId,
   name,
   dataset,
   datasetColumn,
   isIdentifier = false,
-}: {
-  conceptId: ConceptId;
-  name: string;
-  dataset: Dataset.T;
-  datasetColumn: DatasetColumnRead;
-  isIdentifier?: boolean;
-}): AttributeFormValues {
+}: MakeDefaultDatasetColumnAttributeOptions): AttributeFormValues {
   const conceptAttributeId: ConceptAttributeId = uuid();
   return Model.make("ConceptAttribute", {
     id: conceptAttributeId,
@@ -158,6 +167,7 @@ export function makeDefaultDatasetColumnAttribute({
   } as const);
 }
 
+/** Makes default manual entry attribute. */
 export function makeDefaultManualEntryAttribute({
   conceptId,
   name,

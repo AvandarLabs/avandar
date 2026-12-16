@@ -77,17 +77,19 @@ async function _removeCopyFolder(
   }
 }
 
+type InsertListingOptions = {
+  admin: AdminClient;
+  listingId: string;
+  folderPath: string;
+  pipelineName: string;
+  displayName: string;
+  byteSize: number;
+  rowCount: number;
+};
+
 /** Inserts a ready listing row that points at an uploaded copy. */
 async function _insertListing(
-  options: Readonly<{
-    admin: AdminClient;
-    listingId: string;
-    folderPath: string;
-    pipelineName: string;
-    displayName: string;
-    byteSize: number;
-    rowCount: number;
-  }>,
+  options: Readonly<InsertListingOptions>,
 ): Promise<void> {
   const { admin, listingId, folderPath, pipelineName } = options;
   const { error } = await admin.from("data_catalog_listings").insert({
@@ -113,6 +115,31 @@ async function _insertListing(
   });
   if (error) {
     throw new Error(`e2e listing insert: ${error.message}`);
+  }
+}
+
+async function _insertListingRelationColumns(
+  options: Readonly<{
+    admin: AdminClient;
+    listingId: string;
+    columns: ParquetShape["columns"];
+  }>,
+): Promise<void> {
+  const { error: columnsError } = await options.admin
+    .from("data_catalog_listings__relation_columns")
+    .insert(
+      options.columns.map((column, columnIndex) => {
+        return {
+          catalog_listing_id: options.listingId,
+          column_name: column.name,
+          display_order: columnIndex,
+          original_data_type: column.type,
+          cast_data_type: column.type,
+        };
+      }),
+    );
+  if (columnsError) {
+    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
   }
 }
 
@@ -162,23 +189,41 @@ export async function seedOpenDataListingCopy(
     byteSize: bytes.byteLength,
     rowCount: shape.rowCount,
   });
-  const { error: columnsError } = await admin
-    .from("data_catalog_listings__relation_columns")
-    .insert(
-      shape.columns.map((column, columnIndex) => {
-        return {
-          catalog_listing_id: listingId,
-          column_name: column.name,
-          display_order: columnIndex,
-          original_data_type: column.type,
-          cast_data_type: column.type,
-        };
+  await _insertListingRelationColumns({
+    admin,
+    listingId,
+    columns: shape.columns,
+  });
+  return listingId;
+}
+
+/** Deletes the workspace datasets that were added from the listings. */
+async function _deleteDatasetsAddedFromListings(
+  admin: AdminClient,
+  listingIds: readonly string[],
+): Promise<void> {
+  const { data: sources, error: sourcesError } = await admin
+    .from("datasets__open_data")
+    .select("dataset_id")
+    .in("catalog_listing_id", listingIds);
+  if (sourcesError) {
+    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
+  }
+  if (sources.length === 0) {
+    return;
+  }
+  const { error } = await admin
+    .from("datasets")
+    .delete()
+    .in(
+      "id",
+      sources.map((source) => {
+        return source.dataset_id;
       }),
     );
-  if (columnsError) {
-    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
+  if (error) {
+    throw new Error(`e2e dataset delete: ${error.message}`);
   }
-  return listingId;
 }
 
 /**
@@ -216,34 +261,5 @@ export async function deleteOpenDataListingCopies(
     .in("id", listingIds);
   if (error) {
     throw new Error(`e2e listing delete: ${error.message}`);
-  }
-}
-
-/** Deletes the workspace datasets that were added from the listings. */
-async function _deleteDatasetsAddedFromListings(
-  admin: AdminClient,
-  listingIds: readonly string[],
-): Promise<void> {
-  const { data: sources, error: sourcesError } = await admin
-    .from("datasets__open_data")
-    .select("dataset_id")
-    .in("catalog_listing_id", listingIds);
-  if (sourcesError) {
-    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
-  }
-  if (sources.length === 0) {
-    return;
-  }
-  const { error } = await admin
-    .from("datasets")
-    .delete()
-    .in(
-      "id",
-      sources.map((source) => {
-        return source.dataset_id;
-      }),
-    );
-  if (error) {
-    throw new Error(`e2e dataset delete: ${error.message}`);
   }
 }

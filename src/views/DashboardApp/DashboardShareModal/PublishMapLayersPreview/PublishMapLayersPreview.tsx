@@ -11,15 +11,14 @@ import type { ReactNode } from "react";
 
 type Props = { dashboard: Dashboard.T };
 
-/**
- * Shows, before a public publish, exactly what each map will put on the web:
- * it compiles the maps the way publishing will and lists every layer with its
- * feature count.
- */
-export function PublishMapLayersPreview({
-  dashboard,
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+type PublishMapPreview = {
+  hasMaps: boolean;
+  snapshots: Awaited<ReturnType<typeof prepareMapSnapshots>>;
+  isLoading: boolean;
+  isError: boolean;
+};
+
+function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
   const mapIds = useMemo(() => {
     return DashboardMapBlocks.getMapIds(dashboard.config);
   }, [dashboard.config]);
@@ -34,7 +33,25 @@ export function PublishMapLayersPreview({
     refetchOnMount: "always",
     gcTime: 0,
   });
-  if (mapIds.length === 0) {
+  return {
+    hasMaps: mapIds.length > 0,
+    snapshots: snapshots ?? [],
+    isLoading,
+    isError: query.isError,
+  };
+}
+
+/**
+ * Shows, before a public publish, exactly what each map will put on the web:
+ * it compiles the maps the way publishing will and lists every layer with its
+ * feature count.
+ */
+export function PublishMapLayersPreview({
+  dashboard,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const preview = usePublishMapPreview(dashboard);
+  if (!preview.hasMaps) {
     return null;
   }
   return (
@@ -52,10 +69,10 @@ export function PublishMapLayersPreview({
           data behind them is not published.
         </Trans>
       </Text>
-      {isLoading ? (
+      {preview.isLoading ? (
         <Loader size="xs" aria-label={t`Checking what each map publishes`} />
       ) : null}
-      {query.isError ? (
+      {preview.isError ? (
         <Text size="xs" c="danger" role="alert">
           <Trans>
             A map could not be prepared for publishing. Open it in Maps to check
@@ -63,7 +80,7 @@ export function PublishMapLayersPreview({
           </Trans>
         </Text>
       ) : null}
-      {(snapshots ?? []).map((snapshot) => {
+      {preview.snapshots.map((snapshot) => {
         return (
           <PublishMapLayersList key={snapshot.mapId} snapshot={snapshot} />
         );

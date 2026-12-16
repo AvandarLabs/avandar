@@ -118,14 +118,16 @@ test("a source edit during an active stock job prevents a downloadable completed
   }
 });
 
+type _StockExportFingerprintFixtures = {
+  film: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
+  denseFilm: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
+  original: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
+  equivalent: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
+  dense: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
+};
+
 async function _getStockExportFingerprintFixtures(): Promise<
-  Readonly<{
-    film: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-    denseFilm: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-    original: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
-    equivalent: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
-    dense: Awaited<ReturnType<typeof StockFingerprintModule.fromRequest>>;
-  }>
+  Readonly<_StockExportFingerprintFixtures>
 > {
   const film = await ShowcaseFilms.load({ id: "stock-decision-fork" });
   const denseFilm = await ShowcaseFilms.load({

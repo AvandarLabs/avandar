@@ -9,7 +9,7 @@ import {
   THEME_FILE_MAX_BYTES,
   type ThemeStore,
 } from "../createThemeStore/createThemeStore";
-import { handleThemeRequest } from "../handleThemeRequest/handleThemeRequest";
+import { onThemeRequest } from "../handleThemeRequest/handleThemeRequest";
 import {
   type CaptionFilesResult,
   makeCaptionFilesFromRequest,
@@ -20,19 +20,21 @@ import { StaticFiles } from "../StaticFiles/StaticFiles";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+type _OnReadRequestArgs = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  pathname: string;
+  jobs: ApiContext["jobs"];
+  media: ApiContext["media"];
+};
+
 async function _onReadRequest({
   request,
   response,
   pathname,
   jobs,
   media,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  pathname: string;
-  jobs: ApiContext["jobs"];
-  media: ApiContext["media"];
-}>): Promise<void> {
+}: Readonly<_OnReadRequestArgs>): Promise<void> {
   const filmMatch =
     /^\/api\/films\/([^/]+)(?:\/(transcript\.txt|captions\.srt))?$/.exec(
       pathname,
@@ -348,7 +350,7 @@ async function _onExportJobRequest({
  * captions, and films. It answers the response itself, with a 404 for a path
  * that matches no route.
  */
-export async function handleApiRequest({
+export async function onApiRequest({
   request,
   response,
   pathname,
@@ -361,7 +363,7 @@ export async function handleApiRequest({
 }>): Promise<void> {
   const { themeStore, jobs, media } = context;
   if (
-    await handleThemeRequest({
+    await onThemeRequest({
       req: request,
       res: response,
       pathname,

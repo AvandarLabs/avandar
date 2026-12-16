@@ -26,7 +26,7 @@ export const reads = ["dataset_date"];
  * without saying so, so each is marked as UTC. An open end (`*`) or a date
  * that is not a range maps to nothing.
  */
-export default function hdxCoverageDate(
+export function hdxCoverageDate(
   record: unknown,
   context: CatalogFieldScriptContext,
 ): string | undefined {

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 const NGROK_DEV_URLS_FILE_PATH = "/data/ngrok-dev-urls.json";
 
+/** Public type for ngrok dev URL target. */
 export type NgrokDevUrlTarget = Readonly<{
   url: string;
   dateAdded: string;
@@ -113,8 +114,12 @@ async function setLastAccessedDates(options: {
   }
 }
 
+/** Shared ngrok dev urls manager configuration. */
 export const NgrokDevUrlsManager = {
+  /** Reads ngrok dev urls. */
   readNgrokDevUrls,
+  /** Writes ngrok dev urls. */
   writeNgrokDevUrls,
+  /** Sets last accessed dates. */
   setLastAccessedDates,
 };

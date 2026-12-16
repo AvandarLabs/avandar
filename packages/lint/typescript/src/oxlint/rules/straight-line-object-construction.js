@@ -108,7 +108,7 @@ function _buildMergedEntries(sourceCode, plan) {
  * For example, an Oxlint run can suggest constructing the returned object
  * directly.
  */
-const rule = {
+export const straightLineObjectConstruction = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-013",
@@ -122,6 +122,7 @@ const rule = {
       object: "avlint-ts-013: Construct this fresh data object directly.",
     },
   },
+  /** Checks eligible sequences of object assignments. */
   createOnce: (context) => {
     return {
       BlockStatement: (node) => {
@@ -157,4 +158,3 @@ const rule = {
     };
   },
 };
-export default rule;

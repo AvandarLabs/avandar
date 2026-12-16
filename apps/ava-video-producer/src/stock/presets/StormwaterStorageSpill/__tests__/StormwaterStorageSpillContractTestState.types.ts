@@ -4,6 +4,7 @@ import type { _render } from "./StormwaterStorageSpillTestHelpers";
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert physical water destination its caption. */
 export type AssertPhysicalWaterDestinationItsCaptionOptions = {
   caption: RegExpMatchArray[number];
   color: RegExpMatchArray[number];
@@ -19,6 +20,7 @@ export type AssertPhysicalWaterDestinationItsCaptionOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert physical water destination its pool owned. */
 export type AssertPhysicalWaterDestinationItsPoolOwnedOptions = {
   pool: string | string | RegExpMatchArray[number];
   color: RegExpMatchArray[number];
@@ -33,6 +35,7 @@ export type AssertPhysicalWaterDestinationItsPoolOwnedOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert physical water destination its pool pool. */
 export type AssertPhysicalWaterDestinationItsPoolPoolOptions = {
   pool: string | string | RegExpMatchArray[number];
   color: RegExpMatchArray[number];
@@ -42,6 +45,7 @@ export type AssertPhysicalWaterDestinationItsPoolPoolOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert physical water destination its pool. */
 export type AssertPhysicalWaterDestinationItsPoolOptions = {
   pool: string | string | RegExpMatchArray[number];
   color: RegExpMatchArray[number];
@@ -51,6 +55,7 @@ export type AssertPhysicalWaterDestinationItsPoolOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert water fractions conserve inflow spill crest. */
 export type AssertWaterFractionsConserveInflowSpillCrestOptions = {
   spill: string;
   overflow: number;
@@ -62,6 +67,7 @@ export type AssertWaterFractionsConserveInflowSpillCrestOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert water fractions conserve inflow spill. */
 export type AssertWaterFractionsConserveInflowSpillOptions = {
   spill: string;
   overflow: number;
@@ -73,6 +79,7 @@ export type AssertWaterFractionsConserveInflowSpillOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert physical water destination its show balance. */
 export type AssertPhysicalWaterDestinationItsShowBalanceOptions = {
   showBalance: boolean;
   input: (typeof fixtures)[number]["input"];

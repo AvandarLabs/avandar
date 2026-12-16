@@ -17,29 +17,35 @@ type Props = {
   onReplacementsChange: (replacements: StatusReplacements) => void;
 };
 
+function _getRemovedStatusesWithRecords(
+  savedStatuses: readonly ConceptStatus.T[],
+  statuses: readonly ConceptStatus.Draft[],
+  recordCounts: Partial<Record<ConceptStatus.Id, number>>,
+): ConceptStatus.T[] {
+  const removedIds = new Set(
+    ConceptStatus.getRemovedStatusIds({
+      savedStatusIds: savedStatuses.map(prop("id")),
+      statuses,
+    }),
+  );
+  return savedStatuses.filter((status) => {
+    return removedIds.has(status.id) && (recordCounts[status.id] ?? 0) > 0;
+  });
+}
+
 /**
  * Saved statuses the user removed that records still hold. Each one asks
  * where its records go. A removed status with no records needs nothing and
  * is not listed.
  */
-export function RemovedStatusList({
-  value,
-  savedStatuses,
-  recordCounts,
-  replacements,
-  errorsByStatusId,
-  onReplacementsChange,
-}: Readonly<Props>): ReactNode {
+export function RemovedStatusList(props: Readonly<Props>): ReactNode {
+  const { value, savedStatuses, recordCounts, replacements } = props;
   const removedWithRecords = useMemo(() => {
-    const removedIds = new Set(
-      ConceptStatus.getRemovedStatusIds({
-        savedStatusIds: savedStatuses.map(prop("id")),
-        statuses: value.statuses,
-      }),
+    return _getRemovedStatusesWithRecords(
+      savedStatuses,
+      value.statuses,
+      recordCounts,
     );
-    return savedStatuses.filter((status) => {
-      return removedIds.has(status.id) && (recordCounts[status.id] ?? 0) > 0;
-    });
   }, [savedStatuses, value.statuses, recordCounts]);
 
   if (removedWithRecords.length === 0) {
@@ -60,9 +66,9 @@ export function RemovedStatusList({
               recordCount={recordCounts[status.id] ?? 0}
               remainingStatuses={value.statuses}
               replacementId={replacements[status.id]}
-              error={errorsByStatusId[status.id]}
+              error={props.errorsByStatusId[status.id]}
               onReplacementChange={(replacementId) => {
-                onReplacementsChange({
+                props.onReplacementsChange({
                   ...replacements,
                   [status.id]: replacementId,
                 });

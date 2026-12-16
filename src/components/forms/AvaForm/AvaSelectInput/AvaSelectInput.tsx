@@ -26,6 +26,7 @@ type Props<
   ) => void;
 } & Omit<SelectProps<FormValues[FieldKey]>, "onChange" | "form">;
 
+/** Renders ava select input. */
 export function AvaSelectInput<
   FieldKey extends string,
   FieldSchemaRecord extends GenericFormSchemaRecord,
@@ -50,7 +51,8 @@ export function AvaSelectInput<
       onChange(value, option);
     }
 
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Mantine cannot prove a generic `FieldKey` is a form value path */
     form.setFieldValue(fieldKey as any, value as FormValues[FieldKey]);
   };
 

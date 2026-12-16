@@ -30,6 +30,7 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
+/** Makes publish config. */
 export function makePublishConfig(): {
   slices: Record<Dataset.Id, { mode: "all_columns" } | { mode: "queried" }>;
 } {
@@ -45,6 +46,7 @@ export function makePublishConfig(): {
   };
 }
 
+/** Makes CSV dataset. */
 export function makeCsvDataset(datasetId: Dataset.Id): Dataset.T {
   return Model.make("Dataset", {
     createdAt: "2026-08-14T00:00:00.000Z",
@@ -62,6 +64,7 @@ export function makeCsvDataset(datasetId: Dataset.Id): Dataset.T {
   });
 }
 
+/** Makes persisted dashboard. */
 export function makePersistedDashboard(): Dashboard.T {
   return {
     ...DASHBOARD,
@@ -191,6 +194,7 @@ function _configureStorageMocks(): void {
   });
 }
 
+/** Configure visibility update failure available to dashboard client tests. */
 export function configureVisibilityUpdateFailure(): void {
   dbThrowOnErrorMock
     .mockImplementationOnce(async () => {
@@ -234,6 +238,7 @@ export function configureVisibilityUpdateFailure(): void {
   });
 }
 
+/** Configure paused broad cleanup available to dashboard client tests. */
 export function configurePausedBroadCleanup(): {
   cleanupPaused: Promise<void>;
   releaseCleanup: () => void;

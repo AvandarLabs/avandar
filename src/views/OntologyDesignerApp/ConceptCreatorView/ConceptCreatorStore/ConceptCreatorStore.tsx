@@ -12,6 +12,7 @@ const initialState: ConceptCreatorState = {
   pluralConceptName: "records",
 };
 
+/** Concept creator store available to concept creator store callers. */
 export const ConceptCreatorStore = createAppStateManager({
   name: "ConceptCreator",
   initialState,

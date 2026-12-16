@@ -36,6 +36,7 @@ function _cyrb53({
 }>): number {
   let first = 0xdeadbeef ^ seed;
   let second = 0x41c6ce57 ^ seed;
+  // oxlint-disable-next-line avandar/collection-loops -- Character scan
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);
     first = Math.imul(first ^ code, 2654435761);

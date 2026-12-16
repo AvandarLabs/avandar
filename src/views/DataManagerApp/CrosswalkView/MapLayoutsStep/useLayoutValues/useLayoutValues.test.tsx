@@ -10,15 +10,11 @@ import {
 import {
   BRONX_LAYOUT,
   BRONX_LAYOUT_ID,
-  CASE_COLUMN,
   KINGS_LAYOUT,
   KINGS_LAYOUT_ID,
   makeMappedDraft,
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalkSteps.fixtures";
-import {
-  buildLayoutTargets,
-  useLayoutValues,
-} from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/useLayoutValues";
+import { useLayoutValues } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/useLayoutValues";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
@@ -386,19 +382,5 @@ describe("useLayoutValues", () => {
       targets: [],
     });
     expect(mocks.profileMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("buildLayoutTargets", () => {
-  it("finds the reference profile ignoring case and spaces", () => {
-    const targets = buildLayoutTargets({
-      columns: [{ ...CASE_COLUMN, name: " CASE_ID " }],
-      referenceProfiles: [
-        _profile(BRONX, { name: "case_id", dataType: "varchar" }),
-      ],
-      dataset: BRONX,
-    });
-
-    expect(targets[0]?.profile.columnName).toBe("case_id");
   });
 });

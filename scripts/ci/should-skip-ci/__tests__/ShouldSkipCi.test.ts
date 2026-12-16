@@ -14,11 +14,10 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
       "docs/superpowers/specs/2026-11-25-design.md",
       "docs/release notes/v1 guide.md",
       "agent-skills/README.md",
-      "agent-skills/public-skills/skills/diff-review/SKILL.md",
+      "agent-skills/public-skills/skills/review-prep/SKILL.md",
       ".agents/skills/brainstorming/SKILL.md",
       ".claude/skills/react-doctor/SKILL.md",
       ".cursor/skills/impeccable/reference/layout.md",
-      ".opencode/skills/my-skill/SKILL.md",
     ];
 
     allowedPaths.forEach((filePath) => {
@@ -54,22 +53,32 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
 
   it("allows direct skill directory symlinks across agent skill dirs", () => {
     const entries: FileChangeEntry[] = [
-      ShouldSkipCiFixtures.makeFileEntry(".agents/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".agents/skills/review-prep", {
         oldMode: "000000",
         newMode: "120000",
         status: "A",
       }),
-      ShouldSkipCiFixtures.makeFileEntry(".claude/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".claude/skills/review-prep", {
         oldMode: "120000",
         newMode: "120000",
         status: "M",
       }),
-      ShouldSkipCiFixtures.makeFileEntry(".cursor/skills/diff-review", {
+      ShouldSkipCiFixtures.makeFileEntry(".cursor/skills/review-prep", {
         oldMode: "120000",
         newMode: "000000",
         status: "D",
       }),
-      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/diff-review", {
+    ];
+
+    entries.forEach((entry) => {
+      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(true);
+    });
+  });
+
+  it("rejects skill files and symlinks under unsupported agent dirs", () => {
+    const entries: FileChangeEntry[] = [
+      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/my-skill/SKILL.md"),
+      ShouldSkipCiFixtures.makeFileEntry(".opencode/skills/review-prep", {
         oldMode: "000000",
         newMode: "120000",
         status: "A",
@@ -77,7 +86,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
     ];
 
     entries.forEach((entry) => {
-      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(true);
+      expect(ShouldSkipCi.isSafeFileChange(entry)).toBe(false);
     });
   });
 
@@ -88,6 +97,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
       "DESIGN.md",
       "CHANGELOG.md",
       "apps/ava-video-producer/docs/guide.md",
+      "apps/difit-wrapper/docs/architecture.md",
       "src/components/Help/notes.md",
     ];
 
@@ -104,7 +114,7 @@ describe("ShouldSkipCi.isSafeFileChange", () => {
     const rejectedPaths = [
       "docs/ai-agent/eval-runs/r1/summary.json",
       "agent-skills/symlink-skills-dirs.sh",
-      "agent-skills/public-skills/skills/diff-review/scripts/dif/src/cli.rs",
+      "agent-skills/public-skills/review-protocol/tools/review_store.py",
       ".agents/skills/impeccable/scripts/impeccable",
       ".claude/skills/foo/script.js",
       "docs/page.mdx",

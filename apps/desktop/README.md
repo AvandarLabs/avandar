@@ -54,4 +54,4 @@ Code signing & notarization land in Phase 4.
 
 ## Phase status
 
-Phase 0 - shell only. See `docs/superpowers/specs/2026-05-13-electrobun-desktop-design.md` for the broader plan.
+Phase 0 - shell only. See `docs/specs/2026-05-13-electrobun-desktop-design.md` for the broader plan.

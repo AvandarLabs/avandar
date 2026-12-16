@@ -1,17 +1,81 @@
 import { t } from "@lingui/core/macro";
-import { match } from "ts-pattern";
+import { match, P } from "ts-pattern";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 
-/**
- * Returns the human-readable explanation for a {@link SqlFailedMappingReason}.
- *
- * Shared copy resolved at call time so it follows the active locale. The
- * exhaustive match means a new reason code cannot be added without giving it a
- * message here.
- */
-export function sqlFailedMappingReasonLabel(
-  reason: SqlFailedMappingReason,
-): string {
+type StatementReason = Extract<
+  SqlFailedMappingReason,
+  {
+    code:
+      | "sqlEmpty"
+      | "sqlUnparseable"
+      | "onlySelectSupported"
+      | "multipleStatements"
+      | "ctesUnsupported"
+      | "distinctUnsupported"
+      | "setOperationUnsupported";
+  }
+>;
+
+type SelectAndOrderReason = Extract<
+  SqlFailedMappingReason,
+  {
+    code:
+      | "selectItemUnrecognised"
+      | "selectUnnamedExpression"
+      | "selectUnknownColumn"
+      | "selectUnsupportedAggregate"
+      | "selectUnsupportedExpression"
+      | "aggregateComplexArgument"
+      | "aggregateUnknownColumn"
+      | "groupByNonColumn"
+      | "orderByMultipleColumns"
+      | "orderByColumnNotSelected";
+  }
+>;
+
+type FromAndJoinReason = Extract<
+  SqlFailedMappingReason,
+  {
+    code:
+      | "fromNoBaseTable"
+      | "fromNotPlainTable"
+      | "fromCommaJoin"
+      | "fromUnknownDataset"
+      | "fromNestedSubqueryUnserializable"
+      | "joinNonEqualityOperator"
+      | "joinNonColumnReference"
+      | "joinSubqueryUnserializable"
+      | "joinNotPlainTable";
+  }
+>;
+
+type WhereReason = Extract<
+  SqlFailedMappingReason,
+  {
+    code:
+      | "whereUnsupportedNode"
+      | "whereNonColumnLeftSide"
+      | "whereNonNullRightSide"
+      | "whereBetweenUnrepresentable"
+      | "whereNonLiteralList"
+      | "whereUnsupportedOperator"
+      | "whereNonLiteralComparison";
+  }
+>;
+
+type HavingReason = Extract<
+  SqlFailedMappingReason,
+  {
+    code:
+      | "havingUnsupportedNode"
+      | "havingComplexAggregateArgument"
+      | "havingUnrepresentableLeftSide"
+      | "havingUnsupportedOperator"
+      | "havingNonLiteralComparison";
+  }
+>;
+
+function _statementReasonLabel(reason: StatementReason): string {
   return match(reason)
     .with({ code: "sqlEmpty" }, () => {
       return t`SQL is empty.`;
@@ -34,6 +98,11 @@ export function sqlFailedMappingReasonLabel(
     .with({ code: "setOperationUnsupported" }, () => {
       return t`UNION/INTERSECT/EXCEPT is not supported in the form.`;
     })
+    .exhaustive();
+}
+
+function _selectAndOrderReasonLabel(reason: SelectAndOrderReason): string {
+  return match(reason)
     .with({ code: "selectItemUnrecognised" }, () => {
       return t`Unrecognised SELECT item; skipped.`;
     })
@@ -64,6 +133,11 @@ export function sqlFailedMappingReasonLabel(
     .with({ code: "orderByColumnNotSelected" }, ({ columnName }) => {
       return t`ORDER BY references column "${columnName}" not in the SELECT list.`;
     })
+    .exhaustive();
+}
+
+function _fromAndJoinReasonLabel(reason: FromAndJoinReason): string {
+  return match(reason)
     .with({ code: "fromNoBaseTable" }, () => {
       return t`Could not determine a base table from FROM clause.`;
     })
@@ -91,6 +165,11 @@ export function sqlFailedMappingReasonLabel(
     .with({ code: "joinNotPlainTable" }, ({ index }) => {
       return t`JOIN entry at position ${index} is not a plain table reference.`;
     })
+    .exhaustive();
+}
+
+function _whereReasonLabel(reason: WhereReason): string {
+  return match(reason)
     .with({ code: "whereUnsupportedNode" }, ({ nodeType }) => {
       return t`WHERE clause contains a "${nodeType}" node that the form does not support.`;
     })
@@ -112,6 +191,11 @@ export function sqlFailedMappingReasonLabel(
     .with({ code: "whereNonLiteralComparison" }, ({ columnName }) => {
       return t`WHERE clause compares "${columnName}" against a non-literal expression.`;
     })
+    .exhaustive();
+}
+
+function _havingReasonLabel(reason: HavingReason): string {
+  return match(reason)
     .with({ code: "havingUnsupportedNode" }, ({ nodeType }) => {
       return t`HAVING clause contains a "${nodeType}" node that the form cannot represent.`;
     })
@@ -127,5 +211,77 @@ export function sqlFailedMappingReasonLabel(
     .with({ code: "havingNonLiteralComparison" }, ({ columnName }) => {
       return t`HAVING compares "${columnName}" against a non-literal expression.`;
     })
+    .exhaustive();
+}
+
+const STATEMENT_CODE = P.union(
+  "sqlEmpty",
+  "sqlUnparseable",
+  "onlySelectSupported",
+  "multipleStatements",
+  "ctesUnsupported",
+  "distinctUnsupported",
+  "setOperationUnsupported",
+);
+
+const SELECT_AND_ORDER_CODE = P.union(
+  "selectItemUnrecognised",
+  "selectUnnamedExpression",
+  "selectUnknownColumn",
+  "selectUnsupportedAggregate",
+  "selectUnsupportedExpression",
+  "aggregateComplexArgument",
+  "aggregateUnknownColumn",
+  "groupByNonColumn",
+  "orderByMultipleColumns",
+  "orderByColumnNotSelected",
+);
+
+const FROM_AND_JOIN_CODE = P.union(
+  "fromNoBaseTable",
+  "fromNotPlainTable",
+  "fromCommaJoin",
+  "fromUnknownDataset",
+  "fromNestedSubqueryUnserializable",
+  "joinNonEqualityOperator",
+  "joinNonColumnReference",
+  "joinSubqueryUnserializable",
+  "joinNotPlainTable",
+);
+
+const WHERE_CODE = P.union(
+  "whereUnsupportedNode",
+  "whereNonColumnLeftSide",
+  "whereNonNullRightSide",
+  "whereBetweenUnrepresentable",
+  "whereNonLiteralList",
+  "whereUnsupportedOperator",
+  "whereNonLiteralComparison",
+);
+
+const HAVING_CODE = P.union(
+  "havingUnsupportedNode",
+  "havingComplexAggregateArgument",
+  "havingUnrepresentableLeftSide",
+  "havingUnsupportedOperator",
+  "havingNonLiteralComparison",
+);
+
+/**
+ * Returns the human-readable explanation for a {@link SqlFailedMappingReason}.
+ *
+ * Shared copy resolved at call time so it follows the active locale. The
+ * exhaustive match means a new reason code cannot be added without giving it a
+ * message here.
+ */
+export function sqlFailedMappingReasonLabel(
+  reason: SqlFailedMappingReason,
+): string {
+  return match(reason)
+    .with({ code: STATEMENT_CODE }, _statementReasonLabel)
+    .with({ code: SELECT_AND_ORDER_CODE }, _selectAndOrderReasonLabel)
+    .with({ code: FROM_AND_JOIN_CODE }, _fromAndJoinReasonLabel)
+    .with({ code: WHERE_CODE }, _whereReasonLabel)
+    .with({ code: HAVING_CODE }, _havingReasonLabel)
     .exhaustive();
 }

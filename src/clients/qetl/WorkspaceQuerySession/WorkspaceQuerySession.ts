@@ -27,6 +27,7 @@ import type {
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
 
+/** Public type for i workspace qetl client. */
 export type IWorkspaceQetlClient = Module<
   "WorkspaceQuerySession",
   EmptyObject,
@@ -182,6 +183,16 @@ function _createGetWorkspaceQetlClient(): (
   };
 }
 
+type RunQueryOptions = {
+  rawSql: string;
+  workspaceId: Workspace.Id;
+  returnType?: "js" | "parquet";
+  signal?: AbortSignal;
+  neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  onRelationFetched?: RelationFetchedListener;
+};
+
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
   builder: () => {
@@ -196,15 +207,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         neededColumnsByDatasetId,
         conceptSpineRestrictions,
         onRelationFetched,
-      }: Readonly<{
-        rawSql: string;
-        workspaceId: Workspace.Id;
-        returnType?: "js" | "parquet";
-        signal?: AbortSignal;
-        neededColumnsByDatasetId?: NeededColumnsByDatasetId;
-        conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-        onRelationFetched?: RelationFetchedListener;
-      }>): Promise<QueryResult.T<RowObject> | Blob> => {
+      }: Readonly<RunQueryOptions>): Promise<
+        QueryResult.T<RowObject> | Blob
+      > => {
         // The assertion owns the session read and hands back the principal it
         // verified, so a query costs one session read rather than two. That
         // read is a keychain IPC round trip on desktop, and column summaries

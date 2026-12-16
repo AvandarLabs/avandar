@@ -67,11 +67,11 @@ export function mergeByValueKey(
   items: readonly UnmatchedValue[],
 ): UnmatchedValue[] {
   const merged = new Map<string, { item: UnmatchedValue; topCount: number }>();
-  for (const item of items) {
+  items.forEach((item) => {
     const found = merged.get(item.valueKey);
     if (!found) {
       merged.set(item.valueKey, { item: { ...item }, topCount: item.rowCount });
-      continue;
+      return;
     }
     const isMoreCommon = item.rowCount > found.topCount;
     merged.set(item.valueKey, {
@@ -82,7 +82,7 @@ export function mergeByValueKey(
       },
       topCount: isMoreCommon ? item.rowCount : found.topCount,
     });
-  }
+  });
   return [...merged.values()].map((entry) => {
     return entry.item;
   });
@@ -112,6 +112,14 @@ function _getPairsWithAdded(
   return pairsByListId;
 }
 
+type BuildUnmatchedRowsOptions = {
+  columns: readonly DatasetColumn.T[];
+  picks: Readonly<Record<string, ColumnPick>>;
+  resolutions: ApplyDictionariesState["resolutions"];
+  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+  unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
+};
+
 /**
  * The Unmatched values step's rows, in the dataset's column order: values
  * of converted columns, and values of reference columns, which have no
@@ -119,13 +127,7 @@ function _getPairsWithAdded(
  * Add to list resolutions would add.
  */
 export function buildUnmatchedRows(
-  options: Readonly<{
-    columns: readonly DatasetColumn.T[];
-    picks: Readonly<Record<string, ColumnPick>>;
-    resolutions: ApplyDictionariesState["resolutions"];
-    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-    unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
-  }>,
+  options: Readonly<BuildUnmatchedRowsOptions>,
 ): { converted: UnmatchedRow[]; reference: UnmatchedRow[] } {
   const pairsByListId = _getPairsWithAdded(options);
   const rows = options.columns.flatMap((column) => {

@@ -92,14 +92,16 @@ function _getApplyTargets(
   });
 }
 
+type MakeCreateDictionaryOptions = {
+  state: NewDictionaryState;
+  userProfile: UserProfile.T | undefined;
+  applyTargets: readonly ApplyTarget[];
+  create: (variables: CreateDictionaryVariables) => void;
+  isCreatingRef: RefObject<boolean>;
+};
+
 function _makeCreateDictionary(
-  options: Readonly<{
-    state: NewDictionaryState;
-    userProfile: UserProfile.T | undefined;
-    applyTargets: readonly ApplyTarget[];
-    create: (variables: CreateDictionaryVariables) => void;
-    isCreatingRef: RefObject<boolean>;
-  }>,
+  options: Readonly<MakeCreateDictionaryOptions>,
 ): () => void {
   const { state, userProfile, create, isCreatingRef } = options;
   return () => {
@@ -126,43 +128,65 @@ type ReadOptions = Readonly<
   FlowOptions & { suggestions: ReturnType<typeof useDictionarySuggestions> }
 >;
 
+type DispatchReadAndFindMatchesOptions = ReadOptions & {
+  proposal: DictionaryProposal.T;
+  datasets: readonly ReadableDataset[];
+  isMountedRef: RefObject<boolean>;
+  latestStateRef: RefObject<NewDictionaryState>;
+  formatDefaultName: (firstName: string) => string;
+  findMatches: (proposal: DictionaryProposal.T, readId: ProposalReadId) => void;
+};
+
 /**
  * Dispatches a finished read and, when the suggestion model is available,
  * asks it for meaning matches. A read that finishes after the user left the
  * flow, or for datasets that are no longer the picked ones, does nothing.
  */
 function _dispatchReadAndFindMatches(
-  options: Readonly<
-    ReadOptions & {
-      proposal: DictionaryProposal.T;
-      datasets: readonly ReadableDataset[];
-      isCurrent: boolean;
-      defaultName: string;
-      findMatches: (
-        proposal: DictionaryProposal.T,
-        readId: ProposalReadId,
-      ) => void;
-    }
-  >,
+  options: Readonly<DispatchReadAndFindMatchesOptions>,
 ): void {
-  const { dispatch, suggestions, proposal, datasets } = options;
-  if (!options.isCurrent) {
+  const { dispatch, suggestions, proposal, datasets, isMountedRef } = options;
+  if (!isMountedRef.current) {
+    return;
+  }
+  const readableDatasetIds = _getReadableDatasetIds(datasets);
+  const isSameSet = isSameDatasetSet(
+    options.latestStateRef.current.pickedDatasetIds,
+    readableDatasetIds,
+  );
+  if (!isSameSet) {
     return;
   }
   const readId = uuid<ProposalReadId>();
   dispatch({
     type: "datasets_read",
     proposal,
-    datasetIds: datasets.map(({ dataset }) => {
-      return dataset.id;
-    }),
+    datasetIds: readableDatasetIds,
     readId,
-    defaultName: options.defaultName,
+    defaultName: options.formatDefaultName(datasets[0]?.dataset.name ?? ""),
   });
   const { availability } = suggestions;
   if (availability === "online" || availability === "on_device") {
     options.findMatches(proposal, readId);
   }
+}
+
+function _getReadableDatasetIds(
+  datasets: readonly ReadableDataset[],
+): Dataset.Id[] {
+  return datasets.map(({ dataset }) => {
+    return dataset.id;
+  });
+}
+
+function useLatestStateRef(
+  state: NewDictionaryState,
+): RefObject<NewDictionaryState> {
+  const latestStateRef = useRef(state);
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
+  return latestStateRef;
 }
 
 /**
@@ -178,10 +202,7 @@ function useReadWithMatches(options: ReadOptions): {
   const { state, dispatch, suggestions } = options;
   const { t } = useLingui();
   const isMountedRef = useIsMounted();
-  const latestStateRef = useRef(state);
-  useEffect(() => {
-    latestStateRef.current = state;
-  }, [state]);
+  const latestStateRef = useLatestStateRef(state);
   const matches = useMeaningMatches({
     requestReply: suggestions.requestReply,
     model: suggestions.model,
@@ -193,20 +214,15 @@ function useReadWithMatches(options: ReadOptions): {
   });
   const [read, isReading] = useReadDatasets({
     onRead: (proposal, datasets) => {
-      const firstName = datasets[0]?.dataset.name ?? "";
       _dispatchReadAndFindMatches({
         ...options,
         proposal,
         datasets,
-        isCurrent:
-          isMountedRef.current &&
-          isSameDatasetSet(
-            latestStateRef.current.pickedDatasetIds,
-            datasets.map(({ dataset }) => {
-              return dataset.id;
-            }),
-          ),
-        defaultName: t`${firstName} values`,
+        isMountedRef,
+        latestStateRef,
+        formatDefaultName: (firstName) => {
+          return t`${firstName} values`;
+        },
         findMatches: matches.findMatches,
       });
     },
@@ -214,9 +230,7 @@ function useReadWithMatches(options: ReadOptions): {
       if (isMountedRef.current) {
         dispatch({
           type: "read_failed",
-          datasetIds: datasets.map(({ dataset }) => {
-            return dataset.id;
-          }),
+          datasetIds: _getReadableDatasetIds(datasets),
         });
       }
     },
@@ -288,6 +302,36 @@ function useReadPicked(
   };
 }
 
+function useCreateDictionaryAction(
+  state: NewDictionaryState,
+  sources: Readonly<NewDictionarySources>,
+): {
+  createDictionary: () => void;
+  isCreating: boolean;
+  applyTargets: readonly ApplyTarget[];
+} {
+  const [userProfile] = useCurrentUserProfile();
+  const [create, isCreating] = useCreateDictionary();
+  const applyTargets = _getApplyTargets(state, sources);
+  const isCreatingRef = useRef(false);
+  useEffect(() => {
+    if (!isCreating) {
+      isCreatingRef.current = false;
+    }
+  }, [isCreating]);
+  return {
+    createDictionary: _makeCreateDictionary({
+      state,
+      userProfile,
+      applyTargets,
+      create,
+      isCreatingRef,
+    }),
+    isCreating,
+    applyTargets,
+  };
+}
+
 /**
  * Connects the create flow's state to everything outside it: reading the
  * picked datasets, meaning matches, label and description suggestions, and
@@ -299,7 +343,6 @@ export function useNewDictionaryFlow(
   options: Readonly<FlowOptions>,
 ): NewDictionaryFlow {
   const { state, dispatch, sources } = options;
-  const [userProfile] = useCurrentUserProfile();
   const suggestions = useDictionarySuggestions({
     consent: state.suggestionConsent,
     onConsentDecided: (isApproved) => {
@@ -322,14 +365,8 @@ export function useNewDictionaryFlow(
     dispatch,
   });
   const readPicked = useReadPicked({ state, sources, read: reading.read });
-  const [create, isCreating] = useCreateDictionary();
-  const applyTargets = _getApplyTargets(state, sources);
-  const isCreatingRef = useRef(false);
-  useEffect(() => {
-    if (!isCreating) {
-      isCreatingRef.current = false;
-    }
-  }, [isCreating]);
+  const creation = useCreateDictionaryAction(state, sources);
+
   return {
     suggestionAvailability: suggestions.availability,
     readPickedDatasets: readPicked,
@@ -339,14 +376,6 @@ export function useNewDictionaryFlow(
     getLabelsBlockReason: labels.getLabelsBlockReason,
     suggestingCodeListKey: labels.suggestingCodeListKey,
     descriptions,
-    createDictionary: _makeCreateDictionary({
-      state,
-      userProfile,
-      applyTargets,
-      create,
-      isCreatingRef,
-    }),
-    isCreating,
-    applyTargets,
+    ...creation,
   };
 }

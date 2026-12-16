@@ -63,11 +63,12 @@ esac
 async function _makeCommandFixtureEnvironmentFromDirectory(
   directory: string,
 ): Promise<NodeJS.ProcessEnv> {
-  for (const executable of ["node", "tsc"]) {
-    await writeFile(path.join(directory, executable), COMMAND_FIXTURE, {
-      mode: 0o755,
-    });
-  }
+  await writeFile(path.join(directory, "node"), COMMAND_FIXTURE, {
+    mode: 0o755,
+  });
+  await writeFile(path.join(directory, "tsc"), COMMAND_FIXTURE, {
+    mode: 0o755,
+  });
   return {
     PATH: `${directory}${path.delimiter}${process.env.PATH ?? ""}`,
     PRODUCER_REAL_NODE: process.execPath,

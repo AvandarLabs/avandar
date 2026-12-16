@@ -34,6 +34,7 @@ export type ConnectorPreviewColumn = {
   dataType: AvaDataType.T;
 };
 
+/** Public type for connector error code. */
 export type ConnectorErrorCode =
   | "auth_failed"
   | "unreachable"
@@ -86,6 +87,7 @@ export type ConnectorDatasetRelation = {
   columnNames: string[];
 };
 
+/** Public type for connector. */
 export type Connector = {
   testAndSaveConnection: (
     context: ConnectorContext,

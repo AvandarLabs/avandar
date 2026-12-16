@@ -1,0 +1,228 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { screen, waitFor } from "@/test-utils";
+import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
+import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import {
+  MAP_VIEWER_DISPLAY,
+  MAP_VIEWER_JITTER_SALT,
+  MAP_VIEWER_LIVE_SOURCE,
+  MAP_VIEWER_SNAPSHOT_SOURCE,
+  createTestMapSnapshot,
+  createTestViewerMap,
+  createTestViewerRendering,
+  renderMapViewer,
+} from "./MapViewer.testFixtures";
+import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+
+const {
+  downloadMapSnapshotMock,
+  placesState,
+  useGetDatasetsMock,
+  useGetJitterSaltMock,
+  useGetMapByIdMock,
+  useMapCanvasSpy,
+  useMapLayerRenderingMock,
+  usePlacesDatasetIdsMock,
+} = vi.hoisted(() => {
+  return {
+    downloadMapSnapshotMock: vi.fn(),
+    placesState: { placesDatasetIds: new Set<string>() },
+    useGetDatasetsMock: vi.fn(),
+    useGetJitterSaltMock: vi.fn(),
+    useGetMapByIdMock: vi.fn(),
+    useMapCanvasSpy: vi.fn(),
+    useMapLayerRenderingMock: vi.fn(),
+    usePlacesDatasetIdsMock: vi.fn(),
+  };
+});
+
+vi.mock("@/views/GisApp/setUpMapLibre/setUpMapLibre", () => {
+  return {};
+});
+vi.mock("@/views/GisApp/MapCanvas/useMapCanvas", () => {
+  return {
+    useMapCanvas: (options: unknown) => {
+      useMapCanvasSpy(options);
+      return {
+        containerRef: { current: null },
+        mapInstance: { mapRef: { current: undefined } },
+      };
+    },
+  };
+});
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  return {
+    AvaMapClient: {
+      useGetById: useGetMapByIdMock,
+      useGetJitterSalt: useGetJitterSaltMock,
+    },
+  };
+});
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return { DatasetClient: { useGetAll: useGetDatasetsMock } };
+});
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return {
+    VirtualPlacesStore: {
+      usePlacesDatasetIds: (workspaceId: string) => {
+        usePlacesDatasetIdsMock(workspaceId);
+        return placesState.placesDatasetIds;
+      },
+    },
+  };
+});
+vi.mock(
+  "@/views/GisApp/useGisApp/MapSourceHydration/useHydratedMapSources/useHydratedMapConfig",
+  () => {
+    return {
+      useHydratedMapConfig: ({ config }: { config: AvaMapConfig.T }) => {
+        return {
+          config,
+          issues: [],
+          readyColumns: [],
+          readyAttributes: [],
+        };
+      },
+    };
+  },
+);
+vi.mock("@/views/GisApp/layers/useMapLayerRendering", () => {
+  return { useMapLayerRendering: useMapLayerRenderingMock };
+});
+vi.mock(
+  "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension",
+  () => {
+    return { useRequestSpatialExtension: vi.fn() };
+  },
+);
+vi.mock(
+  "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient",
+  () => {
+    return {
+      PublicMapSnapshotStorageClient: {
+        downloadMapSnapshot: downloadMapSnapshotMock,
+      },
+    };
+  },
+);
+
+describe("MapViewer display and snapshots", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    placesState.placesDatasetIds = new Set();
+    useGetDatasetsMock.mockReturnValue([[], false]);
+    useMapLayerRenderingMock.mockReturnValue(createTestViewerRendering());
+    useGetJitterSaltMock.mockReturnValue([MAP_VIEWER_JITTER_SALT, false]);
+  });
+
+  it("starts the legend collapsed on a short map", () => {
+    useGetMapByIdMock.mockReturnValue([
+      createTestViewerMap([MapLayer.makeEmpty("Schools")]),
+      false,
+    ]);
+
+    renderMapViewer(MAP_VIEWER_LIVE_SOURCE, {
+      ...MAP_VIEWER_DISPLAY,
+      heightPx: 240,
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Expand the legend" }),
+    ).toBeInTheDocument();
+  });
+
+  it("starts the legend open on a tall map", () => {
+    useGetMapByIdMock.mockReturnValue([
+      createTestViewerMap([MapLayer.makeEmpty("Schools")]),
+      false,
+    ]);
+
+    renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+
+    expect(
+      screen.getByRole("button", { name: "Collapse the legend" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the disclaimer out when no disputed boundary is drawn", () => {
+    const map = createTestViewerMap([MapLayer.makeEmpty("Districts")]);
+    useGetMapByIdMock.mockReturnValue([
+      {
+        ...map,
+        config: {
+          ...map.config,
+          exportLayout: {
+            ...map.config.exportLayout,
+            disclaimer: "Lines are not borders.",
+          },
+        },
+      },
+      false,
+    ]);
+
+    renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+
+    expect(
+      screen.queryByText("Lines are not borders."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the map's disclaimer when a disputed boundary is drawn", () => {
+    const map = createTestViewerMap([MapLayer.makeEmpty("Districts")]);
+    useGetMapByIdMock.mockReturnValue([
+      {
+        ...map,
+        config: {
+          ...map.config,
+          exportLayout: {
+            ...map.config.exportLayout,
+            disclaimer: "Lines are not borders.",
+          },
+        },
+      },
+      false,
+    ]);
+    useMapLayerRenderingMock.mockReturnValue(createTestViewerRendering(true));
+
+    renderMapViewer(MAP_VIEWER_LIVE_SOURCE);
+
+    expect(screen.getByText("Lines are not borders.")).toBeInTheDocument();
+  });
+
+  it("draws a public map from its snapshot without running layer queries", async () => {
+    const layer = createQueryableLayer();
+    const point: GeoJSON.Point = {
+      type: "Point",
+      coordinates: [-73.98, 40.75],
+    };
+    downloadMapSnapshotMock.mockResolvedValue(
+      createTestMapSnapshot(layer, point),
+    );
+
+    renderMapViewer(MAP_VIEWER_SNAPSHOT_SOURCE);
+
+    await waitFor(() => {
+      const spec = useMapCanvasSpy.mock.lastCall?.[0]?.spec;
+      expect(
+        spec?.sources[MapLayerIds.toSourceId(layer.id)]?.data.features[0]
+          ?.geometry,
+      ).toEqual(point);
+    });
+    expect(useMapLayerRenderingMock).not.toHaveBeenCalled();
+    expect(useGetDatasetsMock).not.toHaveBeenCalled();
+    expect(usePlacesDatasetIdsMock).not.toHaveBeenCalled();
+  });
+
+  it("explains a map that was added after the last publish", async () => {
+    downloadMapSnapshotMock.mockResolvedValue(undefined);
+
+    renderMapViewer(MAP_VIEWER_SNAPSHOT_SOURCE);
+
+    expect(
+      await screen.findByText(
+        "This map was added after the dashboard was last published. Publish again to show it here.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

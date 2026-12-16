@@ -1,6 +1,7 @@
 import { match } from "ts-pattern";
 import type { FilterOperator } from "@utils/filters/filters.ts";
 
+/** Checks whether array value operator applies. */
 export const isArrayValueOperator = (
   operator: FilterOperator,
 ): operator is "in" => {

@@ -6,7 +6,7 @@ import { createSocrataListingDownload } from "@pipelines/socrata/download/create
  * The download script `socrata.pipeline.yaml` names: how the pipeline server
  * downloads one Socrata listing for its Parquet copy.
  */
-export default createSocrataListingDownload({
+export const socrataListingDownload = createSocrataListingDownload({
   http: createSocrataHttpClient({
     appToken: getOptionalEnvVar("SOCRATA_APP_TOKEN"),
   }),

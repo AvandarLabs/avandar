@@ -11,13 +11,15 @@ import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatCla
 import type { ClarificationAnswerHandler } from "@/components/ChatPanel/ClarificationCard/ClarificationAnswerModule/ClarificationAnswer";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
+type ClarificationSubmissionParams = Readonly<{
+  request: ChatClarifyRequestWithAudit | undefined;
+  userId: User.Id | undefined;
+  workspaceId: Workspace.Id;
+}>;
+
 /** Builds the submit handler for one pending clarification request. */
 export function useClarificationSubmission(
-  parameters: Readonly<{
-    request: ChatClarifyRequestWithAudit | undefined;
-    userId: User.Id | undefined;
-    workspaceId: Workspace.Id;
-  }>,
+  parameters: ClarificationSubmissionParams,
 ): ClarificationAnswerHandler {
   const { request, userId, workspaceId } = parameters;
   const dispatch = ChatPanelStateManager.useDispatch();

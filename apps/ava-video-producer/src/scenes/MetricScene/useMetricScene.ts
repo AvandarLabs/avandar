@@ -23,28 +23,6 @@ type ResolvedMetricInput = Props &
       | "countDurationInFrames"
     >
   >;
-/** Keeps metric validation and theme reads in their original order. */
-export function useMetricScene({
-  input,
-}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
-  typeof MetricCard
-> {
-  const { from, countAtFrame, countDurationInFrames } = input;
-
-  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const lineHeights = useVideoTheme().mantine.lineHeights;
-
-  return _makeMetricStateFromScene({
-    input,
-    tokens,
-    motion,
-    scales,
-    lineHeights,
-  });
-}
 /** Fits the metric stack and samples its displayed figure. */
 function _makeMetricStateFromScene({
   input,
@@ -107,6 +85,16 @@ function _assertMetricTiming({
   }
 }
 
+type GetMetricDisplayFromFrameArgs = {
+  frame: number;
+  countAtFrame: number;
+  countDurationInFrames: number;
+  motion: ReturnType<typeof useVideoMotion>;
+  from: number;
+  value: number;
+  precision: number;
+};
+
 /** Formats the interpolated metric value at one frame. */
 function _getMetricDisplayFromFrame({
   frame,
@@ -116,15 +104,7 @@ function _getMetricDisplayFromFrame({
   from,
   value,
   precision,
-}: Readonly<{
-  frame: number;
-  countAtFrame: number;
-  countDurationInFrames: number;
-  motion: ReturnType<typeof useVideoMotion>;
-  from: number;
-  value: number;
-  precision: number;
-}>): string {
+}: Readonly<GetMetricDisplayFromFrameArgs>): string {
   return TextLayout.formatMetric({
     value: Motion.mix({
       t: motion.ramp(
@@ -137,6 +117,29 @@ function _getMetricDisplayFromFrame({
       to: value,
     }),
     precision,
+  });
+}
+
+/** Keeps metric validation and theme reads in their original order. */
+export function useMetricScene({
+  input,
+}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
+  typeof MetricCard
+> {
+  const { from, countAtFrame, countDurationInFrames } = input;
+
+  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
+  const tokens = useVideoTokens();
+  const motion = useVideoMotion();
+  const scales = useVideoShapeScales();
+  const lineHeights = useVideoTheme().mantine.lineHeights;
+
+  return _makeMetricStateFromScene({
+    input,
+    tokens,
+    motion,
+    scales,
+    lineHeights,
   });
 }
 

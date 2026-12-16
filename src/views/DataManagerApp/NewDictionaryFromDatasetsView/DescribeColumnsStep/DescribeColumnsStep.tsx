@@ -1,15 +1,8 @@
-import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
-import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { DescribeColumnsFooter } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsFooter";
-import css from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsStep.module.css";
-import { DescribeEntryBlock } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock";
-import { DescribeSuggestionsNote } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote";
+import { DescribeEntriesSection } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection";
 import { NothingToDescribe } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/NothingToDescribe";
-import { SuggestAllButton } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton";
 import type { NewDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type {
@@ -39,25 +32,14 @@ type Props = {
  * own Suggest button, and Suggest all fills the rest. Descriptions can be
  * left empty and written on the dictionary later.
  */
-export function DescribeColumnsStep({
-  proposal,
-  suggestionAvailability,
-  hasValuesToMap,
-  statusByEntryKey,
-  isSuggesting,
-  progress,
-  dispatch,
-  onSuggest,
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+export function DescribeColumnsStep(props: Readonly<Props>): ReactNode {
+  const { proposal, suggestionAvailability, isSuggesting } = props;
   const entries = proposal.entries.filter((entry) => {
     return entry.isIncluded;
   });
   const isSingleDataset =
     DictionaryProposal.getDatasetIds(proposal).length === 1;
-  const doneCount = progress?.done ?? 0;
-  const totalCount = progress?.total ?? 0;
-  const isOff =
+  const isSuggestOff =
     suggestionAvailability === "unavailable" ||
     suggestionAvailability === "declined" ||
     isSuggesting;
@@ -68,52 +50,22 @@ export function DescribeColumnsStep({
         {entries.length === 0 ? (
           <NothingToDescribe />
         ) : (
-          <AppViewSection
-            title={t`Descriptions`}
-            meta={plural(entries.length, {
-              one: "# entry",
-              other: "# entries",
-            })}
-            actions={
-              <SuggestAllButton
-                entries={entries}
-                isOff={isOff}
-                onSuggest={onSuggest}
-              />
-            }
-          >
-            <Stack gap="md">
-              <DescribeSuggestionsNote availability={suggestionAvailability} />
-              <div aria-live="polite">
-                {progress ? (
-                  <Text size="sm" c="dimmed">
-                    {t`Suggested ${doneCount} of ${totalCount}`}
-                  </Text>
-                ) : null}
-              </div>
-              <ul className={css.describeEntryList}>
-                {entries.map((entry) => {
-                  return (
-                    <DescribeEntryBlock
-                      key={entry.key}
-                      entry={entry}
-                      isSingleDataset={isSingleDataset}
-                      status={statusByEntryKey.get(entry.key)}
-                      isSuggestOff={isOff}
-                      dispatch={dispatch}
-                      onSuggest={onSuggest}
-                    />
-                  );
-                })}
-              </ul>
-            </Stack>
-          </AppViewSection>
+          <DescribeEntriesSection
+            entries={entries}
+            isSingleDataset={isSingleDataset}
+            suggestionAvailability={suggestionAvailability}
+            isSuggestOff={isSuggestOff}
+            statusByEntryKey={props.statusByEntryKey}
+            progress={props.progress}
+            dispatch={props.dispatch}
+            onSuggest={props.onSuggest}
+          />
         )}
       </AppViewBody>
       <DescribeColumnsFooter
-        hasValuesToMap={hasValuesToMap}
+        hasValuesToMap={props.hasValuesToMap}
         hasIncludedEntry={entries.length > 0}
-        dispatch={dispatch}
+        dispatch={props.dispatch}
       />
     </>
   );

@@ -27,6 +27,7 @@ export function uuidType<
   return z.uuid() as unknown as z.ZodType<UUID<BrandType>, UUID<BrandType>>;
 }
 
+/** Branded string type available to zod helpers callers. */
 export function brandedStringType<
   B extends string,
   BrandType extends string = B extends Brand<string, infer U> ? U : B,
@@ -62,13 +63,16 @@ export const supabaseJSONSchema: z.ZodType<Json, Json> = z.lazy(() => {
   ]);
 });
 
+/** CSV cell value schema available to zod helpers callers. */
 export const csvCellValueSchema: z.ZodType<RawCellValue, RawCellValue> =
   z.string();
 
+/** CSV row schema available to zod helpers callers. */
 export const csvRowSchema: z.ZodType<RawDataRow, RawDataRow> = z.record(
   z.string(),
   csvCellValueSchema,
 );
 
+/** CSV data schema available to zod helpers callers. */
 export const csvDataSchema: z.ZodType<RawDataRow[], RawDataRow[]> =
   z.array(csvRowSchema);

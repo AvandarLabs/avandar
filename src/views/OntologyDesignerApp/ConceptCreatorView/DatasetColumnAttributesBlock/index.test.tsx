@@ -46,7 +46,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 
 // The real list reads two backend clients. This stand-in offers each column
 // as a button and reports it the way the real list does.
-vi.mock("@/components/DatasetColumnPickerList", () => {
+vi.mock("@/components/DatasetColumnPickerList/DatasetColumnPickerList", () => {
   return {
     DatasetColumnPickerList: ({
       onChange,
@@ -156,12 +156,12 @@ describe("DatasetColumnAttributesBlock", () => {
           }}
         />,
       );
-      for (const columnName of ["district", "county"]) {
+      ["district", "county"].forEach((columnName) => {
         fireEvent.click(screen.getByText(`Pick ${columnName}`));
         fireEvent.click(
           screen.getByRole("button", { name: "Add column as a field" }),
         );
-      }
+      });
     }
 
     function _getFieldId(fieldName: string): ConceptAttribute.Id {

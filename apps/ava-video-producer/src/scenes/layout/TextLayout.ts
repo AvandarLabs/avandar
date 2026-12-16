@@ -62,7 +62,7 @@ function _wrapText({
   }
   const result: string[] = [];
   let line = "";
-  for (const word of words) {
+  words.forEach((word) => {
     if (_textUnits(word) * fontSize > maxWidth) {
       throw new Error(`Word is too long for the available text width: ${word}`);
     }
@@ -73,7 +73,7 @@ function _wrapText({
     } else {
       line = candidateLine;
     }
-  }
+  });
   if (line) {
     result.push(line);
   }

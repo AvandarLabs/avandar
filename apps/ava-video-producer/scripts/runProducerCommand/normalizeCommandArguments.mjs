@@ -32,7 +32,7 @@ function _appendFlags({
   arguments_,
   environment,
 }) {
-  for (const [name, value] of Object.entries(values)) {
+  Object.entries(values).forEach(([name, value]) => {
     const definition = schema.flags?.[name];
     if (definition?.environment)
       environment[definition.environment] = String(value);
@@ -56,7 +56,7 @@ function _appendFlags({
       else
         arguments_.push(...(value === true ? [name] : [name, String(value)]));
     }
-  }
+  });
 }
 
 /** Returns worker arguments and environment values for the public flags. */

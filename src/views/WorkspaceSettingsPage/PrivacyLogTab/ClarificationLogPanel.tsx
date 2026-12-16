@@ -1,17 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Badge,
-  Card,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import { PrivacyLogTableHeader } from "./PrivacyLogTableHeader";
+import { ClarificationLogTable } from "./ClarificationLogTable";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
 type ClarificationOutcome = ClarificationAuditEntry.T["outcome"];
@@ -27,13 +18,6 @@ function useOutcomeLabels(): Record<ClarificationOutcome, string> {
   };
 }
 
-const OUTCOME_COLOR: Record<ClarificationOutcome, string> = {
-  answered: "green",
-  cancelled: "neutral",
-  cap_reached: "yellow",
-  neutral_failure: "red",
-};
-
 /** Legacy rows written before "Let AI decide" was removed. */
 function useLegacyOutcomeLabels(): Record<string, string> {
   const { t } = useLingui();
@@ -42,13 +26,8 @@ function useLegacyOutcomeLabels(): Record<string, string> {
   };
 }
 
-const LEGACY_OUTCOME_COLOR: Record<string, string> = {
-  let_ai_decide: "blue",
-};
-
 /** Renders clarification metadata recorded on the current device. */
 export function ClarificationLogPanel(): React.ReactNode {
-  const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const outcomeLabels = useOutcomeLabels();
   const legacyOutcomeLabels = useLegacyOutcomeLabels();
@@ -79,74 +58,11 @@ export function ClarificationLogPanel(): React.ReactNode {
           </Trans>
         </Text>
       </Stack>
-
-      {entries.length === 0 ? (
-        <Card withBorder>
-          <Text size="sm" c="dimmed" ta="center">
-            <Trans>
-              No clarifications yet. The log fills in as the chat asks
-              clarifying questions.
-            </Trans>
-          </Text>
-        </Card>
-      ) : (
-        <Table striped withTableBorder>
-          <PrivacyLogTableHeader
-            labels={[t`When`, t`Turn`, t`Shape`, t`Outcome`, t`Time to answer`]}
-          />
-          <Table.Tbody>
-            {entries.map((entry) => {
-              return (
-                <Table.Tr key={entry.id}>
-                  <Table.Td>
-                    <Text size="xs">
-                      {new Date(entry.timestamp).toLocaleString()}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">
-                      <Trans>{entry.turnNumber} / 3</Trans>
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="xs" ff="monospace">
-                      {entry.responseShape}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge
-                      color={
-                        OUTCOME_COLOR[entry.outcome as ClarificationOutcome] ??
-                        LEGACY_OUTCOME_COLOR[entry.outcome] ??
-                        "neutral"
-                      }
-                      size="sm"
-                      variant="light"
-                    >
-                      {outcomeLabels[entry.outcome as ClarificationOutcome] ??
-                        legacyOutcomeLabels[entry.outcome] ??
-                        entry.outcome}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.timeToAnswerMs !== null ? (
-                      <Text size="xs">
-                        <Trans>
-                          {Math.round(entry.timeToAnswerMs / 100) / 10}s
-                        </Trans>
-                      </Text>
-                    ) : (
-                      <Text size="xs" c="dimmed">
-                        —
-                      </Text>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              );
-            })}
-          </Table.Tbody>
-        </Table>
-      )}
+      <ClarificationLogTable
+        entries={entries}
+        outcomeLabels={outcomeLabels}
+        legacyOutcomeLabels={legacyOutcomeLabels}
+      />
     </Stack>
   );
 }

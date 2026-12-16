@@ -8,8 +8,10 @@ import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for dataset column ID. */
 export type DatasetColumnId = UUID<"DatasetColumn">;
 
+/** Public type for dataset column read. */
 export type DatasetColumnRead = Model.Base<
   "DatasetColumn",
   {

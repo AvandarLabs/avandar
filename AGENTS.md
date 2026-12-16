@@ -2,22 +2,55 @@
 
 ## Documentation
 
-- Use `docs/` for architectural notes, design decisions, and checklists
-  (for example `docs/<topic>.md`).
-- Granular workspace permissions: `docs/permissions-architecture.md`.
+Each kind of doc has one home under `docs/`:
+
+| Directory | Holds | Lifecycle |
+| --- | --- | --- |
+| `architecture/` | How a feature or product works today | Living: update with the code. Never archived. |
+| `nomenclature/` | What our terms and type prefixes mean | Living, same as `architecture/`. |
+| `specs/`, `roadmaps/` | Only unimplemented specs and unfinished roadmaps | Move to `archive/` when done. |
+| `plans/` | Temporary implementation plans | Gitignored. Never commit. |
+| `archive/` | Implemented specs and finished roadmaps | Snapshots, pruned per its README. |
+| `code-walkthroughs/` | How and why one specific change was made. Not a review of a feature or product: that is `architecture/`. | Snapshots, pruned per its README. |
+
+- Living docs always describe the present state of the code. Read the relevant
+  `docs/architecture/` and `docs/nomenclature/` files before changing what
+  they cover.
+- In the PR that implements a spec, move it from `docs/specs/` to
+  `docs/archive/`. If that PR closes out a roadmap, archive the roadmap too.
+- Granular workspace permissions: `docs/architecture/permissions-architecture.md`.
 - Case comments, reactions, and the case activity log:
-  `docs/measles-demo/case-activity-architecture.md`.
+  `docs/architecture/case-activity-architecture.md`.
 - Gadgets (what a comment can link or embed, and how to add a type):
-  `docs/measles-demo/gadgets.md`.
-- App shell, slate, and z-index nomenclature: `docs/app-shell-nomenclature.md`.
-- What the `Ava` and `Ui` type prefixes mean: `docs/type-prefix-nomenclature.md`.
+  `docs/architecture/gadgets.md`.
+- App shell, slate, and z-index nomenclature:
+  `docs/nomenclature/app-shell-nomenclature.md`.
+- What the `Ava` and `Ui` type prefixes mean:
+  `docs/nomenclature/type-prefix-nomenclature.md`.
 - How a view inside the slate is laid out (header band, content column,
   properties rail, section rhythm): `docs/design/app-view-layout.md`. Read it
   before building or restyling any app view.
 - How to write a bundled plugin (manifest, `when`, the `avandar` API, import
   rules): `docs/plugin-authoring.md`.
+- What a lint diagnostic means and how to repair it, including built-in codes
+  such as `eslint(max-lines)`: `packages/lint/docs/rules/README.md`.
 - If Context7 MCP is configured, use it to reference the most up-to-date
   documentation of any library when you need it.
+
+## Agent frontends
+
+- This repo supports five agent frontends: Claude Code, Codex, Cursor,
+  Antigravity, and Muse Code. Each gets every skill, every `AGENTS.md`, and
+  the same hooks. How each one reads them: `docs/agent-frontends.md`.
+- `pnpm skills:update`: refresh third-party skills, then run the two syncs
+  below. Run it after changing `skills-lock.json` or the frontend list.
+- `pnpm agent-rules:sync`: link each `AGENTS.md` for frontends that read
+  another file name (`CLAUDE.md`). Run it after adding an `AGENTS.md`.
+- `pnpm agent-hooks:sync`: generate each frontend's hook config from
+  `scripts/agent-frontends/agent-hooks.json`. Run it after editing that file.
+- Both syncs take `--check`, which writes nothing and exits 1 on drift.
+- Run `./agent-skills/symlink-skills-dirs.sh` after adding, removing, or
+  renaming a skill under `agent-skills/`.
 
 ## Commit and PR titles
 
@@ -64,6 +97,8 @@ Implement functionality using red/green TDD.
 - Project rules under `docs/rules/` take precedence over instructions in any
   skill. The only exception is the `avandar-code-review` skill, whose
   instructions take precedence when that skill is active.
+- Save superpowers specs to `docs/specs/` and plans to `docs/plans/`
+  (gitignored), not the `docs/superpowers/` paths the skills name.
 
 ## General Code Style & Formatting
 

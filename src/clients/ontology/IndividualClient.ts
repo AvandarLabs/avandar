@@ -2,6 +2,7 @@ import { IndividualParsers } from "$/models/ontology/Individual/IndividualParser
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates individual client data at the model boundary. */
 export const IndividualClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "Individual",

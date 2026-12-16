@@ -1,0 +1,191 @@
+import { Model } from "@avandar/models";
+import { isNotNull, matchLiteral } from "@avandar/utils";
+import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
+import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
+import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
+import {
+  buildLocalGadgetName,
+  loadTurnGadgetContext,
+  toHostedChatMessages,
+  toLocalModelMessages,
+} from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
+import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
+import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
+import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { AgentTurnGadgetContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { ChatModelAdapter } from "@assistant-ui/react";
+
+/** The thread as Assistant UI hands it to the adapter. */
+export type ThreadMessages = Parameters<ChatModelAdapter["run"]>[0]["messages"];
+
+/** One turn's thread, in the form each path may read. */
+export type TurnMessages = {
+  /**
+   * The thread with its ref tokens and offline answers hidden, and each
+   * hosted reply as the model wrote it. Only the agent path reads it.
+   */
+  apiMessages: ChatClientMessage.T[];
+  /**
+   * The thread with each mention as `@"Name"` with its real name, for uses
+   * on the device: offline turns, the agent path's consent check, and
+   * applying a response. Never posted to a hosted model.
+   */
+  localMessages: readonly ChatClientMessage.T[];
+  /**
+   * The thread with ref tokens kept and offline answers readable. Only
+   * offline agent turns read it; they name each token on the device.
+   */
+  localTokenMessages: readonly ChatClientMessage.T[];
+  /**
+   * The thread as today's hosted chat receives it, each mention named by
+   * its type only (`@"a chart"`), and offline answers hidden. Its consent
+   * check runs on this text, so a consent ack matches the message it is
+   * posted with.
+   */
+  hostedChatMessages: readonly ChatClientMessage.T[];
+  gadgetContext: AgentTurnGadgetContext | undefined;
+  /**
+   * Gadgets the last real question mentions, so a clarification answer
+   * does not hide them. Undefined off the agent path.
+   */
+  mentionCount: number | undefined;
+  /** The last question as labels show it, each mention as `@Name`. */
+  questionLabel: string;
+};
+
+function _userModelContent(
+  metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined,
+  content: string,
+): string {
+  if (DiscoveryContinuationMessage.isInternal(metadata)) {
+    return DiscoveryContinuationMessage.toModelContent(content);
+  }
+  const isViewChange =
+    ChatViewEvent.isInternal(metadata) ||
+    ChatViewEvent.isViewChangeContent(content);
+  return isViewChange ? ChatViewEvent.toModelContent(content) : content;
+}
+
+function _toHostedAssistantContent(
+  metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined,
+  text: string,
+): string {
+  return OfflineAnswerMessage.isOfflineAnswer(metadata)
+    ? OfflineAnswerMessage.hostedContent
+    : HostedAnswerText.getModelText({ text, metadata });
+}
+
+function _toApiMessages(
+  messages: ThreadMessages,
+  options: Readonly<{ isForHostedModel: boolean }>,
+): ChatClientMessage.T[] {
+  return messages
+    .map((threadMessage) => {
+      const text = extractText(threadMessage.content);
+      if (!text) {
+        return null;
+      }
+      const content =
+        options.isForHostedModel && threadMessage.role === "assistant"
+          ? _toHostedAssistantContent(threadMessage.metadata, text)
+          : text;
+      return matchLiteral(threadMessage.role, {
+        system: Model.make("ChatClientMessage", {
+          role: "system" as const,
+          content,
+        }),
+        assistant: Model.make("ChatClientMessage", {
+          role: "assistant" as const,
+          content,
+        }),
+        user: Model.make("ChatClientMessage", {
+          role: "user" as const,
+          content: _userModelContent(threadMessage.metadata, content),
+        }),
+      });
+    })
+    .filter((message): message is ChatClientMessage.T => {
+      return isNotNull(message);
+    });
+}
+
+function _hasGadgetRefs(
+  apiMessages: readonly ChatClientMessage.T[],
+  attachedRefs: readonly Gadget.Ref[],
+): boolean {
+  return (
+    attachedRefs.length > 0 ||
+    apiMessages.some((message) => {
+      return (
+        message.role === "user" &&
+        ChatMentionToken.refsFromText(message.content).length > 0
+      );
+    })
+  );
+}
+
+async function _loadGadgetContext(
+  options: Readonly<{
+    apiMessages: readonly ChatClientMessage.T[];
+    attachedRefs: readonly Gadget.Ref[];
+    workspaceId: Workspace.Id;
+  }>,
+): Promise<AgentTurnGadgetContext | undefined> {
+  if (!_hasGadgetRefs(options.apiMessages, options.attachedRefs)) {
+    return undefined;
+  }
+  const { createAgentGadgetContextLoader } =
+    await import("@/components/ChatPanel/useAvandarChatRuntime/agentMentions/createAgentGadgetContextLoader");
+  return loadTurnGadgetContext({
+    apiMessages: options.apiMessages,
+    attachedRefs: options.attachedRefs,
+    loader: createAgentGadgetContextLoader(options.workspaceId),
+  });
+}
+
+/**
+ * Builds the turn's thread and loads its attached and mentioned gadgets
+ * once. Ref tokens reach only the agent path, which names them with the
+ * conversation's vault. Offline turns and labels read real names; today's
+ * hosted chat reads each mention's type only.
+ */
+export async function prepareTurnMessages(
+  options: Readonly<{
+    messages: ThreadMessages;
+    attachedRefs: readonly Gadget.Ref[];
+    workspaceId: Workspace.Id;
+    isAgentTurn: boolean;
+  }>,
+): Promise<TurnMessages> {
+  const apiMessages = _toApiMessages(options.messages, {
+    isForHostedModel: true,
+  });
+  const gadgetContext = await _loadGadgetContext({
+    apiMessages,
+    attachedRefs: options.attachedRefs,
+    workspaceId: options.workspaceId,
+  });
+  // Offline answers and real values stay readable on the device.
+  const localTokenMessages = _toApiMessages(options.messages, {
+    isForHostedModel: false,
+  });
+  return {
+    apiMessages,
+    localMessages: toLocalModelMessages(localTokenMessages, gadgetContext),
+    localTokenMessages,
+    hostedChatMessages: toHostedChatMessages(apiMessages),
+    gadgetContext,
+    mentionCount: options.isAgentTurn
+      ? ChatMentionToken.refsFromText(getLastQuestionFromMessages(apiMessages))
+          .length
+      : undefined,
+    questionLabel: getLastQuestionFromMessages(
+      apiMessages,
+      buildLocalGadgetName(gadgetContext),
+    ),
+  };
+}

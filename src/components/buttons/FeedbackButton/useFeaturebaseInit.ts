@@ -29,7 +29,7 @@ export function useFeaturebaseInit(): void {
         return;
       }
 
-      // Embed missing (e.g. tests) — production HTML always defines a function.
+      // Embed missing (e.g. tests): production HTML always defines a function.
       if (
         !("Featurebase" in window) ||
         typeof window.Featurebase !== "function"

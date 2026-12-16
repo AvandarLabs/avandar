@@ -9,24 +9,19 @@ import type {
   V5_PBlockPropsRegistry,
 } from "./AvaPageDataMigrationV5.types";
 
-function _downgradeChart(
-  props: V5_PBlockPropsRegistry["DataViz"],
-): Record<string, unknown> {
-  if (props.columnBindingVersion === 0) {
-    const { columnBindingVersion: _version, ...legacy } = props;
-    return legacy;
-  }
-  const {
-    columnBindingVersion: _version,
-    columnBindings,
-    globalFilterTargets,
-    ...rest
-  } = props;
-  Object.values(globalFilterTargets).forEach((target) => {
+function _assertGlobalFilterTargetsDowngradeable(
+  props: Extract<
+    V5_PBlockPropsRegistry["DataViz"],
+    { columnBindingVersion: 1 }
+  >,
+): void {
+  Object.values(props.globalFilterTargets).forEach((target) => {
     if (target.kind !== "columnId") {
       return;
     }
-    const column = columnBindings.columns.find(propEq("id", target.columnId));
+    const column = props.columnBindings.columns.find(
+      propEq("id", target.columnId),
+    );
     if (!column) {
       throw new Error(
         "Cannot downgrade DataViz: a global filter has no persisted binding",
@@ -38,6 +33,22 @@ function _downgradeChart(
       );
     }
   });
+}
+
+function _downgradeChart(
+  props: V5_PBlockPropsRegistry["DataViz"],
+): Record<string, unknown> {
+  if (props.columnBindingVersion === 0) {
+    const { columnBindingVersion: _version, ...legacy } = props;
+    return legacy;
+  }
+  _assertGlobalFilterTargetsDowngradeable(props);
+  const {
+    columnBindingVersion: _version,
+    columnBindings,
+    globalFilterTargets: _globalFilterTargets,
+    ...rest
+  } = props;
   const uiVizConfigConversion = AvaVizConfigs.toUiVizConfig({
     config: props.vizConfig,
     columns: columnBindings.columns,

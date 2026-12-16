@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { runProcess } from "../../__tests__/runProcess";
 import {
   assertSuppressionHandoff,
   buildNativeSourceFromSuppression,
@@ -36,10 +36,10 @@ it.each(
       kind: kind!,
     });
     writeFileSync(join(directory, "src/reviewed.ts"), source);
-    const original = spawnSync(
+    const original = await runProcess(
       join(ROOT, "node_modules/.bin/oxlint"),
       ["--format", "json", "src/reviewed.ts"],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
     expect(JSON.parse(original.stdout).diagnostics).toEqual([]);
@@ -102,10 +102,10 @@ it("proves unsuppressed original native/custom violations independently", async 
   const directory = createSuppressionRepository();
   const source = `export {};\n${NATIVE}\n${CUSTOM}\n`;
   writeFileSync(join(directory, "src/reviewed.ts"), source);
-  const original = spawnSync(
+  const original = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "json", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(original.status).toBe(1);
   expect(JSON.parse(original.stdout).diagnostics).toEqual(
@@ -144,10 +144,10 @@ it.each([
         ? `/* stylelint-disable${rules} */\n${PROSE}\n/* stylelint-enable${rules} */\n.theme { color: red; }\n`
         : `/* stylelint-disable-next-line${rules} */\n${PROSE}\n.theme { color: red; }\n`;
   writeFileSync(join(directory, "src/reviewed.css"), source);
-  const original = spawnSync(
+  const original = await runProcess(
     join(ROOT, "node_modules/.bin/stylelint"),
     ["src/reviewed.css", "--formatter", "json"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
   expect(JSON.parse(original.stdout || original.stderr)[0].warnings).toEqual(
@@ -176,10 +176,10 @@ it.each(["none", "other-rule-line"])(
         ? `${PROSE}\n.theme { color: red; }\n`
         : ".theme { color: #zz; } /* stylelint-disable-line color-no-invalid-hex */\n";
     writeFileSync(join(directory, "src/reviewed.css"), source);
-    const original = spawnSync(
+    const original = await runProcess(
       join(ROOT, "node_modules/.bin/stylelint"),
       ["src/reviewed.css", "--formatter", "json"],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(original.status, `${original.stdout}${original.stderr}`).toBe(
       kind === "none" ? 2 : 0,
@@ -238,10 +238,10 @@ it("retains every TypeScript native capability under its actual configured names
     .join(", ");
   const source = `/* oxlint-disable ${names} */\n${violation}/* oxlint-enable ${names} */\n`;
   writeFileSync(join(directory, "src/reviewed.ts"), source);
-  const original = spawnSync(
+  const original = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "json", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(original.status, `${original.stdout}${original.stderr}`).toBe(0);
   expect(JSON.parse(original.stdout).diagnostics).toEqual([]);
@@ -267,10 +267,10 @@ it("retains every TypeScript native capability under its actual configured names
     expect.objectContaining({ ruleId: "avlint-ts-001", state: "enforced" }),
   );
   writeFileSync(join(directory, "src/reviewed.ts"), violation);
-  const unsuppressed = spawnSync(
+  const unsuppressed = await runProcess(
     join(ROOT, "node_modules/.bin/oxlint"),
     ["--format", "json", "src/reviewed.ts"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(unsuppressed.status).toBe(1);
   expect(

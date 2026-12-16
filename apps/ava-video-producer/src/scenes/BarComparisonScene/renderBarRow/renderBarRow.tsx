@@ -5,31 +5,6 @@ import { BarRowValue } from "./BarRowValue/BarRowValue";
 import type { RenderRowOptions as Options } from "../BarComparisonScene.types";
 import type { CSSProperties, ReactNode } from "react";
 
-/** One row's label, bar and value, each erasable on its own. */
-export function renderBarRow({
-  erasable,
-  ...options
-}: Readonly<Options>): ReactNode[] {
-  const content = _makeBarRowContentFromOptions(options);
-  const { rowIndex } = options;
-  return [
-    erasable(<BarRowLabel {...content} />, `label-${rowIndex}`),
-    erasable(<BarRowBar {...content} />, `bar-${rowIndex}`),
-    erasable(<BarRowValue {...content} />, `value-${rowIndex}`),
-  ];
-}
-
-type BarRowContent = Omit<Options, "erasable"> & {
-  fontSize: number;
-  barHeight: number;
-  labelWidth: number;
-  barWidth: number;
-  center: number;
-  scene: Options["theme"]["semantic"]["color"]["scene"];
-  textStyle: CSSProperties;
-  rowAt: number;
-  grow: number;
-};
 /** Fits row slots and samples bar growth for the current frame. */
 function _makeBarRowContentFromOptions(
   options: Readonly<Omit<Options, "erasable">>,
@@ -74,3 +49,29 @@ function _makeBarRowContentFromOptions(
     grow,
   };
 }
+
+/** One row's label, bar and value, each erasable on its own. */
+export function renderBarRow({
+  erasable,
+  ...options
+}: Readonly<Options>): ReactNode[] {
+  const content = _makeBarRowContentFromOptions(options);
+  const { rowIndex } = options;
+  return [
+    erasable(<BarRowLabel {...content} />, `label-${rowIndex}`),
+    erasable(<BarRowBar {...content} />, `bar-${rowIndex}`),
+    erasable(<BarRowValue {...content} />, `value-${rowIndex}`),
+  ];
+}
+
+type BarRowContent = Omit<Options, "erasable"> & {
+  fontSize: number;
+  barHeight: number;
+  labelWidth: number;
+  barWidth: number;
+  center: number;
+  scene: Options["theme"]["semantic"]["color"]["scene"];
+  textStyle: CSSProperties;
+  rowAt: number;
+  grow: number;
+};

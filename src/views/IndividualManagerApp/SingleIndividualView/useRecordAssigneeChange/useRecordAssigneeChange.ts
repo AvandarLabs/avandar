@@ -33,6 +33,24 @@ function _hint(error: unknown): string | undefined {
   return undefined;
 }
 
+function useNotifyAssigneeChangeError(): (error: unknown) => void {
+  const { t } = useLingui();
+
+  return (error: unknown) => {
+    Logger.error(error, { devMsg: "Changing a record's assignee failed" });
+    const hint = _hint(error);
+    notifyError({
+      title: t`Assignment not changed`,
+      message:
+        hint === RECORDS_EDITOR_REQUIRED_HINT
+          ? t`You need Case Records editor access to assign a record.`
+          : hint === ASSIGNEE_NOT_IN_WORKSPACE_HINT
+            ? t`That person is not a member of this workspace.`
+            : t`The record keeps its previous assignee. Try again in a moment.`,
+    });
+  };
+}
+
 /**
  * Changes a record's assignee the moment the user picks one.
  *
@@ -52,9 +70,9 @@ function _hint(error: unknown): string | undefined {
 export function useRecordAssigneeChange(
   individual: Individual.T,
 ): RecordAssigneeChange {
-  const { t } = useLingui();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const notifyAssigneeError = useNotifyAssigneeChangeError();
   const [pendingAssignee, setPendingAssignee] = useState<
     User.Id | null | undefined
   >();
@@ -69,18 +87,8 @@ export function useRecordAssigneeChange(
       setPendingAssignee(undefined);
     },
     onError: (error) => {
-      Logger.error(error, { devMsg: "Changing a record's assignee failed" });
       setPendingAssignee(undefined);
-      const hint = _hint(error);
-      notifyError({
-        title: t`Assignment not changed`,
-        message:
-          hint === RECORDS_EDITOR_REQUIRED_HINT
-            ? t`You need Case Records editor access to assign a record.`
-            : hint === ASSIGNEE_NOT_IN_WORKSPACE_HINT
-              ? t`That person is not a member of this workspace.`
-              : t`The record keeps its previous assignee. Try again in a moment.`,
-      });
+      notifyAssigneeError(error);
     },
   });
   const displayedAssigneeId =

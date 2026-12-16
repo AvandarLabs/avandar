@@ -38,6 +38,53 @@ function _getSpineGroupStartFromInput({
   );
 }
 
+type _GetContributionPoseFromRowsAndFrameArgs = {
+  entityRows: Input["observations"];
+  observation: Input["observations"][number];
+  groupStart: number;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+};
+
+/** A contribution's across, stacking, and collapse positions. */
+function _getContributionPoseFromRowsAndFrame({
+  entityRows,
+  observation,
+  groupStart,
+  index,
+  frame,
+  motion,
+}: Readonly<_GetContributionPoseFromRowsAndFrameArgs>): {
+  x: number;
+  y: number;
+} {
+  const rank = entityRows.findIndex(({ id }) => {
+    return id === observation.id;
+  });
+  const stackY = groupStart + 36 + rank * 20;
+  // Each move runs cue to cue: across from 49, into the stack from 61, and
+  // collapsed from 86 until the contributions unmount at 105.
+  const travel = motion.travel.easing;
+  const y = Motion.mix({
+    t: Motion.ramp({ frame, at: 61, dur: 82 - 61, easing: travel }),
+    from: 154 + index * 60,
+    to: stackY,
+  });
+  return {
+    x: Motion.mix({
+      t: Motion.ramp({ frame, at: 49, dur: 61 - 49, easing: travel }),
+      from: 60,
+      to: 235,
+    }),
+    y: Motion.mix({
+      t: Motion.ramp({ frame, at: 86, dur: 105 - 86, easing: travel }),
+      from: y,
+      to: groupStart + 36,
+    }),
+  };
+}
+
 /** Foreground numeric contribution position through stacking and collapse. */
 export function getSpineContributionFromFrame({
   input,
@@ -78,45 +125,3 @@ type GetSpineGroupStartFromInputOptions = {
   input: Input;
   entityIndex: number;
 };
-
-/** A contribution's across, stacking, and collapse positions. */
-function _getContributionPoseFromRowsAndFrame({
-  entityRows,
-  observation,
-  groupStart,
-  index,
-  frame,
-  motion,
-}: Readonly<{
-  entityRows: Input["observations"];
-  observation: Input["observations"][number];
-  groupStart: number;
-  index: number;
-  frame: number;
-  motion: VideoMotion;
-}>): { x: number; y: number } {
-  const rank = entityRows.findIndex(({ id }) => {
-    return id === observation.id;
-  });
-  const stackY = groupStart + 36 + rank * 20;
-  // Each move runs cue to cue: across from 49, into the stack from 61, and
-  // collapsed from 86 until the contributions unmount at 105.
-  const travel = motion.travel.easing;
-  const y = Motion.mix({
-    t: Motion.ramp({ frame, at: 61, dur: 82 - 61, easing: travel }),
-    from: 154 + index * 60,
-    to: stackY,
-  });
-  return {
-    x: Motion.mix({
-      t: Motion.ramp({ frame, at: 49, dur: 61 - 49, easing: travel }),
-      from: 60,
-      to: 235,
-    }),
-    y: Motion.mix({
-      t: Motion.ramp({ frame, at: 86, dur: 105 - 86, easing: travel }),
-      from: y,
-      to: groupStart + 36,
-    }),
-  };
-}

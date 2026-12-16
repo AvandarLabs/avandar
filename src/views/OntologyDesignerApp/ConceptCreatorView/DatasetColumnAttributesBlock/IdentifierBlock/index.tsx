@@ -1,23 +1,31 @@
-import { makeSelectOptions, Select } from "@avandar/ui";
+import { makeSelectOptions } from "@avandar/ui";
 import { isDefined, makeObject, prop, where } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Box, Group, Loader, Stack, Text } from "@mantine/core";
+import { Loader } from "@mantine/core";
 import { useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import { MultiDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier";
+import { SingleDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier";
+import { TwoDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type {
+  ConceptFormType,
+  ConceptFormValues,
+} from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type { ComboboxItem } from "@mantine/core";
 
 type Props = {
   conceptForm: ConceptFormType;
   conceptName: string;
 };
 
-export function IdentifierBlock({
-  conceptForm,
-  conceptName,
-}: Props): JSX.Element {
-  const { t } = useLingui();
-  const { datasetColumnAttributes, sourceDatasets } = conceptForm.getValues();
+type IdentifierFieldOptions = {
+  fieldOptionsByDatasetId: Partial<Record<Dataset.Id, ComboboxItem[]>>;
+  isLoadingDatasets: boolean;
+};
 
+function useIdentifierFieldOptions(
+  datasetColumnAttributes: ConceptFormValues["datasetColumnAttributes"],
+): IdentifierFieldOptions {
   const datasetIdsToPullFrom = useMemo(() => {
     return [
       ...new Set(
@@ -46,133 +54,52 @@ export function IdentifierBlock({
     });
   }, [datasets]);
 
+  return { fieldOptionsByDatasetId, isLoadingDatasets };
+}
+
+/** Picks primary-key / join columns for each contributing dataset. */
+export function IdentifierBlock(props: Props): JSX.Element {
+  const { conceptForm, conceptName } = props;
+  const { datasetColumnAttributes, sourceDatasets } = conceptForm.getValues();
+  const { fieldOptionsByDatasetId, isLoadingDatasets } =
+    useIdentifierFieldOptions(datasetColumnAttributes);
+
   if (isLoadingDatasets) {
     return <Loader />;
   }
-
-  // single dataset: keep the clear instructional sentence + one select
   if (sourceDatasets.length <= 1) {
-    const sourcedDataset = sourceDatasets[0]?.dataset;
-    const fieldOptions = sourcedDataset
-      ? (fieldOptionsByDatasetId[sourcedDataset.id] ?? [])
-      : [];
+    const dataset = sourceDatasets[0]?.dataset;
     return (
-      <Stack>
-        <Text>
-          <Trans>
-            For dataset{" "}
-            <Text span fw="bold">
-              {sourcedDataset?.name}
-            </Text>
-            , choose the column to use as the {conceptName} ID
-          </Trans>
-        </Text>
-        <Select
-          required
-          data={fieldOptions}
-          placeholder={t`Select a field`}
-          radius="md"
-          {...conceptForm.getInputProps(`sourceDatasets.0.primaryKeyColumnId`)}
-        />
-      </Stack>
+      <SingleDatasetIdentifier
+        conceptForm={conceptForm}
+        conceptName={conceptName}
+        datasetName={dataset?.name}
+        fieldOptions={
+          dataset ? (fieldOptionsByDatasetId[dataset.id] ?? []) : []
+        }
+      />
     );
   }
-
   if (sourceDatasets.length === 2) {
-    // two datasets: show simplified “A = B” row for the first two
     const left = sourceDatasets[0]!.dataset;
     const right = sourceDatasets[1]!.dataset;
-
-    const leftOptions = fieldOptionsByDatasetId[left.id] ?? [];
-    const rightOptions = fieldOptionsByDatasetId[right.id] ?? [];
-
     return (
-      <Stack gap="sm">
-        <Text size="sm">
-          <Trans>We should join data into the same {conceptName} when…</Trans>
-        </Text>
-
-        <Group justify="center" gap="xl" wrap="nowrap">
-          <Box ta="center" style={{ minWidth: 240 }}>
-            <Select
-              required
-              label={left.name}
-              data={leftOptions}
-              placeholder={t`Select column`}
-              size="md"
-              classNames={{
-                label: "text-dimmed text-sm text-neutral-500",
-                input: "text-center font-semibold",
-              }}
-              {...conceptForm.getInputProps(
-                "sourceDatasets.0.primaryKeyColumnId",
-              )}
-            />
-          </Box>
-
-          <Text fw={700} size="lg" aria-hidden>
-            =
-          </Text>
-
-          <Box ta="center" style={{ minWidth: 240 }}>
-            <Select
-              required
-              data={rightOptions}
-              placeholder={t`Select column`}
-              size="md"
-              label={right.name}
-              classNames={{
-                label: "text-dimmed text-sm text-neutral-500",
-                input: "text-center font-semibold",
-              }}
-              {...conceptForm.getInputProps(
-                "sourceDatasets.1.primaryKeyColumnId",
-              )}
-            />
-          </Box>
-        </Group>
-      </Stack>
+      <TwoDatasetIdentifier
+        conceptForm={conceptForm}
+        conceptName={conceptName}
+        leftDatasetName={left.name}
+        rightDatasetName={right.name}
+        leftOptions={fieldOptionsByDatasetId[left.id] ?? []}
+        rightOptions={fieldOptionsByDatasetId[right.id] ?? []}
+      />
     );
   }
-
-  // 3 or more datasets:
-
   return (
-    <Stack gap="sm">
-      <Text size="sm">
-        <Trans>We should join data into the same {conceptName} when…</Trans>
-      </Text>
-
-      {sourceDatasets.map(({ dataset }, idx) => {
-        const fieldOptions = fieldOptionsByDatasetId[dataset.id] ?? [];
-        return (
-          <Stack>
-            <Select
-              required
-              label={dataset.name}
-              data={fieldOptions}
-              placeholder={t`Select column`}
-              size="md"
-              classNames={{
-                label: "text-dimmed text-sm text-neutral-500",
-                input: "font-semibold",
-              }}
-              {...conceptForm.getInputProps(
-                `sourceDatasets.${idx}.primaryKeyColumnId`,
-              )}
-            />
-            {idx !== sourceDatasets.length - 1 ? (
-              <Text fw={500} size="lg" aria-hidden>
-                {idx > 0 ? (
-                  <Trans>and is also equal to...</Trans>
-                ) : (
-                  <Trans>is equal to...</Trans>
-                )}
-              </Text>
-            ) : null}
-          </Stack>
-        );
-      })}
-    </Stack>
+    <MultiDatasetIdentifier
+      conceptForm={conceptForm}
+      conceptName={conceptName}
+      sourceDatasets={sourceDatasets}
+      fieldOptionsByDatasetId={fieldOptionsByDatasetId}
+    />
   );
 }

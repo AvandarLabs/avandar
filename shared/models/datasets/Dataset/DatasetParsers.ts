@@ -34,6 +34,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates dataset data at the model boundary. */
 export const DatasetParsers = makeParserRegistry<DatasetModel>().build({
   modelName: "Dataset",
   DBReadSchema,

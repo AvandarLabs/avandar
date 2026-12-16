@@ -3,7 +3,7 @@ import { useQuery } from "@avandar/query-hooks";
 import { prop, sortObjList } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { createQueryMetadataProvenance } from "@/clients/queries/createQueryMetadataProvenance";
-import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata";
+import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { RAW_SQL_KEY_MARKER } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
 import { useDataQueryAnalytics } from "@/views/DataExplorerApp/useDataQueryAnalytics/useDataQueryAnalytics";
 import { useDataQueryRunRecorder } from "@/views/DataExplorerApp/useDataQueryAnalytics/useDataQueryRunRecorder/useDataQueryRunRecorder";
@@ -21,6 +21,7 @@ import type {
 } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { DataQueryRunMetadata } from "@/views/DataExplorerApp/useDataQueryAnalytics/DataQueryRunMetadata.types";
 import type { UseQueryResultTuple } from "@avandar/query-hooks";
+import type { QueryKey } from "@tanstack/react-query";
 
 type UseDataQueryOptions = {
   enabled?: boolean;
@@ -168,6 +169,63 @@ function _buildQuerySourceMeta(
   };
 }
 
+type DataQueryResult = QueryResult.T<UnknownRow> & {
+  executedSql: string | undefined;
+  metadataProvenance?: QueryMetadataProvenance;
+};
+
+async function _executeTrackedDataQuery(params: {
+  runOptions: Readonly<RunDataQueryOptions>;
+  recordRun: ReturnType<ReturnType<typeof useDataQueryRunRecorder>["beginRun"]>;
+}): Promise<DataQueryResult> {
+  const { runOptions, recordRun } = params;
+  try {
+    const run = await _runDataQuery(runOptions);
+    recordRun({
+      outcome: "success",
+      didAutoLimit: run.didAutoLimit,
+      rowCount: run.result.numRows,
+      columnCount: run.result.columns.length,
+    });
+    return {
+      ...run.result,
+      executedSql: run.executedSql,
+      metadataProvenance: createQueryMetadataProvenance(),
+    };
+  } catch (error) {
+    // Not just a rethrow: the emitter reads an absent record as "no run
+    // happened", so an unrecorded failure is never reported. Connectivity is
+    // sampled here rather than at emit time, which can be much later.
+    recordRun({ outcome: "error", error, isOffline: !navigator.onLine });
+    throw error;
+  }
+}
+
+function _buildDataQueryKey(params: {
+  queryAuth: StructuredQueryAuth;
+  query: StructuredQuery.Partial;
+  rawSql: string | undefined;
+  isStructuredQueryInSync: boolean;
+}): QueryKey {
+  const sortedQueryColumns = sortObjList(params.query.queryColumns, {
+    sortBy: prop("id"),
+  });
+  // `isWorkspaceRawSqlDataQueryKey` reads the first four positions, and
+  // `isDataQueryKey` reads the marker's.
+  return [
+    params.queryAuth,
+    params.query,
+    RAW_SQL_KEY_MARKER,
+    params.rawSql,
+    "dataSource",
+    params.query.dataSource,
+    "select",
+    sortedQueryColumns,
+    "structuredInSync",
+    params.isStructuredQueryInSync,
+  ];
+}
+
 /**
  * This is the main hook in the DataExplorerApp that will query the data.
  * This hook calls the appropriate clients to query the data, which in turn
@@ -183,12 +241,7 @@ function _buildQuerySourceMeta(
  */
 export function useDataQuery(
   options: Readonly<UseDataQueryOptions>,
-): UseQueryResultTuple<
-  QueryResult.T<UnknownRow> & {
-    executedSql: string | undefined;
-    metadataProvenance?: QueryMetadataProvenance;
-  }
-> {
+): UseQueryResultTuple<DataQueryResult> {
   const {
     query,
     rawSql,
@@ -198,77 +251,41 @@ export function useDataQuery(
     // their own report the render that caused them.
     analyticsTrigger = "block_render",
   } = options;
-  const { dataSource, queryColumns } = query;
-  const sortedQueryColumns = sortObjList(queryColumns, {
-    sortBy: prop("id"),
-  });
   const queryAuth = _getStructuredQueryAuth(options);
   const { beginRun, runMetadataRef } = useDataQueryRunRecorder({
-    ..._buildQuerySourceMeta({ dataSource, rawSql }),
+    ..._buildQuerySourceMeta({ dataSource: query.dataSource, rawSql }),
     trigger: analyticsTrigger,
   });
 
   const queryResult = useQuery({
-    enabled: options.enabled !== false && (!!dataSource || !!rawSql),
-    // `isWorkspaceRawSqlDataQueryKey` reads the first four positions, and
-    // `isDataQueryKey` reads the marker's.
-    queryKey: [
+    enabled: options.enabled !== false && (!!query.dataSource || !!rawSql),
+    queryKey: _buildDataQueryKey({
       queryAuth,
       query,
-      RAW_SQL_KEY_MARKER,
       rawSql,
-      "dataSource",
-      dataSource,
-      "select",
-      sortedQueryColumns,
-      "structuredInSync",
       isStructuredQueryInSync,
-    ],
-    queryFn: async (): Promise<
-      QueryResult.T<UnknownRow> & {
-        executedSql: string | undefined;
-        metadataProvenance?: QueryMetadataProvenance;
-      }
-    > => {
+    }),
+    queryFn: () => {
       const recordRun = beginRun();
-      try {
-        const run = await _runDataQuery({
+      return _executeTrackedDataQuery({
+        runOptions: {
           auth: queryAuth,
           query,
           rawSql,
           isStructuredQueryInSync,
-        });
-        recordRun({
-          outcome: "success",
-          didAutoLimit: run.didAutoLimit,
-          rowCount: run.result.numRows,
-          columnCount: run.result.columns.length,
-        });
-        return {
-          ...run.result,
-          executedSql: run.executedSql,
-          metadataProvenance: createQueryMetadataProvenance(),
-        };
-      } catch (error) {
-        // Not just a rethrow: the emitter reads an absent record as "no run
-        // happened", so an unrecorded failure is never reported. Connectivity
-        // is sampled here rather than at emit time, which can be much later.
-        recordRun({ outcome: "error", error, isOffline: !navigator.onLine });
-        throw error;
-      }
+        },
+        recordRun,
+      });
     },
   });
 
-  const [, , dataQuery] = queryResult;
   useDataQueryAnalytics({
     surface: analyticsSurface,
-    // Only the workspace mode carries a workspace id. Both snapshot modes
-    // identify themselves by dashboard, and a dashboard id is not something an
-    // event can be attributed to, so those record nothing.
+    // Only the workspace mode carries a workspace id.
     workspaceId:
       queryAuth.auth === "workspace" ? queryAuth.workspaceId : undefined,
     runMetadataRef,
-    queryResult: dataQuery,
+    queryResult: queryResult[2],
   });
 
   return queryResult;

@@ -10,7 +10,7 @@ import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** What a chat turn on the offline models needs from the adapter's turn. */

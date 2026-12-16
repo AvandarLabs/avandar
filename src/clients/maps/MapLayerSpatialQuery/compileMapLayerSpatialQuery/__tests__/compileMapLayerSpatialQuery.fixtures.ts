@@ -88,6 +88,23 @@ function _createColumn(dataset: Dataset.T, name: string): DatasetColumn.T {
   });
 }
 
+function _createGeometryFixtureMetadata(
+  geometryId: QueryColumn.Id,
+  labelId: QueryColumn.Id,
+): ResolvedMapLayerMetadata {
+  return {
+    type: "resolved",
+    sourceColumnNames: new Map([
+      [geometryId, 'shape"; DROP TABLE maps; --'],
+      [labelId, "label"],
+    ]),
+    boundary: undefined,
+    aggregationMeasureColumnName: undefined,
+    normalizationDenominator: undefined,
+    disputedStatusColumn: undefined,
+  };
+}
+
 /**
  * Builds a geometry-column layer whose identifiers include SQL
  * metacharacters.
@@ -127,18 +144,10 @@ export function createGeometryLayerFixture(): {
       stroke: { color: "#1864ab", width: 1 },
     },
   };
-  const metadata: ResolvedMapLayerMetadata = {
-    type: "resolved",
-    sourceColumnNames: new Map([
-      [geometry.id, 'shape"; DROP TABLE maps; --'],
-      [label.id, "label"],
-    ]),
-    boundary: undefined,
-    aggregationMeasureColumnName: undefined,
-    normalizationDenominator: undefined,
-    disputedStatusColumn: undefined,
+  return {
+    layer,
+    metadata: _createGeometryFixtureMetadata(geometry.id, label.id),
   };
-  return { layer, metadata };
 }
 
 /** A grid-bin layer whose points come from the hostile geometry column. */

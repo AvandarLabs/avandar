@@ -15,6 +15,7 @@ type Props<T extends PrimitiveValue, RootData extends GenericRootData> = {
   rootData: RootData;
 } & PrimitiveValueRenderOptions<T, RootData>;
 
+/** Renders primitive field value array block. */
 export function PrimitiveFieldValueArrayBlock<
   T extends PrimitiveValue,
   RootData extends GenericRootData,

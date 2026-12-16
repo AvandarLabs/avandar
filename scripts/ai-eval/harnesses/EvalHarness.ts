@@ -79,11 +79,17 @@ export type EvalHarness = {
 
 /** Usage with no calls, for adding up. */
 export const EMPTY_EVAL_USAGE: EvalUsage = {
+  /** Calls exposed by `EMPTY_EVAL_USAGE`. */
   calls: 0,
+  /** Prompt tokens exposed by `EMPTY_EVAL_USAGE`. */
   promptTokens: 0,
+  /** Cached prompt tokens exposed by `EMPTY_EVAL_USAGE`. */
   cachedPromptTokens: 0,
+  /** Completion tokens exposed by `EMPTY_EVAL_USAGE`. */
   completionTokens: 0,
+  /** Reasoning tokens exposed by `EMPTY_EVAL_USAGE`. */
   reasoningTokens: 0,
+  /** Cost exposed by `EMPTY_EVAL_USAGE`. */
   cost: 0,
 };
 

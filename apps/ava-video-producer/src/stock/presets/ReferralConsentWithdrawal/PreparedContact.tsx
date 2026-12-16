@@ -21,6 +21,40 @@ type Props = {
   order: number;
   permissionTurn: number;
 };
+/**
+ * A contact affected by the withdrawal lifts and moves to the held column
+ * on its turn; the worker handles it while it moves.
+ */
+function _getPreparation({
+  frame,
+  index,
+  order,
+  motion,
+}: Readonly<GetPreparationOptions>) {
+  const progress =
+    order < 0
+      ? 0
+      : motion.ramp(
+          frame,
+          60 + order * motion.scaleStagger(16),
+          motion.scale(16),
+          motion.entrance.easing,
+        );
+  return {
+    progress,
+    x: Motion.mix({
+      t: progress,
+      from: 520,
+      to: 560,
+    }),
+    y: 194 + index * 102 - 20 * Math.sin(progress * Math.PI),
+    isHandling:
+      order >= 0 &&
+      frame >= 60 + order * motion.scaleStagger(16) &&
+      frame <= 76 + order * motion.scaleStagger(16),
+  };
+}
+
 /** The worker stops below the idle phone and deposits a preparation. */
 export function PreparedContact({
   frame,
@@ -65,37 +99,4 @@ export function PreparedContact({
       />
     </g>
   );
-}
-/**
- * A contact affected by the withdrawal lifts and moves to the held column
- * on its turn; the worker handles it while it moves.
- */
-function _getPreparation({
-  frame,
-  index,
-  order,
-  motion,
-}: Readonly<GetPreparationOptions>) {
-  const progress =
-    order < 0
-      ? 0
-      : motion.ramp(
-          frame,
-          60 + order * motion.scaleStagger(16),
-          motion.scale(16),
-          motion.entrance.easing,
-        );
-  return {
-    progress,
-    x: Motion.mix({
-      t: progress,
-      from: 520,
-      to: 560,
-    }),
-    y: 194 + index * 102 - 20 * Math.sin(progress * Math.PI),
-    isHandling:
-      order >= 0 &&
-      frame >= 60 + order * motion.scaleStagger(16) &&
-      frame <= 76 + order * motion.scaleStagger(16),
-  };
 }

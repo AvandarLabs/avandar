@@ -210,13 +210,17 @@ function _buildPointAggregationSelect(): string {
 FROM diagnostic_summary CROSS JOIN spatial_diagnostics`;
 }
 
-function _buildPointAggregationOutput(options: {
+type BuildPointAggregationOutputOptions = {
   geometry: string;
   minimumCount: number;
   reportableDenominator: string;
   disputedStatusSql: string;
   aoi: AvaMapConfig.AoiPolygon | undefined;
-}): string {
+};
+
+function _buildPointAggregationOutput(
+  options: BuildPointAggregationOutputOptions,
+): string {
   return `${_buildClassifiedAreasCte(options.minimumCount)},
 ${_buildPointSpatialDiagnosticsCte()},
 ${_buildPointFeatureRowsCte({
@@ -251,6 +255,43 @@ function _getPointDisplayNameSql(boundary: ResolvedBoundarySource): string {
     : quoteSqlIdentifier(boundary.keyColumnName);
 }
 
+type PointAggregationCteResolved = {
+  binding: PointAggregationBinding;
+  boundary: ResolvedBoundarySource;
+  geometry: string;
+  denominatorSelect: string;
+  disputedStatusSelect: string;
+  aoi: AvaMapConfig.AoiPolygon | undefined;
+};
+
+function _buildPointAggregationCteParts(
+  options: Readonly<CompileSourceOptions>,
+  resolved: PointAggregationCteResolved,
+): PointAggregationCteParts {
+  return {
+    sourceSql: options.sourceSql,
+    pointParser: makePointExpressionFromBinding({
+      points: resolved.binding.points,
+      metadata: options.metadata,
+    }),
+    boundaryKey: quoteSqlIdentifier(resolved.boundary.keyColumnName),
+    displayName: _getPointDisplayNameSql(resolved.boundary),
+    boundaryParser: _buildPointAggregationBoundaryParser({
+      boundary: resolved.boundary,
+      compile: options,
+    }),
+    geometry: resolved.geometry,
+    boundaryDataset: quoteSqlIdentifier(resolved.boundary.datasetId),
+    denominatorSelect: resolved.denominatorSelect,
+    disputedStatusSelect: resolved.disputedStatusSelect,
+    aggregationSql: makePointAggregateValueSql({
+      aggregation: resolved.binding.aggregation,
+      metadata: options.metadata,
+    }),
+    aoi: resolved.aoi,
+  };
+}
+
 /** Compiles privacy-safe point assignment and per-boundary aggregation. */
 export function compilePointAggregationQuery(
   options: Readonly<CompileSourceOptions>,
@@ -262,28 +303,15 @@ export function compilePointAggregationQuery(
     options.metadata,
   );
   const aoi = getAppliedAoiFromCompileOptions(options);
-  const rawSql = `WITH ${_buildPointAggregationCtes({
-    sourceSql: options.sourceSql,
-    pointParser: makePointExpressionFromBinding({
-      points: binding.points,
-      metadata: options.metadata,
-    }),
-    boundaryKey: quoteSqlIdentifier(boundary.keyColumnName),
-    displayName: _getPointDisplayNameSql(boundary),
-    boundaryParser: _buildPointAggregationBoundaryParser({
-      boundary,
-      compile: options,
-    }),
+  const cteParts = _buildPointAggregationCteParts(options, {
+    binding,
+    boundary,
     geometry,
-    boundaryDataset: quoteSqlIdentifier(boundary.datasetId),
     denominatorSelect: denominator.selectSql,
     disputedStatusSelect: disputedStatus.selectSql,
-    aggregationSql: makePointAggregateValueSql({
-      aggregation: binding.aggregation,
-      metadata: options.metadata,
-    }),
     aoi,
-  })},
+  });
+  const rawSql = `WITH ${_buildPointAggregationCtes(cteParts)},
 ${_buildPointAggregationOutput({
   geometry,
   minimumCount: _getMinimumContributorCount(options.layer),

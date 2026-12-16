@@ -16,14 +16,16 @@ import type {
 import type { RequestSuggestionReply } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type { Dispatch } from "react";
 
+type RequestLabelSuggestionsOptions = {
+  proposal: DictionaryProposal.T | undefined;
+  codeList: DictionaryProposal.CodeList;
+  locale: string;
+  model: DictionarySuggestionModel;
+  requestReply: RequestSuggestionReply;
+};
+
 async function _requestLabelSuggestions(
-  options: Readonly<{
-    proposal: DictionaryProposal.T | undefined;
-    codeList: DictionaryProposal.CodeList;
-    locale: string;
-    model: DictionarySuggestionModel;
-    requestReply: RequestSuggestionReply;
-  }>,
+  options: Readonly<RequestLabelSuggestionsOptions>,
 ): Promise<DictionaryProposal.LabelSuggestions | undefined> {
   const request = options.proposal
     ? DictionarySuggestions.makeLabelsRequestFromCodeList({
@@ -98,19 +100,10 @@ function _getLabelsBlockReason(
     : undefined;
 }
 
-/**
- * Asks the suggestion model for one code list's labels and a description
- * for the entry using it, and fills them in as suggestions. Used by the
- * Label values step's Suggest labels button. When the user declines to
- * send the request, nothing is filled in and nothing is shown: the Label
- * values pane already says suggestions are off. `getLabelsBlockReason`
- * lets that step explain why the button is off for a list that cannot be
- * sent, instead of a failed request.
- */
-export function useSuggestLabels(options: SuggestOptions): SuggestLabels {
+function useSuggestLabelsMutation(options: SuggestOptions) {
   const { t, i18n } = useLingui();
   const isMountedRef = useIsMounted();
-  const [suggest, , result] = useMutation({
+  return useMutation({
     mutationFn: (request: SuggestRequest) => {
       return _requestLabelSuggestions({
         proposal: options.proposal,
@@ -146,6 +139,21 @@ export function useSuggestLabels(options: SuggestOptions): SuggestLabels {
       }
     },
   });
+}
+
+/**
+ * Asks the suggestion model for one code list's labels and a description
+ * for the entry using it, and fills them in as suggestions. Used by the
+ * Label values step's Suggest labels button. When the user declines to
+ * send the request, nothing is filled in and nothing is shown: the Label
+ * values pane already says suggestions are off. `getLabelsBlockReason`
+ * lets that step explain why the button is off for a list that cannot be
+ * sent, instead of a failed request.
+ */
+export function useSuggestLabels(options: SuggestOptions): SuggestLabels {
+  const { i18n } = useLingui();
+  const [suggest, , result] = useSuggestLabelsMutation(options);
+
   return {
     suggestLabels: (codeList) => {
       suggest({ codeList, readId: options.readId });

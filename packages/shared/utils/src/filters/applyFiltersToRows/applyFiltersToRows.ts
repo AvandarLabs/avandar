@@ -32,6 +32,7 @@ function applyOperatorFilters<T extends UnknownObject>(
   return applyColumnFilters(data, filtersByColumn);
 }
 
+/** Applys filters to rows. */
 export function applyFiltersToRows<
   T extends UnknownObject,
   Filters extends FiltersByOperator<T> | FiltersByColumn<T>,

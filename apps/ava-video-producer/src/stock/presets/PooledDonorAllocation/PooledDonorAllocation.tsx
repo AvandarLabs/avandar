@@ -12,6 +12,23 @@ import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
 /** Complete authored funding input and shared frame controls. */
 export type Props = GraphicProps & { input: Input };
+/** Each authored donor keeps its original tray identity and ordinal. */
+function _getDonorTraysFromInputAndFrame({
+  input,
+  frame,
+}: Readonly<Pick<Props, "input" | "frame">>): ReactNode {
+  return input.contributions.map((donor, donorIndex) => {
+    return (
+      <DonorTray
+        key={donor.id}
+        input={input}
+        frame={frame}
+        donorIndex={donorIndex}
+      />
+    );
+  });
+}
+
 /** Attributed credits pool, then move only into their configured requests. */
 export function PooledDonorAllocation({
   input,
@@ -50,21 +67,4 @@ export function PooledDonorAllocation({
       })}
     </g>
   );
-}
-
-/** Each authored donor keeps its original tray identity and ordinal. */
-function _getDonorTraysFromInputAndFrame({
-  input,
-  frame,
-}: Readonly<Pick<Props, "input" | "frame">>): ReactNode {
-  return input.contributions.map((donor, donorIndex) => {
-    return (
-      <DonorTray
-        key={donor.id}
-        input={input}
-        frame={frame}
-        donorIndex={donorIndex}
-      />
-    );
-  });
 }

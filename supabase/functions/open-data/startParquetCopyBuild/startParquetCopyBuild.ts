@@ -57,6 +57,15 @@ export function readPipelineServerTarget(
   return { serverUrl, serverSecret, supabaseUrl, serviceRoleKey };
 }
 
+/** The inputs for asking the pipeline server to run a claimed build. */
+type StartParquetCopyBuildArgs = {
+  target: PipelineServerTarget;
+  catalogListingId: string;
+  buildId: string;
+  completeSampleCsv?: string;
+  fetchImpl?: typeof fetch;
+};
+
 /**
  * Asks the pipeline server to run a claimed build of a listing's Parquet
  * copy. The server answers as soon as the build is queued. The project's
@@ -71,13 +80,7 @@ export function readPipelineServerTarget(
  * @throws When the server cannot be reached or does not accept the build.
  */
 export async function startParquetCopyBuild(
-  args: Readonly<{
-    target: PipelineServerTarget;
-    catalogListingId: string;
-    buildId: string;
-    completeSampleCsv?: string;
-    fetchImpl?: typeof fetch;
-  }>,
+  args: Readonly<StartParquetCopyBuildArgs>,
 ): Promise<void> {
   const { target } = args;
   const fetchImpl = args.fetchImpl ?? fetch;

@@ -38,6 +38,7 @@ export function findAvandarRepoRoot(): string | undefined {
   }
 }
 
+/** Result returned by run pipeline local. */
 export type RunPipelineLocalResult = Readonly<{
   ok: boolean;
   /**
@@ -139,7 +140,7 @@ function _readLines(
  * returns false for any other line. A progress line that is not JSON is
  * dropped.
  */
-function _handleProgressLine(
+function _onProgressLine(
   line: string,
   onProgress: ((progress: unknown) => void) | undefined,
 ): boolean {
@@ -183,7 +184,7 @@ function _spawnRunner(args: {
       stdoutLines.push(line);
     });
     const flushStderr = _readLines(child.stderr, (line) => {
-      if (!_handleProgressLine(line, args.onProgress)) {
+      if (!_onProgressLine(line, args.onProgress)) {
         stderrLines.push(line);
       }
     });
@@ -202,19 +203,23 @@ function _spawnRunner(args: {
   });
 }
 
+type RunPipelineLocalOptions = {
+  pipelineName: string;
+  repoRoot: string;
+  runOptions: PipelineRunRequestOptions;
+  invocation?: CliInvocation;
+  onProgress?: (progress: unknown) => void;
+};
+
 /**
  * Runs a pipeline module via `pnpm exec vite-node` (no HTTP server). With
  * `invocation`, the run is recorded with the CLI's argv, actor, host, and
  * commit. Each progress event the runner reports goes to `onProgress`, as
  * parsed JSON, while the run is still going.
  */
-export async function runPipelineLocal(options: {
-  pipelineName: string;
-  repoRoot: string;
-  runOptions: PipelineRunRequestOptions;
-  invocation?: CliInvocation;
-  onProgress?: (progress: unknown) => void;
-}): Promise<RunPipelineLocalResult> {
+export async function runPipelineLocal(
+  options: RunPipelineLocalOptions,
+): Promise<RunPipelineLocalResult> {
   const scriptPath = join(options.repoRoot, "scripts", "runPipelineOnce.ts");
   const spawnResult = await _spawnRunner({
     commandArgs: [

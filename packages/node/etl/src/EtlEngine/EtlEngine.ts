@@ -11,7 +11,10 @@ import {
  * Parquet.
  */
 export const EtlEngine = {
+  /** Create exposed by `EtlEngine`. */
   create: createEtlEngine,
+  /** Store extracted data exposed by `EtlEngine`. */
   storeExtractedData,
+  /** Returns load parquet path for table. */
   getLoadParquetPathForTable,
 } as const;

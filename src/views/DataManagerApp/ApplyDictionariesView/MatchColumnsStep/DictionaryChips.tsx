@@ -1,6 +1,7 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Group, Pill, Text } from "@mantine/core";
+import { Trans } from "@lingui/react/macro";
+import { Group, Text } from "@mantine/core";
 import { AddDictionaryMenu } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AddDictionaryMenu";
+import { DictionaryChip } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DictionaryChip";
 import css from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsStep.module.css";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
@@ -14,31 +15,6 @@ type Props = {
   /** Controls on the band's trailing edge, such as Convert all. */
   end?: ReactNode;
 };
-
-/** One dictionary in use, with a button to stop using it. */
-function DictionaryChip(
-  props: Readonly<{ name: string; onRemove: () => void }>,
-): ReactNode {
-  const { t } = useLingui();
-  const { name } = props;
-  return (
-    <Pill
-      size="md"
-      withRemoveButton
-      onRemove={props.onRemove}
-      // Pill hides its remove button from assistive tech and the tab order,
-      // since inside an input Backspace removes a pill. Here the button is
-      // the only way to stop using a dictionary.
-      removeButtonProps={{
-        "aria-label": t`Stop using ${name}`,
-        "aria-hidden": false,
-        tabIndex: 0,
-      }}
-    >
-      {name}
-    </Pill>
-  );
-}
 
 /**
  * The dictionaries the columns are matched against, each removable, and a

@@ -37,8 +37,8 @@ export const CATALOG_FIELD_PATH_PATTERN = /^[\w-]+(\.[\w-]+)*$/;
 
 /**
  * Where one field's value comes from: a dotted path into the source record,
- * a constant, or the default export of a script whose path is relative to
- * the config file.
+ * a constant, or the function a script exports under its file's base name.
+ * The script's path is relative to the config file.
  */
 export type CatalogFieldSource =
   | Readonly<{ from: string }>
@@ -67,8 +67,8 @@ export type PipelineDriveConfig = Readonly<{
 
 /**
  * How the pipeline server downloads one of this pipeline's listings to copy
- * it into Parquet. `script` is relative to the config file and
- * default-exports a `ListingDownloadScript`.
+ * it into Parquet. `script` is relative to the config file and exports a
+ * `ListingDownloadScript` under its file's base name.
  *
  * `paging` says whether the pipeline's API serves a listing in pages. A paged
  * listing is downloaded and converted one page of `pageRows` rows at a time,

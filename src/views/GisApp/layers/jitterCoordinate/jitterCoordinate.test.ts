@@ -14,11 +14,11 @@ function _jitterWithPublicSeedOnly(
   seed: string,
   radiusMeters: number,
 ): { longitude: number; latitude: number } {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
+  const hash = Array.from({ length: seed.length }, (_, index) => {
+    return seed.charCodeAt(index);
+  }).reduce((accumulator, charCode) => {
+    return Math.imul(accumulator ^ charCode, 0x01000193) >>> 0;
+  }, 0x811c9dc5);
   const angleRadians = ((hash & 0xffff) / 0x10000) * 2 * Math.PI;
   const distanceMeters =
     Math.sqrt(((hash >>> 16) & 0xffff) / 0x10000) * radiusMeters;
@@ -68,7 +68,7 @@ describe("jitterCoordinate", () => {
   it("stays within the requested radius", () => {
     const radiusMeters = 300;
     const metersPerDegreeLatitude = 111_320;
-    for (let index = 0; index < 50; index += 1) {
+    Array.from({ length: 50 }).forEach((_, index) => {
       const jittered = jitterCoordinate({
         ...kinshasa,
         radiusMeters,
@@ -86,7 +86,7 @@ describe("jitterCoordinate", () => {
         deltaLongitudeMeters,
       );
       expect(distanceMeters).toBeLessThanOrEqual(radiusMeters + 1);
-    }
+    });
   });
 
   it("does not move the point when the radius is zero", () => {
@@ -101,7 +101,7 @@ describe("jitterCoordinate", () => {
 
   it("wraps a point crossing the antimeridian into [-180, 180]", () => {
     const nearAntimeridian = { longitude: 179.99, latitude: 0 };
-    for (let index = 0; index < 50; index += 1) {
+    Array.from({ length: 50 }).forEach((_, index) => {
       const jittered = jitterCoordinate({
         ...nearAntimeridian,
         radiusMeters: 5000,
@@ -110,12 +110,12 @@ describe("jitterCoordinate", () => {
       });
       expect(jittered.longitude).toBeGreaterThanOrEqual(-180);
       expect(jittered.longitude).toBeLessThanOrEqual(180);
-    }
+    });
   });
 
   it("keeps a high-latitude point within valid coordinate bounds", () => {
     const nearPole = { longitude: 0, latitude: 89.999 };
-    for (let index = 0; index < 50; index += 1) {
+    Array.from({ length: 50 }).forEach((_, index) => {
       const jittered = jitterCoordinate({
         ...nearPole,
         radiusMeters: 500,
@@ -126,7 +126,7 @@ describe("jitterCoordinate", () => {
       expect(jittered.latitude).toBeLessThanOrEqual(90);
       expect(jittered.longitude).toBeGreaterThanOrEqual(-180);
       expect(jittered.longitude).toBeLessThanOrEqual(180);
-    }
+    });
   });
 
   // Protects the square-root in the radius fraction: without it, points
@@ -136,29 +136,27 @@ describe("jitterCoordinate", () => {
   it("distributes points uniformly over the disc, not clustered near the center", () => {
     const radiusMeters = 300;
     const sampleCount = 500;
-    let withinHalfRadiusCount = 0;
-    for (let index = 0; index < sampleCount; index += 1) {
-      const jittered = jitterCoordinate({
-        ...kinshasa,
-        radiusMeters,
-        salt: MAP_SALT,
-        seed: `distribution-${index}`,
-      });
-      const metersPerDegreeLatitude = 111_320;
-      const deltaLatitudeMeters =
-        (jittered.latitude - kinshasa.latitude) * metersPerDegreeLatitude;
-      const deltaLongitudeMeters =
-        (jittered.longitude - kinshasa.longitude) *
-        metersPerDegreeLatitude *
-        Math.cos((kinshasa.latitude * Math.PI) / 180);
-      const distanceMeters = Math.hypot(
-        deltaLatitudeMeters,
-        deltaLongitudeMeters,
-      );
-      if (distanceMeters <= radiusMeters / 2) {
-        withinHalfRadiusCount += 1;
-      }
-    }
+    const withinHalfRadiusCount = Array.from(
+      { length: sampleCount },
+      (_, index) => {
+        const jittered = jitterCoordinate({
+          ...kinshasa,
+          radiusMeters,
+          salt: MAP_SALT,
+          seed: `distribution-${index}`,
+        });
+        const metersPerDegreeLatitude = 111_320;
+        const deltaLatitudeMeters =
+          (jittered.latitude - kinshasa.latitude) * metersPerDegreeLatitude;
+        const deltaLongitudeMeters =
+          (jittered.longitude - kinshasa.longitude) *
+          metersPerDegreeLatitude *
+          Math.cos((kinshasa.latitude * Math.PI) / 180);
+        return Math.hypot(deltaLatitudeMeters, deltaLongitudeMeters);
+      },
+    ).filter((distanceMeters) => {
+      return distanceMeters <= radiusMeters / 2;
+    }).length;
     const shareWithinHalfRadius = withinHalfRadiusCount / sampleCount;
     expect(shareWithinHalfRadius).toBeGreaterThan(0.15);
     expect(shareWithinHalfRadius).toBeLessThan(0.35);
@@ -181,7 +179,7 @@ describe("jitterCoordinate", () => {
   });
 
   it("cannot be recomputed from the public seed without the salt", () => {
-    for (let index = 0; index < 20; index += 1) {
+    Array.from({ length: 20 }).forEach((_, index) => {
       const seed = `layer-1:${index}`;
       const salted = jitterCoordinate({
         ...kinshasa,
@@ -197,6 +195,6 @@ describe("jitterCoordinate", () => {
       });
       expect(salted).not.toEqual(unsalted);
       expect(salted).not.toEqual(_jitterWithPublicSeedOnly(seed, 500));
-    }
+    });
   });
 });

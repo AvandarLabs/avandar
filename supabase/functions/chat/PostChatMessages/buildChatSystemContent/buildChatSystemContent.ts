@@ -8,6 +8,45 @@ import { unifiedSystemPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSys
 const REFINEMENT_HINTS =
   /^\s*(now|instead|also|actually|and|but|wait)\b|\b(it|that|this query|this one|the result|the previous|same|earlier|again|now also|drop|add|clean|remove)\b/i;
 
+type BuildChatSystemContentOptions = Readonly<{
+  isDataExplorer: boolean;
+  isDashboards: boolean;
+  sqlSystemPrompt: string;
+  lastSql: string | undefined;
+  lastError: string | undefined;
+  lastResultColumns:
+    | ReadonlyArray<{ name: string; dataType: string }>
+    | undefined;
+  lastUserPrompt: string;
+  retryContextNote: string;
+}>;
+
+function _buildDataExplorerContextSuffix(
+  options: BuildChatSystemContentOptions,
+): string {
+  const { lastSql, lastError, lastResultColumns, lastUserPrompt } = options;
+  const hasLastSql = typeof lastSql === "string" && lastSql.length > 0;
+  const refinementContext =
+    hasLastSql && REFINEMENT_HINTS.test(lastUserPrompt)
+      ? `\n\nThe user's previous turn produced this SQL, and the current message looks like a refinement of it. When generating SQL, edit this prior query rather than starting over.\n\nPrevious SQL:\n\`\`\`sql\n${lastSql}\n\`\`\``
+      : "";
+  const errorContext =
+    hasLastSql && lastError
+      ? `\n\nThe previous SQL failed at runtime with this error. Use the error to fix the query.\n\nPrevious SQL:\n\`\`\`sql\n${lastSql}\n\`\`\`\n\nError:\n${lastError}`
+      : "";
+  const resultColumnsContext =
+    lastResultColumns && lastResultColumns.length > 0
+      ? `\n\nThe user is currently looking at a result with these columns:\n${lastResultColumns
+          .map((column) => {
+            return `- ${column.name} (${column.dataType})`;
+          })
+          .join(
+            "\n",
+          )}\n\nWhen answering or generating new SQL, treat this as the live result schema.`
+      : "";
+  return `${refinementContext}${errorContext}${resultColumnsContext}`;
+}
+
 /**
  * Assembles the system message for one chat turn.
  *
@@ -19,63 +58,13 @@ const REFINEMENT_HINTS =
  * swaps can make them diverge from the dataset schemas.
  */
 export function buildChatSystemContent(
-  options: Readonly<{
-    isDataExplorer: boolean;
-    isDashboards: boolean;
-    sqlSystemPrompt: string;
-    lastSql: string | undefined;
-    lastError: string | undefined;
-    lastResultColumns:
-      | ReadonlyArray<{ name: string; dataType: string }>
-      | undefined;
-    lastUserPrompt: string;
-    retryContextNote: string;
-  }>,
+  options: BuildChatSystemContentOptions,
 ): string {
-  const {
-    isDataExplorer,
-    isDashboards,
-    sqlSystemPrompt,
-    lastSql,
-    lastError,
-    lastResultColumns,
-    lastUserPrompt,
-    retryContextNote,
-  } = options;
-
-  const hasLastSql = typeof lastSql === "string" && lastSql.length > 0;
-  const isLikelyRefinement =
-    isDataExplorer && hasLastSql && REFINEMENT_HINTS.test(lastUserPrompt);
-
-  const refinementContext = isLikelyRefinement
-    ? `\n\nThe user's previous turn produced this SQL, and the current message looks like a refinement of it. When generating SQL, edit this prior query rather than starting over.\n\nPrevious SQL:\n\`\`\`sql\n${lastSql}\n\`\`\``
-    : "";
-
-  const errorContext =
-    isDataExplorer && hasLastSql && lastError
-      ? `\n\nThe previous SQL failed at runtime with this error. Use the error to fix the query.\n\nPrevious SQL:\n\`\`\`sql\n${lastSql}\n\`\`\`\n\nError:\n${lastError}`
-      : "";
-
-  const resultColumnsContext =
-    isDataExplorer && lastResultColumns && lastResultColumns.length > 0
-      ? `\n\nThe user is currently looking at a result with these columns:\n${lastResultColumns
-          .map((column) => {
-            return `- ${column.name} (${column.dataType})`;
-          })
-          .join(
-            "\n",
-          )}\n\nWhen answering or generating new SQL, treat this as the live result schema.`
-      : "";
-
-  const prefixWithSql = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
-  const surfaceContent = ((): string => {
-    if (isDataExplorer) {
-      return `${prefixWithSql}${refinementContext}${errorContext}${resultColumnsContext}`;
-    }
-    if (isDashboards) {
-      return prefixWithSql;
-    }
-    return unifiedSystemPrefix;
-  })();
-  return surfaceContent + retryContextNote;
+  const prefixWithSql = `${unifiedSystemPrefix}\n\n${options.sqlSystemPrompt}`;
+  const surfaceContent = options.isDataExplorer
+    ? `${prefixWithSql}${_buildDataExplorerContextSuffix(options)}`
+    : options.isDashboards
+      ? prefixWithSql
+      : unifiedSystemPrefix;
+  return surfaceContent + options.retryContextNote;
 }

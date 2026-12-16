@@ -6,17 +6,17 @@ import type { ActionProps } from "react-querybuilder";
 type Props = ActionProps;
 
 /** Add buttons, de-emphasised so the conditions read louder than the chrome. */
-export function FilterAddAction({ label, handleOnClick }: Props): ReactNode {
+export function FilterAddAction(props: Props): ReactNode {
   return (
     <Button
       variant="light"
       size="compact-sm"
       onClick={(event) => {
-        handleOnClick(event);
+        props.handleOnClick(event);
       }}
       className={classes.filterAddAction}
     >
-      {label}
+      {props.label}
     </Button>
   );
 }

@@ -37,6 +37,7 @@ function useAggregationOptions(): Array<SelectOption<QueryAggregationType.T>> {
   ];
 }
 
+/** Renders aggregation select. */
 export function AggregationSelect({
   validAggregations,
   label,

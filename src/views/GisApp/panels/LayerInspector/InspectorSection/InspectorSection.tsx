@@ -1,7 +1,7 @@
 import { IconChevronDown } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import css from "@/views/GisApp/panels/LayerInspector/InspectorSection/InspectorSection.module.css";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 type Props = {
   title: string;
@@ -16,20 +16,14 @@ type Props = {
   children: ReactNode;
 };
 
-/**
- * One collapsible inspector section.
- *
- * Content is hidden with CSS rather than unmounted: the Popup section
- * normalizes the layer's projection when it mounts, and collapsing it must
- * not leave the layer's query selecting nothing.
- */
-export function InspectorSection({
-  title,
-  note,
-  defaultOpen = false,
-  focusRequest,
-  children,
-}: Props): ReactNode {
+function useInspectorSectionState(
+  defaultOpen: boolean,
+  focusRequest: number | undefined,
+): {
+  isOpen: boolean;
+  onToggle: () => void;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+} {
   const [isOpen, setIsOpen] = useState(
     defaultOpen || focusRequest !== undefined,
   );
@@ -51,6 +45,33 @@ export function InspectorSection({
     [focusRequest],
   );
 
+  const onToggle = (): void => {
+    setIsOpen((current) => {
+      return !current;
+    });
+  };
+  return { isOpen, onToggle, toggleRef };
+}
+
+/**
+ * One collapsible inspector section.
+ *
+ * Content is hidden with CSS rather than unmounted: the Popup section
+ * normalizes the layer's projection when it mounts, and collapsing it must
+ * not leave the layer's query selecting nothing.
+ */
+export function InspectorSection({
+  title,
+  note,
+  defaultOpen = false,
+  focusRequest,
+  children,
+}: Readonly<Props>): ReactNode {
+  const { isOpen, onToggle, toggleRef } = useInspectorSectionState(
+    defaultOpen,
+    focusRequest,
+  );
+
   return (
     <div className={css.inspectorSection} data-open={isOpen}>
       <button
@@ -58,11 +79,7 @@ export function InspectorSection({
         type="button"
         className={css.inspectorSectionToggle}
         aria-expanded={isOpen}
-        onClick={() => {
-          setIsOpen((current) => {
-            return !current;
-          });
-        }}
+        onClick={onToggle}
       >
         <IconChevronDown
           className={css.inspectorSectionChevron}

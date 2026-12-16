@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import { getWdiYearCoverageFromCsv } from "@pipelines/world-bank__wdi/getWdiYearCoverageFromCsv/getWdiYearCoverageFromCsv";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -18,7 +18,7 @@ afterEach(async () => {
 async function _coverageOf(csv: string, columnNames: readonly string[]) {
   const csvPath = join(testDir, "WDIfootnote.csv");
   await writeFile(csvPath, csv);
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     return await getWdiYearCoverageFromCsv({ db, csvPath, columnNames });
   } finally {

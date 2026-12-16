@@ -191,14 +191,24 @@ function withStroke(
 
 /** Color, stroke, radius, and heatmap-paint updates for a map layer. */
 export const symbologyPaintUpdates = {
+  /** With symbol color exposed by `symbologyPaintUpdates`. */
   withSymbolColor,
+  /** With circle radius exposed by `symbologyPaintUpdates`. */
   withCircleRadius,
+  /** With cluster radius exposed by `symbologyPaintUpdates`. */
   withClusterRadius,
+  /** With heatmap radius exposed by `symbologyPaintUpdates`. */
   withHeatmapRadius,
+  /** With heatmap weight exposed by `symbologyPaintUpdates`. */
   withHeatmapWeight,
+  /** With heatmap ramp exposed by `symbologyPaintUpdates`. */
   withHeatmapRamp,
+  /** With max symbol radius exposed by `symbologyPaintUpdates`. */
   withMaxSymbolRadius,
+  /** With min symbol radius exposed by `symbologyPaintUpdates`. */
   withMinSymbolRadius,
+  /** With symbol scale exposed by `symbologyPaintUpdates`. */
   withSymbolScale,
+  /** With stroke exposed by `symbologyPaintUpdates`. */
   withStroke,
 };

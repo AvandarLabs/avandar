@@ -4,6 +4,12 @@ import { isDenoRuntime } from "$/env/isDenoRuntime.ts";
 import { isNodeRuntime } from "$/env/isNodeRuntime.ts";
 import { isViteBrowserRuntime } from "$/env/isViteBrowserRuntime.ts";
 
+function _missing(): never {
+  throw new Error(
+    "VITE_SUPABASE_API_URL is not set in the environment variables",
+  );
+}
+
 /**
  * Returns the Supabase API URL from the environment variables. This function
  * can be called from many different environments: the Vite-bundled browser
@@ -38,10 +44,4 @@ export function getSupabaseApiUrl(): string {
   }
 
   return _missing();
-}
-
-function _missing(): never {
-  throw new Error(
-    "VITE_SUPABASE_API_URL is not set in the environment variables",
-  );
 }

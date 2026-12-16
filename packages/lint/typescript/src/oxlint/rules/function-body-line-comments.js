@@ -11,7 +11,7 @@ import {
  * comments.
  * For example, use it when linting function bodies that contain prose comments.
  */
-const rule = {
+export const functionBodyLineComments = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-common-001",
@@ -26,6 +26,7 @@ const rule = {
         "avlint-common-001: Use ordinary line comments inside function bodies.",
     },
   },
+  /** Checks comment markers inside function bodies. */
   createOnce: (context) => {
     return {
       Program: () => {
@@ -60,4 +61,3 @@ const rule = {
     };
   },
 };
-export default rule;

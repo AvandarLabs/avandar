@@ -157,24 +157,44 @@ function useBufferPopoverState(
   return { isOpen, createdBufferLayerId, form, toggle, close, confirm };
 }
 
+function _renderPopoverBody(
+  props: Readonly<Props>,
+  state: BufferPopoverState,
+): ReactNode {
+  const { createdBufferLayerId } = state;
+  if (createdBufferLayerId) {
+    return (
+      <BufferFilterStep
+        layers={props.layers}
+        bufferLayerId={createdBufferLayerId}
+        onFilter={(targetLayerId) => {
+          props.onFilterByBuffer({
+            bufferLayerId: createdBufferLayerId,
+            targetLayerId,
+          });
+          state.close();
+        }}
+        onDone={state.close}
+      />
+    );
+  }
+  const formProps = _makeFormProps(
+    state.form,
+    props.labelColumnOptions,
+    state.confirm,
+  );
+  return <BufferMapToolForm {...formProps} />;
+}
+
 /**
  * Popover that confirms a buffer's distance, unit, dissolve, and ring label,
  * then offers to filter a point layer by the new buffer.
  */
-export function BufferMapToolPopover({
-  label,
-  icon,
-  layers,
-  labelColumnOptions,
-  canFilterAnotherLayer,
-  onBufferConfirm,
-  onFilterByBuffer,
-}: Props): ReactNode {
+export function BufferMapToolPopover(props: Readonly<Props>): ReactNode {
   const state = useBufferPopoverState({
-    canFilterAnotherLayer,
-    onBufferConfirm,
+    canFilterAnotherLayer: props.canFilterAnotherLayer,
+    onBufferConfirm: props.onBufferConfirm,
   });
-  const { createdBufferLayerId } = state;
   return (
     <Popover
       opened={state.isOpen}
@@ -193,31 +213,14 @@ export function BufferMapToolPopover({
     >
       <Popover.Target>
         <BufferMapToolTrigger
-          label={label}
-          icon={icon}
+          label={props.label}
+          icon={props.icon}
           isOpen={state.isOpen}
           onClick={state.toggle}
         />
       </Popover.Target>
       <Popover.Dropdown p="sm">
-        {createdBufferLayerId ? (
-          <BufferFilterStep
-            layers={layers}
-            bufferLayerId={createdBufferLayerId}
-            onFilter={(targetLayerId) => {
-              onFilterByBuffer({
-                bufferLayerId: createdBufferLayerId,
-                targetLayerId,
-              });
-              state.close();
-            }}
-            onDone={state.close}
-          />
-        ) : (
-          <BufferMapToolForm
-            {..._makeFormProps(state.form, labelColumnOptions, state.confirm)}
-          />
-        )}
+        {_renderPopoverBody(props, state)}
       </Popover.Dropdown>
     </Popover>
   );

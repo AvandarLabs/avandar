@@ -4,11 +4,11 @@ import type { Expect, IsEqual } from "@utils/types/testUtilities.types.ts";
 
 describe("pipe", () => {
   it("composes two functions left to right", () => {
-    const double = (n: number) => {
-      return n * 2;
+    const double = (num: number) => {
+      return num * 2;
     };
-    const addOne = (n: number) => {
-      return n + 1;
+    const addOne = (num: number) => {
+      return num + 1;
     };
 
     const fn = pipe(double, addOne);
@@ -17,14 +17,14 @@ describe("pipe", () => {
 
   it("composes three functions left to right", () => {
     const fn = pipe(
-      (n: number) => {
-        return n + 1;
+      (num: number) => {
+        return num + 1;
       },
-      (n: number) => {
-        return n * 10;
+      (num: number) => {
+        return num * 10;
       },
-      (n: number) => {
-        return `result:${n}`;
+      (num: number) => {
+        return `result:${num}`;
       },
     );
     expect(fn(2)).toBe("result:30");
@@ -50,20 +50,20 @@ describe("pipe", () => {
 
   it("composes five functions left to right", () => {
     const fn = pipe(
-      (n: number) => {
-        return n + 1;
+      (num: number) => {
+        return num + 1;
       },
-      (n: number) => {
-        return n * 2;
+      (num: number) => {
+        return num * 2;
       },
-      (n: number) => {
-        return n - 3;
+      (num: number) => {
+        return num - 3;
       },
-      (n: number) => {
-        return n / 5;
+      (num: number) => {
+        return num / 5;
       },
-      (n: number) => {
-        return n.toFixed(1);
+      (num: number) => {
+        return num.toFixed(1);
       },
     );
     expect(fn(4)).toBe("1.4");
@@ -92,8 +92,8 @@ describe("pipe", () => {
           return a + b;
         }, 0);
       },
-      (n: number) => {
-        return n > 10;
+      (num: number) => {
+        return num > 10;
       },
     );
     expect(fn("1, 2, 3, 4, 5")).toBe(true);
@@ -102,14 +102,14 @@ describe("pipe", () => {
 
   it("composes seven functions left to right", () => {
     const fn = pipe(
-      (n: number) => {
-        return n * 2;
+      (num: number) => {
+        return num * 2;
       },
-      (n: number) => {
-        return n + 1;
+      (num: number) => {
+        return num + 1;
       },
-      (n: number) => {
-        return String(n);
+      (num: number) => {
+        return String(num);
       },
       (s: string) => {
         return s.padStart(5, "0");
@@ -130,17 +130,17 @@ describe("pipe", () => {
   it("passes the input through each function in order", () => {
     const calls: number[] = [];
     const fn = pipe(
-      (n: number) => {
+      (num: number) => {
         calls.push(1);
-        return n;
+        return num;
       },
-      (n: number) => {
+      (num: number) => {
         calls.push(2);
-        return n;
+        return num;
       },
-      (n: number) => {
+      (num: number) => {
         calls.push(3);
-        return n;
+        return num;
       },
     );
 
@@ -150,8 +150,8 @@ describe("pipe", () => {
 
   it("handles type transformations across steps", () => {
     const fn = pipe(
-      (n: number) => {
-        return [n];
+      (num: number) => {
+        return [num];
       },
       (arr: number[]) => {
         return new Set(arr);
@@ -169,8 +169,8 @@ describe("pipe", () => {
 // ============================================================================
 
 const twoFns = pipe(
-  (n: number) => {
-    return String(n);
+  (num: number) => {
+    return String(num);
   },
   (s: string) => {
     return s.length;
@@ -178,8 +178,8 @@ const twoFns = pipe(
 );
 
 const threeFns = pipe(
-  (n: number) => {
-    return [n];
+  (num: number) => {
+    return [num];
   },
   (arr: number[]) => {
     return arr.join(",");
@@ -193,8 +193,8 @@ const fourFns = pipe(
   (s: string) => {
     return s.length;
   },
-  (n: number) => {
-    return n > 0;
+  (num: number) => {
+    return num > 0;
   },
   (b: boolean) => {
     return [b];
@@ -205,14 +205,14 @@ const fourFns = pipe(
 );
 
 const fiveFns = pipe(
-  (n: number) => {
-    return { value: n };
+  (num: number) => {
+    return { value: num };
   },
   (obj: { value: number }) => {
     return obj.value;
   },
-  (n: number) => {
-    return String(n);
+  (num: number) => {
+    return String(num);
   },
   (s: string) => {
     return s.split("");
@@ -223,11 +223,11 @@ const fiveFns = pipe(
 );
 
 const sixFns = pipe(
-  (n: number) => {
-    return n + 1;
+  (num: number) => {
+    return num + 1;
   },
-  (n: number) => {
-    return String(n);
+  (num: number) => {
+    return String(num);
   },
   (s: string) => {
     return [s];
@@ -238,8 +238,8 @@ const sixFns = pipe(
   (s: string) => {
     return s.length;
   },
-  (n: number) => {
-    return n > 0;
+  (num: number) => {
+    return num > 0;
   },
 );
 
@@ -247,11 +247,11 @@ const sevenFns = pipe(
   (s: string) => {
     return s.length;
   },
-  (n: number) => {
-    return n * 2;
+  (num: number) => {
+    return num * 2;
   },
-  (n: number) => {
-    return String(n);
+  (num: number) => {
+    return String(num);
   },
   (s: string) => {
     return [s];
@@ -262,8 +262,8 @@ const sevenFns = pipe(
   (set: Set<string>) => {
     return set.size;
   },
-  (n: number) => {
-    return { count: n };
+  (num: number) => {
+    return { count: num };
   },
 );
 

@@ -59,19 +59,21 @@ window.addEventListener("message", (event) => {
   });
   location.reload();
 });
+type UseFilmPlayerControlsArgs = {
+  player: RefObject<PlayerRef | null>;
+  state: ReturnType<typeof useLiveFilmState>;
+  isContinuity: boolean;
+  previewFrames: number;
+  usedTokens: readonly string[];
+};
+
 function useFilmPlayerControls({
   player,
   state,
   isContinuity,
   previewFrames,
   usedTokens,
-}: Readonly<{
-  player: RefObject<PlayerRef | null>;
-  state: ReturnType<typeof useLiveFilmState>;
-  isContinuity: boolean;
-  previewFrames: number;
-  usedTokens: readonly string[];
-}>): void {
+}: Readonly<UseFilmPlayerControlsArgs>): void {
   useSavedPlayback({
     player,
     state: { captions: state.captions, speed: state.speed, loop: state.loop },

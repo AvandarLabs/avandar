@@ -48,7 +48,7 @@ const cli = Acclimate.createCli("ava")
 // know, so commands with a help spec are handled first: help prints and exits
 // before any check or side effect, and an unknown flag is refused rather than
 // silently ignored. The root's own global options are part of every spec.
-const helpOutcome = CommandHelp.handleArgv({
+const helpOutcome = CommandHelp.processArgv({
   argv: process.argv.slice(2),
   specs: SUPABASE_COMMAND_HELP_SPECS,
   rootCli: cli,

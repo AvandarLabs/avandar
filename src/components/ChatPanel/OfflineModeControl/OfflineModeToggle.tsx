@@ -14,29 +14,40 @@ type Props = {
   onOpenDialog: () => void;
 };
 
+function useOfflineToggleCopy(isOn: boolean, isBrowserOffline: boolean) {
+  const { t } = useLingui();
+  const tooltip = isBrowserOffline
+    ? t`You are not connected to the internet, so chat runs on this computer with the offline models.`
+    : isOn
+      ? t`Offline mode is on. Chat runs on this computer and nothing leaves it. Click to go back online.`
+      : t`Turn on offline mode to chat on this computer, without sending anything online.`;
+  return {
+    tooltip,
+    ariaLabel: isBrowserOffline ? t`Running offline` : t`Offline mode`,
+    buttonText: isBrowserOffline ? t`Running offline` : t`Offline`,
+    manageLabel: t`Manage offline models`,
+  };
+}
+
 /**
  * The offline mode control once the offline models are downloaded: a toggle
  * for offline mode, and a button to the dialog where they can be removed.
  * While the browser has no connection the toggle shows chat running offline
  * and cannot be turned off.
  */
-export function OfflineModeToggle({
-  isOn,
-  isBrowserOffline,
-  disabled,
-  onOpenDialog,
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+export function OfflineModeToggle(props: Readonly<Props>): ReactNode {
+  const { isOn, isBrowserOffline, disabled, onOpenDialog } = props;
+  const copy = useOfflineToggleCopy(isOn, isBrowserOffline);
   const isPressed = isOn || isBrowserOffline;
   const isLocked = isBrowserOffline || disabled;
-  const tooltip = isBrowserOffline
-    ? t`You are not connected to the internet, so chat runs on this computer with the offline models.`
-    : isOn
-      ? t`Offline mode is on. Chat runs on this computer and nothing leaves it. Click to go back online.`
-      : t`Turn on offline mode to chat on this computer, without sending anything online.`;
+  const onToggle = (): void => {
+    if (!isLocked) {
+      OfflineModeStore.setOn(!isOn);
+    }
+  };
   return (
     <>
-      <Tooltip label={tooltip}>
+      <Tooltip label={copy.tooltip}>
         <Button
           type="button"
           variant={isPressed ? "light" : "subtle"}
@@ -45,27 +56,23 @@ export function OfflineModeToggle({
           className={css.offlineModeTrigger}
           leftSection={<IconCloudOff size={14} aria-hidden />}
           rightSection={isPressed ? <IconCheck size={12} aria-hidden /> : null}
-          aria-label={isBrowserOffline ? t`Running offline` : t`Offline mode`}
+          aria-label={copy.ariaLabel}
           aria-pressed={isPressed}
           // Running offline is an active state, not an unavailable one, so it
           // keeps the on style and only refuses the click.
           data-disabled={disabled || undefined}
           aria-disabled={isLocked || undefined}
-          onClick={() => {
-            if (!isLocked) {
-              OfflineModeStore.setOn(!isOn);
-            }
-          }}
+          onClick={onToggle}
         >
-          {isBrowserOffline ? t`Running offline` : t`Offline`}
+          {copy.buttonText}
         </Button>
       </Tooltip>
       <ActionIcon
-        tooltip={t`Manage offline models`}
+        tooltip={copy.manageLabel}
         variant="subtle"
         color="neutral"
         size="sm"
-        aria-label={t`Manage offline models`}
+        aria-label={copy.manageLabel}
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={onOpenDialog}

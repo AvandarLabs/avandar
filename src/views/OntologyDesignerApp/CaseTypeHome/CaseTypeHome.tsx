@@ -5,6 +5,7 @@ import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.cs
 import { NewCaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/NewCaseTypeCard";
 import type { ReactNode } from "react";
 
+/** Public type for case type home item. */
 export type CaseTypeHomeItem = {
   id: string;
   name: string;

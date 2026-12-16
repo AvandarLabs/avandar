@@ -11,6 +11,47 @@ type Props = {
   frame: number;
   accent: string;
 };
+/**
+ * Where a dose ends up: beside its recipient if administered, else in the
+ * remaining or discarded tray, packed among the doses sharing that place.
+ */
+function _getDoseDestination({
+  input,
+  unit,
+}: Readonly<{
+  input: Input;
+  unit: Props["unit"];
+}>) {
+  const peers = input.units.filter((item) => {
+    return (
+      item.outcome === unit.outcome &&
+      (unit.outcome !== "administered" || item.recipientId === unit.recipientId)
+    );
+  });
+  const position = peers.findIndex(propEq("id", unit.id));
+  const recipientIndex = input.recipients.findIndex(
+    propEq<
+      {
+        id: unknown;
+      },
+      "id",
+      unknown
+    >("id", unit.recipientId),
+  );
+  const destinationX =
+    unit.outcome === "administered"
+      ? 340 + (recipientIndex % 2) * 185 + (position % 6) * 17
+      : 710 + (position % 6) * 38;
+  const destinationY =
+    unit.outcome === "administered"
+      ? 189 +
+        Math.floor(recipientIndex / 2) * 90 +
+        Math.floor(position / 6) * 19
+      : (unit.outcome === "remaining" ? 220 : 400) +
+        Math.floor(position / 6) * 30;
+  return { destinationX, destinationY };
+}
+
 /** Each stock unit has one persistent glyph and one authored destination. */
 export function DoseToken({
   input,
@@ -51,44 +92,4 @@ export function DoseToken({
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     />
   );
-}
-/**
- * Where a dose ends up: beside its recipient if administered, else in the
- * remaining or discarded tray, packed among the doses sharing that place.
- */
-function _getDoseDestination({
-  input,
-  unit,
-}: Readonly<{
-  input: Input;
-  unit: Props["unit"];
-}>) {
-  const peers = input.units.filter((item) => {
-    return (
-      item.outcome === unit.outcome &&
-      (unit.outcome !== "administered" || item.recipientId === unit.recipientId)
-    );
-  });
-  const position = peers.findIndex(propEq("id", unit.id));
-  const recipientIndex = input.recipients.findIndex(
-    propEq<
-      {
-        id: unknown;
-      },
-      "id",
-      unknown
-    >("id", unit.recipientId),
-  );
-  const destinationX =
-    unit.outcome === "administered"
-      ? 340 + (recipientIndex % 2) * 185 + (position % 6) * 17
-      : 710 + (position % 6) * 38;
-  const destinationY =
-    unit.outcome === "administered"
-      ? 189 +
-        Math.floor(recipientIndex / 2) * 90 +
-        Math.floor(position / 6) * 19
-      : (unit.outcome === "remaining" ? 220 : 400) +
-        Math.floor(position / 6) * 30;
-  return { destinationX, destinationY };
 }

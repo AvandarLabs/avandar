@@ -7,6 +7,14 @@ const noop = (): void => {
   return;
 };
 
+function _MockResizeObserver(): ResizeObserver {
+  return {
+    observe: noop,
+    unobserve: noop,
+    disconnect: noop,
+  };
+}
+
 /**
  * Initializes Lingui, custom Vitest matchers, and browser API shims expected
  * by DOM component tests (`matchMedia`, `ResizeObserver`, `scrollIntoView`).
@@ -39,11 +47,8 @@ export function setupVitestDomGlobals(): void {
   }
 
   if (!window.ResizeObserver) {
-    window.ResizeObserver = class ResizeObserver {
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-    };
+    window.ResizeObserver =
+      _MockResizeObserver as unknown as typeof ResizeObserver;
   }
 
   // Simulated DOM environments do not implement layout and may omit

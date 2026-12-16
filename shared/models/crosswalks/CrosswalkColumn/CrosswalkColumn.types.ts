@@ -8,6 +8,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "CrosswalkColumn";
+/** Public type for crosswalk column ID. */
 export type CrosswalkColumnId = UUID<ModelType>;
 
 /** One column of a crosswalk's combined dataset. */

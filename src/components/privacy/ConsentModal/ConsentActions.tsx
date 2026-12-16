@@ -18,18 +18,32 @@ type Props = {
   onClose: (decision: ConsentDecision) => void;
 };
 
+function _hasBiasSuggestion(
+  mode: ConsentModalMode,
+  bias: readonly BiasHit[] | undefined,
+): boolean {
+  return (
+    (mode === "bias_nudge" || mode === "composite") &&
+    Boolean(bias && bias.length > 0 && bias[0]?.suggestion)
+  );
+}
+
+function _getSendButtonColor(mode: ConsentModalMode): "red" | "primary" {
+  return mode === "medical_strict" ||
+    mode === "pii_warning" ||
+    mode === "composite"
+    ? "red"
+    : "primary";
+}
+
 /**
  * Renders the consent modal footer actions.
  * Returns cancel, optional suggestion, and primary send controls.
  */
-export function ConsentActions({
-  mode,
-  bias,
-  piiAcknowledged,
-  sendDisabled,
-  sendButtonLabel,
-  onClose,
-}: Props): React.ReactNode {
+export function ConsentActions(props: Props): React.ReactNode {
+  const { mode, bias, piiAcknowledged, sendDisabled, sendButtonLabel } = props;
+  const { onClose } = props;
+
   return (
     <Group justify="flex-end" gap="xs">
       <Button
@@ -41,11 +55,7 @@ export function ConsentActions({
       >
         <Trans>Cancel</Trans>
       </Button>
-
-      {(mode === "bias_nudge" || mode === "composite") &&
-      bias &&
-      bias.length > 0 &&
-      bias[0]?.suggestion ? (
+      {_hasBiasSuggestion(mode, bias) ? (
         <Button
           variant="outline"
           color="blue"
@@ -57,15 +67,8 @@ export function ConsentActions({
           <Trans>Use suggestion</Trans>
         </Button>
       ) : null}
-
       <Button
-        color={
-          mode === "medical_strict"
-            ? "red"
-            : mode === "pii_warning" || mode === "composite"
-              ? "red"
-              : "primary"
-        }
+        color={_getSendButtonColor(mode)}
         disabled={sendDisabled}
         onClick={() => {
           return onClose({ action: "send" });

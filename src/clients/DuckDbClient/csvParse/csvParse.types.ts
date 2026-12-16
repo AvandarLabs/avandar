@@ -58,4 +58,5 @@ export type DuckDbSniffCsvRow = {
   Prompt: string;
 };
 
+/** Public type for CSV read CSV mode. */
 export type CsvReadCsvMode = "preview" | "load";

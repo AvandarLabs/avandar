@@ -18,6 +18,7 @@ import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 import type { SetOptional } from "type-fest";
 
+/** Public type for workspace model. */
 export type WorkspaceModel = SupabaseCrudModelSpec<
   {
     tableName: "workspaces";
@@ -43,6 +44,7 @@ const DBReadSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 });
 
+/** Validates workspace data at the model boundary. */
 export const WorkspaceParsers = makeParserRegistry<WorkspaceModel>().build({
   modelName: "Workspace",
   DBReadSchema,

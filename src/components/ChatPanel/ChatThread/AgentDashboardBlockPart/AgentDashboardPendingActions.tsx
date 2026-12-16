@@ -1,0 +1,89 @@
+import { Stack } from "@mantine/core";
+import { useState } from "react";
+import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
+import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
+import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard";
+import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { ReactNode } from "react";
+
+/**
+ * Confirms the card on the dashboard picked now. The editor's state is read
+ * at render time, so the check sees the editor as the user clicks.
+ */
+function useConfirmCard(
+  options: Readonly<{
+    card: AgentDashboardBlockData;
+    identity: AgentDashboardCardIdentity;
+    dashboard: AgentDashboardCandidate | undefined;
+  }>,
+): { isBusy: boolean; confirm: () => Promise<void> } {
+  const { card, identity, dashboard } = options;
+  const editorState = DashboardEditorStateManager.useState();
+  const dispatch = DashboardEditorStateManager.useDispatch();
+  const [isBusy, setIsBusy] = useState(false);
+  const confirm = async (): Promise<void> => {
+    if (dashboard === undefined) {
+      return;
+    }
+    setIsBusy(true);
+    try {
+      await confirmAgentDashboardCard({
+        card,
+        dashboard,
+        identity,
+        editor: {
+          activeDashboardId: editorState.activeDashboardId,
+          editorData: editorState.editorData,
+          dispatch,
+        },
+      });
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  return { isBusy, confirm };
+}
+
+/** The target dashboard or a picker, then Confirm and Cancel. */
+export function AgentDashboardPendingActions({
+  card,
+  identity,
+}: {
+  card: AgentDashboardBlockData;
+  identity: AgentDashboardCardIdentity;
+}): ReactNode {
+  const [pickedId, setPickedId] = useState<string | undefined>(
+    card.candidates.length === 1 ? card.candidates[0]!.id : undefined,
+  );
+  const dashboard = card.candidates.find((candidate) => {
+    return candidate.id === pickedId;
+  });
+  const { isBusy, confirm } = useConfirmCard({ card, identity, dashboard });
+  const cancel = (): void => {
+    AgentDashboardCardStore.setStatus(identity, card.cardId, {
+      status: "cancelled",
+      isReported: false,
+    });
+  };
+  return (
+    <Stack gap="sm">
+      <AgentDashboardChoice
+        candidates={card.candidates}
+        pickedId={pickedId}
+        onPick={setPickedId}
+      />
+      <AgentDashboardPendingButtons
+        canConfirm={dashboard !== undefined}
+        isBusy={isBusy}
+        onConfirm={() => {
+          void confirm();
+        }}
+        onCancel={cancel}
+      />
+    </Stack>
+  );
+}

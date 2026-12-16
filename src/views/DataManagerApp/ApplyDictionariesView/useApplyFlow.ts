@@ -112,64 +112,30 @@ function useColumnMatches(data: Readonly<ApplyDictionariesData>): {
   return { read, profiles, matchesByColumnName };
 }
 
-/**
- * The apply flow: reads the dataset's columns on the device, matches them
- * against every dictionary, opens with the default picks in the mode this
- * dataset's targets allow, and keeps the user's choices. Used by the apply
- * view.
- */
-export function useApplyFlow(
-  options: Readonly<{
-    data: ApplyDictionariesData;
-    preselectedDictionaryId: DataDictionary.Id | undefined;
-    targets: ApplyTargets | undefined;
-  }>,
-): ApplyFlow {
-  const { data } = options;
-  const [state, dispatch] = useReducer(
-    applyDictionariesReducer,
-    undefined,
-    makeInitialApplyState,
+function _indexCodeLists(
+  codeLists: ApplyDictionariesData["codeLists"],
+): Map<string, ApplyDictionariesData["codeLists"][number]> {
+  return new Map(
+    codeLists.map((codeList) => {
+      return [codeList.id, codeList] as const;
+    }),
   );
-  const { read, profiles, matchesByColumnName } = useColumnMatches(data);
-  const isReady =
-    read.status === "ready" && !data.isLoading && options.targets !== undefined;
-  useOpenWithDefaults({
-    data,
-    matchesByColumnName,
-    isReady,
-    dispatch,
-    preselectedDictionaryId: options.preselectedDictionaryId,
-    targets: options.targets,
-  });
-  const { rows, unmatchedRows } = useMemo(() => {
-    return _buildRows(data, { state, profiles, matchesByColumnName });
-  }, [data, state, profiles, matchesByColumnName]);
-  const codeListsById = useMemo(() => {
-    return new Map(
-      data.codeLists.map((codeList) => {
-        return [codeList.id, codeList] as const;
-      }),
-    );
+}
+
+function useFlowUnmatchedValues(
+  data: Readonly<ApplyDictionariesData>,
+  picks: ApplyDictionariesState["picks"],
+  isReady: boolean,
+): UnmatchedValues {
+  const codeLists = useMemo(() => {
+    return _indexCodeLists(data.codeLists);
   }, [data.codeLists]);
-  const unmatched = useUnmatchedValues({
+  return useUnmatchedValues({
     dataset: isReady ? data.dataset : undefined,
     columns: data.columns,
-    picks: state.picks,
-    codeLists: codeListsById,
+    picks,
+    codeLists,
   });
-  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
-  return {
-    state,
-    dispatch,
-    rows,
-    unmatchedRows,
-    addDictionary,
-    isMatching: !isReady,
-    hasReadFailed: read.status === "failed",
-    targets: options.targets,
-    unmatched,
-  };
 }
 
 /** Adds a dictionary with the picks it brings to columns with none. */
@@ -188,50 +154,72 @@ function useAddDictionary(
   };
 }
 
-/** Dispatches the first picks once the columns are read and matched. */
-function useOpenWithDefaults(
+function _buildInitialMatchesAction(
   options: Readonly<{
     data: ApplyDictionariesData;
     matchesByColumnName: MatchesByColumnName;
-    isReady: boolean;
     preselectedDictionaryId: DataDictionary.Id | undefined;
-    dispatch: Dispatch<ApplyDictionariesAction>;
-    targets: ApplyTargets | undefined;
+    targets: ApplyTargets;
   }>,
+): Extract<ApplyDictionariesAction, { type: "matches_ready" }> | undefined {
+  const { data, matchesByColumnName, preselectedDictionaryId, targets } =
+    options;
+  if (!data.dataset) {
+    return undefined;
+  }
+  const defaultMode = getDefaultMode(targets, data.dataset.sourceType);
+  const selection = makeInitialSelection({
+    columns: data.columns ?? [],
+    matchesByColumnName,
+    existingBindings: data.existingBindings,
+    preselectedDictionaryId,
+    dictionaries: data.dictionaries,
+    defaultMode,
+  });
+  const firstColumn = (data.columns ?? []).find((column) => {
+    return selection.picks[column.id] !== undefined;
+  });
+  return {
+    type: "matches_ready",
+    ...selection,
+    selectedColumnId: firstColumn?.id,
+    defaultMode,
+    resolutions: resolutionsFromBindings(
+      data.existingBindings,
+      _indexCodeLists(data.codeLists),
+    ),
+    saveTarget: getDefaultSaveTarget(targets),
+  };
+}
+
+type UseOpenWithDefaultsOptions = {
+  data: ApplyDictionariesData;
+  matchesByColumnName: MatchesByColumnName;
+  isReady: boolean;
+  preselectedDictionaryId: DataDictionary.Id | undefined;
+  dispatch: Dispatch<ApplyDictionariesAction>;
+  targets: ApplyTargets | undefined;
+};
+
+/** Dispatches the first picks once the columns are read and matched. */
+function useOpenWithDefaults(
+  options: Readonly<UseOpenWithDefaultsOptions>,
 ): void {
   const { data, matchesByColumnName, isReady, dispatch, targets } = options;
   useEffect(() => {
-    if (!isReady || !targets || !data.dataset) {
+    if (!isReady || !targets) {
       return;
     }
-    const defaultMode = getDefaultMode(targets, data.dataset.sourceType);
-    const selection = makeInitialSelection({
-      columns: data.columns ?? [],
+    const action = _buildInitialMatchesAction({
+      data,
       matchesByColumnName,
-      existingBindings: data.existingBindings,
       preselectedDictionaryId: options.preselectedDictionaryId,
-      dictionaries: data.dictionaries,
-      defaultMode,
+      targets,
     });
-    const firstColumn = (data.columns ?? []).find((column) => {
-      return selection.picks[column.id] !== undefined;
-    });
-    // The reducer keeps the first result, so a later run changes nothing.
-    dispatch({
-      type: "matches_ready",
-      ...selection,
-      selectedColumnId: firstColumn?.id,
-      defaultMode,
-      resolutions: resolutionsFromBindings(
-        data.existingBindings,
-        new Map(
-          data.codeLists.map((codeList) => {
-            return [codeList.id, codeList] as const;
-          }),
-        ),
-      ),
-      saveTarget: getDefaultSaveTarget(targets),
-    });
+    if (action) {
+      // The reducer keeps the first result, so a later run changes nothing.
+      dispatch(action);
+    }
   }, [
     isReady,
     data,
@@ -240,4 +228,52 @@ function useOpenWithDefaults(
     targets,
     dispatch,
   ]);
+}
+
+/**
+ * The apply flow: reads the dataset's columns on the device, matches them
+ * against every dictionary, opens with the default picks in the mode this
+ * dataset's targets allow, and keeps the user's choices. Used by the apply
+ * view.
+ */
+export function useApplyFlow(
+  options: Readonly<{
+    data: ApplyDictionariesData;
+    preselectedDictionaryId: DataDictionary.Id | undefined;
+    targets: ApplyTargets | undefined;
+  }>,
+): ApplyFlow {
+  const { data, preselectedDictionaryId, targets } = options;
+  const [state, dispatch] = useReducer(
+    applyDictionariesReducer,
+    undefined,
+    makeInitialApplyState,
+  );
+  const { read, profiles, matchesByColumnName } = useColumnMatches(data);
+  const isReady =
+    read.status === "ready" && !data.isLoading && targets !== undefined;
+  useOpenWithDefaults({
+    data,
+    matchesByColumnName,
+    isReady,
+    dispatch,
+    preselectedDictionaryId,
+    targets,
+  });
+  const { rows, unmatchedRows } = useMemo(() => {
+    return _buildRows(data, { state, profiles, matchesByColumnName });
+  }, [data, state, profiles, matchesByColumnName]);
+  const unmatched = useFlowUnmatchedValues(data, state.picks, isReady);
+  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
+  return {
+    state,
+    dispatch,
+    rows,
+    unmatchedRows,
+    addDictionary,
+    isMatching: !isReady,
+    hasReadFailed: read.status === "failed",
+    targets,
+    unmatched,
+  };
 }

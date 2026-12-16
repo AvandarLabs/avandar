@@ -11,7 +11,7 @@ import type { ObjectPaths } from "@utils/objects/ObjectPaths/ObjectPaths.types.t
  * @param list The list of objects to convert.
  * @param options
  * @param options.key The key path to use as the id field. Defaults to "id".
- * @returns A record of objects indexed by their id field.
+ * @returns A map of objects keyed by their id field.
  */
 export function makeIdLookupMap<
   T extends object,
@@ -33,6 +33,8 @@ export function makeIdLookupMap<
   { key = "id" as IdKey }: { key?: IdKey } = {},
 ): Map<IdType, T> {
   const map = new Map<IdType, T>();
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Avoids building an intermediate array for large lists */
   for (const item of list) {
     const id = String(key).includes(".")
       ? (getValue(item, key) as IdType)

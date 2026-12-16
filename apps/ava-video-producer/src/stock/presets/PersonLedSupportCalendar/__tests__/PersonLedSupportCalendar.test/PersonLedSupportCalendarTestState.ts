@@ -80,8 +80,15 @@ function _booking({ markup, id }: { markup: string; id: string }): string {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PersonLedSupportCalendarTestState = {
+  /** Render used by the person led support calendar test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the person led support calendar test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Booking used by the person led support calendar test assertions. */
   booking: _booking,
 };

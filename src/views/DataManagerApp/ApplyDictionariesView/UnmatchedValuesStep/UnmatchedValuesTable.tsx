@@ -1,6 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { Table } from "@mantine/core";
-import { ResolutionControl } from "@/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionControl";
+import { UnmatchedValuesTableRow } from "@/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTableRow";
 import type {
   ApplyDictionariesAction,
   ApplyDictionariesState,
@@ -18,12 +18,21 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
+function _findRowConflict(
+  conflicts: readonly AddedCodeConflict[],
+  columnId: string,
+  valueKey: string,
+): AddedCodeConflict | undefined {
+  return conflicts.find((conflict) => {
+    return conflict.columnId === columnId && conflict.valueKey === valueKey;
+  });
+}
+
 /**
  * One row per unmatched value: its column, the value, its rows, and what to
  * do with it.
  */
 export function UnmatchedValuesTable(props: Readonly<Props>): ReactNode {
-  const { i18n } = useLingui();
   return (
     <Table layout="fixed" verticalSpacing="sm">
       <Table.Thead>
@@ -46,25 +55,18 @@ export function UnmatchedValuesTable(props: Readonly<Props>): ReactNode {
         {props.rows.map((row) => {
           const { column, item } = row;
           return (
-            <Table.Tr key={`${column.id}:${item.valueKey}`}>
-              <Table.Td>{column.name}</Table.Td>
-              <Table.Td fw={600}>{item.value}</Table.Td>
-              <Table.Td ta="end">{i18n.number(item.rowCount)}</Table.Td>
-              <Table.Td>
-                <ResolutionControl
-                  row={row}
-                  resolution={props.resolutions[column.id]?.[item.valueKey]}
-                  canEditDictionaries={props.canEditDictionaries}
-                  conflict={props.addedCodeConflicts.find((conflict) => {
-                    return (
-                      conflict.columnId === column.id &&
-                      conflict.valueKey === item.valueKey
-                    );
-                  })}
-                  dispatch={props.dispatch}
-                />
-              </Table.Td>
-            </Table.Tr>
+            <UnmatchedValuesTableRow
+              key={`${column.id}:${item.valueKey}`}
+              row={row}
+              resolution={props.resolutions[column.id]?.[item.valueKey]}
+              canEditDictionaries={props.canEditDictionaries}
+              conflict={_findRowConflict(
+                props.addedCodeConflicts,
+                column.id,
+                item.valueKey,
+              )}
+              dispatch={props.dispatch}
+            />
           );
         })}
       </Table.Tbody>

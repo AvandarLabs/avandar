@@ -3,7 +3,7 @@
  * uploads). On web this wraps Dexie + optional Supabase Storage. On desktop
  * this wraps the local filesystem under the per-OS-user app data directory.
  */
-export interface DatasetBlobStore {
+export type DatasetBlobStore = {
   /**
    * Writes `bytes` to `key`, overwriting any existing blob. Accepts either a
    * materialized `Uint8Array` or a `ReadableStream` that is drained in full.
@@ -22,7 +22,7 @@ export interface DatasetBlobStore {
   list(prefix: DatasetBlobKey): Promise<readonly DatasetBlobKey[]>;
   /** Returns size and mtime for the blob at `key`, or null if it is absent. */
   stat(key: DatasetBlobKey): Promise<DatasetBlobStat | null>;
-}
+};
 
 /**
  * Branded blob-store key. Construct via {@link asDatasetBlobKey} or the
@@ -56,6 +56,7 @@ export function asDatasetBlobKey(key: string): DatasetBlobKey {
  * the web and desktop backends so they stay schema-compatible.
  */
 export const DatasetBlobKeys = {
+  /** Source exposed by `DatasetBlobKeys`. */
   source: (
     workspaceId: string,
     datasetId: string,
@@ -65,11 +66,13 @@ export const DatasetBlobKeys = {
       `workspaces/${workspaceId}/datasets/${datasetId}/source.${ext}`,
     );
   },
+  /** Parquet exposed by `DatasetBlobKeys`. */
   parquet: (workspaceId: string, datasetId: string): DatasetBlobKey => {
     return asDatasetBlobKey(
       `workspaces/${workspaceId}/datasets/${datasetId}/data.parquet`,
     );
   },
+  /** Meta exposed by `DatasetBlobKeys`. */
   meta: (workspaceId: string, datasetId: string): DatasetBlobKey => {
     return asDatasetBlobKey(
       `workspaces/${workspaceId}/datasets/${datasetId}/meta.json`,

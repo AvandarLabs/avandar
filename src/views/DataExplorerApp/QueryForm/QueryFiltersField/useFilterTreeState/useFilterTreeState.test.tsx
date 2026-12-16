@@ -5,6 +5,10 @@ import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 
+type OnFilterGroupChange = (
+  nextFilterGroup: StructuredQuery.FilterGroup,
+) => void;
+
 const COLUMN_TYPES: Readonly<Record<string, AvaDataType.T>> = {
   Admin2: "varchar",
 };
@@ -43,7 +47,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("does not commit a value edit until the debounce elapses", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Ala"),
@@ -71,7 +75,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("collapses a burst of keystrokes into one commit", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule(""),
@@ -101,7 +105,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("commits the on-screen tree at once when asked to, as blur does", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Ala"),
@@ -136,7 +140,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("treats a combinator change as structural, without waiting for the debounce", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Alameda"),
@@ -157,7 +161,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("treats adding and removing a rule as structural", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Alameda"),
@@ -195,7 +199,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("treats an operator change as structural", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Alameda"),
@@ -222,7 +226,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("adopts an externally replaced value, such as Reset", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result, rerender } = renderHook(
       (props: { value: StructuredQuery.FilterGroup }) => {
         return useFilterTreeState({
@@ -241,7 +245,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("keeps the local edit when the parent re-sends a stale value", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result, rerender } = renderHook(
       (props: { value: StructuredQuery.FilterGroup }) => {
         return useFilterTreeState({
@@ -270,7 +274,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("drops a pending commit when the value is replaced from outside", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result, rerender } = renderHook(
       (props: { value: StructuredQuery.FilterGroup }) => {
         return useFilterTreeState({
@@ -306,7 +310,7 @@ describe("useFilterTreeState", () => {
   });
 
   it("tracks match case per rule and commits it", () => {
-    const onChange = vi.fn<(next: StructuredQuery.FilterGroup) => void>();
+    const onChange = vi.fn<OnFilterGroupChange>();
     const { result } = renderHook(() => {
       return useFilterTreeState({
         value: _oneRule("Alameda"),

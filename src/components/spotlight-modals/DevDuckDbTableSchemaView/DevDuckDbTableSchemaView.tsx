@@ -11,6 +11,7 @@ import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
 import type { UseQueryResultTuple } from "@avandar/query-hooks";
 import type { ReactNode } from "react";
 
+/** Public type for dev duck db table. */
 export type DevDuckDbTable = {
   tableName: string;
   tableType: string;

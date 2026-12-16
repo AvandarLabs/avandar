@@ -18,6 +18,7 @@ import {
 import { type JobRectangle } from "../findJobRoute";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to compute capacity consolidation tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -36,6 +37,7 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -59,6 +61,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Options available to compute capacity consolidation tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -82,6 +85,7 @@ const options = {
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
 
+/** Returns jobs. */
 function _getJobs({
   frame,
   input,
@@ -103,6 +107,7 @@ function _getJobs({
   });
 }
 
+/** Asserts clear. */
 function _assertClear({
   rectangle,
   obstacle,
@@ -122,6 +127,7 @@ function _assertClear({
   );
 }
 
+/** Returns boundary frame. */
 function _getBoundaryFrame(progress: number): number {
   let lower = 48,
     upper = 108;

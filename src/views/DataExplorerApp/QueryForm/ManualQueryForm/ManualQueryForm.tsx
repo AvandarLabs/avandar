@@ -18,6 +18,7 @@ export type ManualQuerySetDataSourceOptions = {
   limit?: number;
 };
 
+/** Public type for manual query form handlers. */
 export type ManualQueryFormHandlers = {
   onSetDataSource: (
     dataSource: QueryDataSource.T | undefined,
@@ -64,6 +65,7 @@ type LegacyProps = {
 
 type Props = ControlledProps | LegacyProps;
 
+/** Renders manual query form. */
 export function ManualQueryForm(props: Props): ReactNode {
   const { withinPortal = true, layout = "stacked" } = props;
   if (props.query !== undefined) {

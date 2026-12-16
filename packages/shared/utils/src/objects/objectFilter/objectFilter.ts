@@ -29,6 +29,8 @@ export function objectFilter<T extends UnknownObject>(
   filterFn: (key: keyof T, value: T[keyof T]) => boolean,
 ): T {
   const newObj = {} as T;
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Avoids allocating a keys array for large objects */
   for (const key in obj) {
     if (Object.hasOwn(obj, key)) {
       if (filterFn(key, obj[key])) {

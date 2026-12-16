@@ -69,6 +69,7 @@ export type DuckDbRejectedRow = {
   error_message: string;
 };
 
+/** Public type for load CSV errors. */
 export type LoadCsvErrors = {
   rejectedScans: DuckDbScan[];
   rejectedRows: DuckDbRejectedRow[];
@@ -93,6 +94,7 @@ export type DuckDbColumnSchema = {
   null: "YES" | "NO";
 };
 
+/** Result returned by duck db load parquet. */
 export type DuckDbLoadParquetResult = {
   /** Unique identifier for this load operation */
   id: UUID;
@@ -135,6 +137,7 @@ export type DuckDbLoadXlsxResult = {
   parquetData: Blob;
 };
 
+/** Result returned by duck db load CSV. */
 export type DuckDbLoadCsvResult = {
   type: "csv";
   /** Unique identifier for this load operation */
@@ -168,6 +171,7 @@ export type DuckDbLoadCsvResult = {
   parquetData: Blob;
 };
 
+/** Result returned by duck db CSV sniff. */
 export type DuckDbCsvSniffResult = {
   /** Example: `,` */
   Delimiter: string;
@@ -210,6 +214,7 @@ export type DuckDbCsvSniffResult = {
   table_name: string;
 };
 
+/** Public type for duck db structured query. */
 export type DuckDbStructuredQuery = {
   tableName: string;
   selectColumnNames?: readonly string[] | "*";

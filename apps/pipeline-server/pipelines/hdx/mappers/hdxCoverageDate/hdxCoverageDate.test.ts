@@ -1,4 +1,4 @@
-import hdxCoverageDate from "@pipelines/hdx/mappers/hdxCoverageDate/hdxCoverageDate";
+import { hdxCoverageDate } from "@pipelines/hdx/mappers/hdxCoverageDate/hdxCoverageDate";
 import { describe, expect, it } from "vitest";
 
 const DRIVE_KEY = "https://data.humdata.org";

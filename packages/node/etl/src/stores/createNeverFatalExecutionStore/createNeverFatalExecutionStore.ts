@@ -3,8 +3,38 @@ import { createWriteThrottle } from "@etl/EtlEngine/writeThrottle/createWriteThr
 import type { EtlClock } from "@etl/EtlEngine/EtlEngine.types";
 import type { ExecutionStore } from "@etl/stores/ExecutionStore.types";
 
+type _RetryTransient = <T>(request: () => Promise<T>) => Promise<T>;
+
 function _describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function _runRetryOrWarn(
+  retryTransient: _RetryTransient,
+  warn: (message: string) => void,
+  run: () => Promise<void>,
+  contextLabel: string,
+): Promise<boolean> {
+  try {
+    await retryTransient(run);
+    return true;
+  } catch (error: unknown) {
+    warn(`${contextLabel}: ${_describeError(error)}`);
+    return false;
+  }
+}
+
+function _createAttempt(options: {
+  warn: (message: string) => void;
+  clock?: EtlClock;
+}): (run: () => Promise<void>, contextLabel: string) => Promise<boolean> {
+  const { warn, clock } = options;
+  const { retryTransient } = createWriteThrottle({
+    clock: clock ?? SYSTEM_CLOCK,
+  });
+  return (run, contextLabel) => {
+    return _runRetryOrWarn(retryTransient, warn, run, contextLabel);
+  };
 }
 
 /**
@@ -27,53 +57,40 @@ export function createNeverFatalExecutionStore(args: {
   warn: (message: string) => void;
   clock?: EtlClock;
 }): ExecutionStore {
-  const { store, warn } = args;
-  const { retryTransient } = createWriteThrottle({
-    clock: args.clock ?? SYSTEM_CLOCK,
-  });
-  let isStarted = false;
-  let isFinished = false;
+  const { store, warn, clock } = args;
+  const state = { isStarted: false, isFinished: false };
+  const attempt = _createAttempt({ warn, clock });
+
   return {
     start: async (execution) => {
-      try {
-        await retryTransient(() => {
+      const label = `Could not record the start of pipeline execution ${execution.id}, so it is not recorded`;
+      if (
+        await attempt(() => {
           return store.start(execution);
-        });
-        isStarted = true;
-      } catch (error: unknown) {
-        warn(
-          `Could not record the start of pipeline execution ${execution.id}, so it is not recorded: ${_describeError(error)}`,
-        );
+        }, label)
+      ) {
+        state.isStarted = true;
       }
     },
     recordScope: async (scopeArgs) => {
-      if (!isStarted || isFinished) {
+      if (!state.isStarted || state.isFinished) {
         return;
       }
-      try {
-        await retryTransient(() => {
-          return store.recordScope(scopeArgs);
-        });
-      } catch (error: unknown) {
-        warn(
-          `Could not record ${scopeArgs.scope.driveKey} [${scopeArgs.scope.scopeKey}] of pipeline execution ${scopeArgs.executionId}: ${_describeError(error)}`,
-        );
-      }
+      const { driveKey, scopeKey } = scopeArgs.scope;
+      const label = `Could not record ${driveKey} [${scopeKey}] of pipeline execution ${scopeArgs.executionId}`;
+      await attempt(() => {
+        return store.recordScope(scopeArgs);
+      }, label);
     },
     finish: async (finishArgs) => {
-      if (!isStarted || isFinished) {
+      if (!state.isStarted || state.isFinished) {
         return;
       }
-      isFinished = true;
-      try {
-        await retryTransient(() => {
-          return store.finish(finishArgs);
-        });
-      } catch (error: unknown) {
-        warn(
-          `Could not record the end of pipeline execution ${finishArgs.executionId}: ${_describeError(error)}`,
-        );
-      }
+      state.isFinished = true;
+      const label = `Could not record the end of pipeline execution ${finishArgs.executionId}`;
+      await attempt(() => {
+        return store.finish(finishArgs);
+      }, label);
     },
   };
 }

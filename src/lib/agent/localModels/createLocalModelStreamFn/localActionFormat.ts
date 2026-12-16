@@ -126,6 +126,8 @@ const THINKING_BLOCK_PATTERN = /^\s*<think>[\s\S]*?<\/think>\s*/;
 export function closeOpenJson(text: string): string {
   const closers: string[] = [];
   let isInString = false;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that skips the character after an escape */
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
     if (isInString) {
@@ -145,15 +147,19 @@ export function closeOpenJson(text: string): string {
   return `${text}${isInString ? '"' : ""}${closers.reverse().join("")}`;
 }
 
-function _parseJson(text: string): unknown {
-  for (const candidate of [text, closeOpenJson(text.trimEnd())]) {
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // Try the next candidate.
-    }
+function _tryParseJson(candidate: string): unknown {
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    return undefined;
   }
-  return undefined;
+}
+
+function _parseJson(text: string): unknown {
+  const direct = _tryParseJson(text);
+  return direct !== undefined
+    ? direct
+    : _tryParseJson(closeOpenJson(text.trimEnd()));
 }
 
 function _findNamedTool(

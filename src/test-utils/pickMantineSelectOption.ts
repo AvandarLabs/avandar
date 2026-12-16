@@ -1,5 +1,44 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 
+function _queryOption(
+  dropdown: HTMLElement,
+  optionLabel: string,
+): HTMLElement | null {
+  return within(dropdown).queryByRole("option", {
+    name: optionLabel,
+    hidden: true,
+  });
+}
+
+function _findSmallestDropdownWithOption(options: {
+  dropdowns: readonly HTMLElement[];
+  optionLabel: string;
+  comboboxLabel: RegExp | string;
+}): HTMLElement {
+  const { dropdowns, optionLabel, comboboxLabel } = options;
+  const matchingDropdowns = dropdowns.filter((dropdown) => {
+    return Boolean(_queryOption(dropdown, optionLabel));
+  });
+  const sortedDropdowns = [...matchingDropdowns].sort(
+    (dropdownA, dropdownB) => {
+      const countA = within(dropdownA).queryAllByRole("option", {
+        hidden: true,
+      }).length;
+      const countB = within(dropdownB).queryAllByRole("option", {
+        hidden: true,
+      }).length;
+      return countA - countB;
+    },
+  );
+  const targetDropdown = sortedDropdowns[0];
+  if (targetDropdown === undefined) {
+    throw new Error(
+      `Could not find option "${optionLabel}" for combobox: ${String(comboboxLabel)}`,
+    );
+  }
+  return targetDropdown;
+}
+
 /**
  * Picks an option from a Mantine `Select` in unit tests.
  *
@@ -22,57 +61,20 @@ export function pickMantineSelectOption(
   const dropdowns = Array.from(
     document.querySelectorAll<HTMLElement>(".mantine-Select-dropdown"),
   );
-
   const dropdownByIndex = dropdowns[comboboxIndex];
-  if (
-    dropdownByIndex &&
-    within(dropdownByIndex).queryByRole("option", {
-      name: optionLabel,
-      hidden: true,
-    })
-  ) {
-    fireEvent.click(
-      within(dropdownByIndex).getByRole("option", {
-        name: optionLabel,
-        hidden: true,
-      }),
-    );
+  const indexedOption = dropdownByIndex
+    ? _queryOption(dropdownByIndex, optionLabel)
+    : null;
+  if (indexedOption) {
+    fireEvent.click(indexedOption);
     return;
   }
 
-  const dropdownsWithOption = dropdowns.filter((dropdown) => {
-    return Boolean(
-      within(dropdown).queryByRole("option", {
-        name: optionLabel,
-        hidden: true,
-      }),
-    );
+  const targetDropdown = _findSmallestDropdownWithOption({
+    dropdowns,
+    optionLabel,
+    comboboxLabel,
   });
-
-  if (dropdownsWithOption.length === 0) {
-    throw new Error(
-      `Could not find option "${optionLabel}" for combobox: ${String(comboboxLabel)}`,
-    );
-  }
-
-  const sortedDropdowns = [...dropdownsWithOption].sort(
-    (dropdownA, dropdownB) => {
-      const optionCountA = within(dropdownA).queryAllByRole("option", {
-        hidden: true,
-      }).length;
-      const optionCountB = within(dropdownB).queryAllByRole("option", {
-        hidden: true,
-      }).length;
-      return optionCountA - optionCountB;
-    },
-  );
-  const targetDropdown = sortedDropdowns[0];
-  if (targetDropdown === undefined) {
-    throw new Error(
-      `Could not find option "${optionLabel}" for combobox: ${String(comboboxLabel)}`,
-    );
-  }
-
   fireEvent.click(
     within(targetDropdown).getByRole("option", {
       name: optionLabel,

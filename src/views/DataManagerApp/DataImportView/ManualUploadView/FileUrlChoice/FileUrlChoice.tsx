@@ -1,7 +1,6 @@
-import { formatFileSize } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack, Text, UnstyledButton } from "@mantine/core";
-import css from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.module.css";
+import { Trans } from "@lingui/react/macro";
+import { Button, Stack, Text } from "@mantine/core";
+import { FileUrlChoiceRow } from "@/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoiceRow";
 import type { FileUrlChoiceMember } from "$/fileUrl/AcquiredPastedFile";
 import type { ReactNode } from "react";
 
@@ -25,8 +24,6 @@ export function FileUrlChoice({
   onChoose,
   onUseDifferentLink,
 }: Readonly<Props>): ReactNode {
-  const { i18n, t } = useLingui();
-
   return (
     <Stack gap="xs">
       <Text size="sm" fw={500}>
@@ -42,22 +39,12 @@ export function FileUrlChoice({
       ) : null}
       {members.map((member) => {
         return (
-          <UnstyledButton
+          <FileUrlChoiceRow
             key={`${member.path}:${member.url ?? ""}`}
-            className={css.choiceRow}
-            disabled={isBusy}
-            aria-label={t`Import ${member.path}`}
-            onClick={() => {
-              onChoose(member);
-            }}
-          >
-            <Text size="sm" truncate className={css.choiceName}>
-              {member.path}
-            </Text>
-            <Text size="xs" c="dimmed" className={css.choiceSize}>
-              {formatFileSize(member.size, { locale: i18n.locale })}
-            </Text>
-          </UnstyledButton>
+            member={member}
+            isBusy={isBusy}
+            onChoose={onChoose}
+          />
         );
       })}
       <Button variant="subtle" disabled={isBusy} onClick={onUseDifferentLink}>

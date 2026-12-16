@@ -320,15 +320,25 @@ function countDatasets(draft: CrosswalkDraftT): {
 
 /** Building, reading, and saving a crosswalk as the browser edits it. */
 export const CrosswalkDraft = {
+  /** Makes empty. */
   makeEmpty,
+  /** From contents exposed by `CrosswalkDraft`. */
   fromContents,
+  /** Converts the input to save payload. */
   toSavePayload,
+  /** Checks whether same content applies. */
   isSameContent,
+  /** Returns reference layout. */
   getReferenceLayout,
+  /** Returns fill. */
   getFill,
+  /** Returns dataset ids. */
   getDatasetIds,
+  /** Counts datasets. */
   countDatasets,
+  /** Sorts dataset ids by name. */
   sortDatasetIdsByName,
+  /** Sorts layouts. */
   sortLayouts,
 };
 

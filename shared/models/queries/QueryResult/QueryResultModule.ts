@@ -15,7 +15,9 @@ type IQueryResultModule = {
   isListColumn: (column: QueryResultColumn) => boolean;
 };
 
+/** Shared query result module configuration. */
 export const QueryResultModule: IQueryResultModule = {
+  /** Makes empty. */
   makeEmpty: (): QueryResult => {
     return {
       id: uuid() as QueryResultId,

@@ -12,6 +12,7 @@ type Props = {
   workspaceName: string;
 };
 
+/** Renders workspace invite email. */
 export function WorkspaceInviteEmail({
   inviteId,
   inviteEmail,

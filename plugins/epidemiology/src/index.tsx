@@ -9,6 +9,7 @@ import { RollingAverageModal } from "./rollingAverage/RollingAverageModal/Rollin
 
 // A plugin entry exports its definition, not a component, so there is nothing
 // for fast refresh to track.
+/** Default available to index callers. */
 // oxlint-disable-next-line react-refresh/only-export-components
 export default definePlugin({
   commands: {

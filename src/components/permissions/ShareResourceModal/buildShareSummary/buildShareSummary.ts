@@ -137,18 +137,20 @@ function _makeJoinedFragmentSpans(
   });
 }
 
+type MakeSharedWithSpansOptions = {
+  resource: string;
+  app: string;
+  userShares: readonly IdentifiedShare[];
+  groupShares: readonly IdentifiedShare[];
+  userById: Record<string, string>;
+  groupById: Record<string, string>;
+  hasGeneralAccess: boolean;
+  generalAccessRole: RoleLevel;
+};
+
 /** The sentence listing every direct share, then the general-access rule. */
 function _makeSharedWithSpans(
-  options: Readonly<{
-    resource: string;
-    app: string;
-    userShares: readonly IdentifiedShare[];
-    groupShares: readonly IdentifiedShare[];
-    userById: Record<string, string>;
-    groupById: Record<string, string>;
-    hasGeneralAccess: boolean;
-    generalAccessRole: RoleLevel;
-  }>,
+  options: Readonly<MakeSharedWithSpansOptions>,
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
 
@@ -173,58 +175,6 @@ function _makeSharedWithSpans(
     { kind: "text", text: t`This ${resource} is shared with: ` },
     ..._makeJoinedFragmentSpans(fragments),
     { kind: "text", text: "." },
-  ];
-}
-
-/**
- * Pure builder: turns the modal's current state into a list of summary
- * spans that the `ShareSummaryLine` component renders as a human-readable
- * sentence with inline pills. No React, no side effects.
- */
-export function buildShareSummary(
-  opts: Readonly<BuildShareSummaryOptions>,
-): SummarySpan[] {
-  const resource = resourceTypeLabel(opts.resourceType);
-  const app = appLabel(getAppTypeFromResourceType(opts.resourceType));
-
-  const userShares = opts.shares
-    .filter(hasPrincipalId)
-    .filter(propEq("principalType", "user"));
-  const groupShares = opts.shares
-    .filter(hasPrincipalId)
-    .filter(propEq("principalType", "user_group"));
-
-  const hasGeneralAccess =
-    !opts.isRestricted || opts.workspaceShareRole !== null;
-  const generalAccessRole = opts.workspaceShareRole ?? "viewer";
-
-  const accessSpans =
-    userShares.length + groupShares.length === 0
-      ? _makeNoDirectSharesSpans({
-          resource,
-          app,
-          hasGeneralAccess,
-          generalAccessRole,
-        })
-      : _makeSharedWithSpans({
-          resource,
-          app,
-          userShares,
-          groupShares,
-          userById: opts.userById,
-          groupById: opts.groupById,
-          hasGeneralAccess,
-          generalAccessRole,
-        });
-
-  return [
-    ...accessSpans,
-    ...(opts.publication
-      ? _buildPublicationSpans({
-          publication: opts.publication,
-          workspaceName: opts.workspaceName,
-        })
-      : []),
   ];
 }
 
@@ -285,5 +235,57 @@ function _buildPublicationSpans(
       kind: "text",
       text: t` Published on the web: anyone with the link can view it, and the list above controls editing only.`,
     },
+  ];
+}
+
+/**
+ * Pure builder: turns the modal's current state into a list of summary
+ * spans that the `ShareSummaryLine` component renders as a human-readable
+ * sentence with inline pills. No React, no side effects.
+ */
+export function buildShareSummary(
+  opts: Readonly<BuildShareSummaryOptions>,
+): SummarySpan[] {
+  const resource = resourceTypeLabel(opts.resourceType);
+  const app = appLabel(getAppTypeFromResourceType(opts.resourceType));
+
+  const userShares = opts.shares
+    .filter(hasPrincipalId)
+    .filter(propEq("principalType", "user"));
+  const groupShares = opts.shares
+    .filter(hasPrincipalId)
+    .filter(propEq("principalType", "user_group"));
+
+  const hasGeneralAccess =
+    !opts.isRestricted || opts.workspaceShareRole !== null;
+  const generalAccessRole = opts.workspaceShareRole ?? "viewer";
+
+  const accessSpans =
+    userShares.length + groupShares.length === 0
+      ? _makeNoDirectSharesSpans({
+          resource,
+          app,
+          hasGeneralAccess,
+          generalAccessRole,
+        })
+      : _makeSharedWithSpans({
+          resource,
+          app,
+          userShares,
+          groupShares,
+          userById: opts.userById,
+          groupById: opts.groupById,
+          hasGeneralAccess,
+          generalAccessRole,
+        });
+
+  return [
+    ...accessSpans,
+    ...(opts.publication
+      ? _buildPublicationSpans({
+          publication: opts.publication,
+          workspaceName: opts.workspaceName,
+        })
+      : []),
   ];
 }

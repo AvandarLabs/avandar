@@ -1,7 +1,7 @@
-import { Tooltip } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
 import { useId } from "react";
+import { ModeButton } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeButton";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { ConversionCopy } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy";
 import type { ReactNode } from "react";
@@ -11,36 +11,6 @@ type Props = {
   copy: ConversionCopy;
   onChange: (mode: DictionaryBinding.Mode) => void;
 };
-
-function ModeButton(
-  props: Readonly<{
-    label: string;
-    tooltip: string;
-    isSelected: boolean;
-    isLocked: boolean;
-    onSelect: () => void;
-  }>,
-): ReactNode {
-  return (
-    <Tooltip multiline maw={280} position="bottom" label={props.tooltip}>
-      <Button
-        variant={props.isSelected ? "light" : "default"}
-        justify="flex-start"
-        fullWidth
-        aria-pressed={props.isSelected}
-        aria-disabled={props.isLocked || undefined}
-        data-disabled={props.isLocked || undefined}
-        onClick={() => {
-          if (!props.isLocked) {
-            props.onSelect();
-          }
-        }}
-      >
-        {props.label}
-      </Button>
-    </Tooltip>
-  );
-}
 
 /**
  * How to apply the dictionary to the selected column: Apply conversions or

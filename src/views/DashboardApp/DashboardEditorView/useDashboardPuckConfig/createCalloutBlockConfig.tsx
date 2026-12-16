@@ -7,31 +7,31 @@ import type {
 } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { I18n } from "@lingui/core";
 
+function _createCalloutBlockFields(
+  i18n: I18n,
+): AvaPageConfig["components"]["CalloutBlock"]["fields"] {
+  return {
+    tone: {
+      label: i18n._(msg`Tone`),
+      type: "select",
+      options: [
+        { label: i18n._(msg`Info`), value: "info" },
+        { label: i18n._(msg`Warning`), value: "warning" },
+        { label: i18n._(msg`Neutral`), value: "neutral" },
+      ],
+    },
+    title: { label: i18n._(msg`Title`), type: "text" },
+    body: { label: i18n._(msg`Body`), type: "textarea" },
+  };
+}
+
 /** Creates the CalloutBlock Puck configuration for the dashboard editor. */
 export function createCalloutBlockConfig({
   i18n,
 }: Readonly<{ i18n: I18n }>): AvaPageConfig["components"]["CalloutBlock"] {
   return {
     label: i18n._(msg`Callout`),
-    fields: {
-      tone: {
-        label: i18n._(msg`Tone`),
-        type: "select",
-        options: [
-          { label: i18n._(msg`Info`), value: "info" },
-          { label: i18n._(msg`Warning`), value: "warning" },
-          { label: i18n._(msg`Neutral`), value: "neutral" },
-        ],
-      },
-      title: {
-        label: i18n._(msg`Title`),
-        type: "text",
-      },
-      body: {
-        label: i18n._(msg`Body`),
-        type: "textarea",
-      },
-    },
+    fields: _createCalloutBlockFields(i18n),
     defaultProps: {
       body: i18n._(msg`Add context, methodology, or a key takeaway.`),
       title: i18n._(msg`Callout`),

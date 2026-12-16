@@ -11,8 +11,10 @@ import type {
   WithQueryHooks,
 } from "@avandar/query-hooks";
 
+/** Creates usable service client. */
 export function createUsableServiceClient<
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Accepts a CRUD client of any model spec */
   Client extends ModelCrudClient<any>,
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,

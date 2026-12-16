@@ -1,10 +1,11 @@
-import { getIsMacPlatform } from "@avandar/browser-utils";
-import { Button, Group, Text, Textarea } from "@mantine/core";
-import { getHotkeyHandler } from "@mantine/hooks";
-import { useForm } from "@ui/hooks/useForm/useForm";
-import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import { useId, useRef } from "react";
+import { TextareaFormContent } from "./TextareaFormContent";
+import { useTextareaForm } from "./useTextareaForm";
 import type { TextareaProps } from "@mantine/core";
+
+type ExtraTextareaProps = Omit<
+  TextareaProps,
+  "defaultValue" | "required" | "minLength" | "label" | "onSubmit"
+>;
 
 type Props = {
   /**
@@ -53,14 +54,7 @@ type Props = {
   submitButtonLabel?: string;
   cancelButtonLabel?: string;
   isSubmitting?: boolean;
-} & Omit<
-  TextareaProps,
-  "defaultValue" | "required" | "minLength" | "label" | "onSubmit"
->;
-
-type SingleInputForm = {
-  value: string;
-};
+} & ExtraTextareaProps;
 
 /**
  * A textarea field wrapped in a form with validation and a button
@@ -77,121 +71,43 @@ export function TextareaForm({
   defaultValue,
   required = false,
   minLength,
-  inputWidth,
   validateOnChange = false,
   validateOnBlur = false,
   label,
   hideLabel = false,
-  isSubmitting = false,
   onSubmit,
-  onCancel,
-  showSubmitButton = true,
-  showCancelButton = false,
-  submitButtonLabel,
-  cancelButtonLabel,
-  disabledUntilDirty = false,
-  ...moreTextareaProps
-}: Props): JSX.Element {
-  const i18n = useI18nMessages();
-  const resolvedSubmitLabel = submitButtonLabel ?? i18n.submit;
-  const resolvedCancelLabel = cancelButtonLabel ?? i18n.cancel;
-  const formId = useId();
-  const form = useForm<SingleInputForm>({
-    mode: "uncontrolled",
-    initialValues: {
-      value: defaultValue,
-    },
-    validateInputOnBlur: validateOnBlur,
-    validateInputOnChange: validateOnChange,
-    validate: {
-      value: (value) => {
-        if (required && value.trim().length === 0) {
-          // prevent a value that is only empty spaces
-          return i18n.fieldCannotBeEmpty;
-        }
-
-        if (minLength && value.length < minLength) {
-          const fieldName = hideLabel || !label ? i18n.thisField : label;
-          return i18n.fieldMinLength({ fieldName, minLength });
-        }
-        return null;
-      },
-    },
+  ...contentProps
+}: Readonly<Props>): JSX.Element {
+  const formState = useTextareaForm({
+    asField,
+    defaultValue,
+    required,
+    minLength,
+    validateOnChange,
+    validateOnBlur,
+    hideLabel,
+    label,
+    onSubmit,
   });
-
-  const formRef = useRef<HTMLFormElement>(null);
-  const isMac = getIsMacPlatform();
-
-  const shortcutText = isMac ? "⌘↵" : "Ctrl↵";
-
-  const onFormSubmit = form.onSubmit(({ value }, event) => {
-    onSubmit?.(value, event);
-  });
-
-  const formContent = (
-    <Group gap="xs" align="start" wrap="wrap">
-      <Textarea
-        key={form.key("value")}
-        {...form.getInputProps("value")}
-        required={required}
-        label={hideLabel ? undefined : label}
-        style={{ width: inputWidth }}
-        onKeyDown={getHotkeyHandler([
-          [
-            "mod+Enter",
-            (event) => {
-              event.preventDefault();
-              if (asField) {
-                onFormSubmit();
-              } else {
-                // trigger the `<form>` element's submit event, which will in
-                // turn call `onFormSubmit()`
-                formRef.current?.requestSubmit();
-              }
-            },
-          ],
-        ])}
-        {...moreTextareaProps}
-      />
-      {showSubmitButton ? (
-        <Button
-          type="submit"
-          form={formId}
-          loading={isSubmitting}
-          onClick={
-            asField
-              ? () => {
-                  onFormSubmit();
-                }
-              : undefined
-          }
-          disabled={
-            isSubmitting ||
-            (validateOnChange && !form.isValid()) ||
-            (disabledUntilDirty && !form.isDirty())
-          }
-        >
-          {resolvedSubmitLabel}
-          <Text ml="xxs" span size="xs" c="white">
-            {shortcutText}
-          </Text>
-        </Button>
-      ) : null}
-      {showCancelButton ? (
-        <Button variant="default" onClick={onCancel}>
-          {resolvedCancelLabel}
-        </Button>
-      ) : null}
-    </Group>
+  const content = (
+    <TextareaFormContent
+      {...contentProps}
+      required={required}
+      label={label}
+      hideLabel={hideLabel}
+      validateOnChange={validateOnChange}
+      formState={formState}
+    />
   );
 
   if (asField) {
-    return formContent;
+    return content;
   }
 
+  const { formRef, formId, onFormSubmit } = formState;
   return (
     <form ref={formRef} id={formId} onSubmit={onFormSubmit}>
-      {formContent}
+      {content}
     </form>
   );
 }

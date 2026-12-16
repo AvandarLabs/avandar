@@ -24,19 +24,30 @@ type Props = {
   onDraftChange: (draft: DataDictionary.Draft) => void;
 };
 
-/** The Entries, Code lists, and Used by tabs of one dictionary. */
-export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
-  const { draft, issues, canEdit, selection } = props;
+function useTabHeaders(
+  draft: DataDictionary.Draft,
+  usage: DictionaryUsage,
+): Record<DataDictionaryTabId, string> {
   const { t, i18n } = useLingui();
   const entryCount = draft.entries.length;
   const codeListCount = draft.codeLists.length;
-  const { usage } = props;
   const usedByCount = i18n.number(usage.rows.length);
   // No count until the datasets are read, so it never says 0 by mistake.
   const usedByHeader =
     usage.isLoading || usage.hasError
       ? t`Used by`
       : t`Used by · ${usedByCount}`;
+  return {
+    entries: t`Entries · ${entryCount}`,
+    "code-lists": t`Code lists · ${codeListCount}`,
+    "used-by": usedByHeader,
+  };
+}
+
+/** The Entries, Code lists, and Used by tabs of one dictionary. */
+export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
+  const { draft, issues, canEdit, selection, usage, onDraftChange } = props;
+  const tabHeaders = useTabHeaders(draft, usage);
 
   return (
     <Tabs
@@ -44,11 +55,7 @@ export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
       value={selection.activeTab}
       onTabChange={selection.setActiveTab}
       classNames={{ list: css.dataDictionaryEditorTabList }}
-      renderTabHeader={{
-        entries: t`Entries · ${entryCount}`,
-        "code-lists": t`Code lists · ${codeListCount}`,
-        "used-by": usedByHeader,
-      }}
+      renderTabHeader={tabHeaders}
       renderTabPanel={{
         entries: () => {
           return (
@@ -56,7 +63,7 @@ export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
               draft={draft}
               issues={issues}
               canEdit={canEdit}
-              onDraftChange={props.onDraftChange}
+              onDraftChange={onDraftChange}
               onOpenCodeList={selection.openCodeList}
             />
           );
@@ -69,12 +76,12 @@ export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
               canEdit={canEdit}
               selectedCodeListId={selection.selectedCodeListId}
               onSelectCodeList={selection.setSelectedCodeListId}
-              onDraftChange={props.onDraftChange}
+              onDraftChange={onDraftChange}
             />
           );
         },
         "used-by": () => {
-          return <DictionaryUsedByTab usage={props.usage} />;
+          return <DictionaryUsedByTab usage={usage} />;
         },
       }}
     />

@@ -6,7 +6,9 @@ import type { StockControl } from "../../contracts/StockContract.types";
 const NAMESPACE = "motionAtlas.pdf-grid-reconstruction" as const;
 /** The selected whitespace signal always retains its inference qualifier. */
 export const inferredLayoutMessage: { id: string; message: string } = {
+  /** ID exposed by `inferredLayoutMessage`. */
   id: `${NAMESPACE}.controls.signal.whitespace`,
+  /** Message exposed by `inferredLayoutMessage`. */
   message: "Inferred layout",
 };
 const supported: StockControl[] = makeStockControlsFromSchema({

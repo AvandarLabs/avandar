@@ -6,7 +6,7 @@ import { PerPeriodValueControls } from "./PerPeriodValueControls";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ChatProposedCaseAttribute } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
-import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   attribute: ChatProposedCaseAttribute;

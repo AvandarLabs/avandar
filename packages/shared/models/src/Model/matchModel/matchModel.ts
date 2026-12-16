@@ -1,4 +1,5 @@
-/* oxlint-disable typescript/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any --
+   Distributive conditionals over each model in the union */
 import type { ModelBase, ModelType } from "@models/Model/Model.types.ts";
 import type { UnionToIntersection } from "type-fest";
 
@@ -33,6 +34,7 @@ type MappedValue<
     : never
   : never;
 
+/** Public type for match model fn. */
 export type MatchModelFn = <
   M extends ModelBase,
   FunctionRecord extends ValidValueRecord<M>,
@@ -41,6 +43,7 @@ export type MatchModelFn = <
   fns: FunctionRecord,
 ) => MappedValue<M, FunctionRecord>;
 
+/** Matches model. */
 export function matchModel<
   M extends ModelBase,
   FunctionRecord extends ValidValueRecord<M>,

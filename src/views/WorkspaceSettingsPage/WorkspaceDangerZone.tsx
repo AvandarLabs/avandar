@@ -1,22 +1,7 @@
-import { propNotEq } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Box,
-  Button,
-  Card,
-  Divider,
-  Group,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Trans } from "@lingui/react/macro";
+import { Box, Button, Card, Divider, Group, Text } from "@mantine/core";
 import { useState } from "react";
-import { WorkspaceClient } from "@/clients/WorkspaceClient";
-import { AppLinks } from "@/config/AppLinks/AppLinks";
-import { notifyError } from "@/utils/notifications/notify";
+import { DeleteWorkspaceModal } from "./DeleteWorkspaceModal";
 import styles from "./WorkspaceSettingsPage.module.css";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -32,36 +17,7 @@ type Props = {
  * not care about.
  */
 export function WorkspaceDangerZone({ workspace }: Props): React.ReactNode {
-  const { t } = useLingui();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [deleteConfirmName, setDeleteConfirmName] = useState("");
-
-  const [deleteWorkspace, isDeletingWorkspace] =
-    WorkspaceClient.useDeleteWorkspace({
-      onSuccess: () => {
-        queryClient.setQueryData<Workspace.WithSubscription[]>(
-          WorkspaceClient.QueryKeys.getWorkspacesOfCurrentUser(),
-          (prevWorkspaces) => {
-            return prevWorkspaces?.filter(propNotEq("id", workspace.id)) ?? [];
-          },
-        );
-        void navigate({ to: AppLinks.home.to });
-      },
-      onError: (error: Error) => {
-        notifyError({
-          title: t`Failed to delete workspace`,
-          message: error.message,
-        });
-      },
-    });
-
-  const closeDeleteModal = (): void => {
-    setIsDeleteModalOpen(false);
-    setDeleteConfirmName("");
-  };
 
   return (
     <Box>
@@ -90,43 +46,13 @@ export function WorkspaceDangerZone({ workspace }: Props): React.ReactNode {
           </Button>
         </Group>
       </Card>
-      <Modal
+      <DeleteWorkspaceModal
+        workspace={workspace}
         opened={isDeleteModalOpen}
-        onClose={closeDeleteModal}
-        title={t`Delete workspace`}
-      >
-        <Stack gap="md">
-          <Text size="sm">
-            <Trans>
-              This will permanently delete <strong>{workspace.name}</strong> and
-              all of its data. This action cannot be undone.
-            </Trans>
-          </Text>
-          <TextInput
-            label={t`Type the workspace name to confirm`}
-            placeholder={workspace.name}
-            value={deleteConfirmName}
-            onChange={(e) => {
-              setDeleteConfirmName(e.currentTarget.value);
-            }}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={closeDeleteModal}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button
-              color="red"
-              disabled={deleteConfirmName.trim() !== workspace.name}
-              loading={isDeletingWorkspace}
-              onClick={() => {
-                deleteWorkspace({ workspaceId: workspace.id });
-              }}
-            >
-              <Trans>Delete workspace</Trans>
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+        }}
+      />
     </Box>
   );
 }

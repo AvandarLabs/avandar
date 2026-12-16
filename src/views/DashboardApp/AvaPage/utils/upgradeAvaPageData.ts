@@ -19,6 +19,7 @@ const versionTransforms = [
 
 AvaPageDataMigrator.registerMigrations(versionTransforms);
 
+/** Upgrade ava page data available to utils callers. */
 export function upgradeAvaPageData(data: AvaPageGenericData): AvaPageData {
   return AvaPageDataMigrator.upgrade(data);
 }

@@ -16,12 +16,15 @@ export type GetInputPropsOptions = Simplify<{
   type?: "input" | "checkbox";
   withError?: boolean;
   withFocus?: boolean;
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Mirrors Mantine's `GetInputPropsOptions` index signature */
   [key: string]: any;
 }>;
 
+/** Public type for get input props return type. */
 export type GetInputPropsReturnType = {
-  /* oxlint-disable typescript/no-explicit-any */
+  /* oxlint-disable typescript/no-explicit-any --
+     Mirrors Mantine's `GetInputPropsReturnType` field types */
   onChange: any;
   value?: any;
   defaultValue?: any;
@@ -46,6 +49,7 @@ type GetInputPropsFn = (
   options?: GetInputPropsOptions,
 ) => GetInputPropsReturnType;
 
+/** Public type for get key and props fn. */
 export type GetKeyAndPropsFn<
   FormValues extends UnknownObject,
   FormPath extends ObjectPaths<FormValues> = ObjectPaths<FormValues>,
@@ -66,6 +70,7 @@ export type GetKeyAndPropsFn<
     : Record<BasePathOrFullPaths[number], GetInputPropsFn>,
 ];
 
+/** Provides keys and props callback to calling components. */
 export function useKeysAndPropsCallback<
   FormValues extends UnknownObject,
   TransformValues = FormValues,

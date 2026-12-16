@@ -8,6 +8,7 @@ import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for concept attribute ID. */
 export type ConceptAttributeId = UUID<"ConceptAttribute">;
 
 /**
@@ -58,6 +59,7 @@ type ConceptAttributeInsert = SetOptional<
 
 type ConceptAttributeUpdate = Partial<ConceptAttributeRead>;
 
+/** Public type for concept attribute model. */
 export type ConceptAttributeModel = SupabaseCrudModelSpec<
   {
     tableName: "concept_attributes";

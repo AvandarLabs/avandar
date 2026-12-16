@@ -1,21 +1,25 @@
 import { Select as MantineSelect, useMantineTheme } from "@mantine/core";
 import type { SelectProps as MantineSelectProps } from "@mantine/core";
 
+/** Public type for select option. */
 export type SelectOption<T extends NonNullable<string>> = {
   value: T;
   label: string;
   disabled?: boolean;
 };
 
+/** Public type for select option group. */
 export type SelectOptionGroup<T extends NonNullable<string>> = {
   group: string;
   items: ReadonlyArray<T | SelectOption<T>>;
 };
 
+/** Public type for select data. */
 export type SelectData<T extends NonNullable<string>> = ReadonlyArray<
   T | SelectOption<T> | SelectOptionGroup<T>
 >;
 
+/** Inputs accepted by props. */
 type Props<T extends NonNullable<string>> = {
   /**
    * Value of the select. Use this to make the component controlled.
@@ -59,6 +63,7 @@ type Props<T extends NonNullable<string>> = {
   | "searchable"
 >;
 
+/** Renders select. */
 export function Select<T extends NonNullable<string>>({
   searchable = false,
   comboboxProps,

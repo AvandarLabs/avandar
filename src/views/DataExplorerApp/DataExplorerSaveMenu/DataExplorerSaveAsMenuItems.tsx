@@ -21,13 +21,17 @@ type Props = {
   shouldForceCreateMode: boolean;
 };
 
-function _openSaveAsNewDatasetModal(options: {
+type OpenSaveAsNewDatasetModalOptions = {
   dateColumns: ReadonlySet<string>;
   queryResultColumns: readonly QueryResult.Column[];
   queryResultData: UnknownDataFrame;
   savableSql: string;
   title: string;
-}): void {
+};
+
+function _openSaveAsNewDatasetModal(
+  options: OpenSaveAsNewDatasetModalOptions,
+): void {
   const modalId = modals.open({
     title: options.title,
     size: "xl",
@@ -45,14 +49,18 @@ function _openSaveAsNewDatasetModal(options: {
   });
 }
 
-function _openSaveToDashboardModal(options: {
+type OpenSaveToDashboardModalOptions = {
   columnBindings: QueryResultColumnBindingRegistry;
   forceCreateMode: boolean;
   nlPrompt: string | undefined;
   savableSql: string;
   vizConfig: ReturnType<typeof DataExplorerStateManager.useState>["vizConfig"];
   workspaceSlug: string;
-}): void {
+};
+
+function _openSaveToDashboardModal(
+  options: OpenSaveToDashboardModalOptions,
+): void {
   const modalId = modals.open({
     withCloseButton: true,
     size: "lg",
@@ -74,29 +82,20 @@ function _openSaveToDashboardModal(options: {
 }
 
 /** Save-as-dataset and save-to-dashboard items in the Explorer Save menu. */
-export function DataExplorerSaveAsMenuItems({
-  savableSql,
-  queryResultData,
-  queryResultColumns,
-  dateColumns,
-  workspaceSlug,
-  isSaveDisabled,
-  runAQueryFirstHint,
-  shouldForceCreateMode,
-}: Readonly<Props>): ReactNode {
+export function DataExplorerSaveAsMenuItems(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const state = DataExplorerStateManager.useState();
   return (
     <>
       <Menu.Item
-        disabled={isSaveDisabled}
-        rightSection={runAQueryFirstHint}
+        disabled={props.isSaveDisabled}
+        rightSection={props.runAQueryFirstHint}
         onClick={() => {
           _openSaveAsNewDatasetModal({
-            dateColumns,
-            queryResultColumns,
-            queryResultData,
-            savableSql,
+            dateColumns: props.dateColumns,
+            queryResultColumns: props.queryResultColumns,
+            queryResultData: props.queryResultData,
+            savableSql: props.savableSql,
             title: t`Save as new dataset`,
           });
         }}
@@ -104,8 +103,8 @@ export function DataExplorerSaveAsMenuItems({
         <Trans>Save as new dataset</Trans>
       </Menu.Item>
       <Menu.Item
-        disabled={isSaveDisabled || !state.columnBindings}
-        rightSection={runAQueryFirstHint}
+        disabled={props.isSaveDisabled || !state.columnBindings}
+        rightSection={props.runAQueryFirstHint}
         {...NuxAnchors.props(NuxAnchors.ids.explorerSaveToDashboardItem)}
         onClick={() => {
           if (!state.columnBindings) {
@@ -113,11 +112,11 @@ export function DataExplorerSaveAsMenuItems({
           }
           _openSaveToDashboardModal({
             columnBindings: state.columnBindings,
-            forceCreateMode: shouldForceCreateMode,
+            forceCreateMode: props.shouldForceCreateMode,
             nlPrompt: state.nlPrompt,
-            savableSql,
+            savableSql: props.savableSql,
             vizConfig: state.vizConfig,
-            workspaceSlug,
+            workspaceSlug: props.workspaceSlug,
           });
         }}
       >

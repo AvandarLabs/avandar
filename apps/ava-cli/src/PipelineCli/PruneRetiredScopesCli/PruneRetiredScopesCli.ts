@@ -132,17 +132,21 @@ const _NO_PRUNE_COUNTS: ScopePruneCounts = {
   checkpoints_deleted: 0,
 };
 
-/**
- * Prunes one planned pair for real. When the prune throws, records the pair
- * as `failed` with its error and no deletions, then rethrows.
- */
-async function _pruneRecordingFailure(args: {
+type _PruneRecordingFailureArgs = {
   target: PostgrestTarget;
   name: string;
   plan: _PlannedPrune;
   startedAt: Date;
   recordScope: RecordCliScope;
-}): Promise<ScopePruneCounts> {
+};
+
+/**
+ * Prunes one planned pair for real. When the prune throws, records the pair
+ * as `failed` with its error and no deletions, then rethrows.
+ */
+async function _pruneRecordingFailure(
+  args: _PruneRecordingFailureArgs,
+): Promise<ScopePruneCounts> {
   const { plan } = args;
   try {
     return await _pruneOne({

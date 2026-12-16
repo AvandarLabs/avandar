@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from "react";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
+/** Public type for text feature. */
 export type TextFeature = Extract<
   AvaMapConfig.AnnotationFeature,
   { kind: "text" }

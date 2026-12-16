@@ -49,16 +49,20 @@ export function createCsvParseOptionsFromUserHints(
   };
 }
 
+type MergeSniffCsvRowOptions = {
+  base: CsvParseResolvedOptions;
+  sniffRow: DuckDbSniffCsvRow;
+  userHints: CsvParseUserHints;
+};
+
 /**
  * Returns resolved options merged with a sniffed CSV row, preserving user
  * hints.
  * Use it, for example, to incorporate detected CSV settings before parsing.
  */
-export function mergeSniffCsvRowIntoParseOptions(options: {
-  base: CsvParseResolvedOptions;
-  sniffRow: DuckDbSniffCsvRow;
-  userHints: CsvParseUserHints;
-}): CsvParseResolvedOptions {
+export function mergeSniffCsvRowIntoParseOptions(
+  options: MergeSniffCsvRowOptions,
+): CsvParseResolvedOptions {
   const { base, sniffRow, userHints } = options;
   const sniffColumns = columnsFromSniffRow(sniffRow.Columns);
 
@@ -121,16 +125,16 @@ export function refineCsvParseOptionsAfterFailure(options: {
     return parseOptions;
   }
 
-  const next = { ...parseOptions };
+  const refinedOptions = { ...parseOptions };
 
-  if (next.quoteChar == null) {
-    next.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
-    if (next.escapeChar == null) {
-      next.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
+  if (refinedOptions.quoteChar == null) {
+    refinedOptions.quoteChar = DEFAULT_CSV_QUOTE_CHAR;
+    if (refinedOptions.escapeChar == null) {
+      refinedOptions.escapeChar = DEFAULT_CSV_ESCAPE_CHAR;
     }
   }
 
-  return next;
+  return refinedOptions;
 }
 
 /**
@@ -174,6 +178,14 @@ export function resolveParseOptionsAfterEmptyStagingLoad(options: {
   return null;
 }
 
+type ShouldRetryCsvParseOptions = {
+  attemptIndex: number;
+  maxAttempts: number;
+  rejectedRows: readonly DuckDbRejectedRow[];
+  parseOptions: CsvParseResolvedOptions;
+  refinedOptions: CsvParseResolvedOptions;
+};
+
 /**
  * Whether another CSV parse attempt is worth making. Retries only when all
  * of the following hold:
@@ -186,13 +198,9 @@ export function resolveParseOptionsAfterEmptyStagingLoad(options: {
  *     `parseOptions`, the next attempt would parse identically and reproduce
  *     the same failure, so we stop instead of looping to `maxAttempts`.
  */
-export function shouldRetryCsvParse(options: {
-  attemptIndex: number;
-  maxAttempts: number;
-  rejectedRows: readonly DuckDbRejectedRow[];
-  parseOptions: CsvParseResolvedOptions;
-  refinedOptions: CsvParseResolvedOptions;
-}): boolean {
+export function shouldRetryCsvParse(
+  options: ShouldRetryCsvParseOptions,
+): boolean {
   const {
     attemptIndex,
     maxAttempts,

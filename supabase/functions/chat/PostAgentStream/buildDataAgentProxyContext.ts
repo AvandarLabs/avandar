@@ -34,14 +34,23 @@ function _assertKnownTools(
     _assertKnownTool(message.toolName, toolNames);
   }
   if (message.role === "assistant" && Array.isArray(message.content)) {
-    for (const block of message.content as ClientMessage[]) {
+    (message.content as ClientMessage[]).forEach((block) => {
       const toolCall = block as { type?: unknown; name?: unknown };
       if (toolCall.type === "toolCall") {
         _assertKnownTool(toolCall.name, toolNames);
       }
-    }
+    });
   }
 }
+
+/** The inputs that build the proxy context for one agent request. */
+type BuildDataAgentProxyContextOptions = {
+  clientMessages: readonly unknown[];
+  datasets: readonly DataAgentDataset[];
+  today: string;
+  promptId: DataAgentPromptId;
+  pluginTools: readonly PluginAiToolDeclaration[];
+};
 
 /**
  * The request the agent proxy sends to the model: the server's own system
@@ -55,13 +64,7 @@ function _assertKnownTools(
  * `PLUGIN_TOOL_PROMPT_IDS` is offered.
  */
 export function buildDataAgentProxyContext(
-  options: Readonly<{
-    clientMessages: readonly unknown[];
-    datasets: readonly DataAgentDataset[];
-    today: string;
-    promptId: DataAgentPromptId;
-    pluginTools: readonly PluginAiToolDeclaration[];
-  }>,
+  options: Readonly<BuildDataAgentProxyContextOptions>,
 ): Context {
   const pluginTools = PLUGIN_TOOL_PROMPT_IDS.includes(options.promptId)
     ? options.pluginTools

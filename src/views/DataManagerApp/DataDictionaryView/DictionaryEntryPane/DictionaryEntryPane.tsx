@@ -1,10 +1,10 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Textarea } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { useLingui } from "@lingui/react/macro";
+import { Stack, Textarea } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { EntryCodesFields } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryCodesFields";
 import { EntryIdentityFields } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields";
 import { EntryNumberFields } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields";
+import { RemoveEntryButton } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/RemoveEntryButton";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
 
@@ -24,6 +24,10 @@ export function DictionaryEntryPane(props: Readonly<Props>): ReactNode {
   const update = (changes: Partial<DataDictionary.EntryDraft>): void => {
     onDraftChange(DataDictionary.replaceEntry(draft, { ...entry, ...changes }));
   };
+  const onRemove = (): void => {
+    onDraftChange(DataDictionary.removeEntry(draft, entry.id));
+  };
+
   return (
     <Stack gap="md">
       <EntryIdentityFields
@@ -55,20 +59,7 @@ export function DictionaryEntryPane(props: Readonly<Props>): ReactNode {
           update({ description: event.currentTarget.value });
         }}
       />
-      {canEdit ? (
-        <Group>
-          <Button
-            variant="subtle"
-            color="danger"
-            leftSection={<IconTrash size={14} aria-hidden />}
-            onClick={() => {
-              onDraftChange(DataDictionary.removeEntry(draft, entry.id));
-            }}
-          >
-            <Trans>Remove entry</Trans>
-          </Button>
-        </Group>
-      ) : null}
+      {canEdit ? <RemoveEntryButton onRemove={onRemove} /> : null}
     </Stack>
   );
 }

@@ -15,11 +15,13 @@ const VALIDATION_FIELD_ORDER = ["name", "description"] as const;
 
 type ValidationField = (typeof VALIDATION_FIELD_ORDER)[number];
 
+/** Public type for form error summary item. */
 export type FormErrorSummaryItem = {
   field: ValidationField;
   line: string;
 };
 
+/** Public type for dataset import validation. */
 export type DatasetImportValidation = {
   descriptionInputRef: RefObject<HTMLInputElement | null>;
   form: UseFormReturnType<DatasetImportFormValues>;

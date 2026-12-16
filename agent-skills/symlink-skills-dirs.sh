@@ -2,9 +2,12 @@
 #
 # symlink-skills-dirs.sh
 #
-# Symlinks every skill living under `agent-skills/` into the skills directory of
-# each agent we support (Claude, Codex, Cursor, OpenCode) so the skill is
-# reachable without depending on `npx skills` or `skills-lock.json`.
+# Symlinks every skill living under `agent-skills/` into the project skills
+# directory of each supported agent frontend, so the skill is reachable without
+# depending on `npx skills` or `skills-lock.json`. The directories come from
+# `scripts/agent-frontends/agent-frontends.json`: `.claude/skills` for Claude
+# Code and `.agents/skills`, which Codex, Cursor, Antigravity, and Muse Code
+# all read natively.
 #
 # A "skill" is any directory under `agent-skills/` that contains a `SKILL.md`.
 # The find below is recursive, so this covers both `public-skills/` and
@@ -18,21 +21,65 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+symlink-skills-dirs.sh: Link every skill under agent-skills/ into each agent frontend's skills directory.
+
+Usage:
+  ./agent-skills/symlink-skills-dirs.sh [-h | --help]
+
+Options:
+  -h, --help  Show this help on stdout and exit 0.
+
+Examples:
+  ./agent-skills/symlink-skills-dirs.sh
+  pnpm skills:update
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  "") ;;
+  *)
+    echo "❌ symlink-skills-dirs.sh: Unexpected argument '$1'." >&2
+    echo "  ⚠️ Run it with no arguments, or pass --help for usage." >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
 # Repo root is the parent of this script's directory (agent-skills/).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SKILLS_DIR="$SCRIPT_DIR"
 
-# Agent skill directories, all two levels below the repo root, so a symlink
-# target of `../../<path-from-root>` resolves correctly from any of them.
-AGENT_SKILL_DIRS=(
-  ".claude/skills"   # Claude Code
-  ".agents/skills"   # Codex (cross-runtime .agents alias)
-  ".cursor/skills"   # Cursor
-  ".opencode/skills" # OpenCode
-)
-
 cd "$ROOT_DIR"
+
+# Agent skill directories from the shared frontend list. Each must sit two
+# levels below the repo root, so a symlink target of `../../<path-from-root>`
+# resolves correctly from any of them.
+AGENT_SKILL_DIRS=()
+while IFS= read -r agent_dir; do
+  case "$agent_dir" in
+    */*/*) echo "❌ symlink-skills-dirs.sh: $agent_dir is not two levels deep." >&2
+      echo "  ⚠️ Fix its projectDir in scripts/agent-frontends/agent-frontends.json." >&2
+      exit 1 ;;
+  esac
+  AGENT_SKILL_DIRS+=("$agent_dir")
+done < <(
+  node --input-type=module <<'NODE'
+import { readFileSync } from "node:fs";
+
+const config = JSON.parse(
+  readFileSync("scripts/agent-frontends/agent-frontends.json", "utf8"),
+);
+const dirs = new Set(config.frontends.map((frontend) => frontend.skills.projectDir));
+process.stdout.write([...dirs].join("\n") + "\n");
+NODE
+)
 
 created=0
 skipped=0

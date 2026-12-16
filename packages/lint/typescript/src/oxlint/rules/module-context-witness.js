@@ -10,12 +10,13 @@ const MODULE_MARKER_TYPES = [
  * statement precedes it, proving that the reviewed file is an ES module.
  * It matches only the generated seed name, so it never reports authored code.
  */
-const rule = {
+export const moduleContextWitness = {
   meta: {
     type: "problem",
     schema: [],
     messages: { witness: "Module context: original module marker found." },
   },
+  /** Verifies original module syntax for the coverage probe. */
   createOnce: (context) => {
     return {
       VariableDeclaration: (node) => {
@@ -38,4 +39,3 @@ const rule = {
     };
   },
 };
-export default rule;

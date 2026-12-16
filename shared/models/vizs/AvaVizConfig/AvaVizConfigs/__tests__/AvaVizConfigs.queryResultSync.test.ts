@@ -126,8 +126,8 @@ describe("AvaVizConfigs.hydrateFromQueryResult", () => {
     ).toBe("count");
 
     // Second query: same column names plus a new column. The user-set
-    // "count" series must survive — the bars should still render.
-    const next = AvaVizConfigs.hydrateFromQueryResult(
+    // "count" series must survive - the bars should still render.
+    const nextConfig = AvaVizConfigs.hydrateFromQueryResult(
       initial,
       cols([
         { id: "region" as QueryColumn.Id, name: "region", dataType: "varchar" },
@@ -135,9 +135,9 @@ describe("AvaVizConfigs.hydrateFromQueryResult", () => {
         { id: "total" as QueryColumn.Id, name: "total", dataType: "double" },
       ]),
     );
-    expect((next as { series?: Array<{ key: string }> }).series?.[0]?.key).toBe(
-      "count",
-    );
+    expect(
+      (nextConfig as { series?: Array<{ key: string }> }).series?.[0]?.key,
+    ).toBe("count");
   });
 
   it("does not reinterpret an owned ID as a case-insensitive QueryResult column name", () => {

@@ -12,36 +12,6 @@ import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
-/** Opposite request strips become a single exclusive acquisition sequence. */
-export function OrderedLockAcquisition({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  return (
-    <g data-canonical-order={input.resources.map(prop("id")).join(",")}>
-      {_getLockLabelsFromInputAndFrame({ input, frame })}
-      {_getResourceLayerFromInputAndTheme({ input, tokens, scales })}
-      {frame < 53
-        ? _getReachesFromInputAndTheme({ input, tokens, atomic })
-        : null}
-      {_getOperationsFromInputAndFrame({ input, frame, accent })}
-      {_getKeysFromInputAndFrame({
-        input,
-        frame,
-        accent,
-        tokens,
-        scales,
-        motion,
-      })}
-    </g>
-  );
-}
-
 /** The before/after heading and fixed study context. */
 function _getLockLabelsFromInputAndFrame({
   input,
@@ -63,6 +33,7 @@ function _getLockLabelsFromInputAndFrame({
     />
   );
 }
+
 /**
  * Authored resources retain their exact labels, identity, and tray geometry.
  */
@@ -95,6 +66,7 @@ function _getResourceLayerFromInputAndTheme({
     );
   });
 }
+
 /** Early reach marks retain the authored first requested resource. */
 function _getReachesFromInputAndTheme({
   input,
@@ -126,6 +98,7 @@ function _getReachesFromInputAndTheme({
     );
   });
 }
+
 /** Each authored operation keeps its original identity and index. */
 function _getOperationsFromInputAndFrame({
   input,
@@ -145,6 +118,7 @@ function _getOperationsFromInputAndFrame({
     );
   });
 }
+
 /** Exclusive keys follow their authored ownership and motion. */
 function _getKeysFromInputAndFrame({
   input,
@@ -183,4 +157,34 @@ function _getKeysFromInputAndFrame({
       </g>
     );
   });
+}
+
+/** Opposite request strips become a single exclusive acquisition sequence. */
+export function OrderedLockAcquisition({
+  frame,
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  return (
+    <g data-canonical-order={input.resources.map(prop("id")).join(",")}>
+      {_getLockLabelsFromInputAndFrame({ input, frame })}
+      {_getResourceLayerFromInputAndTheme({ input, tokens, scales })}
+      {frame < 53
+        ? _getReachesFromInputAndTheme({ input, tokens, atomic })
+        : null}
+      {_getOperationsFromInputAndFrame({ input, frame, accent })}
+      {_getKeysFromInputAndFrame({
+        input,
+        frame,
+        accent,
+        tokens,
+        scales,
+        motion,
+      })}
+    </g>
+  );
 }

@@ -166,7 +166,7 @@ test.describe("editing statuses", () => {
         supabaseAdminClient,
         workspaceId: e2eViewerMembership.workspaceId,
         viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: {
+        rolesMatrix: {
           ...Permissions.RolesMatrix.Builtins.GlobalViewer,
           case_types: "editor",
         },

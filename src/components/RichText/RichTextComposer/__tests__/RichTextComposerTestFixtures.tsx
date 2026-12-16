@@ -230,27 +230,50 @@ function _renderTimedComposer(
   });
 }
 
+/** Rich text composer test fixtures available to rich text composer tests. */
 export const RichTextComposerTestFixtures = {
+  /** Rich text composer used by the rich text composer test assertions. */
   RichTextComposer,
+  /** Mocks used by the rich text composer test assertions. */
   mocks,
+  /** Document used by the rich text composer test assertions. */
   DOCUMENT,
+  /** Priya ID used by the rich text composer test assertions. */
   PRIYA_ID,
+  /** Priscilla ID used by the rich text composer test assertions. */
   PRISCILLA_ID,
+  /** Candidates used by the rich text composer test assertions. */
   CANDIDATES,
+  /** Workspace ID used by the rich text composer test assertions. */
   WORKSPACE_ID,
+  /** Dashboard ID used by the rich text composer test assertions. */
   DASHBOARD_ID,
+  /** Measles dashboard used by the rich text composer test assertions. */
   MEASLES_DASHBOARD,
+  /** Mexico dashboard used by the rich text composer test assertions. */
   MEXICO_DASHBOARD,
+  /** Gadget attrs JSON used by the rich text composer test assertions. */
   GADGET_ATTRS_JSON,
+  /** Renders composer. */
   _renderComposer,
+  /** Returns editing area. */
   _getEditingArea,
+  /** Returns editor. */
   _getEditor,
+  /** Press mod enter used by the rich text composer test assertions. */
   _pressModEnter,
+  /** Paragraph document used by the rich text composer test assertions. */
   _paragraphDocument,
+  /** Opens gadget menu. */
   _openGadgetMenu,
+  /** Post and get call used by the rich text composer test assertions. */
   _postAndGetCall,
+  /** Hold gadget searches used by the rich text composer test assertions. */
   _holdGadgetSearches,
+  /** Advance time used by the rich text composer test assertions. */
   _advanceTime,
+  /** Type used by the rich text composer test assertions. */
   _type,
+  /** Renders timed composer. */
   _renderTimedComposer,
 };

@@ -1,0 +1,174 @@
+import { where } from "@avandar/utils";
+import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { buildLocalGadgetName } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
+import { DataAgentDatasetCache } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/DataAgentDatasetCache";
+import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
+import {
+  readAppliedSqlResult,
+  waitForAppliedSqlOutcome,
+} from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { loadColumnCodes } from "@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes";
+import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatDashboardVizType } from "$/types/chat.types";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
+
+/** The query request the explorer host answers, as the agent sends it. */
+type ShowQueryRequest = Readonly<{
+  sql: string;
+  summary: string;
+  chart?: string;
+  previewRowCount?: number;
+}>;
+
+function _getPreviewRows(
+  read: ReturnType<typeof readAppliedSqlResult>,
+  previewRowCount: number,
+): ReadonlyArray<readonly unknown[]> {
+  const columnNames = (read.result?.columns ?? []).map((column) => {
+    return column.name;
+  });
+  return (read.result?.data ?? []).slice(0, previewRowCount).map((row) => {
+    return columnNames.map((name) => {
+      return row[name];
+    });
+  });
+}
+
+function _toQueryOutcome(
+  outcome: Awaited<ReturnType<typeof waitForAppliedSqlOutcome>>,
+  read: ReturnType<typeof readAppliedSqlResult>,
+  previewRowCount: number | undefined,
+): DataAgentQueryOutcome {
+  if (outcome === "failed" || outcome === "unknown") {
+    return {
+      kind: "failed",
+      error: read.errorMessage ?? "The query did not finish.",
+    };
+  }
+  const columns = (read.result?.columns ?? []).map((column) => {
+    return { name: column.name, type: String(column.dataType) };
+  });
+  return {
+    kind: outcome,
+    columns,
+    rowCount: read.result?.numRows ?? 0,
+    ...(previewRowCount !== undefined
+      ? { previewRows: _getPreviewRows(read, previewRowCount) }
+      : {}),
+  };
+}
+
+/**
+ * The turn's question as a label shows it on this device: the turn's
+ * `questionLabel`, or its last question with each mention as `@Name`.
+ */
+export function getTurnQuestionLabel(
+  turn: Readonly<DataAgentTurnOptions>,
+): string {
+  return (
+    turn.questionLabel ??
+    getLastQuestionFromMessages(
+      turn.apiMessages,
+      buildLocalGadgetName(turn.gadgetContext),
+    )
+  );
+}
+
+/** Puts the agent's SQL into the Data Explorer, which runs and shows it. */
+function _applySqlToExplorer(
+  options: Readonly<DataAgentTurnOptions>,
+  request: ShowQueryRequest,
+): void {
+  const { dataExplorerDispatch } = options;
+  dataExplorerDispatch.setRawSql(request.sql);
+  dataExplorerDispatch.setNlPrompt(getTurnQuestionLabel(options));
+  try {
+    const mapping = options.parseSqlRef.current({ sql: request.sql });
+    dataExplorerDispatch.applySqlMapping(mapping);
+  } catch {
+    // The structured form stays out of sync; the SQL still runs.
+  }
+  if (request.chart) {
+    dataExplorerDispatch.setActiveVizType(
+      request.chart as ChatDashboardVizType,
+    );
+  }
+}
+
+/**
+ * The host's `showQuery` for the Data Explorer: applies the SQL, waits for
+ * the explorer's query to settle, and reports its shape, plus its first rows
+ * when the request asks for `previewRowCount` of them.
+ */
+export function createExplorerShowQuery(
+  options: Readonly<DataAgentTurnOptions>,
+): (request: ShowQueryRequest) => Promise<DataAgentQueryOutcome> {
+  return async (request) => {
+    _applySqlToExplorer(options, request);
+    const queryCache = AvaQueryClient.getQueryCache();
+    const { workspaceId } = options;
+    const outcome = await waitForAppliedSqlOutcome({
+      queryCache,
+      workspaceId,
+      rawSql: request.sql,
+    });
+    return _toQueryOutcome(
+      outcome,
+      readAppliedSqlResult({ queryCache, workspaceId, rawSql: request.sql }),
+      request.previewRowCount,
+    );
+  };
+}
+
+async function _fetchDataAgentDatasets(
+  workspaceId: Workspace.Id,
+): Promise<DataAgentDataset[]> {
+  const [datasets, codesByColumnId] = await Promise.all([
+    DatasetClient.getAllDatasetsWithColumns(
+      where("workspace_id", "eq", workspaceId),
+    ),
+    loadColumnCodes(workspaceId),
+  ]);
+  return datasets.map((dataset) => {
+    return {
+      id: dataset.id,
+      name: dataset.name,
+      columns: dataset.columns.map((column) => {
+        const codes = codesByColumnId.get(column.id);
+        return {
+          name: column.name,
+          dataType: String(column.dataType),
+          ...(codes ? { codes: ColumnCodes.toContext(codes) } : {}),
+        };
+      }),
+    };
+  });
+}
+
+/**
+ * The workspace's datasets and columns for the agent's prompt. Loaded from
+ * the server when online and kept for this tab; offline, or when the server
+ * cannot be reached, the kept copy answers instead.
+ */
+export async function loadDataAgentDatasets(
+  workspaceId: Workspace.Id,
+): Promise<DataAgentDataset[]> {
+  const cached = DataAgentDatasetCache.read(workspaceId);
+  if (!navigator.onLine && cached) {
+    return cached;
+  }
+  try {
+    const datasets = await _fetchDataAgentDatasets(workspaceId);
+    DataAgentDatasetCache.write(workspaceId, datasets);
+    return datasets;
+  } catch (error) {
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
+}

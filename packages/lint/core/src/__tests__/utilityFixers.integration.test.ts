@@ -10,7 +10,7 @@ import {
 
 it.each(["ts", "tsx", "js", "jsx"])(
   "composes all utility repairs in the actual root engine for %s",
-  (extension) => {
+  async (extension) => {
     const typed = ["ts", "tsx"].includes(extension);
     const params = typed
       ? "first: number | undefined, second: number | undefined"
@@ -34,7 +34,7 @@ it.each(["ts", "tsx", "js", "jsx"])(
       "  return result;",
       "}",
     ].join("\n");
-    const { fixed } = _fix({
+    const { fixed } = await _fix({
       source: source,
       extension: extension,
       root: true,
@@ -49,14 +49,20 @@ it.each(["ts", "tsx", "js", "jsx"])(
 
 it.each(SAFE)(
   "keeps %s independently disabled",
-  (_ruleId, capability, name) => {
+  async (_ruleId, capability, name) => {
     const index = SAFE.findIndex((entry) => {
       return entry[1] === capability;
     });
     const source = SOURCES[index]!;
     expect(
-      _fix({ source: source, extension: "ts", root: false, disabled: name })
-        .fixed,
+      (
+        await _fix({
+          source: source,
+          extension: "ts",
+          root: false,
+          disabled: name,
+        })
+      ).fixed,
     ).toBe(source);
   },
 );
@@ -65,16 +71,19 @@ it.each([
   'import * as utilities from "@avandar/utils";',
   'import "@avandar/utils";',
   'import { prop as pick } from "@avandar/utils";',
-])("preserves root import behavior and idempotence: %s", (declaration) => {
-  const source = `${declaration}\nexport const mapped = [{ id: 1 }].map(function(row) {\n  return row.id;\n});`;
-  expect(_fix({ source: source, extension: "ts", root: true }).fixed).not.toBe(
-    source,
-  );
-});
+])(
+  "preserves root import behavior and idempotence: %s",
+  async (declaration) => {
+    const source = `${declaration}\nexport const mapped = [{ id: 1 }].map(function(row) {\n  return row.id;\n});`;
+    expect(
+      (await _fix({ source: source, extension: "ts", root: true })).fixed,
+    ).not.toBe(source);
+  },
+);
 
 it.each([true, false])(
   "preserves missing-import refusal after an existing-helper root repair, enabled %s",
-  (enabled) => {
+  async (enabled) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
       "export const mapped = [{ id: 1 }].map(function(row) {",
@@ -94,12 +103,14 @@ it.each([true, false])(
       "  return values;",
       "}",
     ].join("\n");
-    const fixed = _fix({
-      source: source,
-      extension: "ts",
-      root: true,
-      disabled: enabled ? undefined : "optional-array-candidates",
-    }).fixed;
+    const fixed = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: enabled ? undefined : "optional-array-candidates",
+      })
+    ).fixed;
     expect(fixed).toContain(".map(function(row)");
     expect(fixed).not.toContain(".map(prop(");
     expect(fixed.includes("return [first, second].filter(isDefined);")).toBe(
@@ -108,7 +119,7 @@ it.each([true, false])(
   },
 );
 
-it("keeps a type-only helper use outside competing native import repairs", () => {
+it("keeps a type-only helper use outside competing native import repairs", async () => {
   const source = [
     'import { prop } from "@avandar/utils";',
     "",
@@ -117,12 +128,12 @@ it("keeps a type-only helper use outside competing native import repairs", () =>
     "  return row.id;",
     "});",
   ].join("\n");
-  expect(_fix({ source: source, extension: "ts", root: true }).fixed).toContain(
-    ".map(function(row)",
-  );
+  expect(
+    (await _fix({ source: source, extension: "ts", root: true })).fixed,
+  ).toContain(".map(function(row)");
 });
 
-it("keeps constructed object lines within the real root line limit", () => {
+it("keeps constructed object lines within the real root line limit", async () => {
   const source = [
     "export function build(): Record<string, number> {",
     "  const values = { first: 0, second: 0, third: 0, fourth: 0 };",
@@ -133,12 +144,12 @@ it("keeps constructed object lines within the real root line limit", () => {
     "  return values;",
     "}",
   ].join("\n");
-  expect(_fix({ source: source, extension: "ts", root: true }).fixed).not.toBe(
-    source,
-  );
+  expect(
+    (await _fix({ source: source, extension: "ts", root: true })).fixed,
+  ).not.toBe(source);
 });
 
-it("preserves literal-row map and strict-equality results with actual helpers", () => {
+it("preserves literal-row map and strict-equality results with actual helpers", async () => {
   const source = `${PROOF_IMPORT}${[
     "export function read() {",
     "  return {",
@@ -149,7 +160,7 @@ it("preserves literal-row map and strict-equality results with actual helpers", 
     "  };",
     "}",
   ].join("\n")}`;
-  const fixed = _fix({ source: source }).fixed;
+  const fixed = (await _fix({ source: source })).fixed;
   expect(fixed).not.toBe(source);
   expect(_evaluate({ source: fixed }).read!()).toEqual(
     _evaluate({ source: source }).read!(),
@@ -158,7 +169,7 @@ it("preserves literal-row map and strict-equality results with actual helpers", 
 
 it.each(["let", "var"])(
   "composes %s normalization with object construction in one root pass",
-  (kind) => {
+  async (kind) => {
     const source = [
       "export function build(): { count: number } {",
       `  ${kind} values = { count: 0 };`,
@@ -167,14 +178,16 @@ it.each(["let", "var"])(
       "}",
     ].join("\n");
     expect(
-      _fix({ source: source, extension: "ts", root: true }).fixed,
+      (await _fix({ source: source, extension: "ts", root: true })).fixed,
     ).toContain("return { count: 2 };");
-    const disabled = _fix({
-      source: source,
-      extension: "ts",
-      root: true,
-      disabled: "straight-line-object-construction",
-    }).fixed;
+    const disabled = (
+      await _fix({
+        source: source,
+        extension: "ts",
+        root: true,
+        disabled: "straight-line-object-construction",
+      })
+    ).fixed;
     expect(disabled).toContain("const values = { count: 0 };");
     expect(disabled).toContain("values.count = 2;");
   },
@@ -182,7 +195,7 @@ it.each(["let", "var"])(
 
 it.each(["", ": (number | undefined)[]", ": any[]", ": unknown[]"])(
   "keeps unsupported evolving or narrowing array annotations unchanged: %s",
-  (annotation) => {
+  async (annotation) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
       "",
@@ -194,7 +207,7 @@ it.each(["", ": (number | undefined)[]", ": any[]", ": unknown[]"])(
       "  return values;",
       "}",
     ].join("\n");
-    expect(_fix({ source: source }).fixed).toBe(source);
+    expect((await _fix({ source: source })).fixed).toBe(source);
   },
 );
 
@@ -203,7 +216,7 @@ it.each([
   "Array<number | string | null | false>",
 ])(
   "preserves inferred primitive-union returns and native annotation repair for %s",
-  (annotation) => {
+  async (annotation) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
       "",
@@ -218,13 +231,14 @@ it.each([
       'response.push("allowed");',
       "response.push(false);",
     ].join("\n");
-    expect(_getTypeDiagnostics({ source: source })).toEqual({
+    expect(await _getTypeDiagnostics({ source: source })).toEqual({
       status: 0,
       diagnostics: "",
     });
-    const fixed = _fix({ source: source, extension: "ts", root: true }).fixed;
+    const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+      .fixed;
     expect(fixed).toContain("return first !== undefined ? [first] : [];");
-    expect(_getTypeDiagnostics({ source: fixed })).toEqual({
+    expect(await _getTypeDiagnostics({ source: fixed })).toEqual({
       status: 0,
       diagnostics: "",
     });
@@ -241,12 +255,12 @@ it.each([
   [[], [1], [[], [1], []]],
 ])(
   "retains repeated candidates and ordinary iterator order for %s %s",
-  (first, second, expected) => {
+  async (first, second, expected) => {
     const source = SOURCES[3]!.replace(
       "return result;",
       "if (first !== undefined) {\n result.push(first);\n} return result;",
     );
-    const fixed = _fix({ source: source }).fixed;
+    const fixed = (await _fix({ source: source })).fixed;
     expect(fixed).not.toBe(source);
     expect(_evaluate({ source: source }).build!(first, second)).toEqual(
       expected,

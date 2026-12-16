@@ -1,117 +1,12 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
-import { IconPlus, IconTableShortcut } from "@tabler/icons-react";
 import { useState } from "react";
-import { AppSlateEmptyState } from "@/components/AppSlateEmptyState/AppSlateEmptyState";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
-import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
-import { AddDatasetsModal } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal";
+import { AddDatasetsDialog } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsDialog";
 import { ChooseDatasetsFooter } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ChooseDatasetsFooter";
-import { LayoutsTable } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable";
-import { ReferenceLayoutSelect } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect";
+import { LayoutsSection } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsSection";
+import { NoDatasetsYet } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet";
 import { useSeedColumns } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/useSeedColumns/useSeedColumns";
-import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";
-import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
 import type { ReactNode } from "react";
-
-/** **Add datasets**, light, since Next is the step's primary action. */
-function AddDatasetsButton(
-  props: Readonly<{ onClick: () => void }>,
-): ReactNode {
-  return (
-    <Button
-      variant="light"
-      size="compact-sm"
-      leftSection={<IconPlus size={14} aria-hidden />}
-      onClick={props.onClick}
-    >
-      <Trans>Add datasets</Trans>
-    </Button>
-  );
-}
-
-/** What step 1 shows before any dataset is added. */
-function NoDatasetsYet(props: Readonly<{ onAdd: () => void }>): ReactNode {
-  return (
-    <AppSlateEmptyState
-      icon={<IconTableShortcut size={32} aria-hidden />}
-      title={<Trans>Add the datasets to combine.</Trans>}
-      message={
-        <Trans>Datasets with the same columns are mapped once, together.</Trans>
-      }
-      action={<AddDatasetsButton onClick={props.onAdd} />}
-    />
-  );
-}
-
-/** The Layouts section: the reference Select, then the layouts table. */
-function LayoutsSection(
-  props: Readonly<{
-    draft: CrosswalkDraft.T;
-    context: CrosswalkContext;
-    dispatch: CrosswalkFlow["dispatch"];
-    onAdd: () => void;
-  }>,
-): ReactNode {
-  const { t, i18n } = useLingui();
-  const { draft, context, dispatch } = props;
-  return (
-    <AppViewSection
-      title={t`Layouts`}
-      meta={i18n.number(draft.layouts.length)}
-      actions={<AddDatasetsButton onClick={props.onAdd} />}
-    >
-      <Stack gap="lg">
-        <ReferenceLayoutSelect
-          draft={draft}
-          datasetsById={context.datasetsById}
-          dispatch={dispatch}
-        />
-        <LayoutsTable
-          draft={draft}
-          datasetsById={context.datasetsById}
-          onRemoveDataset={(datasetId) => {
-            dispatch({ type: "dataset_removed", datasetId });
-          }}
-        />
-      </Stack>
-    </AppViewSection>
-  );
-}
-
-/**
- * The Add datasets modal wired to the flow: adding dispatches
- * `datasets_added` for the newly picked datasets and closes the modal.
- */
-function AddDatasetsDialog(
-  props: Readonly<
-    Pick<CrosswalkStepProps, "flow" | "catalog"> & {
-      isOpen: boolean;
-      onClose: () => void;
-    }
-  >,
-): ReactNode {
-  const { flow, catalog } = props;
-  return (
-    <AddDatasetsModal
-      isOpen={props.isOpen}
-      draft={flow.state.draft}
-      context={catalog.context}
-      isCatalogLoading={catalog.isLoading}
-      onAdd={(datasetIds) => {
-        flow.dispatch({
-          type: "datasets_added",
-          datasetIds,
-          context: catalog.context,
-        });
-        props.onClose();
-      }}
-      onClose={props.onClose}
-    />
-  );
-}
 
 /**
  * Step 1, Choose datasets: add datasets, see them grouped into layouts,

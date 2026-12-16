@@ -64,6 +64,7 @@ function _apiAccess(
   };
 }
 
+/** Shared data catalog listing module configuration. */
 export const DataCatalogListingModule = {
   /**
    * Converts a catalog listing into the access shape its `accessKind` names, so

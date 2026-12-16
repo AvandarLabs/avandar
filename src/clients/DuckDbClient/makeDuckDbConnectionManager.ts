@@ -136,6 +136,91 @@ async function _initializeDuckDb(
   return db;
 }
 
+async function _loadOptionalDuckDbExtension(
+  options: Readonly<{
+    getDb: () => Promise<duckdb.AsyncDuckDB>;
+    hasPthreadWorker: () => boolean;
+    logger: ILogger;
+    name: string;
+  }>,
+): Promise<boolean> {
+  const db = await options.getDb();
+  if (
+    !shouldLoadDuckDbNetworkExtensions({
+      isDisableDuckDbSpatialFlagEnabled: isFlagEnabled(
+        FeatureFlag.DisableDuckDbSpatial,
+      ),
+      hasPthreadWorker: options.hasPthreadWorker(),
+    })
+  ) {
+    return false;
+  }
+  const conn = await db.connect();
+  try {
+    await conn.query(`LOAD ${options.name};`);
+    return true;
+  } catch (error) {
+    options.logger.warn(
+      `DuckDB extension "${options.name}" failed to load (likely offline); ` +
+        "queries that need it will fail.",
+      { error },
+    );
+    return false;
+  } finally {
+    await conn.close();
+  }
+}
+
+/**
+ * Builds a memoized loader for optional extensions (once per page load).
+ *
+ * The promise is memoized rather than the boolean so concurrent callers
+ * share a single fetch instead of racing four of them; a failure is
+ * memoized too, because a fetch that failed offline will fail again and
+ * retrying it per call would stall every caller in turn.
+ */
+function _makeExtensionLoader(
+  options: Readonly<{
+    getDb: () => Promise<duckdb.AsyncDuckDB>;
+    hasPthreadWorker: () => boolean;
+    logger: ILogger;
+  }>,
+): (name: string) => Promise<boolean> {
+  const extensionPromises = new Map<string, Promise<boolean>>();
+
+  return (name: string): Promise<boolean> => {
+    const existing = extensionPromises.get(name);
+    if (existing) {
+      return existing;
+    }
+    const loading = _loadOptionalDuckDbExtension({ ...options, name });
+    extensionPromises.set(name, loading);
+    return loading;
+  };
+}
+
+function _createDbGetter(
+  options: Readonly<{
+    onBundleSelected: (hasPthreadWorker: boolean) => void;
+    spatialAvailability: DuckDbSpatialAvailabilityStore;
+  }>,
+): () => Promise<duckdb.AsyncDuckDB> {
+  let dbPromise: Promise<duckdb.AsyncDuckDB> | undefined;
+
+  return async (): Promise<duckdb.AsyncDuckDB> => {
+    if (!dbPromise) {
+      dbPromise = _initializeDuckDb(options.onBundleSelected).catch(
+        (error: unknown) => {
+          dbPromise = undefined;
+          options.spatialAvailability.set("unavailable");
+          throw error;
+        },
+      );
+    }
+    return dbPromise;
+  };
+}
+
 /** Creates the lazily started DuckDB instance and its connection tracker. */
 export function makeDuckDbConnectionManager(options: {
   logger: ILogger;
@@ -143,66 +228,22 @@ export function makeDuckDbConnectionManager(options: {
 }): DuckDbConnectionManager {
   const { logger, spatialAvailability } = options;
   const openConnections = new Set<duckdb.AsyncDuckDBConnection>();
-  let dbPromise: Promise<duckdb.AsyncDuckDB> | undefined;
   let hasPthreadWorker = false;
-  const extensionPromises = new Map<string, Promise<boolean>>();
 
-  const getDb = async (): Promise<duckdb.AsyncDuckDB> => {
-    if (!dbPromise) {
-      dbPromise = _initializeDuckDb((selectedHasPthreadWorker) => {
-        hasPthreadWorker = selectedHasPthreadWorker;
-      }).catch((error: unknown) => {
-        dbPromise = undefined;
-        spatialAvailability.set("unavailable");
-        throw error;
-      });
-    }
-    return dbPromise;
-  };
+  const getDb = _createDbGetter({
+    onBundleSelected: (selectedHasPthreadWorker) => {
+      hasPthreadWorker = selectedHasPthreadWorker;
+    },
+    spatialAvailability,
+  });
 
-  /**
-   * Loads one optional extension, once per page load.
-   *
-   * The promise is memoized rather than the boolean so concurrent callers
-   * share a single fetch instead of racing four of them; a failure is
-   * memoized too, because a fetch that failed offline will fail again and
-   * retrying it per call would stall every caller in turn.
-   */
-  const ensureExtension = (name: string): Promise<boolean> => {
-    const existing = extensionPromises.get(name);
-    if (existing) {
-      return existing;
-    }
-    const loading = (async (): Promise<boolean> => {
-      const db = await getDb();
-      if (
-        !shouldLoadDuckDbNetworkExtensions({
-          isDisableDuckDbSpatialFlagEnabled: isFlagEnabled(
-            FeatureFlag.DisableDuckDbSpatial,
-          ),
-          hasPthreadWorker,
-        })
-      ) {
-        return false;
-      }
-      const conn = await db.connect();
-      try {
-        await conn.query(`LOAD ${name};`);
-        return true;
-      } catch (error) {
-        logger.warn(
-          `DuckDB extension "${name}" failed to load (likely offline); ` +
-            "queries that need it will fail.",
-          { error },
-        );
-        return false;
-      } finally {
-        await conn.close();
-      }
-    })();
-    extensionPromises.set(name, loading);
-    return loading;
-  };
+  const ensureExtension = _makeExtensionLoader({
+    getDb,
+    hasPthreadWorker: () => {
+      return hasPthreadWorker;
+    },
+    logger,
+  });
 
   return {
     ensureExcel: () => {

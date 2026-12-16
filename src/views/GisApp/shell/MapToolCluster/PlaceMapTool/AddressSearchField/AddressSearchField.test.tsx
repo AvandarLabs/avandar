@@ -92,14 +92,11 @@ describe("AddressSearchField", () => {
     _renderField();
     _search("W 46th St");
     await _findCandidate();
-    for (const name of [
-      "© OpenStreetMap contributors",
-      "Powered by Geoapify",
-    ]) {
+    ["© OpenStreetMap contributors", "Powered by Geoapify"].forEach((name) => {
       const link = screen.getByRole("link", { name });
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    }
+    });
   });
 
   it("lists the results as a list", async () => {

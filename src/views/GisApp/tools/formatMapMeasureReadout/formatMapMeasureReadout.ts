@@ -1,3 +1,4 @@
+/** Public type for map measure readout. */
 export type MapMeasureReadout =
   | {
       kind: "length";

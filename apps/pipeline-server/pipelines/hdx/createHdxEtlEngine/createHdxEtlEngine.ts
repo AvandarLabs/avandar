@@ -10,12 +10,67 @@ import type {
   CatalogFieldMapper,
   EtlDestination,
   EtlEngineInstance,
+  EtlPipelineMetrics,
   EtlStores,
   EtlWorkspaceLoadabilityRules,
 } from "@avandar/etl";
 import type { HdxDrive } from "@pipelines/hdx/hdxDrive";
 import type { HdxScope } from "@pipelines/hdx/hdxScopes";
 import type { HdxFileColumnReader } from "@pipelines/hdx/readHdxResourceColumns/readHdxResourceColumns";
+
+type TransformHdxPackageOptions = {
+  drive: HdxDrive;
+  scope: HdxScope;
+  connection: CkanPackage;
+  metrics: EtlPipelineMetrics;
+  mapper: CatalogFieldMapper;
+  readFileColumns?: HdxFileColumnReader;
+};
+
+async function _transformHdxPackage(
+  args: Readonly<TransformHdxPackageOptions>,
+): ReturnType<typeof makeApiResourceRelationsFromCkanPackage> {
+  const { drive, scope, connection, metrics, mapper, readFileColumns } = args;
+  const { fields, problems } = mapper.mapFields(
+    connection.sourceRecord,
+    drive.baseUrl,
+  );
+  problems.forEach((problem) => {
+    console.warn(
+      `[hdx] ${connection.name} ${problem.field}: ${problem.message}`,
+    );
+  });
+  const { organization1Name } = fields;
+  if (organization1Name === undefined) {
+    console.warn(
+      `[hdx] skipped ${connection.name}: organization1_name mapped to nothing`,
+    );
+    return [];
+  }
+  return await makeApiResourceRelationsFromCkanPackage({
+    drive,
+    ckanPackage: connection,
+    scope,
+    metrics,
+    mappedFields: { ...fields, organization1Name },
+    unmappedSourceRecord: mapper.omitMappedPaths(
+      connection.sourceRecord,
+      drive.baseUrl,
+    ),
+    readFileColumns:
+      readFileColumns ?? createHdxFileColumnReader({ baseUrl: drive.baseUrl }),
+  });
+}
+
+type HdxEtlEngineArgs = EtlDestination &
+  Readonly<{
+    discovery: CkanDiscoveryClient;
+    drives: readonly HdxDrive[];
+    mapper: CatalogFieldMapper;
+    stores?: EtlStores;
+    readFileColumns?: HdxFileColumnReader;
+    workspaceLoadability?: EtlWorkspaceLoadabilityRules;
+  }>;
 
 /**
  * Creates the HDX pipeline's engine, which crawls the HDX drive by
@@ -39,17 +94,7 @@ import type { HdxFileColumnReader } from "@pipelines/hdx/readHdxResourceColumns/
  *   without usable HDX headers fall back to, for tests.
  * @param args.workspaceLoadability - The formats a workspace cannot load.
  */
-export function createHdxEtlEngine(
-  args: EtlDestination &
-    Readonly<{
-      discovery: CkanDiscoveryClient;
-      drives: readonly HdxDrive[];
-      mapper: CatalogFieldMapper;
-      stores?: EtlStores;
-      readFileColumns?: HdxFileColumnReader;
-      workspaceLoadability?: EtlWorkspaceLoadabilityRules;
-    }>,
-): EtlEngineInstance {
+export function createHdxEtlEngine(args: HdxEtlEngineArgs): EtlEngineInstance {
   const { discovery, drives, mapper, readFileColumns, ...destination } = args;
   return EtlEngine.create<HdxDrive, CkanPackage, HdxScope>({
     ...destination,
@@ -81,36 +126,14 @@ export function createHdxEtlEngine(
     getConnectionId: (ckanPackage) => {
       return ckanPackage.name;
     },
-    transform: async ({ drive: current, scope, connection, metrics }) => {
-      const { fields, problems } = mapper.mapFields(
-        connection.sourceRecord,
-        current.baseUrl,
-      );
-      problems.forEach((problem) => {
-        console.warn(
-          `[hdx] ${connection.name} ${problem.field}: ${problem.message}`,
-        );
-      });
-      const { organization1Name } = fields;
-      if (organization1Name === undefined) {
-        console.warn(
-          `[hdx] skipped ${connection.name}: organization1_name mapped to nothing`,
-        );
-        return [];
-      }
-      return await makeApiResourceRelationsFromCkanPackage({
-        drive: current,
-        ckanPackage: connection,
+    transform: ({ drive, scope, connection, metrics }) => {
+      return _transformHdxPackage({
+        drive,
         scope,
+        connection,
         metrics,
-        mappedFields: { ...fields, organization1Name },
-        unmappedSourceRecord: mapper.omitMappedPaths(
-          connection.sourceRecord,
-          current.baseUrl,
-        ),
-        readFileColumns:
-          readFileColumns ??
-          createHdxFileColumnReader({ baseUrl: current.baseUrl }),
+        mapper,
+        readFileColumns,
       });
     },
     incremental: { getConnectionTimestamp: getHdxDatasetTimestamp },

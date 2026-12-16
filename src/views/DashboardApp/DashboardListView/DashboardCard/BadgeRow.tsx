@@ -13,6 +13,42 @@ type Props = {
   isOwnedByCurrentUser: boolean;
 };
 
+type BadgeSpec = { color: string; label: string };
+
+function useVisibilityBadgeSpec(
+  visibility: Dashboard.Visibility,
+): BadgeSpec | null {
+  const { t } = useLingui();
+  return matchLiteral(visibility, {
+    draft: () => {
+      return null;
+    },
+    workspace: () => {
+      return { color: "blue", label: t`Published to workspace` };
+    },
+    public: () => {
+      return { color: "orange", label: t`Public` };
+    },
+  });
+}
+
+function useOfflineStatusBadgeSpec(
+  offlineStatus: DashboardOfflineStatus,
+): BadgeSpec | null {
+  const { t } = useLingui();
+  return matchLiteral(offlineStatus, {
+    none: () => {
+      return null;
+    },
+    full: () => {
+      return { color: "teal", label: t`Offline ready` };
+    },
+    partial: () => {
+      return { color: "yellow", label: t`Partially offline` };
+    },
+  });
+}
+
 /**
  * The card's status line: who else can reach the dashboard, how much of it
  * works offline, and when it last changed.
@@ -23,46 +59,8 @@ export function BadgeRow({
   isOwnedByCurrentUser,
 }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
-
-  const visibilityBadge = matchLiteral(dashboard.visibility, {
-    draft: () => {
-      return null;
-    },
-    workspace: () => {
-      return (
-        <Badge size="xs" color="blue" variant="light">
-          <Trans>Published to workspace</Trans>
-        </Badge>
-      );
-    },
-    public: () => {
-      return (
-        <Badge size="xs" color="orange" variant="light">
-          <Trans>Public</Trans>
-        </Badge>
-      );
-    },
-  });
-
-  const offlineStatusBadge = matchLiteral(offlineStatus, {
-    none: () => {
-      return null;
-    },
-    full: () => {
-      return (
-        <Badge size="xs" color="teal" variant="light">
-          <Trans>Offline ready</Trans>
-        </Badge>
-      );
-    },
-    partial: () => {
-      return (
-        <Badge size="xs" color="yellow" variant="light">
-          <Trans>Partially offline</Trans>
-        </Badge>
-      );
-    },
-  });
+  const visibilityBadge = useVisibilityBadgeSpec(dashboard.visibility);
+  const offlineBadge = useOfflineStatusBadgeSpec(offlineStatus);
 
   return (
     <Group gap="xs">
@@ -71,8 +69,16 @@ export function BadgeRow({
           <Trans>Shared with you</Trans>
         </Badge>
       ) : null}
-      {visibilityBadge}
-      {offlineStatusBadge}
+      {visibilityBadge ? (
+        <Badge size="xs" color={visibilityBadge.color} variant="light">
+          {visibilityBadge.label}
+        </Badge>
+      ) : null}
+      {offlineBadge ? (
+        <Badge size="xs" color={offlineBadge.color} variant="light">
+          {offlineBadge.label}
+        </Badge>
+      ) : null}
       <Text c="dimmed" size="xs">
         <Trans>Updated {formatDashboardDate(dashboard.updatedAt, i18n)}</Trans>
       </Text>

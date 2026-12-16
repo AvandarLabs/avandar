@@ -64,9 +64,14 @@ const getVisibleTexts = ({
 };
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ProportionalSymbolAreaTestState = {
+  /** Render used by the proportional symbol area test assertions. */
   render,
+  /** Marks used by the proportional symbol area test assertions. */
   marks: _marks,
+  /** Attribute used by the proportional symbol area test assertions. */
   attribute: _attribute,
+  /** Number used by the proportional symbol area test assertions. */
   number: _number,
+  /** Returns visible texts. */
   getVisibleTexts,
 };

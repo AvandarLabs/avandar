@@ -1,12 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { Checkbox, Table, Text } from "@mantine/core";
+import { Checkbox, Table } from "@mantine/core";
 import { useId } from "react";
-import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { EntryKindSelect } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryKindSelect";
 import { EntryNameCell } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameCell";
 import { EntrySourceCell } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntrySourceCell";
-import { KeepApartButton } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/KeepApartButton";
 import css from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsStep.module.css";
+import { ReviewEntryNextCell } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntryNextCell";
 import { ValuesSeenCell } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ValuesSeenCell";
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { NewDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
@@ -25,20 +24,14 @@ type Props = {
  * One proposed entry on the Review step: include it or not, rename it, see
  * where it came from, change its kind, and undo a guessed merge. The last
  * cell says what comes next for it, mapping values and a description, or
- * only a description. Every
- * cell puts its first line on the row's shared center line.
+ * only a description. Every cell puts its first line on the row's shared
+ * center line.
  */
-export function ReviewEntryRow({
-  entry,
-  sharedWithNames,
-  nameIssue,
-  isSingleDataset,
-  dispatch,
-}: Readonly<Props>): ReactNode {
+export function ReviewEntryRow(props: Readonly<Props>): ReactNode {
+  const { entry, dispatch } = props;
   const { t } = useLingui();
   const explanationId = useId();
   const entryName = entry.name;
-  const isCoded = DataDictionary.isCodedKind(entry.kind);
 
   return (
     <Table.Tr className={css.reviewEntryRow} data-included={entry.isIncluded}>
@@ -48,11 +41,10 @@ export function ReviewEntryRow({
             aria-label={t`Include ${entryName}`}
             checked={entry.isIncluded}
             onChange={(event) => {
-              const isIncluded = event.currentTarget.checked;
               dispatch({
                 type: "set_entry_included",
                 entryKey: entry.key,
-                isIncluded,
+                isIncluded: event.currentTarget.checked,
               });
             }}
           />
@@ -60,31 +52,24 @@ export function ReviewEntryRow({
       </Table.Td>
       <EntryNameCell
         entry={entry}
-        nameIssue={nameIssue}
+        nameIssue={props.nameIssue}
         explanationId={explanationId}
         dispatch={dispatch}
       />
-      <EntrySourceCell entry={entry} isSingleDataset={isSingleDataset} />
+      <EntrySourceCell entry={entry} isSingleDataset={props.isSingleDataset} />
       <Table.Td>
         <div className={css.reviewEntryLine}>
           <EntryKindSelect entry={entry} dispatch={dispatch} />
         </div>
       </Table.Td>
       <Table.Td>
-        <ValuesSeenCell entry={entry} sharedWithNames={sharedWithNames} />
+        <ValuesSeenCell entry={entry} sharedWithNames={props.sharedWithNames} />
       </Table.Td>
-      <Table.Td>
-        <div className={css.reviewEntryLine}>
-          <Text size="xs" c="dimmed">
-            {isCoded ? t`Map values + describe` : t`Describe`}
-          </Text>
-        </div>
-        <KeepApartButton
-          entry={entry}
-          explanationId={explanationId}
-          dispatch={dispatch}
-        />
-      </Table.Td>
+      <ReviewEntryNextCell
+        entry={entry}
+        explanationId={explanationId}
+        dispatch={dispatch}
+      />
     </Table.Tr>
   );
 }

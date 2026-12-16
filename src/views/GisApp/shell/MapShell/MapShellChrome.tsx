@@ -20,51 +20,36 @@ type Props = {
 };
 
 /** Renders floating map chrome over the canvas, or hides it when requested. */
-export function MapShellChrome({
-  topBar,
-  layerPanel,
-  inspector,
-  legend,
-  toolCluster,
-  statusCard,
-  timeSlider,
-  firstRunCard,
-  isChromeHidden,
-  topBarRef,
-  leftColumnRef,
-  rightColumnRef,
-  readOnlyHeading,
-  readOnlyBody,
-}: Props): ReactNode {
+export function MapShellChrome(props: Readonly<Props>): ReactNode {
   return (
     <div className={css.mapShellChrome}>
-      <SkipLinks isChromeHidden={isChromeHidden} />
+      <SkipLinks isChromeHidden={props.isChromeHidden} />
       <div className={css.mapShellReadOnlyNotice} role="status">
         <span>
-          <strong>{readOnlyHeading}</strong> {readOnlyBody}
+          <strong>{props.readOnlyHeading}</strong> {props.readOnlyBody}
         </span>
       </div>
-      {isChromeHidden ? null : (
+      {props.isChromeHidden ? null : (
         <>
-          <div className={css.mapShellTopBar} ref={topBarRef}>
-            {topBar}
+          <div className={css.mapShellTopBar} ref={props.topBarRef}>
+            {props.topBar}
           </div>
-          {firstRunCard ? (
-            <div className={css.mapShellFirstRun}>{firstRunCard}</div>
+          {props.firstRunCard ? (
+            <div className={css.mapShellFirstRun}>{props.firstRunCard}</div>
           ) : null}
-          <div className={css.mapShellLeftColumn} ref={leftColumnRef}>
-            {layerPanel}
+          <div className={css.mapShellLeftColumn} ref={props.leftColumnRef}>
+            {props.layerPanel}
           </div>
-          {inspector ? (
-            <div className={css.mapShellRightColumn} ref={rightColumnRef}>
-              {inspector}
+          {props.inspector ? (
+            <div className={css.mapShellRightColumn} ref={props.rightColumnRef}>
+              {props.inspector}
             </div>
           ) : null}
-          <div className={css.mapShellBottomLeft}>{legend}</div>
+          <div className={css.mapShellBottomLeft}>{props.legend}</div>
           <div className={css.mapShellBottomCenter}>
-            {statusCard}
-            {timeSlider}
-            {toolCluster}
+            {props.statusCard}
+            {props.timeSlider}
+            {props.toolCluster}
           </div>
         </>
       )}

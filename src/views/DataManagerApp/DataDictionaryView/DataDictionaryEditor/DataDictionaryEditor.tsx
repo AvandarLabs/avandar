@@ -10,7 +10,6 @@ import { DataDictionaryHeader } from "@/views/DataManagerApp/DataDictionaryView/
 import { DataDictionaryRail } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail";
 import { useDataDictionaryDraft } from "@/views/DataManagerApp/DataDictionaryView/useDataDictionaryDraft/useDataDictionaryDraft";
 import { useDictionaryUsage } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryUsage/useDictionaryUsage";
-import type { DataDictionaryTabId } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,16 +17,24 @@ type Props = {
   savedDraft: DataDictionary.Draft;
 };
 
-/** The Used by rail, shown only while that tab is open. */
-function _buildRail(
-  options: Readonly<{
-    activeTab: DataDictionaryTabId;
-    dictionary: DataDictionary.T;
-  }>,
-): ReactNode {
-  return options.activeTab === "used-by" ? (
-    <DataDictionaryRail dictionary={options.dictionary} />
-  ) : undefined;
+function useDataDictionaryEditorState(
+  dictionary: DataDictionary.T,
+  savedDraft: DataDictionary.Draft,
+) {
+  const canEdit = useHasPermission("data_sources__can_edit_dictionaries");
+  const draftState = useDataDictionaryDraft(savedDraft);
+  const issues = useMemo(() => {
+    return DataDictionary.findDraftIssues(draftState.draft);
+  }, [draftState.draft]);
+  const selection = useEditorSelection(draftState.draft);
+  const usage = useDictionaryUsage({
+    dictionaryId: dictionary.id,
+    dictionaryName: dictionary.name,
+    currentVersion: dictionary.version,
+  });
+  const usedByCount =
+    usage.isLoading || usage.hasError ? undefined : usage.rows.length;
+  return { canEdit, ...draftState, issues, selection, usage, usedByCount };
 }
 
 /**
@@ -40,47 +47,36 @@ export function DataDictionaryEditor({
   dictionary,
   savedDraft,
 }: Readonly<Props>): ReactNode {
-  const canEdit = useHasPermission("data_sources__can_edit_dictionaries");
-  const { draft, setDraft, isDirty, discard, markSaved } =
-    useDataDictionaryDraft(savedDraft);
-  const issues = useMemo(() => {
-    return DataDictionary.findDraftIssues(draft);
-  }, [draft]);
-  const selection = useEditorSelection(draft);
-  const usage = useDictionaryUsage({
-    dictionaryId: dictionary.id,
-    dictionaryName: dictionary.name,
-    currentVersion: dictionary.version,
-  });
-  const usedByCount =
-    usage.isLoading || usage.hasError ? undefined : usage.rows.length;
+  const state = useDataDictionaryEditorState(dictionary, savedDraft);
+  const rail =
+    state.selection.activeTab === "used-by" ? (
+      <DataDictionaryRail dictionary={dictionary} />
+    ) : undefined;
 
   return (
     <AppView>
       <DataDictionaryHeader
         dictionary={dictionary}
-        draft={draft}
-        canEdit={canEdit}
-        usedByCount={usedByCount}
+        draft={state.draft}
+        canEdit={state.canEdit}
+        usedByCount={state.usedByCount}
       />
-      <AppViewBody
-        rail={_buildRail({ activeTab: selection.activeTab, dictionary })}
-      >
+      <AppViewBody rail={rail}>
         <DataDictionaryEditorTabs
-          draft={draft}
-          issues={issues}
-          canEdit={canEdit}
-          selection={selection}
-          usage={usage}
-          onDraftChange={setDraft}
+          draft={state.draft}
+          issues={state.issues}
+          canEdit={state.canEdit}
+          selection={state.selection}
+          usage={state.usage}
+          onDraftChange={state.setDraft}
         />
         <DataDictionaryEditorSaveBar
-          isDirty={isDirty}
+          isDirty={state.isDirty}
           dictionaryId={dictionary.id}
-          draft={draft}
-          issues={issues}
-          onDiscard={discard}
-          onSaved={markSaved}
+          draft={state.draft}
+          issues={state.issues}
+          onDiscard={state.discard}
+          onSaved={state.markSaved}
         />
       </AppViewBody>
     </AppView>

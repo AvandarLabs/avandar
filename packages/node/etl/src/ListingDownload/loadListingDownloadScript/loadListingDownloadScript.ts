@@ -1,17 +1,22 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readNamedScriptExport } from "@etl/utils/readNamedScriptExport/readNamedScriptExport";
 import type { PipelineDownloadConfig } from "@etl/EtlConfig/PipelineConfig.types";
 import type { ListingDownloadScript } from "@etl/ListingDownload/ListingDownload.types";
 
 /**
  * Imports the download script a pipeline config's `download` block names.
+ * The script exports its function under the script file's base name:
+ * `socrataListingDownload.ts` exports `socrataListingDownload`. A default
+ * export is not read.
  *
  * @param args.download - The config's `download` block.
  * @param args.configDir - The config file's directory. The script's path is
  *   relative to it.
  * @returns The script.
- * @throws When the script cannot be imported or does not default-export a
- *   function.
+ * @throws When the script cannot be imported, its file name is not a valid
+ *   identifier, or it does not export a function named after its file's base
+ *   name.
  */
 export async function loadListingDownloadScript(
   args: Readonly<{ download: PipelineDownloadConfig; configDir: string }>,
@@ -19,11 +24,10 @@ export async function loadListingDownloadScript(
   const absolutePath = resolve(args.configDir, args.download.script);
   const module = (await import(
     /* @vite-ignore */ pathToFileURL(absolutePath).href
-  )) as { default?: unknown };
-  if (typeof module.default !== "function") {
-    throw new Error(
-      `${absolutePath} must default-export a function ({ listing, pageRows }) => download.`,
-    );
-  }
-  return module.default as ListingDownloadScript;
+  )) as Readonly<Record<string, unknown>>;
+  return readNamedScriptExport({
+    module,
+    absolutePath,
+    signature: "({ listing, pageRows }) => download",
+  }) as ListingDownloadScript;
 }

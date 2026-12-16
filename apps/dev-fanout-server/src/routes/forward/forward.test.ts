@@ -78,6 +78,16 @@ const TARGET_B: NgrokDevUrlTarget = {
   lastAccessedDate: null,
 };
 
+function _getWrittenTargets(): NgrokDevUrlTarget[] {
+  const [, writtenContents] = (
+    writeFile as unknown as {
+      mock: { calls: Array<readonly unknown[]> };
+    }
+  ).mock.calls[0]!;
+  const parsed: unknown = JSON.parse(String(writtenContents));
+  return (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+}
+
 function _mockNgrokTargetsJSON(options: {
   targets: readonly NgrokDevUrlTarget[];
 }): void {
@@ -208,13 +218,7 @@ describe("registerForwardingRoutes", () => {
     expect(writeFile).toHaveBeenCalledTimes(1);
     expect(rename).toHaveBeenCalledTimes(1);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject({ url: TARGET_A.url });
     expect(targets[1]).toMatchObject({ url: TARGET_B.url });
@@ -345,13 +349,7 @@ describe("registerForwardingRoutes", () => {
 
     expect(fetchMock.mock.calls.length).toBe(2);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject(TARGET_A);
     expect(targets[1]).toMatchObject({ url: "https://b.example" });
@@ -385,13 +383,7 @@ describe("registerForwardingRoutes", () => {
 
     expect(res.statusCode).toBe(200);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject(TARGET_A);
     expect(targets[1]).toMatchObject({ url: "https://b.example" });

@@ -12,3 +12,8 @@ apps/ava-video-producer/src/avandar/generated
 # plain .html/.js, not CSS modules, so the CSS-modules camelCase convention
 # below doesn't fit them. Bringing them into line is its own follow-up pass.
 apps/ava-video-producer/showcase
+
+# The difit-wrapper web shell's embedded stylesheet is plain browser CSS loaded
+# via `include_str!`, not CSS Modules, and target/ holds Rust build artifacts.
+apps/difit-wrapper/src/web/frontend
+apps/difit-wrapper/target

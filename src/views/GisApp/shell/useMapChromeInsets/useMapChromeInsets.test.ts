@@ -3,30 +3,36 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import { useMapChromeInsets } from "@/views/GisApp/shell/useMapChromeInsets/useMapChromeInsets";
 
-class TestResizeObserver {
-  static onResize: (() => void) | undefined;
-  static observedElements = new Set<Element>();
+const resizeObserverState: {
+  onResize: (() => void) | undefined;
+  observedElements: Set<Element>;
+} = {
+  onResize: undefined,
+  observedElements: new Set<Element>(),
+};
 
-  constructor(onResize: () => void) {
-    TestResizeObserver.onResize = onResize;
-  }
-
-  observe(element: Element): void {
-    TestResizeObserver.observedElements.add(element);
-  }
-
-  disconnect(): void {}
+function _FakeResizeObserver(onResize: () => void): {
+  observe: (element: Element) => void;
+  disconnect: () => void;
+} {
+  resizeObserverState.onResize = onResize;
+  return {
+    observe: (element: Element): void => {
+      resizeObserverState.observedElements.add(element);
+    },
+    disconnect: (): void => {},
+  };
 }
 
 describe("useMapChromeInsets", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    TestResizeObserver.onResize = undefined;
-    TestResizeObserver.observedElements.clear();
+    resizeObserverState.onResize = undefined;
+    resizeObserverState.observedElements.clear();
   });
 
   it("starts with safe gutters and a fixed bottom clearance", () => {
-    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
     const { result } = renderHook(() => {
       return useMapChromeInsets();
     });
@@ -40,7 +46,7 @@ describe("useMapChromeInsets", () => {
   });
 
   it("updates top and side padding when observed chrome resizes", () => {
-    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
     const { result } = renderHook(() => {
       return useMapChromeInsets();
     });
@@ -71,13 +77,13 @@ describe("useMapChromeInsets", () => {
       bottom: 88,
       left: 304,
     });
-    expect(TestResizeObserver.observedElements).toEqual(
+    expect(resizeObserverState.observedElements).toEqual(
       new Set([topBar, leftColumn, rightColumn]),
     );
   });
 
   it("measures chrome immediately when callback refs mount after the effect", () => {
-    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
     const { result } = renderHook(() => {
       return useMapChromeInsets();
     });
@@ -92,6 +98,6 @@ describe("useMapChromeInsets", () => {
     });
 
     expect(result.current.insetsRef.current.top).toBe(144);
-    expect(TestResizeObserver.observedElements).toContain(topBar);
+    expect(resizeObserverState.observedElements).toContain(topBar);
   });
 });

@@ -8,6 +8,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { QueryColumn as QueryColumnModel } from "$/models/queries/QueryColumn/QueryColumn";
 import { createDataSectionMapLayerUpdatesMock } from "@/views/GisApp/panels/LayerInspector/DataSection/__tests__/DataSection.mapLayerUpdatesMock";
+import { useMockDataSectionQuery } from "@/views/GisApp/panels/LayerInspector/DataSection/__tests__/DataSection.queryHooksMock";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -28,6 +29,7 @@ type Fixtures = {
   sourceColumns: QueryColumn.T[];
 };
 
+/** Fixtures available to data section tests. */
 export let fixtures!: Fixtures;
 
 const spatialAvailabilityState = vi.hoisted(() => {
@@ -59,49 +61,12 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 });
 
 vi.mock("@avandar/query-hooks", async () => {
-  const React = await import("react");
   const actual = await vi.importActual<typeof import("@avandar/query-hooks")>(
     "@avandar/query-hooks",
   );
   return {
     ...actual,
-    useQuery: (options: {
-      enabled?: boolean;
-      queryKey: unknown;
-      queryFn: (context: { signal: AbortSignal }) => Promise<unknown>;
-    }) => {
-      const enabled = options.enabled !== false;
-      const queryFnRef = React.useRef(options.queryFn);
-      queryFnRef.current = options.queryFn;
-      const [state, setState] = React.useState({
-        data: undefined as unknown,
-        isSuccess: false,
-        isError: false,
-      });
-      const queryKey = JSON.stringify(options.queryKey);
-      React.useEffect(() => {
-        if (!enabled) {
-          return undefined;
-        }
-        let isCancelled = false;
-        void queryFnRef.current({ signal: new AbortController().signal }).then(
-          (data) => {
-            if (!isCancelled) {
-              setState({ data, isSuccess: true, isError: false });
-            }
-          },
-          () => {
-            if (!isCancelled) {
-              setState({ data: undefined, isSuccess: false, isError: true });
-            }
-          },
-        );
-        return () => {
-          isCancelled = true;
-        };
-      }, [enabled, queryKey]);
-      return [state.data, enabled && !state.isSuccess && !state.isError, state];
-    },
+    useQuery: useMockDataSectionQuery,
   };
 });
 
@@ -297,6 +262,7 @@ vi.mock(
   },
 );
 
+/** Creates layer. */
 export function createLayer(
   overrides: Partial<MapLayer.Standard> = {},
 ): MapLayer.Standard {
@@ -312,6 +278,7 @@ export function createLayer(
   };
 }
 
+/** Creates bound layer. */
 export function createBoundLayer(): MapLayer.Standard {
   return {
     ...createLayer({
@@ -345,6 +312,7 @@ export function createXyBoundLayer(): MapLayer.Standard {
   };
 }
 
+/** Creates geometry layer. */
 export function createGeometryLayer(): MapLayer.T {
   const layer = createLayer({
     source: {
@@ -366,6 +334,7 @@ export function createGeometryLayer(): MapLayer.T {
   };
 }
 
+/** Creates grid bin layer. */
 export function createGridBinLayer(): MapLayer.Standard {
   const layer = createBoundLayer();
   return {

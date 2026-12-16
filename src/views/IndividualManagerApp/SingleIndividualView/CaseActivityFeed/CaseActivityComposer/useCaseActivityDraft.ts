@@ -26,6 +26,18 @@ type CaseActivityDraft = {
   clearPostedDraft: (postedDocument: RichTextDocument.T) => void;
 };
 
+function _flushPendingDraft(
+  timerRef: { current: number | undefined },
+  pendingDraftRef: { current: PendingDraft | undefined },
+): void {
+  window.clearTimeout(timerRef.current);
+  const pendingDraft = pendingDraftRef.current;
+  pendingDraftRef.current = undefined;
+  if (pendingDraft) {
+    saveCaseActivityDraft(pendingDraft.scope, pendingDraft.document);
+  }
+}
+
 /**
  * The signed-in member's unsent update for a case on this device, saved as
  * they type. Without a signed-in member nothing is loaded or saved.
@@ -50,12 +62,7 @@ export function useCaseActivityDraft(
 
   const flushDraft = useMemo(() => {
     return () => {
-      window.clearTimeout(timerRef.current);
-      const pendingDraft = pendingDraftRef.current;
-      pendingDraftRef.current = undefined;
-      if (pendingDraft) {
-        saveCaseActivityDraft(pendingDraft.scope, pendingDraft.document);
-      }
+      _flushPendingDraft(timerRef, pendingDraftRef);
     };
   }, []);
 

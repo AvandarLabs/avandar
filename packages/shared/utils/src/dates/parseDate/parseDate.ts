@@ -6,10 +6,33 @@ import {
 } from "@utils/dates/date-utils/parseDateFallbackFormats.ts";
 import { parseWithFormatPattern } from "@utils/dates/date-utils/parseWithFormatPattern.ts";
 
+/** Inputs accepted by parse date. */
 export type ParseDateOptions = {
   /** When set, parse using this token pattern (same tokens as `formatDate`). */
   format?: string;
 };
+
+function _parseFallbackNormalizedDate(trimmed: string): Date | undefined {
+  const normalized = normalizeDateInputString(trimmed);
+  if (normalized.length === 0) {
+    return undefined;
+  }
+  const classification = classifyNormalizedInput(normalized);
+  const candidates = buildFallbackFormatCandidates(classification, normalized);
+  let matchedDate: Date | undefined;
+  candidates.some((format) => {
+    if (normalized.length < minCharsForFormatPattern(format)) {
+      return false;
+    }
+    const parsed = parseWithFormatPattern(normalized, format);
+    if (parsed) {
+      matchedDate = parsed;
+      return true;
+    }
+    return false;
+  });
+  return matchedDate;
+}
 
 /**
  * Parses a string or number into a `Date`.
@@ -55,20 +78,5 @@ export function parseDate(
   if (!Number.isNaN(nativeMs)) {
     return new Date(nativeMs);
   }
-  const normalized = normalizeDateInputString(trimmed);
-  if (normalized.length === 0) {
-    return undefined;
-  }
-  const classification = classifyNormalizedInput(normalized);
-  const candidates = buildFallbackFormatCandidates(classification, normalized);
-  for (const format of candidates) {
-    if (normalized.length < minCharsForFormatPattern(format)) {
-      continue;
-    }
-    const parsed = parseWithFormatPattern(normalized, format);
-    if (parsed) {
-      return parsed;
-    }
-  }
-  return undefined;
+  return _parseFallbackNormalizedDate(trimmed);
 }

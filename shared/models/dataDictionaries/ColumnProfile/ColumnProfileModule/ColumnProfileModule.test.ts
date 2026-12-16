@@ -295,13 +295,16 @@ describe("ColumnProfile.createNameScorer", () => {
   it("scores thousands of distinct names, each against a few others, in a generous bound", () => {
     const scorer = ColumnProfile.createNameScorer();
     const ids = names.map(scorer.getNameId);
+    const steps = Array.from({ length: 30 }, (_unused, stepIndex) => {
+      return stepIndex + 1;
+    });
     const startedAt = performance.now();
     ids.forEach((id, index) => {
-      for (let step = 1; step <= 30; step++) {
+      steps.forEach((step) => {
         const otherId = ids[(index * 31 + step * 97) % NAME_COUNT]!;
         scorer.getScore(id, otherId);
         scorer.getScore(id, otherId);
-      }
+      });
     });
     expect(performance.now() - startedAt).toBeLessThan(5000);
   });

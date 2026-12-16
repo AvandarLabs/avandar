@@ -287,7 +287,7 @@ function _expectSourceUnchanged({
   });
 }
 
-it("serializes real CSS proof children across eager directory coverage", async () => {
+it("serializes both CSS capabilities across eager directory coverage", async () => {
   const directory = _createRepository();
   const paths = ["src/reviewed.css", "src/second.css", "src/third.css"];
   paths.forEach((path) => {
@@ -315,7 +315,7 @@ it("serializes real CSS proof children across eager directory coverage", async (
     }),
   );
   expect(_getProcessActivity(log)).toEqual({
-    started: 3,
+    started: 6,
     maximum: 1,
     remaining: 0,
   });

@@ -21,17 +21,8 @@ type Props = {
 };
 
 /** Status content for a layer that is still loading, empty, or ready. */
-export function MapLoadStatusContent({
-  layer,
-  viewState,
-  hasPartialMapping,
-  totalRowCount,
-  i18n,
-  areDetailsOpen,
-  onToggleDetails,
-  onReviewFilter,
-  onSeeWhy,
-}: Props): ReactNode {
+export function MapLoadStatusContent(props: Readonly<Props>): ReactNode {
+  const { layer, viewState, i18n } = props;
   return matchLiteral(viewState.status, {
     unbound: () => {
       return null;
@@ -45,8 +36,8 @@ export function MapLoadStatusContent({
           layerName={layer.name}
           viewState={viewState}
           i18n={i18n}
-          areDetailsOpen={areDetailsOpen}
-          onToggleDetails={onToggleDetails}
+          areDetailsOpen={props.areDetailsOpen}
+          onToggleDetails={props.onToggleDetails}
         />
       );
     },
@@ -56,7 +47,7 @@ export function MapLoadStatusContent({
           layerName={layer.name}
           filterCount={viewState.filterCount}
           i18n={i18n}
-          onReviewFilter={onReviewFilter}
+          onReviewFilter={props.onReviewFilter}
         />
       );
     },
@@ -64,10 +55,10 @@ export function MapLoadStatusContent({
       return (
         <MapReadyPartialStatus
           viewState={viewState}
-          hasPartialMapping={hasPartialMapping}
-          totalRowCount={totalRowCount}
+          hasPartialMapping={props.hasPartialMapping}
+          totalRowCount={props.totalRowCount}
           i18n={i18n}
-          onSeeWhy={onSeeWhy}
+          onSeeWhy={props.onSeeWhy}
         />
       );
     },

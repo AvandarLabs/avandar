@@ -21,46 +21,17 @@ const LIFT_CUE = 53;
 const SORT_CUE = 61;
 /** The cue the strips are sorted and the lifted request drops back on. */
 const SORTED_CUE = 82;
-/** Request strips sort geometrically before either operation acquires a key. */
-export function LockOperation({
-  frame,
-  input,
-  operation,
-  index,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const travel = motion.travel.easing;
-  // The strips sort between the lift and the drop, cue to cue.
-  const sorting = Motion.ramp({
-      frame,
-      at: SORT_CUE,
-      dur: SORTED_CUE - SORT_CUE,
-      easing: travel,
-    }),
-    y = 180 + index * 200;
-  return (
-    <g data-operation={operation.id}>
-      <LabelSlots labels={[[operation.label, 50, y + 10, 245, 18, 3]]} />
-      {_getRequestsFromInputAndFrame({
-        input,
-        operation,
-        frame,
-        accent,
-        sorting,
-        y,
-        travel,
-        motion,
-        tokens,
-        scales,
-      })}
-      {_getOriginalOrderFromOperation({ input, operation, y, atomic })}
-    </g>
-  );
-}
+type _GetRequestPoseFromInputAndFrameArgs = {
+  input: Input;
+  resourceId: string;
+  requestIndex: number;
+  sorting: number;
+  frame: number;
+  travel: ReturnType<
+    typeof GraphicThemeHooks.useGraphicMotion
+  >["travel"]["easing"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+};
 
 /** The lifted request pose preserves the cue-to-cue strip sorting. */
 function _getRequestPoseFromInputAndFrame({
@@ -71,17 +42,11 @@ function _getRequestPoseFromInputAndFrame({
   frame,
   travel,
   motion,
-}: Readonly<{
-  input: Input;
-  resourceId: string;
-  requestIndex: number;
-  sorting: number;
-  frame: number;
-  travel: ReturnType<
-    typeof GraphicThemeHooks.useGraphicMotion
-  >["travel"]["easing"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): { resource: Input["resources"][number]; x: number; arc: number } {
+}: Readonly<_GetRequestPoseFromInputAndFrameArgs>): {
+  resource: Input["resources"][number];
+  x: number;
+  arc: number;
+} {
   const canonicalIndex = input.resources.findIndex(propEq("id", resourceId)),
     resource = input.resources[canonicalIndex];
   const x = Motion.mix({
@@ -108,6 +73,7 @@ function _getRequestPoseFromInputAndFrame({
       : 0;
   return { resource, x, arc };
 }
+
 /** The authored requests retain their original SVG tiles and stable keys. */
 function _getRequestsFromInputAndFrame({
   input,
@@ -145,6 +111,7 @@ function _getRequestsFromInputAndFrame({
     });
   });
 }
+
 /** Optional original-order IDs remain at their authored row positions. */
 function _getOriginalOrderFromOperation({
   input,
@@ -212,6 +179,48 @@ function _getRequestTileFromPose({
     </g>
   );
 }
+
+/** Request strips sort geometrically before either operation acquires a key. */
+export function LockOperation({
+  frame,
+  input,
+  operation,
+  index,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const travel = motion.travel.easing;
+  // The strips sort between the lift and the drop, cue to cue.
+  const sorting = Motion.ramp({
+      frame,
+      at: SORT_CUE,
+      dur: SORTED_CUE - SORT_CUE,
+      easing: travel,
+    }),
+    y = 180 + index * 200;
+  return (
+    <g data-operation={operation.id}>
+      <LabelSlots labels={[[operation.label, 50, y + 10, 245, 18, 3]]} />
+      {_getRequestsFromInputAndFrame({
+        input,
+        operation,
+        frame,
+        accent,
+        sorting,
+        y,
+        travel,
+        motion,
+        tokens,
+        scales,
+      })}
+      {_getOriginalOrderFromOperation({ input, operation, y, atomic })}
+    </g>
+  );
+}
+
 /** Geometry and theme values for one authored request tile. */
 type RequestTileOptions = {
   resourceId: string;

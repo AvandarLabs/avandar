@@ -265,6 +265,8 @@ function _hasKeySet(
 /** Passes when any alternative passes, reporting the first that did. */
 function _anyOf(verdicts: ReadonlyArray<() => Verdict>): Verdict {
   const details: string[] = [];
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Lazy verdicts stop at the first pass */
   for (const getVerdict of verdicts) {
     const verdict = getVerdict();
     if (verdict.pass) {
@@ -277,9 +279,14 @@ function _anyOf(verdicts: ReadonlyArray<() => Verdict>): Verdict {
 
 /** Comparisons between a model's result and the ground truth. */
 export const ResultChecks = {
+  /** Matches truth rows. */
   matchTruthRows: _matchTruthRows,
+  /** Checks whether value is present. */
   hasValue: _hasValue,
+  /** Checks whether column sum is present. */
   hasColumnSum: _hasColumnSum,
+  /** Checks whether key set is present. */
   hasKeySet: _hasKeySet,
+  /** Any of exposed by `ResultChecks`. */
   anyOf: _anyOf,
 };

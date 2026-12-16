@@ -7,7 +7,7 @@ import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineC
 import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
 const {
@@ -38,7 +38,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers",
   async (importOriginal) => {
     const original = await importOriginal<object>();
     return {
@@ -84,6 +84,10 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
       ]),
     },
   };
+});
+
+vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
+  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
 });
 
 function _createTurnOptions(
@@ -257,7 +261,7 @@ describe("runOfflineDataAgentTurn", () => {
 
   it("sends a plain question on an empty Data Explorer with no page block", async () => {
     await runOfflineDataAgentTurn(
-      _createTurnOptions({ chatGeneration: 9 }),
+      _createTurnOptions({ chatGeneration: 12 }),
       _onPage({ app: "data-explorer", explorer: { resultColumns: [] } }),
     );
 

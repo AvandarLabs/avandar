@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
-import { Trans } from "@lingui/react/macro";
-import { Button, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { ScrollArea, Stack } from "@mantine/core";
 import { ColumnCheckbox } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox";
+import { ColumnPickerHeader } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader";
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
 import type { ReactNode } from "react";
@@ -15,41 +15,20 @@ type Props = {
 };
 
 /** Chooses which of the dataset's columns the published slice carries. */
-export function ColumnPicker({
-  dataset,
-  queriedColumnNames,
-  selectedColumnNames,
-  setColumns,
-  slice,
-}: Readonly<Props>): ReactNode {
+export function ColumnPicker(props: Readonly<Props>): ReactNode {
+  const { dataset, queriedColumnNames, selectedColumnNames, setColumns } =
+    props;
   return (
     <Stack gap={6}>
-      <Group justify="space-between" align="end">
-        <Text size="sm" fw={500}>
-          <Trans>Columns</Trans>
-        </Text>
-        <Group gap="xs">
-          <Button
-            size="compact-xs"
-            variant="subtle"
-            onClick={() => {
-              return setColumns(dataset.columns.map(prop("name")));
-            }}
-          >
-            <Trans>Select all</Trans>
-          </Button>
-          <Button
-            size="compact-xs"
-            variant="subtle"
-            onClick={() => {
-              return setColumns([...dataset.queriedColumns]);
-            }}
-            disabled={dataset.queriedColumns.length === 0}
-          >
-            <Trans>Just what's queried</Trans>
-          </Button>
-        </Group>
-      </Group>
+      <ColumnPickerHeader
+        isQueriedOnlyDisabled={dataset.queriedColumns.length === 0}
+        onSelectAll={() => {
+          setColumns(dataset.columns.map(prop("name")));
+        }}
+        onSelectQueried={() => {
+          setColumns([...dataset.queriedColumns]);
+        }}
+      />
       <ScrollArea.Autosize mah={200}>
         <Stack gap={2}>
           {dataset.columns.map((column) => {
@@ -59,7 +38,7 @@ export function ColumnPicker({
                 column={column}
                 isQueried={queriedColumnNames.has(column.name)}
                 isSelected={selectedColumnNames.has(column.name)}
-                selectedColumns={slice.columns}
+                selectedColumns={props.slice.columns}
                 setColumns={setColumns}
               />
             );

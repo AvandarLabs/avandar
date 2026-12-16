@@ -53,7 +53,10 @@ function _add(left: OpenRouterUsage, right: OpenRouterUsage): OpenRouterUsage {
 
 /** Reads and sums the usage OpenRouter reports for each call. */
 export const OpenRouterUsage = {
+  /** Empty exposed by `OpenRouterUsage`. */
   empty: EMPTY_USAGE,
+  /** From raw exposed by `OpenRouterUsage`. */
   fromRaw: _fromRaw,
+  /** Add exposed by `OpenRouterUsage`. */
   add: _add,
 };

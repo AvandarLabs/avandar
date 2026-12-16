@@ -23,7 +23,7 @@ export function deriveColumns(lines: readonly TextLine[]): readonly number[] {
   const clusters: Array<{ position: number; rows: Set<number> }> = [];
 
   lines.forEach((line, rowIndex) => {
-    for (const item of line.items) {
+    line.items.forEach((item) => {
       const existing = clusters.find((cluster) => {
         return Math.abs(cluster.position - item.x) <= COLUMN_TOLERANCE;
       });
@@ -32,7 +32,7 @@ export function deriveColumns(lines: readonly TextLine[]): readonly number[] {
       } else {
         clusters.push({ position: item.x, rows: new Set([rowIndex]) });
       }
-    }
+    });
   });
 
   return clusters

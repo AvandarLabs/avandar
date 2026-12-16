@@ -346,6 +346,7 @@ function _toAliasedSql(
  * rewritten before execution.
  */
 export const SqlTableAliasModule = {
+  /** Max schema block chars exposed by `SqlTableAliasModule`. */
   MAX_SCHEMA_BLOCK_CHARS,
   /** Assigns `tN` by sorted dataset id. */
   fromDatasets: _fromDatasets,

@@ -5,6 +5,7 @@ import type {
   PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
 
+/** Inputs accepted by primitive value item. */
 export type PrimitiveValueItemProps<
   T extends PrimitiveValue,
   RootData extends GenericRootData | undefined,

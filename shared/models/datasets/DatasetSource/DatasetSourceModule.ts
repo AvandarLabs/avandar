@@ -50,7 +50,9 @@ function _canBeOfflineOnly(
     .exhaustive();
 }
 
+/** Shared dataset source module configuration. */
 export const DatasetSourceModule = {
+  /** Source types exposed by `DatasetSourceModule`. */
   SourceTypes: registry<DatasetSourceType>().keys(
     "csv_file",
     "google_sheets",
@@ -61,7 +63,9 @@ export const DatasetSourceModule = {
     "xlsx_file",
   ),
 
+  /** Checks whether be offline only applies. */
   canBeOfflineOnly: _canBeOfflineOnly,
+  /** Checks whether manually uploadable applies. */
   isManuallyUploadable: _canBeOfflineOnly,
 
   /**

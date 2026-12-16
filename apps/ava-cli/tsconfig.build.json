@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.node.json",
   "compilerOptions": {
     "baseUrl": "../../",
-    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
     "noEmit": false
   },
   "include": ["src/**/*.ts"]

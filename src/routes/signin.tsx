@@ -1,7 +1,6 @@
 import { useMutation } from "@avandar/query-hooks";
 import { Link } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Loader, PasswordInput, Stack, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import {
   createFileRoute,
@@ -11,11 +10,119 @@ import {
 } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { SignInForm } from "@/components/forms/SignInForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { AuthFooter } from "@/components/layouts/AuthLayout/AuthFooter";
+import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
+import type { SignInFormValues } from "@/components/forms/SignInForm";
+import type { CaptchaController } from "@/lib/captcha/captcha.types";
+import type { UseFormReturnType } from "@mantine/form";
+
+/**
+ * The sign-in request's mutation state, plus the captcha widget and any captcha
+ * failure.
+ */
+type SignInRequestController = {
+  sendSignInRequest: (values: SignInFormValues) => void;
+  isSignInPending: boolean;
+  captchaWidget: CaptchaController["captchaWidget"];
+  captchaErrorMessage: string | undefined;
+};
+
+/**
+ * Sends the sign-in request through the captcha check, and calls `onSignedIn`
+ * on success. A captcha failure is returned as a message for the form to show
+ * above its fields. Any other failure is set as the error on the password
+ * field of `form`. Called only by `useSignInForm`. The returned `captchaWidget`
+ * is rendered by `SignInForm`.
+ */
+function useSignInRequest(
+  options: Readonly<{
+    form: UseFormReturnType<SignInFormValues>;
+    onSignedIn: () => void;
+  }>,
+): SignInRequestController {
+  const { form, onSignedIn } = options;
+  const {
+    captchaWidget,
+    runWithCaptchaToken,
+    captchaErrorMessage,
+    clearCaptchaErrorMessage,
+    onAuthError,
+  } = useCaptchaAuthRequest((failure) => {
+    form.setFieldError("password", failure.message);
+  });
+
+  const [sendSignInRequest, isSignInPending] = useMutation({
+    mutationFn: (values: SignInFormValues) => {
+      return runWithCaptchaToken((captchaToken) => {
+        return AuthClient.signIn({
+          email: values.email,
+          password: values.password,
+          captchaToken,
+        });
+      });
+    },
+    onSuccess: onSignedIn,
+    onError: onAuthError,
+  });
+
+  return {
+    sendSignInRequest: (values) => {
+      clearCaptchaErrorMessage();
+      sendSignInRequest(values);
+    },
+    isSignInPending,
+    captchaWidget,
+    captchaErrorMessage,
+  };
+}
+
+function useSignInForm(redirectTarget: string | undefined) {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: {
+      email: "",
+      password: "",
+    },
+  });
+  const {
+    sendSignInRequest,
+    isSignInPending,
+    captchaWidget,
+    captchaErrorMessage,
+  } = useSignInRequest({
+    form,
+    onSignedIn: () => {
+      if (redirectTarget) {
+        navigate({ to: redirectTarget });
+      } else {
+        router.invalidate();
+      }
+    },
+  });
+
+  const onFormSubmit = form.onSubmit(async (values) => {
+    if (isSignInPending) {
+      return;
+    }
+    sendSignInRequest(values);
+  });
+
+  return {
+    form,
+    onFormSubmit,
+    isSignInPending,
+    captchaWidget,
+    captchaErrorMessage,
+  };
+}
 
 // TODO(jpsyx): move this to some shared utility file.
+/** Loads the sign-in form and its route checks. */
 export const Route = createFileRoute("/signin")({
   component: SignInPage,
   validateSearch: z.object({
@@ -35,39 +142,15 @@ export const Route = createFileRoute("/signin")({
 });
 
 function SignInPage() {
-  const router = useRouter();
-  const navigate = useNavigate();
   const searchParams = Route.useSearch();
   const { t } = useLingui();
-
-  const form = useForm({
-    mode: "uncontrolled",
-    initialValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const [sendSignInRequest, isSignInPending] = useMutation({
-    mutationFn: AuthClient.signIn,
-    onSuccess: () => {
-      if (searchParams.redirect) {
-        navigate({ to: searchParams.redirect });
-      } else {
-        router.invalidate();
-      }
-    },
-    onError: (error) => {
-      form.setFieldError("password", error.message);
-    },
-  });
-
-  const onFormSubmit = form.onSubmit(async (values) => {
-    if (isSignInPending) {
-      return;
-    }
-    sendSignInRequest(values);
-  });
+  const {
+    form,
+    onFormSubmit,
+    isSignInPending,
+    captchaWidget,
+    captchaErrorMessage,
+  } = useSignInForm(searchParams.redirect);
 
   return (
     <AuthLayout
@@ -84,37 +167,13 @@ function SignInPage() {
       }
       footer={<AuthFooter />}
     >
-      <form onSubmit={onFormSubmit}>
-        <Stack>
-          <TextInput
-            required
-            label={t`Email`}
-            name="email"
-            type="email"
-            key={form.key("email")}
-            {...form.getInputProps("email")}
-          />
-          <PasswordInput
-            required
-            label={t`Password`}
-            name="password"
-            type="password"
-            key={form.key("password")}
-            {...form.getInputProps("password")}
-            onChange={(e) => {
-              form.getInputProps("password").onChange?.(e);
-              form.clearFieldError("password");
-            }}
-          />
-          <Button type="submit" disabled={isSignInPending}>
-            <Trans>Sign in</Trans>
-            {isSignInPending ? <Loader /> : null}
-          </Button>
-          <Link to="/forgot-password">
-            <Trans>Forgot your password?</Trans>
-          </Link>
-        </Stack>
-      </form>
+      <SignInForm
+        form={form}
+        isSignInPending={isSignInPending}
+        onSubmit={onFormSubmit}
+        captchaWidget={captchaWidget}
+        captchaErrorMessage={captchaErrorMessage}
+      />
     </AuthLayout>
   );
 }

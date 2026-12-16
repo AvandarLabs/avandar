@@ -9,21 +9,27 @@ import { act, renderHook } from "@/test-utils";
 import { useMapWindowResize } from "@/views/GisApp/MapCanvas/useMapWindowResize/useMapWindowResize";
 import type { RefObject } from "react";
 
-class TestResizeObserver {
-  static onResize: (() => void) | undefined;
-  static observedElements = new Set<Element>();
+const resizeObserverState: {
+  onResize: (() => void) | undefined;
+  observedElements: Set<Element>;
+} = {
+  onResize: undefined,
+  observedElements: new Set<Element>(),
+};
 
-  constructor(onResize: () => void) {
-    TestResizeObserver.onResize = onResize;
-  }
-
-  observe(element: Element): void {
-    TestResizeObserver.observedElements.add(element);
-  }
-
-  disconnect(): void {
-    TestResizeObserver.observedElements.clear();
-  }
+function _FakeResizeObserver(onResize: () => void): {
+  observe: (element: Element) => void;
+  disconnect: () => void;
+} {
+  resizeObserverState.onResize = onResize;
+  return {
+    observe: (element: Element): void => {
+      resizeObserverState.observedElements.add(element);
+    },
+    disconnect: (): void => {
+      resizeObserverState.observedElements.clear();
+    },
+  };
 }
 
 function _mapRef(): RefObject<
@@ -35,12 +41,12 @@ function _mapRef(): RefObject<
 describe("useMapWindowResize", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    TestResizeObserver.onResize = undefined;
-    TestResizeObserver.observedElements.clear();
+    resizeObserverState.onResize = undefined;
+    resizeObserverState.observedElements.clear();
   });
 
   it("resizes the map when its canvas container changes size", () => {
-    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.stubGlobal("ResizeObserver", _FakeResizeObserver);
     const mapRef = _mapRef();
     const container = document.createElement("div");
     const containerRef = { current: container };
@@ -49,9 +55,9 @@ describe("useMapWindowResize", () => {
       return useMapWindowResize(mapRef, containerRef);
     });
 
-    expect(TestResizeObserver.observedElements).toEqual(new Set([container]));
+    expect(resizeObserverState.observedElements).toEqual(new Set([container]));
     act(() => {
-      TestResizeObserver.onResize?.();
+      resizeObserverState.onResize?.();
     });
     expect(mapRef.current?.resize).toHaveBeenCalledOnce();
   });

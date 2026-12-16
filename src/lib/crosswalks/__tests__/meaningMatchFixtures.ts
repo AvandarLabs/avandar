@@ -13,17 +13,22 @@ import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDr
 /** The combined dataset's columns. */
 export const CASE_ID =
   "c0000000-0000-4000-8000-000000000001" as CrosswalkColumn.Id;
+/** Sex available to crosswalks tests. */
 export const SEX = "c0000000-0000-4000-8000-000000000002" as CrosswalkColumn.Id;
+/** Dob available to crosswalks tests. */
 export const DOB = "c0000000-0000-4000-8000-000000000003" as CrosswalkColumn.Id;
 
 /** The reference layout (Kings) and the layout being mapped (Queens). */
 export const REFERENCE_LAYOUT =
   "a0000000-0000-4000-8000-000000000001" as CrosswalkLayout.Id;
+/** Queens layout available to crosswalks tests. */
 export const QUEENS_LAYOUT =
   "a0000000-0000-4000-8000-000000000002" as CrosswalkLayout.Id;
 
+/** Kings dataset available to crosswalks tests. */
 export const KINGS_DATASET =
   "d0000000-0000-4000-8000-000000000001" as Dataset.Id;
+/** Queens dataset available to crosswalks tests. */
 export const QUEENS_DATASET =
   "d0000000-0000-4000-8000-000000000002" as Dataset.Id;
 
@@ -77,6 +82,55 @@ function _confirmed(id: string, sourceColumn: string): CrosswalkDraft.Mapping {
   };
 }
 
+function _makeMeaningColumns(): CrosswalkDraft.T["columns"] {
+  return [
+    {
+      id: CASE_ID,
+      name: "case_id",
+      position: 0,
+      dataType: "varchar",
+      entryId: undefined,
+    },
+    {
+      id: SEX,
+      name: "sex",
+      position: 1,
+      dataType: "varchar",
+      entryId: SEX_ENTRY,
+    },
+    {
+      id: DOB,
+      name: "dob",
+      position: 2,
+      dataType: "date",
+      entryId: undefined,
+    },
+  ];
+}
+
+function _makeMeaningLayouts(): CrosswalkDraft.T["layouts"] {
+  return [
+    {
+      id: REFERENCE_LAYOUT,
+      key: "case_id\u001fdob\u001fsex",
+      signature: "l1.reference",
+      columnNames: ["case_id", "sex", "dob"],
+      isReference: true,
+      status: "mapped",
+      datasetIds: [KINGS_DATASET],
+    },
+    {
+      id: QUEENS_LAYOUT,
+      key: "birth_date\u001fcaseno\u001fgender\u001fpatient_name",
+      signature: "l1.queens",
+      columnNames: ["CaseNo", "GENDER", "birth_date", "patient_name"],
+      isReference: false,
+      status: "to_do",
+      datasetIds: [QUEENS_DATASET],
+    },
+  ];
+}
+
 /**
  * A crosswalk with three columns, `case_id`, `sex` (governed), and `dob`,
  * a mapped Kings reference layout, and a Queens layout whose only fill is
@@ -91,49 +145,8 @@ export function makeMeaningDraft(): CrosswalkDraft.T {
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
-    columns: [
-      {
-        id: CASE_ID,
-        name: "case_id",
-        position: 0,
-        dataType: "varchar",
-        entryId: undefined,
-      },
-      {
-        id: SEX,
-        name: "sex",
-        position: 1,
-        dataType: "varchar",
-        entryId: SEX_ENTRY,
-      },
-      {
-        id: DOB,
-        name: "dob",
-        position: 2,
-        dataType: "date",
-        entryId: undefined,
-      },
-    ],
-    layouts: [
-      {
-        id: REFERENCE_LAYOUT,
-        key: "case_id\u001fdob\u001fsex",
-        signature: "l1.reference",
-        columnNames: ["case_id", "sex", "dob"],
-        isReference: true,
-        status: "mapped",
-        datasetIds: [KINGS_DATASET],
-      },
-      {
-        id: QUEENS_LAYOUT,
-        key: "birth_date\u001fcaseno\u001fgender\u001fpatient_name",
-        signature: "l1.queens",
-        columnNames: ["CaseNo", "GENDER", "birth_date", "patient_name"],
-        isReference: false,
-        status: "to_do",
-        datasetIds: [QUEENS_DATASET],
-      },
-    ],
+    columns: _makeMeaningColumns(),
+    layouts: _makeMeaningLayouts(),
     mappings: {
       [REFERENCE_LAYOUT]: {
         [CASE_ID]: _confirmed(
@@ -159,6 +172,7 @@ export const MEANING_CONTEXT: {
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
   entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
 } = {
+  /** Datasets by ID used by the crosswalks test assertions. */
   datasetsById: new Map([
     [
       KINGS_DATASET,
@@ -186,6 +200,7 @@ export const MEANING_CONTEXT: {
       },
     ],
   ]),
+  /** Entries by ID used by the crosswalks test assertions. */
   entriesById: new Map(),
 };
 

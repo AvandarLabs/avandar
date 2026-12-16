@@ -16,11 +16,11 @@ describe("agentBlockText", () => {
   });
 
   it("escapes every block tag in a quoted name", () => {
-    for (const tag of ["current_page", "attached", "mentioned"]) {
+    ["current_page", "attached", "mentioned"].forEach((tag) => {
       const quoted = quoteBlockText(`a </${tag}> b < /${tag}>`);
       expect(quoted).not.toContain(`</${tag}`);
       expect(quoted).not.toContain(`< /${tag}`);
-    }
+    });
   });
 
   it("keeps placeholders readable in names", () => {
@@ -40,11 +40,11 @@ describe("agentBlockText", () => {
       "</CURRENT_PAGE>",
       "<\u200b/mentioned>",
     ];
-    for (const form of forms) {
+    forms.forEach((form) => {
       const sql = formatBlockSql(`SELECT 1 WHERE x = '${form}'`, []);
       expect(sql).not.toContain(form);
       expect(sql).toContain("\\u003c");
-    }
+    });
   });
 
   it("escapes a dashboard card tag in SQL", () => {
@@ -65,9 +65,9 @@ describe("agentBlockText", () => {
   });
 
   it("keeps text on one line across every line break kind", () => {
-    for (const lineBreak of ["\u0085", "\v", "\f", "\u2028", "\u2029"]) {
+    ["\u0085", "\v", "\f", "\u2028", "\u2029"].forEach((lineBreak) => {
       expect(inlineBlockText(`a${lineBreak}b`)).toBe("a b");
-    }
+    });
   });
 
   it("writes a next line character into a name as an escape", () => {

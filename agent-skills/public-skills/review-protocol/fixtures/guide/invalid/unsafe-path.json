@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "comparison": "develop",
+  "generatedAt": "2026-12-06T12:00:00Z",
+  "groups": [
+    {
+      "n": 1,
+      "kind": "feature",
+      "name": "one",
+      "orient": "",
+      "files": [
+        {
+          "path": "/abs/a.ts",
+          "tag": "bad"
+        }
+      ]
+    }
+  ]
+}

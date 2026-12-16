@@ -81,7 +81,7 @@ test("matrix cells have individual names and edits preserve neighboring cells", 
   const controls: StockControl[] = [
     {
       kind: "object",
-      path: "matrix",
+      path: "gridValues",
       label: label("Matrix"),
       controls: ["0", "1"].map((inputPath) => {
         return {
@@ -97,17 +97,20 @@ test("matrix cells have individual names and edits preserve neighboring cells", 
     createElement(Harness, {
       controls,
       draft: {
-        matrix: [
+        gridValues: [
           [1, 2],
           [3, 4],
         ],
       },
     }),
   );
-  fireEvent.change(view.getByLabelText("Cell matrix.1.0", { exact: true }), {
-    target: { value: "9" },
-  });
-  assert.deepEqual(read(view).matrix, [
+  fireEvent.change(
+    view.getByLabelText("Cell gridValues.1.0", { exact: true }),
+    {
+      target: { value: "9" },
+    },
+  );
+  assert.deepEqual(read(view).gridValues, [
     [1, 2],
     [9, 4],
   ]);

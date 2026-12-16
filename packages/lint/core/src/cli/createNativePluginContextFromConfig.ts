@@ -6,7 +6,14 @@ import { fileURLToPath } from "node:url";
 import { isRecord } from "./isRecord.ts";
 
 const OFFICIAL_PLUGIN: string = "@avandar/lint-typescript/oxlint";
-type PluginContext = { isSupported: boolean; hasOfficialRegistration: boolean };
+type PluginDeclarationContext = {
+  isSupported: boolean;
+  hasOfficialRegistration: boolean;
+};
+type PluginContext = PluginDeclarationContext & {
+  hasKnownCommentWidthEngine: boolean;
+  hasUnsupportedCommentWidth: boolean;
+};
 type PackageMetadata = { directory: string; manifest: Record<string, unknown> };
 
 function _findPackage(directory: string): PackageMetadata | undefined {
@@ -121,7 +128,7 @@ function _getDeclarationContext({
   plugins: unknown;
   origin: string;
   expected: string | undefined;
-}>): PluginContext {
+}>): PluginDeclarationContext {
   if (plugins === undefined || (Array.isArray(plugins) && !plugins.length)) {
     return { isSupported: true, hasOfficialRegistration: false };
   }
@@ -154,6 +161,67 @@ function _getDeclarationContext({
   };
 }
 
+function _getCommentWidthContext({
+  config,
+  origin,
+}: Readonly<{ config: Record<string, unknown>; origin: string }>): {
+  hasKnownCommentWidthEngine: boolean;
+  hasUnsupportedCommentWidth: boolean;
+} {
+  const registrations = Array.isArray(config.jsPlugins)
+    ? config.jsPlugins.filter((plugin) => {
+        return isRecord(plugin) && plugin.name === "eslint-js";
+      })
+    : [];
+  const hasKnownCommentWidthEngine = registrations.some((plugin) => {
+    if (plugin.specifier !== "oxlint-plugin-eslint") {
+      return false;
+    }
+    try {
+      const expected = createRequire(import.meta.url).resolve(plugin.specifier);
+      const installed = createRequire(origin).resolve(plugin.specifier);
+      return realpathSync(expected) === realpathSync(installed);
+    } catch {
+      return false;
+    }
+  });
+  const ruleSetting = isRecord(config.rules)
+    ? config.rules["eslint-js/max-len"]
+    : undefined;
+  const options = Array.isArray(ruleSetting) ? ruleSetting[1] : undefined;
+  const hasSupportedOptions =
+    isRecord(options) &&
+    options.comments === 80 &&
+    !options.ignoreComments &&
+    !options.ignoreTrailingComments &&
+    (options.ignorePattern === undefined ||
+      options.ignorePattern === "^import\\s.+\\sfrom\\s.+;$");
+  return {
+    hasKnownCommentWidthEngine,
+    hasUnsupportedCommentWidth:
+      (registrations.length > 0 && !hasKnownCommentWidthEngine) ||
+      (ruleSetting !== undefined && !hasSupportedOptions),
+  };
+}
+
+function _mergeCommentWidthContexts(
+  contexts: ReadonlyArray<
+    Pick<
+      PluginContext,
+      "hasKnownCommentWidthEngine" | "hasUnsupportedCommentWidth"
+    >
+  >,
+) {
+  return {
+    hasKnownCommentWidthEngine: contexts.some((context) => {
+      return context.hasKnownCommentWidthEngine;
+    }),
+    hasUnsupportedCommentWidth: contexts.some((context) => {
+      return context.hasUnsupportedCommentWidth;
+    }),
+  };
+}
+
 /**
  * Reports whether a config's Avandar plugin declarations are supported and
  * whether they include the official registration. Use it, for example, when
@@ -164,8 +232,14 @@ export function createNativePluginContextFromConfig({
   origin,
 }: Readonly<{ config: unknown; origin: string }>): PluginContext {
   if (!isRecord(config)) {
-    return { isSupported: false, hasOfficialRegistration: false };
+    return {
+      isSupported: false,
+      hasOfficialRegistration: false,
+      hasKnownCommentWidthEngine: false,
+      hasUnsupportedCommentWidth: true,
+    };
   }
+  const widthContext = _getCommentWidthContext({ config, origin });
   const own = _getDeclarationContext({
     plugins: config.jsPlugins,
     origin: origin,
@@ -180,6 +254,7 @@ export function createNativePluginContextFromConfig({
       })
     : [];
   return {
+    ..._mergeCommentWidthContexts([widthContext, ...overrides]),
     isSupported:
       own.isSupported &&
       (config.extends === undefined ||

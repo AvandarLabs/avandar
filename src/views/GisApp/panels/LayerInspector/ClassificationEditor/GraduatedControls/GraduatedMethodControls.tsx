@@ -19,13 +19,17 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _applyClassificationMethod(options: {
+type ApplyClassificationMethodOptions = {
   color: GraduatedColor;
   method: string;
   classCount: number;
   manualBreaks: readonly number[];
   onLayerChange: LayerChangeHandler;
-}): void {
+};
+
+function _applyClassificationMethod(
+  options: ApplyClassificationMethodOptions,
+): void {
   const { color, method, classCount, manualBreaks, onLayerChange } = options;
   if (method === "manual") {
     onLayerChange((current) => {
@@ -53,6 +57,20 @@ function _applyClassificationMethod(options: {
   });
 }
 
+function useClassificationMethodOptions(): Array<{
+  value: string;
+  label: string;
+}> {
+  const { t } = useLingui();
+  return [
+    { value: "quantile", label: t`Quantile` },
+    { value: "equalInterval", label: t`Equal interval` },
+    { value: "jenks", label: t`Natural breaks` },
+    { value: "standardDeviation", label: t`Standard deviation` },
+    { value: "manual", label: t`Manual` },
+  ];
+}
+
 /** Edits the classification method and class count or manual breaks. */
 export function GraduatedMethodControls({
   layer,
@@ -61,19 +79,14 @@ export function GraduatedMethodControls({
   manualBreaks,
   classifiedValueDomain,
   onLayerChange,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const methodOptions = useClassificationMethodOptions();
   return (
     <>
       <Select
         label={t`Method`}
-        data={[
-          { value: "quantile", label: t`Quantile` },
-          { value: "equalInterval", label: t`Equal interval` },
-          { value: "jenks", label: t`Natural breaks` },
-          { value: "standardDeviation", label: t`Standard deviation` },
-          { value: "manual", label: t`Manual` },
-        ]}
+        data={methodOptions}
         value={color.classification.method}
         allowDeselect={false}
         onChange={(method) => {

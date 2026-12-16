@@ -14,7 +14,7 @@ export type LinearRegressionFit = Readonly<{
   slope: number;
   intercept: number;
   rSquared: number | undefined;
-  n: number;
+  rowCount: number;
 }>;
 
 function _getFiniteNumberOrUndefined(value: number): number | undefined {
@@ -52,6 +52,6 @@ export function fitLinearRegression(
     slope,
     intercept,
     rSquared: _getFiniteNumberOrUndefined(rSquared(mutablePoints, line)),
-    n: points.length,
+    rowCount: points.length,
   };
 }

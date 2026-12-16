@@ -7,6 +7,7 @@ import type { createNativePluginContextFromConfig } from "../createNativePluginC
 export type Diagnostic = {
   code?: string;
   message?: string;
+  help?: string;
   severity?: string;
   filename?: string;
   labels?: Array<{ span?: { offset?: number; length?: number } }>;
@@ -36,9 +37,12 @@ export type PluginContext = ReturnType<
 export type Proof = {
   suppressedRuleNames?: string[];
   hasProvenPluginContext?: boolean;
+  hasProvenCommentWidthContext?: boolean;
   evidence: CoverageEvidence;
   diagnostics: Diagnostic[];
   directory?: string;
   mirrorPath?: string;
   capabilityRanges: Record<string, { start: number; end: number }>;
+  /** Recoveries for witnesses left out because the source rules them out. */
+  skippedWitnesses?: Record<string, string>;
 };

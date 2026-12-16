@@ -12,6 +12,7 @@ const DBReadSchema = z.object({
   localTableName: z.string(),
 });
 
+/** Validates legacy local dataset entry data at the model boundary. */
 export const Legacy_LocalDatasetEntryParsers =
   makeParserRegistry<LegacyLocalDatasetEntryModel>().build({
     modelName: "LocalDatasetEntry",

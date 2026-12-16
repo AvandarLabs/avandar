@@ -121,6 +121,22 @@ function _getSourceRecovery({
   return undefined;
 }
 
+function _getOrCreateListing({
+  cwd,
+  invocation,
+  listings,
+}: Readonly<{
+  cwd: string;
+  invocation: Invocation;
+  listings: Map<string, Promise<Listing>>;
+}>): Promise<Listing> {
+  const key = JSON.stringify([cwd, invocation]);
+  if (!listings.has(key)) {
+    listings.set(key, _listPaths({ cwd, invocation }));
+  }
+  return listings.get(key)!;
+}
+
 async function _provePath({
   path,
   cwd,
@@ -138,11 +154,7 @@ async function _provePath({
   if (localPath.startsWith(`..${sep}`) || localPath === "..") {
     return _createUnproven();
   }
-  const key = JSON.stringify([cwd, invocation]);
-  if (!listings.has(key)) {
-    listings.set(key, _listPaths({ cwd: cwd, invocation: invocation }));
-  }
-  const listing = await listings.get(key)!;
+  const listing = await _getOrCreateListing({ cwd, invocation, listings });
   if (!listing.operational) {
     return _createUnproven({
       available: true,
@@ -153,38 +165,17 @@ async function _provePath({
   if (!listing.paths.has(path)) {
     return _createUnproven({ available: true });
   }
-  const recovery = _getSourceRecovery({
-    path: path,
-    cwd: cwd,
-    localPath: localPath,
-  });
+  const recovery = _getSourceRecovery({ path, cwd, localPath });
   return recovery
     ? _createUnproven({ available: true, included: true, recovery })
-    : _proveSeed({
-        path: path,
-        cwd: cwd,
-        localPath: localPath,
-        invocation: invocation,
-      });
+    : _proveSeed({ path, cwd, localPath, invocation });
 }
 
-function _createProofFromEngine({
-  result,
-  directory,
-  localPath,
-  capabilityRanges,
-  context,
-  suppressedRuleNames,
-}: Readonly<{
-  result: Readonly<EngineResult>;
-  directory: string;
-  localPath: string;
-  capabilityRanges: Proof["capabilityRanges"];
-  context: PluginContext;
-  suppressedRuleNames: string[];
-}>): Proof {
-  const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
-  const operational =
+function _hasUsableOutput(
+  result: Readonly<EngineResult>,
+  diagnostics: ReturnType<typeof getNativeDiagnosticsFromOutput>,
+): boolean {
+  return (
     !result.error &&
     !result.stderr.trim() &&
     (result.status === 0 || result.status === 1) &&
@@ -192,13 +183,39 @@ function _createProofFromEngine({
     (result.status === 1) ===
       diagnostics.some((diagnostic) => {
         return diagnostic.severity === "error";
-      });
+      })
+  );
+}
+
+type CreateProofFromEngineOptions = {
+  result: Readonly<EngineResult>;
+  directory: string;
+  localPath: string;
+  witnesses: Pick<Proof, "capabilityRanges" | "skippedWitnesses">;
+  context: PluginContext;
+  suppressedRuleNames: string[];
+};
+
+function _createProofFromEngine({
+  result,
+  directory,
+  localPath,
+  witnesses,
+  context,
+  suppressedRuleNames,
+}: Readonly<CreateProofFromEngineOptions>): Proof {
+  const diagnostics = getNativeDiagnosticsFromOutput(result.stdout);
+  const operational = _hasUsableOutput(result, diagnostics);
   return {
+    ...witnesses,
     suppressedRuleNames,
+    hasProvenCommentWidthContext:
+      context.isSupported &&
+      context.hasKnownCommentWidthEngine &&
+      !context.hasUnsupportedCommentWidth,
     hasProvenPluginContext:
       context.isSupported && context.hasOfficialRegistration,
     diagnostics: diagnostics ?? [],
-    capabilityRanges,
     directory,
     mirrorPath: join(directory, localPath),
     evidence: {
@@ -213,45 +230,68 @@ function _createProofFromEngine({
   };
 }
 
+type RunSeededMirrorOptions = {
+  directory: string;
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+};
+
+async function _runSeededMirror({
+  directory,
+  path,
+  cwd,
+  localPath,
+  invocation,
+}: Readonly<RunSeededMirrorOptions>): Promise<Proof> {
+  const context = mirrorNativeDirectory({
+    source: cwd,
+    destination: directory,
+    segments: localPath.split(sep),
+  });
+  const source = readFileSync(path, "utf8");
+  const { seededSource, ...witnesses } = createNativeSeedFromSource({
+    path,
+    source,
+  });
+  writeFileSync(join(directory, localPath), seededSource);
+  const result = await _runSeed({ directory, localPath, invocation });
+  return _createProofFromEngine({
+    result,
+    directory,
+    localPath,
+    witnesses,
+    context,
+    suppressedRuleNames: getSuppressedRuleNamesFromSource({
+      source,
+      engine: "native",
+      isQualified: true,
+    }),
+  });
+}
+
+type ProveSeedOptions = {
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+};
+
 async function _proveSeed({
   path,
   cwd,
   localPath,
   invocation,
-}: Readonly<{
-  path: string;
-  cwd: string;
-  localPath: string;
-  invocation: Invocation;
-}>): Promise<Proof> {
+}: Readonly<ProveSeedOptions>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
-    const context = mirrorNativeDirectory({
-      source: cwd,
-      destination: directory,
-      segments: localPath.split(sep),
-    });
-    const source = readFileSync(path, "utf8");
-    const { seed, capabilityRanges } = createNativeSeedFromSource({
-      path: path,
-      source: source,
-    });
-    writeFileSync(join(directory, localPath), `${source}${seed}`);
-    const result = await _runSeed({
-      directory: directory,
-      localPath: localPath,
-      invocation: invocation,
-    });
-    return _createProofFromEngine({
-      result: result,
-      directory: directory,
-      localPath: localPath,
-      capabilityRanges: capabilityRanges,
-      context: context,
-      suppressedRuleNames: getSuppressedRuleNamesFromSource({
-        source: source,
-        engine: "native",
-      }),
+    return await _runSeededMirror({
+      directory,
+      path,
+      cwd,
+      localPath,
+      invocation,
     });
   } catch (error) {
     if (!(error instanceof UnsupportedProofContextError)) {

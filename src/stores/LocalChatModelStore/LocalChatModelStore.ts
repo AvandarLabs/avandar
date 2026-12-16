@@ -66,8 +66,11 @@ function _isBundleDownloaded(): boolean {
 export const LocalChatModelStore = {
   /** Subscribes to changes in the downloaded markers (mark or clear). */
   subscribeDownloadedModels: _subscribeDownloadedModels,
+  /** Checks whether downloaded applies. */
   isDownloaded: _isDownloaded,
+  /** Mark downloaded exposed by `LocalChatModelStore`. */
   markDownloaded: _markDownloaded,
+  /** Clears downloaded. */
   clearDownloaded: _clearDownloaded,
   /** True when every model in the offline bundle is downloaded. */
   isBundleDownloaded: _isBundleDownloaded,

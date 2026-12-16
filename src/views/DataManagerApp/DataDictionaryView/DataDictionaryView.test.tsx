@@ -78,11 +78,11 @@ describe("DataDictionaryView", () => {
     render(<DataDictionaryView dictionaryId={DICTIONARY.id} />);
     const allOptions = [...mocks.getByIdOptions, ...mocks.getAllOptions];
     expect(allOptions).toHaveLength(4);
-    for (const options of allOptions) {
+    allOptions.forEach((options) => {
       expect(options).toMatchObject({
         useQueryOptions: { refetchOnMount: "always" },
       });
-    }
+    });
   });
 
   it("shows the error state when the first load fails", () => {

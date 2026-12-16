@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Popover, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
+import { StatusColorPalette } from "@/components/caseStatuses/StatusColorPicker/StatusColorPalette";
 import css from "@/components/caseStatuses/StatusColorPicker/StatusColorPicker.module.css";
 import { StatusDot } from "@/components/caseStatuses/StatusDot/StatusDot";
 import { useStatusColorLabels } from "@/components/caseStatuses/useStatusColorLabels";
@@ -25,11 +26,8 @@ type Props = {
  * A color outside the palette (stored by a future custom-color feature)
  * still shows on the swatch and is announced as "Custom".
  */
-export function StatusColorPicker({
-  color,
-  statusName,
-  onChange,
-}: Readonly<Props>): ReactNode {
+export function StatusColorPicker(props: Readonly<Props>): ReactNode {
+  const { color, statusName, onChange } = props;
   const { t } = useLingui();
   const colorLabels = useStatusColorLabels();
   const [isOpen, setIsOpen] = useState(false);
@@ -57,28 +55,15 @@ export function StatusColorPicker({
         </UnstyledButton>
       </Popover.Target>
       <Popover.Dropdown p="xs">
-        <div
-          role="group"
-          aria-label={t`Colors for ${statusName}`}
-          className={css.statusColorPickerPalette}
-        >
-          {ConceptStatus.PALETTE.map((swatch) => {
-            return (
-              <UnstyledButton
-                key={swatch.key}
-                className={css.statusColorPickerSwatch}
-                aria-label={colorLabels[swatch.key]}
-                aria-pressed={swatch.hex === color.toLowerCase()}
-                onClick={() => {
-                  onChange(swatch.hex);
-                  setIsOpen(false);
-                }}
-              >
-                <StatusDot color={swatch.hex} size="md" />
-              </UnstyledButton>
-            );
-          })}
-        </div>
+        <StatusColorPalette
+          color={color}
+          ariaLabel={t`Colors for ${statusName}`}
+          colorLabels={colorLabels}
+          onSelect={(hex) => {
+            onChange(hex);
+            setIsOpen(false);
+          }}
+        />
       </Popover.Dropdown>
     </Popover>
   );

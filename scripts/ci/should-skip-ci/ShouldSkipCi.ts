@@ -19,10 +19,8 @@ const SAFE_MARKDOWN_PREFIXES = [
   ".agents/",
   ".claude/skills/",
   ".cursor/skills/",
-  ".opencode/skills/",
 ] as const;
-const SKILL_SYMLINK_PATTERN =
-  /^\.(?:agents|claude|cursor|opencode)\/skills\/[^/]+$/;
+const SKILL_SYMLINK_PATTERN = /^\.(?:agents|claude|cursor)\/skills\/[^/]+$/;
 
 /** One changed path reported by `git diff-tree --raw -r --no-renames -z`. */
 export type FileChangeEntry = {
@@ -374,11 +372,18 @@ function _runCli(options: CheckSkipEnv): SkipDecision {
  * `ShouldSkipCi.test.ts`.
  */
 export const ShouldSkipCi = {
+  /** Checks whether safe file change applies. */
   isSafeFileChange: _isSafeFileChange,
+  /** Parses diff tree raw. */
   parseDiffTreeRaw: _parseDiffTreeRaw,
+  /** Parses commit log. */
   parseCommitLog: _parseCommitLog,
+  /** Checks whether commit skippable applies. */
   isCommitSkippable: _isCommitSkippable,
+  /** Checks whether skip commits applies. */
   shouldSkipCommits: _shouldSkipCommits,
+  /** Evaluate git range exposed by `ShouldSkipCi`. */
   evaluateGitRange: _evaluateGitRange,
+  /** Runs CLI. */
   runCli: _runCli,
 };

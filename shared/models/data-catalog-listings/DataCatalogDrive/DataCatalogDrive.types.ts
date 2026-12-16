@@ -2,6 +2,7 @@ import type { SupabaseCrudModelSpec } from "$/models/SupabaseCrudModelSpec.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for data catalog drive ID. */
 export type DataCatalogDriveId = UUID<"DataCatalogDrive">;
 
 /**

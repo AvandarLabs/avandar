@@ -52,51 +52,48 @@ function _median(values: readonly number[]): number {
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }
 
+type NumericGradeKey = keyof PdfAssistGrade;
+
+function _sumGrade(
+  results: readonly PdfAssistResult[],
+  key: NumericGradeKey,
+): number {
+  return _sum(results, (result) => {
+    return result.grade[key];
+  });
+}
+
+function _countYearLikeRows(results: readonly PdfAssistResult[]): number {
+  return _sum(results, (result) => {
+    return result.modelRows.filter((row) => {
+      return (
+        Number.isInteger(row.value) && row.value >= 1900 && row.value <= 2100
+      );
+    }).length;
+  });
+}
+
 /** Adds up a run's graded regions. */
 export function summarizePdfAssistRun(
   label: string,
   results: readonly PdfAssistResult[],
 ): PdfAssistRunSummary {
-  const requiredFound = _sum(results, (result) => {
-    return result.grade.requiredFound;
-  });
-  const requiredTotal = _sum(results, (result) => {
-    return result.grade.requiredTotal;
-  });
+  const requiredFound = _sumGrade(results, "requiredFound");
+  const requiredTotal = _sumGrade(results, "requiredTotal");
   return {
     label,
     answers: results.length,
     requiredFound,
     requiredTotal,
     recall: requiredTotal === 0 ? 1 : requiredFound / requiredTotal,
-    useful: _sum(results, (result) => {
-      return result.grade.useful;
-    }),
-    duplicates: _sum(results, (result) => {
-      return result.grade.duplicates;
-    }),
-    fair: _sum(results, (result) => {
-      return result.grade.fair;
-    }),
-    spurious: _sum(results, (result) => {
-      return result.grade.spurious;
-    }),
-    fabricated: _sum(results, (result) => {
-      return result.grade.fabricated;
-    }),
-    yearLike: _sum(results, (result) => {
-      return result.modelRows.filter((row) => {
-        return (
-          Number.isInteger(row.value) && row.value >= 1900 && row.value <= 2100
-        );
-      }).length;
-    }),
-    subjectMisses: _sum(results, (result) => {
-      return result.grade.subjectMisses;
-    }),
-    unitErrors: _sum(results, (result) => {
-      return result.grade.unitErrors;
-    }),
+    useful: _sumGrade(results, "useful"),
+    duplicates: _sumGrade(results, "duplicates"),
+    fair: _sumGrade(results, "fair"),
+    spurious: _sumGrade(results, "spurious"),
+    fabricated: _sumGrade(results, "fabricated"),
+    yearLike: _countYearLikeRows(results),
+    subjectMisses: _sumGrade(results, "subjectMisses"),
+    unitErrors: _sumGrade(results, "unitErrors"),
     emptyReplies: results.filter((result) => {
       return (
         result.modelRows.length === 0 &&

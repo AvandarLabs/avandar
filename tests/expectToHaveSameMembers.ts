@@ -40,8 +40,6 @@ type CustomMatchers<R = unknown> = {
 
 declare module "vitest" {
   /* oxlint-disable typescript/no-empty-object-type */
-  /* oxlint-disable typescript/no-explicit-any */
-  interface Matchers<T = any> extends CustomMatchers<T> {}
+  interface Matchers<T> extends CustomMatchers<T> {}
   /* oxlint-enable typescript/no-empty-object-type */
-  /* oxlint-enable typescript/no-explicit-any */
 }

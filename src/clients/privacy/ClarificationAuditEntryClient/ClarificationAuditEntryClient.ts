@@ -27,6 +27,72 @@ function _responseShape(
     : "fixed_options_single";
 }
 
+type ClarificationDbTable = typeof AvaDexie.DB.ClarificationAuditEntry;
+
+async function _recordClarificationShown(
+  dbTable: ClarificationDbTable,
+  options: {
+    workspaceId: string;
+    threadId?: string;
+    request: ChatClarifyRequest;
+  },
+): Promise<ClarificationAuditEntry.Id> {
+  const id = uuid() as ClarificationAuditEntry.Id;
+  const askedAtMs = Date.now();
+  const optionsCount =
+    options.request.responseShape.kind === "fixed_options"
+      ? options.request.responseShape.options.length
+      : null;
+  PENDING.set(id, { id, askedAtMs });
+  try {
+    const entry: ClarificationAuditEntry.T = {
+      id,
+      workspaceId: options.workspaceId,
+      threadId: options.threadId ?? null,
+      timestamp: askedAtMs,
+      turnNumber: options.request.turnNumber,
+      responseShape: _responseShape(options.request),
+      questionLengthChars: options.request.question.length,
+      rationaleProvided: Boolean(options.request.rationale),
+      optionsCount,
+      outcome: "answered",
+      biasReprompts: 0,
+      timeToAnswerMs: null,
+      ledToSuccessfulSql: null,
+      patternLocale: "en",
+    };
+    await dbTable.add(
+      ClarificationAuditEntryParsers.fromModelInsertToDBInsert(entry),
+    );
+  } catch (error) {
+    console.warn("[privacy] clarification audit write failed:", error);
+  }
+  return id;
+}
+
+async function _recordClarificationOutcome(
+  dbTable: ClarificationDbTable,
+  options: {
+    id: ClarificationAuditEntry.Id;
+    outcome: ClarificationAuditEntry.T["outcome"];
+  },
+): Promise<void> {
+  const pending = PENDING.get(options.id);
+  PENDING.delete(options.id);
+  try {
+    const update: ClarificationAuditEntry.T<"Update"> = {
+      outcome: options.outcome,
+      timeToAnswerMs: pending ? Date.now() - pending.askedAtMs : null,
+    };
+    await dbTable.update(
+      options.id,
+      ClarificationAuditEntryParsers.fromModelUpdateToDBUpdate(update),
+    );
+  } catch (error) {
+    console.warn("[privacy] clarification audit outcome write failed:", error);
+  }
+}
+
 const clarificationAuditEntryClient = createDexieCrudClient({
   db: AvaDexie.DB,
   modelName: "ClarificationAuditEntry",
@@ -53,66 +119,18 @@ const clarificationAuditEntryClient = createDexieCrudClient({
   },
   mutations: ({ dbTable }) => {
     return {
-      /** Records that a clarification was shown without blocking on failure. */
-      recordShown: async (options: {
+      recordShown: (options: {
         workspaceId: string;
         threadId?: string;
         request: ChatClarifyRequest;
-      }): Promise<ClarificationAuditEntry.Id> => {
-        const id = uuid() as ClarificationAuditEntry.Id;
-        const askedAtMs = Date.now();
-        const optionsCount =
-          options.request.responseShape.kind === "fixed_options"
-            ? options.request.responseShape.options.length
-            : null;
-        PENDING.set(id, { id, askedAtMs });
-        try {
-          const entry: ClarificationAuditEntry.T = {
-            id,
-            workspaceId: options.workspaceId,
-            threadId: options.threadId ?? null,
-            timestamp: askedAtMs,
-            turnNumber: options.request.turnNumber,
-            responseShape: _responseShape(options.request),
-            questionLengthChars: options.request.question.length,
-            rationaleProvided: Boolean(options.request.rationale),
-            optionsCount,
-            outcome: "answered",
-            biasReprompts: 0,
-            timeToAnswerMs: null,
-            ledToSuccessfulSql: null,
-            patternLocale: "en",
-          };
-          await dbTable.add(
-            ClarificationAuditEntryParsers.fromModelInsertToDBInsert(entry),
-          );
-        } catch (error) {
-          console.warn("[privacy] clarification audit write failed:", error);
-        }
-        return id;
+      }) => {
+        return _recordClarificationShown(dbTable, options);
       },
-      /** Records a clarification outcome without blocking on failure. */
-      recordOutcome: async (options: {
+      recordOutcome: (options: {
         id: ClarificationAuditEntry.Id;
         outcome: ClarificationAuditEntry.T["outcome"];
-      }): Promise<void> => {
-        const pending = PENDING.get(options.id);
-        PENDING.delete(options.id);
-        try {
-          const update: ClarificationAuditEntry.T<"Update"> = {
-            outcome: options.outcome,
-            timeToAnswerMs: pending ? Date.now() - pending.askedAtMs : null,
-          };
-          await dbTable.update(
-            options.id,
-            ClarificationAuditEntryParsers.fromModelUpdateToDBUpdate(update),
-          );
-        } catch (error) {
-          console.warn(
-            "[privacy] clarification audit outcome write failed:",
-            error,
-          );
-        }
+      }) => {
+        return _recordClarificationOutcome(dbTable, options);
       },
     };
   },

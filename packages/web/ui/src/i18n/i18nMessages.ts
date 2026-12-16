@@ -49,24 +49,42 @@ export type I18nMessages = {
  * Supplying `i18nMessages` to `I18nAvaUiProvider` is entirely opt-in.
  */
 export const defaultI18nMessages: I18nMessages = {
+  /** Cancel exposed by `defaultI18nMessages`. */
   cancel: "Cancel",
+  /** Confirm exposed by `defaultI18nMessages`. */
   confirm: "Confirm",
+  /** Confirm action message exposed by `defaultI18nMessages`. */
   confirmActionMessage:
     "Are you sure you want to proceed with this action? This cannot be undone.",
+  /** Confirm action title exposed by `defaultI18nMessages`. */
   confirmActionTitle: "Confirm Action",
+  /** Edit exposed by `defaultI18nMessages`. */
   edit: "Edit",
+  /** Empty exposed by `defaultI18nMessages`. */
   empty: "Empty",
+  /** Empty text exposed by `defaultI18nMessages`. */
   emptyText: "Empty text",
+  /** Field cannot be empty exposed by `defaultI18nMessages`. */
   fieldCannotBeEmpty: "This field cannot be empty",
+  /** Invalid date exposed by `defaultI18nMessages`. */
   invalidDate: "Invalid date",
+  /** Invalid email exposed by `defaultI18nMessages`. */
   invalidEmail: "Invalid email address",
+  /** No exposed by `defaultI18nMessages`. */
   no: "No",
+  /** No value exposed by `defaultI18nMessages`. */
   noValue: "No value",
+  /** No values exposed by `defaultI18nMessages`. */
   noValues: "There are no values",
+  /** Save exposed by `defaultI18nMessages`. */
   save: "Save",
+  /** Submit exposed by `defaultI18nMessages`. */
   submit: "Submit",
+  /** This field exposed by `defaultI18nMessages`. */
   thisField: "This field",
+  /** Upload exposed by `defaultI18nMessages`. */
   upload: "Upload",
+  /** Yes exposed by `defaultI18nMessages`. */
   yes: "Yes",
 
   andMore: (remainingCount) => {

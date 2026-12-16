@@ -2,19 +2,6 @@ import { ServerApiContracts } from "../../../../../shared/platform/ipc/contracts
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type { AuthState } from "../registerAuthHandlers/registerAuthHandlers";
 
-/*
- * Bun-main implementation of the Supabase server-API surface (PostgREST
- * RPCs + Edge Functions). The webview's `createIpcServerApiClient`
- * forwards every call here so all network egress from the desktop
- * binary flows through a single, observable code path: the spec's
- * "single network egress" invariant.
- *
- * The handler reads the current access token off the shared
- * {@link AuthState} object the auth IPC handler mutates, so a token
- * refresh in the auth path is immediately visible here without an
- * explicit hand-off.
- */
-
 /**
  * Config for {@link registerServerApiHandlers}. The Supabase URL and
  * anon key come from `VITE_SUPABASE_API_URL` / `VITE_SUPABASE_ANON_KEY`
@@ -86,12 +73,109 @@ function _buildQueryString(
   return `?${pairs.join("&")}`;
 }
 
+type ServerApiContext = {
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  authState: AuthState;
+  fetchImpl: typeof fetch;
+};
+
+function _buildAuthHeaders(
+  context: Readonly<ServerApiContext>,
+): Record<string, string> {
+  const accessToken = context.authState.accessToken?.token;
+  return {
+    apikey: context.supabaseAnonKey,
+    "Content-Type": "application/json",
+    ...(accessToken !== undefined
+      ? { Authorization: `Bearer ${accessToken}` }
+      : {}),
+  };
+}
+
+async function _runRpcRequest(
+  options: Readonly<{
+    context: Readonly<ServerApiContext>;
+    request: Readonly<{ name: string; args?: unknown }>;
+  }>,
+): Promise<unknown> {
+  const { context, request } = options;
+  const { fetchImpl } = context;
+  const url = `${context.supabaseUrl}/rest/v1/rpc/${encodeURIComponent(request.name)}`;
+  const response = await fetchImpl(url, {
+    method: "POST",
+    headers: _buildAuthHeaders(context),
+    body: JSON.stringify(request.args ?? {}),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `serverApi.rpc('${request.name}') failed: ${response.status} ${text}`,
+    );
+  }
+  const text = await response.text();
+  if (text.length === 0) {
+    return null;
+  }
+  return JSON.parse(text) as unknown;
+}
+
+type InvokeEdgeFunctionRequestInput = {
+  route: string;
+  method: string;
+  pathParams?: Record<string, string | number>;
+  queryParams?: Record<string, unknown>;
+  body?: unknown;
+};
+
+async function _invokeEdgeFunctionRequest(
+  options: Readonly<{
+    context: Readonly<ServerApiContext>;
+    request: Readonly<InvokeEdgeFunctionRequestInput>;
+  }>,
+): Promise<{ data: unknown; status: number }> {
+  const { context, request } = options;
+  const { fetchImpl } = context;
+  const interpolated = _interpolateRoute(request.route, request.pathParams);
+  const query = _buildQueryString(request.queryParams);
+  const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
+  const hasBody =
+    request.method !== "GET" &&
+    request.method !== "DELETE" &&
+    request.body !== undefined;
+  const response = await fetchImpl(url, {
+    method: request.method,
+    headers: _buildAuthHeaders(context),
+    body: hasBody ? JSON.stringify(request.body) : undefined,
+  });
+  const text = await response.text();
+  const data = text.length === 0 ? null : (JSON.parse(text) as unknown);
+  if (!response.ok) {
+    throw new Error(
+      `serverApi.invokeFunction('${request.route}') failed: ${response.status} ${text}`,
+    );
+  }
+  return { data, status: response.status };
+}
+
 /**
  * Wires the `serverApi.rpc` and `serverApi.invokeFunction` IPC
  * handlers into `server`. Both handlers build their requests
  * server-side and inject the current access token from
  * {@link AuthState} as a `Bearer` header: the webview never sees the
  * token unless it asks the auth handler explicitly.
+ *
+ *
+ * Bun-main implementation of the Supabase server-API surface (PostgREST
+ * RPCs + Edge Functions). The webview's `createIpcServerApiClient`
+ * forwards every call here so all network egress from the desktop
+ * binary flows through a single, observable code path: the spec's
+ * "single network egress" invariant.
+ *
+ * The handler reads the current access token off the shared
+ * {@link AuthState} object the auth IPC handler mutates, so a token
+ * refresh in the auth path is immediately visible here without an
+ * explicit hand-off.
  *
  * @param server - The IPC server from `createIpcServer`.
  * @param options - Supabase URL + anon key + shared auth state +
@@ -101,58 +185,18 @@ export function registerServerApiHandlers(
   server: IpcServer,
   options: Readonly<ServerApiHandlerOptions>,
 ): void {
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const { supabaseUrl, supabaseAnonKey, authState } = options;
+  const context: ServerApiContext = {
+    supabaseUrl: options.supabaseUrl,
+    supabaseAnonKey: options.supabaseAnonKey,
+    authState: options.authState,
+    fetchImpl: options.fetchImpl ?? fetch,
+  };
 
-  function buildAuthHeaders(): Record<string, string> {
-    const accessToken = authState.accessToken?.token;
-    return {
-      apikey: supabaseAnonKey,
-      "Content-Type": "application/json",
-      ...(accessToken !== undefined
-        ? { Authorization: `Bearer ${accessToken}` }
-        : {}),
-    };
-  }
-
-  server.handle(ServerApiContracts.rpc, async (req) => {
-    const url = `${supabaseUrl}/rest/v1/rpc/${encodeURIComponent(req.name)}`;
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers: buildAuthHeaders(),
-      body: JSON.stringify(req.args ?? {}),
-    });
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(
-        `serverApi.rpc('${req.name}') failed: ${response.status} ${text}`,
-      );
-    }
-    const text = await response.text();
-    if (text.length === 0) {
-      return null;
-    }
-    return JSON.parse(text) as unknown;
+  server.handle(ServerApiContracts.rpc, (request) => {
+    return _runRpcRequest({ context, request });
   });
 
-  server.handle(ServerApiContracts.invokeFunction, async (req) => {
-    const interpolated = _interpolateRoute(req.route, req.pathParams);
-    const query = _buildQueryString(req.queryParams);
-    const url = `${supabaseUrl}/functions/v1/${interpolated}${query}`;
-    const hasBody =
-      req.method !== "GET" && req.method !== "DELETE" && req.body !== undefined;
-    const response = await fetchImpl(url, {
-      method: req.method,
-      headers: buildAuthHeaders(),
-      body: hasBody ? JSON.stringify(req.body) : undefined,
-    });
-    const text = await response.text();
-    const data = text.length === 0 ? null : (JSON.parse(text) as unknown);
-    if (!response.ok) {
-      throw new Error(
-        `serverApi.invokeFunction('${req.route}') failed: ${response.status} ${text}`,
-      );
-    }
-    return { data, status: response.status };
+  server.handle(ServerApiContracts.invokeFunction, (request) => {
+    return _invokeEdgeFunctionRequest({ context, request });
   });
 }

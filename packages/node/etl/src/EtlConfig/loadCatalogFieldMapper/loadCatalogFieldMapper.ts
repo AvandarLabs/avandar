@@ -4,6 +4,7 @@ import { buildCatalogFieldPathReader } from "@etl/EtlConfig/buildCatalogFieldPat
 import { coerceCatalogFieldValue } from "@etl/EtlConfig/coerceCatalogFieldValue/coerceCatalogFieldValue";
 import { omitRecordPaths } from "@etl/EtlConfig/omitRecordPaths/omitRecordPaths";
 import { CATALOG_FIELD_PATH_PATTERN } from "@etl/EtlConfig/PipelineConfig.types";
+import { readNamedScriptExport } from "@etl/utils/readNamedScriptExport/readNamedScriptExport";
 import type {
   CatalogFieldMappings,
   CatalogFieldSource,
@@ -20,8 +21,10 @@ export type CatalogFieldScriptContext = Readonly<{
 }>;
 
 /**
- * A mapper script's default export. It must be synchronous: a returned
- * Promise is coerced as an object and dropped with a problem.
+ * A mapper script's function, exported under the script file's base name:
+ * `socrataDomains.ts` exports `socrataDomains`. A default export is not
+ * read. It must be synchronous: a returned Promise is coerced as an object
+ * and dropped with a problem.
  *
  * A script may also export `reads`, the dotted source record paths whose
  * whole value the field it fills now holds, such as
@@ -204,14 +207,13 @@ async function _importScripts(args: {
       const module = (await _importOrExplain(
         args.importScript,
         absolutePath,
-      )) as { default?: unknown; reads?: unknown };
-      if (typeof module.default !== "function") {
-        throw new Error(
-          `${absolutePath} must default-export a function (record, context) => value.`,
-        );
-      }
+      )) as Readonly<Record<string, unknown>>;
       const script: _LoadedScript = {
-        run: module.default as CatalogFieldScript,
+        run: readNamedScriptExport({
+          module,
+          absolutePath,
+          signature: "(record, context) => value",
+        }) as CatalogFieldScript,
         reads: _readScriptReads(module, absolutePath),
       };
       return [absolutePath, script] as const;
@@ -354,8 +356,9 @@ function _mapRecord(
  *   relative to it.
  * @param args.importScript - Replaces the module import, for tests.
  * @returns The mapper.
- * @throws When a script cannot be imported or does not default-export a
- * function.
+ * @throws When a script cannot be imported, its file name is not a valid
+ * identifier, or it does not export a function named after its file's base
+ * name.
  */
 export async function loadCatalogFieldMapper(args: {
   config: PipelineConfig;

@@ -106,18 +106,20 @@ async function _resolveInUseListings(
   };
 }
 
-/**
- * Deletes what the user chose, notes each delete as it completes, reports
- * how much was deleted, and resolves to the counts.
- */
-async function _deleteChosenRows(options: {
+type _DeleteChosenRowsOptions = {
   name: string;
   target: PostgrestTarget;
   filter: ListingFilter;
   datasetIds: readonly string[];
   keepListingIds: readonly string[];
   noteDeletions: _NoteDeletions;
-}): Promise<
+};
+
+/**
+ * Deletes what the user chose, notes each delete as it completes, reports
+ * how much was deleted, and resolves to the counts.
+ */
+async function _deleteChosenRows(options: _DeleteChosenRowsOptions): Promise<
   Readonly<{
     listingsDeleted: number;
     listingsKeptInUse: number;
@@ -351,6 +353,7 @@ export async function resetPipelineCommand(options: {
   }
 }
 
+/** Resets pipeline CLI. */
 export const ResetPipelineCli = Acclimate.createCli("reset")
   .description(
     "Delete the data catalog listings a pipeline wrote, so it can be run " +

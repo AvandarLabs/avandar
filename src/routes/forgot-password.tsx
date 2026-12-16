@@ -1,34 +1,56 @@
 import { useMutation } from "@avandar/query-hooks";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Alert, Button, Group, Stack, TextInput } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { isEmail, useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { ResetPasswordForm } from "@/components/forms/ResetPasswordForm";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
-import { BackToLoginLink } from "@/components/layouts/AuthLayout/BackToLoginLink";
+import { useCaptchaAuthRequest } from "@/lib/captcha/useCaptchaAuthRequest/useCaptchaAuthRequest";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
-
-export const Route = createFileRoute("/forgot-password")({
-  component: ForgotPasswordPage,
-  beforeLoad: async () => {
-    const session = await AuthClient.getCurrentSession();
-    if (session?.user) {
-      throw redirect({ to: "/" });
-    }
-  },
-});
+import type { ResetPasswordFormValues } from "@/components/forms/ResetPasswordForm";
+import type { CaptchaController } from "@/lib/captcha/captcha.types";
 
 /**
- * This is where the user can request a password reset by supplying their email
- * and a password reset link will be sent to their email.
+ * The reset request's mutation state, plus the captcha widget and any captcha
+ * failure.
  */
-function ForgotPasswordPage() {
-  const isOnline = useIsOnline();
+type ResetPasswordRequestController = {
+  sendResetPasswordRequest: (values: ResetPasswordFormValues) => void;
+  isResetPasswordPending: boolean;
+  captchaWidget: CaptchaController["captchaWidget"];
+  captchaErrorMessage: string | undefined;
+};
+
+/**
+ * Sends the password reset email through the captcha check. A captcha failure
+ * is returned as a message for the form to show above its fields. Any other
+ * failure is shown as a notification. Called only by `useForgotPasswordForm`.
+ * The returned `captchaWidget` is rendered by `ResetPasswordForm`.
+ */
+function useResetPasswordRequest(): ResetPasswordRequestController {
   const { t } = useLingui();
+  const {
+    captchaWidget,
+    runWithCaptchaToken,
+    captchaErrorMessage,
+    clearCaptchaErrorMessage,
+    onAuthError,
+  } = useCaptchaAuthRequest((failure) => {
+    notifications.show({
+      title: t`Password reset failed`,
+      message: failure.message,
+      color: "danger",
+    });
+  });
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
-    mutationFn: async (values: { email: string }) => {
-      await AuthClient.requestPasswordResetEmail(values.email);
+    mutationFn: async (values: ResetPasswordFormValues) => {
+      await runWithCaptchaToken((captchaToken) => {
+        return AuthClient.requestPasswordResetEmail({
+          email: values.email,
+          captchaToken,
+        });
+      });
     },
     onSuccess: () => {
       notifications.show({
@@ -37,14 +59,28 @@ function ForgotPasswordPage() {
         color: "success",
       });
     },
-    onError: (error) => {
-      notifications.show({
-        title: t`Password reset failed`,
-        message: error.message,
-        color: "danger",
-      });
-    },
+    onError: onAuthError,
   });
+
+  return {
+    sendResetPasswordRequest: (values) => {
+      clearCaptchaErrorMessage();
+      sendResetPasswordRequest(values);
+    },
+    isResetPasswordPending,
+    captchaWidget,
+    captchaErrorMessage,
+  };
+}
+
+function useForgotPasswordForm(isOnline: boolean) {
+  const { t } = useLingui();
+  const {
+    sendResetPasswordRequest,
+    isResetPasswordPending,
+    captchaWidget,
+    captchaErrorMessage,
+  } = useResetPasswordRequest();
 
   const form = useForm({
     mode: "uncontrolled",
@@ -63,41 +99,54 @@ function ForgotPasswordPage() {
     sendResetPasswordRequest(values);
   });
 
+  return {
+    form,
+    onFormSubmit,
+    isResetPasswordPending,
+    captchaWidget,
+    captchaErrorMessage,
+  };
+}
+
+/**
+ * This is where the user can request a password reset by supplying their email
+ * and a password reset link will be sent to their email.
+ */
+function ForgotPasswordPage() {
+  const isOnline = useIsOnline();
+  const { t } = useLingui();
+  const {
+    form,
+    onFormSubmit,
+    isResetPasswordPending,
+    captchaWidget,
+    captchaErrorMessage,
+  } = useForgotPasswordForm(isOnline);
+
   return (
     <AuthLayout
       title={t`Forgot your password?`}
       subtitle={t`Enter your email to get a reset link`}
     >
-      <form onSubmit={onFormSubmit}>
-        <Stack>
-          {!isOnline ? (
-            <Alert color="yellow" variant="light">
-              <Trans>Password reset requires an internet connection.</Trans>
-            </Alert>
-          ) : null}
-          <TextInput
-            label={t`Email`}
-            name="email"
-            type="email"
-            placeholder={t`Enter your email address`}
-            required
-            key={form.key("email")}
-            {...form.getInputProps("email")}
-          />
-
-          <Group justify="space-between" gap="xl" mt="md">
-            <BackToLoginLink />
-            <Button
-              className="flex-1"
-              loading={isResetPasswordPending}
-              type="submit"
-              disabled={isResetPasswordPending || !isOnline}
-            >
-              <Trans>Reset password</Trans>
-            </Button>
-          </Group>
-        </Stack>
-      </form>
+      <ResetPasswordForm
+        form={form}
+        isOnline={isOnline}
+        isResetPasswordPending={isResetPasswordPending}
+        onSubmit={onFormSubmit}
+        captchaWidget={captchaWidget}
+        captchaErrorMessage={captchaErrorMessage}
+      />
     </AuthLayout>
   );
 }
+
+/** Handles requests for a password reset link. */
+export const Route = createFileRoute("/forgot-password")({
+  component: ForgotPasswordPage,
+  beforeLoad: async () => {
+    const session = await AuthClient.getCurrentSession();
+    if (session?.user) {
+      throw redirect({ to: "/" });
+    }
+  },
+});

@@ -77,7 +77,9 @@ test("classic's staggers equal STAGGER and STAGGER_COLUMN", () => {
 });
 
 test("classic's spring lands exactly like pop's default spring", () => {
-  for (let frame = 0; frame <= DUR.sheet; frame += 1) {
+  Array.from({ length: DUR.sheet + 1 }, (_, frame) => {
+    return frame;
+  }).forEach((frame) => {
     assert.equal(
       Motion.pop({
         frame,
@@ -90,7 +92,7 @@ test("classic's spring lands exactly like pop's default spring", () => {
         at: 0,
       }),
     );
-  }
+  });
 });
 
 test("classic's camera presets equal MOTION_PRESETS", () => {

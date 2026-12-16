@@ -1,5 +1,6 @@
 import type { TextLine } from "../pdfSniff.types";
 
+/** Public type for run in block. */
 export type RunInBlock = {
   /** The leading number, or null for an unnumbered section heading. */
   number: number | null;
@@ -46,10 +47,10 @@ export function parseRunInLabels(
   let current: RunInBlock | null = null;
   let currentField: string | null = null;
 
-  for (const line of lines) {
+  lines.forEach((line) => {
     const text = line.text.trim();
     if (text.length === 0) {
-      continue;
+      return;
     }
 
     if (_isHeadingLine(line)) {
@@ -63,18 +64,18 @@ export function parseRunInLabels(
         fields: {},
       };
       currentField = null;
-      continue;
+      return;
     }
 
     if (!current) {
-      continue;
+      return;
     }
 
     const labelled = RUN_IN_LABEL.exec(text);
     if (labelled) {
       currentField = labelled[1]!;
       current.fields[currentField] = labelled[2]!.trim();
-      continue;
+      return;
     }
 
     // A continuation of the field we are inside. Without this, every
@@ -83,7 +84,7 @@ export function parseRunInLabels(
       const existing = current.fields[currentField] ?? "";
       current.fields[currentField] = `${existing} ${text}`.trim();
     }
-  }
+  });
 
   if (current) {
     blocks.push(current);

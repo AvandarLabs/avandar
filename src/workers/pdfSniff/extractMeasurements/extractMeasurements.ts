@@ -191,15 +191,13 @@ function _isYear(
 
 /** Trims a captured phrase to the words that name what was measured. */
 function _cleanMetric(phrase: string): string {
-  const words: string[] = [];
-  for (const word of phrase.trim().split(/\s+/u).filter(Boolean)) {
+  const tokens = phrase.trim().split(/\s+/u).filter(Boolean);
+  const stopIndex = tokens.findIndex((word) => {
     const lower = word.toLowerCase();
-    if (STOP_WORDS.has(lower) || SCALE_WORD_SET.has(lower)) {
-      break;
-    }
-    words.push(word);
-  }
-  return words.join(" ");
+    return STOP_WORDS.has(lower) || SCALE_WORD_SET.has(lower);
+  });
+  const kept = stopIndex === -1 ? tokens : tokens.slice(0, stopIndex);
+  return kept.join(" ");
 }
 
 /** One comma-delimited clause of a sentence, and the subject governing it. */
@@ -237,10 +235,10 @@ function _fragments(sentence: string): readonly Fragment[] {
 
   const bounds: Array<{ start: number; end: number }> = [];
   let start = 0;
-  for (const separator of sentence.matchAll(FRAGMENT_SPLIT)) {
+  [...sentence.matchAll(FRAGMENT_SPLIT)].forEach((separator) => {
     bounds.push({ start, end: separator.index });
     start = separator.index + separator[0].length;
-  }
+  });
   bounds.push({ start, end: sentence.length });
 
   return bounds.map((bound) => {
@@ -285,9 +283,7 @@ function _fragmentAt(
 export function extractMeasurements(sentence: string): readonly Measurement[] {
   const fragments = _fragments(sentence);
 
-  const found: Measurement[] = [];
-
-  for (const match of sentence.matchAll(MEASUREMENT)) {
+  return [...sentence.matchAll(MEASUREMENT)].flatMap((match) => {
     const [, currency, rawNumber, percentSign, scaleWord, perCent, tail] =
       match;
     const metric = _cleanMetric(tail ?? "");
@@ -299,19 +295,21 @@ export function extractMeasurements(sentence: string): readonly Measurement[] {
     const precedingWord = _precedingWord(sentence, match.index ?? 0);
 
     if (
-      hasMeaning &&
-      !_isYear(rawNumber!, metric, precedingWord, isQuantityMarked)
+      !hasMeaning ||
+      _isYear(rawNumber!, metric, precedingWord, isQuantityMarked)
     ) {
-      const scale = scaleWord ? SCALE_WORDS[scaleWord]! : 1;
-      found.push({
+      return [];
+    }
+
+    const scale = scaleWord ? SCALE_WORDS[scaleWord]! : 1;
+    return [
+      {
         subject: _fragmentAt(fragments, match.index ?? 0)?.subject ?? null,
         metric: isPercent && metric.length === 0 ? "percentage" : metric,
         value: _parseNumber(rawNumber!) * scale,
         unit: currency ? "usd" : isPercent ? "percent" : "n",
         sourceText: sentence.trim(),
-      });
-    }
-  }
-
-  return found;
+      },
+    ];
+  });
 }

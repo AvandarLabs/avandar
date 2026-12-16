@@ -20,6 +20,35 @@ type Props = {
   pluginName: string;
 };
 
+function useTransformChartOutcome(
+  runtime: PluginVizRuntimeApi,
+  chartOptions: PluginVizRunOptions,
+  pluginId: string,
+) {
+  const { definition, vizId, input, messages, locale } = chartOptions;
+  const outcome = useMemo(() => {
+    return runtime.runPluginVizTransform({
+      definition,
+      vizId,
+      input,
+      messages,
+      locale,
+    });
+  }, [runtime, definition, vizId, input, messages, locale]);
+
+  useEffect(() => {
+    if (outcome.status === "failed") {
+      Logger.error("Plugin chart failed to render", {
+        pluginId,
+        pluginVizId: vizId,
+        error: outcome.error,
+      });
+    }
+  }, [outcome, pluginId, vizId]);
+
+  return outcome;
+}
+
 /**
  * Runs a transform chart's transform, memoized on its input, and draws the
  * output with the built-in chart renderer. Under a chart built from a
@@ -36,30 +65,9 @@ export function PluginVizTransformChart({
   title,
   pluginName,
 }: Props): JSX.Element {
-  const { definition, vizId, input, messages, locale } = chartOptions;
-  const outcome = useMemo(() => {
-    return runtime.runPluginVizTransform({
-      definition,
-      vizId,
-      input,
-      messages,
-      locale,
-    });
-  }, [runtime, definition, vizId, input, messages, locale]);
+  const outcome = useTransformChartOutcome(runtime, chartOptions, pluginId);
+  const { input } = chartOptions;
   const rowCount = input.rows.length;
-
-  useEffect(
-    function logFailedTransform() {
-      if (outcome.status === "failed") {
-        Logger.error("Plugin chart failed to render", {
-          pluginId,
-          pluginVizId: vizId,
-          error: outcome.error,
-        });
-      }
-    },
-    [outcome, pluginId, vizId],
-  );
 
   const renderFailed = (
     <PluginVizPlaceholder

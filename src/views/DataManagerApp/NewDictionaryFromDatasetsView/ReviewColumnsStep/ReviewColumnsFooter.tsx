@@ -19,13 +19,11 @@ type Props = {
  * why, until something is included and every included entry has a name the
  * save will accept.
  */
-export function ReviewColumnsFooter({
-  hasBack,
-  hasIncludedEntry,
-  hasValuesToMap,
-  hasNameIssue,
-  dispatch,
-}: Readonly<Props>): ReactNode {
+export function ReviewColumnsFooter(props: Readonly<Props>): ReactNode {
+  const { hasBack, hasIncludedEntry, hasValuesToMap, hasNameIssue, dispatch } =
+    props;
+  const nextStep = hasValuesToMap ? "label" : "describe";
+
   return (
     <NewDictionaryFooter
       start={
@@ -54,10 +52,7 @@ export function ReviewColumnsFooter({
       <Button
         disabled={!hasIncludedEntry || hasNameIssue}
         onClick={() => {
-          dispatch({
-            type: "go_to_step",
-            step: hasValuesToMap ? "label" : "describe",
-          });
+          dispatch({ type: "go_to_step", step: nextStep });
         }}
       >
         {hasValuesToMap ? (

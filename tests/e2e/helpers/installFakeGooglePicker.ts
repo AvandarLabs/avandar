@@ -1,5 +1,97 @@
 import type { Page } from "@playwright/test";
 
+type FakePickerInitArgs = {
+  pickedSheet: { id: string; name: string };
+  docsViewSetters: readonly string[];
+  pickerBuilderSetters: readonly string[];
+  pickerConstants: {
+    DocsViewMode: { LIST: string; GRID: string };
+    ViewId: { SPREADSHEETS: string };
+    Action: { PICKED: string; CANCEL: string; ERROR: string };
+  };
+};
+
+// Every DocsView / PickerBuilder setter returns `this`, matching the real
+// fluent API, so a setter the hook calls but this stub forgot fails loudly
+// here rather than silently skipping an option.
+const DOCS_VIEW_SETTERS = [
+  "setMode",
+  "setMimeTypes",
+  "setIncludeFolders",
+  "setOwnedByMe",
+  "setEnableDrives",
+  "setLabel",
+] as const;
+
+const PICKER_BUILDER_SETTERS = [
+  "addView",
+  "setOAuthToken",
+  "setDeveloperKey",
+  "setAppId",
+  "setOrigin",
+  "setMaxItems",
+  "setSelectableMimeTypes",
+] as const;
+
+const PICKER_CONSTANTS = {
+  DocsViewMode: { LIST: "list", GRID: "grid" },
+  ViewId: { SPREADSHEETS: "spreadsheets" },
+  Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
+};
+
+type FakePickerResponse = {
+  action: string;
+  viewToken: [string];
+  docs: Array<{ id: string; name: string }>;
+};
+
+function _installFakeGooglePickerInWindow(args: FakePickerInitArgs): void {
+  let onPicked: ((response: FakePickerResponse) => void) | undefined;
+  const makeFluentStub = (methodNames: readonly string[]) => {
+    const stub: Record<string, (...params: unknown[]) => unknown> = {};
+    methodNames.forEach((methodName) => {
+      stub[methodName] = () => {
+        return stub;
+      };
+    });
+    return stub;
+  };
+  const triggerPick = (visible: boolean) => {
+    if (visible && onPicked) {
+      // The hook checks this against `ViewId.SPREADSHEETS` before accepting.
+      onPicked({
+        action: "picked",
+        viewToken: ["spreadsheets"],
+        docs: [args.pickedSheet],
+      });
+    }
+  };
+  const makeBuilder = () => {
+    const builder = makeFluentStub(args.pickerBuilderSetters);
+    builder.setCallback = (callback: unknown) => {
+      onPicked = callback as (response: FakePickerResponse) => void;
+      return builder;
+    };
+    builder.build = () => {
+      return { setVisible: triggerPick };
+    };
+    return builder;
+  };
+  const googleWindow = window as unknown as { google?: object };
+  googleWindow.google = {
+    ...googleWindow.google,
+    picker: {
+      PickerBuilder: function PickerBuilderStub() {
+        return makeBuilder();
+      },
+      DocsView: function DocsViewStub() {
+        return makeFluentStub(args.docsViewSetters);
+      },
+      ...args.pickerConstants,
+    },
+  };
+}
+
 /**
  * Installs a stand-in `window.google.picker` so a spec can drive a pick.
  *
@@ -25,105 +117,10 @@ export async function installFakeGooglePicker(
   page: Page,
   sheet: Readonly<{ id: string; name: string }>,
 ): Promise<void> {
-  await page.addInitScript(
-    (pickedSheet: { id: string; name: string }) => {
-      type PickerResponse = {
-        action: string;
-        viewToken: [string];
-        docs: Array<{ id: string; name: string }>;
-      };
-      let onPicked: ((response: PickerResponse) => void) | undefined;
-
-      // Every DocsView setter returns `this`, matching the real fluent view, so
-      // a setter the hook calls but this stub forgot fails loudly here rather
-      // than silently skipping a view option.
-      const makeDocsView = () => {
-        const view = {
-          setMode: () => {
-            return view;
-          },
-          setMimeTypes: () => {
-            return view;
-          },
-          setIncludeFolders: () => {
-            return view;
-          },
-          setOwnedByMe: () => {
-            return view;
-          },
-          setEnableDrives: () => {
-            return view;
-          },
-          setLabel: () => {
-            return view;
-          },
-        };
-        return view;
-      };
-
-      const makeBuilder = () => {
-        const builder = {
-          addView: () => {
-            return builder;
-          },
-          setOAuthToken: () => {
-            return builder;
-          },
-          setDeveloperKey: () => {
-            return builder;
-          },
-          setAppId: () => {
-            return builder;
-          },
-          setOrigin: () => {
-            return builder;
-          },
-          setMaxItems: () => {
-            return builder;
-          },
-          setSelectableMimeTypes: () => {
-            return builder;
-          },
-          setCallback: (callback: (response: PickerResponse) => void) => {
-            onPicked = callback;
-            return builder;
-          },
-          build: () => {
-            return {
-              setVisible: (visible: boolean) => {
-                if (!visible || !onPicked) {
-                  return;
-                }
-                onPicked({
-                  action: "picked",
-                  // The hook checks this against `ViewId.SPREADSHEETS` before
-                  // accepting the pick, so it has to be the real view id.
-                  viewToken: ["spreadsheets"],
-                  docs: [pickedSheet],
-                });
-              },
-            };
-          },
-        };
-        return builder;
-      };
-
-      const existingGoogle = (window as unknown as { google?: object }).google;
-      (window as unknown as { google: object }).google = {
-        ...existingGoogle,
-        picker: {
-          PickerBuilder: function PickerBuilderStub() {
-            return makeBuilder();
-          },
-          DocsView: function DocsViewStub() {
-            return makeDocsView();
-          },
-          DocsViewMode: { LIST: "list", GRID: "grid" },
-          ViewId: { SPREADSHEETS: "spreadsheets" },
-          Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
-        },
-      };
-    },
-    { id: sheet.id, name: sheet.name },
-  );
+  await page.addInitScript(_installFakeGooglePickerInWindow, {
+    pickedSheet: { id: sheet.id, name: sheet.name },
+    docsViewSetters: [...DOCS_VIEW_SETTERS],
+    pickerBuilderSetters: [...PICKER_BUILDER_SETTERS],
+    pickerConstants: PICKER_CONSTANTS,
+  });
 }

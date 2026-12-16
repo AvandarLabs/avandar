@@ -42,8 +42,8 @@ const REPORT_NUMBER =
 const PDF_DATE = /^D:(\d{4})(\d{2})(\d{2})/u;
 
 function _iso(year: number, month: number, day: number): string {
-  const pad = (n: number): string => {
-    return String(n).padStart(2, "0");
+  const pad = (part: number): string => {
+    return String(part).padStart(2, "0");
   };
   return `${year}-${pad(month)}-${pad(day)}`;
 }

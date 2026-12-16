@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Checkbox, Radio, Stack, Text, TextInput } from "@mantine/core";
+import { Radio, Stack, Text } from "@mantine/core";
 import { useId } from "react";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { ChangeDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard";
 import { LinkedDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard";
+import { SaveTargetDetailField } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   ApplyDictionariesAction,
@@ -21,6 +22,13 @@ type Props = {
   linkedDatasetName: string;
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
+
+function _dispatchSaveTarget(
+  dispatch: Dispatch<ApplyDictionariesAction>,
+  value: string,
+): void {
+  dispatch({ type: "set_save_target", saveTarget: value as SaveTarget });
+}
 
 /**
  * Where the converted values go, as radio cards: a new linked dataset, or
@@ -49,10 +57,7 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
           labelProps={{ id: titleId }}
           value={state.saveTarget ?? ""}
           onChange={(value) => {
-            dispatch({
-              type: "set_save_target",
-              saveTarget: value as SaveTarget,
-            });
+            _dispatchSaveTarget(dispatch, value);
           }}
         >
           <Stack gap="sm">
@@ -63,31 +68,13 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
             <ChangeDatasetCard dataset={dataset} inPlace={targets.inPlace} />
           </Stack>
         </Radio.Group>
-        {state.saveTarget === "linked" ? (
-          <TextInput
-            label={t`Name`}
-            value={props.linkedDatasetName}
-            onChange={(event) => {
-              dispatch({
-                type: "set_linked_name",
-                name: event.currentTarget.value,
-              });
-            }}
-          />
-        ) : null}
-        {state.saveTarget === "in_place" &&
-        targets.inPlace.storage === "synced" ? (
-          <Checkbox
-            label={t`I understand this changes ${datasetName} for the whole workspace`}
-            checked={state.hasConfirmedWorkspaceChange}
-            onChange={(event) => {
-              dispatch({
-                type: "set_workspace_change_confirmed",
-                isConfirmed: event.currentTarget.checked,
-              });
-            }}
-          />
-        ) : null}
+        <SaveTargetDetailField
+          datasetName={datasetName}
+          targets={targets}
+          state={state}
+          linkedDatasetName={props.linkedDatasetName}
+          dispatch={dispatch}
+        />
         <Text size="sm" c="dimmed">
           {t`Either way, the code lists and descriptions are attached to ${datasetName} for reference.`}
         </Text>

@@ -214,14 +214,22 @@ function _buildMiddlewareChain(
     });
   };
   return (state.middlewares ?? []).reduceRight<_SendToNetwork>(
-    (next, middleware) => {
+    (sendNext, middleware) => {
       return (middlewareRequest) => {
-        return middleware(middlewareRequest, next);
+        return middleware(middlewareRequest, sendNext);
       };
     },
     sendToNetwork,
   );
 }
+
+type SendHttpRequestParams = {
+  state: Readonly<HttpClientState>;
+  method: HttpMethod;
+  url: string;
+  options: Readonly<HttpRequestWithBodyOptions>;
+  accept: string | undefined;
+};
 
 /**
  * Sends one HttpClient request through the client's middlewares and returns
@@ -230,13 +238,9 @@ function _buildMiddlewareChain(
  * Credentialed redirects are followed by hand, which needs a server runtime
  * (Node or Deno): browsers return opaque responses for `redirect: "manual"`.
  */
-export async function sendHttpRequest(params: {
-  state: Readonly<HttpClientState>;
-  method: HttpMethod;
-  url: string;
-  options: Readonly<HttpRequestWithBodyOptions>;
-  accept: string | undefined;
-}): Promise<Response> {
+export async function sendHttpRequest(
+  params: SendHttpRequestParams,
+): Promise<Response> {
   const { state, method, options } = params;
   const body =
     options.body === undefined ? undefined : JSON.stringify(options.body);

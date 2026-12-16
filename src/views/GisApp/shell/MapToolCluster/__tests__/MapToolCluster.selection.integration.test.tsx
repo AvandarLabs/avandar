@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@/test-utils";
 import { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/createFakeMap";
 import { MapToolCluster } from "@/views/GisApp/shell/MapToolCluster/MapToolCluster";
-import { MeasureToolHarness } from "@/views/GisApp/shell/MapToolCluster/mapToolClusterHarness";
+import { MeasureToolHarness } from "@/views/GisApp/shell/MapToolCluster/MeasureToolHarness";
 import {
   isochroneFlag,
   spatialAvailability,

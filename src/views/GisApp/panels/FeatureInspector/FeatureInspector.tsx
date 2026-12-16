@@ -1,13 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
-import { IconArrowLeft } from "@tabler/icons-react";
 import { CanvasDrawer } from "@/components/CanvasDrawer/CanvasDrawer";
 import { ClusterFeatureTable } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable";
-import { FeatureAction } from "@/views/GisApp/panels/FeatureInspector/FeatureAction";
-import { FeatureFields } from "@/views/GisApp/panels/FeatureInspector/FeatureFields";
-import css from "@/views/GisApp/panels/FeatureInspector/FeatureInspector.module.css";
 import { FeatureInspectorHeader } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorHeader/FeatureInspectorHeader";
-import { PlaceFeatureActions } from "@/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions";
+import { FeatureInspectorSingleView } from "@/views/GisApp/panels/FeatureInspector/FeatureInspectorSingleView";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
 import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -84,45 +79,40 @@ function _getPlaceView(
   };
 }
 
+function _getHiddenClusterColumns(
+  layer: MapLayer.T | undefined,
+  placeActions: PlaceFeatureActionHandlers | undefined,
+): readonly string[] | undefined {
+  return getPlacesLayerDatasetId(
+    layer,
+    placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
+  )
+    ? [PLACE_ID_COLUMN_NAME]
+    : undefined;
+}
+
 /**
  * Shows a cluster's member features as a table, or one selected feature's
  * fields. A feature reached by drilling into the table can return to it, and
  * one opened over a feature list can return to the list.
  */
-export function FeatureInspector({
-  opened,
-  onClose,
-  feature,
-  cluster,
-  layer,
-  canvasRef,
-  mapRef,
-  onRowClick,
-  onBackToTable,
-  onBackToList,
-  placeActions,
-}: Props): ReactNode {
+export function FeatureInspector(props: Readonly<Props>): ReactNode {
+  const { feature, cluster, layer, placeActions } = props;
   const { t } = useLingui();
-  const popup = layer?.popup;
   const properties: Record<string, unknown> = feature?.properties ?? {};
-  const { placeTarget, visibleProperties } = _getPlaceView({
-    layer,
-    properties,
-    placeActions,
-  });
+  const placeView = _getPlaceView({ layer, properties, placeActions });
   const showTable = cluster !== undefined && feature === undefined;
-  const showBackToTable = cluster !== undefined && feature !== undefined;
   const title = showTable
     ? t`Features in cluster (${cluster.pointCount})`
     : t`Feature`;
 
   return (
-    <CanvasDrawer opened={opened} canvasRef={canvasRef}>
+    <CanvasDrawer opened={props.opened} canvasRef={props.canvasRef}>
       <CanvasDrawer.ResizeHandle />
       <CanvasDrawer.Body regionId={FEATURE_DRAWER_REGION_ID}>
         <div role="region" aria-labelledby={FEATURE_DRAWER_TITLE_ID}>
           <FeatureInspectorHeader
-            onClose={onClose}
+            onClose={props.onClose}
             titleId={FEATURE_DRAWER_TITLE_ID}
             title={title}
           />
@@ -130,50 +120,21 @@ export function FeatureInspector({
             <ClusterFeatureTable
               cluster={cluster}
               layer={layer}
-              mapRef={mapRef}
-              onRowClick={onRowClick}
-              hiddenColumnNames={
-                getPlacesLayerDatasetId(
-                  layer,
-                  placeActions?.placesDatasetIds ?? NO_PLACES_DATASETS,
-                )
-                  ? [PLACE_ID_COLUMN_NAME]
-                  : undefined
-              }
+              mapRef={props.mapRef}
+              onRowClick={props.onRowClick}
+              hiddenColumnNames={_getHiddenClusterColumns(layer, placeActions)}
             />
           ) : (
-            <Stack className={css.featureInspectorBody} gap="sm">
-              {showBackToTable ? (
-                <Button
-                  variant="subtle"
-                  size="xs"
-                  leftSection={<IconArrowLeft size={14} />}
-                  onClick={onBackToTable}
-                  style={{ alignSelf: "flex-start" }}
-                >
-                  {t`Back to results`}
-                </Button>
-              ) : null}
-              {onBackToList && !showBackToTable ? (
-                <Button
-                  variant="subtle"
-                  size="xs"
-                  leftSection={<IconArrowLeft size={14} aria-hidden />}
-                  onClick={onBackToList}
-                  className={css.featureInspectorBackButton}
-                >
-                  {t`Back to the feature list`}
-                </Button>
-              ) : null}
-              <FeatureFields properties={visibleProperties} />
-              <FeatureAction action={popup?.action} properties={properties} />
-              {placeTarget && placeActions ? (
-                <PlaceFeatureActions
-                  target={placeTarget}
-                  handlers={placeActions}
-                />
-              ) : null}
-            </Stack>
+            <FeatureInspectorSingleView
+              showBackToTable={cluster !== undefined && feature !== undefined}
+              onBackToTable={props.onBackToTable}
+              onBackToList={props.onBackToList}
+              visibleProperties={placeView.visibleProperties}
+              properties={properties}
+              action={layer?.popup?.action}
+              placeTarget={placeView.placeTarget}
+              placeActions={placeActions}
+            />
           )}
         </div>
       </CanvasDrawer.Body>

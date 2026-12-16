@@ -86,8 +86,12 @@ function _fromDashboardBlock(
 
 /** Privacy-safe payload builders for browser chat analytics. */
 export const ChatAnalyticsPayloads = {
+  /** From message exposed by `ChatAnalyticsPayloads`. */
   fromMessage: _fromMessage,
+  /** From SQL exposed by `ChatAnalyticsPayloads`. */
   fromSql: _fromSql,
+  /** From dashboard block exposed by `ChatAnalyticsPayloads`. */
   fromDashboardBlock: _fromDashboardBlock,
+  /** Converts the input to analytics app. */
   toAnalyticsApp: _toAnalyticsApp,
 };

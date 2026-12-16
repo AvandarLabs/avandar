@@ -2,6 +2,7 @@ import { DataCatalogDriveParsers } from "$/models/data-catalog-listings/DataCata
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates data catalog drive client data at the model boundary. */
 export const DataCatalogDriveClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "DataCatalogDrive",

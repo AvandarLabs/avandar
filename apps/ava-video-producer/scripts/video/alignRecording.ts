@@ -15,6 +15,103 @@ import { AUDIO_EXTENSIONS } from "./video.constants";
 import { writeJson } from "./writeJson";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { Options } from "./video.types";
+
+type _CopyAlignedAudioArgs = {
+  workspace: string;
+  plan: Storyboard;
+  src: string;
+  recording: string;
+  digest: string;
+};
+
+async function _copyAlignedAudio({
+  workspace,
+  plan,
+  src,
+  recording,
+  digest,
+}: Readonly<_CopyAlignedAudioArgs>): Promise<void> {
+  const assetDirectory = await ensureDirectory({
+    root: workspace,
+    relative: `public/audio/${plan.id}`,
+  });
+  const destination = path.join(assetDirectory, path.basename(src));
+  try {
+    await fs.copyFile(recording, destination, fs.constants.COPYFILE_EXCL);
+  } catch (error) {
+    if (
+      (error as NodeJS.ErrnoException).code !== "EEXIST" ||
+      (await getSha256FromFile(
+        await getPublicAssetPathFromAsset({
+          root: workspace,
+          asset: src,
+        }),
+      )) !== digest
+    ) {
+      throw error;
+    }
+  }
+}
+
+type _WriteAlignmentArtifactsArgs = {
+  directory: string;
+  derived: Storyboard;
+  srtFile: string;
+  options: Options;
+  digest: string;
+  src: string;
+};
+
+async function _writeAlignmentArtifacts({
+  directory,
+  derived,
+  srtFile,
+  options,
+  digest,
+  src,
+}: Readonly<_WriteAlignmentArtifactsArgs>): Promise<string> {
+  const filename = path.join(directory, "storyboard.json");
+  await writeJson({
+    filename,
+    value: derived,
+  });
+  await fs.copyFile(
+    srtFile,
+    path.join(directory, "source.srt"),
+    fs.constants.COPYFILE_EXCL,
+  );
+  await writeJson({
+    filename: path.join(directory, "metadata.json"),
+    value: {
+      kind: "provided-recording-manual-alignment",
+      sourcePlan: path.resolve(options.filename),
+      audioSha256: digest,
+      src,
+      createdAt: new Date().toISOString(),
+      alignment:
+        "Imported exact-text SRT timings. No speech recognition or automatic alignment performed.",
+    },
+  });
+  return filename;
+}
+
+async function _getAlignmentInputsFromOptions(
+  options: Options,
+): Promise<{ recording: string; srtFile: string }> {
+  const [recording, srtFile] = await Promise.all([
+    safeInputFile({
+      filename: options.audio!,
+      extensions: AUDIO_EXTENSIONS,
+    }),
+    safeInputFile({
+      filename: options.srt!,
+      extensions: [".srt"],
+    }),
+  ]);
+
+  return { recording, srtFile };
+}
+
 /**
  * Import supplied SRT timing with exact text matching; this performs no ASR.
  */
@@ -60,95 +157,4 @@ export async function alignRecording({
     digest,
     src,
   });
-}
-
-async function _copyAlignedAudio({
-  workspace,
-  plan,
-  src,
-  recording,
-  digest,
-}: Readonly<{
-  workspace: string;
-  plan: Storyboard;
-  src: string;
-  recording: string;
-  digest: string;
-}>): Promise<void> {
-  const assetDirectory = await ensureDirectory({
-    root: workspace,
-    relative: `public/audio/${plan.id}`,
-  });
-  const destination = path.join(assetDirectory, path.basename(src));
-  try {
-    await fs.copyFile(recording, destination, fs.constants.COPYFILE_EXCL);
-  } catch (error) {
-    if (
-      (error as NodeJS.ErrnoException).code !== "EEXIST" ||
-      (await getSha256FromFile(
-        await getPublicAssetPathFromAsset({
-          root: workspace,
-          asset: src,
-        }),
-      )) !== digest
-    ) {
-      throw error;
-    }
-  }
-}
-async function _writeAlignmentArtifacts({
-  directory,
-  derived,
-  srtFile,
-  options,
-  digest,
-  src,
-}: Readonly<{
-  directory: string;
-  derived: Storyboard;
-  srtFile: string;
-  options: Options;
-  digest: string;
-  src: string;
-}>): Promise<string> {
-  const filename = path.join(directory, "storyboard.json");
-  await writeJson({
-    filename,
-    value: derived,
-  });
-  await fs.copyFile(
-    srtFile,
-    path.join(directory, "source.srt"),
-    fs.constants.COPYFILE_EXCL,
-  );
-  await writeJson({
-    filename: path.join(directory, "metadata.json"),
-    value: {
-      kind: "provided-recording-manual-alignment",
-      sourcePlan: path.resolve(options.filename),
-      audioSha256: digest,
-      src,
-      createdAt: new Date().toISOString(),
-      alignment:
-        "Imported exact-text SRT timings. No speech recognition or automatic alignment performed.",
-    },
-  });
-  return filename;
-}
-
-async function _getAlignmentInputsFromOptions(
-  options: Options,
-): Promise<{ recording: string; srtFile: string }> {
-  const [recording, srtFile] = await Promise.all([
-    safeInputFile({
-      filename: options.audio!,
-      extensions: AUDIO_EXTENSIONS,
-    }),
-    safeInputFile({
-      filename: options.srt!,
-      extensions: [".srt"],
-    }),
-  ]);
-
-  return { recording, srtFile };
 }

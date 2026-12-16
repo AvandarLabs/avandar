@@ -117,9 +117,9 @@ function _isStale(
 }
 
 function _remove(databasePath: string): void {
-  for (const path of [databasePath, `${databasePath}.wal`]) {
-    rmSync(path, { force: true });
-  }
+  [databasePath, `${databasePath}.wal`].forEach((filePath) => {
+    rmSync(filePath, { force: true });
+  });
 }
 
 async function _build(
@@ -206,4 +206,7 @@ function _createEvalDatabase(instance: DuckDBInstance): EvalDatabase {
 }
 
 /** Opens the DuckDB copy of the eval workspace. */
-export const EvalDatabase = { open: _open };
+export const EvalDatabase = {
+  /** Open exposed by `EvalDatabase`. */
+  open: _open,
+};

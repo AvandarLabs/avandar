@@ -6,13 +6,19 @@ import {
 } from "$/utils/chat/clarificationAnswerFormat";
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
+/**
+ * Max clarifications per question available to generated SQL assumptions
+ * callers.
+ */
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
+/** Public type for thread message. */
 export type ThreadMessage = {
   role: string;
   content: string;
 };
 
+/** Public type for generated SQL assumption review. */
 export type GeneratedSqlAssumptionReview = {
   assumptionCapReached: boolean;
   needsApproval: boolean;
@@ -59,32 +65,30 @@ export function collectApprovedClarificationValues(
   messages: readonly ThreadMessage[],
 ): Set<string> {
   const approved = new Set<string>();
-  for (const message of messages) {
+  messages.forEach((message) => {
     if (message.role !== "user") {
-      continue;
+      return;
     }
     const body = parseClarificationAnswerBody(message.content);
-    if (body === undefined) {
-      continue;
-    }
     if (
+      body === undefined ||
       body === CLARIFICATION_NONE_OF_ABOVE_BODY ||
       body === "(user let AI decide)"
     ) {
-      continue;
+      return;
     }
     const customText = parseCustomAnswerText(body);
     if (customText !== undefined) {
       approved.add(normalizeAssumptionValue(customText));
-      continue;
+      return;
     }
-    for (const part of body.split(",")) {
+    body.split(",").forEach((part) => {
       const trimmed = part.trim();
       if (trimmed.length > 0) {
         approved.add(normalizeAssumptionValue(trimmed));
       }
-    }
-  }
+    });
+  });
   return approved;
 }
 
@@ -100,6 +104,8 @@ export function normalizeAssumptionValue(value: string): string {
 export function extractSingleQuotedSqlLiterals(sql: string): string[] {
   const literals: string[] = [];
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that collects each quoted SQL literal */
   while (index < sql.length) {
     if (sql[index] !== "'") {
       index += 1;
@@ -107,6 +113,8 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
     }
     index += 1;
     let value = "";
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Character scan that consumes one quoted literal */
     while (index < sql.length) {
       if (sql[index] === "'") {
         if (sql[index + 1] === "'") {
@@ -143,10 +151,10 @@ export function reviewGeneratedSqlAssumptions(args: {
   const seen = new Set<string>();
   const unapprovedValues: string[] = [];
 
-  for (const literal of extractSingleQuotedSqlLiterals(args.sql)) {
+  extractSingleQuotedSqlLiterals(args.sql).forEach((literal) => {
     const key = normalizeAssumptionValue(literal);
     if (seen.has(key)) {
-      continue;
+      return;
     }
     seen.add(key);
 
@@ -157,7 +165,7 @@ export function reviewGeneratedSqlAssumptions(args: {
     if (isSensitive || isUnapprovedAssumption) {
       unapprovedValues.push(literal);
     }
-  }
+  });
 
   return {
     assumptionCapReached,

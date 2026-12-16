@@ -60,21 +60,6 @@ type GetAppointmentGeometryResult = {
   gripY: number;
 };
 
-/** Related appointment geometry operations. */
-export const AppointmentGeometry = {
-  /**
-   * Authored planner cell geometry with space for complete fixed-size labels.
-   */
-  getCellFromCommitment: _getCellFromCommitment,
-  /**
-   * The worker proposes; the participant carries the sole support appointment.
-   */
-  fromInput: _getAppointmentGeometryFromInput,
-} satisfies {
-  getCellFromCommitment: typeof _getCellFromCommitment;
-  fromInput: typeof _getAppointmentGeometryFromInput;
-};
-
 /** Samples the appointment geometry xand y for the current authored frame. */
 function _getAppointmentGeometryXAndY({
   frame,
@@ -184,3 +169,18 @@ function _getAppointmentGeometryFromInput({
     gripY: y,
   };
 }
+
+/** Related appointment geometry operations. */
+export const AppointmentGeometry = {
+  /**
+   * Authored planner cell geometry with space for complete fixed-size labels.
+   */
+  getCellFromCommitment: _getCellFromCommitment,
+  /**
+   * The worker proposes; the participant carries the sole support appointment.
+   */
+  fromInput: _getAppointmentGeometryFromInput,
+} satisfies {
+  getCellFromCommitment: typeof _getCellFromCommitment;
+  fromInput: typeof _getAppointmentGeometryFromInput;
+};

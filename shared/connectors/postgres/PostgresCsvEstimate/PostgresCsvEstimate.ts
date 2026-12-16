@@ -186,8 +186,12 @@ function _postgresMaxRowsPerCall(
 
 /** Estimates a Postgres relation's CSV footprint from its column types. */
 export const PostgresCsvEstimate = {
+  /** Estimates column CSV bytes. */
   estimateColumnCsvBytes: _estimateColumnCsvBytes,
+  /** Estimates row CSV bytes. */
   estimateRowCsvBytes: _estimateRowCsvBytes,
+  /** Estimates relation CSV bytes. */
   estimateRelationCsvBytes: _estimateRelationCsvBytes,
+  /** Postgres max rows per call exposed by `PostgresCsvEstimate`. */
   postgresMaxRowsPerCall: _postgresMaxRowsPerCall,
 };

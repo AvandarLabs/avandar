@@ -16,23 +16,10 @@ function _getHostVersion(directory: string): unknown {
   return parent === directory ? undefined : _getHostVersion(parent);
 }
 
-function _getStaticEntry({
-  origin,
+function _getStylelintExportTarget({
+  manifest,
   version,
-}: Readonly<{ origin: string; version: string }>): string | undefined {
-  const require = createRequire(origin);
-  const manifestPath = require.resolve
-    .paths(SPECIFIER)
-    ?.map((directory) => {
-      return join(directory, "@avandar/lint-css/package.json");
-    })
-    .find((path) => {
-      return existsSync(path);
-    });
-  if (!manifestPath) {
-    return undefined;
-  }
-  const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+}: Readonly<{ manifest: unknown; version: string }>): string | undefined {
   if (
     !isRecord(manifest) ||
     manifest.name !== "@avandar/lint-css" ||
@@ -51,10 +38,31 @@ function _getStaticEntry({
           })
         ? exported.default
         : undefined;
-  if (
-    typeof target !== "string" ||
-    !["./src/stylelint/index.js", "./dist/stylelint.js"].includes(target)
-  ) {
+  return typeof target === "string" &&
+    ["./src/stylelint/index.js", "./dist/stylelint.js"].includes(target)
+    ? target
+    : undefined;
+}
+
+function _getStaticEntry({
+  origin,
+  version,
+}: Readonly<{ origin: string; version: string }>): string | undefined {
+  const require = createRequire(origin);
+  const manifestPath = require.resolve
+    .paths(SPECIFIER)
+    ?.map((directory) => {
+      return join(directory, "@avandar/lint-css/package.json");
+    })
+    .find((path) => {
+      return existsSync(path);
+    });
+  if (!manifestPath) {
+    return undefined;
+  }
+  const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const target = _getStylelintExportTarget({ manifest, version });
+  if (!target) {
     return undefined;
   }
   const entry = realpathSync(require.resolve(SPECIFIER));

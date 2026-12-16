@@ -145,6 +145,35 @@ async function _getDataset(id: Dataset.Id): Promise<Dataset.T> {
   return dataset;
 }
 
+type DatasetWrapperDelegates = {
+  parquet: SourceWrapper<DatasetRef>;
+  virtual: SourceWrapper<DatasetRef>;
+  googleSheets: SourceWrapper<DatasetRef>;
+  postgres: SourceWrapper<DatasetRef>;
+  getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
+};
+
+async function _resolveDatasetDelegate(
+  delegates: Readonly<DatasetWrapperDelegates>,
+  ref: DatasetRef,
+): Promise<SourceWrapper<DatasetRef>> {
+  const dataset = await delegates.getDataset(ref.id);
+  return match(dataset.sourceType)
+    .with("csv_file", "xlsx_file", "pdf_file", "open_data", () => {
+      return delegates.parquet;
+    })
+    .with("virtual", () => {
+      return delegates.virtual;
+    })
+    .with("google_sheets", () => {
+      return delegates.googleSheets;
+    })
+    .with("postgres_table", () => {
+      return delegates.postgres;
+    })
+    .exhaustive();
+}
+
 /**
  * One wrapper for the `dataset` relation kind, delegating by source type.
  *
@@ -156,34 +185,8 @@ async function _getDataset(id: Dataset.Id): Promise<Dataset.T> {
  * no other file changes.
  */
 function _createDatasetWrapper(
-  delegates: Readonly<{
-    parquet: SourceWrapper<DatasetRef>;
-    virtual: SourceWrapper<DatasetRef>;
-    googleSheets: SourceWrapper<DatasetRef>;
-    postgres: SourceWrapper<DatasetRef>;
-    getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
-  }>,
+  delegates: Readonly<DatasetWrapperDelegates>,
 ): SourceWrapper<DatasetRef> {
-  const getDelegateFromRef = async (
-    ref: DatasetRef,
-  ): Promise<SourceWrapper<DatasetRef>> => {
-    const dataset = await delegates.getDataset(ref.id);
-    return match(dataset.sourceType)
-      .with("csv_file", "xlsx_file", "pdf_file", "open_data", () => {
-        return delegates.parquet;
-      })
-      .with("virtual", () => {
-        return delegates.virtual;
-      })
-      .with("google_sheets", () => {
-        return delegates.googleSheets;
-      })
-      .with("postgres_table", () => {
-        return delegates.postgres;
-      })
-      .exhaustive();
-  };
-
   return {
     name: "dataset",
     capabilities: DATASET_CAPABILITIES,
@@ -193,12 +196,12 @@ function _createDatasetWrapper(
     },
 
     describe: async (ref, ctx) => {
-      const delegate = await getDelegateFromRef(ref);
+      const delegate = await _resolveDatasetDelegate(delegates, ref);
       return await delegate.describe(ref, ctx);
     },
 
     acquire: async (req, ctx): Promise<AcquiredRelation> => {
-      const delegate = await getDelegateFromRef(req.ref);
+      const delegate = await _resolveDatasetDelegate(delegates, req.ref);
       if (!delegate.acquire) {
         throw new Error(
           `Wrapper '${delegate.name}' cannot acquire relation '${req.ref.id}'`,

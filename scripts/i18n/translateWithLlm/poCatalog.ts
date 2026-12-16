@@ -3,6 +3,7 @@
  * Lingui-generated `messages.po` catalogs under `src/i18n/locales/`.
  */
 
+/** Public type for po entry. */
 export type PoEntry = {
   /** Comment block + msgid header preceding the msgstr line. */
   header: string;
@@ -11,6 +12,7 @@ export type PoEntry = {
   msgstr: string;
 };
 
+/** Public type for parsed po. */
 export type ParsedPo = {
   /** PO file preamble (the metadata block at the top). */
   preamble: string;
@@ -95,6 +97,8 @@ function _parsePo(text: string): ParsedPo {
 
   const entries: PoEntry[] = [];
   let blockStart = cursor;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Parser that consumes a variable number of lines per entry */
   while (cursor < lines.length) {
     if (lines[cursor]!.startsWith("msgid ")) {
       const headerLines = lines.slice(blockStart, cursor);
